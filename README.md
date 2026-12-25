@@ -47,7 +47,8 @@ Liegt unter dem Zielpunkt etwas Benutzbares, steht es als `aimedObject` in `focu
 Was in einem Gespräch gerade zur Wahl steht, liefert `visibleChoices` in `src/core/dialogs.ts`.
 
 Mit `npm run dev` liegt das laufende Spiel als `session` in der Browserkonsole. So lässt sich alles ausprobieren, wofür
-es noch keine Knöpfe gibt, zum Beispiel `session.dispatch({ type: "craft", recipe: "ladder" })`.
+es noch keine Knöpfe gibt, zum Beispiel `session.dispatch({ type: "craft", recipe: "ladder" })`. Solange die Konsole den
+Fokus hat, steht das Spiel. Der Befehl wirkt nach dem Klick zurück ins Spiel.
 
 ## Wie läuft ein Schritt?
 
@@ -63,3 +64,16 @@ step(Zustand, { Eingaben und Befehle mit Spieler-ID }) → { neuer Zustand, Erei
 - **Wasser:** Das Meer ergibt sich aus dem Pegel und der Verbindung zum linken oder rechten Kartenrand. Nur Restseen
   stehen Feld für Feld im Zustand. Wer Kacheln ändert, nimmt `changeTiles` aus `water.ts`, sonst merkt das Wasser nichts.
 - **Neue Regeln** dürfen nichts außerhalb von `GameState` ablegen, sonst laufen Spielstand und Koop auseinander.
+
+## Speichern
+
+- **Wann:** alle 10 Sekunden, wenn sich etwas getan hat, und immer, wenn man das Spiel verlässt (`src/engine/presence.ts`).
+  Solange niemand am Spiel sitzt, steht es. Eine selbst eingelegte Pause (`setPaused`) bleibt davon unberührt.
+- **Wo:** im `localStorage` des Browsers unter `tiefstand.spielstand`. Ein Stand, der sich nicht laden lässt, wandert nach
+  `tiefstand.unlesbar`, und das Spiel beginnt neu.
+- **Export und Import:** `exportSave` und `importSave` in `src/engine/saves.ts`. In der Entwicklung liegt beides als
+  `saves` in der Konsole.
+- **Inhalte ändern:** Alte Stände laden weiter. Was es nicht mehr gibt, fällt weg, und wer im Fels stecken würde, steht
+  wieder im Hafen (`src/core/saves.ts`). Verschieben sich Felder der Karte, etwa weil links Spalten dazukommen, braucht es
+  eine Umwandlung alter Stände.
+- **`GameState` ändern:** `SAVE_VERSION` erhöhen und alte Stände in `readSave` umwandeln.
