@@ -2,7 +2,7 @@
 
 Du strandest auf einer Felsnadel mitten im Meer und senkst den Wasserspiegel über alte Schleusen Stufe für Stufe ab, unumkehrbar. Durch das Riff, in dem du gestern getaucht bist, kletterst du morgen als trockenes Gebirge.
 
-Freigegeben von Daniel am 25.12.2026. Genre: Open World, Survival, Crafting. 2D-Seitenansicht, Pixel-Art, läuft im Browser. Allein oder zu zweit spielbar.
+Freigegeben von Daniel am 25.12.2026. Genre: Open World, Survival, Crafting. 2D-Seitenansicht, Pixel-Art, läuft im Browser. Hauptsächlich für den PC mit Tastatur und Maus, am Handy ebenfalls spielbar. Allein oder zu zweit.
 
 Geschichte, Figuren und Nebenquests stehen in `STORY.md`. **Diese Datei hier ist frei von Spoilern und muss es bleiben.**
 
@@ -103,11 +103,11 @@ Das Ziel von 5 bis 10 Stunden ist damit erfüllt. Verlässlich wird die Zahl ers
 
 Ein Riff, eine Schleuse, eine Stimme, auf dem Niveau des fertigen Spiels. 20 bis 25 Minuten Spielzeit. Zuerst allein spielbar, dann dasselbe Riff zu zweit.
 
-**Drin:** ein frei erkundbares Riff zu beiden Seiten des Hafens mit mindestens drei Orten abseits der Hauptgeschichte, Hafen auf der Felsnadel, Riff nass und trocken, Tauchen mit Luftvorrat, rund 6 Materialien und 6 Rezepte, einfaches Bauen, Tageszeit mit dem Pegeldienst um 19 Uhr, Funkgerät mit Veits Stimme, den man trocken finden kann, die Nebenquests „Herr Direktor“ und „Ein Zug pro Tag“, Speichern, Touch-Steuerung.
+**Drin:** ein frei erkundbares Riff zu beiden Seiten des Hafens mit mindestens drei Orten abseits der Hauptgeschichte, Hafen auf der Felsnadel, Riff nass und trocken, Tauchen mit Luftvorrat, rund 6 Materialien und 6 Rezepte, einfaches Bauen, Tageszeit mit dem Pegeldienst um 19 Uhr, Funkgerät mit Veits Stimme, den man trocken finden kann, die Nebenquests „Herr Direktor“ und „Ein Zug pro Tag“, Speichern, Tastatur und Maus, dazu Touch-Steuerung.
 
 **Nicht drin:** Gegner, Einzug von Bewohnern, Stufe 2, Enden.
 
-**Daniel gibt frei, wenn am Handy:**
+**Daniel gibt frei, wenn am PC:**
 
 - [ ] das Spiel ohne Installation über einen Link startet
 - [ ] Laufen, Klettern und Tauchen gut in der Hand liegen
@@ -116,13 +116,16 @@ Ein Riff, eine Schleuse, eine Stimme, auf dem Niveau des fertigen Spiels. 20 bis
 - [ ] man wissen will, wer da funkt
 - [ ] Herr Direktor einem nicht egal ist
 - [ ] ein Bild daraus nicht nach Baukasten aussieht
-- [ ] nach App-Wechsel und Neuladen alles noch da ist
+- [ ] Zielen, Abbauen und Bauen mit der Maus selbstverständlich sind
+- [ ] nach Fensterwechsel und Neuladen alles noch da ist
+- [ ] dasselbe Riff auch am Handy durchspielbar ist
 
 **Danach, für den Koop-Teil, zu zweit an zwei Geräten:**
 
 - [ ] der zweite Spieler ist in unter einer Minute dabei
 - [ ] beide sehen das Meer gleichzeitig sinken
-- [ ] Handy sperren und zurückkommen macht nichts kaputt
+- [ ] Fenster wechseln oder Handy sperren und zurückkommen macht nichts kaputt
+- [ ] einer am PC und einer am Handy funktioniert
 - [ ] zu zweit ist es ein eigenes Erlebnis, nicht nur doppelt so schnell
 
 Macht das keinen Spaß, wird das Konzept geändert, bevor mehr entsteht.
