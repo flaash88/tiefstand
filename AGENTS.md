@@ -19,7 +19,10 @@ Dein Startauftrag nennt deinen Namen. Fehlt er, frag Daniel, bevor du etwas änd
 1. Eine Aufgabe, ein Branch, ein Pull Request. Nie direkt auf `main`. Gibt deine Umgebung den Branchnamen vor, ist das in Ordnung.
 2. Vor jeder Aufgabe den aktuellen Stand von `main` holen.
 3. Ändere nur deine eigenen Ordner. Brauchst du etwas in einem fremden, beschreib es im PR oder als Issue für den Besitzer.
-4. `src/contracts/` gehört allen: die gemeinsamen Typen und Ereignisse. Änderungen daran kommen in einen eigenen, kleinen PR ohne anderen Code.
+4. `src/contracts/` gehört allen: die gemeinsamen Typen und Ereignisse.
+   - **Ergänzungen** (neue Typen, neue Ereignisse, freiwillige Felder) dürfen in denselben PR wie die Funktion, die sie braucht. Muss deshalb in einem fremden Ordner eine Zeile dazu, damit Build und Tests grün bleiben, ist das erlaubt. Mehr als das macht der Besitzer.
+   - **Änderungen an Bestehendem** (umbenennen, entfernen, Bedeutung oder Pflichtfelder ändern) kommen weiter in einen eigenen, kleinen PR.
+   - Beides steht in der PR-Beschreibung unter „Verträge“, damit es die anderen sehen.
 5. Nimm nur Aufgaben aus `AUFGABEN.md`, die deinen Namen tragen und deren Voraussetzungen in `main` sind.
 6. Kodo prüft PRs von Ferdl und Mira. Ferdl prüft PRs von Kodo. Das Review kommt als Kommentar und beginnt mit `Review von <Name>:`.
 7. **Der Prüfer merged selbst**, wenn das CI grün ist, sein Review keine offenen Punkte hat und der Branch auf dem Stand von `main` ist. Niemand merged seinen eigenen PR. Kommen nach dem Review neue Commits dazu, wird neu geprüft. Fehlt dem Prüfer das Recht zu mergen, schreibt er das in den PR.

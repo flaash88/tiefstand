@@ -28,6 +28,8 @@ export type Trigger =
   | { readonly on: "itemCollected"; readonly item: ItemId }
   | { readonly on: "itemCrafted"; readonly recipe: RecipeId }
   | { readonly on: "objectUsed"; readonly object: ObjectId }
+  /** Jemand hat am Funkgerät genau diese Frequenz eingestellt, siehe Befehl `tuneRadio`. */
+  | { readonly on: "radioTuned"; readonly radio: ObjectId; readonly frequency: number }
   | { readonly on: "sluiceRepaired"; readonly sluice: ObjectId }
   | { readonly on: "waterLoweringStarted"; readonly sluice: ObjectId }
   | { readonly on: "waterLoweringFinished"; readonly sluice: ObjectId }

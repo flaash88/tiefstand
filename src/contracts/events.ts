@@ -51,6 +51,8 @@ export interface GameEventMap {
 
   /** `interact` an einem Objekt. Die UI des eigenen Spielers öffnet daraufhin das passende Fenster. */
   objectUsed: ByPlayer & { object: ObjectId };
+  /** Kommt bei jedem Befehl `tuneRadio`, auch wenn auf der Frequenz niemand sendet. */
+  radioTuned: ByPlayer & { radio: ObjectId; frequency: number };
   sluiceRepaired: ByPlayer & { sluice: ObjectId };
   /** Ein Spieler stimmt dem Öffnen zu oder nimmt die Zustimmung zurück. */
   sluiceConsentChanged: ByPlayer & { sluice: ObjectId; consent: boolean };
