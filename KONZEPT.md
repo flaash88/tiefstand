@@ -72,6 +72,7 @@ Im Prototyp gibt es davon nur einen Vorgeschmack: einen versteckten Sender. Alle
 
 ## Koop
 
+- **Jeder spielt seine eigene Figur**, selbst zusammengestellt und an Umriss und Schal sofort zu erkennen. Allein genauso. Es ist nur Aussehen, nie ein Vorteil.
 - **Zwei Spieler**, jeder am eigenen Gerät. Darauf sind Geschichte, Balancing und Tests ausgelegt. Der Code lässt bis zu vier zu, versprochen sind zwei.
 - **Eine gemeinsame Welt:** Pegel, Quests, Hafen und Lager gehören beiden. Inventar, Luft und Ausrüstung hat jeder für sich.
 - **Einsteigen über einen Raumcode**, ohne Konto. Jederzeit ein- und aussteigen, die Welt geht weiter.
