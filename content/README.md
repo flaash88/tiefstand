@@ -58,8 +58,14 @@ und `quests.json` hält den Ablauf zusammen.
 
 ## Das Riff in K1
 
-- Westlich unter dem Hafen liegen die Schleuse und ein Restbecken. Im Osten führt die obere Kante zum
-  Felsbogen. Nach dem Absenken erreicht man die Grotte an seinem Fuß über die Leiter am östlichen Vorsprung.
+- Zur Schleuse führen der äußere Riffhang westlich vom Hafen und ein tieferer Gang. Der Gang beginnt
+  am Leiterschacht im Hafendeck und mündet von Osten an der Schleuse. Beide Wege liegen auf derselben
+  von Hand gebauten Karte und lassen sich in beide Richtungen nehmen.
+- Der Kielbogen liegt westlich hinter dem Restbecken. Die Lotnische zweigt unten am Hafenschacht nach
+  Osten ab. Das Salzfenster liegt auf einem Vorsprung hinter der östlichen Grotte. Kielbogen und
+  Lotnische haben optionale Vorräte. Am Salzfenster lässt sich nach dem Absenken Korallenbruch abbauen.
+- Der Felsbogen im Osten bleibt über die obere Riffkante erreichbar. Die Leiter am östlichen Vorsprung
+  führt nach dem Absenken in die Grotte an seinem Fuß.
 - Für die Schleuse braucht man insgesamt sechs Kalk und zwei Wrackbleche, einschließlich der zwei
   Halterungen, die im Hafen gefertigt werden. Kalk und Wrackblech haben Vorräte auf beiden Seiten des Riffs.
   Algenfasern für die Lufttasche sind nur nass und Korallenbruch für den Riffblock nur trocken verfügbar.
@@ -75,4 +81,5 @@ Für M3 brauchen die Gegenstände `scrap-metal`, `sailcloth`, `algae-fiber`, `co
 eingetragen. Veits Funksprüche können auf den östlichen Felsbogen und die Leiter verweisen.
 
 Für M2 kommen die trockene Algenkachel `dry-algae` und die Objektvarianten `reef-basin`, `harbor-basin`,
-`director-in-harbor`, `chessboard-replied` und `warm-stone` hinzu.
+`director-in-harbor`, `chessboard-replied` und `warm-stone` hinzu. Die drei freien Fundorte haben
+`wreck-keel`, `sounding-niche` und `salt-window` als Objektvarianten.
