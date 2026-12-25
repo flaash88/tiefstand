@@ -12,6 +12,11 @@ type Palette = Readonly<Record<string, number>>;
 const STONE: Palette = { o: 0x5f5a4a, d: 0x948f78, m: 0xb9b49a, l: 0xe0dbc4 };
 const WOOD: Palette = { o: 0x4a3325, d: 0x7d5838, m: 0xa97b4f, l: 0xd3ab78 };
 const TOOL: Palette = { o: 0x4a3325, d: 0x7d5838, m: 0xb98a58, s: 0x4d5866, l: 0xb4c0c9 };
+const METAL: Palette = { s: 0x333e4a, d: 0x5b6b78, m: 0x82939f, l: 0xc0ccd3, r: 0xb2583a, k: 0x1b232c };
+const CLOTH: Palette = { o: 0x6b6250, d: 0xb3a98f, m: 0xdcd3ba, l: 0xf5efdd };
+const ALGAE: Palette = { o: 0x163d33, d: 0x2b6b50, m: 0x3f9a6b, l: 0x8fd694 };
+const CORAL: Palette = { o: 0x6d3b38, d: 0xb98a7c, m: 0xdcb9a6, l: 0xf6e6d8 };
+const POUCH: Palette = { o: 0x1f3a44, s: 0xb98a58, d: 0x3f7f8c, m: 0x62aab5, l: 0xb7e3e6, w: 0xf3ffff };
 const SALT: Palette = { x: 0xf3ead4, o: 0x24404d };
 
 const LUMP = [
@@ -96,6 +101,142 @@ const ITEMS: Readonly<Record<string, readonly [readonly string[], Palette]>> = {
       "............",
     ],
     TOOL,
+  ],
+  "scrap-metal": [
+    [
+      "............",
+      "..sssssss...",
+      ".slllllllss.",
+      ".slsllmmmms.",
+      ".sllmmrrmms.",
+      ".slmmrrrsms.",
+      "..smmmrmmms.",
+      "..slmmmmmds.",
+      ".slmmmmdds..",
+      ".smsmdds.s..",
+      "..sssss.....",
+      "............",
+    ],
+    METAL,
+  ],
+  sailcloth: [
+    [
+      "............",
+      ".ooooooooo..",
+      ".ollllllldo.",
+      ".olmmmmmddo.",
+      ".olddddddmo.",
+      ".olmmmmmmdo.",
+      ".olmmmmmddo.",
+      ".olddddddmo.",
+      ".olmmmmmmdo.",
+      ".olmmmmodoo.",
+      "..ooooooo...",
+      "............",
+    ],
+    CLOTH,
+  ],
+  "algae-fiber": [
+    [
+      "...oo...oo..",
+      "..olo..olo..",
+      "..omo..olmo.",
+      "...omo.omo..",
+      "...olmomo...",
+      ".oo.omlmo.oo",
+      "olmo.ommoolo",
+      ".omo.omoolmo",
+      "..omoommmmo.",
+      "...ommmdoo..",
+      "....omdo....",
+      ".....oo.....",
+    ],
+    ALGAE,
+  ],
+  "coral-fragment": [
+    [
+      "...oo....oo.",
+      "..oloo..olo.",
+      "..olmo.olmo.",
+      "...omo.omo..",
+      ".oo.omomdo..",
+      "olmo.olmo.o.",
+      ".omoolmdoolo",
+      "..ommmmooldo",
+      "...oommmmdo.",
+      "....olmddo..",
+      "....ommdo...",
+      "....oooo....",
+    ],
+    CORAL,
+  ],
+  "air-pouch": [
+    [
+      "....oooo....",
+      "....osso....",
+      ".....oo.....",
+      "...oooooo...",
+      "..ollmmmdo..",
+      ".ollwmmmmdo.",
+      ".olwmmmmmdo.",
+      ".olmmmmwmdo.",
+      ".ommmmmmmdo.",
+      ".odmmmmmddo.",
+      "..odddddoo..",
+      "...ooooo....",
+    ],
+    POUCH,
+  ],
+  "plank-platform": [
+    [
+      "............",
+      "............",
+      "oooooooooooo",
+      "ollllollllmo",
+      "ommmdommmmdo",
+      "oooooooooooo",
+      ".omdo..omdo.",
+      ".omdo..omdo.",
+      ".omdo..omdo.",
+      ".omdo..omdo.",
+      ".oooo..oooo.",
+      "............",
+    ],
+    WOOD,
+  ],
+  "sluice-bracket": [
+    [
+      "............",
+      ".ssssss.....",
+      ".slllms.....",
+      ".slkmms.....",
+      ".slmmms.....",
+      ".slmms......",
+      ".slmms......",
+      ".slmmmsssss.",
+      ".slmmmmmmms.",
+      ".slkmmmmkds.",
+      ".sssssssss..",
+      "............",
+    ],
+    METAL,
+  ],
+  "reef-block": [
+    [
+      "oooooooooooo",
+      "ollllmlllmdo",
+      "olmmmommmmdo",
+      "olmommmmommo",
+      "ommmmmommmdo",
+      "olmmdmmmmmdo",
+      "olommmmmdmdo",
+      "ommmmommmmdo",
+      "olmmmmmmommo",
+      "omdmmmommddo",
+      "odddmdddddoo",
+      "oooooooooooo",
+    ],
+    CORAL,
   ],
 };
 
