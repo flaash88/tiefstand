@@ -16,14 +16,17 @@ export interface TerrainPatch {
   readonly column: number;
   readonly row: number;
   readonly tiles: readonly (TileId | null)[];
+  /** Meeresspiegel vor dem ersten Absenken, in Feldern der Karte. Dort bleibt am trockenen Fels eine Salzkante. */
+  readonly startSurfaceY: number;
   /**
    * Wie hoch das Wasser über der Oberkante des Felds steht, in Feldern. 0: Die Oberfläche liegt genau an der Oberkante.
-   * -1: trocken. Gilt auch für Fels unter dem Meeresspiegel und am Ufer von Restseen.
+   * -1: trocken. Gilt auch für Fels unter dem Meeresspiegel und am Ufer von Restseen. Nass oder trocken entscheidet sich
+   * also je Feld: Nach dem Absenken steht im Restsee noch Wasser, daneben nicht.
    */
   readonly waterAbove: Float32Array;
   /** Direkte Sonne, schräg von links oben, 0 bis 1. Fels wirft Schatten. Wie viel das Wasser schluckt, rechnet die Grafik selbst. */
   readonly sun: Float32Array;
-  /** Helligkeit ringsum, 0 bis 1. Fällt in Höhlen und in den Fels hinein ab. */
+  /** Helligkeit ringsum, 0 bis 1. Fällt in Höhlen und in den Fels hinein ab. Auch hier ist das Wasser nicht eingerechnet. */
   readonly ambient: Float32Array;
 }
 

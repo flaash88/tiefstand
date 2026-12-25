@@ -110,6 +110,34 @@ export function recipeView(content: GameContent, recipe: RecipeDef, player: Play
 const isSpareTool = ({ items }: GameContent, item: ItemId, inventory: InventoryState) =>
   countOf(inventory, item) > 0 && items.some(({ id, kind }) => id === item && kind === "tool");
 
+export const timesCraftable = ({ cost }: RecipeDef, { inventory }: PlayerState) =>
+  Math.min(...cost.map(({ item, count }) => Math.floor(countOf(inventory, item) / count)));
+
+/** Tasten 1 bis 9. */
+const HOTBAR_SLOTS = 9;
+
+export interface SlotView {
+  readonly item: ItemId;
+  readonly count: number;
+  readonly inHand: boolean;
+}
+
+/** Jedes Bauteil behält seinen Platz, damit sich die Finger die Zahl merken. */
+export function hotbarView({ items }: GameContent, { inventory, selectedPlaceable }: PlayerState): readonly SlotView[] {
+  return items
+    .filter(({ kind }) => kind === "placeable")
+    .slice(0, HOTBAR_SLOTS)
+    .map(({ id }) => ({ item: id, count: countOf(inventory, id), inHand: id === selectedPlaceable }));
+}
+
+/** Das nächste Bauteil, das man hat. `null`, wenn es keines gibt. */
+export function nextPlaceable(content: GameContent, player: PlayerState, direction: 1 | -1): ItemId | null {
+  const owned = hotbarView(content, player).filter(({ count }) => count > 0);
+  const current = owned.findIndex(({ inHand }) => inHand);
+  const next = current < 0 && direction < 0 ? owned.length - 1 : (current + direction + owned.length) % owned.length;
+  return owned[next]?.item ?? null;
+}
+
 export interface SluicePartView extends CostView {
   /** Wo sich das Teil herstellen lässt. `null`: Man muss es finden. */
   readonly madeAt: RecipeDef["station"] | null;

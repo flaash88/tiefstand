@@ -47,7 +47,8 @@ Liegt unter dem Zielpunkt etwas Benutzbares, steht es als `aimedObject` in `focu
 Was in einem Gespräch gerade zur Wahl steht, liefert `visibleChoices` in `src/core/dialogs.ts`.
 
 Mit `npm run dev` liegt das laufende Spiel als `session` in der Browserkonsole. So lässt sich alles ausprobieren, wofür
-es noch keine Knöpfe gibt, zum Beispiel `session.dispatch({ type: "craft", recipe: "ladder" })`.
+es noch keine Knöpfe gibt, zum Beispiel `session.dispatch({ type: "craft", recipe: "ladder" })`. Solange die Konsole den
+Fokus hat, steht das Spiel. Der Befehl wirkt nach dem Klick zurück ins Spiel.
 
 ## Wie läuft ein Schritt?
 
@@ -63,3 +64,32 @@ step(Zustand, { Eingaben und Befehle mit Spieler-ID }) → { neuer Zustand, Erei
 - **Wasser:** Das Meer ergibt sich aus dem Pegel und der Verbindung zum linken oder rechten Kartenrand. Nur Restseen
   stehen Feld für Feld im Zustand. Wer Kacheln ändert, nimmt `changeTiles` aus `water.ts`, sonst merkt das Wasser nichts.
 - **Neue Regeln** dürfen nichts außerhalb von `GameState` ablegen, sonst laufen Spielstand und Koop auseinander.
+
+## Speichern
+
+- **Wann:** alle 10 Sekunden, wenn sich etwas getan hat, und immer, wenn man das Spiel verlässt (`src/engine/presence.ts`).
+  Solange niemand am Spiel sitzt, steht es. Eine selbst eingelegte Pause (`setPaused`) bleibt davon unberührt.
+- **Wo:** im `localStorage` des Browsers unter `tiefstand.spielstand`. Ein Stand, der sich nicht laden lässt, wandert nach
+  `tiefstand.unlesbar`, und das Spiel beginnt neu. Ist für die Kopie kein Platz, bleibt er liegen, und das neue Spiel
+  speichert nicht. Klappt das Speichern nicht, kommt einmal `saveFailed`.
+- **Sichern, laden, neu anfangen:** Die UI bekommt dafür `SaveControls` (`contracts/modules.ts`). In der Entwicklung liegt
+  dasselbe als `saves` in der Konsole.
+- **Inhalte ändern:** Alte Stände laden weiter. Was es nicht mehr gibt, fällt weg, und wer im Fels stecken würde, steht
+  wieder im Hafen (`src/core/saves.ts`). Verschieben sich Felder der Karte, etwa weil links Spalten dazukommen, braucht es
+  eine Umwandlung alter Stände.
+- **`GameState` ändern:** `SAVE_VERSION` erhöhen und alte Stände in `readSave` umwandeln.
+
+## Landschaft
+
+- **Schalter:** Liefert `src/art/` ein `landscape` (`contracts/landscape.ts`), zeichnet `src/engine/landscape/` gewachsenes
+  Gelände, Ebenen, Kulissen und Teilchen. Fehlt es oder gibt `drawBlock` `null` zurück, stehen dort einzelne Kacheln.
+- **Malen:** passiert in Web Workern (`src/painter.worker.ts`), das Spiel läuft dabei weiter. Nach dem Abbauen bleibt das
+  alte Bild stehen, bis das neue fertig ist. Beim Laden verdeckt ein Vorhang die Welt, bis der Ausschnitt fertig ist.
+- **Absenken:** Es gibt zwei Fassungen, die Welt vorher und die Welt danach (`phases.ts`). Über der Wasserlinie zeigt die
+  Engine die trockene, darunter die nasse. Deshalb wird währenddessen nicht laufend neu gemalt.
+- **Kosten:** Teuer ist die Zahl der Flächen, die übereinanderliegen. Große, halb durchsichtige Ebenen sparsam einsetzen.
+
+## Bildrate
+
+F3 blendet sie unten links ein und aus, am Handy hilft `?bildrate` hinter der Adresse. Gezeigt werden Bilder pro Sekunde,
+das längste Bild der letzten Sekunde und die Auflösung in echten Bildpunkten.

@@ -26,7 +26,7 @@ function isRemembered(): boolean {
 export function createDisplay(parent: HTMLElement): Display {
   const label = document.createElement("div");
   label.style.cssText =
-    "position:absolute;left:50%;top:max(4px,env(safe-area-inset-top));transform:translateX(-50%);padding:2px 8px;" +
+    "position:absolute;left:max(4px,env(safe-area-inset-left));bottom:4px;padding:2px 8px;" +
     "font:12px/1.4 ui-monospace,monospace;color:#fff;background:rgb(0 0 0/.6);border-radius:3px;pointer-events:none;white-space:nowrap";
   let rate = createFrameRate();
   let shown = false;

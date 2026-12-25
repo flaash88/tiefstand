@@ -1,5 +1,5 @@
-import type { GameContent, GameHandle, InputFrame, PlayerCommand } from "../contracts";
-import { createEventBus } from "./eventBus";
+import type { GameContent, GameHandle, GameState, InputFrame, PlayerCommand } from "../contracts";
+import { createEventBus, type EventBus } from "./eventBus";
 import { createSimulation } from "./simulation";
 import type { World } from "./world";
 
@@ -8,21 +8,39 @@ export interface GameSession extends GameHandle {
   /** Rechnet einen Schritt von STEP_SECONDS mit der Eingabe des eigenen Spielers. */
   step(input: InputFrame): void;
   readonly world: World;
+  readonly events: EventBus;
+  /** Hält an, solange niemand am Spiel sitzt. Unabhängig von `setPaused`: Wer selbst pausiert hat, bleibt es nach der Rückkehr. */
+  setSuspended(suspended: boolean): void;
 }
 
-const LOCAL_PLAYER = "solo";
+interface SoloOptions {
+  readonly seed: number;
+  /** Geladener Stand. Er bringt seinen eigenen Startwert mit. */
+  readonly saved?: GameState | undefined;
+}
+
+/** Kennung des einzigen Spielers. Sie steht so auch in jedem Spielstand. */
+export const SOLO_PLAYER = "solo";
 
 /** Ein Spieler, alles im Browser, ohne Server. */
-export function createSoloSession(content: GameContent, { seed }: { readonly seed: number }): GameSession {
+export function createSoloSession(content: GameContent, { seed, saved }: SoloOptions): GameSession {
   const simulation = createSimulation(content);
   const events = createEventBus();
-  let state = simulation.start({ seed, players: [LOCAL_PLAYER] });
+  let state = saved ?? simulation.start({ seed, players: [SOLO_PLAYER] });
   let paused = false;
+  let suspended = false;
   let waiting: PlayerCommand[] = [];
+
+  const isHalted = () => paused || suspended;
+  const change = (apply: () => void) => {
+    const before = isHalted();
+    apply();
+    if (isHalted() !== before) events.emit({ name: before ? "gameResumed" : "gamePaused", payload: {} });
+  };
 
   return {
     mode: "solo",
-    localPlayer: LOCAL_PLAYER,
+    localPlayer: SOLO_PLAYER,
     content,
     events,
     get state() {
@@ -32,22 +50,23 @@ export function createSoloSession(content: GameContent, { seed }: { readonly see
       return simulation.worldOf(state);
     },
     get paused() {
-      return paused;
+      return isHalted();
     },
     focusOf: (player) => simulation.focusOf(state, player),
     dispatch(command) {
-      waiting.push({ player: LOCAL_PLAYER, command });
+      waiting.push({ player: SOLO_PLAYER, command });
     },
     setPaused(next) {
-      if (next === paused) return;
-      paused = next;
-      events.emit({ name: paused ? "gamePaused" : "gameResumed", payload: {} });
+      change(() => (paused = next));
+    },
+    setSuspended(next) {
+      change(() => (suspended = next));
     },
     step(input) {
-      if (paused) return;
+      if (isHalted()) return;
       const commands = waiting;
       waiting = [];
-      const result = simulation.step(state, { inputs: [{ player: LOCAL_PLAYER, input }], commands });
+      const result = simulation.step(state, { inputs: [{ player: SOLO_PLAYER, input }], commands });
       state = result.state;
       for (const event of result.events) events.emit(event);
     },

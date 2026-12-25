@@ -9,7 +9,7 @@ const SPAN = BLOCK_TILES + 2 * BLOCK_BORDER;
 function terrainOf(rows: readonly string[], water: Partial<GameState["water"]> = {}) {
   const map: MapFile = { id: "t", name: "t", stage: 1, startSurfaceY: 0, legend: { "#": "rock", H: "ladder" }, rows, objects: [] };
   const state = { tileChanges: [], water: { surfaceY: 99, lowering: null, pools: [], ...water } };
-  return readTerrain(createWorld(map, testTiles)(state), state.water);
+  return readTerrain(createWorld(map, testTiles)(state), state.water, 4);
 }
 
 describe("Gelände für die Grafik", () => {
@@ -66,6 +66,24 @@ describe("Ausschnitt für einen Block", () => {
     expect(tile(13, 4)).toBe("ladder");
     expect(tile(8, 4)).toBe(null);
     expect(tile(12, 21)).toBe("rock");
+  });
+
+  it("nennt den Meeresspiegel von früher", () => {
+    expect(patchAt(terrainOf(rows, { surfaceY: 9 }), 1, 0).startSurfaceY).toBe(4);
+  });
+
+  it("zeigt einen Restsee in zwei benachbarten Blöcken gleich, damit keine Naht entsteht", () => {
+    // Der See reicht von Feld 5 bis 11, die Blockgrenze liegt bei 8.
+    const basin = ["                ", "#####       ####", "#####       ####", "################", "################"];
+    const cells = [1, 2].flatMap((y) => [5, 6, 7, 8, 9, 10, 11].map((x) => ({ x, y })));
+    const terrain = terrainOf(basin, { surfaceY: 9, pools: [{ surfaceY: 1, cells }] });
+    const [left, right] = [patchAt(terrain, 0, 0), patchAt(terrain, 1, 0)];
+    const at = (patch: typeof left, x: number, y: number) => {
+      const index = (y - patch.row + BLOCK_BORDER) * SPAN + x - patch.column + BLOCK_BORDER;
+      return [patch.tiles[index], patch.waterAbove[index], patch.sun[index], patch.ambient[index]];
+    };
+    for (let y = 0; y < 5; y++) for (let x = 2; x < 14; x++) expect(at(left, x, y)).toEqual(at(right, x, y));
+    expect([at(left, 7, 1)[1], at(right, 8, 1)[1], at(right, 8, 2)[1], at(right, 8, 3)[1]]).toEqual([0, 0, 1, 2]);
   });
 
   it("ist über der Karte offen, hell und trocken", () => {

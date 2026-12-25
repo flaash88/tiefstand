@@ -59,6 +59,7 @@ export class Landscape {
   private readonly particleShapes = new Map<string, number>();
   private readonly surfaceSprites: Phaser.GameObjects.TileSprite[] = [];
   private surface: SurfaceArt | null = null;
+  private readonly startSurfaceY: number;
   private readonly deepSea: Phaser.GameObjects.Rectangle;
   private pictures = 0;
   private decorLeft = 1;
@@ -73,6 +74,7 @@ export class Landscape {
     private readonly worldOf: (ground: Pick<GameState, "water" | "tileChanges">) => World,
     private readonly snap: (value: number) => number,
   ) {
+    this.startSurfaceY = content.map.startSurfaceY;
     this.phasesOf = createPhases(content, worldOf);
     this.blocks = createBlocks<Picture>({
       parallel: painter.parallel,
@@ -170,7 +172,7 @@ export class Landscape {
   private readPhase(phase: Phase, ground: Phases["after"]): boolean {
     const known = this.terrains[phase];
     if ((known?.from ?? null) === ground) return false;
-    this.terrains[phase] = ground && { from: ground, terrain: readTerrain(this.worldOf(ground), ground.water) };
+    this.terrains[phase] = ground && { from: ground, terrain: readTerrain(this.worldOf(ground), ground.water, this.startSurfaceY) };
     return true;
   }
 

@@ -4,6 +4,8 @@ import { spreadLight } from "./light";
 
 /** Was die Grafik über jedes Feld der Karte wissen muss, zeilenweise. */
 export interface Terrain {
+  /** Meeresspiegel vor dem ersten Absenken. */
+  readonly startSurfaceY: number;
   readonly width: number;
   readonly height: number;
   readonly tiles: readonly (TileId | null)[];
@@ -15,7 +17,7 @@ export interface Terrain {
 const DRY = -1;
 const SPAN = BLOCK_TILES + 2 * BLOCK_BORDER;
 
-export function readTerrain(world: World, water: Pick<WaterState, "surfaceY" | "pools">): Terrain {
+export function readTerrain(world: World, water: Pick<WaterState, "surfaceY" | "pools">, startSurfaceY: number): Terrain {
   const { width, height } = world;
   const tiles: (TileId | null)[] = [];
   const solid = new Uint8Array(width * height);
@@ -39,7 +41,7 @@ export function readTerrain(world: World, water: Pick<WaterState, "surfaceY" | "
       }
     }
   }
-  return { width, height, tiles, waterAbove, ...spreadLight(solid, width, height) };
+  return { startSurfaceY, width, height, tiles, waterAbove, ...spreadLight(solid, width, height) };
 }
 
 /** `column` und `row` zählen Blöcke. */
@@ -64,7 +66,7 @@ export function patchAt(terrain: Terrain, column: number, row: number): TerrainP
     sun[i] = terrain.sun[from] ?? 0;
     ambient[i] = terrain.ambient[from] ?? 0;
   }
-  return { column: left, row: top, tiles, waterAbove, sun, ambient };
+  return { column: left, row: top, startSurfaceY: terrain.startSurfaceY, tiles, waterAbove, sun, ambient };
 }
 
 /** Gleicher Ausschnitt, gleiches Bild: Dann muss nichts neu gemalt werden. */

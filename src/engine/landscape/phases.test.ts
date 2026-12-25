@@ -12,7 +12,7 @@ function setup() {
   const content = testContent(testMap(rows, { x: 0, y: 0 }, 1, [sluice]));
   const g = testGame(content);
   const phasesOf = createPhases(content, g.simulation.worldOf);
-  const terrain = (state: Pick<GameState, "water" | "tileChanges">) => readTerrain(g.simulation.worldOf(state as GameState), state.water);
+  const terrain = (state: Pick<GameState, "water" | "tileChanges">) => readTerrain(g.simulation.worldOf(state as GameState), state.water, 1);
   const open = () => g.patch({ progress: { ...g.state().progress, openedSluices: ["tor"] } });
   return { g, phasesOf, terrain, open };
 }
@@ -29,12 +29,14 @@ describe("Zwei Fassungen beim Absenken", () => {
 
   it("lässt die nasse Fassung gleich, während Reihe um Reihe trocken fällt", () => {
     const { g, phasesOf, terrain, open } = setup();
+    // Schon vorher abgebaut. Auch das muss in der nassen Fassung so bleiben.
+    g.patch({ tileChanges: [{ x: 2, y: 3, tile: null }] });
     const wet = terrain(phasesOf(g.state()).now);
     open();
     g.run(1);
     const dry = phasesOf(g.state()).after;
     g.run(14);
-    expect(g.state().tileChanges.length).toBeGreaterThan(0);
+    expect(g.state().tileChanges.length).toBeGreaterThan(1);
     const later = phasesOf(g.state());
     expect(terrain(later.now)).toEqual(wet);
     if (!dry || !later.after) throw new Error("Trockene Fassung fehlt");

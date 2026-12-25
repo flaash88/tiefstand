@@ -6,6 +6,7 @@ const image = (red: number): PixelImage => ({ width: 1, height: 1, data: new Uin
 const patch = (column: number): TerrainPatch => ({
   column,
   row: 0,
+  startSurfaceY: 0,
   tiles: [],
   waterAbove: new Float32Array(1),
   sun: new Float32Array(1),

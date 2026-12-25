@@ -12,6 +12,9 @@ const MOVE = {
 const ACTIONS: Readonly<Record<string, Action>> = { Space: "jump", KeyJ: "mine", KeyK: "build", KeyE: "interact" };
 const TABS: Readonly<Record<string, BagTab>> = { KeyI: "carried", KeyC: "craft", KeyB: "build" };
 
+/** Wer diese Tasten nimmt, hat die rechte Hand nicht an der Maus. */
+const AUTO_AIM = new Set(["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "KeyJ", "KeyK"]);
+
 const MOVE_KEYS = new Set<string>(Object.values(MOVE).flat());
 
 export interface KeyboardOptions {
@@ -21,8 +24,13 @@ export interface KeyboardOptions {
   toggleBag(tab: BagTab): void;
   /** Esc. */
   close(): void;
+  /** Taste 1 bis 9, gezählt ab 0. */
+  pickSlot(index: number): void;
+  toggleFullscreen(): void;
   /** Jemand spielt mit der Tastatur. */
   onUse(): void;
+  /** Jemand arbeitet nur mit Tasten: Das Spiel soll selbst zielen. */
+  onAutoAim(): void;
 }
 
 export interface Keyboard {
@@ -31,7 +39,8 @@ export interface Keyboard {
   destroy(): void;
 }
 
-export function createKeyboard(target: Window, { presses, talk, toggleBag, close, onUse }: KeyboardOptions): Keyboard {
+export function createKeyboard(target: Window, options: KeyboardOptions): Keyboard {
+  const { presses, talk, toggleBag, close, pickSlot, toggleFullscreen, onUse, onAutoAim } = options;
   const held = new Set<string>();
   const isHeld = (codes: readonly string[]) => codes.some((code) => held.has(code));
 
@@ -45,11 +54,15 @@ export function createKeyboard(target: Window, { presses, talk, toggleBag, close
     }
     const action = ACTIONS[code];
     const tab = TABS[code];
-    if (!MOVE_KEYS.has(code) && !action && !tab && code !== "Escape") return;
+    const slot = /^(?:Digit|Numpad)([1-9])$/.exec(code)?.[1];
+    if (!MOVE_KEYS.has(code) && !action && !tab && !slot && code !== "Escape" && code !== "KeyF") return;
     event.preventDefault();
     // Beim Halten schickt der Browser den Druck immer wieder. Es zählt nur der erste.
     if (event.repeat) return;
+    if (AUTO_AIM.has(code)) onAutoAim();
     if (action) presses.press(action, code);
+    else if (slot) pickSlot(Number(slot) - 1);
+    else if (code === "KeyF") toggleFullscreen();
     else if (tab) toggleBag(tab);
     else if (code === "Escape") close();
     else held.add(code);

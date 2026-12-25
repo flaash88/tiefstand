@@ -1,0 +1,193 @@
+import { describe, expect, it } from "vitest";
+import { IDLE_INPUT, SAVE_VERSION, type GameContent, type GameState, type MapFile } from "../contracts";
+import { readSave, writeSave } from "./saves";
+import { testContent, testMap } from "./testContent";
+import { testGame } from "./testGame";
+
+const map = testMap(["........", "........", "........", "...##...", "########"], { x: 1, y: 3 });
+const content = testContent(map, {
+  quests: [{ id: "suche", steps: [{ id: "erst", done: { on: { on: "gameStart" } } }, { id: "dann", done: { on: { on: "gameStart" } } }] }],
+  texts: {
+    items: {},
+    quests: {},
+    voices: [],
+    dialogs: [{ id: "gruss", nodes: [{ id: "hallo", speaker: null, lines: ["Hallo."] }] }],
+    messages: [{ id: "funk", voice: "veit", delaySeconds: 1, noise: 0, lines: ["Hier."] }],
+  },
+});
+
+/**
+ * Ein Spielstand, wie ihn Version 1 schreibt, mit allem darin. Meldet TypeScript hier einen Fehler, hat sich `GameState`
+ * geändert: Dann SAVE_VERSION erhöhen, alte Stände in `readSave` umwandeln und diesen hier als alten Stand weiter prüfen.
+ */
+const full = {
+  mapId: "test",
+  seed: 7,
+  tick: 1234,
+  clock: { day: 2, minuteOfDay: 1139.5 },
+  players: [
+    {
+      id: "solo",
+      presence: "here",
+      position: { x: 6.5, y: 4 },
+      velocity: { x: 0, y: 0 },
+      facing: "left",
+      pose: "idle",
+      airSeconds: 12.5,
+      maxAirSeconds: 40,
+      inventory: { counts: { chalk: 3, bottle: 1 } },
+      selectedPlaceable: "ladder",
+      control: {
+        lastInput: { ...IDLE_INPUT, mine: true, aim: { x: 5.5, y: 3.5 } },
+        airborneSeconds: 0,
+        jumpBufferSeconds: 0,
+        mining: { tile: { x: 5, y: 3 }, seconds: 0.25 },
+      },
+    },
+  ],
+  water: {
+    surfaceY: 3.25,
+    lowering: { sluice: "schleuse", fromY: 2, toY: 4, elapsedSeconds: 5, durationSeconds: 20 },
+    pools: [{ surfaceY: 2, cells: [{ x: 2, y: 2 }] }],
+  },
+  tileChanges: [
+    { x: 4, y: 3, tile: null },
+    { x: 5, y: 3, tile: "chalk" },
+  ],
+  dialogs: [{ dialog: "gruss", node: "hallo", startedBy: "solo", votes: { solo: "ja" } }],
+  progress: {
+    repairedSluices: ["schleuse"],
+    sluiceConsents: [{ sluice: "schleuse", players: ["solo"] }],
+    openedSluices: ["schleuse"],
+    collectedPickups: ["kiste"],
+    foundVoices: ["veit"],
+    receivedMessages: ["funk"],
+    pendingMessages: [{ message: "funk", atTick: 1300 }],
+    quests: [{ quest: "suche", status: "active", step: "dann" }],
+    endedDialogs: ["gruss"],
+    decisions: { weg: "links" },
+  },
+} satisfies GameState;
+
+const SAVED_AT = "2026-12-25T13:00:00.000Z";
+const load = (state: unknown, into: GameContent = content, change: object = {}) =>
+  readSave(JSON.stringify({ game: "tiefstand", version: 1, savedAt: SAVED_AT, state, ...change }), into);
+const loaded = (state: unknown, into?: GameContent) => {
+  const result = load(state, into);
+  if ("problem" in result) throw new Error(`Nicht geladen: ${result.problem}`);
+  return result.state;
+};
+
+describe("Spielstand", () => {
+  it("kommt genauso zurück, wie er geschrieben wurde", () => {
+    const text = writeSave(full, SAVED_AT);
+    expect(JSON.parse(text)).toMatchObject({ game: "tiefstand", version: SAVE_VERSION, savedAt: SAVED_AT });
+    expect(readSave(text, content)).toEqual({ state: full });
+  });
+
+  it("lädt auch aus einem frisch begonnenen Spiel", () => {
+    const { state } = testGame(content, ["solo"]);
+    expect(loaded(state())).toEqual(state());
+  });
+
+  it.each([
+    ["kein JSON", "abc"],
+    ["leer", ""],
+    ["etwas anderes", "[1, 2]"],
+    ["null", "null"],
+    ["ein anderes Spiel", JSON.stringify({ game: "ebbe", version: 1, savedAt: SAVED_AT, state: full })],
+  ])("lehnt ab, was kein Spielstand ist: %s", (_, text) => {
+    expect(readSave(text, content)).toEqual({ problem: "damaged" });
+  });
+
+  it("erkennt einen Stand aus einer neueren Fassung des Spiels", () => {
+    expect(load({ ganz: "anders" }, content, { version: SAVE_VERSION + 1 })).toEqual({ problem: "newer" });
+  });
+
+  it("lehnt eine unsinnige Version ab", () => {
+    for (const version of [0, 1.5, "1", undefined]) expect(load(full, content, { version })).toEqual({ problem: "damaged" });
+  });
+
+  it("lehnt einen Stand von einer anderen Karte ab", () => {
+    expect(load({ ...full, mapId: "woanders" })).toEqual({ problem: "damaged" });
+  });
+
+  it("lehnt ab, was allein nicht vorkommt: keine oder mehrere Figuren", () => {
+    const [player] = full.players;
+    expect(load({ ...full, players: [] })).toEqual({ problem: "damaged" });
+    expect(load({ ...full, players: [player, { ...player, id: "b" }] })).toEqual({ problem: "damaged" });
+  });
+
+  // Jedes Feld einzeln verderben, damit keine Prüfung vergessen wird.
+  const places = (value: unknown, path: readonly (string | number)[] = []): (readonly (string | number)[])[] =>
+    value !== null && typeof value === "object"
+      ? [path, ...Object.entries(value).flatMap(([key, entry]) => places(entry, [...path, Array.isArray(value) ? Number(key) : key]))]
+      : [path];
+  const spoil = (value: unknown, [key, ...rest]: readonly (string | number)[], wrong: unknown): unknown => {
+    if (key === undefined) return wrong;
+    if (Array.isArray(value)) return value.map((entry: unknown, i) => (i === key ? spoil(entry, rest, wrong) : entry));
+    const fields = value as Record<string, unknown>;
+    return { ...fields, [key]: spoil(fields[key], rest, wrong) };
+  };
+  it.each(places(full).map((path) => [path.join(".") || "alles", path] as const))("lehnt ab, wenn %s verdorben ist", (_, path) => {
+    // Kein Feld im Zustand ist eine Liste mit einem Wahrheitswert.
+    expect(load(spoil(full, path, [true]))).toEqual({ problem: "damaged" });
+  });
+
+  it("lehnt Zahlen ab, mit denen sich nicht rechnen lässt", () => {
+    const spoiled = (path: readonly (string | number)[], wrong: unknown) => load(spoil(full, path, wrong));
+    expect(spoiled(["tick"], 1.5)).toEqual({ problem: "damaged" });
+    expect(spoiled(["tick"], -1)).toEqual({ problem: "damaged" });
+    expect(spoiled(["clock", "minuteOfDay"], 1440)).toEqual({ problem: "damaged" });
+    expect(spoiled(["players", 0, "inventory", "counts", "chalk"], -2)).toEqual({ problem: "damaged" });
+    expect(readSave(writeSave(full, SAVED_AT).replace('"surfaceY":3.25', '"surfaceY":1e999'), content)).toEqual({ problem: "damaged" });
+  });
+});
+
+describe("Spielstand nach einem Update der Inhalte", () => {
+  const withRows = (rows: readonly string[]): GameContent => ({ ...content, map: { ...map, rows } satisfies MapFile });
+
+  it("stellt eine Figur, die jetzt im Fels stecken würde, zurück in den Hafen", () => {
+    const state = loaded(full, withRows(["........", "........", "......#.", "...##.#.", "########"]));
+    expect(state.players[0]).toMatchObject({ position: { x: 1.5, y: 4 }, velocity: { x: 0, y: 0 }, inventory: full.players[0]?.inventory });
+  });
+
+  it("lässt eine Figur stehen, die nur an einer Wand lehnt", () => {
+    const leaning = { ...full, players: [{ ...full.players[0], position: { x: 7.6, y: 4 } }] };
+    expect(loaded(leaning).players[0]?.position).toEqual({ x: 7.6, y: 4 });
+  });
+
+  it("vergisst Gegenstände, die es nicht mehr gibt", () => {
+    const state = loaded(full, { ...content, items: content.items.filter(({ id }) => id !== "chalk" && id !== "ladder") });
+    expect(state.players[0]).toMatchObject({ inventory: { counts: { bottle: 1 } }, selectedPlaceable: null });
+  });
+
+  it("vergisst Kacheln, die es nicht mehr gibt oder die außerhalb der Karte liegen", () => {
+    const outside = { ...full, tileChanges: [...full.tileChanges, { x: 8, y: 0, tile: "rock" }, { x: 0, y: -1, tile: null }] };
+    expect(loaded(outside).tileChanges).toEqual(full.tileChanges);
+    const withoutChalk = { ...content, tiles: content.tiles.filter(({ id }) => id !== "chalk"), map: { ...map, legend: { "#": "rock" } } };
+    expect(loaded(full, withoutChalk).tileChanges).toEqual([{ x: 4, y: 3, tile: null }]);
+  });
+
+  it("lässt kein Restwasser im Fels zurück", () => {
+    const pools = [{ surfaceY: 2, cells: [{ x: 2, y: 2 }, { x: 3, y: 3 }, { x: 99, y: 2 }] }, { surfaceY: 3, cells: [{ x: 3, y: 3 }] }];
+    expect(loaded({ ...full, water: { ...full.water, pools } }).water.pools).toEqual([{ surfaceY: 2, cells: [{ x: 2, y: 2 }] }]);
+  });
+
+  it("beendet Gespräche und Funksprüche, deren Text fehlt, damit niemand darin hängen bleibt", () => {
+    const state = loaded(full, { ...content, texts: { ...content.texts, dialogs: [], messages: [] } });
+    expect(state.dialogs).toEqual([]);
+    expect(state.progress.pendingMessages).toEqual([]);
+    const renamed = { ...full, dialogs: [{ ...full.dialogs[0], node: "weg" }] };
+    expect(loaded(renamed).dialogs).toEqual([]);
+  });
+
+  it("beginnt eine Quest von vorn, wenn es ihren Schritt nicht mehr gibt, und vergisst gestrichene", () => {
+    const quests = [{ quest: "suche", status: "active", step: "gestrichen" }, { quest: "weg", status: "active", step: "x" }];
+    expect(loaded({ ...full, progress: { ...full.progress, quests } }).progress.quests).toEqual([
+      { quest: "suche", status: "active", step: "erst" },
+    ]);
+    const done = [{ quest: "suche", status: "done", step: null }];
+    expect(loaded({ ...full, progress: { ...full.progress, quests: done } }).progress.quests).toEqual(done);
+  });
+});

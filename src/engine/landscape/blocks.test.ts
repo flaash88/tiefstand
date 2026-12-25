@@ -5,6 +5,7 @@ import { createBlocks } from "./blocks";
 const patch = (tile: string): TerrainPatch => ({
   column: 0,
   row: 0,
+  startSurfaceY: 0,
   tiles: [tile],
   waterAbove: new Float32Array(1),
   sun: new Float32Array(1),
