@@ -8,7 +8,7 @@ const FLICKER_MS = 70;
 const STATIC = "░▒~=:·/#";
 
 /** Fester Pseudozufall von 0 bis 1. Dieselbe Stelle rauscht im selben Moment immer gleich. */
-function scatter(a: number, b: number): number {
+export function scatter(a: number, b: number): number {
   const mixed = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
   return mixed - Math.floor(mixed);
 }
