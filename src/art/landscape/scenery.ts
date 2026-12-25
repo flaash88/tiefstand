@@ -1,46 +1,23 @@
-import { TILE_SIZE, type MapFile, type PixelImage, type SceneryDef } from "../../contracts";
+import { TILE_SIZE, type Condition, type MapFile, type PixelImage, type SceneryDef } from "../../contracts";
 import { driedJellyfishAt } from "../stilprobe/dry";
 import { jellyfishAt, JELLYFISH } from "../stilprobe/growth";
 import { paintFloat, paintGauge, paintHouse, paintLantern } from "../stilprobe/harbor";
 import { Canvas } from "../stilprobe/pixels";
-import type { Ground, Site } from "../stilprobe/relief";
+import { LIFE } from "./life";
+import { PLACES } from "./places";
+import { openAir, openWater, type Prop, SHORE, world } from "./props";
 
-/** Pegel am Anfang, für den der Hafen gebaut ist, in Bildpunkten. */
-const SHORE = 11 * TILE_SIZE;
-/** Freies Feld vor dem Gelände, in Bildpunkten der Welt. */
-const world: Site = { place: (column, row) => ({ x: column * TILE_SIZE, y: (row + 1) * TILE_SIZE }) };
-const openAir = () => false;
-
-/** Offenes Wasser ohne Fels, für alles, was frei davor steht. */
-const openWater = (seaLevel: number): Ground & Site => ({
-  ...world,
-  frame: { left: 0, top: 0, width: 0, height: 0 },
-  shoreLine: SHORE,
-  reach: 0,
-  submerged: (_x, y) => y - seaLevel,
-  tileAt: () => null,
-  tile: () => null,
-  tiles: () => [],
-  isSolid: openAir,
-  depth: () => 0,
-  normal: () => ({ x: 0, y: 0 }),
-  sunAt: () => 1,
-  lightAt: (_x, y) => Math.exp(-Math.max(0, y - seaLevel) / 260),
+const isOpened: Condition = { is: "sluiceOpened", sluice: "riffschleuse" };
+const house = (when: readonly Condition[], notch: number): Prop => ({
+  def: { place: "behindTerrain", when },
+  left: 736,
+  right: 1056,
+  top: 0,
+  bottom: 128,
+  paint: (canvas) => paintHouse(canvas, world, notch),
 });
 
-interface Prop {
-  readonly def: Omit<SceneryDef, "id" | "x" | "y">;
-  /** Ausschnitt der Welt, den das Bild zeigt, in Bildpunkten. */
-  readonly left: number;
-  readonly right: number;
-  readonly top: number;
-  readonly bottom: number;
-  readonly frames?: number;
-  readonly paint: (canvas: Canvas, phase: number) => void;
-}
-
 const gauge = (only: "wet" | "dry", seaLevel: number): Prop => ({
-  // Eine Stufe weiter hinten als der Schwimmer: Innerhalb einer Stufe ist die Reihenfolge nicht sicher.
   def: { place: "behindTerrain", only },
   left: 734,
   right: 760,
@@ -83,7 +60,9 @@ const jellyfish = JELLYFISH.flatMap(([column, row, size], i): [string, Prop][] =
 
 const PROPS: ReadonlyMap<string, Prop> = new Map<string, Prop>([
   // Hinter dem Gelände: Was jemand ins Haus baut, muss man sehen.
-  ["pegelhaus", { def: { place: "behindTerrain" }, left: 736, right: 1056, top: 0, bottom: 128, paint: (canvas) => paintHouse(canvas, world) }],
+  ["pegelhaus", house([{ is: "not", condition: isOpened }], 0)],
+  // Nach dem Öffnen steht der Hebel eine Kerbe tiefer.
+  ["pegelhaus-danach", house([isOpened], 1)],
   ["laterne", { def: { place: "behindFigures" }, left: 744, right: 816, top: 60, bottom: 146, paint: (canvas) => paintLantern(canvas, world) }],
   ["pegellatte", gauge("wet", SHORE)],
   ["pegellatte-trocken", gauge("dry", 31 * TILE_SIZE)],
@@ -104,6 +83,8 @@ const PROPS: ReadonlyMap<string, Prop> = new Map<string, Prop>([
     { def: { place: "behindFigures", only: "dry" }, left: 732, right: 756, top: 176, bottom: 192, paint: (canvas) => paintFloat(canvas, world, 185) },
   ],
   ...jellyfish,
+  ...PLACES,
+  ...LIFE,
 ]);
 
 export function scenery(map: MapFile): readonly SceneryDef[] {

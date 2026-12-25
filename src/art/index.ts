@@ -1,14 +1,11 @@
 import { TILE_SIZE, type ArtProvider, type MapObjectKind, type PixelImage } from "../contracts";
 import { landscape } from "./landscape";
 import { drawFigure } from "./landscape/figure";
-import { drawHarborObject } from "./landscape/objects";
+import { drawMapObject, isScenic } from "./landscape/objects";
 import { SKY, WATER, WOOD } from "./stilprobe/palette";
 import { hash, noise, pick } from "./stilprobe/pixels";
 
-/**
- * Einzelne Kacheln aus F1: einfarbige Flächen mit etwas Körnung. Man sieht sie nur noch, wo `landscape` kein Gelände malt.
- * Ihre Farben kommen aus derselben Palette, damit der Übergang nicht hart ausfällt.
- */
+/** Einzelne Kacheln aus F1: einfarbige Flächen mit etwas Körnung. Das Riff malt `landscape`, diese bleiben für alles ohne eigenes Gelände. */
 const TILE_COLORS: Readonly<Record<string, { readonly wet: number; readonly dry: number }>> = {
   rock: { wet: 0x1b3440, dry: 0x3f3336 },
   limestone: { wet: 0x5c7a70, dry: 0xa49680 },
@@ -77,7 +74,8 @@ export const art: ArtProvider = {
   drawPlayer: drawFigure,
 
   drawObject(object) {
-    const drawn = drawHarborObject(object);
+    if (isScenic(object)) return null;
+    const drawn = drawMapObject(object);
     if (drawn) return drawn;
     const color = OBJECT_COLORS[object.kind];
     if (color === undefined) return null;

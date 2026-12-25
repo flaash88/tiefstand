@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { BLOCK_TILES, TILE_SIZE, type GameState, type PixelImage, type PlayerPose, type TerrainPatch } from "../../contracts";
 import { testGame } from "../../core/testGame";
 import { createWorld } from "../../core/world";
@@ -11,6 +11,9 @@ import { SUN } from "../stilprobe/palette";
 import { FAR_FOLLOW, FAR_WIDTH } from "./layers";
 import { loopClouds } from "./loops";
 import { landscape } from "./index";
+
+// Hier wird das ganze Riff gemalt. Auf einem langsamen Rechner reichen fünf Sekunden je Test dafür nicht.
+vi.setConfig({ testTimeout: 30_000 });
 
 const SIZE = BLOCK_TILES * TILE_SIZE;
 const content = loadContent();
@@ -29,9 +32,9 @@ function terrains(): Readonly<Record<"nass" | "trocken", Terrain>> {
 }
 
 const terrain = terrains();
-/** Blöcke im Ausschnitt am Hafen, in Blöcken gezählt. */
-const COLUMNS = [4, 5, 6, 7, 8, 9];
-const ROWS = [0, 1, 2, 3];
+/** Das ganze Riff, in Blöcken gezählt. */
+const COLUMNS = Array.from({ length: Math.ceil((map.rows[0]?.length ?? 0) / BLOCK_TILES) }, (_, column) => column);
+const ROWS = Array.from({ length: Math.floor(map.rows.length / BLOCK_TILES) }, (_, row) => row);
 
 function paint(patch: TerrainPatch): { readonly back: PixelImage; readonly front: PixelImage } {
   const block = landscape.drawBlock(patch);
@@ -42,7 +45,7 @@ const alphaAt = ({ data, width }: PixelImage, x: number, y: number) => data[(y *
 const area = ({ data, width }: PixelImage, left: number, top: number, columns: number, rows: number) =>
   Array.from({ length: rows }, (_, y) => data.slice(((top + y) * width + left) * 4, ((top + y) * width + left + columns) * 4));
 
-describe.each(["nass", "trocken"] as const)("Gelände am Hafen, %s", (state) => {
+describe.each(["nass", "trocken"] as const)("Gelände im ganzen Riff, %s", (state) => {
   const patch = (column: number, row: number) => patchAt(terrain[state], column, row);
 
   it.each(ROWS)("Blockreihe %i passt ohne Naht zusammen", (row) => {
@@ -50,8 +53,6 @@ describe.each(["nass", "trocken"] as const)("Gelände am Hafen, %s", (state) => 
     for (const column of COLUMNS) {
       const block = paint(patch(column, row));
       for (const [dx, dy] of [[0.5, 0], [0, 0.5]] as const) {
-        // Außerhalb des Ausschnitts gibt es kein Bild zum Vergleichen.
-        if (column + dx > 9) continue;
         const moved = paint(patch(column + dx, row + dy));
         for (const side of ["back", "front"] as const) {
           const [columns, rows] = [dx > 0 ? half : SIZE, dy > 0 ? half : SIZE];
@@ -63,8 +64,7 @@ describe.each(["nass", "trocken"] as const)("Gelände am Hafen, %s", (state) => 
 
   it("jedes feste Feld ist zu sehen, jede Leiter auch", () => {
     const missing: string[] = [];
-    for (const column of COLUMNS) {
-      const ground = patch(column, 1);
+    for (const ground of COLUMNS.flatMap((column) => ROWS.map((row) => patch(column, row)))) {
       const { front } = paint(ground);
       for (let y = 0; y < BLOCK_TILES; y++) {
         for (let x = 0; x < BLOCK_TILES; x++) {
@@ -82,10 +82,6 @@ describe.each(["nass", "trocken"] as const)("Gelände am Hafen, %s", (state) => 
 });
 
 describe("Gelände", () => {
-  it("ist nur am Hafen gemalt", () => {
-    for (const column of [0, 3, 10, 12]) expect(landscape.drawBlock(patchAt(terrain.nass, column, 2))).toBe(null);
-  });
-
   it("sieht über dem alten Meer in beiden Fassungen gleich aus, damit beim Absenken nichts umspringt", () => {
     const top = (map.startSurfaceY - BLOCK_TILES) * TILE_SIZE;
     const [wet, dry] = [paint(patchAt(terrain.nass, 6, 1)), paint(patchAt(terrain.trocken, 6, 1))];
@@ -180,7 +176,7 @@ describe("Ebenen", () => {
   });
 });
 
-describe("Hafen", () => {
+describe("Kulissen", () => {
   it("jede Kulisse ist gemalt, ihre Einzelbilder sind gleich groß", () => {
     const sceneries = landscape.scenery(map);
     expect(new Set(sceneries.map(({ id }) => id)).size).toBe(sceneries.length);
@@ -197,17 +193,58 @@ describe("Hafen", () => {
       return landscape.scenery(map).filter((def) => def.only === state && !isSceneryShown(def, surfaceY, world)).map(({ id }) => id);
     };
     expect([hidden(map.startSurfaceY, "wet"), hidden(31, "dry")]).toEqual([[], []]);
+    // Umgekehrt steht am Anfang nichts Trockenes im Meer.
+    const sunken = landscape.scenery(map).filter(({ only, y }) => only === "dry" && y > map.startSurfaceY);
+    expect(hidden(map.startSurfaceY, "dry")).toEqual(sunken.map(({ id }) => id));
   });
 
   it("Kulissen dieser Karte tauchen auf keiner anderen auf", () => {
     expect(landscape.scenery({ ...map, id: "woanders" })).toEqual([]);
   });
 
-  it("alles, was man am Hafen benutzen oder aufheben kann, hat ein eigenes Bild", () => {
-    const objects = map.objects.filter(({ x }) => x >= 32 && x < 80);
-    expect(objects.length).toBeGreaterThan(5);
-    // Der Platzhalter misst 14 × 14.
-    for (const object of objects) expect(art.drawObject(object, "default")?.width).not.toBe(14);
+  it("alles, was man benutzen oder aufheben kann, hat ein eigenes Bild oder eine Kulisse an seiner Stelle", () => {
+    const sceneries = landscape.scenery(map);
+    for (const object of map.objects) {
+      const image = art.drawObject(object, "default");
+      // Der Platzhalter misst 14 × 14.
+      expect([object.id, image?.width]).not.toEqual([object.id, 14]);
+      if (image) continue;
+      const [x, y] = [object.x + 0.5, object.y + 0.5];
+      const covering = sceneries.filter((def) => {
+        const [frame] = landscape.drawScenery(def.id);
+        return frame && Math.abs(def.x - x) < frame.width / 2 / TILE_SIZE && y < def.y && y > def.y - frame.height / TILE_SIZE;
+      });
+      expect([object.id, covering.length > 0]).toEqual([object.id, true]);
+    }
+  });
+
+  const start = createWorld(map, content.tiles)({ tileChanges: [], water: { surfaceY: map.startSurfaceY, lowering: null, pools: [] } });
+  const isSolid = (x: number, y: number) => start.isSolid(Math.floor(x), Math.floor(y));
+
+  it("Tang, Krebse, Blasen und Pfützen stehen auf festem Boden", () => {
+    const standing = landscape.scenery(map).filter(({ id }) => /^(tang|krebs|blasen|tropfen|pfuetze)-/.test(id));
+    expect(standing.length).toBeGreaterThan(15);
+    expect(standing.filter(({ x, y }) => !isSolid(x, y) || isSolid(x, y - 1)).map(({ id }) => id)).toEqual([]);
+  });
+
+  it("Möwen sitzen nie unter Wasser, auch nicht, während es noch sinkt", () => {
+    const gulls = landscape.scenery(map).filter(({ id }) => id.startsWith("moewe-"));
+    expect(gulls.filter(({ only, y }) => only !== "dry" && y > map.startSurfaceY).map(({ id }) => id)).toEqual([]);
+  });
+
+  it.each([["nass", map.startSurfaceY], ["trocken", 31]] as const)("wohin man auch kommt, mindestens drei Dinge bewegen sich von selbst, %s", (_, surfaceY) => {
+    const worldThen = createWorld(map, content.tiles)({ tileChanges: [], water: { surfaceY, lowering: null, pools: [] } });
+    const moving = landscape.scenery(map).filter((def) => (def.framesPerSecond || def.sway) && isSceneryShown(def, surfaceY, worldThen));
+    const lonely: string[] = [];
+    for (let y = 2; y < map.rows.length; y++) {
+      for (let x = 0; x < (map.rows[0]?.length ?? 0); x++) {
+        if (isSolid(x, y) || !isSolid(x, y + 1)) continue;
+        // Halbes Bild am Laptop, in Feldern: 1366 × 768 bei dreifacher Vergrößerung.
+        const seen = moving.filter((def) => Math.abs(def.x - x) < 14 && Math.abs(def.y - y) < 8);
+        if (seen.length < 3) lonely.push(`${x},${y}: ${seen.map(({ id }) => id).join(" ")}`);
+      }
+    }
+    expect(lonely).toEqual([]);
   });
 });
 

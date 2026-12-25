@@ -124,10 +124,11 @@ export function insideDryCave(relief: Ground, x: number, y: number): number {
   return (1 - smooth(0.42, 0.85, relief.lightAt(x, y))) * smooth(relief.shoreLine + 40, relief.shoreLine + 140, y);
 }
 
-export function dryCaveWallAt(canvas: Canvas, relief: Ground, x: number, y: number): void {
+/** `least`: So deckend ist die Rückwand mindestens, auch wo noch viel Licht hinkommt. */
+export function dryCaveWallAt(canvas: Canvas, relief: Ground, x: number, y: number, least = 0): void {
   const { frame } = relief;
   const light = relief.lightAt(x, y);
-  const inside = insideDryCave(relief, x, y);
+  const inside = Math.max(least, insideDryCave(relief, x, y));
   if (inside <= 0) return;
   const stone = stoneAt(x + frame.left, y + frame.top + 40, 25, 15, 91);
   // Hinten verschwinden die Fugen: Eine glatte, kühle Wand liest sich als Tiefe, Brocken lesen sich als Fels.
@@ -188,7 +189,18 @@ export function paintDryGrowth(canvas: Canvas, relief: Relief, feet: Vec2): void
 /** Umgefallene Algen. */
 export function paintStraw(canvas: Canvas, relief: Ground, plant = "dry-algae", isKeptFree: (x: number, y: number) => boolean = () => false): void {
   for (const { id, x, y, column, row } of relief.tiles()) {
-    if (id !== plant || relief.tile(column, row + 1) === plant) continue;
+    if (id !== plant) continue;
+    if (relief.tile(column, row + 1) === plant) {
+      // Wo Algen übereinander wuchsen, stehen noch ein paar Halme.
+      for (let i = 0; i < 4; i++) {
+        const px = x + 3 + i * 3 + hash(column, i, 445) * 2;
+        for (let s = 0; s < 10 + hash(column, i, 446) * 9; s++) {
+          const [sx, sy] = [Math.round(px + (s / 12) ** 2 * (i % 2 ? 2 : -2)), y + TILE_SIZE + 3 - s];
+          if (!relief.isSolid(sx, sy)) canvas.set(sx, sy, pick(STRAW, 0.3 + s * 0.03, sx, sy));
+        }
+      }
+      continue;
+    }
     // Ist der Boden darunter abgebaut, hält das Stroh nichts mehr.
     if (!relief.isSolid(x + TILE_SIZE / 2, y + TILE_SIZE + 4)) continue;
     for (let i = 0; i < 7; i++) {

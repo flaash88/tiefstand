@@ -83,6 +83,18 @@ export class PatchGround implements Ground {
     return roof(column) * (1 - u + column) + roof(column + 1) * (u - column);
   }
 
+  /** Liegt die Stelle in einem engen Schacht? Links und rechts Fels, höchstens drei Felder dazwischen. */
+  isShaft(x: number, y: number): boolean {
+    const column = Math.floor((x + this.frame.left) / TILE_SIZE);
+    const row = Math.floor((y + this.frame.top) / TILE_SIZE);
+    const isNarrow = (at: number) => {
+      const wall = (side: number) => [1, 2, 3].find((step) => this.isGrown(at + side * step, row)) ?? 9;
+      return !this.isGrown(at, row) && wall(-1) + wall(1) <= 4;
+    };
+    // Runder Fels lässt an seinem Rand etwas Rückwand frei. Dort zählt der Schacht daneben.
+    return isNarrow(column) || (this.isGrown(column, row) && (isNarrow(column - 1) || isNarrow(column + 1)));
+  }
+
   /** Steht hier Wasser, das vom Meer abgeschnitten ist? */
   isPool(x: number, y: number): boolean {
     return this.isCutOff(this.patch.waterAbove[this.indexAt(x, y)] ?? -1, Math.floor((y + this.frame.top) / TILE_SIZE));

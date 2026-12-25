@@ -34,12 +34,12 @@ export function paintStyleProbe(map: MapFile): PixelImage {
   paintFog(canvas, relief);
   paintFarReef(canvas, relief);
   paintCaveWall(canvas, relief);
-  paintRuin(canvas, relief);
+  paintRuin(canvas, relief, relief.placeOf("riffschleuse"));
   paintFish(canvas, relief);
   paintFarKelp(canvas, relief);
   paintShafts(canvas, relief);
   paintHouse(canvas, relief);
-  paintSluice(canvas, relief);
+  paintSluice(canvas, relief, relief.placeOf("riffschleuse"));
   paintTerrain(canvas, relief);
   paintPlanks(canvas, relief);
   paintLadders(canvas, relief);
@@ -68,9 +68,9 @@ export function paintDryStyleProbe(map: MapFile): PixelImage {
   paintTowers(canvas, relief);
   paintBackSlope(canvas, relief);
   paintDryCave(canvas, relief);
-  paintRuin(canvas, relief, 0xa08c78);
+  paintRuin(canvas, relief, relief.placeOf("riffschleuse"), 0xa08c78);
   paintHouse(canvas, relief, 1);
-  paintSluice(canvas, relief, 32);
+  paintSluice(canvas, relief, relief.placeOf("riffschleuse"), 32);
   paintDryTerrain(canvas, relief);
   paintPlanks(canvas, relief);
   paintLadders(canvas, relief);
