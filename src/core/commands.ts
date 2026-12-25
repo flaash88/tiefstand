@@ -31,6 +31,8 @@ function execute(step: Step, player: PlayerState, command: GameCommand): Command
     case "advanceDialog":
     case "chooseInDialog":
       return handleDialogCommand(step, player.id, command);
+    case "tuneRadio":
+      return "notImplemented";
   }
 }
 
