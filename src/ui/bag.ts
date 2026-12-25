@@ -15,6 +15,8 @@ export interface Bag {
   isOpen(): boolean;
   /** Schließt, wenn genau dieser Reiter offen ist, sonst öffnet er ihn. */
   toggle(tab: BagTab): void;
+  /** Holt die Tastatur in das Fenster. */
+  focus(): void;
   update(player: PlayerState, inHarbor: boolean): void;
   destroy(): void;
 }
@@ -175,6 +177,7 @@ export function createBag(game: GameHandle, onToggle: (open: boolean) => void): 
     open: (tab = lastTab) => show(tab),
     close,
     isOpen: () => current !== null,
+    focus: () => tabs[0]?.node.focus(),
     toggle: (tab) => (current === tab ? close() : show(tab)),
     update(player, inHarbor) {
       if (current === null) return;
