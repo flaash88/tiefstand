@@ -1,0 +1,109 @@
+/* Anordnung für Maus und Tastatur. Am Handy gilt nur, was hier ausgeblendet wird. */
+
+#ui[data-controls="touch"] :is(.hotbar, .prompt, .desk, .tooltip) { display: none; }
+#ui[data-controls="keys"] .action { display: none; }
+
+/* ---- Mauszeiger ---- */
+
+html { cursor: var(--cursor-far); }
+html[data-cursor="aim"] { cursor: var(--cursor-aim); }
+html[data-cursor="use"] { cursor: var(--cursor-use); }
+html[data-cursor="none"] { cursor: none; }
+.framed, .dialog, .pause, .chip, #ui button { cursor: var(--cursor-arrow); }
+@media (hover: hover) {
+  #ui button:hover:not(:disabled, .down) { filter: brightness(1.22); }
+}
+
+#ui[data-controls="keys"] {
+  --side-width: min(calc(50vw - 120px), 860px);
+  --hud: 1;
+}
+@media (min-width: 1200px) and (min-height: 700px) {
+  #ui[data-controls="keys"] { --hud: 1.35; font-size: 15px; }
+}
+
+/* ---- Anzeige, auf großen Bildschirmen größer ---- */
+
+#ui[data-controls="keys"] .staff { width: calc(14px * var(--hud)); height: min(42vh, calc(170px * var(--hud))); }
+#ui[data-controls="keys"] .marker { left: calc(50% - 4px); }
+#ui[data-controls="keys"] .reading span { font-size: calc(12px * var(--hud)); }
+#ui[data-controls="keys"] .reading strong { font-size: calc(19px * var(--hud)); }
+#ui[data-controls="keys"] .bubbles { max-width: none; gap: calc(3px * var(--hud)); }
+#ui[data-controls="keys"] .bubbles i { width: calc(15px * var(--hud)); height: calc(15px * var(--hud)); }
+#ui[data-controls="keys"] .materials .chip { pointer-events: auto; }
+/* Tasche und Menü nebeneinander, das Material davor. */
+#ui[data-controls="keys"] .menu-button { top: calc(var(--top) + 2px); }
+#ui[data-controls="keys"] .bag-button { right: calc(var(--right) + 72px); }
+#ui[data-controls="keys"] .materials { right: calc(var(--right) + 142px); max-width: calc(50vw - 300px); }
+#ui[data-controls="keys"].side-open :is(.materials, .menu-button, .bag-button) { display: grid; }
+#ui[data-controls="keys"].side-open .air { left: 50%; right: auto; transform: translate(-50%, 0); }
+
+/* ---- Schnellleiste ---- */
+
+.hotbar { position: absolute; left: 50%; bottom: var(--bottom); transform: translateX(-50%); display: flex; gap: 11px; }
+#ui .slot {
+  --frame: var(--salt-dim);
+  position: relative;
+  width: 54px;
+  height: 54px;
+  margin: 3px;
+  background: var(--ink);
+  box-shadow: 0 calc(-1 * var(--px)) 0 var(--frame), 0 var(--px) 0 var(--frame), calc(-1 * var(--px)) 0 0 var(--frame), var(--px) 0 0 var(--frame);
+}
+#ui .slot.hidden { display: none; }
+#ui .slot.in-hand { --frame: var(--brass); background: #4a3218; }
+#ui .slot.down { transform: translateY(2px); }
+#ui .slot.none { --frame: #5d6d70; }
+#ui .slot.none .pixels { opacity: 0.35; }
+.slot kbd { position: absolute; left: -4px; top: -6px; }
+.slot.none kbd { opacity: 0.7; }
+.slot .count { position: absolute; right: 2px; bottom: -1px; padding: 0 3px; font-size: 14px; background: var(--ink); }
+.slot .count:empty { display: none; }
+
+#ui[data-controls="keys"] .messages { bottom: calc(var(--bottom) + 84px); left: 50%; max-width: 420px; }
+.prompt { display: flex; align-items: center; gap: 8px; padding: 6px 12px !important; font-weight: 700; }
+.prompt.hidden { display: none; }
+.prompt kbd { font-size: 13px; }
+
+/* ---- Tasche am PC ---- */
+
+.desk { top: calc(var(--top) + 78px); bottom: auto; max-height: calc(100vh - var(--top) - var(--bottom) - 90px); }
+.desk .columns { display: grid; grid-template-columns: minmax(150px, 1fr) minmax(0, 2.4fr); gap: 22px; padding: 6px 16px 18px; }
+.desk .columns::after { display: none; }
+.desk .slots { display: flex; flex-wrap: wrap; gap: 11px; padding: 3px 0; }
+.desk .empty { padding: 8px 0 !important; text-align: left; }
+.desk .recipes { display: grid; grid-template-columns: repeat(auto-fill, minmax(216px, 1fr)); gap: 13px; padding: 3px; }
+#ui .recipe {
+  --frame: var(--ink-soft);
+  position: relative;
+  grid-template-columns: 42px 1fr;
+  gap: 12px;
+  align-items: center;
+  place-items: center start;
+  min-height: 74px;
+  padding: 8px 12px;
+  box-shadow: 0 calc(-1 * var(--px)) 0 var(--frame), 0 var(--px) 0 var(--frame), calc(-1 * var(--px)) 0 0 var(--frame), var(--px) 0 0 var(--frame);
+}
+#ui .recipe.ready { --frame: var(--brass); background: #3a2a18; }
+#ui .recipe.down { transform: translateY(2px); }
+#ui .recipe:not(.ready) .picture { opacity: 0.55; }
+.recipe .state { font-size: 12px; color: var(--sea); }
+.recipe .state:empty { display: none; }
+@media (max-width: 1100px) {
+  .desk .columns { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+}
+
+/* Schleuse und Gespräch rücken am PC näher an die Figur. */
+#ui[data-controls="keys"] .sluice { top: 50%; right: auto; left: calc(50% + 190px); width: min(440px, calc(50vw - 190px - var(--right))); transform: translateY(-50%); animation-name: appear; }
+#ui[data-controls="keys"] .dialog-box { bottom: calc(var(--bottom) + 40px); }
+
+/* ---- Hinweis beim Überfahren ---- */
+
+.tooltip { position: absolute; left: 0; top: 0; box-sizing: border-box; width: max-content; max-width: 290px; padding: 9px 13px; }
+.tooltip strong { font-size: 16px; }
+#ui .tooltip p { margin: 2px 0 6px; color: var(--salt-dim); font-size: 14px; }
+.tooltip small { display: block; margin-top: 6px; font-size: 12.5px; color: var(--sea); }
+.tooltip .need { display: flex; justify-content: space-between; gap: 24px; font-size: 13.5px; }
+.tooltip .need.short b { color: var(--rust); }
+
+@keyframes appear { from { opacity: 0; } }

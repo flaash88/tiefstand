@@ -128,7 +128,9 @@ kbd {
 
 #ui .square { width: 50px; height: 50px; }
 #ui .square.down { background: var(--ink-soft); transform: translateY(2px); }
-#ui .bag-button { position: absolute; top: calc(var(--top) + 2px); right: calc(var(--right) + 2px); }
+#ui .bag-button, #ui .menu-button { position: absolute; top: calc(var(--top) + 2px); right: calc(var(--right) + 2px); }
+#ui .menu-button { top: calc(var(--top) + 64px); }
+.square kbd { position: absolute; right: -8px; bottom: -8px; }
 
 .materials {
   position: absolute;
@@ -148,21 +150,21 @@ kbd {
 
 /* ---- Hinweis ---- */
 
-.note {
+.messages {
   position: absolute;
   left: 50%;
   bottom: calc(var(--bottom) + 8px);
   transform: translateX(-50%);
-  box-sizing: border-box;
   width: max-content;
   max-width: min(288px, calc(100vw - 360px));
-  padding: 7px 14px !important;
-  text-align: center;
-  visibility: hidden;
+  display: grid;
+  justify-items: center;
+  gap: 12px;
 }
-.note.shown { visibility: visible; animation: rise 0.18s ease-out; }
+.note { display: none; padding: 7px 14px !important; text-align: center; }
+.note.shown { display: block; animation: rise 0.18s ease-out; }
 /* Neben der offenen Tasche liegt unten der Stick, also darüber. */
-.side-open .note { left: 25%; bottom: calc(var(--bottom) + 146px); max-width: 38vw; }
+.side-open .messages { left: 25%; bottom: calc(var(--bottom) + 146px); max-width: 38vw; }
 
 /* ---- Stick ---- */
 
@@ -204,7 +206,7 @@ kbd {
   mask: radial-gradient(closest-side, transparent calc(100% - 7px), #000 calc(100% - 6px));
 }
 .action-mine[data-mining="nothing"], .action-mine[data-mining="tooHard"] { opacity: 0.6; }
-.side-open .pad, #ui.side-open .bag-button, .side-open .materials { display: none; }
+.side-open .pad, #ui.side-open .bag-button, #ui.side-open .menu-button, .side-open .materials { display: none; }
 
 /* ---- Tasche ---- */
 
@@ -252,7 +254,7 @@ kbd {
 /* ---- Schleuse ---- */
 
 .sluice { bottom: auto; max-height: calc(100vh - var(--top) - var(--bottom) - 4px); }
-.sluice .title { align-self: center; padding-left: 12px; font-size: 16px; }
+.title { align-self: center; padding-left: 12px; font-size: 16px; }
 .sluice .page { padding: 4px 14px 14px; }
 .sluice .page::after { display: none; }
 .sluice .page > p { margin: 6px 0; font-size: 15px; line-height: 1.4; }
@@ -293,7 +295,20 @@ kbd {
 .next::after { content: ""; width: 9px; height: 9px; background: var(--brass); animation: blink 1s steps(2) infinite; }
 /* Der Stick wird nur unsichtbar. Ganz ausgeblendet bekäme er das Loslassen nicht mit, und die Figur liefe danach von allein. */
 .talking .stick-body { visibility: hidden; }
-.talking .pad, #ui.talking .bag-button, .talking .note { display: none; }
+.talking .pad, #ui.talking .bag-button, #ui.talking .menu-button, .talking .messages, .talking .hotbar { display: none; }
+
+/* ---- Pause ---- */
+
+.pause { position: absolute; inset: 0; pointer-events: auto; touch-action: none; display: grid; place-items: center; background: rgb(6 18 27 / 0.62); }
+.menu { box-sizing: border-box; width: min(620px, calc(100vw - var(--left) - var(--right) - 6px)); max-height: calc(100vh - 24px); overflow-y: auto; touch-action: pan-y; padding: 18px 22px; }
+.menu .title { display: block; padding: 0; font-size: 22px; }
+.menu > p { margin: 4px 0 !important; font-size: 16px; color: var(--salt-dim); }
+.controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 4px 28px; margin-top: 20px; }
+#ui[data-controls="touch"] .controls { display: none; }
+#ui h2 { margin: 0 0 6px; font-size: 13px; font-weight: 700; letter-spacing: 0.04em; color: var(--brass); }
+.controls dl { display: grid; grid-template-columns: max-content 1fr; gap: 5px 14px; margin: 0 0 10px; font-size: 14px; }
+.controls dt { font-weight: 700; }
+.controls dd { margin: 0; color: var(--salt-dim); }
 
 /* ---- Kleine Handys ---- */
 
