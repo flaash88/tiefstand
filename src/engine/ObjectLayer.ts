@@ -1,6 +1,7 @@
 import type * as Phaser from "phaser";
 import { TILE_SIZE, type ArtProvider, type GameState, type MapObject, type ObjectCondition } from "../contracts";
 import { isPresent } from "../core/objects";
+import type { Stage } from "./Stage";
 import { addTexture } from "./textures";
 import type { TileArea } from "./TileLayer";
 
@@ -14,6 +15,7 @@ export class ObjectLayer {
 
   constructor(
     private readonly scene: Phaser.Scene,
+    private readonly stage: Stage,
     private readonly art: ArtProvider,
     private readonly objects: readonly MapObject[],
     private readonly depthOf: (object: MapObject) => number,
@@ -29,10 +31,8 @@ export class ObjectLayer {
       if (key === null) continue;
       let image = this.images.get(object);
       if (!image) {
-        image = this.scene.add
-          .image((object.x + 0.5) * TILE_SIZE, (object.y + 1) * TILE_SIZE, key)
-          .setOrigin(0.5, 1)
-          .setDepth(this.depthOf(object));
+        image = this.scene.add.image((object.x + 0.5) * TILE_SIZE, (object.y + 1) * TILE_SIZE, key).setOrigin(0.5, 1);
+        this.stage.put(image, this.depthOf(object));
         this.images.set(object, image);
       }
       image.setVisible(true).setTexture(key);
