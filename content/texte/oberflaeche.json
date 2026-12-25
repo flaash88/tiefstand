@@ -87,6 +87,9 @@
     "resume": "Weiter",
     "fullscreen": "Vollbild",
     "window": "Zurück ins Fenster",
+    "sound": "Ton",
+    "volumes": { "all": "Alles", "world": "Welt", "radio": "Funk" },
+    "muted": "stumm",
     "controls": [
       {
         "title": "Maus",

@@ -1,4 +1,5 @@
 import type { GameHandle, InputFrame, MapObject, RadioMessage, RadioMessageId } from "../contracts";
+import type { SoundControls } from "../contracts/modules";
 import { drawGlyph } from "../art/icons";
 import texts from "../../content/texte/oberflaeche.json";
 import { createDial } from "./dial";
@@ -38,7 +39,7 @@ interface Playing {
 }
 
 /** Spielt eingegangene Funksprüche nacheinander ab. Während einer Pause oder eines Gesprächs wartet auch der Funk. */
-export function createRadio(game: GameHandle): Radio {
+export function createRadio(game: GameHandle, sound?: SoundControls): Radio {
   const speaker = el("strong", "speaker");
   const lines = el("div");
   lines.setAttribute("aria-hidden", "true");
@@ -53,6 +54,13 @@ export function createRadio(game: GameHandle): Radio {
   let playing: Playing | null = null;
   let silentFor = SILENCE_MS;
   let last = performance.now();
+  /** Nur melden, was sich ändert. Sonst schaltet dieser stille Kanal am Anfang des Spiels den des Pegeldienstes ab. */
+  let heardNoise: number | null = null;
+  const hear = (noise: number | null) => {
+    if (noise === heardNoise) return;
+    heardNoise = noise;
+    sound?.radio(noise);
+  };
 
   const stopListening = [
     game.events.on("radioMessageReceived", ({ message: id }) => {
@@ -94,6 +102,7 @@ export function createRadio(game: GameHandle): Radio {
       last = now;
       const isTalking = dialogView(game) !== null;
       node.classList.toggle("hidden", isTalking || !playing);
+      if (isTalking || !playing) hear(null);
       if (game.paused || isTalking) return;
       if (!playing) {
         silentFor += delta;
@@ -112,6 +121,8 @@ export function createRadio(game: GameHandle): Radio {
         setText(line, since <= 0 ? "" : isCalm.matches ? text : noisyText(text, message.noise, since));
       }
       node.classList.toggle("receiving", isReceiving);
+      // Zwischen den Zeilen bleibt der Kanal offen, erst nach der letzten ist er still.
+      hear(elapsed < playing.typedAt - LINE_GAP_MS ? (isReceiving ? message.noise : 0) : null);
       if (elapsed < playing.endsAt) return;
       playing = null;
       silentFor = 0;
