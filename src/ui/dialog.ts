@@ -1,0 +1,113 @@
+import type { DialogChoiceId, GameHandle } from "../contracts";
+import texts from "../../content/texte/oberflaeche.json";
+import { button, el, onTap } from "./dom";
+import { dialogView, type DialogView } from "./views";
+
+/**
+ * So lange nach jedem neuen Text zählt noch keine Antwort. Wer das Schachbrett zweimal antippt,
+ * hätte sonst schon gezogen, und das lässt sich nicht zurücknehmen.
+ */
+const SETTLE_MS = 350;
+
+/** Tasten, die weiterblättern oder die markierte Antwort nehmen. */
+const CONFIRM = new Set(["KeyE", "Space", "Enter", "NumpadEnter"]);
+const PREVIOUS = new Set(["ArrowLeft", "ArrowUp", "KeyA", "KeyW"]);
+const NEXT = new Set(["ArrowRight", "ArrowDown", "KeyD", "KeyS"]);
+/** Tasten für Figur und Tasche, die im Gespräch nichts tun. */
+const RESTING = new Set(["KeyJ", "KeyK", "KeyI", "KeyC", "KeyB", "Escape"]);
+
+export interface Dialog {
+  readonly node: HTMLElement;
+  /** Zeigt, was im Zustand steht. Einmal pro Bild. */
+  update(): void;
+  /** Liefert, ob das Gespräch die Taste genommen hat. */
+  handleKey(event: KeyboardEvent): boolean;
+}
+
+/** Gespräch am unteren Rand. Ohne Auswahl blättert ein Tipp irgendwohin weiter, mit Auswahl zählen nur die Antworten. */
+export function createDialog(game: GameHandle, onToggle: (isOpen: boolean) => void): Dialog {
+  const box = el("div", "dialog-box framed");
+  box.setAttribute("aria-live", "polite");
+  const node = el("div", "dialog hidden", box);
+  let shown: DialogView | null = null;
+  let answers: readonly HTMLButtonElement[] = [];
+  let shownSince = 0;
+
+  const isSettled = () => performance.now() - shownSince >= SETTLE_MS;
+
+  const advance = () => {
+    if (!shown || shown.choices.length > 0 || !isSettled()) return;
+    const { dialog, node: at } = shown.running;
+    game.dispatch({ type: "advanceDialog", dialog, node: at });
+  };
+  const choose = (choice: DialogChoiceId) => {
+    if (!shown || !isSettled()) return;
+    const { dialog, node: at } = shown.running;
+    game.dispatch({ type: "chooseInDialog", dialog, node: at, choice });
+  };
+  onTap(node, advance);
+
+  const render = ({ speaker, lines, choices }: DialogView) => {
+    answers = choices.map(({ id, text }, index) => {
+      const answer = button("choice", text, el("kbd", "", String(index + 1)), text);
+      onTap(answer, () => choose(id));
+      return answer;
+    });
+    box.replaceChildren(
+      ...(speaker === null ? [] : [el("strong", "speaker", speaker)]),
+      ...lines.map((line, index) => {
+        const paragraph = el("p", "", line);
+        paragraph.style.animationDelay = `${index * 0.18}s`;
+        return paragraph;
+      }),
+      answers.length > 0
+        ? el("div", "choices", ...answers)
+        : el("div", "next", el("kbd", "", texts.dialog.nextKey), texts.dialog.next),
+    );
+    box.scrollTop = 0;
+  };
+
+  return {
+    node,
+    update() {
+      const view = dialogView(game);
+      if (!view && !shown) return;
+      if (view && shown && isSameText(view, shown)) return;
+      const wasOpen = shown !== null;
+      shown = view;
+      shownSince = performance.now();
+      if (view) render(view);
+      else box.replaceChildren();
+      node.classList.toggle("hidden", !view);
+      if (wasOpen !== (view !== null)) onToggle(view !== null);
+    },
+    handleKey({ code, repeat }) {
+      if (!shown) return false;
+      const marked = answers.findIndex((answer) => answer === document.activeElement);
+      const digit = /^(?:Digit|Numpad)([1-9])$/.exec(code)?.[1];
+      if (digit !== undefined) {
+        const choice = shown.choices[Number(digit) - 1];
+        if (choice && !repeat) choose(choice.id);
+      } else if (CONFIRM.has(code)) {
+        if (repeat) return true;
+        const choice = shown.choices[marked];
+        if (choice) choose(choice.id);
+        else if (answers.length > 0) answers[0]?.focus();
+        else advance();
+      } else if (PREVIOUS.has(code)) {
+        answers.at(marked < 0 ? -1 : marked - 1)?.focus();
+      } else if (NEXT.has(code)) {
+        answers[(marked + 1) % answers.length]?.focus();
+      } else {
+        return RESTING.has(code);
+      }
+      return true;
+    },
+  };
+}
+
+const isSameText = (a: DialogView, b: DialogView) =>
+  a.running.dialog === b.running.dialog &&
+  a.running.node === b.running.node &&
+  a.choices.length === b.choices.length &&
+  a.choices.every(({ id }, index) => id === b.choices[index]?.id);

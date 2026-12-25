@@ -7,7 +7,7 @@ Ziel: ein Riff, eine Schleuse, eine Stimme. Zuerst allein, dann zu zweit. Regeln
 1. **Ferdl allein:** F1, dann F1b. Bis beides in `main` ist, starten Mira und Kodo nicht.
 2. **Alle parallel:** F2 bis F3, M1 bis M3, K1 bis K2
 3. **Zusammenführen:** F4, M4, K3
-4. **Daniel testet am Handy** und gibt frei oder schickt Feedback
+4. **Daniel testet am PC**, zwischendurch am Handy, und gibt frei oder schickt Feedback
 5. **Koop:** F5, dann M5 und K4
 6. **Daniel testet zu zweit** und gibt frei. Danach wird Stufe 2 geplant.
 
@@ -63,6 +63,13 @@ Voraussetzung: F1b
 - Spiellogik für Aufheben, Herstellen und Reparieren der Schleuse
 - Spiellogik für Quests, Dialoge und Entscheidungen aus `content/`
 
+### F2b: Zielen mit der Maus, großes Bild
+Voraussetzung: F2. Kam dazu, als der PC zur Hauptplattform wurde. Zuerst ein kleiner PR nur für `src/contracts/`.
+
+- Eingaben kennen einen freien Zielpunkt in der Welt. Ohne ihn zielt das Spiel wie bisher automatisch.
+- Abbauen, Bauen und Benutzen am Zielpunkt, innerhalb von Reichweite und Sicht
+- Bildausschnitt nach „PC zuerst“ in `AGENTS.md`: ganzzahlig vergrößern, mehr Welt auf größeren Bildschirmen. Obergrenze, damit breite Bildschirme nicht zu viel verraten.
+
 ### F3: Sinkendes Meer
 Voraussetzung: F1b
 
@@ -74,7 +81,7 @@ Voraussetzung: F1b
 Voraussetzung: F2, F3
 
 - Automatisch speichern, bei App-Wechsel pausieren, Export und Import
-- Bildrate am Handy messen und Ergebnis im PR nennen
+- Bildrate in 1920 × 1080 und im Handyformat messen und Ergebnis im PR nennen
 
 ### F5: Koop
 Voraussetzung: Daniels Freigabe des Prototyps
@@ -89,11 +96,20 @@ Voraussetzung: Daniels Freigabe des Prototyps
 ## Mira
 
 ### M1: Steuerung und Anzeige
-Voraussetzung: F1b
+Voraussetzung: F1b, für das Dialogfenster F2
 
 - Daumenstick, Aktionstasten, Tastatur, alle über dieselben Eingabetypen
 - Anzeige für Luft, Pegel und Inventar, dazu Fenster für Craften und Bauen
 - Hinweis zum Drehen ins Querformat
+- Dialogfenster mit Auswahl, die Figur steht solange still. Kodo prüft: Schachbrett öffnen, Zug wählen, Dialog beenden, danach wieder normal benutzen.
+
+### M1b: Bedienung am PC
+Voraussetzung: M1, F2b
+
+- Maus: links abbauen, rechts bauen oder benutzen, Mausrad wählt das Bauteil. Mauszeiger und Zielrahmen passend zum Spiel.
+- Schnellleiste mit Tasten 1 bis 9
+- Fenster in der PC-Anordnung, mit Hinweisen beim Überfahren. Touch-Knöpfe erscheinen nur bei Berührung.
+- Vollbild und Pausenmenü
 
 ### M2: Aussehen und Klang
 Voraussetzung: F1b
@@ -103,14 +119,17 @@ Voraussetzung: F1b
 - Licht durchs Wasser, Nebel, Hintergrundebenen, Partikel
 - Zwei Paletten für das Riff: nass und trocken, mit Übergang beim Absenken
 - Klang für Wasser, Wind und Funkrauschen
+- Abdunkeln beim Luftverlust (`airDepleted`), damit der Sprung zurück zum Hafen als Auftauchen verständlich wird
 
 ### M3: Stimmen und Texte
-Voraussetzung: F1b
+Voraussetzung: F1b, für Schleusenfenster und Questanzeige F2
 
 - Funkgerät im Hafen, Text erscheint verrauscht
 - Der Anfang und der Pegeldienst um 19 Uhr
 - Veits Funksprüche vor, während und nach dem Absenken in `content/texte/`. Der Fundort muss sich daraus erschließen lassen.
 - Texte für „Herr Direktor“ und „Ein Zug pro Tag“, Beschreibungen aller Gegenstände
+- Schleusenfenster: zeigt, was zum Reparieren fehlt, und fragt vor dem unumkehrbaren Öffnen nach
+- Questanzeige: laufende Quests mit dem Hinweis zum aktuellen Schritt
 
 ### M4: Der große Moment
 Voraussetzung: F3, M2, M3
@@ -121,7 +140,7 @@ Voraussetzung: F3, M2, M3
 ### M5: Zu zweit
 Voraussetzung: F5
 
-- Raum erstellen und beitreten, Code teilen über die Teilen-Funktion des Handys
+- Raum erstellen und beitreten, Code teilen über die Zwischenablage oder die Teilen-Funktion des Handys
 - Zweite Figur klar unterscheidbar, Hinweis, wo der andere ist
 - Fertige Funksprüche und Gesten, Textvarianten für Geschwister
 
@@ -148,7 +167,7 @@ Voraussetzung: F1b
 ### K3: Gesamttest
 Voraussetzung: F4, M4, K1, K2
 
-- Automatischer Durchlauf im Browser im Handyformat: starten, sammeln, Schleuse öffnen, neu laden
+- Automatischer Durchlauf im Browser, im PC-Format mit Maus und im Handyformat: starten, sammeln, Schleuse öffnen, neu laden
 - Fehlerliste als Issues, je Issue ein Besitzer
 - Kurze Testanleitung für Daniel
 
@@ -159,3 +178,9 @@ Voraussetzung: F5
 - Dasselbe mit 150 ms Verzögerung und Paketverlust
 - Test: Beide Spieler sehen denselben Weltzustand, nichts lässt sich verdoppeln
 - Balancing für zwei: Persönliche Ausrüstung ist für beide herstellbar, nichts verlangt zwei Spieler
+
+## Vorgemerkt, nach Daniels Freigabe des Prototyps
+
+- Gamepad (Mira, Ferdl)
+- Tasten selbst belegen (Mira)
+- Höhlen und Vorkommen aus dem Startwert der Welt (Ferdl, Kodo)

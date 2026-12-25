@@ -1,0 +1,54 @@
+{
+  "hud": {
+    "air": "Luft",
+    "level": "Pegel",
+    "bag": "Tasche"
+  },
+  "actions": {
+    "jump": { "label": "Springen", "key": "Leer" },
+    "mine": { "label": "Abbauen", "key": "J" },
+    "build": { "label": "Bauen", "key": "K" },
+    "interact": { "label": "Benutzen", "key": "E" }
+  },
+  "objects": {
+    "pickup": "Nehmen",
+    "radio": "Funken",
+    "sluice": "Schleuse",
+    "voice": "Hallo?",
+    "prop": "Ansehen",
+    "harbor": "Benutzen",
+    "spawn": "Benutzen"
+  },
+  "bag": {
+    "close": "Schließen",
+    "tabs": { "carried": "Dabei", "craft": "Herstellen", "build": "Bauen" },
+    "keys": { "carried": "I", "craft": "C", "build": "B" },
+    "nothingCarried": "Nichts dabei. Man reist leichter so.",
+    "nothingToBuild": "Noch nichts zum Hinstellen. Unter „Herstellen“ ändert sich das.",
+    "make": "Machen",
+    "owned": "Hast du",
+    "harborOnly": "Nur im Hafen",
+    "take": "Nehmen",
+    "putAway": "Weglegen"
+  },
+  "dialog": {
+    "next": "Weiter",
+    "nextKey": "E"
+  },
+  "notes": {
+    "missingItems": "Dafür fehlt dir etwas.",
+    "wrongPlace": "Nicht hier.",
+    "alreadyDone": "Schon erledigt.",
+    "notReady": "So weit ist es noch nicht.",
+    "away": "Komm erst einmal zurück.",
+    "unknownId": "Das kennt hier niemand.",
+    "notImplemented": "Das kann hier noch niemand.",
+    "tooHard": "Der Stein ist stur. Es braucht besseres Werkzeug.",
+    "usedUp": "Aufgebraucht."
+  },
+  "rotate": {
+    "title": "Bitte quer halten.",
+    "text": "Das Meer ist breiter als hoch.",
+    "hint": "Dreht sich nichts? Dann ist am Handy die Drehsperre an."
+  }
+}
