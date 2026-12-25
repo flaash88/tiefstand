@@ -8,9 +8,9 @@ Ziel: ein Riff, eine Schleuse, eine Stimme. Zuerst allein, dann zu zweit. Regeln
 2. **Alle parallel:** F2 bis F3, M1 bis M3, K1 bis K2
 3. **Zusammenführen:** F4, M4, K3
 4. **Daniel testet am PC**, zwischendurch am Handy, und gibt frei oder schickt Feedback
-5. **Ideenrunde mit Daniel:** Bevor das große Spiel gebaut wird, bringt er weitere Ideen zu Geschichte, Nebenquests und Nebenaktivitäten ein. Das Ergebnis kommt in `KONZEPT.md` und `STORY.md`.
+5. **Kampf im Riff:** wird nach der Freigabe aus `SPIELBUCH.md`, Abschnitt 11, in Aufgaben zerlegt. Daniel testet.
 6. **Koop:** F5, dann M5 und K4
-7. **Daniel testet zu zweit** und gibt frei. Danach wird Stufe 2 geplant.
+7. **Daniel testet zu zweit** und gibt frei. Danach geht es nach `SPIELBUCH.md`, Abschnitt 22, weiter.
 
 ## Startaufträge
 
@@ -92,6 +92,13 @@ Voraussetzung: Stilprobe in `main`. Kommt vor F5.
 - Zielrahmen in Messing statt Weiß, ausgeblendet, wenn die Hand ein Objekt trifft (Hinweis aus PR #18)
 - Eine einblendbare Anzeige der Bildrate, damit Daniel auf seinem PC messen kann
 
+### F7: Ohnmacht und Bündel
+Voraussetzung: F4. Regeln in `SPIELBUCH.md`, Abschnitt 3 und 4.
+
+- Sicherer Moment je Spieler, Bündel am Unglücksort, Aufheben, mehrere gleichzeitig, sinkt beim Absenken mit
+- Ereignisse für Warnung, Ohnmacht, Aufwachen, Bündel abgelegt und geholt
+- Alte Spielstände laden weiter. Test: Nichts geht verloren, nichts verdoppelt sich, auch nicht im Koop.
+
 ### F5: Koop
 Voraussetzung: Daniels Freigabe des Prototyps
 
@@ -130,7 +137,7 @@ Voraussetzung: F1b
 - Licht durchs Wasser, Nebel, Hintergrundebenen, Partikel
 - Zwei Paletten für das Riff: nass und trocken, mit Übergang beim Absenken
 - Klang für Wasser, Wind und Funkrauschen
-- Abdunkeln beim Luftverlust (`airDepleted`), damit der Sprung zurück zum Hafen als Auftauchen verständlich wird
+- Tag und Nacht nach `SPIELBUCH.md`, Abschnitt 5: Um 23 Uhr scheint keine Sonne. Nacht ist eigenes Licht, kein dunkler Filter.
 
 ### M3: Stimmen und Texte
 Voraussetzung: F1b, für Schleusenfenster und Questanzeige F2
@@ -141,6 +148,14 @@ Voraussetzung: F1b, für Schleusenfenster und Questanzeige F2
 - Texte für „Herr Direktor“ und „Ein Zug pro Tag“, Beschreibungen aller Gegenstände
 - Schleusenfenster: zeigt, was zum Reparieren fehlt, und fragt vor dem unumkehrbaren Öffnen nach
 - Questanzeige: laufende Quests mit dem Hinweis zum aktuellen Schritt
+
+### M2b: Luft, die man spürt
+Voraussetzung: M2 (Klang), für das Bündel F7. Regeln in `SPIELBUCH.md`, Abschnitt 3 und 4.
+
+- Blasen neben der Figur statt oben am Rand, am Handy größer. Herzschlag, Bildrand und Haltung unter 8 Sekunden.
+- Ohnmacht: abdunkeln, aufwachen, ein kurzer Satz, rund 20 verschiedene
+- Aussehen und Leuchten des Bündels
+- Knopf und Reiter heißen „Craften“ statt „Machen“ und „Herstellen“, überall
 
 ### M3b: Versteckter Sender
 Voraussetzung: M3
