@@ -35,6 +35,9 @@ export function createSaves({ content, storage, now, reload }: Options): Saves {
   let session: GameSession | undefined;
   /** Was dieser Reiter zuletzt gelesen oder geschrieben hat. Steht dort etwas anderes, war es ein anderer Reiter. */
   let known = read();
+  /** Ein unlesbarer Stand, für dessen Kopie noch kein Platz war. Bis dahin bleibt das Original unberührt. */
+  let unsecured: string | null = null;
+  let hasFailed = false;
   let savedState = restore(known);
   const initial = savedState;
   /** Gleich wird neu geladen. Ab da darf der alte Stand den neuen nicht mehr überschreiben. */
@@ -63,9 +66,15 @@ export function createSaves({ content, storage, now, reload }: Options): Saves {
     if (text === null) return undefined;
     const result = readSave(text, content);
     if ("state" in result) return result.state;
-    console.warn(`Der gespeicherte Stand ist nicht lesbar (${result.problem}) und liegt jetzt unter "${UNREADABLE_KEY}".`);
-    write(UNREADABLE_KEY, text);
+    console.warn(`Der gespeicherte Stand ist nicht lesbar (${result.problem}). Er kommt nach "${UNREADABLE_KEY}".`);
+    unsecured = text;
+    secure();
     return undefined;
+  }
+
+  function secure(): boolean {
+    if (unsecured !== null && write(UNREADABLE_KEY, unsecured)) unsecured = null;
+    return unsecured === null;
   }
 
   function running(): GameSession {
@@ -88,7 +97,12 @@ export function createSaves({ content, storage, now, reload }: Options): Saves {
       if (isLeaving || state === savedState) return;
       const savedAt = now().toISOString();
       const text = writeSave(state, savedAt);
-      if (!write(KEY, text)) return;
+      if (!secure() || !write(KEY, text)) {
+        if (!hasFailed) events.emit({ name: "saveFailed", payload: {} });
+        hasFailed = true;
+        return;
+      }
+      hasFailed = false;
       known = text;
       savedState = state;
       events.emit({ name: "gameSaved", payload: { savedAt } });

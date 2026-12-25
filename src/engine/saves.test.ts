@@ -111,6 +111,53 @@ describe("Automatisch speichern", () => {
     expect([...storage.data.values()]).toContain("kaputt");
     expect(storage.data.get(key)).not.toBe("kaputt");
   });
+
+  it("rührt einen unlesbaren Stand nicht an, solange für seine Kopie kein Platz ist, und speichert danach wieder", () => {
+    const [key] = storageKeys();
+    const storage = storageOf({ [key]: "kaputt" });
+    let full = true;
+    const { saves, walk, saved } = openTab({
+      ...storage,
+      // Den alten Eintrag zu ersetzen ginge, ein zweiter passt nicht mehr hinein.
+      setItem(name, value) {
+        if (full && !storage.data.has(name)) throw new Error("voll");
+        storage.setItem(name, value);
+      },
+    });
+    walk(1);
+    saves.save();
+    expect([...storage.data]).toEqual([[key, "kaputt"]]);
+    expect(saved).toEqual([]);
+
+    full = false;
+    saves.save();
+    expect(saved).toEqual([NOW]);
+    expect([...storage.data.values()]).toContain("kaputt");
+  });
+
+  it("sagt genau einmal, dass das Speichern nicht mehr klappt, und nach einem Erfolg wieder", () => {
+    const storage = storageOf();
+    let full = true;
+    const { saves, session, walk } = openTab({
+      ...storage,
+      setItem(key, value) {
+        if (full) throw new Error("voll");
+        storage.setItem(key, value);
+      },
+    });
+    let failed = 0;
+    session.events.on("saveFailed", () => failed++);
+    const save = () => {
+      walk(1);
+      saves.save();
+      return failed;
+    };
+    expect([save(), save()]).toEqual([1, 1]);
+    full = false;
+    expect(save()).toBe(1);
+    full = true;
+    expect(save()).toBe(2);
+  });
 });
 
 function storageKeys(): [string] {

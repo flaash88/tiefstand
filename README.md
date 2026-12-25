@@ -70,7 +70,8 @@ step(Zustand, { Eingaben und Befehle mit Spieler-ID }) → { neuer Zustand, Erei
 - **Wann:** alle 10 Sekunden, wenn sich etwas getan hat, und immer, wenn man das Spiel verlässt (`src/engine/presence.ts`).
   Solange niemand am Spiel sitzt, steht es. Eine selbst eingelegte Pause (`setPaused`) bleibt davon unberührt.
 - **Wo:** im `localStorage` des Browsers unter `tiefstand.spielstand`. Ein Stand, der sich nicht laden lässt, wandert nach
-  `tiefstand.unlesbar`, und das Spiel beginnt neu.
+  `tiefstand.unlesbar`, und das Spiel beginnt neu. Ist für die Kopie kein Platz, bleibt er liegen, und das neue Spiel
+  speichert nicht. Klappt das Speichern nicht, kommt einmal `saveFailed`.
 - **Sichern, laden, neu anfangen:** Die UI bekommt dafür `SaveControls` (`contracts/modules.ts`). In der Entwicklung liegt
   dasselbe als `saves` in der Konsole.
 - **Inhalte ändern:** Alte Stände laden weiter. Was es nicht mehr gibt, fällt weg, und wer im Fels stecken würde, steht
