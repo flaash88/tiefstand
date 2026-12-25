@@ -37,6 +37,8 @@ function momentOf({ name, payload }: GameEvent): Moment | null {
       return { trigger: { on: name, recipe: payload.recipe }, actor: payload.player };
     case "objectUsed":
       return { trigger: { on: name, object: payload.object }, actor: payload.player };
+    case "radioTuned":
+      return { trigger: { on: name, radio: payload.radio, frequency: payload.frequency }, actor: payload.player };
     case "sluiceRepaired":
       return { trigger: { on: name, sluice: payload.sluice }, actor: payload.player };
     case "waterLoweringStarted":
