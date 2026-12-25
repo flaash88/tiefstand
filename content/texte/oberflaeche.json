@@ -31,6 +31,52 @@
     "take": "Nehmen",
     "putAway": "Weglegen"
   },
+  "desk": {
+    "tool": "Wirkt von selbst, solange du es hast.",
+    "placeable": "Klick: in die Hand. Rechtsklick: gleich losbauen.",
+    "recipe": "Klick: eines machen. Rechtsklick: mehrere.",
+    "harborRecipe": "Entsteht nur im Hafen. Klick: eines machen. Rechtsklick: mehrere."
+  },
+  "hotbar": {
+    "none": "Hast du gerade nicht.",
+    "how": "Rechtsklick in die Welt: hinstellen.",
+    "pickFirst": "Such dir erst ein Bauteil aus: Mausrad oder 1 bis 9.",
+    "makeFirst": "Zum Bauen brauchst du ein Bauteil. C öffnet die Tasche."
+  },
+  "prompt": {
+    "key": "E",
+    "mouse": "Rechtsklick"
+  },
+  "pause": {
+    "title": "Kurz auftauchen",
+    "solo": "Das Meer wartet auf dich.",
+    "coop": "Das Meer wartet nicht. Es ist noch jemand da.",
+    "menu": "Pause",
+    "resume": "Weiter",
+    "fullscreen": "Vollbild",
+    "window": "Zurück ins Fenster",
+    "controls": [
+      {
+        "title": "Maus",
+        "keys": [
+          { "key": "Links halten", "does": "Abbauen" },
+          { "key": "Rechts", "does": "Benutzen oder bauen" },
+          { "key": "Rad", "does": "Bauteil wählen" }
+        ]
+      },
+      {
+        "title": "Tastatur",
+        "keys": [
+          { "key": "WASD, Pfeile", "does": "Laufen, klettern, tauchen" },
+          { "key": "Leertaste", "does": "Springen" },
+          { "key": "E", "does": "Benutzen" },
+          { "key": "J, K", "does": "Abbauen, bauen" },
+          { "key": "1 bis 9", "does": "Bauteil wählen" },
+          { "key": "C", "does": "Tasche" }
+        ]
+      }
+    ]
+  },
   "sluice": {
     "title": "Die Schleuse",
     "key": "E",
