@@ -1,4 +1,5 @@
 import type { MapObject, TileDef } from "./content";
+import type { LandscapeArt } from "./landscape";
 import type { PlayerPose } from "./player";
 
 /**
@@ -37,7 +38,7 @@ export interface Moment {
 export interface Atmosphere {
   readonly sky: number;
   readonly water: number;
-  /** Deckkraft des Wassers über der Welt, 0 bis 1. */
+  /** Deckkraft des Wassers vor der Welt, 0 bis 1. Mit `landscape` nur eine dünne Schicht, dort ist Nasses schon so gemalt. */
   readonly waterAlpha: number;
 }
 
@@ -52,4 +53,6 @@ export interface ArtProvider {
   /** Steht mittig auf der Unterkante des Feldes. `null`: Dieses Objekt ist unsichtbar. */
   drawObject(object: MapObject, condition: ObjectCondition): PixelImage | null;
   atmosphere(moment: Moment): Atmosphere;
+  /** Gewachsenes Gelände, Hintergrund, Kulissen und Teilchen. Fehlt es, zeigt die Engine einzelne Kacheln. */
+  readonly landscape?: LandscapeArt;
 }
