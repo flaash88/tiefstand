@@ -1,7 +1,7 @@
 import type { GameHandle, ItemId, PlayerState } from "../contracts";
 import { drawGlyph, drawItem } from "../art/icons";
 import texts from "../../content/texte/oberflaeche.json";
-import { button, el, onTap, pixelArt, replay, setText } from "./dom";
+import { button, dropFocus, el, keepConfirmKeys, onTap, pixelArt, replay, setText } from "./dom";
 import { countOf, itemDef, itemName, recipeView } from "./views";
 
 export type BagTab = "carried" | "craft" | "build";
@@ -12,6 +12,7 @@ export interface Bag {
   /** Ohne Angabe der Reiter, der zuletzt offen war. */
   open(tab?: BagTab): void;
   close(): void;
+  isOpen(): boolean;
   /** Schließt, wenn genau dieser Reiter offen ist, sonst öffnet er ihn. */
   toggle(tab: BagTab): void;
   update(player: PlayerState, inHarbor: boolean): void;
@@ -58,18 +59,13 @@ export function createBag(game: GameHandle, onToggle: (open: boolean) => void): 
   tabList.setAttribute("role", "tablist");
   const node = el(
     "section",
-    "bag framed hidden",
+    "side bag framed hidden",
     el("header", "", tabList, closeButton),
     ...TABS.map((tab) => pages[tab].node),
   );
   node.setAttribute("aria-label", texts.hud.bag);
 
-  // Mit der Tastatur bedient Leertaste oder Eingabe den gewählten Knopf und lässt die Figur in Ruhe.
-  node.addEventListener("keydown", (event) => {
-    if (event.code !== "Space" && event.code !== "Enter") return;
-    event.stopPropagation();
-    if (event.repeat) event.preventDefault();
-  });
+  keepConfirmKeys(node);
 
   const stopListening = game.events.on("itemCrafted", ({ player, recipe }) => {
     const row = player === game.localPlayer && pages.craft.node.querySelector<HTMLElement>(`[data-recipe="${CSS.escape(recipe)}"]`);
@@ -91,8 +87,7 @@ export function createBag(game: GameHandle, onToggle: (open: boolean) => void): 
     if (current === null) return;
     current = null;
     node.classList.add("hidden");
-    // Sonst löst die Leertaste danach den unsichtbaren Knopf aus, statt zu springen.
-    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    dropFocus();
     onToggle(false);
   }
 
@@ -179,6 +174,7 @@ export function createBag(game: GameHandle, onToggle: (open: boolean) => void): 
     node,
     open: (tab = lastTab) => show(tab),
     close,
+    isOpen: () => current !== null,
     toggle: (tab) => (current === tab ? close() : show(tab)),
     update(player, inHarbor) {
       if (current === null) return;
