@@ -28,15 +28,12 @@ html[data-cursor="none"] { cursor: none; }
 #ui[data-controls="keys"] .marker { left: calc(50% - 4px); }
 #ui[data-controls="keys"] .reading span { font-size: calc(12px * var(--hud)); }
 #ui[data-controls="keys"] .reading strong { font-size: calc(19px * var(--hud)); }
-#ui[data-controls="keys"] .bubbles { max-width: none; gap: calc(3px * var(--hud)); }
-#ui[data-controls="keys"] .bubbles i { width: calc(15px * var(--hud)); height: calc(15px * var(--hud)); }
 #ui[data-controls="keys"] .materials .chip { pointer-events: auto; }
 /* Tasche und Menü nebeneinander, das Material davor. */
 #ui[data-controls="keys"] .menu-button { top: calc(var(--top) + 2px); }
 #ui[data-controls="keys"] .bag-button { right: calc(var(--right) + 72px); }
 #ui[data-controls="keys"] .materials { right: calc(var(--right) + 142px); max-width: calc(50vw - 300px); }
 #ui[data-controls="keys"].side-open :is(.materials, .menu-button, .bag-button) { display: grid; }
-#ui[data-controls="keys"].side-open .air { left: 50%; right: auto; transform: translate(-50%, 0); }
 
 /* ---- Schnellleiste ---- */
 

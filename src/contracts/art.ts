@@ -24,6 +24,8 @@ export interface PlayerLook {
   readonly slot: number;
   /** Ist das die eigene Figur auf diesem Gerät? */
   readonly local: boolean;
+  /** Die Luft wird knapp, siehe `airLow`: Die Figur greift sich an den Hals. */
+  readonly breathless?: boolean;
 }
 
 /** Was Licht und Farben der Welt bestimmt. */

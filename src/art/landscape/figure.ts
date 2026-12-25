@@ -50,6 +50,9 @@ const at = (x: number, y: number): Vec2 => ({ x, y });
 const WIDTH = 48;
 const HEIGHT = 34;
 
+/** Beide Hände am Hals, die Ellbogen stehen ab. */
+const CLUTCHING: Stance["arms"] = [[at(5, 1.5), at(2.5, -2.5)], [at(-4.5, 2), at(1, -2)]];
+
 /** Füße mittig auf der Unterkante, Trefferfläche 12 × 28 Bildpunkte. Der Schal darf darüber hinauswehen. */
 function drawStanding({ bob = 0, lean = 0, legs, arms, scarf, phase }: Stance, look: PlayerLook, rim: number): PixelImage {
   const canvas = new Canvas(WIDTH, HEIGHT, -WIDTH / 2, -HEIGHT);
@@ -69,17 +72,20 @@ function drawStanding({ bob = 0, lean = 0, legs, arms, scarf, phase }: Stance, l
   figure.limb(at(-0.5, top + 14), hip, 3.4, 2.8);
   figure.drawLit(canvas, INK, rim, rim, Math.round(hip.y) + 1);
   // Arme liegen vor dem Körper. Ohne eigene Kante gingen sie darin verloren.
-  for (const [elbow, hand] of arms) {
+  const drawArm = ([elbow, hand]: Stance["arms"][number]) => {
     const arm = new Silhouette();
     const [e, h] = [at(shoulder.x + elbow.x, shoulder.y + elbow.y), at(shoulder.x + hand.x, shoulder.y + hand.y)];
     arm.limb(shoulder, e, 1.4, 1.2);
     arm.limb(e, h, 1.2, 0.9);
     arm.draw(canvas, INK, mix(INK, rim, 0.55));
-  }
+  };
+  if (!look.breathless) arms.forEach(drawArm);
   const colors = scarfOf(look);
   const neck = at(Math.round(lean) - 3, top + 7);
   paintScarf(canvas, colors, neck, scarf, Math.ceil(Math.hypot(scarf.x, scarf.y)) + 1, phase, 2.2);
   canvas.sprite(neck.x, neck.y, [".hhhhhh.", "aaaaaaaa", ".rrrrrr."], { h: colors.light, a: colors.main, r: colors.dark });
+  // Die Hände liegen über dem Schal, sonst sähe man den Griff nicht.
+  if (look.breathless) CLUTCHING.forEach(drawArm);
   // Die Maske sitzt auf der Stirn.
   canvas.sprite(Math.round(lean * 1.3), top + 1, [".sss", "sghs", ".gg."], { g: 0x82c9b5, h: 0xe8fbe4, s: 0x2f4c55 });
   return canvas.toImage();
@@ -196,8 +202,10 @@ export function drawSwimmer(heading: SwimHeading, look: PlayerLook): readonly Pi
     figure.limb(turned(6, 0), turned(-5, 0.5), 3.6, 2.9);
     figure.limb(turned(4, -3.4), turned(-3, -3), 1.9, 1.7);
     const pull = swing(phase, 0.25);
-    figure.limb(turned(6, 1), turned(12, 4 + pull), 1.5, 1.1);
-    figure.limb(turned(12, 4 + pull), turned(18, 3 + pull * 1.6), 1.1, 0.9);
+    if (!look.breathless) {
+      figure.limb(turned(6, 1), turned(12, 4 + pull), 1.5, 1.1);
+      figure.limb(turned(12, 4 + pull), turned(18, 3 + pull * 1.6), 1.1, 0.9);
+    }
     figure.limb(turned(12, -0.8), turned(12.5, -0.8), 3.7, 3.7);
     figure.draw(canvas, INK, WET_RIM);
 
@@ -207,6 +215,12 @@ export function drawSwimmer(heading: SwimHeading, look: PlayerLook): readonly Pi
     paintScarf(canvas, colors, at(Math.round(neck.x), Math.round(neck.y) - 1), at(end.x - neck.x, end.y - neck.y), 24, phase, 2.6);
     const [upper, lower] = [turned(8.5, -3.5), turned(8.5, 3)];
     canvas.line(Math.round(upper.x), Math.round(upper.y), Math.round(lower.x), Math.round(lower.y), colors.main, 2);
+    if (look.breathless) {
+      const arm = new Silhouette();
+      arm.limb(turned(4, 1.5), turned(7.5, 7 + pull * 0.6), 1.5, 1.2);
+      arm.limb(turned(7.5, 7 + pull * 0.6), turned(9.5, 1.5), 1.2, 1.1);
+      arm.draw(canvas, INK, mix(INK, WET_RIM, 0.75));
+    }
     const eye = turned(14.5, -0.5);
     canvas.sprite(Math.round(eye.x) - 2, Math.round(eye.y) - 2, ["iiii", "ighi", "iggi", "iiii"], { g: 0x82c9b5, h: 0xe8fbe4, i: 0x16303a });
     return canvas.toImage();

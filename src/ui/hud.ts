@@ -3,7 +3,7 @@ import { drawItem } from "../art/icons";
 import texts from "../../content/texte/oberflaeche.json";
 import { el, pixelArt, replay, setText, setVar } from "./dom";
 import type { Tooltip } from "./tooltip";
-import { airView, countOf, itemDef, itemName, levelView, metersText } from "./views";
+import { countOf, itemDef, itemName, levelView, metersText } from "./views";
 
 const NOTE_MS = 2200;
 
@@ -19,9 +19,8 @@ export interface Hud {
   destroy(): void;
 }
 
-/** Immer sichtbar und nie im Weg: Luft oben in der Mitte, Messlatte links, Material rechts. */
+/** Immer sichtbar und nie im Weg: Messlatte links, Material rechts. Die Luft steht an der Figur, siehe breath.ts. */
 export function createHud(game: GameHandle, tooltip: Tooltip): Hud {
-  const air = createAir(game);
   const level = createLevel(game);
   const materials = createMaterials(game, tooltip);
 
@@ -33,9 +32,8 @@ export function createHud(game: GameHandle, tooltip: Tooltip): Hud {
   const promptNode = el("p", "prompt framed hidden", promptKey, promptLabel);
 
   return {
-    nodes: [...air.nodes, level.node, materials.node, el("div", "messages", noteNode, promptNode)],
+    nodes: [level.node, materials.node, el("div", "messages", noteNode, promptNode)],
     update(player) {
-      air.update(player);
       level.update(player);
       materials.update(player);
     },
@@ -55,36 +53,6 @@ export function createHud(game: GameHandle, tooltip: Tooltip): Hud {
     destroy() {
       window.clearTimeout(noteTimer);
       materials.destroy();
-    },
-  };
-}
-
-function createAir({ content }: GameHandle) {
-  const row = el("div", "bubbles");
-  const node = el("div", "air", row);
-  node.setAttribute("role", "img");
-  node.setAttribute("aria-label", texts.hud.air);
-  const vignette = el("div", "vignette");
-  let bubbles: HTMLElement[] = [];
-
-  return {
-    nodes: [vignette, node],
-    update(player: PlayerState) {
-      const view = airView(player, content.tuning.air);
-      if (bubbles.length !== view.bubbles.length) {
-        bubbles = view.bubbles.map(() => el("i"));
-        row.replaceChildren(...bubbles);
-      }
-      view.bubbles.forEach((fill, index) => {
-        const bubble = bubbles[index];
-        if (!bubble) return;
-        setVar(bubble, "--fill", fill.toFixed(2));
-        bubble.classList.toggle("gone", fill === 0);
-      });
-      node.classList.toggle("shown", view.visible);
-      node.classList.toggle("low", view.danger > 0);
-      setVar(vignette, "--danger", view.danger.toFixed(2));
-      vignette.classList.toggle("low", view.danger > 0);
     },
   };
 }

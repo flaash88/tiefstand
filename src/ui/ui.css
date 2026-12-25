@@ -54,44 +54,34 @@ kbd {
 
 /* ---- Luft ---- */
 
-.air {
+/* Wandert mit der Figur mit, siehe breath.ts. */
+.breath { position: absolute; left: 0; top: 0; width: var(--size); height: var(--size); opacity: 0; transition: opacity 0.25s; will-change: transform; }
+.breath.shown { opacity: 1; }
+.breath canvas { width: 100%; height: 100%; }
+#ui .first-dive {
   position: absolute;
-  top: calc(var(--top) + 2px);
   left: 50%;
-  transform: translate(-50%, -14px);
+  bottom: 85%;
+  width: max-content;
+  max-width: 60vw;
+  transform: translateX(-50%);
   opacity: 0;
-  transition: opacity 0.25s, transform 0.25s;
+  font-size: 17px;
+  text-shadow: 0 1px 0 var(--ink), 0 0 6px var(--ink), 0 0 14px var(--ink);
 }
-.air.shown { opacity: 1; transform: translate(-50%, 0); }
-.side-open .air { left: auto; right: calc(var(--side-width) + var(--right) + 16px); transform: none; }
-.bubbles { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px; width: max-content; max-width: 184px; }
-.bubbles i {
-  position: relative;
-  width: 15px;
-  height: 15px;
-  border-radius: 50%;
-  background: rgb(11 30 42 / 0.45);
-}
-.bubbles i::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  background: radial-gradient(circle at 34% 30%, #fff 0 14%, transparent 16%), radial-gradient(circle, #a9e6ee 45%, #e9fbfb 78%);
-  box-shadow: 0 0 0 1px rgb(11 30 42 / 0.6);
-  transform: scale(var(--fill, 1));
-}
-.bubbles i.gone::before { animation: pop 0.22s ease-out both; }
-.air.low .bubbles i::before { background: radial-gradient(circle at 34% 30%, #fff 0 14%, transparent 16%), radial-gradient(circle, var(--rust) 45%, #ffd2c0 80%); }
-.air.low .bubbles { animation: heave 0.7s ease-in-out infinite alternate; }
+#ui .first-dive.told { animation: told 6s ease-out both; }
 
+/* Zieht sich um die Figur zusammen, je weniger Luft bleibt. Doppelt so groß wie das Bild, damit er auch dann alles deckt, wenn sie am Rand steht. */
 .vignette {
   position: absolute;
-  inset: 0;
-  opacity: var(--danger, 0);
-  background: radial-gradient(ellipse at center, transparent 34%, rgb(4 12 20 / 0.55) 68%, rgb(3 8 14 / 0.95) 100%);
+  left: -50vw;
+  top: -50vh;
+  width: 200vw;
+  height: 200vh;
+  opacity: min(1, var(--danger, 0) * 1.6);
+  transform: translate(var(--x, 0), var(--y, 0)) scale(calc(1.9 - 0.9 * var(--danger, 0)));
+  background: radial-gradient(ellipse 71vw 71vh at center, transparent 26%, rgb(4 12 20 / 0.6) 55%, rgb(3 8 14 / 0.97) 84%);
 }
-.vignette.low { animation: close-in 0.7s ease-in-out infinite alternate; }
 
 /* ---- Messlatte ---- */
 
@@ -352,9 +342,8 @@ kbd {
 .rotate small { margin-top: 10px; font-size: 13px; color: var(--salt-dim); }
 .phone { width: 54px; height: 96px; border: 4px solid var(--salt); box-shadow: inset 0 -10px 0 var(--salt), inset 0 4px 0 var(--salt); background: linear-gradient(var(--ink) 55%, var(--sea) 55%); animation: turn 2.4s ease-in-out infinite; }
 
-@keyframes pop { 0% { transform: scale(0.5); } 60% { transform: scale(1.35); opacity: 0.7; } 100% { transform: scale(1.5); opacity: 0; } }
 @keyframes heave { to { transform: scale(1.08); } }
-@keyframes close-in { to { transform: scale(1.12); } }
+@keyframes told { 0% { opacity: 0; } 12%, 78% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes bump { 40% { transform: scale(1.22); } }
 @keyframes rise { from { opacity: 0; margin-bottom: -8px; } }
 @keyframes slide-in { from { transform: translateX(24px); opacity: 0; } }
@@ -364,4 +353,6 @@ kbd {
 
 @media (prefers-reduced-motion: reduce) {
   #ui *, #ui *::before { animation-duration: 0.01s !important; animation-iteration-count: 1 !important; transition: none !important; }
+  /* Das ist zum Lesen da, nicht zur Zierde. */
+  #ui .first-dive.told { animation-duration: 6s !important; }
 }

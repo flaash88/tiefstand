@@ -238,6 +238,17 @@ describe("Figur", () => {
     expect(Math.min(...color(filled[0]))).toBeGreaterThan(150);
   });
 
+  it("greift sich in jeder Haltung an den Hals, wenn die Luft knapp wird, und bleibt gleich groß", () => {
+    const pairs = [
+      ...poses.map((pose) => [art.drawPlayer(pose, look), art.drawPlayer(pose, { ...look, breathless: true })] as const),
+      ...(["level", "up", "down"] as const).map((heading) => [landscape.drawSwimmer(heading, look), landscape.drawSwimmer(heading, { ...look, breathless: true })] as const),
+    ];
+    for (const [calm, breathless] of pairs) {
+      expect(breathless.map(({ width, height }) => [width, height])).toEqual(calm.map(({ width, height }) => [width, height]));
+      for (const [i, frame] of breathless.entries()) expect(String(frame.data)).not.toBe(String(calm[i]?.data));
+    }
+  });
+
   it("ist für jeden Platz an der Schalfarbe zu erkennen", () => {
     const looks = [0, 1, 2, 3].map((slot) => String(art.drawPlayer("idle", { slot, local: false })[0]?.data));
     expect(new Set(looks).size).toBe(4);

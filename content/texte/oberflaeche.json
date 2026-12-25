@@ -1,6 +1,7 @@
 {
   "hud": {
     "air": "Luft",
+    "firstDive": "Das ist alles, was du dabeihast.",
     "level": "Pegel",
     "bag": "Tasche"
   },
@@ -44,11 +45,11 @@
   },
   "bag": {
     "close": "Schließen",
-    "tabs": { "carried": "Dabei", "craft": "Herstellen", "build": "Bauen" },
+    "tabs": { "carried": "Dabei", "craft": "Craften", "build": "Bauen" },
     "keys": { "carried": "I", "craft": "C", "build": "B" },
     "nothingCarried": "Nichts dabei. Man reist leichter so.",
-    "nothingToBuild": "Noch nichts zum Hinstellen. Unter „Herstellen“ ändert sich das.",
-    "make": "Machen",
+    "nothingToBuild": "Noch nichts zum Hinstellen. Unter „Craften“ ändert sich das.",
+    "make": "Craften",
     "owned": "Hast du",
     "harborOnly": "Nur im Hafen",
     "take": "Nehmen",
@@ -57,8 +58,8 @@
   "desk": {
     "tool": "Wirkt von selbst, solange du es hast.",
     "placeable": "Klick: in die Hand. Rechtsklick: gleich losbauen.",
-    "recipe": "Klick: eines machen. Rechtsklick: mehrere.",
-    "harborRecipe": "Entsteht nur im Hafen. Klick: eines machen. Rechtsklick: mehrere."
+    "recipe": "Klick: eines craften. Rechtsklick: mehrere.",
+    "harborRecipe": "Entsteht nur im Hafen. Klick: eines craften. Rechtsklick: mehrere."
   },
   "hotbar": {
     "none": "Hast du gerade nicht.",
@@ -97,7 +98,7 @@
           { "key": "E", "does": "Benutzen" },
           { "key": "J, K", "does": "Abbauen, bauen" },
           { "key": "1 bis 9", "does": "Bauteil wählen" },
-          { "key": "C", "does": "Tasche" }
+          { "key": "C", "does": "Tasche und Craften" }
         ]
       }
     ]
@@ -126,7 +127,7 @@
     "key": "E",
     "broken": "Verrostet, verbogen und beleidigt. Mit den richtigen Teilen verzeiht sie alles.",
     "madeInHarbor": "Entsteht im Hafen.",
-    "madeAnywhere": "Lässt sich herstellen.",
+    "madeAnywhere": "Lässt sich craften.",
     "repair": "Reparieren",
     "repaired": "Der Hebel bewegt sich wieder. Er wartet auf dich, nicht umgekehrt.",
     "level": "Pegel",

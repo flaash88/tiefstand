@@ -1,6 +1,7 @@
 import type { PlayerId, PlayerState } from "../contracts";
 import type { MountAudio } from "../contracts/modules";
 import { watchPresence } from "../engine/presence";
+import { beatsAt, dangerOf } from "./heartbeat";
 import { RATE, type Loops, type Rendered } from "./library";
 import { createMotion, groundOf, hasWetFeet, type Motion } from "./motion";
 import { materialOf, type SoundName } from "./sounds";
@@ -31,6 +32,8 @@ const WET_STEPS = 7;
 /** Schnell nacheinander Gefundenes klettert die Tonleiter hinauf, in Halbtönen. */
 const SCALE = [0, 2, 4, 7, 9, 12];
 const STREAK_MS = 1600;
+/** Der erste Schlag ist nur zu ahnen, die letzten hört man in den Ohren. */
+const QUIET_HEART = 0.4;
 const FADE_OUT_MS = 180;
 /** Erst danach darf ein Klang los. `keydown` und `pointerup` zählen in jedem Browser. */
 const GESTURES = ["pointerdown", "pointerup", "keydown"] as const;
@@ -63,6 +66,9 @@ export const mountAudio: MountAudio = (game) => {
   let nextBubbles = 0;
   let streak = 0;
   let foundAt = -Infinity;
+  let heartbeats = 0;
+  let lastAir = Infinity;
+  let hasGasped = false;
   let sleep = 0;
 
   const feet = new Map<PlayerId, Feet>();
@@ -218,6 +224,23 @@ export const mountAudio: MountAudio = (game) => {
     }
   };
 
+  /** Nur das eigene Herz, und es schlägt am Ohr, nicht in der Welt. */
+  const strain = () => {
+    const own = playerOf(game.localPlayer);
+    if (!own) return;
+    const { warningSeconds } = tuning.air;
+    const danger = dangerOf(own.airSeconds, warningSeconds);
+    const beats = Math.ceil(beatsAt(own.airSeconds, warningSeconds));
+    if (beats > heartbeats) play("heart", { gain: QUIET_HEART + (1 - QUIET_HEART) * danger, direct: true });
+    heartbeats = beats;
+    // Der erste Atemzug nach einem knappen Tauchgang. Wer ohnmächtig war, hat sofort wieder volle Luft und holt keinen.
+    if (dangerOf(lastAir, warningSeconds) > 0 && own.airSeconds > lastAir && danger > 0 && !hasGasped) {
+      hasGasped = true;
+      play("gasp", { direct: true });
+    } else if (own.airSeconds < lastAir) hasGasped = false;
+    lastAir = own.airSeconds;
+  };
+
   /** Das Meer zieht erst zögernd ab, dann mit Macht, und kommt langsam zur Ruhe. */
   const flow = () => {
     const { lowering } = game.state.water;
@@ -242,6 +265,7 @@ export const mountAudio: MountAudio = (game) => {
     if (game.paused) return;
     move();
     murmur(now);
+    strain();
   };
   update();
 
