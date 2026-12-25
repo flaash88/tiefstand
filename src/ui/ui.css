@@ -13,7 +13,7 @@
   --right: max(14px, env(safe-area-inset-right));
   --top: max(12px, env(safe-area-inset-top));
   --bottom: max(14px, env(safe-area-inset-bottom));
-  --bag-width: min(calc(50vw - 28px - var(--right)), 440px);
+  --side-width: min(calc(50vw - 28px - var(--right)), 440px);
   color: var(--salt);
   font: 500 14px/1.3 ui-rounded, "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
   font-variant-numeric: tabular-nums;
@@ -63,7 +63,7 @@ kbd {
   transition: opacity 0.25s, transform 0.25s;
 }
 .air.shown { opacity: 1; transform: translate(-50%, 0); }
-.bag-open .air { left: auto; right: calc(var(--bag-width) + var(--right) + 16px); transform: none; }
+.side-open .air { left: auto; right: calc(var(--side-width) + var(--right) + 16px); transform: none; }
 .bubbles { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px; width: max-content; max-width: 184px; }
 .bubbles i {
   position: relative;
@@ -108,6 +108,7 @@ kbd {
 .sea { position: absolute; inset: var(--sea-y) 0 0; background: rgb(28 111 134 / 0.82); border-top: 3px solid #d8f6f5; }
 .salt-line { display: none; position: absolute; left: 0; right: 0; top: var(--salt-y); border-top: 3px dotted var(--rust); }
 .level.sunk .salt-line { display: block; }
+.goal { position: absolute; left: 0; right: 0; top: var(--goal-y); border-top: 3px solid var(--brass); animation: blink 1.2s steps(2) infinite; }
 .marker {
   position: absolute;
   left: 3px;
@@ -161,7 +162,7 @@ kbd {
 }
 .note.shown { visibility: visible; animation: rise 0.18s ease-out; }
 /* Neben der offenen Tasche liegt unten der Stick, also darüber. */
-.bag-open .note { left: 25%; bottom: calc(var(--bottom) + 146px); max-width: 38vw; }
+.side-open .note { left: 25%; bottom: calc(var(--bottom) + 146px); max-width: 38vw; }
 
 /* ---- Stick ---- */
 
@@ -203,27 +204,27 @@ kbd {
   mask: radial-gradient(closest-side, transparent calc(100% - 7px), #000 calc(100% - 6px));
 }
 .action-mine[data-mining="nothing"], .action-mine[data-mining="tooHard"] { opacity: 0.6; }
-.bag-open .pad, #ui.bag-open .bag-button, .bag-open .materials { display: none; }
+.side-open .pad, #ui.side-open .bag-button, .side-open .materials { display: none; }
 
 /* ---- Tasche ---- */
 
-.bag {
+.side {
   position: absolute;
   top: var(--top);
   right: calc(var(--right) + 2px);
   bottom: var(--bottom);
-  width: var(--bag-width);
+  width: var(--side-width);
   margin: 2px 0;
   pointer-events: auto;
   display: flex;
   flex-direction: column;
   animation: slide-in 0.16s ease-out;
 }
-.bag header { display: flex; justify-content: space-between; gap: 6px; }
+.side header { display: flex; justify-content: space-between; gap: 6px; }
 .tabs { display: flex; flex: 1; min-width: 0; }
 #ui .tab { flex: 1 1 auto; min-width: 48px; height: 50px; padding: 0 4px; font-size: 13px; color: var(--salt-dim); border-bottom: 3px solid var(--ink-soft); grid-auto-flow: column; justify-content: center; gap: 6px; }
 #ui .tab[aria-selected="true"] { color: var(--salt); font-weight: 700; border-color: var(--brass); }
-.bag header .square { flex: none; box-shadow: none; }
+.side header .square { flex: none; box-shadow: none; }
 
 .page { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; padding: 4px 10px 10px; scrollbar-width: thin; scrollbar-color: var(--salt-dim) transparent; }
 /* Verlauf am unteren Rand: Hier geht es weiter. */
@@ -247,6 +248,25 @@ kbd {
 #ui .make:disabled { --frame: var(--ink-soft); background: transparent; color: var(--salt-dim); font-weight: 500; cursor: default; transform: none; }
 .in-hand strong { color: var(--brass); }
 .made { animation: made 0.45s ease-out; }
+
+/* ---- Schleuse ---- */
+
+.sluice { bottom: auto; max-height: calc(100vh - var(--top) - var(--bottom) - 4px); }
+.sluice .title { align-self: center; padding-left: 12px; font-size: 16px; }
+.sluice .page { padding: 4px 14px 14px; }
+.sluice .page::after { display: none; }
+.sluice .page > p { margin: 6px 0; font-size: 15px; line-height: 1.4; }
+.sluice .warning { color: var(--brass); font-size: 19px !important; font-weight: 700; }
+.sluice .hint { color: var(--sea); }
+.sluice .amount { font-size: 16px; font-weight: 700; }
+.sluice .short .amount { color: var(--rust); }
+.sluice .fall { display: flex; align-items: baseline; gap: 12px; margin: 12px 0; font-size: 24px; font-weight: 700; }
+.sluice .fall span { font-size: 13px; color: var(--salt-dim); font-weight: 500; }
+.sluice .fall em { font-style: normal; color: var(--brass); }
+.sluice .choices { margin: 12px 3px 3px; }
+#ui .choice:disabled { --frame: var(--ink-soft); background: transparent; color: var(--salt-dim); cursor: default; transform: none; }
+#ui .choice.main { --frame: var(--brass); background: #7a4a1d; }
+#ui .choice.main:disabled { --frame: var(--ink-soft); background: transparent; }
 
 /* ---- Gespräch ---- */
 
@@ -278,8 +298,17 @@ kbd {
 /* ---- Kleine Handys ---- */
 
 @media (max-width: 700px) {
+  #ui { --side-width: max(50vw - 28px - var(--right), 300px); }
   .bubbles { max-width: 90px; }
   .page li { grid-template-columns: 36px 1fr auto; gap: 7px; }
+}
+
+@media (max-height: 340px) {
+  .sluice .page > p { margin: 2px 0; font-size: 13px; }
+  .sluice .page li { padding: 5px 0; }
+  .sluice .fall { margin: 4px 0; font-size: 18px; }
+  .sluice .choices { margin-top: 6px; gap: 10px; }
+  #ui .sluice .choice { padding: 6px 8px; font-size: 13px; }
 }
 
 /* ---- Hochformat ---- */

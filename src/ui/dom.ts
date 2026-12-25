@@ -59,6 +59,20 @@ export function onTap(node: HTMLElement, handler: () => void): void {
   });
 }
 
+/** In einem Fenster bedient Leertaste oder Eingabe den gewählten Knopf und lässt die Figur in Ruhe. */
+export function keepConfirmKeys(node: HTMLElement): void {
+  node.addEventListener("keydown", (event) => {
+    if (event.code !== "Space" && event.code !== "Enter") return;
+    event.stopPropagation();
+    if (event.repeat) event.preventDefault();
+  });
+}
+
+/** Nimmt einem Knopf den Fokus. Sonst löst die Leertaste nach dem Schließen den unsichtbaren Knopf aus, statt zu springen. */
+export function dropFocus(): void {
+  if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+}
+
 /** `scale`: So viele CSS-Pixel ist ein Grafikpixel groß. Immer ganzzahlig, sonst werden Pixel ungleich. */
 export function pixelArt(image: PixelImage, scale: number, className = ""): HTMLCanvasElement {
   const canvas = el("canvas", `pixels ${className}`.trim());
