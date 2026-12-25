@@ -10,8 +10,14 @@ export interface Frame {
   readonly top: number;
 }
 
-/** Richtung, aus der das Sonnenlicht unter Wasser kommt: schräg von links oben. */
-const SUN_SLOPE = 0.5;
+/** Was sich mit dem Pegel ändert. */
+export interface Tide {
+  /** Reihe, ab der das Meer steht. */
+  readonly surfaceY: number;
+  /** Wie flach das Sonnenlicht einfällt: Schritte nach rechts je Schritt nach unten. */
+  readonly sunSlope: number;
+}
+
 /** So weit rundet und wölbt sich Fels über seine Feldgrenze, in Bildpunkten. */
 const ROUNDING = 5;
 /** Rand um den Ausschnitt, damit Licht auch von außerhalb hereinfällt. */
@@ -24,7 +30,9 @@ const CELL = 4;
  */
 export class Relief {
   readonly seaLevel: number;
-  /** Erste nasse Reihe der Karte. */
+  /** Wo das Meer am Anfang stand. Diese Linie bleibt am Fels zu sehen. */
+  readonly shoreLine: number;
+  /** Erste Reihe, die am Anfang nass ist. */
   readonly seaRow: number;
   private readonly solid: Uint8Array;
   private readonly depths: Float32Array;
@@ -36,9 +44,11 @@ export class Relief {
   constructor(
     private readonly map: MapFile,
     readonly frame: Frame,
+    private readonly tide: Tide = { surfaceY: map.startSurfaceY, sunSlope: 0.5 },
   ) {
     this.seaRow = map.startSurfaceY;
-    this.seaLevel = map.startSurfaceY * TILE_SIZE - frame.top;
+    this.shoreLine = map.startSurfaceY * TILE_SIZE - frame.top;
+    this.seaLevel = tide.surfaceY * TILE_SIZE - frame.top;
     this.stride = frame.width + 2 * MARGIN;
     this.rows = frame.height + 2 * MARGIN;
     this.solid = this.shape();
@@ -84,7 +94,7 @@ export class Relief {
   isSolid = (x: number, y: number) => this.at(this.solid, x, y) === 1;
   /** Abstand zum nächsten offenen Bildpunkt, 0 im Freien. */
   depth = (x: number, y: number) => this.at(this.depths, x, y);
-  /** Direktes Sonnenlicht im Wasser, 0 bis 1. */
+  /** Direktes Sonnenlicht, 0 bis 1. */
   sunAt = (x: number, y: number) => this.at(this.sun, x, y);
 
   /** Umgebungslicht, 0 bis 1. Fällt in Höhlen und in den Fels hinein ab. */
@@ -164,7 +174,7 @@ export class Relief {
     return depth;
   }
 
-  /** Verfolgt das Licht von der Wasseroberfläche abwärts. Fels wirft Schatten mit weichem Rand. */
+  /** Verfolgt das Licht von oben links abwärts. Fels wirft Schatten mit weichem Rand. */
   private castSun(): Float32Array {
     const { stride, rows } = this;
     const sun = new Float32Array(stride * rows);
@@ -176,7 +186,7 @@ export class Relief {
           sun[index] = 1;
           continue;
         }
-        const from = Math.max(0, x - SUN_SLOPE);
+        const from = Math.max(0, x - this.tide.sunSlope);
         const column = Math.floor(from);
         const part = from - column;
         const above = (y - 1) * stride + column;
