@@ -1,4 +1,6 @@
 import { TILE_SIZE, type ArtProvider, type MapObjectKind, type PixelImage } from "../contracts";
+import { WOOD } from "./stilprobe/palette";
+import { hash, noise, pick } from "./stilprobe/pixels";
 
 /** Platzhalter aus F1: einfarbige Flächen mit etwas Körnung. Aussehen kommt mit M2. */
 
@@ -8,6 +10,7 @@ const TILE_COLORS: Readonly<Record<string, number>> = {
   coral: 0xc8665a,
   "dead-coral": 0xd8cfc0,
   algae: 0x3f8f5f,
+  "dry-algae": 0xb18d4c,
   planks: 0x8a6240,
   ladder: 0xc79a5b,
 };
@@ -43,8 +46,20 @@ function shade(color: number, factor: number): number {
   return channel(16) | channel(8) | channel(0);
 }
 
+/** Das feste Hafendeck: oben zwei Bretter von der Kante, darunter ein Balken und die Köpfe der Querhölzer. */
+function deckAt(x: number, y: number, variant: number): number {
+  const board = variant * 2 + (x >> 3);
+  const grain = noise((x + variant * 16) / 5, y, 201) * 0.2;
+  let level = 0.68 + hash(board, 0, 202) * 0.14 - (x % 8 === 0 ? 0.4 : 0) + (y === 0 ? 0.18 : 0);
+  if (y === 4) level = 0.08;
+  else if (y > 4 && y < 11) level = 0.36 + grain - (y === 10 ? 0.16 : 0) + (y === 5 ? 0.08 : 0);
+  else if (y >= 11) level = 0.1 + (x >= 5 && x < 11 ? 0.28 : 0) + grain * 0.4;
+  return pick(WOOD, level, x, y, 0.14);
+}
+
 export const art: ArtProvider = {
   drawTile(tile, wet, variant) {
+    if (tile.id === "harbor-deck") return image(TILE_SIZE, TILE_SIZE, (x, y) => shade(deckAt(x, y, variant), wet ? 0.75 : 1));
     const base = shade(TILE_COLORS[tile.id] ?? UNKNOWN_COLOR, wet ? 0.75 : 1);
     return image(TILE_SIZE, TILE_SIZE, (x, y) => {
       if (!tile.solid) {

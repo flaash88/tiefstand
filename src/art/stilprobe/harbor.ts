@@ -2,7 +2,7 @@ import { TILE_SIZE, type Vec2 } from "../../contracts";
 import { AMBER, FOAM, GLOW, HOT, INK, IRON, RUST, TURF, WOOD } from "./palette";
 import { type Canvas, type Color, clamp, clouds, hash, mix, noise, pick, type Ramp } from "./pixels";
 import type { Relief } from "./relief";
-import { sink } from "./terrain";
+import { isWood, sink } from "./terrain";
 
 /** Felder des Pegelhauses: über dem Deck, zwischen den beiden Leitern. */
 const HOUSE = { first: 52, last: 59, floorRow: 7 };
@@ -12,7 +12,7 @@ const DOOR = { width: 6, height: 32 };
 
 export function paintPlanks(canvas: Canvas, relief: Relief): void {
   for (const { id, x, y, column } of relief.tiles()) {
-    if (id !== "planks") continue;
+    if (!isWood(id)) continue;
     for (let dy = 0; dy < TILE_SIZE; dy++) {
       for (let dx = 0; dx < TILE_SIZE; dx++) {
         const [px, py] = [x + dx, y + dy];
