@@ -25,7 +25,7 @@ Ziel: ein Riff, eine Schleuse, eine Stimme. Zuerst allein, dann zu zweit. Regeln
 
 > Du bist Kodo. Lies AGENTS.md, KONZEPT.md, STORY.md und AUFGABEN.md. Erledige K1 und öffne einen Pull Request. Danach stopp.
 
-Für jede weitere Aufgabe denselben Text mit der nächsten Nummer verwenden. Review: „Du bist Kodo. Prüfe PR #… nach AGENTS.md und schreib das Review als Kommentar.“
+Für jede weitere Aufgabe denselben Text mit der nächsten Nummer verwenden. Review: „Du bist Kodo. Prüfe PR #… nach AGENTS.md und schreib das Review als Kommentar. Passt alles, merge nach Regel 7.“
 
 ## Ferdl
 
@@ -83,6 +83,8 @@ Voraussetzung: Daniels Freigabe des Prototyps
 - Raumcode, Ein- und Aussteigen, Wiederverbinden, Welt auf dem Server speichern
 - Eigene Figur reagiert sofort, auch bei 150 ms Verzögerung
 - Hebel braucht beide Spieler, Luft teilen
+- Gemeinsames Lager im Hafen, aus dem Herstellen und Schleuse mitversorgt werden
+- Wer lange abwesend ist, gilt als ausgestiegen, damit die Schleuse nicht ewig wartet
 
 ## Mira
 

@@ -12,7 +12,7 @@ Dein Startauftrag nennt deinen Namen. Fehlt er, frag Daniel, bevor du etwas änd
 | **Mira** | Claude Code, Konto 2 | Steuerung, UI, Grafik, Sound, Texte | `src/ui/`, `src/art/`, `src/audio/`, `content/texte/` | `mira/…` |
 | **Kodo** | Codex | Inhalte, Balancing, Tests, Review | `content/` (außer `texte/`), `tests/`, `tools/` | `kodo/…` |
 
-**Daniel** ist der Auftraggeber. Er schreibt keinen Code, testet am Handy, merged und entscheidet.
+**Daniel** ist der Auftraggeber. Er schreibt keinen Code, testet am Handy und trifft die großen Entscheidungen.
 
 ## Zusammenarbeit
 
@@ -22,7 +22,8 @@ Dein Startauftrag nennt deinen Namen. Fehlt er, frag Daniel, bevor du etwas änd
 4. `src/contracts/` gehört allen: die gemeinsamen Typen und Ereignisse. Änderungen daran kommen in einen eigenen, kleinen PR ohne anderen Code.
 5. Nimm nur Aufgaben aus `AUFGABEN.md`, die deinen Namen tragen und deren Voraussetzungen in `main` sind.
 6. Kodo prüft PRs von Ferdl und Mira. Ferdl prüft PRs von Kodo. Das Review kommt als Kommentar und beginnt mit `Review von <Name>:`.
-7. Gemerged wird erst mit grünem CI und erledigtem Review. Das macht Daniel.
+7. **Der Prüfer merged selbst**, wenn das CI grün ist, sein Review keine offenen Punkte hat und der Branch auf dem Stand von `main` ist. Niemand merged seinen eigenen PR. Kommen nach dem Review neue Commits dazu, wird neu geprüft. Fehlt dem Prüfer das Recht zu mergen, schreibt er das in den PR.
+   **Daniel entscheidet vor dem Merge** bei: Miras Stilprobe (M2), Änderungen an `KONZEPT.md`, `STORY.md` oder diesen Regeln, neuen laufenden Kosten oder Diensten. Prototyp und Koop gibt er nach dem Testen frei. Solche PRs beginnen mit „Daniel entscheidet:“ und einer klaren Frage.
 8. Beginne jede PR-Beschreibung mit deinem Namen und der Aufgabennummer. Schreib auf Deutsch, was sich ändert und wie Daniel es am Handy testet.
 9. **Keine Spoiler für Daniel.** Er will das Spiel selbst erleben. Was ab „Die Wahrheit“ in `STORY.md` steht, kommt in PRs, Issues und Commits nur unter einer eingeklappten Überschrift „Spoiler“ vor.
 
