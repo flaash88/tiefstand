@@ -1,11 +1,12 @@
 import type { MapFile } from "../../contracts";
 import riff from "../../../content/karten/riff.json";
-import { paintStyleProbe } from "./index";
+import { paintDryStyleProbe, paintStyleProbe } from "./index";
 
-/** Zeigt die Stilprobe zum Ansehen und Speichern: `npm run dev`, dann /src/art/stilprobe/index.html. */
+/** Zeigt die Stilproben: `npm run dev`, dann /src/art/stilprobe/index.html, trocken mit `?trocken`. */
 const SCALE = 3;
 
-const image = paintStyleProbe(riff as MapFile);
+const isDry = new URLSearchParams(location.search).has("trocken");
+const image = (isDry ? paintDryStyleProbe : paintStyleProbe)(riff as MapFile);
 const small = new OffscreenCanvas(image.width, image.height);
 small.getContext("2d")?.putImageData(new ImageData(image.data, image.width, image.height), 0, 0);
 
