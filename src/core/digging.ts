@@ -6,7 +6,6 @@ import {
   type PlayerId,
   type PlayerState,
   type TileDef,
-  type TileId,
   type TilePos,
 } from "../contracts";
 import { EPSILON, firstTile, lastTile, stickDirection } from "./geometry";
@@ -14,6 +13,7 @@ import { addItems, bestTool, payItems } from "./inventory";
 import { occupiesTile, spawnPoint } from "./objects";
 import { canReachTo } from "./sight";
 import { emit, findPlayer, updatePlayer, type Step } from "./step";
+import { changeTiles } from "./water";
 import type { World } from "./world";
 
 interface Aim {
@@ -154,7 +154,7 @@ export function mine(step: Step, id: PlayerId, input: InputFrame): void {
   }
 
   setMining(null);
-  setTile(step, world, target, null);
+  changeTiles(step, [{ ...target, tile: null }]);
   emit(step, "tileMined", { player: id, ...target, tile: tile.id });
   updatePlayer(step, id, { inventory: tile.mining.drops.reduce(addItems, player.inventory) });
   for (const drop of tile.mining.drops) emit(step, "itemCollected", { player: id, ...drop, source: "mined" });
@@ -171,7 +171,7 @@ export function build(step: Step, id: PlayerId): void {
   const inventory = payItems(player.inventory, [{ item, count: 1 }]);
   if (!target || !tile || !inventory) return;
 
-  setTile(step, world, target, tile.id);
+  changeTiles(step, [{ ...target, tile: tile.id }]);
   updatePlayer(step, id, { inventory, selectedPlaceable: inventory.counts[item] === undefined ? null : item });
   emit(step, "tileBuilt", { player: id, ...target, tile: tile.id });
 }
@@ -179,11 +179,4 @@ export function build(step: Step, id: PlayerId): void {
 function placedTile(content: GameContent, player: PlayerState): TileDef | undefined {
   const item = content.items.find(({ id }) => id === player.selectedPlaceable);
   return item?.kind === "placeable" ? content.tiles.find(({ id }) => id === item.places) : undefined;
-}
-
-/** Merkt nur Abweichungen von der Karte, damit der Spielstand klein bleibt. */
-function setTile(step: Step, world: World, { x, y }: TilePos, tile: TileId | null): void {
-  const others = step.state.tileChanges.filter((change) => change.x !== x || change.y !== y);
-  const tileChanges = world.originalAt(x, y) === tile ? others : [...others, { x, y, tile }];
-  step.state = { ...step.state, tileChanges };
 }

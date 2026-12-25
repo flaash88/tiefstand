@@ -11,10 +11,12 @@ import {
   type PlayerState,
 } from "../contracts";
 import type { GameSession } from "../core/soloSession";
+import { drynessOf } from "../core/water";
 import { ObjectLayer } from "./ObjectLayer";
 import { addTexture, addTileTexture } from "./textures";
 import { TargetMarker } from "./TargetMarker";
 import { TileLayer, type TileArea } from "./TileLayer";
+import { WaterLayer } from "./WaterLayer";
 
 /** So viele Felder sollen ungefähr übereinander ins Bild passen. */
 const VISIBLE_ROWS = 12;
@@ -40,6 +42,7 @@ export class WorldScene extends Phaser.Scene {
   private previousPlayers: readonly PlayerState[] = [];
   private tiles!: TileLayer;
   private objects!: ObjectLayer;
+  private water!: WaterLayer;
   private target!: TargetMarker;
 
   constructor(
@@ -51,24 +54,13 @@ export class WorldScene extends Phaser.Scene {
   }
 
   create(): void {
-    const { world, state, content } = this.session;
-    // Vorläufig: Der Verlauf beim Absenken und über den Tag kommt mit F3.
-    const moment: Moment = { dryness: 0, minuteOfDay: state.clock.minuteOfDay };
-    const colors = this.art.atmosphere(moment);
-    this.cameras.main.setBackgroundColor(colors.sky);
-
+    const { content } = this.session;
     addTileTexture(this.textures, content.tiles, this.art);
     this.tiles = new TileLayer(this, DEPTH.tiles);
     this.objects = new ObjectLayer(this, this.art, content.map.objects, DEPTH.objects);
+    this.water = new WaterLayer(this, DEPTH.water, (value) => this.snap(value));
     this.target = new TargetMarker(this, DEPTH.target);
     this.createFigures();
-
-    const surface = state.water.surfaceY * TILE_SIZE;
-    const bottom = world.height * TILE_SIZE;
-    this.add
-      .rectangle(0, surface, world.width * TILE_SIZE, bottom - surface, colors.water, colors.waterAlpha)
-      .setOrigin(0, 0)
-      .setDepth(DEPTH.water);
 
     this.cameras.main.setRoundPixels(true);
     this.fitCamera();
@@ -88,7 +80,15 @@ export class WorldScene extends Phaser.Scene {
     const area = this.moveCamera();
     this.tiles.update(area, world, state);
     this.objects.update(area, state);
+    const colors = this.art.atmosphere(this.currentMoment());
+    this.cameras.main.setBackgroundColor(colors.sky);
+    this.water.update(area, world, state, colors);
     this.target.update(this.session.focusOf(this.session.localPlayer));
+  }
+
+  private currentMoment(): Moment {
+    const { content, state } = this.session;
+    return { dryness: drynessOf(content.map, state.water.surfaceY), minuteOfDay: state.clock.minuteOfDay };
   }
 
   /** Folgt der eigenen Figur bis zum Kartenrand und liefert die Felder im Bild. */
