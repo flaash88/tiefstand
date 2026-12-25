@@ -1,20 +1,26 @@
-import type { SoundControls } from "../contracts/modules";
+import type { SoundChannel, SoundControls } from "../contracts/modules";
 import texts from "../../content/texte/oberflaeche.json";
 import { el, setVar } from "./dom";
 
 const STEPS = 10;
-/** Tasten, die der Regler selbst braucht. Alles andere gehört weiter dem Pausenmenü. */
+/** Tasten, die ein Regler selbst braucht. Alles andere gehört weiter dem Pausenmenü. */
 const OWN_KEYS = /^(?:Arrow\w+|Home|End|Page(?:Up|Down))$/;
 
-/** Regler für die Lautstärke: Maus, Finger oder Tab und Pfeiltasten. */
-export function createVolumeControl(sound: SoundControls): HTMLElement {
+const ROWS: readonly SoundChannel[] = ["all", "world", "radio"];
+
+/** Abschnitt „Ton“ im Pausenmenü: je Kanal ein Regler für Maus, Finger oder Tab und Pfeiltasten. */
+export function createVolumePanel(sound: SoundControls): HTMLElement {
+  return el("div", "volumes", el("h2", "", texts.pause.sound), ...ROWS.map((channel) => createRow(sound, channel)));
+}
+
+function createRow(sound: SoundControls, channel: SoundChannel): HTMLElement {
   const input = el("input");
-  input.id = "lautstaerke";
+  input.id = `ton-${channel}`;
   input.type = "range";
   input.min = "0";
   input.max = String(STEPS);
   input.step = "1";
-  const label = el("label", "", texts.pause.volume);
+  const label = el("label", "", texts.pause.volumes[channel]);
   label.htmlFor = input.id;
   const shown = el("span");
   // Vorlesehilfen bekommen denselben Text schon vom Regler.
@@ -27,10 +33,10 @@ export function createVolumeControl(sound: SoundControls): HTMLElement {
     input.setAttribute("aria-valuetext", text);
     setVar(input, "--share", String(share));
   };
-  input.value = String(Math.round(sound.volume * STEPS));
+  input.value = String(Math.round(sound.volumeOf(channel) * STEPS));
   show();
   input.addEventListener("input", () => {
-    sound.setVolume(Number(input.value) / STEPS);
+    sound.setVolume(channel, Number(input.value) / STEPS);
     show();
   });
   input.addEventListener("keydown", (event) => {

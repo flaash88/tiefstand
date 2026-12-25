@@ -1,3 +1,4 @@
+import type { SoundChannel } from "../contracts/modules";
 import { LOOP_RATE, RATE, type Loops } from "./library";
 import { levelOf, type SoundName } from "./sounds";
 import type { Surroundings } from "./surroundings";
@@ -11,8 +12,8 @@ export interface Placement {
   readonly side?: number;
   /** In Sekunden ab jetzt. */
   readonly delay?: number;
-  /** Klingt nicht in der Welt, sondern direkt am Ohr: weder dumpf unter Wasser noch leise in der Pause. */
-  readonly direct?: boolean;
+  /** Klingt direkt am Ohr: weder dumpf unter Wasser noch leise in der Pause. Es gilt nur der Regler dieses Kanals. */
+  readonly direct?: Exclude<SoundChannel, "all">;
 }
 
 /** Alle Klangquellen und ihr Weg zum Lautsprecher. Kennt das Spiel nicht, nur was gerade zu hören ist. */
@@ -22,8 +23,8 @@ export interface Stage {
   surround(surroundings: Surroundings, flow: number): void;
   /** Stärke des Funkrauschens, 0 ist aus. */
   radio(strength: number): void;
-  /** 0 ist still. Gilt für alles. */
-  setLoudness(loudness: number): void;
+  /** 0 ist still. */
+  setLoudness(channel: SoundChannel, loudness: number): void;
   /** Dämpft nur die Welt, zum Beispiel in der Pause. */
   hush(share: number): void;
 }
@@ -87,7 +88,8 @@ export function createStage(context: BaseAudioContext, loops: Loops, takes: Read
   limiter.release.value = 0.18;
   limiter.connect(context.destination);
   const master = gain(0, limiter);
-  const world = gain(1, master);
+  const channels = { all: master, world: gain(0, master), radio: gain(0, master) };
+  const world = gain(1, channels.world);
   /** Hier geht alles durch, was über Wasser klingt. Unter Wasser bleibt davon ein dumpfer Rest. */
   const air = filter("lowpass", CLEAR, 0.4, world);
 
@@ -141,8 +143,8 @@ export function createStage(context: BaseAudioContext, loops: Loops, takes: Read
   loop(deep, filter("lowpass", 900, 0.4, filter("highpass", 80, 0.5, flowing)));
   loop(soft, filter("bandpass", 700, 0.5, flowing));
 
-  const channel = gain(0, master);
-  loop(bufferOf([loops.radio], LOOP_RATE), channel);
+  const onAir = gain(0, channels.radio);
+  loop(bufferOf([loops.radio], LOOP_RATE), onAir);
 
   const buffers = new Map<Samples, AudioBuffer>();
   const lastTake = new Map<SoundName, number>();
@@ -162,7 +164,7 @@ export function createStage(context: BaseAudioContext, loops: Loops, takes: Read
   let wasSubmerged = false;
 
   return {
-    play(name, { gain: share = 1, pitch = 1, side = 0, delay = 0, direct = false } = {}) {
+    play(name, { gain: share = 1, pitch = 1, side = 0, delay = 0, direct } = {}) {
       const buffer = bufferFor(name);
       if (!buffer) return;
       const source = context.createBufferSource();
@@ -172,7 +174,7 @@ export function createStage(context: BaseAudioContext, loops: Loops, takes: Read
       place.pan.value = Math.max(-1, Math.min(1, side));
       const level = gain(share * levelOf(name));
       source.connect(place).connect(level);
-      if (direct) level.connect(master);
+      if (direct) level.connect(channels[direct]);
       else {
         level.connect(air);
         level.connect(echoSend);
@@ -192,8 +194,8 @@ export function createStage(context: BaseAudioContext, loops: Loops, takes: Read
       glide(echoSend.gain, enclosed * LEVELS.echo, DRIFT);
       glide(flowing.gain, flow * LEVELS.flow, DRIFT);
     },
-    radio: (strength) => glide(channel.gain, strength * LEVELS.radio, 0.03),
-    setLoudness: (loudness) => glide(master.gain, loudness, 0.04),
+    radio: (strength) => glide(onAir.gain, strength * LEVELS.radio, 0.03),
+    setLoudness: (channel, loudness) => glide(channels[channel].gain, loudness, 0.04),
     hush: (share) => glide(world.gain, share, 0.25),
   };
 }

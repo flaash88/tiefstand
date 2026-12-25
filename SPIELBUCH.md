@@ -465,7 +465,7 @@ Zwei Spieler, Geschwister. Alles aus `KONZEPT.md` gilt.
 | Luft | +50 % | normal | normal |
 | Bündel | alles behalten | wie beschrieben | alles Material fällt |
 
-Jederzeit umstellbar, ohne Kommentar des Spiels. Dazu: Schriftgröße in drei Stufen, Wackeln und Blitze aus, Farben für Farbfehlsichtige, alle Tasten belegbar, Untertitel für Geräusche, Ton in vier Reglern.
+Jederzeit umstellbar, ohne Kommentar des Spiels. Dazu: Schriftgröße in drei Stufen, Wackeln und Blitze aus, Farben für Farbfehlsichtige, alle Tasten belegbar, Untertitel für Geräusche, Ton in vier Reglern: Alles, Welt, Funk, Musik. Der für Musik kommt erst mit der Musik, vorher täte er nichts.
 
 ## 18. Aussehen
 

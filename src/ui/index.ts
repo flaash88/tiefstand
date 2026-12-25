@@ -24,7 +24,7 @@ import { createTooltip } from "./tooltip";
 import { createActionPad, createStick } from "./touch";
 import storyStyles from "./story.css?inline";
 import styles from "./ui.css?inline";
-import { createVolumeControl } from "./volume";
+import { createVolumePanel } from "./volume";
 import { countOf, dialogView, hotbarView, itemDef, miningView, ownPlayer } from "./views";
 
 /** Alles, was einen Klick selbst nimmt. Stick und Knopffläche sind am PC unsichtbar, dort geht die Maus in die Welt. */
@@ -83,7 +83,7 @@ export const mountUi: MountUi = (root, game, saves, _display, sound) => {
   });
   const quests = createQuestList(game);
   const savePanel = saves ? createSavePanel(game, saves, isTouch, () => pause.open()) : null;
-  const volume = sound ? createVolumeControl(sound) : null;
+  const volume = sound ? createVolumePanel(sound) : null;
   const pause = createPauseMenu(game, quests.pauseNode, savePanel, volume, () => {
     tooltip.hide();
     releaseAll();

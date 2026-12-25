@@ -1,5 +1,5 @@
 import type { PlayerId, PlayerState } from "../contracts";
-import type { MountAudio } from "../contracts/modules";
+import type { MountAudio, SoundControls } from "../contracts/modules";
 import { watchPresence } from "../engine/presence";
 import { RATE, type Loops, type Rendered } from "./library";
 import { createMotion, groundOf, hasWetFeet, type Motion } from "./motion";
@@ -7,7 +7,7 @@ import { materialOf, type SoundName } from "./sounds";
 import { createStage, type Placement, type Stage } from "./stage";
 import { listen, type Surroundings } from "./surroundings";
 import { createRandom, type Samples } from "./synth";
-import { createVolumeSetting, loudnessOf } from "./volume";
+import { CHANNELS, createVolumes, loudnessOf } from "./volume";
 
 /** Höhe der Ohren als Anteil der Körpergröße. Dort geht unter Wasser auch die Luft aus. */
 const EAR = 0.65;
@@ -46,7 +46,7 @@ interface Feet {
 
 export const mountAudio: MountAudio = (game) => {
   const { tuning } = game.content;
-  const volume = createVolumeSetting(() => window.localStorage);
+  const volumes = createVolumes(() => window.localStorage);
   const random = createRandom(11);
   const listeners = new AbortController();
   const { signal } = listeners;
@@ -113,8 +113,8 @@ export const mountAudio: MountAudio = (game) => {
   function wake(): void {
     clearTimeout(sleep);
     if (!context) return;
-    const loudness = isPresent ? loudnessOf(volume.read()) : 0;
-    stage?.setLoudness(loudness);
+    const loudness = isPresent ? loudnessOf(volumes.read("all")) : 0;
+    for (const channel of CHANNELS) stage?.setLoudness(channel, channel === "all" ? loudness : loudnessOf(volumes.read(channel)));
     // Ohne Erlaubnis des Browsers schlägt das fehl. Die nächste Taste versucht es wieder.
     if (loudness > 0) context.resume().catch(() => {});
     else sleep = window.setTimeout(() => void context?.suspend().catch(() => {}), FADE_OUT_MS);
@@ -245,21 +245,24 @@ export const mountAudio: MountAudio = (game) => {
   };
   update();
 
-  return {
-    get volume() {
-      return volume.read();
-    },
-    setVolume(next) {
-      volume.write(next);
+  const sound: SoundControls = {
+    volumeOf: volumes.read,
+    setVolume(channel, next) {
+      volumes.write(channel, next);
       wake();
       if (performance.now() - sampledAt < SAMPLE_GAP_MS) return;
       sampledAt = performance.now();
-      stage?.play("found", { direct: true });
+      if (channel === "radio") stage?.play("radio-on", { direct: "radio" });
+      else stage?.play("found", { direct: "world" });
     },
     radio(noise) {
-      if ((noise === null) !== (radioNoise === null)) play(noise === null ? "radio-off" : "radio-on", { direct: true });
+      if ((noise === null) !== (radioNoise === null)) play(noise === null ? "radio-off" : "radio-on", { direct: "radio" });
       radioNoise = noise;
     },
+  };
+
+  return {
+    sound,
     destroy() {
       cancelAnimationFrame(frame);
       clearTimeout(sleep);

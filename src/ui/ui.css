@@ -303,8 +303,10 @@ kbd {
 .menu { box-sizing: border-box; width: min(620px, calc(100vw - var(--left) - var(--right) - 6px)); max-height: calc(100vh - 24px); overflow-y: auto; touch-action: pan-y; padding: 18px 22px; }
 .menu .title { display: block; padding: 0; font-size: 22px; }
 .menu > p { margin: 4px 0 !important; font-size: 16px; color: var(--salt-dim); }
-.volume { display: flex; align-items: center; gap: 14px; min-height: 48px; margin-top: 12px; }
-.volume label { font-weight: 700; }
+.volumes { margin-top: 18px; }
+#ui .volumes h2 { margin-bottom: 0; }
+.volume { display: flex; align-items: center; gap: 14px; min-height: 48px; }
+.volume label { min-width: 3em; font-weight: 700; }
 .volume span { min-width: 3.4em; text-align: right; color: var(--salt-dim); }
 /* Der Griff nimmt 48 px weit Berührungen an, zu sehen ist nur die Mitte. Safari am iPhone achtet auf nichts anderes. */
 #ui .volume input {

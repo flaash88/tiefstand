@@ -78,7 +78,8 @@
     "resume": "Weiter",
     "fullscreen": "Vollbild",
     "window": "Zurück ins Fenster",
-    "volume": "Lautstärke",
+    "sound": "Ton",
+    "volumes": { "all": "Alles", "world": "Welt", "radio": "Funk" },
     "muted": "stumm",
     "controls": [
       {

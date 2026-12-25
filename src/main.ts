@@ -43,7 +43,7 @@ window.setInterval(saves.save, SAVE_EVERY_MS);
 
 const stage = element("game");
 const display = createDisplay(stage);
-const ui = mountUi(element("ui"), session, saves, display, mountAudio(session));
+const ui = mountUi(element("ui"), session, saves, display, mountAudio(session).sound);
 // Nur in der Entwicklung: Zustand ansehen, Befehle geben und Spielstände laden, solange Fenster dafür fehlen.
 if (import.meta.env.DEV) Object.assign(window, { session, saves });
 
