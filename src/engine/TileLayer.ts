@@ -11,6 +11,12 @@ export interface TileArea {
   readonly bottom: number;
 }
 
+/** Felder, die schon anders gezeichnet werden. `changes` zählt hoch, sobald es andere sind. */
+export interface Cover {
+  readonly changes: number;
+  covers(x: number, y: number, world: World): boolean;
+}
+
 /** Zeichnet nur die Kacheln im Bild. Bilder, die hinausrutschen, werden auf der anderen Seite wiederverwendet. */
 export class TileLayer {
   private readonly shown = new Map<number, Phaser.GameObjects.Image>();
@@ -22,11 +28,12 @@ export class TileLayer {
   constructor(
     private readonly scene: Phaser.Scene,
     private readonly depth: number,
+    private readonly cover: Cover | null = null,
   ) {}
 
   update(area: TileArea, world: World, { water, tileChanges }: GameState): void {
     const firstWetRow = Math.ceil(water.surfaceY);
-    const wanted = [area.left, area.top, area.right, area.bottom, firstWetRow].join();
+    const wanted = [area.left, area.top, area.right, area.bottom, firstWetRow, this.cover?.changes].join();
     if (wanted === this.drawn && tileChanges === this.drawnChanges && water.pools === this.drawnPools) return;
     this.drawn = wanted;
     this.drawnChanges = tileChanges;
@@ -36,12 +43,12 @@ export class TileLayer {
       const x = index % world.width;
       const y = Math.floor(index / world.width);
       const visible = x >= area.left && x <= area.right && y >= area.top && y <= area.bottom;
-      if (!visible || world.tileAt(x, y) === null) this.release(index, image);
+      if (!visible || world.tileAt(x, y) === null || this.cover?.covers(x, y, world)) this.release(index, image);
     }
     for (let y = area.top; y <= area.bottom; y++) {
       for (let x = area.left; x <= area.right; x++) {
         const tile = world.tileAt(x, y);
-        if (tile === null) continue;
+        if (tile === null || this.cover?.covers(x, y, world)) continue;
         const image = this.imageAt(y * world.width + x);
         const wet = world.isInPool(x, y) || (world.isSolid(x, y) ? y >= firstWetRow : world.isWet(x, y));
         image.setPosition(x * TILE_SIZE, y * TILE_SIZE).setFrame(tileFrame(tile, wet, (x * 7 + y * 13) % TILE_VARIANTS));

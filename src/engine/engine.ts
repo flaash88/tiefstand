@@ -1,13 +1,24 @@
 import * as Phaser from "phaser";
 import type { ArtProvider, InputSource } from "../contracts";
 import type { GameSession } from "../core/soloSession";
+import type { Painter } from "./landscape/painter";
 import { viewOf } from "./view";
 import { WorldScene } from "./WorldScene";
 
-export function startEngine(parent: HTMLElement, session: GameSession, input: InputSource, art: ArtProvider): Phaser.Game {
+export interface EngineOptions {
+  readonly session: GameSession;
+  readonly input: InputSource;
+  readonly art: ArtProvider;
+  /** Fehlt, wenn die Grafik nur einzelne Kacheln kennt. */
+  readonly painter: Painter | null;
+  /** Einmal je gezeichnetem Bild, Zeit in Millisekunden. */
+  readonly frameDrawn: (now: number) => void;
+}
+
+export function startEngine(parent: HTMLElement, { session, input, art, painter, frameDrawn }: EngineOptions): Phaser.Game {
   const currentView = () => viewOf(parent.clientWidth, parent.clientHeight, window.devicePixelRatio);
   const { width, height, cssPixel } = currentView();
-  const scene = new WorldScene(session, input, art, currentView);
+  const scene = new WorldScene(session, input, art, currentView, painter, frameDrawn);
   const game = new Phaser.Game({
     type: Phaser.AUTO,
     parent,
