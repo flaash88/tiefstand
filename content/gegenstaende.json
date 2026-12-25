@@ -1,8 +1,8 @@
 {
   "items": [
-    {"id": "limestone", "name": "Kalk", "description": "Hell, bröselig, überall im Riff.", "kind": "material"},
-    {"id": "driftwood", "name": "Treibholz", "description": "Hat schon mehr gesehen als du.", "kind": "material"},
-    {"id": "ladder", "name": "Leiter", "description": "Hinauf oder hinunter, je nach Tag.", "kind": "placeable", "places": "ladder"},
-    {"id": "pickaxe", "name": "Spitzhacke", "description": "Bricht, was von Hand nicht nachgibt.", "kind": "tool", "miningPower": 1}
+    {"id": "limestone", "kind": "material"},
+    {"id": "driftwood", "kind": "material"},
+    {"id": "ladder", "kind": "placeable", "places": "ladder"},
+    {"id": "pickaxe", "kind": "tool", "miningPower": 1}
   ]
 }

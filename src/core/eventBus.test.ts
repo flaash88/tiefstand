@@ -8,7 +8,7 @@ describe("Ereignisse", () => {
     bus.on("playerLanded", ({ speed }) => heard.push(`a${speed}`));
     bus.on("playerLanded", ({ speed }) => heard.push(`b${speed}`));
     bus.on("playerJumped", () => heard.push("falsch"));
-    bus.emit("playerLanded", { speed: 3 });
+    bus.emit({ name: "playerLanded", payload: { player: "a", speed: 3 } });
     expect(heard).toEqual(["a3", "b3"]);
   });
 
@@ -16,9 +16,9 @@ describe("Ereignisse", () => {
     const bus = createEventBus();
     let count = 0;
     const off = bus.on("playerJumped", () => count++);
-    bus.emit("playerJumped", {});
+    bus.emit({ name: "playerJumped", payload: { player: "a" } });
     off();
-    bus.emit("playerJumped", {});
+    bus.emit({ name: "playerJumped", payload: { player: "a" } });
     expect(count).toBe(1);
   });
 
@@ -30,7 +30,7 @@ describe("Ereignisse", () => {
       off();
     });
     bus.on("playerJumped", () => heard.push("zweiter"));
-    bus.emit("playerJumped", {});
+    bus.emit({ name: "playerJumped", payload: { player: "a" } });
     expect(heard).toEqual(["erster", "zweiter"]);
   });
 });

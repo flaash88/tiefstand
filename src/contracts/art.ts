@@ -1,4 +1,4 @@
-import type { MapObjectKind, TileDef } from "./content";
+import type { MapObject, TileDef } from "./content";
 import type { PlayerPose } from "./player";
 
 /**
@@ -18,6 +18,21 @@ export const TILE_VARIANTS = 4;
 /** Zustand eines Objekts, soweit er das Bild ändert. */
 export type ObjectCondition = "default" | "repaired" | "opened";
 
+export interface PlayerLook {
+  /** Platz in `GameState.players`, 0 bis MAX_PLAYERS - 1. Dieselbe Person sieht auf jedem Gerät gleich aus. */
+  readonly slot: number;
+  /** Ist das die eigene Figur auf diesem Gerät? */
+  readonly local: boolean;
+}
+
+/** Was Licht und Farben der Welt bestimmt. */
+export interface Moment {
+  /** Läuft beim Absenken von 0 (nass) bis 1 (trocken). */
+  readonly dryness: number;
+  /** Siehe `ClockState.minuteOfDay`. */
+  readonly minuteOfDay: number;
+}
+
 /** Farben als 0xRRGGBB. */
 export interface Atmosphere {
   readonly sky: number;
@@ -33,9 +48,8 @@ export interface ArtProvider {
    */
   drawTile(tile: TileDef, wet: boolean, variant: number): PixelImage;
   /** Einzelbilder einer Bewegung, Blick nach rechts, alle gleich groß. Füße stehen mittig auf der Unterkante. */
-  drawPlayer(pose: PlayerPose): readonly PixelImage[];
+  drawPlayer(pose: PlayerPose, look: PlayerLook): readonly PixelImage[];
   /** Steht mittig auf der Unterkante des Feldes. `null`: Dieses Objekt ist unsichtbar. */
-  drawObject(kind: MapObjectKind, condition: ObjectCondition): PixelImage | null;
-  /** `dryness` läuft beim Absenken von 0 (nass) bis 1 (trocken). */
-  atmosphere(dryness: number): Atmosphere;
+  drawObject(object: MapObject, condition: ObjectCondition): PixelImage | null;
+  atmosphere(moment: Moment): Atmosphere;
 }

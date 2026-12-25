@@ -1,0 +1,70 @@
+{
+  "dialogs": [
+    {
+      "id": "schachbrett",
+      "start": {
+        "on": {
+          "on": "objectUsed",
+          "object": "schachbrett"
+        },
+        "when": [
+          {
+            "is": "not",
+            "condition": {
+              "is": "decided",
+              "decision": "erster-zug"
+            }
+          }
+        ]
+      },
+      "repeats": true,
+      "nodes": [
+        {
+          "id": "brett",
+          "speaker": null,
+          "lines": [
+            "Eddas Schachbrett. Alle Figuren sind abgestaubt.",
+            "Weiß ist am Zug."
+          ],
+          "choices": [
+            {
+              "id": "bauer",
+              "text": "Bauer nach e4",
+              "effects": [
+                {
+                  "do": "decide",
+                  "decision": "erster-zug",
+                  "option": "bauer-e4"
+                }
+              ],
+              "next": "gezogen"
+            },
+            {
+              "id": "springer",
+              "text": "Springer nach f3",
+              "effects": [
+                {
+                  "do": "decide",
+                  "decision": "erster-zug",
+                  "option": "springer-f3"
+                }
+              ],
+              "next": "gezogen"
+            },
+            {
+              "id": "spaeter",
+              "text": "Noch nicht"
+            }
+          ]
+        },
+        {
+          "id": "gezogen",
+          "speaker": null,
+          "lines": [
+            "Die Figur steht. Niemand sagt etwas."
+          ]
+        }
+      ]
+    }
+  ]
+}

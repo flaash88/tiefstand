@@ -1,55 +1,67 @@
 import * as Phaser from "phaser";
 import {
+  STEP_SECONDS,
+  TICKS_PER_SECOND,
   TILE_SIZE,
   TILE_VARIANTS,
   type ArtProvider,
   type InputSource,
+  type Moment,
+  type PlayerId,
   type PlayerPose,
-  type Vec2,
+  type PlayerState,
 } from "../contracts";
-import { STEP_SECONDS, type Game } from "../core/game";
+import type { GameSession } from "../core/soloSession";
 import { addTexture } from "./textures";
 
 /** So viele Felder sollen ungefähr übereinander ins Bild passen. */
 const VISIBLE_ROWS = 12;
 /** Nach einem Ruckler höchstens so viel Zeit nachholen, sonst springt die Figur. */
 const MAX_CATCH_UP_SECONDS = 0.1;
-const FRAMES_PER_SECOND = 8;
+const ANIMATION_FPS = 8;
+const playerKey = (slot: number, pose: PlayerPose, frame: number) => `player-${slot}-${pose}-${frame}`;
 const POSES: readonly PlayerPose[] = ["idle", "run", "jump", "fall", "climb", "swim"];
+
+interface Figure {
+  readonly sprite: Phaser.GameObjects.Image;
+  readonly slot: number;
+  readonly frameCounts: ReadonlyMap<PlayerPose, number>;
+}
 
 /** Testszene aus F1: zeichnet die ganze Karte einmal. Ausschnitte und Änderungen kommen mit F2 und F3. */
 export class WorldScene extends Phaser.Scene {
-  private readonly frameCounts = new Map<PlayerPose, number>();
-  private sprite!: Phaser.GameObjects.Image;
+  private readonly figures = new Map<PlayerId, Figure>();
   private pendingSeconds = 0;
-  private previousPosition: Vec2;
+  private previousPlayers: readonly PlayerState[] = [];
 
   constructor(
-    private readonly session: Game,
+    private readonly session: GameSession,
     private readonly inputSource: InputSource,
     private readonly art: ArtProvider,
   ) {
     super("world");
-    this.previousPosition = session.state.player.position;
   }
 
   create(): void {
-    const { world } = this.session;
-    const colors = this.art.atmosphere(0);
+    const { world, state } = this.session;
+    // Vorläufig: Der Verlauf beim Absenken und über den Tag kommt mit F3.
+    const moment: Moment = { dryness: 0, minuteOfDay: state.clock.minuteOfDay };
+    const colors = this.art.atmosphere(moment);
     this.cameras.main.setBackgroundColor(colors.sky);
 
     this.drawObjects();
-    this.createPlayer();
+    this.createFigures();
     this.drawTiles();
 
-    const surface = this.session.state.water.surfaceY * TILE_SIZE;
+    const surface = state.water.surfaceY * TILE_SIZE;
     const bottom = world.height * TILE_SIZE;
     this.add
       .rectangle(0, surface, world.width * TILE_SIZE, bottom - surface, colors.water, colors.waterAlpha)
       .setOrigin(0, 0);
 
     this.cameras.main.setBounds(0, 0, world.width * TILE_SIZE, bottom);
-    this.cameras.main.startFollow(this.sprite, true);
+    const own = this.figures.get(this.session.localPlayer);
+    if (own) this.cameras.main.startFollow(own.sprite, true);
     this.fitCamera();
     this.scale.on(Phaser.Scale.Events.RESIZE, this.fitCamera, this);
   }
@@ -58,33 +70,45 @@ export class WorldScene extends Phaser.Scene {
     this.pendingSeconds = Math.min(this.pendingSeconds + deltaMs / 1000, MAX_CATCH_UP_SECONDS);
     const input = this.inputSource.read();
     while (this.pendingSeconds >= STEP_SECONDS) {
-      this.previousPosition = this.session.state.player.position;
+      this.previousPlayers = this.session.state.players;
       this.session.step(input);
       this.pendingSeconds -= STEP_SECONDS;
     }
-    this.placePlayer(this.pendingSeconds / STEP_SECONDS);
+    this.placeFigures(this.pendingSeconds / STEP_SECONDS);
   }
 
   /** Zeichnet zwischen den letzten beiden Rechenschritten, damit es auf jedem Bildschirm gleichmäßig läuft. */
-  private placePlayer(blend: number): void {
-    const { player, playSeconds } = this.session.state;
-    const x = Phaser.Math.Linear(this.previousPosition.x, player.position.x, blend);
-    const y = Phaser.Math.Linear(this.previousPosition.y, player.position.y, blend);
-    const frame = Math.floor(playSeconds * FRAMES_PER_SECOND) % (this.frameCounts.get(player.pose) ?? 1);
-    this.sprite
-      .setPosition(x * TILE_SIZE, y * TILE_SIZE)
-      .setTexture(`player-${player.pose}-${frame}`)
-      .setFlipX(player.facing === "left");
+  private placeFigures(blend: number): void {
+    const { players, tick } = this.session.state;
+    for (const player of players) {
+      const figure = this.figures.get(player.id);
+      if (!figure) continue;
+      const from = this.previousPlayers.find(({ id }) => id === player.id)?.position ?? player.position;
+      const x = Phaser.Math.Linear(from.x, player.position.x, blend);
+      const y = Phaser.Math.Linear(from.y, player.position.y, blend);
+      const frame = Math.floor((tick / TICKS_PER_SECOND) * ANIMATION_FPS) % (figure.frameCounts.get(player.pose) ?? 1);
+      figure.sprite
+        .setVisible(player.presence !== "gone")
+        .setPosition(x * TILE_SIZE, y * TILE_SIZE)
+        .setTexture(playerKey(figure.slot, player.pose, frame))
+        .setFlipX(player.facing === "left");
+    }
   }
 
-  private createPlayer(): void {
-    for (const pose of POSES) {
-      const frames = this.art.drawPlayer(pose);
-      this.frameCounts.set(pose, frames.length);
-      frames.forEach((image, index) => addTexture(this.textures, `player-${pose}-${index}`, image));
-    }
-    this.sprite = this.add.image(0, 0, "player-idle-0").setOrigin(0.5, 1);
-    this.placePlayer(1);
+  /** Später dazukommende Mitspieler kommen mit F5. */
+  private createFigures(): void {
+    const { state, localPlayer } = this.session;
+    state.players.forEach(({ id }, slot) => {
+      const frameCounts = new Map<PlayerPose, number>();
+      for (const pose of POSES) {
+        const frames = this.art.drawPlayer(pose, { slot, local: id === localPlayer });
+        frameCounts.set(pose, frames.length);
+        frames.forEach((image, frame) => addTexture(this.textures, playerKey(slot, pose, frame), image));
+      }
+      const sprite = this.add.image(0, 0, playerKey(slot, "idle", 0)).setOrigin(0.5, 1);
+      this.figures.set(id, { sprite, slot, frameCounts });
+    });
+    this.placeFigures(1);
   }
 
   private drawTiles(): void {
@@ -106,12 +130,10 @@ export class WorldScene extends Phaser.Scene {
 
   private drawObjects(): void {
     for (const object of this.session.content.map.objects) {
-      const key = `object-${object.kind}-default`;
-      if (!this.textures.exists(key)) {
-        const image = this.art.drawObject(object.kind, "default");
-        if (!image) continue;
-        addTexture(this.textures, key, image);
-      }
+      const image = this.art.drawObject(object, "default");
+      if (!image) continue;
+      const key = `object-${object.id}-default`;
+      addTexture(this.textures, key, image);
       this.add.image((object.x + 0.5) * TILE_SIZE, (object.y + 1) * TILE_SIZE, key).setOrigin(0.5, 1);
     }
   }

@@ -1,7 +1,18 @@
 /** Formate der Dateien in content/. Beschreibung mit Regeln: content/README.md. */
 
 import type { ItemStack } from "./inventory";
-import type { ItemId, MapId, ObjectId, RadioMessageId, RecipeId, TileId, VoiceId } from "./world";
+import type { Condition, Cue, DecisionDef, DialogDef, QuestDef } from "./story";
+import type {
+  ItemId,
+  MapId,
+  ObjectId,
+  QuestId,
+  QuestStepId,
+  RadioMessageId,
+  RecipeId,
+  TileId,
+  VoiceId,
+} from "./world";
 
 /** content/kacheln.json */
 export interface TileFile {
@@ -10,7 +21,6 @@ export interface TileFile {
 
 export interface TileDef {
   readonly id: TileId;
-  readonly name: string;
   /** Feste Felder blockieren Figur und Wasser. Alles andere ist offen. */
   readonly solid: boolean;
   readonly climbable: boolean;
@@ -30,7 +40,7 @@ export interface TileMining {
   readonly drops: readonly ItemStack[];
 }
 
-/** content/gegenstaende.json */
+/** content/gegenstaende.json. Namen und Beschreibungen stehen in content/texte/gegenstaende.json. */
 export interface ItemFile {
   readonly items: readonly ItemDef[];
 }
@@ -39,8 +49,6 @@ export type ItemDef = MaterialDef | ToolDef | PlaceableDef;
 
 interface ItemBase {
   readonly id: ItemId;
-  readonly name: string;
-  readonly description: string;
 }
 
 export interface MaterialDef extends ItemBase {
@@ -81,6 +89,10 @@ export interface TuningFile {
     readonly swimSpeed: number;
     /** Höhe, die ein Sprung an Land erreicht. */
     readonly jumpHeight: number;
+    /** So lange nach der Kante zählt ein Sprung noch. */
+    readonly jumpGraceSeconds: number;
+    /** So lange vor der Landung zählt ein Sprung schon. */
+    readonly jumpBufferSeconds: number;
     readonly gravity: number;
     readonly maxFallSpeed: number;
     /** Anteil der Schwerkraft unter Wasser, 0 bis 1. */
@@ -96,6 +108,12 @@ export interface TuningFile {
   };
   readonly water: {
     readonly loweringSeconds: number;
+  };
+  readonly time: {
+    /** Echte Dauer eines ganzen Spieltags. */
+    readonly dayLengthSeconds: number;
+    /** Uhrzeit am ersten Tag, Minuten seit Mitternacht. */
+    readonly startMinuteOfDay: number;
   };
 }
 
@@ -118,9 +136,11 @@ interface MapObjectBase {
   /** Offenes Feld, in dem das Objekt steht. */
   readonly x: number;
   readonly y: number;
+  /** Das Objekt ist nur da, solange alle Bedingungen gelten. So werden Folgen im Hafen sichtbar. */
+  readonly when?: readonly Condition[];
 }
 
-/** Hier beginnt die Figur. Genau einer pro Karte. */
+/** Hier beginnen alle Figuren. Genau einer pro Karte, immer ohne `when`. */
 export interface SpawnObject extends MapObjectBase {
   readonly kind: "spawn";
 }
@@ -149,19 +169,65 @@ export interface VoiceObject extends MapObjectBase {
   readonly voice: VoiceId;
 }
 
-/** Einmalig aufzuheben. */
+/** Einmalig aufzuheben, im Koop von einem der Spieler. */
 export interface PickupObject extends MapObjectBase {
   readonly kind: "pickup";
   readonly contents: ItemStack;
 }
 
-export type MapObject = SpawnObject | HarborObject | RadioObject | SluiceObject | VoiceObject | PickupObject;
+/** Alles andere, was herumsteht: Schachbrett, Becken, Bank. Was beim Benutzen passiert, steht in Quests und Dialogen. */
+export interface PropObject extends MapObjectBase {
+  readonly kind: "prop";
+  /** Aussehen. Den Namen vereinbaren Karte und src/art. */
+  readonly look: string;
+  /** Lässt sich mit `interact` benutzen. */
+  readonly usable: boolean;
+}
+
+export type MapObject =
+  | SpawnObject
+  | HarborObject
+  | RadioObject
+  | SluiceObject
+  | VoiceObject
+  | PickupObject
+  | PropObject;
 export type MapObjectKind = MapObject["kind"];
 
-/** content/texte/funk.json */
-export interface RadioFile {
+/** content/quests.json. Titel und Hinweise stehen in content/texte/quests.json. */
+export interface QuestFile {
+  readonly quests: readonly QuestDef[];
+}
+
+/** content/entscheidungen.json */
+export interface DecisionFile {
+  readonly decisions: readonly DecisionDef[];
+}
+
+/** content/texte/gegenstaende.json, ein Eintrag je Gegenstand */
+export interface ItemTextFile {
+  readonly items: Readonly<Record<ItemId, ItemText>>;
+}
+
+export interface ItemText {
+  readonly name: string;
+  readonly description: string;
+}
+
+/** content/texte/quests.json, ein Eintrag je Quest */
+export interface QuestTextFile {
+  readonly quests: Readonly<Record<QuestId, QuestText>>;
+}
+
+export interface QuestText {
+  readonly title: string;
+  /** Hinweis je Schritt. */
+  readonly steps: Readonly<Record<QuestStepId, string>>;
+}
+
+/** content/texte/stimmen.json. Alle, die in Funksprüchen und Dialogen sprechen. */
+export interface VoiceFile {
   readonly voices: readonly VoiceDef[];
-  readonly messages: readonly RadioMessage[];
 }
 
 export interface VoiceDef {
@@ -171,26 +237,29 @@ export interface VoiceDef {
   readonly name: string;
 }
 
+/** content/texte/dialoge.json */
+export interface DialogFile {
+  readonly dialogs: readonly DialogDef[];
+}
+
+/** content/texte/funk.json. Löst ein Moment mehrere Sprüche aus, kommen sie in der Reihenfolge der Datei. */
+export interface RadioFile {
+  readonly messages: readonly RadioMessage[];
+}
+
 export interface RadioMessage {
   readonly id: RadioMessageId;
   readonly voice: VoiceId;
-  readonly trigger: RadioTrigger;
+  /** Fehlt es, kommt der Spruch nur durch die Folge `sendMessage`. */
+  readonly start?: Cue;
+  /** Kommt bei jedem Auslösen wieder, zum Beispiel jeden Abend. Sonst genau einmal. Braucht dann ein `start.on`. */
+  readonly repeats?: boolean;
   /** Wartezeit nach dem Auslöser. */
   readonly delaySeconds: number;
   /** Rauschen über dem Text: 0 ist klar, 1 unverständlich. */
   readonly noise: number;
   readonly lines: readonly string[];
 }
-
-export type RadioTrigger =
-  | { readonly on: "gameStart" }
-  | { readonly on: "radioUsed" }
-  | { readonly on: "itemCollected"; readonly item: ItemId }
-  | { readonly on: "sluiceRepaired"; readonly sluice: ObjectId }
-  | { readonly on: "waterLoweringStarted"; readonly sluice: ObjectId }
-  | { readonly on: "waterLoweringFinished"; readonly sluice: ObjectId }
-  | { readonly on: "voiceFound"; readonly voice: VoiceId }
-  | { readonly on: "messageReceived"; readonly message: RadioMessageId };
 
 /** Alle Inhalte zusammen, wie sie das laufende Spiel bekommt. */
 export interface GameContent {
@@ -199,5 +268,13 @@ export interface GameContent {
   readonly recipes: readonly RecipeDef[];
   readonly tuning: TuningFile;
   readonly map: MapFile;
-  readonly radio: RadioFile;
+  readonly quests: readonly QuestDef[];
+  readonly decisions: readonly DecisionDef[];
+  readonly texts: {
+    readonly items: ItemTextFile["items"];
+    readonly quests: QuestTextFile["quests"];
+    readonly voices: readonly VoiceDef[];
+    readonly dialogs: readonly DialogDef[];
+    readonly messages: readonly RadioMessage[];
+  };
 }

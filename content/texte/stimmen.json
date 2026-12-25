@@ -1,0 +1,14 @@
+{
+  "voices": [
+    {
+      "id": "pegeldienst",
+      "unknownName": "Pegeldienst",
+      "name": "Pegeldienst"
+    },
+    {
+      "id": "veit",
+      "unknownName": "Männerstimme",
+      "name": "Veit"
+    }
+  ]
+}

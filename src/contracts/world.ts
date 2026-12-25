@@ -14,6 +14,15 @@ export type MapId = string;
 export type ObjectId = string;
 export type VoiceId = string;
 export type RadioMessageId = string;
+export type QuestId = string;
+export type QuestStepId = string;
+export type DialogId = string;
+export type DialogNodeId = string;
+export type DialogChoiceId = string;
+export type DecisionId = string;
+export type DecisionOptionId = string;
+/** Vergibt im Koop der Server. Alle Mitspieler sehen sie, sie taugt also nicht als Ausweis beim Wiederverbinden. */
+export type PlayerId = string;
 
 /** Ganzzahlige Position eines Feldes. */
 export interface TilePos {

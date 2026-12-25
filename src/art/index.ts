@@ -13,13 +13,15 @@ const TILE_COLORS: Readonly<Record<string, number>> = {
 };
 const UNKNOWN_COLOR = 0xff00ff;
 const FIGURE = 0x10151c;
-const ACCENT = 0xffb347;
+/** Ein Farbakzent je Spielerplatz. */
+const ACCENTS = [0xffb347, 0x7fd6c2, 0xe07a8b, 0xc7b8ff] as const;
 
 const OBJECT_COLORS: Readonly<Partial<Record<MapObjectKind, number>>> = {
   radio: 0xffb347,
   sluice: 0x9c4a2f,
   voice: 0x7fd6c2,
   pickup: 0xa97b4f,
+  prop: 0xe8dcc0,
 };
 
 type Paint = (x: number, y: number) => number | null;
@@ -54,11 +56,12 @@ export const art: ArtProvider = {
     });
   },
 
-  drawPlayer(pose) {
+  drawPlayer(pose, { slot }) {
+    const accent = ACCENTS[slot % ACCENTS.length] ?? ACCENTS[0];
     const strides = pose === "run" ? [0, 2, 0, -2] : [1];
     return strides.map((stride) =>
       image(12, 28, (x, y) => {
-        if (y < 8) return x >= 3 && x <= 8 ? (y >= 3 && y <= 4 && x >= 6 ? ACCENT : FIGURE) : null;
+        if (y < 8) return x >= 3 && x <= 8 ? (y >= 3 && y <= 4 && x >= 6 ? accent : FIGURE) : null;
         if (y < 19) return x >= 2 && x <= 9 ? FIGURE : null;
         const leg = Math.round((stride * (y - 19)) / 8);
         return Math.abs(x - 4 - leg) <= 1 || Math.abs(x - 7 + leg) <= 1 ? FIGURE : null;
@@ -66,11 +69,11 @@ export const art: ArtProvider = {
     );
   },
 
-  drawObject(kind) {
-    const color = OBJECT_COLORS[kind];
+  drawObject(object) {
+    const color = OBJECT_COLORS[object.kind];
     if (color === undefined) return null;
     return image(14, 14, (x, y) => (x === 0 || y === 0 || x === 13 || y === 13 ? shade(color, 0.6) : color));
   },
 
-  atmosphere: (dryness) => ({ sky: 0x9ec9d6, water: 0x1c6f86, waterAlpha: 0.45 * (1 - dryness * 0.3) }),
+  atmosphere: ({ dryness }) => ({ sky: 0x9ec9d6, water: 0x1c6f86, waterAlpha: 0.45 * (1 - dryness * 0.3) }),
 };

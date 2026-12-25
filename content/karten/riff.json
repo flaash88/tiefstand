@@ -32,8 +32,9 @@
     {"id": "start", "kind": "spawn", "x": 22, "y": 6},
     {"id": "hafen", "kind": "harbor", "x": 20, "y": 3, "width": 9, "height": 4},
     {"id": "funkgeraet", "kind": "radio", "x": 25, "y": 6},
+    {"id": "schachbrett", "kind": "prop", "x": 23, "y": 6, "look": "chessboard", "usable": true},
     {"id": "riffschleuse", "kind": "sluice", "x": 8, "y": 18, "repairCost": [{"item": "limestone", "count": 2}], "lowersToY": 18},
-    {"id": "fundort-riff", "kind": "voice", "x": 44, "y": 18, "voice": "riff"},
+    {"id": "fundort-veit", "kind": "voice", "x": 44, "y": 18, "voice": "veit"},
     {"id": "kiste", "kind": "pickup", "x": 38, "y": 16, "contents": {"item": "driftwood", "count": 3}}
   ]
 }

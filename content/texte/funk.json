@@ -1,36 +1,105 @@
 {
-  "voices": [
-    {
-      "id": "riff",
-      "unknownName": "Unbekannt",
-      "name": "Platzhalter"
-    }
-  ],
   "messages": [
     {
-      "id": "riff-erstkontakt",
-      "voice": "riff",
-      "trigger": {
-        "on": "radioUsed"
+      "id": "pegeldienst-stufe-fuenf",
+      "voice": "pegeldienst",
+      "start": {
+        "on": {
+          "on": "hour",
+          "hour": 19
+        },
+        "when": [
+          {
+            "is": "not",
+            "condition": {
+              "is": "sluiceOpened",
+              "sluice": "riffschleuse"
+            }
+          }
+        ]
+      },
+      "repeats": true,
+      "delaySeconds": 0,
+      "noise": 0.3,
+      "lines": [
+        "Pegeldienst. Stufe fünf. Unverändert.",
+        "Gute Nacht da oben."
+      ]
+    },
+    {
+      "id": "gegenzug-auf-bauer",
+      "voice": "pegeldienst",
+      "start": {
+        "on": {
+          "on": "hour",
+          "hour": 19
+        },
+        "when": [
+          {
+            "is": "decided",
+            "decision": "erster-zug",
+            "option": "bauer-e4"
+          }
+        ]
+      },
+      "delaySeconds": 6,
+      "noise": 0.3,
+      "lines": [
+        "Nachtrag, außer Dienst: Bauer nach e5."
+      ]
+    },
+    {
+      "id": "gegenzug-auf-springer",
+      "voice": "pegeldienst",
+      "start": {
+        "on": {
+          "on": "hour",
+          "hour": 19
+        },
+        "when": [
+          {
+            "is": "decided",
+            "decision": "erster-zug",
+            "option": "springer-f3"
+          }
+        ]
+      },
+      "delaySeconds": 6,
+      "noise": 0.3,
+      "lines": [
+        "Nachtrag, außer Dienst: Bauer nach d5."
+      ]
+    },
+    {
+      "id": "veit-erster-ruf",
+      "voice": "veit",
+      "start": {
+        "on": {
+          "on": "objectUsed",
+          "object": "funkgeraet"
+        }
       },
       "delaySeconds": 1,
       "noise": 0.4,
       "lines": [
-        "Hallo? Hört mich jemand?",
-        "Hier ist nur Wasser."
+        "Hallo? Hier Veit. Taucher. Im Moment eher Sitzer.",
+        "Falls du wieder die Möwe bist: Ich hab dir alles gesagt."
       ]
     },
     {
-      "id": "riff-sinkt",
-      "voice": "riff",
-      "trigger": {
-        "on": "waterLoweringStarted",
-        "sluice": "riffschleuse"
+      "id": "veit-meer-sinkt",
+      "voice": "veit",
+      "start": {
+        "on": {
+          "on": "waterLoweringStarted",
+          "sluice": "riffschleuse"
+        }
       },
       "delaySeconds": 5,
       "noise": 0.2,
       "lines": [
-        "Warst du das?"
+        "Du, mein Meer geht weg.",
+        "Warst du das? Sag nichts. Doch, sag was."
       ]
     }
   ]

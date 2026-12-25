@@ -4,7 +4,7 @@ Browserspiel: Du senkst das Meer Stufe für Stufe ab und kletterst morgen durch 
 
 **Spielen:** https://flaash88.github.io/tiefstand/ (immer der Stand von `main`)
 
-Was das Spiel ist, steht in [KONZEPT.md](KONZEPT.md), wer was baut in [AUFGABEN.md](AUFGABEN.md), wie wir arbeiten in [AGENTS.md](AGENTS.md).
+Was das Spiel ist, steht in [KONZEPT.md](KONZEPT.md), die Geschichte in [STORY.md](STORY.md) (Achtung, Spoiler), wer was baut in [AUFGABEN.md](AUFGABEN.md), wie wir arbeiten in [AGENTS.md](AGENTS.md).
 
 ## Entwickeln
 
@@ -23,7 +23,7 @@ Braucht Node 22.12 oder neuer.
 | Ordner | Inhalt |
 |---|---|
 | `src/contracts/` | Gemeinsame Typen und Ereignisse. Alle anderen Teile reden nur darüber miteinander. |
-| `src/core/` | Spiellogik ohne Browser |
+| `src/core/` | Spiellogik ohne Browser, als Simulation in festen Schritten |
 | `src/engine/` | Darstellung mit Phaser, Laden der Inhalte |
 | `src/ui/`, `src/art/`, `src/audio/` | Bedienung, Grafik, Klang |
 | `content/` | Alle Inhalte als Daten, Formate in [content/README.md](content/README.md) |
@@ -40,4 +40,17 @@ Braucht Node 22.12 oder neuer.
 | Inhalte | `content/` | `contracts/content.ts` |
 
 UI und Klang bekommen einen `GameHandle` (`contracts/game.ts`): Zustand lesen, auf Ereignisse hören, Befehle geben.
-Befehle, deren Spiellogik noch fehlt, antworten mit `notImplemented`.
+Befehle wirken im nächsten Rechenschritt. Geht einer nicht, kommt das Ereignis `commandRejected`, bei noch fehlender
+Spiellogik mit dem Grund `notImplemented`.
+
+## Wie läuft ein Schritt?
+
+`createSimulation(content)` in `src/core/simulation.ts` enthält die Regeln und merkt sich nichts:
+
+```
+step(Zustand, { Eingaben und Befehle mit Spieler-ID }) → { neuer Zustand, Ereignisse }
+```
+
+- **Allein** treibt `src/core/soloSession.ts` die Simulation im Browser an.
+- **Im Koop** (F5) läuft dieselbe Simulation auf dem Server.
+- **Neue Regeln** dürfen nichts außerhalb von `GameState` ablegen, sonst laufen Spielstand und Koop auseinander.

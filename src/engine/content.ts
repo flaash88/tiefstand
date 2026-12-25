@@ -1,10 +1,26 @@
 import items from "../../content/gegenstaende.json";
 import tiles from "../../content/kacheln.json";
 import map from "../../content/karten/riff.json";
+import decisions from "../../content/entscheidungen.json";
+import quests from "../../content/quests.json";
 import recipes from "../../content/rezepte.json";
 import tuning from "../../content/spielwerte.json";
+import dialogs from "../../content/texte/dialoge.json";
 import radio from "../../content/texte/funk.json";
-import type { GameContent, ItemFile, MapFile, RadioFile, RecipeFile, TileFile, TuningFile } from "../contracts";
+import itemTexts from "../../content/texte/gegenstaende.json";
+import questTexts from "../../content/texte/quests.json";
+import voices from "../../content/texte/stimmen.json";
+import type {
+  DialogFile,
+  GameContent,
+  ItemFile,
+  MapFile,
+  QuestFile,
+  RadioFile,
+  RecipeFile,
+  TileFile,
+  TuningFile,
+} from "../contracts";
 
 /**
  * TypeScript liest aus JSON nur `string` statt der genauen Werte, deshalb die Umwandlungen.
@@ -17,6 +33,14 @@ export function loadContent(): GameContent {
     recipes: (recipes as RecipeFile).recipes,
     tuning: tuning satisfies TuningFile,
     map: map as unknown as MapFile,
-    radio: radio as unknown as RadioFile,
+    quests: (quests as unknown as QuestFile).quests,
+    decisions: decisions.decisions,
+    texts: {
+      items: itemTexts.items,
+      quests: questTexts.quests,
+      voices: voices.voices,
+      dialogs: (dialogs as unknown as DialogFile).dialogs,
+      messages: (radio as unknown as RadioFile).messages,
+    },
   };
 }

@@ -1,7 +1,11 @@
-import type { GameEventEmitter, GameEventHandler, GameEventName } from "../contracts";
+import type { GameEvent, GameEventHandler, GameEventName, GameEvents } from "../contracts";
 
-export function createEventBus(): GameEventEmitter {
-  // Der Name bestimmt den Typ des Zuhörers. Das kann eine Map nicht ausdrücken, `on` und `emit` sichern es ab.
+export interface EventBus extends GameEvents {
+  emit(event: GameEvent): void;
+}
+
+export function createEventBus(): EventBus {
+  // Der Name bestimmt den Typ des Zuhörers. Das kann eine Map nicht ausdrücken, `on` und `GameEvent` sichern es ab.
   const handlers = new Map<GameEventName, Set<GameEventHandler<never>>>();
 
   return {
@@ -13,7 +17,7 @@ export function createEventBus(): GameEventEmitter {
         set.delete(handler);
       };
     },
-    emit(name, payload) {
+    emit({ name, payload }) {
       for (const handler of handlers.get(name) ?? []) handler(payload as never);
     },
   };

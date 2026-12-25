@@ -1,0 +1,20 @@
+{
+  "items": {
+    "limestone": {
+      "name": "Kalk",
+      "description": "War einmal sehr viele sehr kleine Tiere. Trägt es mit Fassung."
+    },
+    "driftwood": {
+      "name": "Treibholz",
+      "description": "Hat schon mehr gesehen als du."
+    },
+    "ladder": {
+      "name": "Leiter",
+      "description": "Hinauf oder hinunter, je nach Tag."
+    },
+    "pickaxe": {
+      "name": "Spitzhacke",
+      "description": "Überzeugt Steine, die nicht zuhören wollen."
+    }
+  }
+}

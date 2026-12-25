@@ -1,0 +1,11 @@
+{
+  "quests": {
+    "ein-zug-pro-tag": {
+      "title": "Ein Zug pro Tag",
+      "steps": {
+        "ziehen": "Auf Eddas Brett wartet eine Partie. Weiß ist am Zug.",
+        "abwarten": "Schwarz lässt sich Zeit."
+      }
+    }
+  }
+}

@@ -6,6 +6,8 @@
     "climbSpeed": 3.5,
     "swimSpeed": 4,
     "jumpHeight": 2.4,
+    "jumpGraceSeconds": 0.1,
+    "jumpBufferSeconds": 0.12,
     "gravity": 38,
     "maxFallSpeed": 18,
     "waterGravityFactor": 0.2,
@@ -18,5 +20,9 @@
   },
   "water": {
     "loweringSeconds": 20
+  },
+  "time": {
+    "dayLengthSeconds": 720,
+    "startMinuteOfDay": 990
   }
 }
