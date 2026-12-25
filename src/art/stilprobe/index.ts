@@ -53,7 +53,7 @@ export function paintStyleProbe(map: MapFile): PixelImage {
   paintBubbles(canvas, { x: diver.x - 17, y: diver.y - 14 }, relief.seaLevel);
   paintDiver(canvas, diver);
   paintSurface(canvas, relief);
-  paintFloat(canvas, relief);
+  paintFloat(canvas, relief, relief.seaLevel - 7);
   paintMist(canvas, relief);
   return canvas.toImage();
 }

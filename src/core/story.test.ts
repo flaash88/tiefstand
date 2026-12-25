@@ -46,6 +46,63 @@ function game({ quests = [], dialogs = [], messages = [], objects = OBJECTS }: S
 const used = { on: "objectUsed", object: "brett" } as const;
 const opened: Condition = { is: "sluiceOpened", sluice: "tor" };
 
+describe("Funkgerät", () => {
+  const radios: MapObject[] = [
+    { id: "funk", kind: "radio", x: 3, y: 2 },
+    { id: "zweites", kind: "radio", x: 1, y: 2 },
+    { id: "brett", kind: "prop", x: 2, y: 2, look: "board", usable: true },
+  ];
+  const start = { on: { on: "radioTuned", radio: "funk", frequency: 1200 } } as const;
+  const sender = (ids?: string[]) =>
+    game(
+      {
+        objects: radios,
+        messages: [message("eins", { start }), message("zwei", { start: { ...start, when: [{ is: "messageReceived", message: "eins" }] } })],
+      },
+      ids,
+    );
+  const tune = (g: ReturnType<typeof sender>, frequency: number, radio = "funk", player = "a") => {
+    g.command(player, { type: "tuneRadio", radio, frequency });
+    g.step();
+  };
+
+  it("bringt den Sender bei jedem Einschalten ein Stück weiter", () => {
+    const g = sender();
+    tune(g, 1199);
+    expect(g.received()).toEqual([]);
+    tune(g, 1200);
+    expect(g.received()).toEqual(["eins"]);
+    tune(g, 1200);
+    tune(g, 1200);
+    expect(g.received()).toEqual(["eins", "zwei"]);
+  });
+
+  it("spielt zu zweit für beide denselben Sender weiter", () => {
+    const g = sender(["a", "b"]);
+    tune(g, 1200);
+    tune(g, 1200, "funk", "b");
+    expect(g.received()).toEqual(["eins", "zwei"]);
+    expect(g.heard("radioTuned").map(({ player }) => player)).toEqual(["a", "b"]);
+  });
+
+  it("empfängt nur am vorgesehenen Gerät", () => {
+    const g = sender();
+    tune(g, 1200, "zweites");
+    expect(g.heard("radioTuned")).toEqual([{ player: "a", radio: "zweites", frequency: 1200 }]);
+    expect(g.received()).toEqual([]);
+  });
+
+  it("geht nur in Reichweite und nur mit ganzen Frequenzen", () => {
+    const g = sender();
+    tune(g, 1200.5);
+    tune(g, 1200, "brett");
+    g.patchPlayer("a", { position: { x: 12, y: 3 } });
+    tune(g, 1200);
+    expect(g.received()).toEqual([]);
+    expect(g.heard("commandRejected").map(({ reason }) => reason)).toEqual(["unknownId", "unknownId", "wrongPlace"]);
+  });
+});
+
 describe("Bedingungen", () => {
   const g = game({}, ["a", "b", "c"]);
   g.give("b", { chalk: 2 });

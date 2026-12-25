@@ -18,6 +18,45 @@ export interface Tide {
   readonly sunSlope: number;
 }
 
+/** Feld der Karte, dazu die linke obere Ecke im Bild. */
+export interface PlacedTile extends Vec2 {
+  readonly id: string;
+  readonly column: number;
+  readonly row: number;
+}
+
+/** Etwas, worin Felder der Karte eine Stelle im Bild haben. */
+export interface Site {
+  /** Linke Kante und Boden eines Felds im Bild. */
+  place(column: number, row: number): Vec2;
+}
+
+/**
+ * Gewachsenes Gelände mit Licht, so wie es alle Malroutinen brauchen. Die Stilprobe legt es über einen festen Ausschnitt
+ * der Karte, das Spiel über einen Geländeblock. Koordinaten sind Bildpunkte im Bild.
+ */
+export interface Ground {
+  readonly frame: Frame;
+  /** Wo das Meer am Anfang stand. Diese Linie bleibt am Fels zu sehen. */
+  readonly shoreLine: number;
+  /** So weit neben dem Bild kann etwas wurzeln, das hineinragt. */
+  readonly reach: number;
+  /** Bildpunkte unter der Wasseroberfläche, 0 direkt an ihr, negativ im Trockenen. */
+  submerged(x: number, y: number): number;
+  tileAt(x: number, y: number): string | null;
+  tile(column: number, row: number): string | null;
+  tiles(): Iterable<PlacedTile>;
+  isSolid(x: number, y: number): boolean;
+  /** Abstand zum nächsten offenen Bildpunkt, 0 im Freien. */
+  depth(x: number, y: number): number;
+  /** Zeigt vom Fels ins Freie, Länge 1, oder 0 tief im Inneren. */
+  normal(x: number, y: number): Vec2;
+  /** Direktes Sonnenlicht, 0 bis 1. */
+  sunAt(x: number, y: number): number;
+  /** Umgebungslicht, 0 bis 1. Fällt in Höhlen, im Fels und mit der Wassertiefe ab. */
+  lightAt(x: number, y: number): number;
+}
+
 /** So weit rundet und wölbt sich Fels über seine Feldgrenze, in Bildpunkten. */
 const ROUNDING = 5;
 /** Rand um den Ausschnitt, damit Licht auch von außerhalb hereinfällt. */
@@ -28,12 +67,11 @@ const CELL = 4;
  * Macht aus den Feldern der Karte gewachsenen Fels und verteilt das Licht darin.
  * Trittflächen bleiben fast eben, damit man weiterhin sieht, wo man steht.
  */
-export class Relief {
+export class Relief implements Ground, Site {
+  readonly reach = 0;
   readonly seaLevel: number;
   /** Wo das Meer am Anfang stand. Diese Linie bleibt am Fels zu sehen. */
   readonly shoreLine: number;
-  /** Erste Reihe, die am Anfang nass ist. */
-  readonly seaRow: number;
   private readonly solid: Uint8Array;
   private readonly depths: Float32Array;
   private readonly sun: Float32Array;
@@ -46,7 +84,6 @@ export class Relief {
     readonly frame: Frame,
     private readonly tide: Tide = { surfaceY: map.startSurfaceY, sunSlope: 0.5 },
   ) {
-    this.seaRow = map.startSurfaceY;
     this.shoreLine = map.startSurfaceY * TILE_SIZE - frame.top;
     this.seaLevel = tide.surfaceY * TILE_SIZE - frame.top;
     this.stride = frame.width + 2 * MARGIN;
@@ -69,7 +106,7 @@ export class Relief {
   }
 
   /** Alle Felder im Bild, dazu ein Rand, aus dem Pflanzen hereinragen dürfen. */
-  *tiles(): Generator<{ readonly id: string; readonly x: number; readonly y: number; readonly column: number; readonly row: number }> {
+  *tiles(): Generator<PlacedTile> {
     const { left, top, width, height } = this.frame;
     for (let row = Math.floor(top / TILE_SIZE) - 1; row <= (top + height) / TILE_SIZE + 1; row++) {
       for (let column = Math.floor(left / TILE_SIZE) - 1; column <= (left + width) / TILE_SIZE + 1; column++) {
@@ -91,6 +128,7 @@ export class Relief {
     return this.place(object.x, object.y);
   }
 
+  submerged = (_x: number, y: number) => y - this.seaLevel;
   isSolid = (x: number, y: number) => this.at(this.solid, x, y) === 1;
   /** Abstand zum nächsten offenen Bildpunkt, 0 im Freien. */
   depth = (x: number, y: number) => this.at(this.depths, x, y);
