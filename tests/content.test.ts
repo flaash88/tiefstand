@@ -1,0 +1,172 @@
+import { describe, expect, it } from "vitest";
+import { MINUTES_PER_DAY, type MapFile } from "../src/contracts";
+import { loadContent } from "../src/engine/content";
+import { formats, isRecord, mapFormat, requireContent } from "./content-format";
+
+const root = "../content/";
+const files = import.meta.glob("../content/**/*.json", { eager: true, import: "default" });
+const paths = Object.keys(files);
+const mapPaths = paths.filter((path) => path.startsWith(`${root}karten/`));
+const content = loadContent();
+
+function ids(entries: readonly { readonly id: string }[], label: string): Set<string> {
+  const values = entries.map(({ id }) => id);
+  const unique = new Set(values);
+  requireContent(values.length === unique.size, `${label}: doppelte Kennung`);
+  return unique;
+}
+
+function ref(options: ReadonlySet<string>, key: string, context: string): void {
+  requireContent(options.has(key), `${context}: unbekannte Kennung „${key}“`);
+}
+
+describe("Inhaltsformate", () => {
+  it("hat für jede Inhaltsdatei ein Format und lädt alle erwarteten Dateien", () => {
+    const nonMaps = paths.filter((path) => !mapPaths.includes(path)).map((path) => path.slice(root.length));
+    expect(nonMaps.toSorted()).toEqual(Object.keys(formats).toSorted());
+    expect(mapPaths).toContain(`${root}karten/${content.map.id}.json`);
+  });
+
+  it.each(paths)("%s entspricht seinem Format", (path) => {
+    const format = mapPaths.includes(path) ? mapFormat : formats[path.slice(root.length)];
+    if (!format) throw new Error(`Kein Format für ${path}`);
+    expect(() => format(files[path], path)).not.toThrow();
+  });
+});
+
+describe("Inhaltsverweise", () => {
+  const tiles = new Map(content.tiles.map((tile) => [tile.id, tile]));
+  const tileIds = ids(content.tiles, "Kacheln");
+  const itemIds = ids(content.items, "Gegenstände");
+  const recipeIds = ids(content.recipes, "Rezepte");
+  const questIds = ids(content.quests, "Quests");
+  const decisionIds = ids(content.decisions, "Entscheidungen");
+  const voiceIds = ids(content.texts.voices, "Stimmen");
+  const dialogIds = ids(content.texts.dialogs, "Dialoge");
+  const messageIds = ids(content.texts.messages, "Funk");
+  const mapEntries = mapPaths.map((path) => ({ path, map: files[path] as MapFile }));
+  const allObjects = mapEntries.flatMap(({ map }) => map.objects);
+  const decisionOptions = new Map(content.decisions.map((decision) => [decision.id, new Set(decision.options)]));
+  const links = {
+    item: itemIds, recipe: recipeIds, quest: questIds, decision: decisionIds, voice: voiceIds, speaker: voiceIds,
+    dialog: dialogIds, message: messageIds, object: new Set(allObjects.map(({ id }) => id)),
+    pickup: new Set(allObjects.filter(({ kind }) => kind === "pickup").map(({ id }) => id)),
+    sluice: new Set(allObjects.filter(({ kind }) => kind === "sluice").map(({ id }) => id)),
+  };
+
+  function checkStoryLinks(value: unknown, path: string): void {
+    if (Array.isArray(value)) {
+      value.forEach((entry: unknown, i) => checkStoryLinks(entry, `${path}[${i}]`));
+    } else if (isRecord(value)) {
+      for (const [key, names] of Object.entries(links)) {
+        const name = value[key];
+        if (typeof name === "string") ref(names, name, `${path}.${key}`);
+      }
+      if (typeof value.decision === "string" && typeof value.option === "string") {
+        ref(decisionOptions.get(value.decision) ?? new Set<string>(), value.option, path);
+      }
+      for (const [key, entry] of Object.entries(value)) checkStoryLinks(entry, `${path}.${key}`);
+    }
+  }
+
+  it("löst Kacheln, Rezepte und Gegenstände auf", () => {
+    for (const tile of content.tiles) {
+      if (tile.whenDry !== undefined) ref(tileIds, tile.whenDry, tile.id);
+      for (const { item } of tile.mining?.drops ?? []) ref(itemIds, item, tile.id);
+    }
+    for (const item of content.items) {
+      if (item.kind === "placeable") ref(tileIds, item.places, item.id);
+    }
+    for (const recipe of content.recipes) {
+      for (const { item } of [...recipe.cost, recipe.result]) ref(itemIds, item, recipe.id);
+    }
+    const { air, time } = content.tuning;
+    expect(air.warningSeconds).toBeLessThan(air.baseSeconds);
+    expect(time.startMinuteOfDay).toBeLessThan(MINUTES_PER_DAY);
+  });
+
+  it.each(mapEntries)("hat gültige Kartenfelder und Objekte in $path", ({ path, map }) => {
+    const width = map.rows[0]?.length ?? 0;
+    const height = map.rows.length;
+    expect(path).toBe(`${root}karten/${map.id}.json`);
+    expect(map.startSurfaceY).toBeLessThan(height);
+    for (const [sign, tile] of Object.entries(map.legend)) {
+      expect(sign).toHaveLength(1);
+      expect([" ", "."]).not.toContain(sign);
+      ref(tileIds, tile, `${map.id}.legend.${sign}`);
+    }
+    const signs = new Set([" ", ".", ...Object.keys(map.legend)]);
+    map.rows.forEach((row, y) => {
+      expect(row, `${map.id}, Zeile ${y}`).toHaveLength(width);
+      for (const sign of new Set(row)) ref(signs, sign, `${map.id}, Zeile ${y}`);
+    });
+
+    const solid = (x: number, y: number) => {
+      const row = map.rows[y];
+      const id = row === undefined ? undefined : map.legend[row.charAt(x)];
+      return id !== undefined && tiles.get(id)?.solid === true;
+    };
+    ids(map.objects, map.id);
+    requireContent(map.objects.filter(({ kind }) => kind === "spawn").length === 1, `${map.id}: genau ein Startpunkt erwartet`);
+    for (const object of map.objects) {
+      const { id, kind, x, y } = object;
+      const floor = kind === "harbor" ? y + object.height : y + 1;
+      requireContent(x + (kind === "harbor" ? object.width : 1) <= width, `${id}: außerhalb der Karte`);
+      requireContent(floor < height, `${id}: Boden außerhalb der Karte`);
+      requireContent(!solid(x, y), `${id}: steht in einer festen Kachel`);
+      if (kind === "harbor") {
+        for (let column = x; column < x + object.width; column++) {
+          requireContent(solid(column, floor), `${id}: kein Boden bei x=${column}`);
+        }
+      } else {
+        requireContent(solid(x, floor), `${id}: kein fester Boden`);
+      }
+      if (kind === "spawn") {
+        requireContent(object.when === undefined, `${id}: Startpunkt darf keine Bedingungen haben`);
+        requireContent(y + 1 >= content.tuning.player.height, `${id}: Startpunkt zu hoch`);
+        for (let dy = 1; dy < content.tuning.player.height; dy++) requireContent(!solid(x, y - dy), `${id}: kein Platz über dem Startpunkt`);
+      }
+      if (kind === "sluice") {
+        requireContent(object.lowersToY > map.startSurfaceY && object.lowersToY < height, `${id}: Zielpegel außerhalb des zulässigen Bereichs`);
+      }
+      checkStoryLinks(object, id);
+    }
+  });
+
+  it("verbindet Quests, Entscheidungen, Dialoge und Funksprüche", () => {
+    expect(questIds.size).toBeGreaterThan(0);
+    for (const quest of content.quests) {
+      ids(quest.steps, quest.id);
+      checkStoryLinks(quest, quest.id);
+    }
+    for (const { id, options } of content.decisions) requireContent(new Set(options).size === options.length, `${id}: doppelte Auswahl`);
+    for (const dialog of content.texts.dialogs) {
+      const nodes = ids(dialog.nodes, dialog.id);
+      checkStoryLinks(dialog, dialog.id);
+      for (const node of dialog.nodes) {
+        const context = `${dialog.id}.${node.id}`;
+        if (node.next !== undefined) ref(nodes, node.next, context);
+        if (!node.choices) continue;
+        requireContent(node.next === undefined, `${context}: next und choices schließen sich aus`);
+        requireContent(node.choices.some(({ when }) => when === undefined), `${context}: eine Antwort ohne Bedingung fehlt`);
+        ids(node.choices, context);
+        for (const { next } of node.choices) if (next !== undefined) ref(nodes, next, context);
+      }
+    }
+    for (const message of content.texts.messages) {
+      if (message.repeats) requireContent(message.start?.on !== undefined, `${message.id}: wiederholter Funk braucht ein Ereignis`);
+      checkStoryLinks(message, message.id);
+    }
+  });
+
+  it("ordnet Texte ihren Gegenständen und Questschritten zu", () => {
+    expect(Object.keys(content.texts.items).toSorted()).toEqual([...itemIds].toSorted());
+    for (const id of Object.keys(content.texts.quests)) ref(questIds, id, "Questtexte");
+    for (const quest of content.quests) {
+      const text = content.texts.quests[quest.id];
+      // M3 liefert den Text zu Herr Direktor. Sobald er vorhanden ist, gilt dieselbe Prüfung.
+      if (text === undefined && quest.id === "herr-direktor") continue;
+      expect({ quest: quest.id, steps: Object.keys(text?.steps ?? {}).toSorted() }).toEqual({ quest: quest.id, steps: quest.steps.map(({ id }) => id).toSorted() });
+    }
+  });
+});

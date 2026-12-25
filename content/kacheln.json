@@ -6,7 +6,8 @@
     {"id": "dead-coral", "solid": true, "climbable": false, "mining": {"seconds": 1.2, "power": 1, "drops": [{"item": "coral-fragment", "count": 1}]}},
     {"id": "algae", "solid": false, "climbable": false, "mining": {"seconds": 0.6, "power": 0, "drops": [{"item": "algae-fiber", "count": 1}]}, "whenDry": "dry-algae"},
     {"id": "dry-algae", "solid": false, "climbable": false},
-    {"id": "planks", "solid": true, "climbable": false},
+    {"id": "planks", "solid": true, "climbable": false, "mining": {"seconds": 0.5, "power": 0, "drops": [{"item": "plank-platform", "count": 1}]}},
+    {"id": "harbor-deck", "solid": true, "climbable": false},
     {"id": "ladder", "solid": false, "climbable": true, "mining": {"seconds": 0.3, "power": 0, "drops": [{"item": "ladder", "count": 1}]}}
   ]
 }
