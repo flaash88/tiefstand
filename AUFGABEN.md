@@ -4,7 +4,7 @@ Ziel: ein Riff, eine Schleuse, eine Stimme. Zuerst allein, dann zu zweit. Regeln
 
 ## Reihenfolge
 
-1. **Ferdl allein:** F1. Bis das in `main` ist, starten Mira und Kodo nicht.
+1. **Ferdl allein:** F1, dann F1b. Bis beides in `main` ist, starten Mira und Kodo nicht.
 2. **Alle parallel:** F2 bis F3, M1 bis M3, K1 bis K2
 3. **Zusammenführen:** F4, M4, K3
 4. **Daniel testet am Handy** und gibt frei oder schickt Feedback
@@ -15,13 +15,13 @@ Ziel: ein Riff, eine Schleuse, eine Stimme. Zuerst allein, dann zu zweit. Regeln
 
 **Ferdl (Claude Code, Konto 1)**
 
-> Du bist Ferdl. Lies AGENTS.md, KONZEPT.md, STORY.md und AUFGABEN.md. Erledige F1 und öffne einen Pull Request. Danach stopp.
+> Du bist Ferdl. Lies AGENTS.md, KONZEPT.md, STORY.md und AUFGABEN.md. Erledige F1b und öffne einen Pull Request. Danach stopp.
 
-**Mira (Claude Code, Konto 2), erst wenn F1 gemerged ist**
+**Mira (Claude Code, Konto 2), erst wenn F1b gemerged ist**
 
 > Du bist Mira. Lies AGENTS.md, KONZEPT.md, STORY.md und AUFGABEN.md. Erledige M1 und öffne einen Pull Request. Danach stopp.
 
-**Kodo (Codex), erst wenn F1 gemerged ist**
+**Kodo (Codex), erst wenn F1b gemerged ist**
 
 > Du bist Kodo. Lies AGENTS.md, KONZEPT.md, STORY.md und AUFGABEN.md. Erledige K1 und öffne einen Pull Request. Danach stopp.
 
@@ -35,22 +35,36 @@ Voraussetzung: keine
 - Projekt mit TypeScript, Phaser, Vite, Vitest und Lint, Ordner nach `AGENTS.md`
 - CI bei jedem PR: Build, Lint, Tests
 - Veröffentlichung von `main` über GitHub Pages (Repo ist öffentlich), damit Daniel über einen Link testen kann
-- `src/contracts/`: Typen für Welt und Felder, Pegel, Tageszeit, Spielerliste, Inventar, Befehle mit Spieler-ID, Quests, Dialoge, gemerkte Entscheidungen, Spielstand (mit Versionsnummer) sowie Ereignisse wie „Pegel sinkt“, „Material gesammelt“, „Funkspruch“
-- Simulationskern nach „Koop von Anfang an mitdenken“ in `AGENTS.md`. Ein Test bewegt zwei Spieler in einer Welt, ohne Browser. Netzwerkcode kommt noch keiner.
+- `src/contracts/`: Typen für Welt und Felder, Pegel, Spielfigur, Inventar, Eingaben, Spielstand (mit Versionsnummer) sowie Ereignisse wie „Pegel sinkt“, „Material gesammelt“, „Funkspruch“
 - Formate für die Dateien in `content/` samt je einem Beispiel
 - Kleine Testszene: Figur steht auf Kacheln, Tastatur bewegt sie
 
 Fertig, wenn Mira und Kodo nur gegen `src/contracts/` arbeiten können, ohne auf weiteren Code von Ferdl zu warten.
 
+### F1b: Verträge für Koop und Geschichte
+Voraussetzung: F1. Kam nach F1 dazu, darum ein eigener Schritt vor allem anderen.
+
+- `GameState` mit Spielerliste statt einer Figur. Jeder Spieler hat Figur, Luft, Inventar und `focus` für sich.
+- Eingaben, Befehle und Ereignisse, die einen Spieler betreffen, tragen seine ID. Oberfläche, Grafik und Ton wissen, welcher der eigene ist.
+- Pause gilt nur allein. Für den Koop gibt es „abwesend“ pro Spieler.
+- Öffnen der Schleuse als Zustimmung pro Spieler. Allein reicht die eigene.
+- Formate mit je einem Beispiel: Quests (Schritte, Bedingungen, Folgen), Dialoge mit Auswahl, gemerkte Entscheidungen, Tageszeit samt Auslöser „um 19 Uhr“
+- Test: Zwei Spieler bewegen sich in einer Welt, ohne Browser. Gleicher Startzustand und gleiche Eingaben ergeben denselben Endzustand.
+- Kein Netzwerkcode, das kommt mit F5
+
+Hier ändert Ferdl `src/contracts/` und `src/core/` ausnahmsweise im selben PR.
+
 ### F2: Welt und Bewegung
-Voraussetzung: F1
+Voraussetzung: F1b
 
 - Karte aus `content/` laden, nur sichtbare Bereiche zeichnen
 - Laufen, Springen, Klettern, Tauchen mit Luftvorrat. Steuerung verzeiht: Sprung kurz nach der Kante und kurz vor der Landung zählt noch.
 - Abbauen und Bauen im groben Raster
+- Spiellogik für Aufheben, Herstellen und Reparieren der Schleuse
+- Spiellogik für Quests, Dialoge und Entscheidungen aus `content/`
 
 ### F3: Sinkendes Meer
-Voraussetzung: F1
+Voraussetzung: F1b
 
 - Pegelregel aus `KONZEPT.md` in `src/core/`, mit Restseen, vollständig getestet
 - Tageszeit mit festem Zeitpunkt 19 Uhr
@@ -73,14 +87,14 @@ Voraussetzung: Daniels Freigabe des Prototyps
 ## Mira
 
 ### M1: Steuerung und Anzeige
-Voraussetzung: F1
+Voraussetzung: F1b
 
 - Daumenstick, Aktionstasten, Tastatur, alle über dieselben Eingabetypen
 - Anzeige für Luft, Pegel und Inventar, dazu Fenster für Craften und Bauen
 - Hinweis zum Drehen ins Querformat
 
 ### M2: Aussehen und Klang
-Voraussetzung: F1
+Voraussetzung: F1b
 
 - Zuerst ein einziges Bild des Riffs als Stilprobe im PR. Erst wenn Daniel zustimmt, folgt der Rest.
 - Kacheln, Figur mit Animationen, Hafen und Schleuse aus Code erzeugt
@@ -89,7 +103,7 @@ Voraussetzung: F1
 - Klang für Wasser, Wind und Funkrauschen
 
 ### M3: Stimmen und Texte
-Voraussetzung: F1
+Voraussetzung: F1b
 
 - Funkgerät im Hafen, Text erscheint verrauscht
 - Der Anfang und der Pegeldienst um 19 Uhr
@@ -112,7 +126,7 @@ Voraussetzung: F5
 ## Kodo
 
 ### K1: Inhalte des Riffs
-Voraussetzung: F1
+Voraussetzung: F1b
 
 - Karte des Riffs als Daten, nass und trocken interessant, mit Hafen, Schleuse und Fundort der Stimme
 - Rund 6 Materialien und 6 Rezepte. Mindestens ein Material gibt es nur nass, eines nur trocken.
@@ -121,7 +135,7 @@ Voraussetzung: F1
 - Zielzeit 20 bis 25 Minuten, Rechnung im PR
 
 ### K2: Prüfungen
-Voraussetzung: F1
+Voraussetzung: F1b
 
 - Alle Inhaltsdateien werden gegen ihr Format geprüft
 - Test: Kein Pflichtmaterial wird durch das Absenken unerreichbar, der Prototyp ist aus jedem Zustand abschließbar

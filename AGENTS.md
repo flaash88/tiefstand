@@ -16,7 +16,7 @@ Dein Startauftrag nennt deinen Namen. Fehlt er, frag Daniel, bevor du etwas änd
 
 ## Zusammenarbeit
 
-1. Eine Aufgabe, ein Branch, ein Pull Request. Nie direkt auf `main`.
+1. Eine Aufgabe, ein Branch, ein Pull Request. Nie direkt auf `main`. Gibt deine Umgebung den Branchnamen vor, ist das in Ordnung.
 2. Vor jeder Aufgabe den aktuellen Stand von `main` holen.
 3. Ändere nur deine eigenen Ordner. Brauchst du etwas in einem fremden, beschreib es im PR oder als Issue für den Besitzer.
 4. `src/contracts/` gehört allen: die gemeinsamen Typen und Ereignisse. Änderungen daran kommen in einen eigenen, kleinen PR ohne anderen Code.
