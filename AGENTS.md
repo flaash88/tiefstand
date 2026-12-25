@@ -1,6 +1,6 @@
 # Tiefstand: Regeln für alle Entwickler
 
-Browserspiel, gebaut von drei KI-Instanzen in diesem Repo. Lies vor jeder Aufgabe diese Datei, `KONZEPT.md` und `AUFGABEN.md`.
+Browserspiel, gebaut von drei KI-Instanzen in diesem Repo. Lies vor jeder Aufgabe diese Datei, `KONZEPT.md`, `STORY.md` und `AUFGABEN.md`.
 
 ## Wer bist du?
 
@@ -8,7 +8,7 @@ Dein Startauftrag nennt deinen Namen. Fehlt er, frag Daniel, bevor du etwas änd
 
 | Name | Instanz | Schwerpunkt | Eigene Ordner | Branch |
 |---|---|---|---|---|
-| **Ferdl** | Claude Code, Konto 1 | Engine, Welt, Wasser, Performance, Build | `src/core/`, `src/engine/`, `.github/`, Build-Konfiguration | `ferdl/…` |
+| **Ferdl** | Claude Code, Konto 1 | Engine, Welt, Wasser, Netzwerk, Performance, Build | `src/core/`, `src/engine/`, `src/net/`, `server/`, `.github/`, Build-Konfiguration | `ferdl/…` |
 | **Mira** | Claude Code, Konto 2 | Steuerung, UI, Grafik, Sound, Texte | `src/ui/`, `src/art/`, `src/audio/`, `content/texte/` | `mira/…` |
 | **Kodo** | Codex | Inhalte, Balancing, Tests, Review | `content/` (außer `texte/`), `tests/`, `tools/` | `kodo/…` |
 
@@ -24,6 +24,7 @@ Dein Startauftrag nennt deinen Namen. Fehlt er, frag Daniel, bevor du etwas änd
 6. Kodo prüft PRs von Ferdl und Mira. Ferdl prüft PRs von Kodo. Das Review kommt als Kommentar und beginnt mit `Review von <Name>:`.
 7. Gemerged wird erst mit grünem CI und erledigtem Review. Das macht Daniel.
 8. Beginne jede PR-Beschreibung mit deinem Namen und der Aufgabennummer. Schreib auf Deutsch, was sich ändert und wie Daniel es am Handy testet.
+9. **Keine Spoiler für Daniel.** Er will das Spiel selbst erleben. Was ab „Die Wahrheit“ in `STORY.md` steht, kommt in PRs, Issues und Commits nur unter einer eingeklappten Überschrift „Spoiler“ vor.
 
 Die Instanzen kennen die Chats der anderen nicht. Was nicht im Repo, in einem Issue oder einem PR steht, wissen die anderen nicht.
 
@@ -33,14 +34,30 @@ Die Instanzen kennen die Chats der anderen nicht. Was nicht im Repo, in einem Is
 - `src/core/` importiert **nie** Phaser oder Browser-APIs. Die Spiellogik muss ohne Browser testbar sein.
 - Inhalte sind Daten in `content/`, keine Zahlen oder Texte im Code.
 - Neue Abhängigkeiten nur mit Begründung im PR.
-- Kein Server, kein Login, kein Tracking. Spielstand liegt lokal im Browser und lässt sich exportieren.
+- Allein läuft alles im Browser, ohne Server. Der Spielstand liegt lokal und lässt sich exportieren.
+- Kein Login, kein Tracking, auch nicht im Koop.
 - Spieltexte und Doku auf Deutsch, Bezeichner im Code auf Englisch.
+
+## Koop von Anfang an mitdenken
+
+- `src/core/` ist eine Simulation in festen Schritten: Befehle mit Spieler-ID hinein, neuer Zustand und Ereignisse heraus. Oberfläche und Engine ändern den Zustand nie direkt.
+- Spieler sind immer eine Liste. Code, der von „dem Spieler“ ausgeht, ist ein Fehler. Figur, Luft und Inventar gehören einem Spieler, Welt, Quests und Entscheidungen allen.
+- Allein läuft `src/core/` im Browser. Im Koop läuft derselbe Code in `server/` unter Node, und der Server entscheidet.
+- Zufall kommt nur aus dem Startwert der Welt, Zeit nur aus der Simulation.
+- Der Server vertraut keinem Client: Eingaben prüfen, Größe und Häufigkeit begrenzen, Raumcodes nicht erratbar.
+
+## Anspruch
+
+- Messlatte sind die fünf Punkte unter „Anspruch“ in `KONZEPT.md`. „Funktioniert“ reicht nicht, es muss sich gut anfühlen.
+- Bei allem Sichtbaren gehören Bilder oder ein kurzer Clip im Handyformat in den PR.
+- Das Review prüft auch: Würde ein Spieler das bemerken und mögen? Mindestens ein konkreter Verbesserungsvorschlag.
+- Texte halten den Ton aus `STORY.md`: kurz, eigen, ohne Erklärungen. Keine Platzhaltertexte in `main`.
 
 ## Handy zuerst
 
 - Querformat, Daumenstick links, Aktionen rechts. Tastatur zusätzlich.
 - Bedienelemente mindestens 48 px groß, nichts verlangt pixelgenaues Tippen.
-- App-Wechsel pausiert und speichert sofort.
+- App-Wechsel pausiert und speichert sofort. Im Koop läuft die Welt weiter, die eigene Figur ist solange sicher.
 - Ziel: flüssig mit 60 Bildern pro Sekunde, nie unter 30.
 
 ## Grafik und Sound
@@ -56,4 +73,4 @@ Die Instanzen kennen die Chats der anderen nicht. Was nicht im Repo, in einem Is
 
 ## Grenze
 
-Vor Daniels Freigabe des Prototyps baut niemand Inhalte für Stufe 2 oder weitere Funktionen.
+Reihenfolge: Prototyp allein, Daniels Freigabe, Koop im selben Riff, Daniels Freigabe, erst dann Stufe 2. Niemand arbeitet vor.
