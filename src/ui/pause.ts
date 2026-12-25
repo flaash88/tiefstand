@@ -87,6 +87,8 @@ export function createPauseMenu(game: GameHandle, onToggle: (isOpen: boolean) =>
   };
   fullscreenChanged();
   document.addEventListener("fullscreenchange", fullscreenChanged);
+  // Wer das Spiel im Hintergrund lädt, findet das Menü schon vor. Erst danach, damit alle anderen Teile stehen.
+  queueMicrotask(check);
   const stopListening = [game.events.on("gamePaused", check), game.events.on("gameResumed", check)];
 
   return {
