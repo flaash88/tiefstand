@@ -1,0 +1,304 @@
+/* Oberfläche: dunkles Tintenblau, Salz und Messing. Eckige Rahmen in Grafikpixeln, damit sie zur Pixelwelt passen. */
+
+#ui {
+  --ink: #0b1e2a;
+  --ink-soft: #16323f;
+  --salt: #f3ead4;
+  --salt-dim: #b9bfae;
+  --brass: #ffb347;
+  --rust: #ff7d5c;
+  --sea: #4fb3c4;
+  --px: 3px;
+  --left: max(14px, env(safe-area-inset-left));
+  --right: max(14px, env(safe-area-inset-right));
+  --top: max(12px, env(safe-area-inset-top));
+  --bottom: max(14px, env(safe-area-inset-bottom));
+  --bag-width: min(calc(50vw - 28px - var(--right)), 440px);
+  color: var(--salt);
+  font: 500 14px/1.3 ui-rounded, "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#ui .hidden { display: none; }
+#ui .pixels { display: block; image-rendering: pixelated; }
+#ui p, #ui ul { margin: 0; padding: 0; list-style: none; }
+
+#ui button {
+  all: unset;
+  box-sizing: border-box;
+  pointer-events: auto;
+  touch-action: manipulation;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+#ui button:focus-visible { outline: 3px solid var(--brass); outline-offset: 4px; }
+
+/* Rahmen mit ausgesparten Ecken: vier versetzte Schatten statt einer runden Linie. */
+.framed, #ui .square, #ui .make, #ui .choice {
+  --frame: var(--salt-dim);
+  background: var(--ink);
+  box-shadow: 0 calc(-1 * var(--px)) 0 var(--frame), 0 var(--px) 0 var(--frame), calc(-1 * var(--px)) 0 0 var(--frame), var(--px) 0 0 var(--frame);
+}
+
+kbd {
+  font: inherit;
+  font-size: 11px;
+  padding: 0 5px;
+  background: var(--salt);
+  color: var(--ink);
+}
+#ui[data-controls="touch"] kbd { display: none; }
+
+/* ---- Luft ---- */
+
+.air {
+  position: absolute;
+  top: calc(var(--top) + 2px);
+  left: 50%;
+  transform: translate(-50%, -14px);
+  opacity: 0;
+  transition: opacity 0.25s, transform 0.25s;
+}
+.air.shown { opacity: 1; transform: translate(-50%, 0); }
+.bag-open .air { left: auto; right: calc(var(--bag-width) + var(--right) + 16px); transform: none; }
+.bubbles { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px; width: max-content; max-width: 184px; }
+.bubbles i {
+  position: relative;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: rgb(11 30 42 / 0.45);
+}
+.bubbles i::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 30%, #fff 0 14%, transparent 16%), radial-gradient(circle, #a9e6ee 45%, #e9fbfb 78%);
+  box-shadow: 0 0 0 1px rgb(11 30 42 / 0.6);
+  transform: scale(var(--fill, 1));
+}
+.bubbles i.gone::before { animation: pop 0.22s ease-out both; }
+.air.low .bubbles i::before { background: radial-gradient(circle at 34% 30%, #fff 0 14%, transparent 16%), radial-gradient(circle, var(--rust) 45%, #ffd2c0 80%); }
+.air.low .bubbles { animation: heave 0.7s ease-in-out infinite alternate; }
+
+.vignette {
+  position: absolute;
+  inset: 0;
+  opacity: var(--danger, 0);
+  background: radial-gradient(ellipse at center, transparent 34%, rgb(4 12 20 / 0.55) 68%, rgb(3 8 14 / 0.95) 100%);
+}
+.vignette.low { animation: close-in 0.7s ease-in-out infinite alternate; }
+
+/* ---- Messlatte ---- */
+
+.level { position: absolute; top: var(--top); left: var(--left); display: flex; gap: 10px; align-items: flex-start; }
+.staff {
+  position: relative;
+  overflow: hidden;
+  width: 14px;
+  height: min(42vh, 170px);
+  margin: var(--px);
+  background: repeating-linear-gradient(to bottom, var(--ink) 0 2px, transparent 2px 10%), var(--salt);
+  box-shadow: 0 calc(-1 * var(--px)) 0 var(--ink), 0 var(--px) 0 var(--ink), calc(-1 * var(--px)) 0 0 var(--ink), var(--px) 0 0 var(--ink);
+}
+.sea { position: absolute; inset: var(--sea-y) 0 0; background: rgb(28 111 134 / 0.82); border-top: 3px solid #d8f6f5; }
+.salt-line { display: none; position: absolute; left: 0; right: 0; top: var(--salt-y); border-top: 3px dotted var(--rust); }
+.level.sunk .salt-line { display: block; }
+.marker {
+  position: absolute;
+  left: 3px;
+  top: var(--me-y);
+  width: 8px;
+  height: 8px;
+  margin-top: -8px;
+  background: var(--brass);
+  box-shadow: 0 0 0 2px var(--ink);
+}
+.reading { display: grid; text-shadow: 0 1px 0 var(--ink), 0 0 5px var(--ink); }
+.reading span { font-size: 12px; letter-spacing: 0.08em; }
+.reading strong { font-size: 19px; line-height: 1.1; }
+.level.sinking .reading strong { color: var(--brass); animation: heave 0.8s ease-in-out infinite alternate; }
+
+/* ---- Material ---- */
+
+#ui .square { width: 50px; height: 50px; }
+#ui .square.down { background: var(--ink-soft); transform: translateY(2px); }
+#ui .bag-button { position: absolute; top: calc(var(--top) + 2px); right: calc(var(--right) + 2px); }
+
+.materials {
+  position: absolute;
+  top: var(--top);
+  right: calc(var(--right) + 66px);
+  max-width: calc(50vw - 178px - var(--right));
+  min-width: 124px;
+  grid-template-columns: minmax(0, 1fr);
+  display: grid;
+  justify-items: end;
+  gap: 6px;
+}
+.chips { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
+.chip { display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 7px 0 3px; background: rgb(11 30 42 / 0.72); font-weight: 700; }
+.bump { animation: bump 0.28s ease-out; }
+#ui .gains p { width: max-content; margin: 0 0 3px auto; padding: 2px 7px; font-weight: 700; color: var(--brass); background: rgb(11 30 42 / 0.82); }
+
+/* ---- Hinweis ---- */
+
+.note {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--bottom) + 8px);
+  transform: translateX(-50%);
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(288px, calc(100vw - 360px));
+  padding: 7px 14px !important;
+  text-align: center;
+  visibility: hidden;
+}
+.note.shown { visibility: visible; animation: rise 0.18s ease-out; }
+/* Neben der offenen Tasche liegt unten der Stick, also darüber. */
+.bag-open .note { left: 25%; bottom: calc(var(--bottom) + 146px); max-width: 38vw; }
+
+/* ---- Stick ---- */
+
+.stick { position: absolute; left: 0; top: 0; bottom: 0; width: 45%; pointer-events: auto; touch-action: none; }
+.stick-body { position: absolute; left: 0; top: 0; transform: translate(calc(var(--left) + 74px), calc(100vh - var(--bottom) - 70px)); opacity: 0.55; }
+@supports (height: 100dvh) {
+  .stick-body { transform: translate(calc(var(--left) + 74px), calc(100dvh - var(--bottom) - 70px)); }
+}
+.stick.active .stick-body { opacity: 1; }
+.stick-base, .stick-knob { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); }
+/* Nur unsichtbar: Die erste Berührung nach einer Taste soll schon steuern. */
+#ui[data-controls="keys"] .stick-body { visibility: hidden; }
+
+/* ---- Knöpfe ---- */
+
+.pad { position: absolute; right: 0; bottom: 0; width: 45%; height: 78%; pointer-events: auto; touch-action: none; }
+.action { position: absolute; display: grid; place-items: center; cursor: pointer; }
+.action.hidden { display: none; }
+.action > * { grid-area: 1 / 1; }
+.action-icon { position: relative; }
+.action-jump { right: calc(var(--right) + 4px); bottom: var(--bottom); }
+.action-mine { right: calc(var(--right) + 98px); bottom: var(--bottom); }
+.action-build { right: calc(var(--right) + 88px); bottom: calc(var(--bottom) + 76px); }
+.action-interact { right: calc(var(--right) + 9px); bottom: calc(var(--bottom) + 96px); }
+.action-label { position: relative; place-self: end center; margin-bottom: -4px; padding: 0 5px; font-size: 12px; font-weight: 700; background: var(--ink); white-space: nowrap; }
+.action-label:empty { display: none; }
+.action kbd { position: relative; place-self: start end; margin: -2px -4px; }
+.action-mine kbd { margin: -8px -10px; }
+.action.pressed { transform: translateY(3px) scale(0.95); filter: brightness(1.35); }
+.action-interact { animation: bump 0.28s ease-out; }
+.action-mine::before {
+  content: "";
+  grid-area: 1 / 1;
+  width: calc(100% + 12px);
+  height: calc(100% + 12px);
+  border-radius: 50%;
+  background: conic-gradient(var(--brass) calc(var(--progress, 0) * 360deg), transparent 0);
+  -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 7px), #000 calc(100% - 6px));
+  mask: radial-gradient(closest-side, transparent calc(100% - 7px), #000 calc(100% - 6px));
+}
+.action-mine[data-mining="nothing"], .action-mine[data-mining="tooHard"] { opacity: 0.6; }
+.bag-open .pad, #ui.bag-open .bag-button, .bag-open .materials { display: none; }
+
+/* ---- Tasche ---- */
+
+.bag {
+  position: absolute;
+  top: var(--top);
+  right: calc(var(--right) + 2px);
+  bottom: var(--bottom);
+  width: var(--bag-width);
+  margin: 2px 0;
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  animation: slide-in 0.16s ease-out;
+}
+.bag header { display: flex; justify-content: space-between; gap: 6px; }
+.tabs { display: flex; flex: 1; min-width: 0; }
+#ui .tab { flex: 1 1 auto; min-width: 48px; height: 50px; padding: 0 4px; font-size: 13px; color: var(--salt-dim); border-bottom: 3px solid var(--ink-soft); grid-auto-flow: column; justify-content: center; gap: 6px; }
+#ui .tab[aria-selected="true"] { color: var(--salt); font-weight: 700; border-color: var(--brass); }
+.bag header .square { flex: none; box-shadow: none; }
+
+.page { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; padding: 4px 10px 10px; scrollbar-width: thin; scrollbar-color: var(--salt-dim) transparent; }
+/* Verlauf am unteren Rand: Hier geht es weiter. */
+.page::after { content: ""; position: sticky; bottom: -10px; display: block; height: 24px; margin-top: -14px; background: linear-gradient(transparent, var(--ink)); pointer-events: none; }
+.page li { display: grid; grid-template-columns: 42px 1fr auto; gap: 10px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--ink-soft); }
+.page li.hidden { display: none; }
+.page li:last-child { border: 0; }
+.about { min-width: 0; }
+.about strong { display: block; font-size: 15px; -webkit-hyphens: auto; hyphens: auto; overflow-wrap: anywhere; }
+.about p { font-size: 12.5px; color: var(--salt-dim); }
+.about .chips { justify-content: flex-start; margin-top: 5px; }
+.about .chip { background: var(--ink-soft); height: 26px; }
+.chip.short { color: var(--rust); }
+.count { font-size: 16px; font-weight: 700; }
+.picture { position: relative; }
+.picture .count { position: absolute; right: -5px; bottom: -11px; padding: 0 3px; font-size: 12px; background: var(--ink); }
+.empty { padding: 22px 6px !important; color: var(--salt-dim); text-align: center; }
+
+#ui .make { --frame: var(--brass); min-width: 72px; height: 48px; margin: 3px; padding: 0 8px; max-width: 84px; text-align: center; font-weight: 700; line-height: 1.1; background: #7a4a1d; }
+#ui .make.down { background: var(--brass); color: var(--ink); transform: translateY(2px); }
+#ui .make:disabled { --frame: var(--ink-soft); background: transparent; color: var(--salt-dim); font-weight: 500; cursor: default; transform: none; }
+.in-hand strong { color: var(--brass); }
+.made { animation: made 0.45s ease-out; }
+
+/* ---- Gespräch ---- */
+
+/* Die ganze Fläche nimmt den Tipp zum Weiterblättern an. */
+.dialog { position: absolute; inset: 0; pointer-events: auto; touch-action: none; }
+.dialog-box {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--bottom) + 3px);
+  transform: translateX(-50%);
+  box-sizing: border-box;
+  width: min(640px, calc(100vw - var(--left) - var(--right) - 6px));
+  max-height: calc(100vh - var(--top) - var(--bottom) - 6px);
+  overflow-y: auto;
+  padding: 14px 18px;
+}
+.dialog-box .speaker { display: block; margin-bottom: 4px; color: var(--brass); letter-spacing: 0.04em; }
+.dialog-box p { font-size: 17px; line-height: 1.4; animation: rise 0.25s ease-out both; }
+.dialog-box p + p { margin-top: 4px; }
+.choices { display: flex; flex-wrap: wrap; gap: 12px; margin: 14px 3px 3px; }
+#ui .choice { --frame: var(--salt-dim); flex: 1 1 auto; grid-auto-flow: column; justify-content: center; gap: 8px; min-height: 48px; box-sizing: border-box; padding: 8px 14px; font-weight: 700; background: var(--ink-soft); }
+#ui .choice.down, #ui .choice:focus-visible { --frame: var(--brass); background: #7a4a1d; outline: 0; }
+.next { display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin-top: 8px; font-weight: 700; color: var(--brass); }
+.next::after { content: ""; width: 9px; height: 9px; background: var(--brass); animation: blink 1s steps(2) infinite; }
+/* Der Stick wird nur unsichtbar. Ganz ausgeblendet bekäme er das Loslassen nicht mit, und die Figur liefe danach von allein. */
+.talking .stick-body { visibility: hidden; }
+.talking .pad, #ui.talking .bag-button, .talking .note { display: none; }
+
+/* ---- Kleine Handys ---- */
+
+@media (max-width: 700px) {
+  .bubbles { max-width: 90px; }
+  .page li { grid-template-columns: 36px 1fr auto; gap: 7px; }
+}
+
+/* ---- Hochformat ---- */
+
+.rotate { position: absolute; inset: 0; pointer-events: auto; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: calc(50vh - 122px) 28px 0; text-align: center; background: linear-gradient(#0c2230 50%, #d8f6f5 50% calc(50% + 3px), #1c6f86 calc(50% + 3px), #0f3c4c); }
+.rotate strong { font-size: 22px; margin-top: 44px; }
+.rotate small { margin-top: 10px; font-size: 13px; color: var(--salt-dim); }
+.phone { width: 54px; height: 96px; border: 4px solid var(--salt); box-shadow: inset 0 -10px 0 var(--salt), inset 0 4px 0 var(--salt); background: linear-gradient(var(--ink) 55%, var(--sea) 55%); animation: turn 2.4s ease-in-out infinite; }
+
+@keyframes pop { 0% { transform: scale(0.5); } 60% { transform: scale(1.35); opacity: 0.7; } 100% { transform: scale(1.5); opacity: 0; } }
+@keyframes heave { to { transform: scale(1.08); } }
+@keyframes close-in { to { transform: scale(1.12); } }
+@keyframes bump { 40% { transform: scale(1.22); } }
+@keyframes rise { from { opacity: 0; margin-bottom: -8px; } }
+@keyframes slide-in { from { transform: translateX(24px); opacity: 0; } }
+@keyframes blink { to { opacity: 0; } }
+@keyframes made { 0% { background: var(--brass); } }
+@keyframes turn { 0%, 25% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  #ui *, #ui *::before { animation-duration: 0.01s !important; animation-iteration-count: 1 !important; transition: none !important; }
+}

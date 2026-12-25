@@ -15,6 +15,38 @@
     "pickaxe": {
       "name": "Spitzhacke",
       "description": "Überzeugt Steine, die nicht zuhören wollen."
+    },
+    "scrap-metal": {
+      "name": "Wrackblech",
+      "description": "Hat einmal ein Schiff zusammengehalten. Eher halbherzig."
+    },
+    "sailcloth": {
+      "name": "Segeltuch",
+      "description": "Kennt noch jeden Wind beim Vornamen."
+    },
+    "algae-fiber": {
+      "name": "Algenfaser",
+      "description": "Unter Wasser elegant. In der Hand weniger."
+    },
+    "coral-fragment": {
+      "name": "Korallenbruch",
+      "description": "Jahrhunderte Arbeit. Ein Schlag."
+    },
+    "air-pouch": {
+      "name": "Lufttasche",
+      "description": "Ein paar Atemzüge mehr, um es dir anders zu überlegen."
+    },
+    "plank-platform": {
+      "name": "Steg",
+      "description": "Für alle, die ungern springen."
+    },
+    "sluice-bracket": {
+      "name": "Halterung",
+      "description": "Hält, was andere versprochen haben."
+    },
+    "reef-block": {
+      "name": "Riffblock",
+      "description": "Ein Stück Riff, diesmal dort, wo du es willst."
     }
   }
 }

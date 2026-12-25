@@ -89,11 +89,12 @@ Voraussetzung: Daniels Freigabe des Prototyps
 ## Mira
 
 ### M1: Steuerung und Anzeige
-Voraussetzung: F1b
+Voraussetzung: F1b, für das Dialogfenster F2
 
 - Daumenstick, Aktionstasten, Tastatur, alle über dieselben Eingabetypen
 - Anzeige für Luft, Pegel und Inventar, dazu Fenster für Craften und Bauen
 - Hinweis zum Drehen ins Querformat
+- Dialogfenster mit Auswahl, die Figur steht solange still. Kodo prüft: Schachbrett öffnen, Zug wählen, Dialog beenden, danach wieder normal benutzen.
 
 ### M2: Aussehen und Klang
 Voraussetzung: F1b
@@ -103,14 +104,17 @@ Voraussetzung: F1b
 - Licht durchs Wasser, Nebel, Hintergrundebenen, Partikel
 - Zwei Paletten für das Riff: nass und trocken, mit Übergang beim Absenken
 - Klang für Wasser, Wind und Funkrauschen
+- Abdunkeln beim Luftverlust (`airDepleted`), damit der Sprung zurück zum Hafen als Auftauchen verständlich wird
 
 ### M3: Stimmen und Texte
-Voraussetzung: F1b
+Voraussetzung: F1b, für Schleusenfenster und Questanzeige F2
 
 - Funkgerät im Hafen, Text erscheint verrauscht
 - Der Anfang und der Pegeldienst um 19 Uhr
 - Veits Funksprüche vor, während und nach dem Absenken in `content/texte/`. Der Fundort muss sich daraus erschließen lassen.
 - Texte für „Herr Direktor“ und „Ein Zug pro Tag“, Beschreibungen aller Gegenstände
+- Schleusenfenster: zeigt, was zum Reparieren fehlt, und fragt vor dem unumkehrbaren Öffnen nach
+- Questanzeige: laufende Quests mit dem Hinweis zum aktuellen Schritt
 
 ### M4: Der große Moment
 Voraussetzung: F3, M2, M3
