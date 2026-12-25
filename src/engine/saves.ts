@@ -6,10 +6,15 @@ import type { GameSession } from "../core/soloSession";
 const KEY = "tiefstand.spielstand";
 /** Hierhin kommt ein Stand, der sich nicht laden ließ. Vielleicht kann ihn eine spätere Fassung noch lesen. */
 const UNREADABLE_KEY = "tiefstand.unlesbar";
+/**
+ * Steht nach „Neu anfangen“ statt eines Stands da. Andere Reiter sehen daran, dass das Absicht war. Fehlt der Eintrag ganz,
+ * hat ihn der Browser verloren, und das laufende Spiel soll weitergehen.
+ */
+const STARTED_OVER = "";
 /** Weit über jedem echten Spielstand. Ein versehentlich gewähltes Video soll das Handy nicht lahmlegen. */
 const MAX_FILE_BYTES = 10_000_000;
 
-export type SaveStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
+export type SaveStorage = Pick<Storage, "getItem" | "setItem">;
 
 interface Options {
   readonly content: GameContent;
@@ -26,7 +31,7 @@ export interface Saves extends SaveControls {
   attach(session: GameSession): void;
   /** Speichert, wenn sich seit dem letzten Mal etwas getan hat. */
   save(): void;
-  /** Wurde inzwischen in einem anderen Reiter gespielt, wird dessen Stand übernommen. Meldet, ob das nötig war. */
+  /** Wurde inzwischen in einem anderen Reiter gespielt oder neu angefangen, wird das übernommen. Meldet, ob das nötig war. */
   catchUp(): boolean;
 }
 
@@ -63,7 +68,7 @@ export function createSaves({ content, storage, now, reload }: Options): Saves {
   }
 
   function restore(text: string | null): GameState | undefined {
-    if (text === null) return undefined;
+    if (text === null || text === STARTED_OVER) return undefined;
     const result = readSave(text, content);
     if ("state" in result) return result.state;
     console.warn(`Der gespeicherte Stand ist nicht lesbar (${result.problem}). Er kommt nach "${UNREADABLE_KEY}".`);
@@ -127,12 +132,8 @@ export function createSaves({ content, storage, now, reload }: Options): Saves {
       return null;
     },
     startOver() {
-      try {
-        storage().removeItem(KEY);
-      } catch (error) {
-        // Dann ist dort auch nichts gespeichert.
-        console.warn("Kein Zugriff auf gespeicherte Spielstände.", error);
-      }
+      // Klappt das nicht, ist der Speicher gesperrt, und dort liegt auch nichts.
+      write(KEY, STARTED_OVER);
       restart();
     },
   };

@@ -14,7 +14,6 @@ function storageOf(entries: Record<string, string> = {}) {
     data,
     getItem: (key: string) => data.get(key) ?? null,
     setItem: (key: string, value: string) => void data.set(key, value),
-    removeItem: (key: string) => void data.delete(key),
   };
 }
 
@@ -75,7 +74,7 @@ describe("Automatisch speichern", () => {
     const denied = () => {
       throw new Error("verboten");
     };
-    const { saves, session, walk, saved } = openTab({ getItem: denied, setItem: denied, removeItem: denied });
+    const { saves, session, walk, saved } = openTab({ getItem: denied, setItem: denied });
     walk(3);
     saves.save();
     saves.save();
@@ -266,11 +265,28 @@ describe("Neu anfangen", () => {
     expect(openTab(storage).session.state.tick).toBe(0);
   });
 
+  it.each(["gespeichert", "noch nie gespeichert"])("gilt auch für einen zweiten Reiter, der noch offen ist (%s)", (before) => {
+    const storage = storageOf();
+    const a = openTab(storage);
+    a.walk(5);
+    if (before === "gespeichert") a.saves.save();
+    openTab(storage).saves.startOver();
+
+    // Zurück zu A, bevor das neue Spiel zum ersten Mal gespeichert hat.
+    expect(a.saves.catchUp()).toBe(true);
+    a.walk(5);
+    a.saves.save();
+    const next = openTab(storage);
+    expect(next.session.state.tick).toBe(0);
+    expect(next.saves.catchUp()).toBe(false);
+    expect(warn).not.toHaveBeenCalled();
+  });
+
   it("geht auch, wenn der Browser den Speicher sperrt", () => {
     const denied = () => {
       throw new Error("verboten");
     };
-    const { saves, reload } = openTab({ getItem: denied, setItem: denied, removeItem: denied });
+    const { saves, reload } = openTab({ getItem: denied, setItem: denied });
     saves.startOver();
     expect(reload).toHaveBeenCalledTimes(1);
   });
