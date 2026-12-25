@@ -95,8 +95,8 @@ step(Zustand, { Eingaben und Befehle mit Spieler-ID }) → { neuer Zustand, Erei
   Ein Shader (`enlarge.ts`) vergrößert es ganzzahlig und mischt die Ebenen im selben Durchgang dahinter. Jede Ebene und die
   Kamera behalten ihre eigene Verschiebung in echten Bildpunkten, darum gleitet alles. Figuren, Kulissen und Objekte vor dem
   Gelände und das Wasser kommen danach in voller Größe darüber (`Stage.ts`). Ohne WebGL entsteht alles in voller Größe.
-- **Kosten:** Jede Ebene hinter dem Gelände wird für jeden Bildpunkt gelesen, an dem man sie sieht, höchstens sieben sind
-  möglich. Am teuersten sind große Flächen davor, denn sie werden einzeln darübergelegt.
+- **Kosten:** Jede Ebene hinter dem Gelände wird für jeden Bildpunkt gelesen, an dem man sie sieht. Sind es mehr
+  als sieben, entsteht alles in voller Größe wie ohne WebGL. Am teuersten sind große Flächen davor, denn sie werden einzeln darübergelegt.
 
 ## Tageslänge ausprobieren
 
