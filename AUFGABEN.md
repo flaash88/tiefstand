@@ -57,7 +57,7 @@ Hier ändert Ferdl `src/contracts/` und `src/core/` ausnahmsweise im selben PR.
 ### F2: Welt und Bewegung
 Voraussetzung: F1b
 
-- Karte aus `content/` laden, nur sichtbare Bereiche zeichnen
+- Karte aus `content/` laden, nur sichtbare Bereiche zeichnen. Ausgelegt auf eine große, zusammenhängende Welt nach „Offene Welt“ in `KONZEPT.md`: Weitere Stufen erweitern dieselbe Welt, es wird nie zwischen Karten gewechselt.
 - Laufen, Springen, Klettern, Tauchen mit Luftvorrat. Steuerung verzeiht: Sprung kurz nach der Kante und kurz vor der Landung zählt noch.
 - Abbauen und Bauen im groben Raster
 - Spiellogik für Aufheben, Herstellen und Reparieren der Schleuse
@@ -131,6 +131,7 @@ Voraussetzung: F5
 Voraussetzung: F1b
 
 - Karte des Riffs als Daten, nass und trocken interessant, mit Hafen, Schleuse und Fundort der Stimme
+- Frei erkundbar nach „Offene Welt“ in `KONZEPT.md`: zu beiden Seiten des Hafens, zwei Wege zur Schleuse, mindestens drei Orte, die niemand ankündigt. Im Prototyp noch ganz von Hand gebaut.
 - Rund 6 Materialien und 6 Rezepte. Mindestens ein Material gibt es nur nass, eines nur trocken.
 - Nebenquests „Herr Direktor“ (erster Umzug) und „Ein Zug pro Tag“ (gültige erste Züge) als Daten
 - Eine warme Stelle im trockenen Riff, die niemand erklärt

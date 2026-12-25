@@ -1,6 +1,10 @@
 {
   "recipes": [
     {"id": "ladder", "station": "anywhere", "cost": [{"item": "driftwood", "count": 1}], "result": {"item": "ladder", "count": 2}},
-    {"id": "pickaxe", "station": "harbor", "cost": [{"item": "driftwood", "count": 1}, {"item": "limestone", "count": 2}], "result": {"item": "pickaxe", "count": 1}}
+    {"id": "pickaxe", "station": "harbor", "cost": [{"item": "driftwood", "count": 1}, {"item": "limestone", "count": 2}], "result": {"item": "pickaxe", "count": 1}},
+    {"id": "air-pouch", "station": "harbor", "cost": [{"item": "sailcloth", "count": 2}, {"item": "algae-fiber", "count": 2}], "result": {"item": "air-pouch", "count": 1}},
+    {"id": "plank-platform", "station": "anywhere", "cost": [{"item": "driftwood", "count": 2}], "result": {"item": "plank-platform", "count": 2}},
+    {"id": "sluice-bracket", "station": "harbor", "cost": [{"item": "scrap-metal", "count": 1}, {"item": "limestone", "count": 1}], "result": {"item": "sluice-bracket", "count": 1}},
+    {"id": "reef-block", "station": "anywhere", "cost": [{"item": "coral-fragment", "count": 2}], "result": {"item": "reef-block", "count": 1}}
   ]
 }
