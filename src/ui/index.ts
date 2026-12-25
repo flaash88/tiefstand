@@ -18,6 +18,7 @@ import { defineCursors, drawMenu, type CursorName } from "./pixels";
 import { createQuestList } from "./quests";
 import { createRadio, createRadioWindow } from "./radio";
 import { createRotateHint } from "./rotate";
+import { createSavePanel } from "./saves";
 import { createSluice } from "./sluice";
 import { createTooltip } from "./tooltip";
 import { createActionPad, createStick } from "./touch";
@@ -31,7 +32,7 @@ const WINDOWS = "button, .framed, .dialog, .pause, .rotate, .intro, .chip";
 const isWorld = (target: EventTarget | null) => !(target instanceof Element) || target.closest(WINDOWS) === null;
 
 /** Maus, Tastatur, Daumenstick und Knöpfe liefern dieselbe Eingabe. Anzeige und Fenster lesen nur, was im Zustand steht. */
-export const mountUi: MountUi = (root, game) => {
+export const mountUi: MountUi = (root, game, saves) => {
   const { content } = game;
   const page = document.documentElement;
   const listeners = new AbortController();
@@ -80,7 +81,8 @@ export const mountUi: MountUi = (root, game) => {
     if (isOpen) closeSide();
   });
   const quests = createQuestList(game);
-  const pause = createPauseMenu(game, quests.pauseNode, () => {
+  const savePanel = saves ? createSavePanel(game, saves, isTouch, () => pause.open()) : null;
+  const pause = createPauseMenu(game, quests.pauseNode, savePanel, () => {
     tooltip.hide();
     releaseAll();
   });
@@ -135,6 +137,7 @@ export const mountUi: MountUi = (root, game) => {
     pad.node,
     hotbar.node,
     menuButton,
+    ...(savePanel ? [savePanel.warning] : []),
     bagButton,
     bag.node,
     desk.node,
@@ -269,6 +272,7 @@ export const mountUi: MountUi = (root, game) => {
       quests.destroy();
       intro?.destroy();
       pause.destroy();
+      savePanel?.destroy();
       hud.destroy();
       rotate.destroy();
       delete page.dataset.cursor;

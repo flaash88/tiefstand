@@ -109,6 +109,25 @@
       }
     ]
   },
+  "saves": {
+    "title": "Spielstand",
+    "auto": "Das Spiel merkt sich von selbst, wo du warst. Eine Datei brauchst du nur zum Umziehen.",
+    "export": "Sichern",
+    "import": "Laden",
+    "startOver": "Neu anfangen",
+    "exported": "Eingepackt. Liegt bei deinen Downloads:",
+    "askImport": "Gesichert am",
+    "askImportLoss": "Was du gerade spielst, ist dann weg.",
+    "askStartOver": "Ganz von vorn? Dein Stand geht unter und taucht nicht wieder auf.",
+    "cancel": "Doch nicht",
+    "failed": "Dein Fortschritt wird gerade nicht gespeichert. Sichere ihn als Datei, bevor du gehst.",
+    "failedShort": "Speichern klappt nicht",
+    "problems": {
+      "damaged": "Das ist kein Spielstand. Oder es war einmal einer.",
+      "newer": "Diese Datei ist ihrer Zeit voraus. Lade die Seite neu und versuch es noch einmal.",
+      "notStored": "Der Browser will sich hier nichts merken. In privaten Fenstern ist das oft so."
+    }
+  },
   "sluice": {
     "title": "Die Schleuse",
     "key": "E",

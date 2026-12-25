@@ -76,6 +76,16 @@
 .quests-paused .quest { background: var(--ink-soft); }
 .quests-paused > p { color: var(--salt-dim); }
 
+/* ---- Spielstand ---- */
+
+.saves { margin-top: 18px; }
+.saves .status { color: var(--salt-dim); text-wrap: pretty; }
+.saves .status.alert { color: var(--brass); }
+.saves .choices { margin-top: 10px; }
+#ui .save-warning { position: absolute; top: calc(var(--top) + 64px); right: calc(var(--right) + 66px); --frame: var(--brass); color: var(--brass); background: rgb(11 30 42 / 0.94); pointer-events: auto; }
+#ui[data-controls="keys"] .save-warning { top: calc(var(--top) + 72px); right: calc(var(--right) + 2px); }
+#ui:is(.talking, .side-open) .save-warning { display: none; }
+
 @media (max-height: 340px) {
   #ui .radio p { font-size: 13.5px; }
   .radio { padding: 5px 11px 6px; }

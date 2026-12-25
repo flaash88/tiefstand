@@ -27,6 +27,11 @@ describe.each([["nass", paintStyleProbe], ["trocken", paintDryStyleProbe]])("Sti
   });
 });
 
+it("malt festes Deck und gebaute Planken gleich", () => {
+  const withDeck = (id: string) => paintStyleProbe({ ...map, legend: { ...map.legend, "=": id } }).data;
+  expect(withDeck("harbor-deck")).toEqual(withDeck("planks"));
+});
+
 describe("Trockene Stilprobe", () => {
   it("zeigt Meer und Restsee so, wie die Simulation sie hinterlässt", () => {
     const game = testGame(content);
