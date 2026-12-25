@@ -18,12 +18,13 @@ import type { GameSession } from "../core/soloSession";
 import { drynessOf } from "../core/water";
 import { createWorld } from "../core/world";
 import { DEPTH } from "./depth";
-import { Landscape } from "./landscape/Landscape";
+import { farLayers, Landscape } from "./landscape/Landscape";
 import type { Painter } from "./landscape/painter";
 import { createSwimming, type Extent, extentOf, headingOf } from "./landscape/swimming";
 import { ObjectLayer } from "./ObjectLayer";
-import { addTexture, addTileTexture } from "./textures";
+import { Stage } from "./Stage";
 import { TargetMarker } from "./TargetMarker";
+import { addTexture, addTileTexture } from "./textures";
 import { TileLayer, type TileArea } from "./TileLayer";
 import { aimAt, type View } from "./view";
 import { WaterLayer } from "./WaterLayer";
@@ -56,6 +57,7 @@ export class WorldScene extends Phaser.Scene {
   /** Linke obere Ecke des Bilds in Bildpunkten der Welt. */
   private corner = { x: 0, y: 0 };
   private previousPlayers: readonly PlayerState[] = [];
+  private stage!: Stage;
   private tiles!: TileLayer;
   private objects!: ObjectLayer;
   private water!: WaterLayer;
@@ -82,13 +84,14 @@ export class WorldScene extends Phaser.Scene {
     const { content } = this.session;
     addTileTexture(this.textures, content.tiles, this.art);
     const { landscape } = this.art;
+    this.stage = new Stage(this, this.painter && landscape ? farLayers(landscape) : []);
     if (landscape && this.painter) {
       const worldOf = createWorld(content.map, content.tiles);
-      this.landscape = new Landscape(this, landscape, this.painter, content, worldOf, (value) => this.snap(value));
+      this.landscape = new Landscape(this, this.stage, landscape, this.painter, content, worldOf, (value) => this.snap(value));
       this.curtain = this.add.rectangle(0, 0, 1, 1, this.art.atmosphere(this.currentMoment()).water).setOrigin(0, 0).setDepth(DEPTH.curtain);
     }
-    this.tiles = new TileLayer(this, DEPTH.tiles, this.landscape);
-    this.objects = new ObjectLayer(this, this.art, content.map.objects, (object) => this.landscape?.depthOf(object) ?? DEPTH.objects);
+    this.tiles = new TileLayer(this, this.stage, this.landscape);
+    this.objects = new ObjectLayer(this, this.stage, this.art, content.map.objects, (object) => this.landscape?.depthOf(object) ?? DEPTH.objects);
     this.water = new WaterLayer(this, DEPTH.water, (value) => this.snap(value));
     this.target = new TargetMarker(this, DEPTH.target);
     this.createFigures();
@@ -108,10 +111,11 @@ export class WorldScene extends Phaser.Scene {
     const moment = this.currentMoment();
     const colors = this.art.atmosphere(moment);
     const seconds = (state.tick + blend) * STEP_SECONDS;
-    this.landscape?.update({ area, rect: this.shownRect(), seconds, world, state, moment, colors, mouths: this.mouths() });
+    const rect = this.shownRect();
+    const layers = this.landscape?.update({ area, rect, seconds, world, state, moment, colors, mouths: this.mouths() });
     this.tiles.update(area, world, state);
     this.objects.update(area, state);
-    this.cameras.main.setBackgroundColor(colors.sky);
+    this.stage.draw(rect, this.cameras.main.zoom, this.snap(state.water.surfaceY * TILE_SIZE), layers ?? [], colors);
     this.water.update(area, world, state, colors);
     this.target.update(this.session.focusOf(this.session.localPlayer));
     this.moveCurtain(area, deltaMs);

@@ -15,9 +15,10 @@ import {
 } from "../../contracts";
 import type { World } from "../../core/world";
 import { DEPTH, depthOf } from "../depth";
+import type { FarLayer, Stage } from "../Stage";
 import { addTexture } from "../textures";
 import type { TileArea } from "../TileLayer";
-import { placeLayer, type Rect, surfaceRuns } from "./backdrop";
+import { type LayerPlace, placeLayer, type Rect, surfaceRuns } from "./backdrop";
 import { createBlocks, type Phase } from "./blocks";
 import type { Painter } from "./painter";
 import { createParticles } from "./particles";
@@ -31,6 +32,17 @@ const SIDES = ["back", "front"] as const;
 type Side = (typeof SIDES)[number];
 /** Texturen eines Blocks und wo darin sie beginnen. */
 type Picture = Readonly<Record<Side, { readonly key: string; readonly x: number; readonly y: number; readonly height: number } | null>>;
+
+interface Layer {
+  readonly def: LayerDef;
+  readonly width: number;
+  readonly height: number;
+  /** `null`, wenn die Bühne sie mischt. */
+  readonly sprite: Phaser.GameObjects.TileSprite | null;
+}
+
+/** Ebenen hinter dem Gelände, von hinten nach vorn. */
+export const farLayers = ({ layers }: LandscapeArt) => layers.filter(({ inFront }) => !inFront);
 
 /** Was sich mit jedem Bild ändert. */
 export interface LandscapeView {
@@ -54,7 +66,8 @@ export class Landscape {
   private readonly particles;
   private readonly terrains: Record<Phase, { readonly from: unknown; readonly terrain: Terrain } | null> = { now: null, after: null };
   private readonly blockImages = new Map<string, Phaser.GameObjects.Image>();
-  private readonly layers: { readonly def: LayerDef; readonly sprite: Phaser.GameObjects.TileSprite; readonly height: number; readonly isOpaque: boolean }[] = [];
+  private readonly far: readonly LayerDef[];
+  private readonly layers = new Map<string, Layer>();
   private readonly sceneries: { readonly def: SceneryDef; readonly image: Phaser.GameObjects.Image; readonly frames: number }[] = [];
   private readonly particleImages: Phaser.GameObjects.Image[] = [];
   private readonly particleShapes = new Map<string, number>();
@@ -71,12 +84,14 @@ export class Landscape {
 
   constructor(
     private readonly scene: Phaser.Scene,
+    private readonly stage: Stage,
     private readonly art: LandscapeArt,
     private readonly painter: Painter,
     content: GameContent,
     private readonly worldOf: (ground: Pick<GameState, "water" | "tileChanges">) => World,
     private readonly snap: (value: number) => number,
   ) {
+    this.far = stage.blendsLayers ? farLayers(art) : [];
     this.startSurfaceY = content.map.startSurfaceY;
     this.phasesOf = createPhases(content, worldOf);
     this.blocks = createBlocks<Picture>({
@@ -104,7 +119,7 @@ export class Landscape {
       this.particleShapes.set(id, shapes.length);
       shapes.forEach((image, i) => addTexture(scene.textures, `particle-${id}-${i}`, image));
     }
-    this.deepSea = scene.add.rectangle(0, 0, 1, 1).setOrigin(0, 0).setDepth(DEPTH.deepSea);
+    this.deepSea = scene.add.rectangle(0, 0, 1, 1).setOrigin(0, 0).setDepth(DEPTH.deepSea).setVisible(false);
     void this.loadDecor(content);
   }
 
@@ -127,7 +142,8 @@ export class Landscape {
     return this.decorLeft === 0 && [...blocksIn(area, world, 0)].every(({ index }) => this.blocks.shown(index, "now") !== undefined);
   }
 
-  update(view: LandscapeView): void {
+  /** Liefert die Ebenen, die die Bühne selbst hinter das Gelände mischt. */
+  update(view: LandscapeView): readonly FarLayer[] {
     const { area, rect, seconds, world, state } = view;
     const phases = this.phasesOf(state);
     this.wantBlocks(area, world, phases);
@@ -135,6 +151,7 @@ export class Landscape {
     this.surfaceY = state.water.surfaceY;
     this.isSinking = phases.after !== null;
     this.showBlocks(area, world, seaY);
+    const far = this.far.map((def) => this.farLayer(def, view, seaY));
     this.showLayers(view, seaY);
     this.showSurface(view);
     this.showScenery(view);
@@ -149,6 +166,7 @@ export class Landscape {
     });
     this.lastSeconds = seconds;
     this.showParticles();
+    return far;
   }
 
   private wantBlocks(area: TileArea, world: World, { now, after }: Phases): void {
@@ -200,7 +218,7 @@ export class Landscape {
           visible.add(name);
           let image = this.blockImages.get(name);
           if (!image) {
-            image = this.scene.add.image(0, 0, key).setOrigin(0, 0).setDepth(side === "back" ? DEPTH.back : DEPTH.terrain);
+            image = this.stage.put(this.scene.add.image(0, 0, key).setOrigin(0, 0), side === "back" ? DEPTH.back : DEPTH.terrain);
             this.blockImages.set(name, image);
           }
           if (image.texture.key !== key) image.setTexture(key);
@@ -216,27 +234,39 @@ export class Landscape {
     }
   }
 
-  private showLayers({ rect, seconds, moment, colors }: LandscapeView, seaY: number): void {
-    let deepSeaY = Math.max(seaY, rect.y);
-    for (const { def, sprite, height, isOpaque } of this.layers) {
+  private placeOf({ def, height }: Layer, { rect, seconds }: LandscapeView, seaY: number, alpha: number): LayerPlace | null {
+    return alpha > 0 ? placeLayer(def, height, rect, seaY, this.startSurfaceY * TILE_SIZE, seconds) : null;
+  }
+
+  private farLayer({ id }: LayerDef, view: LandscapeView, seaY: number): FarLayer {
+    const layer = this.layers.get(id);
+    if (!layer) return { key: "__DEFAULT", width: 1, height: 1, alpha: 0, place: null };
+    const alpha = this.art.layerAlpha(id, view.moment);
+    return { key: `layer-${id}`, width: layer.width, height: layer.height, alpha, place: this.placeOf(layer, view, seaY, alpha) };
+  }
+
+  /** Ebenen, die nicht die Bühne mischt: alles vor den Figuren, ohne WebGL auch der Hintergrund. */
+  private showLayers(view: LandscapeView, seaY: number): void {
+    const { rect, moment, colors } = view;
+    for (const layer of this.layers.values()) {
+      const { def, sprite } = layer;
+      if (!sprite) continue;
       const alpha = this.art.layerAlpha(def.id, moment);
-      const place = alpha > 0 ? placeLayer(def, height, rect, seaY, this.startSurfaceY * TILE_SIZE, seconds) : null;
+      const place = this.placeOf(layer, view, seaY, alpha);
       sprite.setVisible(place !== null);
       if (!place) continue;
       // Das Bild beginnt auf einem ganzen Bildpunkt, sonst flimmern die Pixel.
       const y = this.snap(place.y);
-      const bottom = this.snap(place.y + place.height);
       sprite
         .setAlpha(alpha)
         .setPosition(place.x, y)
-        .setSize(place.width, Math.max(0, bottom - y))
+        .setSize(place.width, Math.max(0, this.snap(place.y + place.height) - y))
         .setTilePosition(this.snap(place.tileX), this.snap(place.tileY));
-      if (isOpaque && alpha === 1 && !def.inFront && y <= deepSeaY) deepSeaY = Math.max(deepSeaY, bottom);
     }
-    // Die Farbe der Tiefe steht nur dort, wo keine Ebene sie ohnehin verdeckt.
-    const left = rect.y + rect.height - deepSeaY;
-    this.deepSea.setVisible(left > 0);
-    if (left > 0) this.deepSea.setFillStyle(colors.water).setPosition(rect.x, deepSeaY).setDisplaySize(rect.width, left);
+    if (this.stage.blendsLayers) return;
+    const y = Math.max(seaY, rect.y);
+    const height = rect.y + rect.height - y;
+    this.deepSea.setVisible(height > 0).setFillStyle(colors.water).setPosition(rect.x, y).setDisplaySize(rect.width, Math.max(1, height));
   }
 
   private showSurface({ area, world, state, seconds }: LandscapeView): void {
@@ -295,17 +325,20 @@ export class Landscape {
       const cut = await this.painter.layer(def.id);
       if (!cut) return;
       addTexture(textures, `layer-${def.id}`, cut.image);
-      const sprite = add
-        .tileSprite(0, 0, 1, 1, `layer-${def.id}`)
-        .setOrigin(0, 0)
-        .setVisible(false)
-        .setDepth((def.inFront ? DEPTH.layersInFront : DEPTH.layers) + order / this.art.layers.length);
-      this.layers.push({ def: { ...def, offsetY: def.offsetY + cut.y }, sprite, height: cut.image.height, isOpaque: cut.isOpaque });
+      const { width, height } = cut.image;
+      const sprite = this.far.includes(def)
+        ? null
+        : add
+            .tileSprite(0, 0, 1, 1, `layer-${def.id}`)
+            .setOrigin(0, 0)
+            .setVisible(false)
+            .setDepth((def.inFront ? DEPTH.layersInFront : DEPTH.layers) + order / this.art.layers.length);
+      this.layers.set(def.id, { def: { ...def, offsetY: def.offsetY + cut.y }, sprite, width, height });
     });
     const sceneries = this.art.scenery(map).map(async (def) => {
       const frames = await this.painter.scenery(def.id);
       frames.forEach((image, i) => addTexture(textures, `scenery-${def.id}-${i}`, image));
-      const image = add.image(0, 0, `scenery-${def.id}-0`).setOrigin(0.5, 1).setVisible(false).setDepth(depthOf(def.place).scenery);
+      const image = this.stage.put(add.image(0, 0, `scenery-${def.id}-0`).setOrigin(0.5, 1).setVisible(false), depthOf(def.place).scenery);
       this.sceneries.push({ def, image, frames: frames.length });
     });
     const surface = this.painter.surface().then((art) => {
