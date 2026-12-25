@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import type { GameContent, PlayerFocus, PlayerState } from "../contracts";
+import type { GameContent, PlayerFocus, PlayerState, ProgressState, SluiceObject } from "../contracts";
 import { createSoloSession } from "../core/soloSession";
 import { testContent, testMap, testTuning } from "../core/testContent";
-import { airView, dialogView, levelView, miningView, ownPlayer, recipeView } from "./views";
+import { airView, dialogView, isBeside, levelView, miningView, ownPlayer, recipeView, sluiceView } from "./views";
 
 /** Oben Erz, für das es Werkzeug braucht, darunter Fels. */
 const map = testMap(["....", "....", "oooo", "####"], { x: 1, y: 1 }, 1);
@@ -156,5 +156,65 @@ describe("Gespräche", () => {
     const vote = { dialog: "abstimmung", node: "alle", startedBy: "schwester" };
     expect(during([vote])?.running.dialog).toBe("abstimmung");
     expect(during([vote, { dialog: "brett", node: "frage", startedBy: "ich" }])?.running.dialog).toBe("brett");
+  });
+});
+
+describe("Schleuse", () => {
+  const sluice: SluiceObject = {
+    id: "tor",
+    kind: "sluice",
+    x: 2,
+    y: 1,
+    repairCost: [{ item: "holz", count: 2 }, { item: "hacke", count: 1 }],
+    lowersToY: 3,
+  };
+  const withSluice: GameContent = { ...content, map: { ...map, objects: [...map.objects, sluice] } };
+  const { state, world } = createSoloSession(withSluice, { seed: 1 });
+  const seen = (progress: Partial<ProgressState> = {}, counts: Record<string, number> = {}, others: readonly PlayerState[] = []) =>
+    sluiceView(
+      {
+        content: withSluice,
+        world,
+        localPlayer: "solo",
+        state: { ...state, players: [carrying(counts), ...others], progress: { ...state.progress, ...progress } },
+      },
+      sluice,
+    );
+
+  it("zeigt, was fehlt und was sich herstellen lässt", () => {
+    expect(seen({}, { holz: 1 })).toEqual({
+      status: "broken",
+      cost: [
+        { item: "holz", need: 2, have: 1, madeAt: null },
+        { item: "hacke", need: 1, have: 0, madeAt: "harbor" },
+      ],
+      canRepair: false,
+      meters: { from: 3, to: 1 },
+      agreed: 0,
+      needed: 1,
+    });
+    expect(seen({}, { holz: 2, hacke: 1 }).canRepair).toBe(true);
+  });
+
+  it("geht von kaputt über repariert zu offen", () => {
+    expect(seen({ repairedSluices: ["tor"] }).status).toBe("repaired");
+    expect(seen({ repairedSluices: ["tor"], openedSluices: ["tor"] }).status).toBe("opened");
+  });
+
+  it("wartet im Koop auf alle, die noch dabei sind", () => {
+    const sister = player({ id: "schwester" });
+    const left = player({ id: "weg", presence: "gone" });
+    const agreedBy = (players: readonly string[]) =>
+      seen({ repairedSluices: ["tor"], sluiceConsents: [{ sluice: "tor", players }] }, {}, [sister, left]);
+    expect(agreedBy(["solo"])).toMatchObject({ status: "waiting", agreed: 1, needed: 2 });
+    expect(agreedBy(["schwester"])).toMatchObject({ status: "repaired", agreed: 1, needed: 2 });
+  });
+
+  it("gehört nur zu dem, der davorsteht", () => {
+    const standing = (x: number, y: number) => isBeside(player({ position: { x, y } }), sluice, testTuning.player);
+    expect(standing(2.5, 2)).toBe(true);
+    expect(standing(5, 2)).toBe(true);
+    expect(standing(5.5, 2)).toBe(false);
+    expect(standing(2.5, 6)).toBe(false);
   });
 });

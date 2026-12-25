@@ -31,6 +31,25 @@
     "take": "Nehmen",
     "putAway": "Weglegen"
   },
+  "sluice": {
+    "title": "Die Schleuse",
+    "key": "E",
+    "broken": "Verrostet, verbogen und beleidigt. Mit den richtigen Teilen verzeiht sie alles.",
+    "madeInHarbor": "Entsteht im Hafen.",
+    "madeAnywhere": "Lässt sich herstellen.",
+    "repair": "Reparieren",
+    "repaired": "Der Hebel bewegt sich wieder. Er wartet auf dich, nicht umgekehrt.",
+    "level": "Pegel",
+    "open": "Hebel umlegen",
+    "confirmTitle": "Das Meer kommt nicht zurück.",
+    "confirm": "Was es nur unter Wasser gibt, gibt es danach nicht mehr. Fehlt dir noch etwas davon?",
+    "notYet": "Noch nicht",
+    "lower": "Meer absenken",
+    "waiting": "Du hast die Hand am Hebel. Er bewegt sich erst, wenn alle anfassen.",
+    "agreed": "dabei",
+    "letGo": "Loslassen",
+    "opened": "Offen. Dabei bleibt es."
+  },
   "dialog": {
     "next": "Weiter",
     "nextKey": "E"

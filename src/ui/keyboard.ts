@@ -19,7 +19,8 @@ export interface KeyboardOptions {
   /** Ein Gespräch läuft und nimmt die Taste. Dann bewegt sie nichts und öffnet nichts. */
   talk(event: KeyboardEvent): boolean;
   toggleBag(tab: BagTab): void;
-  closeBag(): void;
+  /** Esc. */
+  close(): void;
   /** Jemand spielt mit der Tastatur. */
   onUse(): void;
 }
@@ -30,7 +31,7 @@ export interface Keyboard {
   destroy(): void;
 }
 
-export function createKeyboard(target: Window, { presses, talk, toggleBag, closeBag, onUse }: KeyboardOptions): Keyboard {
+export function createKeyboard(target: Window, { presses, talk, toggleBag, close, onUse }: KeyboardOptions): Keyboard {
   const held = new Set<string>();
   const isHeld = (codes: readonly string[]) => codes.some((code) => held.has(code));
 
@@ -50,7 +51,7 @@ export function createKeyboard(target: Window, { presses, talk, toggleBag, close
     if (event.repeat) return;
     if (action) presses.press(action, code);
     else if (tab) toggleBag(tab);
-    else if (code === "Escape") closeBag();
+    else if (code === "Escape") close();
     else held.add(code);
     onUse();
   };
