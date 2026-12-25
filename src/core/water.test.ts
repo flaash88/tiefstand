@@ -3,7 +3,7 @@ import type { MapObject, TileId, TilePos } from "../contracts";
 import { testContent, testMap } from "./testContent";
 import { testGame } from "./testGame";
 import type { Step } from "./step";
-import { changeTiles, drynessOf } from "./water";
+import { afterLowering, changeTiles, drynessOf } from "./water";
 
 const sluice = (lowersToY: number, id = "tor"): MapObject => ({ id, kind: "sluice", x: 1, y: 0, repairCost: [], lowersToY });
 
@@ -14,6 +14,7 @@ function sea(rows: string[], surfaceY: number, lowersToY = surfaceY) {
   const open = (...ids: string[]) => g.patch({ progress: { ...g.state().progress, openedSluices: ids } });
   return {
     ...g,
+    content,
     open,
     lower() {
       open("tor");
@@ -216,6 +217,22 @@ describe("Absenken", () => {
     g.run(14);
     loaded.run(14);
     expect(loaded.state()).toEqual(g.state());
+  });
+});
+
+describe("Vorschau auf das Ende des Absenkens", () => {
+  it("zeigt schon mittendrin die Welt, die am Ende wirklich herauskommt", () => {
+    const g = sea(["........", ".#......", ".#...#..", ".#.c.#..", ".#####..", "..w.....", "########"], 1, 6);
+    const preview = () => afterLowering(g.content, g.simulation.worldOf, g.state());
+    expect(preview()).toBe(g.state());
+    g.open("tor");
+    g.run(8);
+    const { water, tileChanges } = preview();
+    expect(g.state().water.surfaceY).toBeLessThan(6);
+    g.run(12.1);
+    expect(g.state().water).toEqual(water);
+    expect(g.state().tileChanges.toSorted((a, b) => a.y - b.y || a.x - b.x)).toEqual(tileChanges.toSorted((a, b) => a.y - b.y || a.x - b.x));
+    expect(tileChanges.length).toBeGreaterThan(0);
   });
 });
 

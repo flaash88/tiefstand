@@ -39,16 +39,21 @@ export interface TerrainBlock {
 }
 
 /**
- * Eine breite Ebene hinter oder vor der Welt: Himmel, Felsnadeln, ferne Riffe, Lichtbahnen, Nebel. Sie hängt an der
- * Meeresoberfläche und wiederholt sich seitlich. Alle Längen in Bildpunkten der Welt.
+ * Eine breite Ebene hinter oder vor der Welt: Himmel, Felsnadeln, ferne Riffe, Lichtbahnen, Nebel. Sie hängt an `anchor`
+ * und wiederholt sich seitlich. Alle Längen in Bildpunkten der Welt.
  */
 export interface LayerDef {
   readonly id: string;
   /** Vor den Figuren oder ganz hinten. Innerhalb davon gilt die Reihenfolge der Liste, von hinten nach vorn. */
   readonly inFront: boolean;
-  /** Die Engine schneidet die Ebene an der Meeresoberfläche ab, auch während sie sinkt. */
+  /**
+   * Woran die Ebene hängt. `sea`: an der Meeresoberfläche, sie sinkt mit ihr, etwa Nebel und Lichtbahnen. `start`: am Pegel
+   * vor dem ersten Absenken. So bleibt Fels stehen und taucht auf, wenn das Meer fällt. Fehlt es, gilt `sea`.
+   */
+  readonly anchor?: "sea" | "start";
+  /** Die Engine schneidet die Ebene an der Meeresoberfläche ab, wie sie gerade steht, auch bei `anchor: "start"`. */
   readonly visible: "aboveSea" | "belowSea" | "everywhere";
-  /** Abstand der Oberkante zur Meeresoberfläche, nach unten positiv, solange diese in der Bildmitte liegt. */
+  /** Abstand der Oberkante zum Pegel aus `anchor`, nach unten positiv, solange dieser in der Bildmitte liegt. */
   readonly offsetY: number;
   /** Wie stark die Ebene der Welt folgt: 0 steht still, 1 klebt an ihr. */
   readonly followX: number;

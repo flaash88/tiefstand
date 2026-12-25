@@ -1,0 +1,357 @@
+import { describe, expect, it } from "vitest";
+import { MINUTES_PER_DAY, STEP_SECONDS, type GameState, type InputFrame, type MapObject, type PickupObject } from "../src/contracts";
+import { visibleChoices } from "../src/core/dialogs";
+import { isPresent } from "../src/core/objects";
+import { testGame } from "../src/core/testGame";
+import { loadContent } from "../src/engine/content";
+import { requireContent } from "./content-format";
+
+const reef = loadContent();
+const { player: tuning, air, water, time } = reef.tuning;
+
+function object(id: string): MapObject {
+  const match = reef.map.objects.find((candidate) => candidate.id === id);
+  if (!match) throw new Error(`Fundort fehlt im Riff: ${id}`);
+  return match;
+}
+
+const gate = object("riffschleuse");
+if (gate.kind !== "sluice") throw new Error("riffschleuse muss eine Schleuse sein");
+const repairCost = gate.repairCost;
+const finalSurface = gate.lowersToY;
+const bracket = reef.recipes.find(({ id }) => id === "sluice-bracket");
+if (!bracket) throw new Error("Rezept für die Schleusenhalterung fehlt");
+
+const repairCounts: Record<string, number> = {};
+for (const { item, count } of repairCost) repairCounts[item] = (repairCounts[item] ?? 0) + count;
+const neededBrackets = Math.ceil((repairCounts[bracket.result.item] ?? 0) / bracket.result.count);
+const rawCosts = { ...repairCounts };
+delete rawCosts[bracket.result.item];
+for (const { item, count } of bracket.cost) rawCosts[item] = (rawCosts[item] ?? 0) + neededBrackets * count;
+
+type ReefGame = ReturnType<typeof testGame>;
+
+function at(game: ReefGame, id: string): void {
+  const { x, y } = object(id);
+  game.patchPlayer("a", { position: { x: x + 0.5, y: y + 1 }, velocity: { x: 0, y: 0 }, pose: "idle" });
+}
+
+function use(game: ReefGame, id: string): void {
+  at(game, id);
+  expect(game.focus().nearbyObject).toBe(id);
+  game.press("a", { interact: true });
+  expect(game.heard("objectUsed").at(-1)?.object).toBe(id);
+}
+
+function consent(game: ReefGame): void {
+  game.command("a", { type: "repairSluice", sluice: gate.id });
+  game.command("a", { type: "setSluiceConsent", sluice: gate.id, consent: true });
+  expect(game.rejections()).toEqual([]);
+  expect(game.state().water.lowering?.sluice).toBe(gate.id);
+}
+
+function openEarly(game: ReefGame): void {
+  game.give("a", repairCounts);
+  at(game, gate.id);
+  consent(game);
+  at(game, "start");
+}
+
+function finishLowering(game: ReefGame): void {
+  at(game, "start");
+  game.run(water.loweringSeconds + 2 * STEP_SECONDS);
+  expect(game.state().water.lowering).toBeNull();
+  expect(game.state().water.surfaceY).toBe(finalSurface);
+}
+
+function follow(
+  game: ReefGame,
+  label: string,
+  input: Partial<InputFrame> | (() => Partial<InputFrame>),
+  arrived: () => boolean,
+): void {
+  for (let elapsed = 0; elapsed < Math.ceil(12 / STEP_SECONDS); elapsed++) {
+    if (arrived()) return;
+    game.step({ a: typeof input === "function" ? input() : input });
+  }
+  throw new Error(`${label}: Ziel nicht erreicht, zuletzt ${JSON.stringify(game.player().position)}`);
+}
+
+const xOf = (game: ReefGame) => game.player().position.x;
+const yOf = (game: ReefGame) => game.player().position.y;
+const shaftX = 61;
+const tunnelFloor = gate.y + 1;
+
+function downShaft(game: ReefGame): void {
+  follow(game, "Leiter im Hafen", { moveX: 1 }, () => xOf(game) >= shaftX + 0.35);
+  expect(xOf(game)).toBeLessThan(shaftX + 1);
+  follow(game, "Gang unter dem Hafen", { moveY: 1 }, () => yOf(game) >= tunnelFloor - 0.02);
+}
+
+function toGate(game: ReefGame): void {
+  follow(game, "Schleuse vom Gang aus", { moveX: -1 }, () => game.focus().nearbyObject === gate.id);
+}
+
+function upShaft(game: ReefGame): void {
+  follow(game, "Leiter vom Gang aus", { moveX: 1 }, () => xOf(game) >= shaftX + 0.35);
+  follow(game, "Luft am Hafen", { moveY: -1 }, () => yOf(game) <= object("start").y + 1.05);
+}
+
+/** Auf den trockenen Riffstufen genügt ein Sprung, wenn die nächste Kante den Lauf stoppt. */
+function climbSteps(game: ReefGame, target: number): void {
+  const direction = Math.sign(target - xOf(game));
+  let previousX = xOf(game);
+  let jump = false;
+  follow(game, "Östliche Riffstufen", () => {
+    const currentX = xOf(game);
+    jump = !jump && Math.abs(currentX - previousX) < 0.001;
+    previousX = currentX;
+    return { moveX: direction, jump };
+  }, () => (target - xOf(game)) * direction <= 0);
+}
+
+function enterEastGrotto(game: ReefGame): void {
+  follow(game, "Westseite des Hafenschachts", { moveX: 1 }, () => xOf(game) >= 60.1);
+  game.step({ a: { moveX: 1, jump: true } });
+  follow(game, "Jenseits des Hafenschachts", { moveX: 1 }, () => xOf(game) >= 65);
+  expect(yOf(game)).toBeLessThan(12);
+  climbSteps(game, 92.4);
+  follow(game, "Leiter in die Grotte", { moveY: 1 }, () => yOf(game) > 26.9);
+}
+
+describe("Wege und Luft im Riff", () => {
+  it.each(["Riffhang", "Hafenschacht"])("kommt nass über %s zur Schleuse und über den Schacht zurück", (route) => {
+    const game = testGame(reef);
+    if (route === "Hafenschacht") {
+      downShaft(game);
+      toGate(game);
+    } else {
+      follow(game, "Schleuse vom äußeren Riffhang", { moveX: -1, moveY: 1 }, () => xOf(game) <= gate.x + 0.65);
+    }
+    expect(game.focus().nearbyObject).toBe(gate.id);
+    const arrived = game.player().airSeconds;
+    expect(arrived).toBeGreaterThan(air.warningSeconds);
+    upShaft(game);
+    expect(game.heard("airDepleted")).toEqual([]);
+    expect(game.player().airSeconds).toBeGreaterThan(0);
+    game.run(air.refillSeconds);
+    expect(game.player().airSeconds).toBe(air.baseSeconds);
+  });
+
+  it("geht nach dem Absenken trocken durch den Gang und wieder zum Hafen", () => {
+    const game = testGame(reef);
+    openEarly(game);
+    finishLowering(game);
+    downShaft(game);
+    toGate(game);
+    upShaft(game);
+    expect(game.heard("playerEnteredWater")).toEqual([]);
+    expect(game.player().airSeconds).toBe(air.baseSeconds);
+  });
+});
+
+const caches = ["wrackblech-west", "wrackblech-ost"] as const;
+
+function mineLimestone(game: ReefGame, target: number, cache: PickupObject): void {
+  const limestone = reef.tiles.find(({ id }) => id === "limestone");
+  if (!limestone?.mining) throw new Error("Kalk muss mit der Hand abbaubar sein");
+  const side = Math.sign(cache.x - object("start").x);
+  const { width, height } = game.world();
+  for (let y = height - 2; y >= Math.ceil(tuning.height); y--) {
+    for (let x = 1; x < width - 1; x++) {
+      if ((game.counts().limestone ?? 0) >= target) return;
+      if (Math.sign(x - object("start").x) !== side || game.world().tileAt(x, y) !== limestone.id) continue;
+      const clearance = Array.from({ length: Math.ceil(tuning.height) }, (_, i) => y - i - 1);
+      if (clearance.some((row) => game.world().isSolid(x, row))) continue;
+
+      game.patchPlayer("a", { position: { x: x + 0.5, y }, velocity: { x: 0, y: 0 }, pose: "idle" });
+      game.step({ a: { moveY: 1 } });
+      const aim = game.focus().targetTile;
+      if (aim?.x === x && aim.y === y) game.run(limestone.mining.seconds + STEP_SECONDS, { a: { moveY: 1, mine: true } });
+    }
+  }
+  requireContent((game.counts().limestone ?? 0) >= target, `${cache.id}: zu wenig erreichbarer Kalk`);
+}
+
+function gather(game: ReefGame, cacheId: (typeof caches)[number], dry: boolean): void {
+  const cache = object(cacheId);
+  if (cache.kind !== "pickup") throw new Error(`Kein Materialfund: ${cache.id}`);
+  if (dry && cacheId === "wrackblech-ost") {
+    enterEastGrotto(game);
+    climbSteps(game, cache.x + 0.6);
+  } else if (dry) {
+    follow(game, "Wrackblech am trockenen Riffhang", { moveX: -1 }, () => game.focus().nearbyObject === cache.id);
+  } else {
+    at(game, cache.id);
+  }
+  expect(game.focus().nearbyObject).toBe(cache.id);
+  game.press("a", { interact: true });
+  mineLimestone(game, rawCosts.limestone ?? 0, cache);
+  for (const [item, count] of Object.entries(rawCosts)) {
+    requireContent((game.counts()[item] ?? 0) >= count, `${cache.id}: zu wenig ${item}`);
+  }
+  expect(game.heard("airDepleted")).toEqual([]);
+}
+
+describe("Pflichtmaterial und Fortschritt", () => {
+  const stocks = caches.flatMap((cache) => (["nass", "im Absenken", "trocken"] as const).map((phase) => ({ cache, phase })));
+
+  it.each(stocks)("hat bei $cache genug Material ($phase)", ({ cache, phase }) => {
+    const game = testGame(reef);
+    if (phase !== "nass") openEarly(game);
+    if (phase === "im Absenken") game.run(water.loweringSeconds / 2);
+    if (phase === "trocken") finishLowering(game);
+    expect(game.counts()).toEqual({});
+    gather(game, cache, phase === "trocken");
+  });
+
+  it("öffnet mit tatsächlich gefundener und abgebauter Ausbeute und findet Veit trocken", () => {
+    const game = testGame(reef);
+    expect(game.counts()).toEqual({});
+    const cache = object("wrackblech-west");
+    if (cache.kind !== "pickup") throw new Error("Wrackblech-Fund fehlt");
+    follow(game, "Wrackblech am Riffhang", { moveX: -1, moveY: 1 }, () => game.focus().nearbyObject === cache.id);
+    game.press("a", { interact: true });
+    expect(game.counts()[cache.contents.item]).toBe(cache.contents.count);
+    mineLimestone(game, rawCosts.limestone ?? 0, cache);
+    at(game, "start");
+    for (let i = 0; i < neededBrackets; i++) game.command("a", { type: "craft", recipe: "sluice-bracket" });
+    downShaft(game);
+    toGate(game);
+    consent(game);
+    finishLowering(game);
+    const voice = object("fundort-veit");
+    expect(game.world().isWet(voice.x, voice.y)).toBe(false);
+    enterEastGrotto(game);
+    climbSteps(game, voice.x + 0.6);
+    expect(game.focus().nearbyObject).toBe(voice.id);
+    game.press("a", { interact: true });
+    expect(game.state().progress.foundVoices).toEqual(["veit"]);
+    expect(game.heard("airDepleted")).toEqual([]);
+  });
+});
+
+const director = "herr-direktor";
+const chess = "ein-zug-pro-tag";
+const status = (game: ReefGame, id: string) => game.state().progress.quests.find(({ quest }) => quest === id);
+
+function chessMove(game: ReefGame, choice: "bauer" | "springer"): void {
+  use(game, "schachbrett");
+  const running = game.state().dialogs[0];
+  expect(running?.dialog).toBe("schachbrett");
+  if (!running) throw new Error("Schachdialog ist nicht offen");
+  game.command("a", { type: "chooseInDialog", dialog: running.dialog, node: running.node, choice });
+  const reply = game.state().dialogs[0];
+  if (!reply) throw new Error("Antwort am Brett fehlt");
+  game.command("a", { type: "advanceDialog", dialog: reply.dialog, node: reply.node });
+  expect(game.state().dialogs).toEqual([]);
+  expect(status(game, chess)?.step).toBe("abwarten");
+}
+
+/** Beendet die Gespräche, die bei der Questbenutzung aufgehen. Die letzte sichtbare Antwort führt weiter. */
+function endDialogs(game: ReefGame): void {
+  for (let i = 0; i < 20; i++) {
+    const running = game.state().dialogs[0];
+    if (!running) return;
+    const { dialog, node } = running;
+    const choice = visibleChoices(reef, game.state(), running).at(-1);
+    game.command("a", choice
+      ? { type: "chooseInDialog", dialog, node, choice: choice.id }
+      : { type: "advanceDialog", dialog, node });
+  }
+  throw new Error("Das Gespräch endet nicht");
+}
+
+const questCases = [
+  ["vorher", "bauer"],
+  ["währenddessen", "springer"],
+  ["danach", "bauer"],
+] as const;
+
+describe("Frühes Öffnen der Schleuse", () => {
+  it.each(questCases)("beendet beide Quests, wenn sie %s begonnen werden", (phase, choice) => {
+    const game = testGame(reef);
+    if (phase !== "vorher") openEarly(game);
+    if (phase === "danach") finishLowering(game);
+
+    use(game, "direktor-riffbecken");
+    endDialogs(game);
+    chessMove(game, choice);
+    expect(status(game, director)?.step).toBe(phase === "vorher" ? "pegel-abwarten" : "bergen");
+    if (phase === "vorher") openEarly(game);
+    expect(status(game, director)?.step).toBe("bergen");
+
+    // Auch nach Wiederherstellen des Zwischenstands bleiben der Funk und beide Questschritte erreichbar.
+    const restored = JSON.parse(JSON.stringify(game.state())) as GameState;
+    const resumed = testGame(reef);
+    resumed.patch(restored);
+    finishLowering(resumed);
+    const pool = object("direktor-riffbecken");
+    expect(resumed.world().isWet(pool.x, pool.y)).toBe(true);
+    use(resumed, pool.id);
+    endDialogs(resumed);
+    expect(status(resumed, director)?.step).toBe("umsetzen");
+    use(resumed, "direktor-hafenbecken");
+    endDialogs(resumed);
+    expect(status(resumed, director)).toMatchObject({ status: "done", step: null });
+    expect(isPresent(resumed.state(), object("direktor-im-hafen"))).toBe(true);
+
+    const message = reef.texts.messages.find(({ id }) => id === `gegenzug-auf-${choice}`);
+    if (!message) throw new Error("Gegenzug fehlt in den Funksprüchen");
+    expect(message.start?.on).toEqual({ on: "hour", hour: 19 });
+    const minutesToGo = (19 * 60 - resumed.state().clock.minuteOfDay + MINUTES_PER_DAY) % MINUTES_PER_DAY;
+    resumed.run(minuteSeconds(minutesToGo) + message.delaySeconds + 1);
+    expect(resumed.state().progress.receivedMessages).toContain(message.id);
+    expect(status(resumed, chess)).toMatchObject({ status: "done", step: null });
+    expect(isPresent(resumed.state(), object("schachbrett-nach-gegenzug"))).toBe(true);
+  });
+});
+
+const minuteSeconds = (minutes: number) => minutes * time.dayLengthSeconds / MINUTES_PER_DAY;
+
+describe("Bauen und den Rückweg freihalten", () => {
+  const aimAt = (x: number, y: number) => ({ x: x + 0.5, y: y + 0.5 });
+
+  it("holt aus der selbst gebauten Plankenwand je einen Steg zurück und macht den Ausgang frei", () => {
+    const game = testGame(reef);
+    use(game, "kiste");
+    at(game, "start");
+    for (let i = 0; i < 3; i++) game.command("a", { type: "craft", recipe: "plank-platform" });
+    expect(game.counts()["plank-platform"]).toBe(6);
+    game.command("a", { type: "selectPlaceable", item: "plank-platform" });
+    game.patchPlayer("a", { position: { x: 52.5, y: 8 } });
+
+    for (const [x, y] of [[51, 7], [53, 7], [51, 6], [53, 6], [51, 5], [52, 5]] as const) {
+      game.step({ a: { build: true, aim: aimAt(x, y) } });
+      expect(game.world().tileAt(x, y)).toBe("planks");
+    }
+
+    game.run(0.5, { a: { moveX: 1 } });
+    expect(xOf(game)).toBeLessThan(53);
+    expect(game.counts()["plank-platform"]).toBeUndefined();
+
+    const mining = reef.tiles.find(({ id }) => id === "planks")?.mining;
+    if (!mining) throw new Error("Gebaute Planken haben keinen Abbau");
+    for (const [index, y] of [7, 6].entries()) {
+      game.run(mining.seconds + STEP_SECONDS, { a: { mine: true, aim: aimAt(53, y) } });
+      expect(game.world().tileAt(53, y)).toBeNull();
+      expect(game.counts()["plank-platform"]).toBe(index + 1);
+    }
+
+    game.run(0.5, { a: { moveX: 1 } });
+    expect(xOf(game)).toBeGreaterThan(54);
+  });
+
+  it("lässt das feste Hafendeck selbst mit der Spitzhacke stehen", () => {
+    const game = testGame(reef);
+    game.give("a", { pickaxe: 1 });
+    const spawn = object("start");
+    const deck = { x: spawn.x, y: spawn.y + 1 };
+    const installed = reef.tiles.find(({ id }) => id === "harbor-deck");
+    expect(installed).toMatchObject({ solid: true });
+    expect(installed?.mining).toBeUndefined();
+    game.run(1, { a: { mine: true, aim: aimAt(deck.x, deck.y) } });
+    expect(game.world().tileAt(deck.x, deck.y)).toBe("harbor-deck");
+    expect(game.heard("tileMined")).toEqual([]);
+  });
+});

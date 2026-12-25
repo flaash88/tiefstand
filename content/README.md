@@ -63,6 +63,8 @@ und `quests.json` hält den Ablauf zusammen.
   von Hand gebauten Karte und lassen sich in beide Richtungen nehmen.
 - Die Planke neben der Leiter schließt die Lücke im Hafendeck. Man läuft über den Schacht hinweg
   und klettert mit der Abwärts-Eingabe hinein.
+- Gebaute Planken (`planks`) lassen sich mit der Hand abbauen und geben je einen Steg zurück.
+  Das Hafendeck und das fest verbaute Holz auf der Karte verwenden `harbor-deck`.
 - Der Kielbogen liegt westlich hinter dem Restbecken. Die Lotnische zweigt unten am Hafenschacht nach
   Osten ab. Das Salzfenster liegt auf einem Vorsprung hinter der östlichen Grotte. Kielbogen und
   Lotnische haben optionale Vorräte. Am Salzfenster lässt sich nach dem Absenken Korallenbruch abbauen.

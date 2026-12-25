@@ -16,7 +16,7 @@ export class ObjectLayer {
     private readonly scene: Phaser.Scene,
     private readonly art: ArtProvider,
     private readonly objects: readonly MapObject[],
-    private readonly depth: number,
+    private readonly depthOf: (object: MapObject) => number,
   ) {}
 
   update(area: TileArea, state: GameState): void {
@@ -32,7 +32,7 @@ export class ObjectLayer {
         image = this.scene.add
           .image((object.x + 0.5) * TILE_SIZE, (object.y + 1) * TILE_SIZE, key)
           .setOrigin(0.5, 1)
-          .setDepth(this.depth);
+          .setDepth(this.depthOf(object));
         this.images.set(object, image);
       }
       image.setVisible(true).setTexture(key);
