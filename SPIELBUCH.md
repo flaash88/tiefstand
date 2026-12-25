@@ -184,7 +184,7 @@ Bett, Tisch, Stuhl, Bank, Regal, Teppich, Vorhang, Bild, Ofen, Kessel, Blumenkas
 
 ### Rüstung
 
-Drei Sätze zu je zwei Teilen, Jacke und Helm. Man sieht sie an der Figur, der Schal bleibt.
+Drei Sätze zu je zwei Teilen, Jacke und Helm. Man sieht sie an der Figur, der Schal bleibt. Wer lieber die eigene Kleidung zeigt, stellt das am Spiegel ein (Abschnitt 26).
 
 | Satz | Kosten | Schutz | Dazu |
 |---|---|---|---|
@@ -428,7 +428,7 @@ Das Spiel hört nicht auf, wenn die Geschichte zu Ende ist. Nach dem Abspann wac
 
 ## 16. Koop
 
-Zwei Spieler, Geschwister. Alles aus `KONZEPT.md` gilt.
+Zwei Spieler, Geschwister. Alles aus `KONZEPT.md` gilt. Jeder spielt seine eigene Figur, siehe Abschnitt 26.
 
 **Aufeinander aufpassen**
 
@@ -465,15 +465,15 @@ Zwei Spieler, Geschwister. Alles aus `KONZEPT.md` gilt.
 | Luft | +50 % | normal | normal |
 | Bündel | alles behalten | wie beschrieben | alles Material fällt |
 
-Jederzeit umstellbar, ohne Kommentar des Spiels. Dazu: Schriftgröße in drei Stufen, Wackeln und Blitze aus, Farben für Farbfehlsichtige, alle Tasten belegbar, Untertitel für Geräusche, Ton in vier Reglern.
+Jederzeit umstellbar, ohne Kommentar des Spiels. Dazu: Schriftgröße in drei Stufen, Wackeln und Blitze aus, Farben für Farbfehlsichtige, alle Tasten belegbar, Untertitel für Geräusche, Ton in vier Reglern (Gesamt, Musik, Geräusche, Funk). Im Prototyp genügt ein Gesamtregler, die übrigen kommen im Feinschliff.
 
 ## 18. Aussehen
 
 - Der Stil der beiden freigegebenen Stilproben gilt für alles.
-- **Eine Farbe gehört dem Menschen:** Bernstein. Der Schal, Lampen, das Bündel, alles Wichtige. Sonst kommt sie nicht vor.
+- **Eine Farbe gehört dem Menschen:** Bernstein. Lampen, das Bündel, alles Wichtige, und der Schal, solange man keine andere Farbe wählt. Sonst kommt sie nicht vor.
 - **Eine Farbe je Stufe:** 1 Türkis, 2 Moosgrün, 3 Rostrot, 4 Blaugrau, 5 geheim
 - **Nacht** ist kein dunkler Filter, sondern eigenes Licht: Lampen, Quallen, Sterne im Wasser.
-- **Die Figur** hat mindestens: Stehen, Laufen, Springen, Klettern, Schwimmen, Abbauen, Bauen, drei Angriffe, Ausweichen, Getroffen, Ohnmacht, Sitzen, Angeln, Winken.
+- **Die Figur** stellt man selbst zusammen (Abschnitt 26). Sie hat mindestens: Stehen, Laufen, Springen, Klettern, Schwimmen, Abbauen, Bauen, drei Angriffe, Ausweichen, Getroffen, Ohnmacht, Sitzen, Angeln, Winken.
 - **Leerlauf:** Nach 20 Sekunden schaut sie aufs Meer, nach einer Minute setzt sie sich.
 
 ## 19. Klang
@@ -488,7 +488,7 @@ Jederzeit umstellbar, ohne Kommentar des Spiels. Dazu: Schriftgröße in drei St
 
 Die ersten zehn Minuten erklären alles, ohne etwas zu erklären:
 
-1. Einleitung, Ankunft, das Haus. Man bewegt sich, weil man sich umsehen will.
+1. Einleitung, das Spiegelbild im Wasser (ab Schritt 3), Ankunft, das Haus. Man bewegt sich, weil man sich umsehen will.
 2. Das Schachbrett lehrt Benutzen, die Kiste Einsammeln, die Leiter Craften.
 3. Der erste Tauchgang ist kurz, hell und ungefährlich. Man sieht die Schleuse von fern.
 4. Um 19 Uhr der Pegeldienst. Danach will man wissen, wer da spricht.
@@ -503,8 +503,8 @@ Hunger und Durst, Haltbarkeit von Werkzeug, Taschenplatz-Rätsel, Zufallsbeute m
 1. **Prototyp fertig:** Riff im Stil, Luft und Bündel, Tag und Nacht, Klang, das große Absenken. Daniel testet.
    *Aus den Ergänzungen nur drei Kleinigkeiten:* zehn Blasen, die Sicherung vor der Schleuse und die einstellbare Tageslänge zum Testen.
 2. **Kampf im trockenen Riff:** Ausweichen, Bootshaken, Harpune, Salzhammer, drei Gegner, der Kalkrücken. Wasser gegen Hammer abstimmen. Daniel testet.
-3. **Koop im selben Riff:** alles aus Abschnitt 16, außer Klavier und Porträt. Daniel testet zu zweit.
-4. **Leben im Hafen:** Einzug, Tagesablauf, Veit und die erste Funkwahl, Angeln, Schnapsen. Dazu das **Weltgedächtnis** (Abschnitt 23), Kommentare zu Bauten, Tonband, Erinnerungswand, Skizzenbuch mit Vorher und Nachher, Wasserstände auf der Karte und die ersten zwei seltenen Ereignisse. Daniel testet.
+3. **Koop im selben Riff:** alles aus Abschnitt 16, außer Klavier und Porträt. Dazu die eigene Figur in der ersten Fassung (Abschnitt 26). Daniel testet zu zweit.
+4. **Leben im Hafen:** Einzug, Tagesablauf, Veit und die erste Funkwahl, Angeln, Schnapsen. Dazu das **Weltgedächtnis** (Abschnitt 23), Kommentare zu Bauten, Tonband, Erinnerungswand, Skizzenbuch mit Vorher und Nachher, Wasserstände auf der Karte, die ersten zwei seltenen Ereignisse und die volle Auswahl für die eigene Figur. Daniel testet.
 5. **Stufe 2, 3, 4, 5** nacheinander. Jede bringt ihre eigenen Nachwirkungen aus früheren Stufen, ihre Wiedersehen und je ein seltenes Ereignis mit. Nach jeder testet Daniel.
 6. **Nach dem Ende:** Weiterleben im Hafen
 7. **Feinschliff:** Balancing, Tempo, Texte, Zugänglichkeit
@@ -560,7 +560,7 @@ Nach dem ersten Mal gibt es zu jedem Ereignis Gespräche, einen Ton und einen Pl
 - Rund 60 mögliche Stücke, etwa 30 davon in einem Durchgang. Jede Wand sieht anders aus.
 - Man ordnet sie selbst an. Berühren zeigt Tag, Ort und einen Satz.
 - Bewohner bleiben davor stehen und sprechen über Stücke, die mit ihnen zu tun haben.
-- Im Koop hängen beide etwas auf, in zwei Schalfarben.
+- Im Koop hängen beide etwas auf, jeder in seiner Schalfarbe.
 
 **Das Tonband** steht neben dem Funkgerät und nimmt mit, was man verpasst: den Pegeldienst, Stimmen der Geschichte, Rufe vom Rand. Ein Licht zeigt Neues.
 
@@ -587,3 +587,61 @@ Nach dem ersten Mal gibt es zu jedem Ereignis Gespräche, einen Ton und einen Pl
 4. Waffen von neun auf sechs
 5. Ein Gegner je Stufe
 6. Kurze Quests der Gerufenen
+
+## 26. Die eigene Figur
+
+**Jeder stellt sich selbst zusammen. Es ist nur Aussehen, nie ein Vorteil.** Trefferfläche, Reichweite, Tempo und Luft sind bei allen gleich.
+
+### Das Spiegelbild
+
+Am Anfang sitzt man im Boot und schaut ins Wasser. Jede Auswahl wirft kleine Wellen, und wenn sich das Wasser beruhigt, sieht man sich neu. Die Figur ist dort ganzzahlig vergrößert zu sehen, dreht sich auf Wunsch und wechselt zwischen Stehen, Laufen und Schwimmen.
+
+- **„So bleiben“** ist von Anfang an wählbar. Wer nichts ändern will, ist mit einem Druck im Spiel.
+- **„Überrasch mich“** würfelt, auch einzelne Teile lassen sich festhalten. Das ist nur Auswahl und kein Zufall der Welt.
+- **Später jederzeit** am Spiegel im Pegelhaus, kostenlos.
+- Alles geht mit Maus, nur mit Tastatur und am Handy mit Pfeilen ab 48 px.
+- Alte Spielstände behalten die bisherige Figur und finden den Spiegel im Haus.
+
+### Was man wählt
+
+| Teil | Auswahl zu Beginn |
+|---|---|
+| Name | bis 16 Zeichen, leer lassen geht |
+| Anrede | Enkelin, Enkel oder ohne Festlegung |
+| Körper | drei Staturen, zwei Größen |
+| Kopf | zwölf Frisuren und Mützen, dazu Bart oder Brille |
+| Kleidung | acht Jacken und Mäntel, vier Taschen |
+| Schal | acht Farben, drei Muster, drei Arten zu wehen |
+
+- **Nichts hängt an der Anrede.** Jede Statur, Frisur und Jacke steht allen offen.
+- **Die Silhouette bleibt.** Man erkennt sich an Umriss, Lichtkante und Schal. Jedes Teil muss in Spielgröße im Stehen und im Laufen auf einen Blick von den anderen seiner Art zu unterscheiden sein, sonst fliegt es raus. Bart und Brille dürfen feiner sein.
+- **Teile bewegen sich mit:** Mantelschöße wehen, langes Haar schwebt unter Wasser, eine Tasche schlägt beim Laufen.
+- **Kleidung zum Finden:** rund zwölf weitere Stücke, von Bewohnern, aus Nebenquests und Verstecken. Jedes hat eine Herkunft in einem Satz. Keines ist nötig, keines verpasst man für immer.
+- **Rüstung** ist an der Figur zu sehen. Am Spiegel lässt sich je Teil „Eigene Kleidung zeigen“ einschalten, der Schutz bleibt. Auf die Pegelwärter-Uniform reagieren Bewohner nur, wenn man sie sieht.
+- **Bewohner bemerken Änderungen:** Bei einem neuen Mantel oder Schal sagt höchstens einer am Tag etwas dazu, nie abfällig.
+
+### Schal und Bernstein
+
+Bernstein ist die vorgegebene Schalfarbe und bleibt wählbar. Was in der Welt wichtig ist, leuchtet weiterhin bernsteinfarben, egal welchen Schal man trägt. Ein Bündel ist mit einem Band in der Schalfarbe seines Besitzers verschnürt.
+
+Die acht Farben müssen sich in jeder Stufe, nass, trocken und nachts, vom Hintergrund abheben.
+
+### Zu zweit
+
+- **Jeder bringt seine Figur mit.** Sie gehört dem Spieler, nicht der Welt, liegt auf seinem Gerät, steckt im Export und gilt in jeder Welt. Kleidung, die man gefunden hat, behält man. Der Server merkt sie sich, solange es die gemeinsame Welt gibt.
+- **Zwei gleiche Schalfarben gibt es nicht.** Wer später beitritt und dieselbe trägt, wählt beim Beitreten eine andere, die nächste freie ist vorgeschlagen. Das gilt nur für diese Welt.
+- **Nie nur Farbe:** Tragen beide dasselbe Muster, bekommt der zweite Schal in dieser Welt zusätzlich einen hellen Saum. So unterscheidet man sich auch mit Farbfehlsichtigkeit.
+- **In der eigenen Schalfarbe:** Name, Hinweis, wo der andere ist, Fingerzeig, Kartenzeichen, Stücke an der Erinnerungswand. Wichtiges in der Welt bleibt Bernstein.
+- **Familienmerkmal,** freiwillig: Beide tragen dieselbe helle Haarsträhne oder denselben Knopf an der Jacke. Es gilt nur, wenn beide zustimmen.
+- **Verwechselt:** Bewohner sprechen einen gelegentlich mit dem Namen des anderen an und merken es selbst. Höchstens einmal am Tag, nie bei etwas Wichtigem.
+- Der Server prüft Name und jedes Teil. Unbekanntes ersetzt er durch die Vorgabe.
+
+### Wann es kommt
+
+| Schritt | Umfang |
+|---|---|
+| 1. Prototyp | nichts, die Figur bleibt wie sie ist |
+| 2. Kampf im Riff | neue Bewegungen werden gleich aus Teilen gezeichnet: Körper, Kopf, Kleidung, Schal. Noch keine Auswahl. |
+| 3. Koop | Spiegelbild im Boot und Spiegel im Haus mit Name, Kopf, Jacke und Schal, dazu alles unter „Zu zweit“ außer Familienmerkmal und Verwechseln |
+| 4. Leben im Hafen | Anrede, Körper, Taschen, Bart und Brille, Familienmerkmal, Verwechseln, erste Kleidung zum Finden |
+| 5. Stufen 2 bis 5 | je zwei bis drei Fundstücke |

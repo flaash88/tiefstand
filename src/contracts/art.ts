@@ -54,6 +54,8 @@ export interface ArtProvider {
   drawPlayer(pose: PlayerPose, look: PlayerLook): readonly PixelImage[];
   /** Steht mittig auf der Unterkante des Feldes. `null`: Dieses Objekt ist unsichtbar. */
   drawObject(object: MapObject, condition: ObjectCondition): PixelImage | null;
+  /** Bündel nach einer Ohnmacht, steht mittig auf der Unterkante. Den Schein ringsum legt die Engine dazu. Fehlt es, zeigt sie ein eigenes. */
+  drawBundle?(): PixelImage;
   atmosphere(moment: Moment): Atmosphere;
   /** Gewachsenes Gelände, Hintergrund, Kulissen und Teilchen. Fehlt es, zeigt die Engine einzelne Kacheln. */
   readonly landscape?: LandscapeArt;

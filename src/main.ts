@@ -4,6 +4,7 @@ import { TILE_SIZE } from "./contracts";
 import type { LocateWorld } from "./contracts/modules";
 import { createSoloSession } from "./core/soloSession";
 import { loadContent } from "./engine/content";
+import { withDayLength } from "./engine/dayLength";
 import { createDisplay } from "./engine/display";
 import { startEngine } from "./engine/engine";
 import { createPainter } from "./engine/landscape/painter";
@@ -20,7 +21,7 @@ function element(id: string): HTMLElement {
   return found;
 }
 
-const content = loadContent();
+const content = withDayLength(loadContent(), window.location.search);
 const saves = createSaves({
   content,
   storage: () => window.localStorage,
@@ -54,7 +55,7 @@ const locateWorld: LocateWorld = () => {
   const corner = camera.getWorldPoint(0, 0);
   return { left: -corner.x * pixel, top: -corner.y * pixel, tile: TILE_SIZE * pixel };
 };
-const ui = mountUi(element("ui"), session, saves, display, mountAudio(session), locateWorld);
+const ui = mountUi(element("ui"), session, saves, display, mountAudio(session).sound, locateWorld);
 // Nur in der Entwicklung: Zustand ansehen, Befehle geben und Spielstände laden, solange Fenster dafür fehlen.
 if (import.meta.env.DEV) Object.assign(window, { session, saves });
 

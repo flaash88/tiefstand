@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { MINUTES_PER_DAY, STEP_SECONDS, type GameState, type InputFrame, type MapObject, type PickupObject } from "../src/contracts";
 import { visibleChoices } from "../src/core/dialogs";
 import { isPresent } from "../src/core/objects";
+import { readSave, writeSave } from "../src/core/saves";
+import { SOLO_PLAYER } from "../src/core/soloSession";
 import { testGame } from "../src/core/testGame";
 import { loadContent } from "../src/engine/content";
 import { requireContent } from "./content-format";
@@ -353,5 +355,41 @@ describe("Bauen und den Rückweg freihalten", () => {
     game.run(1, { a: { mine: true, aim: aimAt(deck.x, deck.y) } });
     expect(game.world().tileAt(deck.x, deck.y)).toBe("harbor-deck");
     expect(game.heard("tileMined")).toEqual([]);
+  });
+});
+
+describe("Kleine Veränderung im Pegelhaus", () => {
+  const stool = object("hocker");
+  const untilMorning = ((24 * 60 - time.startMinuteOfDay + 6 * 60) / MINUTES_PER_DAY) * time.dayLengthSeconds;
+  const loaded = (state: GameState) => {
+    const result = readSave(writeSave(state, "2026-01-01T00:00:00.000Z"), reef);
+    if ("problem" in result) throw new Error(`Spielstand nicht lesbar: ${result.problem}`);
+    return result.state;
+  };
+
+  it("kommt erst am nächsten Morgen, bleibt und übersteht das Laden", () => {
+    const game = testGame(reef, [SOLO_PLAYER]);
+    const { x, y } = object("funkgeraet");
+    game.patchPlayer(SOLO_PLAYER, { position: { x: x + 0.5, y: y + 1 } });
+    game.command(SOLO_PLAYER, { type: "tuneRadio", radio: "funkgeraet", frequency: 1284 });
+    expect(game.rejections()).toEqual([]);
+
+    game.run(untilMorning - 1);
+    expect(isPresent(game.state(), stool)).toBe(false);
+    expect(isPresent(loaded(game.state()), stool)).toBe(false);
+
+    game.run(2);
+    expect(game.state().progress.receivedMessages).toContain("schwimmkurs-morgen");
+    expect(isPresent(game.state(), stool)).toBe(true);
+    expect(isPresent(loaded(game.state()), stool)).toBe(true);
+
+    game.run(time.dayLengthSeconds);
+    expect(isPresent(game.state(), stool)).toBe(true);
+  });
+
+  it("bleibt aus, wenn niemand den Sender gefunden hat", () => {
+    const game = testGame(reef);
+    game.run(untilMorning + 2);
+    expect(isPresent(game.state(), stool)).toBe(false);
   });
 });

@@ -1,5 +1,6 @@
 import type { Moment, PixelImage, PlayerLook } from "./art";
 import type { MapFile, MapObject } from "./content";
+import type { Condition } from "./story";
 import type { TileId } from "./world";
 
 /** Kantenlänge eines Geländeblocks in Feldern. */
@@ -76,6 +77,8 @@ export interface SceneryDef {
   readonly framesPerSecond?: number;
   /** Nur zu sehen, solange das Feld an dieser Stelle nass oder trocken ist. */
   readonly only?: "wet" | "dry";
+  /** Nur zu sehen, solange alle Bedingungen gelten, wie bei Kartenobjekten. Zwei Fassungen mit `not` lösen einander ab. */
+  readonly when?: readonly Condition[];
   /** Schwimmt auf dem Meer und sinkt mit ihm. `y` zählt dann ab der Oberfläche. */
   readonly floats?: boolean;
   /** Pendelt sanft um seine Stelle. Ausschlag in Feldern. */
@@ -113,6 +116,7 @@ export interface LandscapeArt {
    */
   drawBlock(patch: TerrainPatch): TerrainBlock | null;
 
+  /** Von hinten nach vorn. Mehr als sieben hinter dem Gelände gehen auch, kosten aber viel Bildrate. */
   readonly layers: readonly LayerDef[];
   drawLayer(id: string): PixelImage;
   /** Deckkraft einer Ebene, 0 bis 1. Wird jedes Bild gefragt. Damit blenden nass und trocken oder Tag und Abend ineinander. */
@@ -121,6 +125,7 @@ export interface LandscapeArt {
   /** Bewegte Kante des Meeres. Die Engine legt sie nur dorthin, wo offenes Wasser an Luft grenzt. */
   drawSurface(): SurfaceArt;
 
+  /** Auf derselben Stufe steht weiter vorn, was später in der Liste kommt. */
   scenery(map: MapFile): readonly SceneryDef[];
   /** Einzelbilder, alle gleich groß. */
   drawScenery(id: string): readonly PixelImage[];

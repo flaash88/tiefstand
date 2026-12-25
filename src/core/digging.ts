@@ -8,8 +8,9 @@ import {
   type TileDef,
   type TilePos,
 } from "../contracts";
+import { gather, holdsBundle } from "./bundles";
 import { EPSILON, firstTile, lastTile, stickDirection } from "./geometry";
-import { addItems, bestTool, payItems } from "./inventory";
+import { bestTool, payItems } from "./inventory";
 import { occupiesTile, spawnPoint } from "./objects";
 import { canReachTo } from "./sight";
 import { emit, findPlayer, updatePlayer, type Step } from "./step";
@@ -110,7 +111,7 @@ export function buildTarget(content: GameContent, state: GameState, world: World
     world.tileAt(at.x, at.y) === null &&
     [[0, 1], [-1, 0], [1, 0], [0, -1]].some(([dx = 0, dy = 0]) => world.tileAt(at.x + dx, at.y + dy) !== null) &&
     !content.map.objects.some((object) => object.x === at.x && object.y === at.y && occupiesTile(state, object)) &&
-    !(tile.solid && isKeptFree(at)) &&
+    !(tile.solid && (isKeptFree(at) || holdsBundle(state, at))) &&
     canReachTo(world, player, at, content.tuning.player);
   const aimed = aimedTile(content, world, player);
   if (aimed !== undefined) return aimed && isFree(aimed) ? aimed : null;
@@ -170,10 +171,25 @@ export function mine(step: Step, id: PlayerId, input: InputFrame): void {
   }
 
   setMining(null);
-  changeTiles(step, [{ ...target, tile: null }]);
-  emit(step, "tileMined", { player: id, ...target, tile: tile.id });
-  updatePlayer(step, id, { inventory: tile.mining.drops.reduce(addItems, player.inventory) });
-  for (const drop of tile.mining.drops) emit(step, "itemCollected", { player: id, ...drop, source: "mined" });
+  const loosened = [{ at: target, def: tile }, ...growthOn(world, target)];
+  changeTiles(step, loosened.map(({ at }) => ({ ...at, tile: null })));
+  for (const { at, def } of loosened) {
+    emit(step, "tileMined", { player: id, ...at, tile: def.id });
+    for (const drop of def.mining?.drops ?? []) {
+      gather(step, id, drop);
+      emit(step, "itemCollected", { player: id, ...drop, source: "mined" });
+    }
+  }
+}
+
+/** Bewuchs verliert mit seinem Boden den Halt, auch wenn er mehrere Felder hoch steht. */
+function growthOn(world: World, ground: TilePos): { at: TilePos; def: TileDef }[] {
+  const growth: { at: TilePos; def: TileDef }[] = [];
+  for (let y = ground.y - 1; ; y--) {
+    const def = world.defAt(ground.x, y);
+    if (!def?.growth) return growth;
+    growth.push({ at: { x: ground.x, y }, def });
+  }
 }
 
 /** Setzt das gewählte Bauteil auf das Zielfeld. */

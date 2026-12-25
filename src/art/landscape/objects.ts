@@ -29,6 +29,7 @@ const PROPS: Readonly<Record<string, Picture>> = {
     paintBasin(canvas);
     paintDirector(canvas);
   }),
+  "kitchen-stool": picture(16, 12, (canvas) => paintStool(canvas)),
   "sounding-niche": picture(32, 34, (canvas) => paintSoundingNiche(canvas)),
 };
 const RADIO = picture(48, 32, (canvas) => paintRadio(canvas, FIELD));
@@ -68,6 +69,18 @@ function paintDirector(canvas: Canvas): void {
     ["....ff......", "..ddddd...f.", ".dbbbbbd.ff.", "dkkbbbbbbbf.", "dwkbbsbsbbf.", "mbbbbbsbd.f.", "bmmbbbbd..f.", ".bbbbdd.....", "...ff......."],
     { d: RUST[3] ?? 0, b: RUST[4] ?? 0, s: RUST[2] ?? 0, f: RUST[5] ?? 0, k: INK, w: 0xfff3c8, m: RUST[1] ?? 0 },
   );
+}
+
+/** Drei Beine sieht man, das vierte ahnt man. Unter dem kürzesten steckt ein gefalteter Zettel. */
+function paintStool(canvas: Canvas): void {
+  canvas.rect(2, 6, 12, 2, WOOD[4] ?? 0);
+  canvas.rect(2, 6, 12, 1, WOOD[5] ?? 0);
+  canvas.rect(3, 8, 10, 1, WOOD[1] ?? 0);
+  canvas.rect(7, 9, 2, 5, WOOD[1] ?? 0);
+  canvas.line(4, 9, 3, 15, WOOD[3] ?? 0, 2);
+  canvas.line(12, 9, 13, 14, WOOD[3] ?? 0, 2);
+  canvas.rect(5, 12, 7, 1, WOOD[2] ?? 0);
+  canvas.rect(11, 15, 4, 1, FOAM);
 }
 
 /** Eine Handleine mit Knoten und Bändern, unten das Blei. Daneben Kerben in der Wand. */

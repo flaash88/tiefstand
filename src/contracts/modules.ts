@@ -11,6 +11,17 @@ export interface MountedUi {
   destroy(): void;
 }
 
+/** Stand unmittelbar vor dem Öffnen einer Schleuse. */
+export interface SaveBackup {
+  readonly id: string;
+  /** Zeitpunkt als ISO-8601-Text. */
+  readonly savedAt: string;
+  /** Die wievielte Schleuse danach geöffnet wurde, ab 1. */
+  readonly stage: number;
+  /** Tag im Spiel, siehe `ClockState.day`. */
+  readonly day: number;
+}
+
 /**
  * Spielstand mitnehmen und neu anfangen. Gespeichert wird von selbst, dafür braucht es keinen Knopf.
  * Laden und neu anfangen ersetzen das laufende Spiel unwiderruflich, die UI fragt vorher nach.
@@ -23,6 +34,10 @@ export interface SaveControls {
    * Sonst der Grund, und das laufende Spiel bleibt, wie es ist. `notStored`: Der Browser kann nichts speichern.
    */
   importSave(file: Blob): Promise<SaveProblem | "notStored" | null>;
+  /** „Bevor das Meer sank“, neueste zuerst. Sie werden nie überschrieben und bleiben auch nach `startOver`. */
+  backups?(): readonly SaveBackup[];
+  /** Kehrt zu einer Sicherung zurück. Ersetzt das laufende Spiel und antwortet wie `importSave`. */
+  loadBackup?(id: SaveBackup["id"]): SaveProblem | "notStored" | null;
   /** Vergisst den Spielstand und lädt die Seite neu. */
   startOver(): void;
 }
@@ -34,12 +49,15 @@ export interface DisplayControls {
   showFrameRate(shown: boolean): void;
 }
 
+/** Was sich einzeln lauter und leiser stellen lässt. `all` gilt für alles zusammen. Musik kommt dazu, sobald es welche gibt. */
+export type SoundChannel = "all" | "world" | "radio";
+
 /** Was die Oberfläche am Klang steuert. Betrifft nur dieses Gerät, nicht das Spiel. */
 export interface SoundControls {
   /** 0 ist still, 1 volle Lautstärke. */
-  readonly volume: number;
+  volumeOf(channel: SoundChannel): number;
   /** Merkt sich das Gerät. Dazu erklingt eine kurze Probe. */
-  setVolume(volume: number): void;
+  setVolume(channel: SoundChannel, volume: number): void;
   /**
    * Es kommt gerade ein Funkspruch an, `noise` wie bei `RadioMessage`. `null`: Der Kanal ist wieder still. Darf jedes Bild
    * kommen. Nur die Oberfläche weiß, wann welche Zeile läuft, darum sagt sie es dem Klang.
@@ -72,7 +90,8 @@ export type MountUi = (
   locate?: LocateWorld,
 ) => MountedUi;
 
-export interface MountedAudio extends SoundControls {
+export interface MountedAudio {
+  readonly sound?: SoundControls;
   destroy(): void;
 }
 

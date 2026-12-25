@@ -1,8 +1,10 @@
 import type { Place } from "../contracts";
 
-/** Reihenfolge von hinten nach vorn. Ebenen belegen den Platz bis zur nächsten ganzen Zahl. */
+/** Reihenfolge von hinten nach vorn. Ebenen und Kulissen belegen den Platz bis zur nächsten ganzen Zahl. */
 export const DEPTH = {
   deepSea: 0,
+  /** Das vergrößerte Bild aus `Stage`: Ebenen und alles bis zum Gelände. */
+  enlarged: 0,
   layers: 1,
   back: 2,
   sceneryBehindTerrain: 3,
@@ -10,8 +12,11 @@ export const DEPTH = {
   /** Einzelne Kacheln. An der Wasserlinie kann ein gemalter Streifen über ihnen liegen. */
   tiles: 5,
   terrain: 6,
+  /** Ab hier wird in voller Größe gezeichnet, damit Bewegung in feinen Schritten läuft. */
   scenery: 7,
   objects: 8,
+  /** Zwischen Objekten und Figuren, damit man sieht, dass die Figur davorsteht. */
+  bundles: 8.5,
   figures: 9,
   particles: 10,
   sceneryInFront: 11,
