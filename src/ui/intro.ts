@@ -1,10 +1,12 @@
 import type { GameHandle } from "../contracts";
+import type { SoundControls } from "../contracts/modules";
 import texts from "../../content/texte/oberflaeche.json";
 import { button, el, onTap } from "./dom";
 import { noisyText, typingMs } from "./noise";
 
 /** So verrauscht klingt der erste Pegeldienst. */
 const NOISE = 0.35;
+const LINE_GAP_MS = 500;
 /** Wasserlinie je Seite, als Anteil der Bildhöhe von oben. Mit jeder Seite sinkt das Meer. */
 const TIDE = [44, 54, 62, 69, 76];
 
@@ -39,7 +41,7 @@ function drawTitle(title: string): HTMLElement {
 }
 
 /** Titel und Vorgeschichte, nur bei einem neuen Spiel. Solange steht die Welt still. */
-export function createIntro(game: GameHandle, onDone: () => void): Intro | null {
+export function createIntro(game: GameHandle, onDone: () => void, sound?: SoundControls): Intro | null {
   if (game.state.tick > 0) return null;
   const { pages, title, next, land, skip } = texts.intro;
   /** -1 ist der Titel. */
@@ -55,6 +57,7 @@ export function createIntro(game: GameHandle, onDone: () => void): Intro | null 
 
   function show(): void {
     cancelAnimationFrame(frame);
+    sound?.radio(null);
     node.style.setProperty("--tide", `${TIDE[Math.min(page + 1, TIDE.length - 1)]}%`);
     node.classList.toggle("on-title", page < 0);
     // Auf der letzten Seite gibt es nichts mehr zu überspringen.
@@ -82,13 +85,16 @@ export function createIntro(game: GameHandle, onDone: () => void): Intro | null 
     const nodes = lines.map((line) => {
       const entry = { line, start, node: el("p", "intro-radio") };
       entry.node.setAttribute("aria-label", line);
-      start += typingMs(line, NOISE) + 500;
+      start += typingMs(line, NOISE) + LINE_GAP_MS;
       return entry;
     });
     text.append(...nodes.map((entry) => entry.node));
     const draw = () => {
       const now = performance.now() - from;
       for (const entry of nodes) entry.node.textContent = now < entry.start ? "\u00a0" : noisyText(entry.line, NOISE, now - entry.start) || "\u00a0";
+      const line = nodes.findLast((entry) => now >= entry.start);
+      const isReceiving = line !== undefined && now < line.start + typingMs(line.line, NOISE);
+      sound?.radio(line && now < start - LINE_GAP_MS ? (isReceiving ? NOISE : 0) : null);
       if (now < start) frame = requestAnimationFrame(draw);
     };
     draw();
@@ -103,6 +109,7 @@ export function createIntro(game: GameHandle, onDone: () => void): Intro | null 
   function finish(): void {
     if (node.classList.contains("leaving")) return;
     cancelAnimationFrame(frame);
+    sound?.radio(null);
     node.classList.add("leaving");
     node.addEventListener("transitionend", () => node.remove(), { once: true });
     // Falls der Übergang ausfällt, etwa bei reduzierter Bewegung.
