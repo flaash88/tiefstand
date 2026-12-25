@@ -1,0 +1,61 @@
+import type * as Phaser from "phaser";
+import { TILE_SIZE, TILE_VARIANTS, type GameState, type WorldView } from "../contracts";
+import { TILE_TEXTURE, tileFrame } from "./textures";
+
+/** Ausschnitt in Feldern, beide Enden eingeschlossen. */
+export interface TileArea {
+  readonly left: number;
+  readonly top: number;
+  readonly right: number;
+  readonly bottom: number;
+}
+
+/** Zeichnet nur die Kacheln im Bild. Bilder, die hinausrutschen, werden auf der anderen Seite wiederverwendet. */
+export class TileLayer {
+  private readonly shown = new Map<number, Phaser.GameObjects.Image>();
+  private readonly spare: Phaser.GameObjects.Image[] = [];
+  private drawn = "";
+  private drawnChanges: GameState["tileChanges"] | null = null;
+
+  constructor(
+    private readonly scene: Phaser.Scene,
+    private readonly depth: number,
+  ) {}
+
+  update(area: TileArea, world: WorldView, { water, tileChanges }: GameState): void {
+    const firstWetRow = Math.ceil(water.surfaceY);
+    const wanted = [area.left, area.top, area.right, area.bottom, firstWetRow].join();
+    if (wanted === this.drawn && tileChanges === this.drawnChanges) return;
+    this.drawn = wanted;
+    this.drawnChanges = tileChanges;
+
+    for (const [index, image] of this.shown) {
+      const x = index % world.width;
+      const y = Math.floor(index / world.width);
+      const visible = x >= area.left && x <= area.right && y >= area.top && y <= area.bottom;
+      if (!visible || world.tileAt(x, y) === null) this.release(index, image);
+    }
+    for (let y = area.top; y <= area.bottom; y++) {
+      for (let x = area.left; x <= area.right; x++) {
+        const tile = world.tileAt(x, y);
+        if (tile === null) continue;
+        const image = this.imageAt(y * world.width + x);
+        image.setPosition(x * TILE_SIZE, y * TILE_SIZE).setFrame(tileFrame(tile, y >= firstWetRow, (x * 7 + y * 13) % TILE_VARIANTS));
+      }
+    }
+  }
+
+  private imageAt(index: number): Phaser.GameObjects.Image {
+    const known = this.shown.get(index);
+    if (known) return known;
+    const image = this.spare.pop() ?? this.scene.add.image(0, 0, TILE_TEXTURE).setOrigin(0, 0).setDepth(this.depth);
+    image.setVisible(true);
+    this.shown.set(index, image);
+    return image;
+  }
+
+  private release(index: number, image: Phaser.GameObjects.Image): void {
+    this.shown.delete(index);
+    this.spare.push(image.setVisible(false));
+  }
+}

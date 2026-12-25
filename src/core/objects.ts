@@ -1,0 +1,69 @@
+import type { GameContent, GameState, MapObject, PlayerState, TuningFile } from "../contracts";
+import { allHold } from "./conditions";
+import { canReachTo } from "./sight";
+import type { World } from "./world";
+
+/** Hier beginnt jeder, und hier wacht man auf, wenn die Luft ausgeht. */
+export function spawnPoint(map: GameContent["map"]): PlayerState["position"] {
+  const spawns = map.objects.filter((object) => object.kind === "spawn");
+  const [spawn] = spawns;
+  if (spawn === undefined || spawns.length > 1) {
+    throw new Error(`Karte ${map.id}: genau ein Objekt "spawn" nötig, gefunden: ${spawns.length}`);
+  }
+  return { x: spawn.x + 0.5, y: spawn.y + 1 };
+}
+
+/** Ist das Objekt gerade da? Aufgehobenes ist weg, alles andere richtet sich nach `when`. */
+export function isPresent(state: GameState, object: MapObject): boolean {
+  if (object.kind === "pickup" && state.progress.collectedPickups.includes(object.id)) return false;
+  return allHold(state, object.when, null);
+}
+
+/** Steht als Ding auf einem Feld, das deshalb frei und dessen Boden stehen bleiben muss. Gilt auch, solange es noch nicht da ist. */
+export function occupiesTile(state: GameState, object: MapObject): boolean {
+  if (object.kind === "spawn" || object.kind === "harbor") return false;
+  return !(object.kind === "pickup" && state.progress.collectedPickups.includes(object.id));
+}
+
+const isUsable = (object: MapObject) =>
+  object.kind !== "spawn" && object.kind !== "harbor" && (object.kind !== "prop" || object.usable);
+
+/** Abstand zwischen Figur und Feld des Objekts, 0 bei Berührung. */
+function gapTo({ position: { x, y } }: PlayerState, object: MapObject, { width, height }: TuningFile["player"]): number {
+  const dx = Math.max(0, object.x - (x + width / 2), x - width / 2 - (object.x + 1));
+  const dy = Math.max(0, object.y - y, y - height - (object.y + 1));
+  return Math.hypot(dx, dy);
+}
+
+/** Nah genug, und kein Fels dazwischen. */
+export const isInReach = ({ tuning }: GameContent, world: World, player: PlayerState, object: MapObject) =>
+  gapTo(player, object, tuning.player) <= tuning.player.reach && canReachTo(world, player, object, tuning.player);
+
+export function nearbyObject(content: GameContent, state: GameState, world: World, player: PlayerState): MapObject | null {
+  const middle = player.position.y - content.tuning.player.height / 2;
+  let nearest: MapObject | null = null;
+  let best = Infinity;
+  for (const object of content.map.objects) {
+    if (!isUsable(object) || !isInReach(content, world, player, object) || !isPresent(state, object)) continue;
+    const distance = Math.hypot(object.x + 0.5 - player.position.x, object.y + 0.5 - middle);
+    if (distance < best) {
+      best = distance;
+      nearest = object;
+    }
+  }
+  return nearest;
+}
+
+export function isInHarbor(content: GameContent, state: GameState, player: PlayerState): boolean {
+  const { x } = player.position;
+  const middle = player.position.y - content.tuning.player.height / 2;
+  return content.map.objects.some(
+    (object) =>
+      object.kind === "harbor" &&
+      x >= object.x &&
+      x < object.x + object.width &&
+      middle >= object.y &&
+      middle < object.y + object.height &&
+      isPresent(state, object),
+  );
+}
