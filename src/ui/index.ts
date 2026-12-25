@@ -9,20 +9,24 @@ import { createDialog } from "./dialog";
 import { button, el, onTap, pixelArt, setText, setVar } from "./dom";
 import { createHotbar } from "./hotbar";
 import { createHud } from "./hud";
+import { createIntro } from "./intro";
 import { createKeyboard } from "./keyboard";
 import { createMouse } from "./mouse";
 import { createPauseMenu, toggleFullscreen } from "./pause";
 import pcStyles from "./pc.css?inline";
 import { defineCursors, drawMenu, type CursorName } from "./pixels";
+import { createQuestList } from "./quests";
+import { createRadio, createRadioWindow } from "./radio";
 import { createRotateHint } from "./rotate";
 import { createSluice } from "./sluice";
 import { createTooltip } from "./tooltip";
 import { createActionPad, createStick } from "./touch";
+import storyStyles from "./story.css?inline";
 import styles from "./ui.css?inline";
 import { countOf, dialogView, hotbarView, itemDef, miningView, ownPlayer } from "./views";
 
 /** Alles, was einen Klick selbst nimmt. Stick und Knopffläche sind am PC unsichtbar, dort geht die Maus in die Welt. */
-const WINDOWS = "button, .framed, .dialog, .pause, .rotate, .chip";
+const WINDOWS = "button, .framed, .dialog, .pause, .rotate, .intro, .chip";
 
 const isWorld = (target: EventTarget | null) => !(target instanceof Element) || target.closest(WINDOWS) === null;
 
@@ -51,16 +55,19 @@ export const mountUi: MountUi = (root, game) => {
 
   /** Taschen und Schleuse teilen sich den Platz rechts. Es ist immer nur ein Fenster offen. */
   const sideToggled = (opened: { close(): void } | null) => {
-    for (const other of [bag, desk, sluice]) if (opened && other !== opened) other.close();
-    root.classList.toggle("side-open", [bag, desk, sluice].some((window) => window.isOpen()));
+    for (const other of sideWindows()) if (opened && other !== opened) other.close();
+    root.classList.toggle("side-open", sideWindows().some((window) => window.isOpen()));
     mouse.release();
     presses.releaseAll();
   };
+  const sideWindows = () => [bag, desk, sluice, radioWindow];
   const bag = createBag(game, (isOpen) => sideToggled(isOpen ? bag : null));
   const desk = createDesk(game, tooltip, (isOpen) => sideToggled(isOpen ? desk : null));
   const sluice = createSluice(game, hud, (isOpen) => sideToggled(isOpen ? sluice : null));
+  const radio = createRadio(game);
+  const radioWindow = createRadioWindow(game, radio, hud.note, (isOpen) => sideToggled(isOpen ? radioWindow : null));
   function closeSide(): void {
-    for (const window of [bag, desk, sluice]) window.close();
+    for (const window of sideWindows()) window.close();
   }
   const isSideOpen = () => root.classList.contains("side-open");
   const ownBag = () => (isTouch() ? bag : desk);
@@ -72,7 +79,8 @@ export const mountUi: MountUi = (root, game) => {
     presses.releaseAll();
     if (isOpen) closeSide();
   });
-  const pause = createPauseMenu(game, () => {
+  const quests = createQuestList(game);
+  const pause = createPauseMenu(game, quests.pauseNode, () => {
     tooltip.hide();
     releaseAll();
   });
@@ -94,7 +102,7 @@ export const mountUi: MountUi = (root, game) => {
   const keyboard = createKeyboard(window, {
     presses,
     talk: (event) => {
-      if (pause.handleKey(event) || dialog.handleKey(event) || sluice.handleKey(event)) return true;
+      if (intro?.handleKey(event) || pause.handleKey(event) || dialog.handleKey(event) || sluice.handleKey(event)) return true;
       if (event.code !== "Tab" || !isSideOpen() || document.activeElement !== document.body) return false;
       ownBag().focus();
       return true;
@@ -114,12 +122,15 @@ export const mountUi: MountUi = (root, game) => {
     mouse.release();
     presses.releaseAll();
   }
+  const intro = createIntro(game, releaseAll);
   const rotate = createRotateHint(game, releaseAll);
 
   defineCursors(page);
   root.append(
-    el("style", "", styles, pcStyles),
+    el("style", "", styles, pcStyles, storyStyles),
     ...hud.nodes,
+    quests.node,
+    radio.node,
     stick.node,
     pad.node,
     hotbar.node,
@@ -128,9 +139,11 @@ export const mountUi: MountUi = (root, game) => {
     bag.node,
     desk.node,
     sluice.node,
+    radioWindow.node,
     dialog.node,
     tooltip.node,
     pause.node,
+    ...(intro ? [intro.node] : []),
     rotate.node,
   );
 
@@ -210,6 +223,9 @@ export const mountUi: MountUi = (root, game) => {
     updatePad(player, focus);
     updateCursor(focus);
     sluice.update(player);
+    radio.update();
+    radioWindow.update();
+    quests.update(dialogView(game) !== null || !radio.node.classList.contains("hidden"));
     bag.update(player, focus.inHarbor);
     desk.update(player, focus.inHarbor);
   };
@@ -219,6 +235,8 @@ export const mountUi: MountUi = (root, game) => {
     read() {
       // Wer redet, steht still. Direkt aus dem Zustand, das Fenster folgt erst mit dem nächsten Bild.
       if (dialogView(game)) return IDLE_INPUT;
+      const recall = radioWindow.input();
+      if (recall) return recall;
       const thumb = stick.direction();
       const keys = keyboard.direction();
       return {
@@ -230,7 +248,7 @@ export const mountUi: MountUi = (root, game) => {
         interact: presses.isDown("interact"),
       };
     },
-    pointer: () => (isTouch() ? null : mouse.pointer()),
+    pointer: () => (isTouch() || radioWindow.input() ? null : mouse.pointer()),
   };
 
   return {
@@ -246,6 +264,10 @@ export const mountUi: MountUi = (root, game) => {
       bag.destroy();
       desk.destroy();
       sluice.destroy();
+      radio.destroy();
+      radioWindow.destroy();
+      quests.destroy();
+      intro?.destroy();
       pause.destroy();
       hud.destroy();
       rotate.destroy();

@@ -65,6 +65,452 @@
           ]
         }
       ]
+    },
+    {
+      "id": "schachbrett-wartet",
+      "start": {
+        "on": {
+          "on": "objectUsed",
+          "object": "schachbrett"
+        },
+        "when": [
+          {
+            "is": "decided",
+            "decision": "erster-zug"
+          }
+        ]
+      },
+      "repeats": true,
+      "nodes": [
+        {
+          "id": "brett",
+          "speaker": null,
+          "lines": [
+            "Weiß hat gezogen. Schwarz lässt sich Zeit.",
+            "Der Stuhl gegenüber ist leer und trotzdem zurechtgerückt."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "schachbrett-e5",
+      "start": {
+        "on": {
+          "on": "objectUsed",
+          "object": "schachbrett-nach-gegenzug"
+        },
+        "when": [
+          {
+            "is": "decided",
+            "decision": "erster-zug",
+            "option": "bauer-e4"
+          }
+        ]
+      },
+      "repeats": true,
+      "nodes": [
+        {
+          "id": "brett",
+          "speaker": null,
+          "lines": [
+            "Der schwarze Bauer steht auf e5.",
+            "Du warst es nicht."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "schachbrett-d5",
+      "start": {
+        "on": {
+          "on": "objectUsed",
+          "object": "schachbrett-nach-gegenzug"
+        },
+        "when": [
+          {
+            "is": "decided",
+            "decision": "erster-zug",
+            "option": "springer-f3"
+          }
+        ]
+      },
+      "repeats": true,
+      "nodes": [
+        {
+          "id": "brett",
+          "speaker": null,
+          "lines": [
+            "Der schwarze Bauer steht auf d5.",
+            "Du warst es nicht."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "direktor-nass",
+      "start": {
+        "on": {
+          "on": "objectUsed",
+          "object": "direktor-riffbecken"
+        },
+        "when": [
+          {
+            "is": "not",
+            "condition": {
+              "is": "sluiceOpened",
+              "sluice": "riffschleuse"
+            }
+          }
+        ]
+      },
+      "repeats": true,
+      "nodes": [
+        {
+          "id": "becken",
+          "speaker": null,
+          "lines": [
+            "Ein Fisch. Er schwimmt nicht weg, er wartet, dass du gehst.",
+            "Am Becken hängt ein Messingschild: Herr Direktor."
+          ],
+          "choices": [
+            {
+              "id": "gruessen",
+              "text": "Guten Tag, Herr Direktor.",
+              "next": "gegruesst"
+            },
+            {
+              "id": "beleidigen",
+              "text": "Du schaust aus wie eine nasse Socke.",
+              "next": "beleidigt"
+            },
+            {
+              "id": "weiter",
+              "text": "Weitertauchen"
+            }
+          ]
+        },
+        {
+          "id": "gegruesst",
+          "speaker": null,
+          "lines": [
+            "Er nickt. Vielleicht war es auch die Strömung."
+          ]
+        },
+        {
+          "id": "beleidigt",
+          "speaker": null,
+          "lines": [
+            "Er merkt sich das. Man sieht es ihm an."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "direktor-sitzt-fest",
+      "start": {
+        "on": {
+          "on": "objectUsed",
+          "object": "direktor-riffbecken"
+        },
+        "when": [
+          {
+            "is": "sluiceOpened",
+            "sluice": "riffschleuse"
+          },
+          {
+            "is": "not",
+            "condition": {
+              "is": "decided",
+              "decision": "direktor-geborgen"
+            }
+          }
+        ]
+      },
+      "repeats": true,
+      "nodes": [
+        {
+          "id": "becken",
+          "speaker": null,
+          "lines": [
+            "Das Meer ist weg. Der Fisch ist noch da, in einem Becken, das unter seiner Würde ist.",
+            "Auf dem Messingschild steht: Herr Direktor. Er schaut, als hättest du einen Termin."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "direktor-bergen",
+      "start": {
+        "on": {
+          "on": "objectUsed",
+          "object": "direktor-riffbecken"
+        },
+        "when": [
+          {
+            "is": "decided",
+            "decision": "direktor-geborgen"
+          }
+        ]
+      },
+      "nodes": [
+        {
+          "id": "kuebel",
+          "speaker": null,
+          "lines": [
+            "Du hebst den Herrn Direktor in den Kübel.",
+            "Er tut, als wäre das seine Idee gewesen."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hafenbecken-leer",
+      "start": {
+        "on": {
+          "on": "objectUsed",
+          "object": "direktor-hafenbecken"
+        },
+        "when": [
+          {
+            "is": "not",
+            "condition": {
+              "is": "decided",
+              "decision": "direktor-geborgen"
+            }
+          }
+        ]
+      },
+      "repeats": true,
+      "nodes": [
+        {
+          "id": "becken",
+          "speaker": null,
+          "lines": [
+            "Ein leeres Becken, sauber geschrubbt.",
+            "Als käme demnächst jemand Wichtiger."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "direktor-zieht-ein",
+      "start": {
+        "on": {
+          "on": "objectUsed",
+          "object": "direktor-hafenbecken"
+        },
+        "when": [
+          {
+            "is": "quest",
+            "quest": "herr-direktor",
+            "status": "done"
+          }
+        ]
+      },
+      "nodes": [
+        {
+          "id": "becken",
+          "speaker": null,
+          "lines": [
+            "Er dreht eine Runde. Dann eine zweite, für das Protokoll.",
+            "Das Becken ist zu klein, das Wasser zu weich, die Aussicht annehmbar."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "direktor-im-hafen",
+      "start": {
+        "on": {
+          "on": "objectUsed",
+          "object": "direktor-im-hafen"
+        }
+      },
+      "repeats": true,
+      "nodes": [
+        {
+          "id": "becken",
+          "speaker": null,
+          "lines": [
+            "Der Herr Direktor hält Sprechstunde."
+          ],
+          "choices": [
+            {
+              "id": "gruessen",
+              "text": "Guten Tag, Herr Direktor.",
+              "next": "gegruesst"
+            },
+            {
+              "id": "beleidigen",
+              "text": "Haben Sie zugenommen?",
+              "next": "beleidigt"
+            },
+            {
+              "id": "gehen",
+              "text": "Nicht stören"
+            }
+          ]
+        },
+        {
+          "id": "gegruesst",
+          "speaker": null,
+          "lines": [
+            "Er nickt. Einmal. Das muss für die Woche reichen."
+          ]
+        },
+        {
+          "id": "beleidigt",
+          "speaker": null,
+          "lines": [
+            "Er dreht dir die Seite zu, die er für die bessere hält."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "warmer-stein",
+      "start": {
+        "on": {
+          "on": "objectUsed",
+          "object": "warmer-stein"
+        }
+      },
+      "repeats": true,
+      "nodes": [
+        {
+          "id": "stein",
+          "speaker": null,
+          "lines": [
+            "Der Stein ist warm.",
+            "Die Sonne war hier noch nie."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "veit-gefunden",
+      "start": {
+        "on": {
+          "on": "voiceFound",
+          "voice": "veit"
+        }
+      },
+      "nodes": [
+        {
+          "id": "hallo",
+          "speaker": "veit",
+          "lines": [
+            "Ah. Beine. Ich hab vergessen, wie viele das sind.",
+            "Veit. Taucher. Wir hatten schon das Vergnügen, vor allem ich."
+          ],
+          "next": "frage"
+        },
+        {
+          "id": "frage",
+          "speaker": "veit",
+          "lines": [
+            "Frag ruhig. Ich hab Zeit. Es ist sonst wenig da."
+          ],
+          "choices": [
+            {
+              "id": "verletzt",
+              "text": "Bist du verletzt?",
+              "next": "verletzt"
+            },
+            {
+              "id": "lange",
+              "text": "Wie lange sitzt du schon hier?",
+              "next": "lange"
+            },
+            {
+              "id": "pegeldienst",
+              "text": "Wer spricht da jeden Abend um sieben?",
+              "when": [
+                {
+                  "is": "any",
+                  "conditions": [
+                    {
+                      "is": "messageReceived",
+                      "message": "pegeldienst-stufe-fuenf"
+                    },
+                    {
+                      "is": "messageReceived",
+                      "message": "pegeldienst-stufe-vier-erstmals"
+                    }
+                  ]
+                }
+              ],
+              "next": "pegeldienst"
+            },
+            {
+              "id": "gehen",
+              "text": "Ich muss weiter.",
+              "next": "abschied"
+            }
+          ]
+        },
+        {
+          "id": "verletzt",
+          "speaker": "veit",
+          "lines": [
+            "Nur in der Ehre. Ein Taucher, dem das Wasser abhandenkommt.",
+            "Das passiert den Besten. Den anderen auch, aber die reden nicht darüber."
+          ],
+          "next": "frage"
+        },
+        {
+          "id": "lange",
+          "speaker": "veit",
+          "lines": [
+            "Drei Dosen Pfirsiche. In Tagen rechne ich nicht mehr.",
+            "Die vierte heb ich auf. Für Besuch. Also für jetzt, eigentlich."
+          ],
+          "next": "frage"
+        },
+        {
+          "id": "pegeldienst",
+          "speaker": "veit",
+          "lines": [
+            "Der Pegeldienst. Das Einzige, was hier unten pünktlich ist.",
+            "Früher hat sie sich selbst geantwortet. Seit ein paar Wochen nicht mehr."
+          ],
+          "next": "frage"
+        },
+        {
+          "id": "abschied",
+          "speaker": "veit",
+          "lines": [
+            "Geh nur. Ich bleib noch sitzen, Stehen muss man langsam angehen.",
+            "Und wenn du wieder ein Meer übrig hast: Sag mir vorher Bescheid."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "veit-besuch",
+      "start": {
+        "on": {
+          "on": "objectUsed",
+          "object": "fundort-veit"
+        },
+        "when": [
+          {
+            "is": "dialogEnded",
+            "dialog": "veit-gefunden"
+          }
+        ]
+      },
+      "repeats": true,
+      "nodes": [
+        {
+          "id": "hallo",
+          "speaker": "veit",
+          "lines": [
+            "Du schon wieder. Schön.",
+            "Ich hatte gerade angefangen, mit der Dose zu reden. Sie hört besser zu als du."
+          ]
+        }
+      ]
     }
   ]
 }
