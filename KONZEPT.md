@@ -4,7 +4,7 @@ Du strandest auf einer Felsnadel mitten im Meer und senkst den Wasserspiegel üb
 
 Freigegeben von Daniel am 25.12.2026. Genre: Open World, Survival, Crafting. 2D-Seitenansicht, Pixel-Art, läuft im Browser. Hauptsächlich für den PC mit Tastatur und Maus, am Handy ebenfalls spielbar. Allein oder zu zweit.
 
-Geschichte, Figuren und Nebenquests stehen in `STORY.md`. **Diese Datei hier ist frei von Spoilern und muss es bleiben.**
+**Alles, was es im Spiel gibt, steht im Einzelnen in `SPIELBUCH.md`.** Geschichte, Figuren und Nebenquests stehen in `STORY.md`. **Diese Datei hier ist frei von Spoilern und muss es bleiben.**
 
 ## Anspruch
 
@@ -16,7 +16,7 @@ Tiefstand soll neben guten aktuellen Indie-Spielen bestehen können. Gemessen wi
 4. **Texte, die man weitererzählt:** kurz, eigen, mit Humor und Gewicht.
 5. **Ein Moment pro Stufe, den man nicht vergisst.**
 
-Weniger, aber fertig: Wird es zu viel, kürzen wir Nebenquests und Umfang pro Stufe, nie die Qualität und nie das Ende.
+**Qualität vor Umfang.** Eine lebendige, glaubwürdige Welt mit Details, Geräuschen und Folgen ist wichtiger als weitere große Systeme. Wird es zu viel, kürzen wir nach der Liste in `SPIELBUCH.md`, Abschnitt 25, nie an den Details und nie am Ende.
 
 ## Spielablauf
 
@@ -36,11 +36,14 @@ Weniger, aber fertig: Wird es zu viel, kürzen wir Nebenquests und Umfang pro St
 ## Feste Regeln
 
 - **Tauchen:** gleiche Steuerung wie an Land, weniger Schwerkraft, Luftvorrat. Kein Kampf unter Wasser.
+- **Kampf an Land:** richtiger Kampf mit Waffen, Gegnern und einem Boss je Stufe. Gegner sind Tiere, die durch das Absenken gestrandet sind, nie Menschen.
+- **Ohnmacht statt Tod:** Was man zuletzt gesammelt hat, bleibt als Bündel liegen und wartet.
+- **Essen gibt nur Vorteile.** Niemand verhungert oder verdurstet.
 - **Wasser:** Der Pegel ist eine Zahl, keine Flüssigkeitssimulation. Unter dem Pegel ist jedes offene, mit dem Meer verbundene Feld nass. Becken, die beim Absenken abgeschnitten werden, bleiben als Restsee.
 - **Abbauen und Bauen:** im groben Raster, nur bestimmte Materialien sind abbaubar.
 - **Kein blockierter Spielstand:** Jedes Pflichtmaterial hat nach dem Absenken eine zweite Quelle. Ein automatischer Test prüft, dass das Ende von jeder Stufe aus erreichbar ist.
 - **Funken:** einmal pro Stufe eine folgenreiche Wahl, wen man ruft und was mitkommt.
-- **Verzweigung:** Entscheidungen ändern Dialoge, Einzüge und Epiloge, nie die Karte.
+- **Verzweigung:** Entscheidungen ändern Dialoge, Einzüge, Epiloge und Einzelheiten an Orten, auch Stunden später. Schleusen, Wege der Hauptgeschichte und Rezepte bleiben immer erreichbar.
 - **Nebenquests:** Jede hat einen Menschen, einen Gedanken und eine sichtbare Folge im Hafen. Keine Sammelaufträge ohne Sinn.
 - **Zwei Enden** an der letzten Schleuse: öffnen oder geschlossen lassen. Dazu ein kurzer Epilog pro Bewohner.
 
@@ -72,7 +75,7 @@ Im Prototyp gibt es davon nur einen Vorgeschmack: einen versteckten Sender. Alle
 - **Zwei Spieler**, jeder am eigenen Gerät. Darauf sind Geschichte, Balancing und Tests ausgelegt. Der Code lässt bis zu vier zu, versprochen sind zwei.
 - **Eine gemeinsame Welt:** Pegel, Quests, Hafen und Lager gehören beiden. Inventar, Luft und Ausrüstung hat jeder für sich.
 - **Einsteigen über einen Raumcode**, ohne Konto. Jederzeit ein- und aussteigen, die Welt geht weiter.
-- **Große Entscheidungen brauchen beide.** Dialoge kann einer starten, der andere sieht sie, wenn er in der Nähe ist.
+- **Alles Unumkehrbare braucht beide.** Ist einer nicht da, wartet die Entscheidung, oder man spielt in einer eigenen Kopie der Welt weiter. Dialoge kann einer starten, der andere sieht sie, wenn er in der Nähe ist.
 - **Miteinander statt nebeneinander:** Luft teilen, gemeinsam tragen, sich hochziehen, über Funk reden.
 - **Allein ist vollwertig:** Alles ist auch solo schaffbar und läuft ohne Server.
 - Fällt einer aus der Verbindung, bleibt seine Figur sicher stehen, und er kann zurückkommen.
@@ -93,16 +96,7 @@ Fünf Stimmen, vier davon können einziehen. Jeder Bewohner bringt ein Handwerk 
 
 ## Spielzeit (Schätzung)
 
-| Teil | Rechnung | Minuten |
-|---|---|---|
-| Stufen nass | 5 × 25 | 125 |
-| Stufen trocken | 4 × 45 | 180 |
-| Bewohner und Hafen | | 80 |
-| **Hauptgeschichte** | | **385, also rund 6,5 Stunden** |
-| Nebenquests | rund 15 × 8 | 120 |
-| **Alles** | | **505, also rund 8,5 Stunden** |
-
-Das Ziel von 5 bis 10 Stunden ist damit erfüllt. Verlässlich wird die Zahl erst, wenn Daniel den Prototyp gespielt hat.
+Der Hauptweg dauert rund 7,5 Stunden, mit allen Nebenquests rund 10. Die Rechnung steht in `SPIELBUCH.md`, Abschnitt 15. Verlässlich wird die Zahl erst, wenn Daniel den Prototyp gespielt hat.
 
 ## Aussehen und Klang
 
@@ -118,7 +112,7 @@ Ein Riff, eine Schleuse, eine Stimme, auf dem Niveau des fertigen Spiels. 20 bis
 
 **Drin:** ein frei erkundbares Riff zu beiden Seiten des Hafens mit mindestens drei Orten abseits der Hauptgeschichte, Hafen auf der Felsnadel, Riff nass und trocken, Tauchen mit Luftvorrat, rund 6 Materialien und 6 Rezepte, einfaches Bauen, Tageszeit mit dem Pegeldienst um 19 Uhr, Funkgerät mit Veits Stimme, den man trocken finden kann, die Nebenquests „Herr Direktor“ und „Ein Zug pro Tag“, ein versteckter Sender am Funkgerät, Speichern, Tastatur und Maus, dazu Touch-Steuerung.
 
-**Nicht drin:** Gegner, Einzug von Bewohnern, Stufe 2, Enden.
+**Nicht drin:** Gegner (kommen direkt danach, siehe `SPIELBUCH.md`, Abschnitt 22), Einzug von Bewohnern, Stufe 2, Enden.
 
 **Daniel gibt frei, wenn am PC:**
 
@@ -145,7 +139,4 @@ Macht das keinen Spaß, wird das Konzept geändert, bevor mehr entsteht.
 
 ## Offen, nach dem Prototyp zu entscheiden
 
-- Welche Survival-Werte gibt es außer Luft? Naheliegend ist Trinkwasser, das mit dem Meer schwindet.
-- Welche Gefahren gibt es an Land, und wie funktioniert Kampf mit automatischem Zielen?
-- Themen der Stufen 2 bis 5 im Detail
 - Reicht Grafik und Musik aus Code für den Anspruch, oder braucht es einen Menschen dafür?

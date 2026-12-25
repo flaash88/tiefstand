@@ -8,9 +8,9 @@ Ziel: ein Riff, eine Schleuse, eine Stimme. Zuerst allein, dann zu zweit. Regeln
 2. **Alle parallel:** F2 bis F3, M1 bis M3, K1 bis K2
 3. **Zusammenführen:** F4, M4, K3
 4. **Daniel testet am PC**, zwischendurch am Handy, und gibt frei oder schickt Feedback
-5. **Ideenrunde mit Daniel:** Bevor das große Spiel gebaut wird, bringt er weitere Ideen zu Geschichte, Nebenquests und Nebenaktivitäten ein. Das Ergebnis kommt in `KONZEPT.md` und `STORY.md`.
+5. **Kampf im Riff:** wird nach der Freigabe aus `SPIELBUCH.md`, Abschnitt 11, in Aufgaben zerlegt. Daniel testet.
 6. **Koop:** F5, dann M5 und K4
-7. **Daniel testet zu zweit** und gibt frei. Danach wird Stufe 2 geplant.
+7. **Daniel testet zu zweit** und gibt frei. Danach geht es nach `SPIELBUCH.md`, Abschnitt 22, weiter.
 
 ## Startaufträge
 
@@ -92,6 +92,15 @@ Voraussetzung: Stilprobe in `main`. Kommt vor F5.
 - Zielrahmen in Messing statt Weiß, ausgeblendet, wenn die Hand ein Objekt trifft (Hinweis aus PR #18)
 - Eine einblendbare Anzeige der Bildrate, damit Daniel auf seinem PC messen kann
 
+### F7: Ohnmacht und Bündel
+Voraussetzung: F4. Regeln in `SPIELBUCH.md`, Abschnitt 3 und 4.
+
+- Sicherer Moment je Spieler, Bündel am Unglücksort, Aufheben, mehrere gleichzeitig, sinkt beim Absenken mit
+- Ereignisse für Warnung, Ohnmacht, Aufwachen, Bündel abgelegt und geholt
+- Alte Spielstände laden weiter. Test: Nichts geht verloren, nichts verdoppelt sich, auch nicht im Koop.
+- Sicherung vor jeder Schleusenöffnung als eigener, nie überschriebener Spielstand
+- Tageslänge zum Testen einstellbar über die Adresse: `?tag=9`, `?tag=12`, `?tag=15`. Ohne Angabe gilt `content/spielwerte.json`.
+
 ### F5: Koop
 Voraussetzung: Daniels Freigabe des Prototyps
 
@@ -100,7 +109,9 @@ Voraussetzung: Daniels Freigabe des Prototyps
 - Eigene Figur reagiert sofort, auch bei 150 ms Verzögerung
 - Hebel braucht beide Spieler, Luft teilen
 - Gemeinsames Lager im Hafen, aus dem Herstellen und Schleuse mitversorgt werden
-- Wer lange abwesend ist, gilt als ausgestiegen, damit die Schleuse nicht ewig wartet
+- Alles Unumkehrbare braucht beide, auch wenn einer lange fort ist. Dafür gibt es „eigene Kopie der Welt“ (`SPIELBUCH.md`, Abschnitt 16).
+- Bewusstlose an die Oberfläche ziehen, Seil, Zuwerfen, gemeinsame Kartenzeichen
+- Speichern alle 5 Sekunden und bei allem Wichtigen. Beide Geräte halten den letzten Stand.
 
 ## Mira
 
@@ -130,7 +141,7 @@ Voraussetzung: F1b
 - Licht durchs Wasser, Nebel, Hintergrundebenen, Partikel
 - Zwei Paletten für das Riff: nass und trocken, mit Übergang beim Absenken
 - Klang für Wasser, Wind und Funkrauschen
-- Abdunkeln beim Luftverlust (`airDepleted`), damit der Sprung zurück zum Hafen als Auftauchen verständlich wird
+- Tag und Nacht nach `SPIELBUCH.md`, Abschnitt 5: Um 23 Uhr scheint keine Sonne. Nacht ist eigenes Licht, kein dunkler Filter.
 
 ### M3: Stimmen und Texte
 Voraussetzung: F1b, für Schleusenfenster und Questanzeige F2
@@ -141,6 +152,15 @@ Voraussetzung: F1b, für Schleusenfenster und Questanzeige F2
 - Texte für „Herr Direktor“ und „Ein Zug pro Tag“, Beschreibungen aller Gegenstände
 - Schleusenfenster: zeigt, was zum Reparieren fehlt, und fragt vor dem unumkehrbaren Öffnen nach
 - Questanzeige: laufende Quests mit dem Hinweis zum aktuellen Schritt
+
+### M2b: Luft, die man spürt
+Voraussetzung: M2 (Klang), für das Bündel F7. Regeln in `SPIELBUCH.md`, Abschnitt 3 und 4.
+
+- Immer zehn Blasen neben der Figur statt oben am Rand, bei jedem Vorrat, am Handy größer. Vier Hüllen je nach Ausrüstung, im Prototyp zwei. Herzschlag, Bildrand und Haltung unter 8 Sekunden.
+- Ohnmacht: abdunkeln, aufwachen, ein kurzer Satz, rund 20 verschiedene
+- Aussehen und Leuchten des Bündels
+- Eintrag „Bevor das Meer sank“ im Pausenmenü für die Sicherung aus F7
+- Knopf und Reiter heißen „Craften“ statt „Machen“ und „Herstellen“, überall
 
 ### M3b: Versteckter Sender
 Voraussetzung: M3
@@ -195,6 +215,7 @@ Voraussetzung: F5
 - Automatischer Durchlauf mit zwei Browsern: beitreten, gemeinsam absenken, trennen, wiederkommen
 - Dasselbe mit 150 ms Verzögerung und Paketverlust
 - Test: Beide Spieler sehen denselben Weltzustand, nichts lässt sich verdoppeln
+- Verbindung an 20 heiklen Stellen kappen, beim Werfen, Ziehen, Abstimmen und Absenken. Danach fehlt nichts, und nichts ist doppelt.
 - Balancing für zwei: Persönliche Ausrüstung ist für beide herstellbar, nichts verlangt zwei Spieler
 
 ## Vorgemerkt, nach Daniels Freigabe des Prototyps
