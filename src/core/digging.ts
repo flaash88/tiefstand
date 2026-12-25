@@ -185,7 +185,7 @@ function growthOn(world: World, ground: TilePos): { at: TilePos; def: TileDef }[
   const growth: { at: TilePos; def: TileDef }[] = [];
   for (let y = ground.y - 1; ; y--) {
     const def = world.defAt(ground.x, y);
-    if (!def || def.solid || def.climbable) return growth;
+    if (!def?.growth) return growth;
     growth.push({ at: { x: ground.x, y }, def });
   }
 }

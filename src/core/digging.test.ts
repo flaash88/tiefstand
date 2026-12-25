@@ -98,6 +98,13 @@ describe("Abbauen", () => {
     expect(dead.counts()).toEqual({ chalk: 1 });
   });
 
+  it("lässt Offenes stehen, das nicht als Bewuchs gekennzeichnet ist", () => {
+    const g = game(["......", "......", "...a..", "kkkkkk", "######"], { x: 2, y: 2 });
+    g.run(0.52, { a: { aim: { x: 3.5, y: 3.5 }, mine: true } });
+    expect(g.world().tileAt(3, 3)).toBeNull();
+    expect(g.world().tileAt(3, 2)).toBe("algae");
+  });
+
   it("gibt ein Feld nur einem, auch wenn zwei gleichzeitig daran arbeiten", () => {
     const g = game(["......", "...k..", "...k..", "######"], { x: 2, y: 2 }, [], ["a", "b"]);
     g.run(0.52, { a: { mine: true }, b: { mine: true } });

@@ -12,11 +12,11 @@ export const testTiles: readonly TileDef[] = [
   },
   { id: "ladder", solid: false, climbable: true, mining: { seconds: 0.2, power: 0, drops: [{ item: "ladder", count: 1 }] } },
   { id: "algae", solid: false, climbable: false, mining: { seconds: 0.2, power: 0, drops: [] } },
-  { id: "bush", solid: false, climbable: false, mining: { seconds: 0.2, power: 0, drops: [{ item: "fiber", count: 1 }] } },
+  { id: "bush", solid: false, climbable: false, growth: true, mining: { seconds: 0.2, power: 0, drops: [{ item: "fiber", count: 1 }] } },
   { id: "coral", solid: true, climbable: false, whenDry: "dead-coral" },
   { id: "dead-coral", solid: true, climbable: false },
-  { id: "weed", solid: false, climbable: false, whenDry: "dry-weed" },
-  { id: "dry-weed", solid: false, climbable: false },
+  { id: "weed", solid: false, climbable: false, growth: true, whenDry: "dry-weed" },
+  { id: "dry-weed", solid: false, climbable: false, growth: true },
 ];
 
 export const testItems: readonly ItemDef[] = [
