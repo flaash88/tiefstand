@@ -82,7 +82,9 @@ export function createSavePanel(game: GameHandle, saves: SaveControls, isTouch: 
     backupList.replaceChildren(
       ...backups.map(({ id, savedAt, stage, day }) => {
         const label = `${words.stage} ${stage}, ${words.day} ${day}`;
-        const when = WHEN.format(new Date(savedAt));
+        const at = new Date(savedAt);
+        // Ein verlorenes Datum darf nicht das ganze Menü kosten.
+        const when = Number.isNaN(at.getTime()) ? words.noDate : WHEN.format(at);
         const entry = button("choice", `${label}, ${when}`, el("span", "", label), el("small", "", when));
         onTap(entry, () => ask(`${words.askBackup} ${label}. ${words.askBackupLoss}`, words.goBack, () => goBack(id)));
         return entry;

@@ -104,6 +104,8 @@ kbd {
   text-wrap: balance;
   text-shadow: 0 1px 0 var(--ink), 0 0 6px var(--ink), 0 0 14px var(--ink), 0 0 26px var(--ink);
 }
+/* Ein Gespräch von unten ist noch offen, sein Fenster steht am unteren Rand. */
+#ui.talking .waking { top: 20%; }
 #ui .waking.told { animation: told 5.6s ease-out both; }
 
 /* ---- Messlatte ---- */

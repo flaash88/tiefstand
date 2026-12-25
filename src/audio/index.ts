@@ -185,7 +185,11 @@ export const mountAudio: MountAudio = (game) => {
     // Alles auf einmal wieder da, das klingt wie ein Geschenk.
     events.on("bundleCollected", ({ player }) => player === game.localPlayer && collected("gift")),
     events.on("playerBlackedOut", ({ player }) => player === game.localPlayer && play("faint", { direct: "world" })),
-    events.on("playerWokeUp", ({ player }) => player === game.localPlayer && play("wake", { direct: "world", delay: WAKE_DELAY })),
+    events.on("playerWokeUp", ({ player }) => {
+      // Im Hafen ist niemand aufgetaucht, dort platscht nichts.
+      feetOf(player).splashedAt = performance.now();
+      if (player === game.localPlayer) play("wake", { direct: "world", delay: WAKE_DELAY });
+    }),
   ];
 
   /** Schritte, Züge und Schläge aller Spieler. */
