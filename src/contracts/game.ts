@@ -32,13 +32,19 @@ export type GameCommand =
       readonly node: DialogNodeId;
       readonly choice: DialogChoiceId;
     }
-  /**
-   * Der Zeiger am Funkgerät ruht auf einer Frequenz, ganzzahlig in Kilohertz. Wer nur vorbeidreht, meldet nichts.
-   * Geht nur in Reichweite des Funkgeräts. Ob dort jemand sendet, entscheiden die Inhalte über `radioTuned`.
-   */
-  | { readonly type: "tuneRadio"; readonly radio: ObjectId; readonly frequency: number }
   /** App in den Hintergrund oder zurück. Nur im Koop, allein stattdessen `GameHandle.setPaused`. */
   | { readonly type: "setAway"; readonly away: boolean };
+
+/**
+ * Der Zeiger am Funkgerät ruht auf einer Frequenz, ganzzahlig in Kilohertz. Wer nur vorbeidreht, meldet nichts.
+ * Geht nur in Reichweite des Funkgeräts. Ob dort jemand sendet, entscheiden die Inhalte über `radioTuned`.
+ * Kommt in `GameCommand`, sobald src/core ihn ausführt.
+ */
+export interface TuneRadioCommand {
+  readonly type: "tuneRadio";
+  readonly radio: ObjectId;
+  readonly frequency: number;
+}
 
 /** Befehl mit Absender. Den trägt ein, wer die Simulation betreibt, nie die Oberfläche. */
 export interface PlayerCommand {
