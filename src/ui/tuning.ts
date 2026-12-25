@@ -52,6 +52,10 @@ export function hear(frequency: number, stations: readonly Station[], scraps: re
   return line.join("");
 }
 
+/** Wie stark es dort rauscht, 0 bis 1. Je näher ein Sender, desto klarer. */
+export const noiseAt = (frequency: number, stations: readonly Station[]): number =>
+  1 - Math.max(0, ...stations.map((station) => closeness(station, frequency, STATION_WIDTH)));
+
 const pick = (index: number, moment: number) => STATIC[Math.floor(scatter(index + 1, moment + 1) * STATIC.length)] ?? " ";
 
 const closeness = (spot: Station, frequency: number, width: number) => Math.max(0, 1 - Math.abs(spot.frequency - frequency) / width);
