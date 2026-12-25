@@ -11,7 +11,7 @@ function setup() {
     presses,
     talk: ({ code }) => talking && heard.push(`gespräch ${code}`) > 0,
     toggleBag: (tab) => heard.push(`tasche ${tab}`),
-    closeBag: () => heard.push("zu"),
+    close: () => heard.push("zu"),
     onUse: () => {},
   });
   const send = (type: "keydown" | "keyup", code: string, more: object = {}) => {

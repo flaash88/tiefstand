@@ -7,9 +7,11 @@ import type {
   InventoryState,
   ItemDef,
   ItemId,
+  MapObject,
   PlayerFocus,
   PlayerState,
   RecipeDef,
+  SluiceObject,
   TuningFile,
   WorldView,
 } from "../contracts";
@@ -20,6 +22,9 @@ export function ownPlayer({ state, localPlayer }: Pick<GameHandle, "state" | "lo
   if (!player) throw new Error(`Eigener Spieler ${localPlayer} fehlt im Spielstand`);
   return player;
 }
+
+const METERS = new Intl.NumberFormat("de-AT", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+export const metersText = (meters: number) => `${METERS.format(meters)} m`;
 
 export const countOf = (inventory: InventoryState, item: ItemId) => inventory.counts[item] ?? 0;
 
@@ -104,6 +109,55 @@ export function recipeView(content: GameContent, recipe: RecipeDef, player: Play
 /** Werkzeug wirkt durch Besitz. Ein zweites gleiches lehnt die Spiellogik ab. */
 const isSpareTool = ({ items }: GameContent, item: ItemId, inventory: InventoryState) =>
   countOf(inventory, item) > 0 && items.some(({ id, kind }) => id === item && kind === "tool");
+
+export interface SluicePartView extends CostView {
+  /** Wo sich das Teil herstellen lässt. `null`: Man muss es finden. */
+  readonly madeAt: RecipeDef["station"] | null;
+}
+
+export interface SluiceView {
+  /** `waiting`: Man selbst hat zugestimmt, jemand anderer noch nicht. Gibt es nur im Koop. */
+  readonly status: "broken" | "repaired" | "waiting" | "opened";
+  readonly cost: readonly SluicePartView[];
+  readonly canRepair: boolean;
+  /** Pegel vor und nach dem Öffnen, gemessen wie auf der Messlatte. */
+  readonly meters: { readonly from: number; readonly to: number };
+  /** So viele haben zugestimmt, so viele braucht es. */
+  readonly agreed: number;
+  readonly needed: number;
+}
+
+export function sluiceView(game: Pick<GameHandle, "content" | "state" | "world" | "localPlayer">, sluice: SluiceObject): SluiceView {
+  const { content, state, world, localPlayer } = game;
+  const { openedSluices, repairedSluices, sluiceConsents } = state.progress;
+  const { inventory } = ownPlayer(game);
+  const cost = sluice.repairCost.map(({ item, count }) => ({
+    item,
+    need: count,
+    have: countOf(inventory, item),
+    madeAt: content.recipes.find(({ result }) => result.item === item)?.station ?? null,
+  }));
+  const agreed = sluiceConsents.find((entry) => entry.sluice === sluice.id)?.players ?? [];
+  let status: SluiceView["status"] = "broken";
+  if (openedSluices.includes(sluice.id)) status = "opened";
+  else if (agreed.includes(localPlayer)) status = "waiting";
+  else if (repairedSluices.includes(sluice.id)) status = "repaired";
+  return {
+    status,
+    cost,
+    canRepair: cost.every(({ need, have }) => have >= need),
+    meters: { from: world.height - state.water.surfaceY, to: world.height - sluice.lowersToY },
+    agreed: agreed.length,
+    needed: state.players.filter(({ presence }) => presence !== "gone").length,
+  };
+}
+
+/** Steht die Figur noch bei dem Ding? Nur für die Anzeige. Ob etwas wirklich geht, entscheidet die Spiellogik. */
+export function isBeside({ position }: PlayerState, { x, y }: MapObject, { width, height, reach }: TuningFile["player"]): boolean {
+  const dx = Math.max(0, Math.abs(position.x - (x + 0.5)) - (width + 1) / 2);
+  const dy = Math.max(0, y - position.y, position.y - height - (y + 1));
+  return Math.hypot(dx, dy) <= reach;
+}
 
 export interface DialogView {
   readonly running: DialogState;

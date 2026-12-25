@@ -4,14 +4,34 @@
  */
 import type { GameHandle } from "./game";
 import type { InputSource } from "./input";
+import type { SaveProblem } from "./save";
 
 export interface MountedUi {
   readonly input: InputSource;
   destroy(): void;
 }
 
-/** src/ui/index.ts. `root` liegt bildschirmfüllend über dem Spielbild und lässt Berührungen durch, bis ein Kind `pointer-events: auto` setzt. */
-export type MountUi = (root: HTMLElement, game: GameHandle) => MountedUi;
+/**
+ * Spielstand mitnehmen und neu anfangen. Gespeichert wird von selbst, dafür braucht es keinen Knopf.
+ * Laden und neu anfangen ersetzen das laufende Spiel unwiderruflich, die UI fragt vorher nach.
+ */
+export interface SaveControls {
+  /** Der laufende Stand als Datei, zum Herunterladen oder Teilen. */
+  exportSave(): File;
+  /**
+   * `null`, wenn es geklappt hat. Dann lädt sich die Seite gleich neu, die UI muss nichts umschalten.
+   * Sonst der Grund, und das laufende Spiel bleibt, wie es ist. `notStored`: Der Browser kann nichts speichern.
+   */
+  importSave(file: Blob): Promise<SaveProblem | "notStored" | null>;
+  /** Vergisst den Spielstand und lädt die Seite neu. */
+  startOver(): void;
+}
+
+/**
+ * src/ui/index.ts. `root` liegt bildschirmfüllend über dem Spielbild und lässt Berührungen durch, bis ein Kind
+ * `pointer-events: auto` setzt. `saves` fehlt im Koop, dort liegt die Welt auf dem Server.
+ */
+export type MountUi = (root: HTMLElement, game: GameHandle, saves?: SaveControls) => MountedUi;
 
 export interface MountedAudio {
   destroy(): void;

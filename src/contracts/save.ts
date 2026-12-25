@@ -72,3 +72,6 @@ export interface SaveGame {
   readonly savedAt: string;
   readonly state: GameState;
 }
+
+/** `newer`: Die Datei stammt aus einer neueren Fassung des Spiels. `damaged`: Sie ist beschädigt oder gar kein Spielstand. */
+export type SaveProblem = "damaged" | "newer";

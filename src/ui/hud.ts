@@ -2,16 +2,17 @@ import type { GameHandle, ItemId, PlayerState } from "../contracts";
 import { drawItem } from "../art/icons";
 import texts from "../../content/texte/oberflaeche.json";
 import { el, pixelArt, replay, setText, setVar } from "./dom";
-import { airView, countOf, itemDef, itemName, levelView } from "./views";
+import { airView, countOf, itemDef, itemName, levelView, metersText } from "./views";
 
 const NOTE_MS = 2200;
-const METERS = new Intl.NumberFormat("de-AT", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 export interface Hud {
   readonly nodes: readonly HTMLElement[];
   update(player: PlayerState): void;
   /** Kurzer Satz in der Bildmitte unten. Der neue ersetzt den alten. */
   note(text: string): void;
+  /** Zeigt auf der Messlatte, wohin das Meer sinken würde. `null` blendet es aus. */
+  previewLevel(surfaceY: number | null): void;
   destroy(): void;
 }
 
@@ -38,6 +39,7 @@ export function createHud(game: GameHandle): Hud {
       window.clearTimeout(noteTimer);
       noteTimer = window.setTimeout(() => noteNode.classList.remove("shown"), NOTE_MS);
     },
+    previewLevel: level.preview,
     destroy() {
       window.clearTimeout(noteTimer);
       materials.destroy();
@@ -82,19 +84,24 @@ function createLevel(game: GameHandle) {
   const meters = el("strong");
   const sea = el("div", "sea");
   const saltLine = el("div", "salt-line");
+  const goal = el("div", "goal hidden");
   const marker = el("div", "marker");
   const node = el(
     "div",
     "level",
-    el("div", "staff", sea, saltLine, marker),
+    el("div", "staff", sea, saltLine, goal, marker),
     el("div", "reading", el("span", "", texts.hud.level), meters),
   );
 
   return {
     node,
+    preview(surfaceY: number | null) {
+      goal.classList.toggle("hidden", surfaceY === null);
+      if (surfaceY !== null) setVar(node, "--goal-y", percent(surfaceY / game.world.height));
+    },
     update(player: PlayerState) {
       const view = levelView(game, player);
-      setText(meters, `${METERS.format(view.meters)} m`);
+      setText(meters, metersText(view.meters));
       setVar(node, "--sea-y", percent(view.surface));
       setVar(node, "--salt-y", percent(view.highestSurface));
       setVar(node, "--me-y", percent(view.player));

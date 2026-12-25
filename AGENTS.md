@@ -79,4 +79,4 @@ Die Instanzen kennen die Chats der anderen nicht. Was nicht im Repo, in einem Is
 
 ## Grenze
 
-Reihenfolge: Prototyp allein, Daniels Freigabe, Koop im selben Riff, Daniels Freigabe, erst dann Stufe 2. Niemand arbeitet vor.
+Reihenfolge: Prototyp allein, Daniels Freigabe, **Ideenrunde mit Daniel** zu Geschichte und Nebenaktivitäten, Koop im selben Riff, Daniels Freigabe, erst dann Stufe 2. Niemand arbeitet vor.
