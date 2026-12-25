@@ -4,6 +4,7 @@ import { drawGlyph, drawItem } from "../art/icons";
 import texts from "../../content/texte/oberflaeche.json";
 import { createActionPresses, type Action } from "./actions";
 import { createBag, type BagTab } from "./bag";
+import { createBlackout } from "./blackout";
 import { createBreath } from "./breath";
 import { createDesk } from "./desk";
 import { createDialog } from "./dialog";
@@ -85,6 +86,10 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate) => 
   });
   const quests = createQuestList(game);
   const savePanel = saves ? createSavePanel(game, saves, isTouch, () => pause.open()) : null;
+  const blackout = createBlackout(game, () => {
+    closeSide();
+    tooltip.hide();
+  });
   const volume = sound ? createVolumePanel(sound) : null;
   const pause = createPauseMenu(game, quests.pauseNode, savePanel, volume, () => {
     tooltip.hide();
@@ -150,6 +155,7 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate) => 
     radioWindow.node,
     dialog.node,
     tooltip.node,
+    blackout.node,
     pause.node,
     ...(intro ? [intro.node] : []),
     rotate.node,
@@ -226,6 +232,7 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate) => 
     const player = ownPlayer(game);
     const focus = game.focusOf(player.id);
     breath.update(player);
+    blackout.update(player);
     hud.update(player);
     hotbar.update(player);
     updateUse(focus);
@@ -279,6 +286,7 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate) => 
       intro?.destroy();
       pause.destroy();
       savePanel?.destroy();
+      blackout.destroy();
       hud.destroy();
       rotate.destroy();
       delete page.dataset.cursor;

@@ -83,6 +83,29 @@ kbd {
   background: radial-gradient(ellipse 71vw 71vh at center, transparent 26%, rgb(4 12 20 / 0.6) 55%, rgb(3 8 14 / 0.97) 84%);
 }
 
+/* ---- Ohnmacht ---- */
+
+.dark { position: absolute; inset: 0; background: #03080e; opacity: var(--dark, 0); }
+/* Kurz bleiben die Augen noch zu, dann kommt der Hafen langsam wieder. */
+.dark.lifting { animation: lift 2.6s ease-in both; }
+/* Unter der Figur, im Hafen ist dort dunkler Fels. */
+#ui .waking {
+  position: absolute;
+  left: 50%;
+  top: 70%;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(34em, 56vw);
+  transform: translateX(-50%);
+  opacity: 0;
+  font-size: clamp(18px, 2.4vh, 28px);
+  line-height: 1.45;
+  text-align: center;
+  text-wrap: balance;
+  text-shadow: 0 1px 0 var(--ink), 0 0 6px var(--ink), 0 0 14px var(--ink), 0 0 26px var(--ink);
+}
+#ui .waking.told { animation: told 5.6s ease-out both; }
+
 /* ---- Messlatte ---- */
 
 .level { position: absolute; top: var(--top); left: var(--left); display: flex; gap: 10px; align-items: flex-start; }
@@ -109,6 +132,8 @@ kbd {
   background: var(--brass);
   box-shadow: 0 0 0 2px var(--ink);
 }
+/* Glimmt rechts auf der Latte, so tief wie das Bündel liegt. */
+.bundles i { position: absolute; right: 0; top: var(--y); width: 5px; height: 5px; margin-top: -5px; background: var(--brass); box-shadow: 0 0 0 1px var(--ink), 0 0 7px 2px var(--brass); animation: glimmer 1.6s ease-in-out infinite alternate; }
 .reading { display: grid; text-shadow: 0 1px 0 var(--ink), 0 0 5px var(--ink); }
 .reading span { font-size: 12px; letter-spacing: 0.08em; }
 .reading strong { font-size: 19px; line-height: 1.1; }
@@ -346,6 +371,8 @@ kbd {
 
 @keyframes heave { to { transform: scale(1.08); } }
 @keyframes told { 0% { opacity: 0; } 12%, 78% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes lift { 0%, 34% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes glimmer { to { opacity: 0.55; } }
 @keyframes bump { 40% { transform: scale(1.22); } }
 @keyframes rise { from { opacity: 0; margin-bottom: -8px; } }
 @keyframes slide-in { from { transform: translateX(24px); opacity: 0; } }
@@ -357,4 +384,7 @@ kbd {
   #ui *, #ui *::before { animation-duration: 0.01s !important; animation-iteration-count: 1 !important; transition: none !important; }
   /* Das ist zum Lesen da, nicht zur Zierde. */
   #ui .first-dive.told { animation-duration: 6s !important; }
+  #ui .waking.told { animation-duration: 5.6s !important; }
+  /* Weich hell werden ist ruhiger als ein Blitz. */
+  #ui .dark.lifting { animation-duration: 2.6s !important; }
 }
