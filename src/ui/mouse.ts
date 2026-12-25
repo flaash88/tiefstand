@@ -15,11 +15,22 @@ export interface MouseOptions {
   readonly presses: ActionPresses;
   /** Liegt an dieser Stelle die Welt oder ein Fenster? */
   isWorld(target: EventTarget | null): boolean;
-  /** Was ein Rechtsklick gerade heißt. */
+  /** Rechenschritte des Spiels. Erst nach dem nächsten weiß es, was an einer neuen Stelle liegt. */
+  tick(): number;
+  /** Was ein Rechtsklick an der Stelle heißt, auf die das Spiel zuletzt gezielt hat. */
   rightAction(): Action;
   turnWheel(direction: 1 | -1): void;
   /** Jemand spielt mit der Maus. */
   onUse(): void;
+}
+
+/** Ein Rechtsklick wirkt dort, wo er war, auch wenn die Maus schon weiter ist. */
+interface RightClick {
+  readonly at: Vec2;
+  /** Fehlt, bis das Spiel auf `at` gezielt hat. */
+  readonly action: Action | null;
+  /** Seit diesem Rechenschritt wartet der Klick auf den nächsten. */
+  readonly tick: number;
 }
 
 export interface Mouse {
@@ -27,18 +38,21 @@ export interface Mouse {
   pointer(): Vec2 | null;
   /** Jemand arbeitet mit Tasten: Das Spiel zielt selbst, bis sich die Maus wieder bewegt. */
   rest(): void;
+  /** Einmal pro Bild: entscheidet wartende Rechtsklicks. */
+  update(): void;
   release(): void;
   destroy(): void;
 }
 
 /** Links baut ab, rechts baut oder benutzt, das Rad wählt das Bauteil. */
-export function createMouse(target: Window, { now, presses, isWorld, rightAction, turnWheel, onUse }: MouseOptions): Mouse {
+export function createMouse(target: Window, { now, presses, isWorld, tick, rightAction, turnWheel, onUse }: MouseOptions): Mouse {
   let at: Vec2 | null = null;
   let isOverWorld = false;
   let isResting = false;
   let buttons = 0;
   /** Tasten, deren Druck in der Welt begann. */
   let working = 0;
+  let click: RightClick | null = null;
   let wheel = 0;
   let turnedAt = -Infinity;
 
@@ -59,7 +73,8 @@ export function createMouse(target: Window, { now, presses, isWorld, rightAction
     for (const { bit, source } of [LEFT, RIGHT]) {
       if (pressed & bit && isOverWorld) {
         working |= bit;
-        presses.press(bit === LEFT.bit ? "mine" : rightAction(), source);
+        if (bit === LEFT.bit) presses.press("mine", source);
+        else click = { at, action: null, tick: tick() };
       }
       if (lifted & bit) {
         working &= ~bit;
@@ -86,11 +101,25 @@ export function createMouse(target: Window, { now, presses, isWorld, rightAction
   target.addEventListener("wheel", turn, { passive: true });
 
   return {
-    pointer: () => (at && !isResting && (isOverWorld || working !== 0) ? at : null),
+    pointer: () => click?.at ?? (at && !isResting && (isOverWorld || working !== 0) ? at : null),
     rest() {
       if (working === 0) isResting = true;
     },
+    update() {
+      if (!click || tick() === click.tick) return;
+      const isHeld = (working & RIGHT.bit) !== 0;
+      if (click.action === null) {
+        const action = rightAction();
+        presses.press(action, RIGHT.source);
+        if (!isHeld) presses.lift(RIGHT.source);
+        click = { ...click, action, tick: tick() };
+      } else if (isHeld || !presses.isDown(click.action)) {
+        // Der Klick hat gewirkt. Beim Halten zieht man von hier an weiter.
+        click = null;
+      }
+    },
     release() {
+      click = null;
       working = 0;
       presses.lift(LEFT.source);
       presses.lift(RIGHT.source);

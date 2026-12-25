@@ -74,6 +74,8 @@ export interface GameEventMap {
   gamePaused: Record<never, never>;
   gameResumed: Record<never, never>;
   gameSaved: { savedAt: string };
+  /** Das automatische Speichern klappt nicht mehr, etwa weil der Speicher voll ist. Kommt erst nach dem nächsten `gameSaved` wieder. */
+  saveFailed: Record<never, never>;
 }
 
 export type GameEventName = keyof GameEventMap;

@@ -57,6 +57,7 @@ export const mountUi: MountUi = (root, game) => {
   const sideToggled = (opened: { close(): void } | null) => {
     for (const other of sideWindows()) if (opened && other !== opened) other.close();
     root.classList.toggle("side-open", sideWindows().some((window) => window.isOpen()));
+    mouse.release();
     presses.releaseAll();
   };
   const sideWindows = () => [bag, desk, sluice, radioWindow];
@@ -83,6 +84,7 @@ export const mountUi: MountUi = (root, game) => {
   const dialog = createDialog(game, (isOpen) => {
     root.classList.toggle("talking", isOpen);
     // Beides Mal: Der Druck, der ein Gespräch öffnet oder beendet, soll danach nichts mehr benutzen.
+    mouse.release();
     presses.releaseAll();
     if (isOpen) closeSide();
   });
@@ -101,6 +103,7 @@ export const mountUi: MountUi = (root, game) => {
     now: () => performance.now(),
     presses,
     isWorld,
+    tick: () => game.state.tick,
     rightAction: () => (game.focusOf(game.localPlayer).aimedObject ? "interact" : "build"),
     turnWheel: hotbar.turn,
     onUse: () => useTouch(false),
@@ -220,6 +223,7 @@ export const mountUi: MountUi = (root, game) => {
   const update = () => {
     frame = requestAnimationFrame(update);
     dialog.update();
+    mouse.update();
     const player = ownPlayer(game);
     const focus = game.focusOf(player.id);
     hud.update(player);
