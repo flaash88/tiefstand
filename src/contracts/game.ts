@@ -32,6 +32,11 @@ export type GameCommand =
       readonly node: DialogNodeId;
       readonly choice: DialogChoiceId;
     }
+  /**
+   * Der Zeiger am Funkgerät ruht auf einer Frequenz, ganzzahlig in Kilohertz. Wer nur vorbeidreht, meldet nichts.
+   * Geht nur in Reichweite des Funkgeräts. Ob dort jemand sendet, entscheiden die Inhalte über `radioTuned`.
+   */
+  | { readonly type: "tuneRadio"; readonly radio: ObjectId; readonly frequency: number }
   /** App in den Hintergrund oder zurück. Nur im Koop, allein stattdessen `GameHandle.setPaused`. */
   | { readonly type: "setAway"; readonly away: boolean };
 
