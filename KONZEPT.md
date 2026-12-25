@@ -44,6 +44,16 @@ Weniger, aber fertig: Wird es zu viel, kürzen wir Nebenquests und Umfang pro St
 - **Nebenquests:** Jede hat einen Menschen, einen Gedanken und eine sichtbare Folge im Hafen. Keine Sammelaufträge ohne Sinn.
 - **Zwei Enden** an der letzten Schleuse: öffnen oder geschlossen lassen. Dazu ein kurzer Epilog pro Bewohner.
 
+## Offene Welt
+
+- **Eine einzige, zusammenhängende Welt.** Keine Levels, keine Ladepausen, keine Karte pro Stufe. Neue Tiefe schließt nahtlos an das an, was man kennt.
+- **Frei in alle Richtungen:** Vom Hafen geht es nach links, rechts, unten und später zu Fuß weiter. Wer umkehrt, kommt überall wieder hin.
+- **Der Pegel ist die einzige große Grenze.** Innerhalb einer Stufe ist die Reihenfolge frei, und zur Schleuse führen mindestens zwei Wege.
+- **Wann abgesenkt wird, entscheidet der Spieler.** Niemand drängt, nichts läuft ab.
+- **Neugier zahlt sich aus:** Pro Stufe gibt es mehr Orte, als die Hauptgeschichte braucht. Kein Pfeil zeigt darauf, aber man sieht oder hört etwas.
+- **Fest und veränderlich:** Wichtige Orte sind von Hand gebaut. Höhlen, Vorkommen und Kleinigkeiten dazwischen kommen aus dem Startwert der Welt und sind in jedem neuen Spiel anders.
+- **Bauen, wo man will**, nicht nur im Hafen.
+
 ## Koop
 
 - **Zwei Spieler**, jeder am eigenen Gerät. Darauf sind Geschichte, Balancing und Tests ausgelegt. Der Code lässt bis zu vier zu, versprochen sind zwei.
@@ -93,7 +103,7 @@ Das Ziel von 5 bis 10 Stunden ist damit erfüllt. Verlässlich wird die Zahl ers
 
 Ein Riff, eine Schleuse, eine Stimme, auf dem Niveau des fertigen Spiels. 20 bis 25 Minuten Spielzeit. Zuerst allein spielbar, dann dasselbe Riff zu zweit.
 
-**Drin:** Hafen auf der Felsnadel, Riff nass und trocken, Tauchen mit Luftvorrat, rund 6 Materialien und 6 Rezepte, einfaches Bauen, Tageszeit mit dem Pegeldienst um 19 Uhr, Funkgerät mit Veits Stimme, den man trocken finden kann, die Nebenquests „Herr Direktor“ und „Ein Zug pro Tag“, Speichern, Touch-Steuerung.
+**Drin:** ein frei erkundbares Riff zu beiden Seiten des Hafens mit mindestens drei Orten abseits der Hauptgeschichte, Hafen auf der Felsnadel, Riff nass und trocken, Tauchen mit Luftvorrat, rund 6 Materialien und 6 Rezepte, einfaches Bauen, Tageszeit mit dem Pegeldienst um 19 Uhr, Funkgerät mit Veits Stimme, den man trocken finden kann, die Nebenquests „Herr Direktor“ und „Ein Zug pro Tag“, Speichern, Touch-Steuerung.
 
 **Nicht drin:** Gegner, Einzug von Bewohnern, Stufe 2, Enden.
 
