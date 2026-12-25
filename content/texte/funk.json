@@ -27,6 +27,56 @@
       ]
     },
     {
+      "id": "pegeldienst-stufe-vier-erstmals",
+      "voice": "pegeldienst",
+      "start": {
+        "on": {
+          "on": "hour",
+          "hour": 19
+        },
+        "when": [
+          {
+            "is": "sluiceOpened",
+            "sluice": "riffschleuse"
+          }
+        ]
+      },
+      "delaySeconds": 0,
+      "noise": 0.2,
+      "lines": [
+        "Pegeldienst. Stufe vier.",
+        "Verändert. Das Wort habe ich lange nicht gebraucht.",
+        "Gute Nacht da oben. Wer immer du bist."
+      ]
+    },
+    {
+      "id": "pegeldienst-stufe-vier",
+      "voice": "pegeldienst",
+      "start": {
+        "on": {
+          "on": "hour",
+          "hour": 19
+        },
+        "when": [
+          {
+            "is": "sluiceOpened",
+            "sluice": "riffschleuse"
+          },
+          {
+            "is": "messageReceived",
+            "message": "pegeldienst-stufe-vier-erstmals"
+          }
+        ]
+      },
+      "repeats": true,
+      "delaySeconds": 0,
+      "noise": 0.2,
+      "lines": [
+        "Pegeldienst. Stufe vier. Unverändert.",
+        "Gute Nacht da oben."
+      ]
+    },
+    {
       "id": "gegenzug-auf-bauer",
       "voice": "pegeldienst",
       "start": {
@@ -77,13 +127,125 @@
         "on": {
           "on": "objectUsed",
           "object": "funkgeraet"
-        }
+        },
+        "when": [
+          {
+            "is": "not",
+            "condition": {
+              "is": "sluiceOpened",
+              "sluice": "riffschleuse"
+            }
+          }
+        ]
       },
       "delaySeconds": 1,
       "noise": 0.4,
       "lines": [
         "Hallo? Hier Veit. Taucher. Im Moment eher Sitzer.",
         "Falls du wieder die Möwe bist: Ich hab dir alles gesagt."
+      ]
+    },
+    {
+      "id": "veit-keine-moewe",
+      "voice": "veit",
+      "start": {
+        "on": {
+          "on": "objectUsed",
+          "object": "funkgeraet"
+        },
+        "when": [
+          {
+            "is": "not",
+            "condition": {
+              "is": "sluiceOpened",
+              "sluice": "riffschleuse"
+            }
+          },
+          {
+            "is": "messageReceived",
+            "message": "veit-erster-ruf"
+          }
+        ]
+      },
+      "delaySeconds": 1,
+      "noise": 0.4,
+      "lines": [
+        "Du bist keine Möwe. Möwen lassen einen ausreden.",
+        "Ich sitz in einer Luftblase. Rundherum ist Meer. Man wird bescheiden."
+      ]
+    },
+    {
+      "id": "veit-leiter",
+      "voice": "veit",
+      "start": {
+        "on": {
+          "on": "objectUsed",
+          "object": "funkgeraet"
+        },
+        "when": [
+          {
+            "is": "not",
+            "condition": {
+              "is": "sluiceOpened",
+              "sluice": "riffschleuse"
+            }
+          },
+          {
+            "is": "messageReceived",
+            "message": "veit-keine-moewe"
+          }
+        ]
+      },
+      "delaySeconds": 1,
+      "noise": 0.4,
+      "lines": [
+        "Vor meiner Tür steht eine Leiter. Sie hat noch nie jemanden hinaufgebracht, nur Fische.",
+        "Wir verstehen uns gut, die Leiter und ich."
+      ]
+    },
+    {
+      "id": "veit-wartet",
+      "voice": "veit",
+      "start": {
+        "on": {
+          "on": "objectUsed",
+          "object": "funkgeraet"
+        },
+        "when": [
+          {
+            "is": "not",
+            "condition": {
+              "is": "sluiceOpened",
+              "sluice": "riffschleuse"
+            }
+          },
+          {
+            "is": "messageReceived",
+            "message": "veit-leiter"
+          }
+        ]
+      },
+      "repeats": true,
+      "delaySeconds": 1,
+      "noise": 0.4,
+      "lines": [
+        "Ja, ich bin noch da. Wo soll ich hin."
+      ]
+    },
+    {
+      "id": "veit-hoert-schleuse",
+      "voice": "veit",
+      "start": {
+        "on": {
+          "on": "sluiceRepaired",
+          "sluice": "riffschleuse"
+        }
+      },
+      "delaySeconds": 1,
+      "noise": 0.35,
+      "lines": [
+        "Da hat etwas geknirscht. Das war nicht mein Knie, das kenn ich.",
+        "Ist das die alte Schleuse? Von mir aus gern. Ich würde wieder einmal stehen."
       ]
     },
     {
@@ -100,6 +262,128 @@
       "lines": [
         "Du, mein Meer geht weg.",
         "Warst du das? Sag nichts. Doch, sag was."
+      ]
+    },
+    {
+      "id": "veit-stiefel",
+      "voice": "veit",
+      "start": {
+        "on": {
+          "on": "messageReceived",
+          "message": "veit-meer-sinkt"
+        }
+      },
+      "delaySeconds": 9,
+      "noise": 0.2,
+      "lines": [
+        "Es rinnt aus meinen Stiefeln. Aus beiden.",
+        "Die Leiter hat unten ein Ende. Das hat sie mir nie erzählt."
+      ]
+    },
+    {
+      "id": "veit-weg",
+      "voice": "veit",
+      "start": {
+        "on": {
+          "on": "waterLoweringFinished",
+          "sluice": "riffschleuse"
+        }
+      },
+      "delaySeconds": 6,
+      "noise": 0.15,
+      "lines": [
+        "Still ist das. Ich hör mich reden. Tut mir leid, für uns beide.",
+        "Falls du spazieren gehst: nach Osten, das Riff entlang, bis der Fels einen Bogen macht.",
+        "Ganz außen steht meine Leiter. Unten sitz ich."
+      ]
+    },
+    {
+      "id": "veit-osten",
+      "voice": "veit",
+      "start": {
+        "on": {
+          "on": "objectUsed",
+          "object": "funkgeraet"
+        },
+        "when": [
+          {
+            "is": "sluiceOpened",
+            "sluice": "riffschleuse"
+          },
+          {
+            "is": "messageReceived",
+            "message": "veit-weg"
+          },
+          {
+            "is": "not",
+            "condition": {
+              "is": "voiceFound",
+              "voice": "veit"
+            }
+          }
+        ]
+      },
+      "delaySeconds": 1,
+      "noise": 0.15,
+      "lines": [
+        "Osten ist vom Hafen aus rechts. Rechts ist rechts geblieben, hoffe ich.",
+        "Oben über den Bogen, außen die Leiter hinunter. Wenn du mich reden hörst, bist du richtig."
+      ]
+    },
+    {
+      "id": "veit-reihenfolge",
+      "voice": "veit",
+      "start": {
+        "on": {
+          "on": "objectUsed",
+          "object": "funkgeraet"
+        },
+        "when": [
+          {
+            "is": "sluiceOpened",
+            "sluice": "riffschleuse"
+          },
+          {
+            "is": "messageReceived",
+            "message": "veit-osten"
+          },
+          {
+            "is": "not",
+            "condition": {
+              "is": "voiceFound",
+              "voice": "veit"
+            }
+          }
+        ]
+      },
+      "repeats": true,
+      "delaySeconds": 1,
+      "noise": 0.15,
+      "lines": [
+        "Rechts, Bogen, Leiter, ich. In der Reihenfolge, sonst wird es ein Umweg."
+      ]
+    },
+    {
+      "id": "veit-gefunden-am-funk",
+      "voice": "veit",
+      "start": {
+        "on": {
+          "on": "objectUsed",
+          "object": "funkgeraet"
+        },
+        "when": [
+          {
+            "is": "voiceFound",
+            "voice": "veit"
+          }
+        ]
+      },
+      "repeats": true,
+      "delaySeconds": 1,
+      "noise": 0.1,
+      "lines": [
+        "Veit hier. Immer noch hier. Ich üb gerade, nichts zu sagen.",
+        "Wie war das?"
       ]
     }
   ]

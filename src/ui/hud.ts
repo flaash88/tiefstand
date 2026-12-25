@@ -94,6 +94,7 @@ const percent = (part: number) => `${(part * 100).toFixed(1)}%`;
 /** Messlatte über die ganze Höhe der Karte: Meer, eigene Figur und der Salzrand, wo das Wasser früher stand. */
 function createLevel(game: GameHandle) {
   const meters = el("strong");
+  const clock = el("span", "clock");
   const sea = el("div", "sea");
   const saltLine = el("div", "salt-line");
   const goal = el("div", "goal hidden");
@@ -102,7 +103,7 @@ function createLevel(game: GameHandle) {
     "div",
     "level",
     el("div", "staff", sea, saltLine, goal, marker),
-    el("div", "reading", el("span", "", texts.hud.level), meters),
+    el("div", "reading", el("span", "", texts.hud.level), meters, clock),
   );
 
   return {
@@ -114,6 +115,7 @@ function createLevel(game: GameHandle) {
     update(player: PlayerState) {
       const view = levelView(game, player);
       setText(meters, metersText(view.meters));
+      setText(clock, view.clock);
       setVar(node, "--sea-y", percent(view.surface));
       setVar(node, "--salt-y", percent(view.highestSurface));
       setVar(node, "--me-y", percent(view.player));

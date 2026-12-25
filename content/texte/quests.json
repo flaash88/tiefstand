@@ -1,10 +1,18 @@
 {
   "quests": {
+    "herr-direktor": {
+      "title": "Herr Direktor",
+      "steps": {
+        "pegel-abwarten": "Ein Fisch, der sich nicht versetzen lässt. Jedenfalls nicht, solange hier Meer ist.",
+        "bergen": "Das Meer ist weg, der Herr Direktor noch da. Jemand sollte ihn abholen.",
+        "umsetzen": "Er reist im Kübel und schweigt vorwurfsvoll. Im Hafen steht ein leeres Becken."
+      }
+    },
     "ein-zug-pro-tag": {
       "title": "Ein Zug pro Tag",
       "steps": {
         "ziehen": "Auf Eddas Brett wartet eine Partie. Weiß ist am Zug.",
-        "abwarten": "Schwarz lässt sich Zeit."
+        "abwarten": "Schwarz lässt sich Zeit. Vielleicht bis 19 Uhr."
       }
     }
   }
