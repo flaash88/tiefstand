@@ -303,6 +303,25 @@ kbd {
 .menu { box-sizing: border-box; width: min(620px, calc(100vw - var(--left) - var(--right) - 6px)); max-height: calc(100vh - 24px); overflow-y: auto; touch-action: pan-y; padding: 18px 22px; }
 .menu .title { display: block; padding: 0; font-size: 22px; }
 .menu > p { margin: 4px 0 !important; font-size: 16px; color: var(--salt-dim); }
+.volume { display: flex; align-items: center; gap: 14px; min-height: 48px; margin-top: 12px; }
+.volume label { font-weight: 700; }
+.volume span { min-width: 3.4em; text-align: right; color: var(--salt-dim); }
+/* Der Griff nimmt 48 px weit Berührungen an, zu sehen ist nur die Mitte. Safari am iPhone achtet auf nichts anderes. */
+#ui .volume input {
+  --grip: 48px;
+  --length: calc(100% - var(--grip));
+  --bar:
+    linear-gradient(var(--brass) 0 0) calc(var(--grip) / 2) 50% / calc(var(--length) * var(--share)) 6px no-repeat,
+    linear-gradient(var(--ink-soft) 0 0) calc(var(--grip) / 2) 50% / var(--length) 6px no-repeat;
+  --edge: var(--ink);
+  --knob: linear-gradient(var(--salt) 0 0) 50% / 12px 24px no-repeat, linear-gradient(var(--ink) 0 0) 50% / 18px 30px no-repeat, linear-gradient(var(--edge) 0 0) 50% / 24px 36px no-repeat;
+  appearance: none; flex: 1; min-width: 0; height: var(--grip); margin: 0 calc(var(--grip) / -2); background: none; cursor: var(--cursor-arrow); touch-action: pan-y; outline: 0;
+}
+#ui .volume input:focus-visible { --edge: var(--brass); }
+.volume input::-webkit-slider-runnable-track { height: var(--grip); background: var(--bar); }
+.volume input::-moz-range-track { height: var(--grip); background: var(--bar); }
+.volume input::-webkit-slider-thumb { appearance: none; width: var(--grip); height: var(--grip); background: var(--knob); }
+.volume input::-moz-range-thumb { width: var(--grip); height: var(--grip); border: 0; border-radius: 0; background: var(--knob); }
 .controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 4px 28px; margin-top: 20px; }
 #ui[data-controls="touch"] .controls { display: none; }
 #ui h2 { margin: 0 0 6px; font-size: 13px; font-weight: 700; letter-spacing: 0.04em; color: var(--brass); }

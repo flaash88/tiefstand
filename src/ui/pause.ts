@@ -36,6 +36,8 @@ export function createPauseMenu(
   quests: HTMLElement,
   /** Fehlt im Koop, dort liegt die Welt auf dem Server. */
   saves: SavePanel | null,
+  /** Fehlt, wenn das Spiel keinen Klang hat. */
+  volume: HTMLElement | null,
   onToggle: (isOpen: boolean) => void,
 ): PauseMenu {
   /** Im Koop gibt es keine Pause, dort weiß nur das Menü selbst, ob es offen ist. */
@@ -58,6 +60,7 @@ export function createPauseMenu(
     el("strong", "title", texts.pause.title),
     el("p", "", game.mode === "solo" ? texts.pause.solo : texts.pause.coop),
     el("div", "choices", resume, fullscreen),
+    ...(volume ? [volume] : []),
     quests,
     ...(saves ? [saves.node] : []),
     el("div", "controls", ...keys),
