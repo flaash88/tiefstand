@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { MINUTES_PER_DAY, STEP_SECONDS, type GameState, type InputFrame, type MapObject, type PickupObject } from "../src/contracts";
+import { visibleChoices } from "../src/core/dialogs";
 import { isPresent } from "../src/core/objects";
 import { testGame } from "../src/core/testGame";
 import { loadContent } from "../src/engine/content";
@@ -247,6 +248,20 @@ function chessMove(game: ReefGame, choice: "bauer" | "springer"): void {
   expect(status(game, chess)?.step).toBe("abwarten");
 }
 
+/** Beendet die Gespräche, die bei der Questbenutzung aufgehen. Die letzte sichtbare Antwort führt weiter. */
+function endDialogs(game: ReefGame): void {
+  for (let i = 0; i < 20; i++) {
+    const running = game.state().dialogs[0];
+    if (!running) return;
+    const { dialog, node } = running;
+    const choice = visibleChoices(reef, game.state(), running).at(-1);
+    game.command("a", choice
+      ? { type: "chooseInDialog", dialog, node, choice: choice.id }
+      : { type: "advanceDialog", dialog, node });
+  }
+  throw new Error("Das Gespräch endet nicht");
+}
+
 const questCases = [
   ["vorher", "bauer"],
   ["währenddessen", "springer"],
@@ -260,6 +275,7 @@ describe("Frühes Öffnen der Schleuse", () => {
     if (phase === "danach") finishLowering(game);
 
     use(game, "direktor-riffbecken");
+    endDialogs(game);
     chessMove(game, choice);
     expect(status(game, director)?.step).toBe(phase === "vorher" ? "pegel-abwarten" : "bergen");
     if (phase === "vorher") openEarly(game);
@@ -273,8 +289,10 @@ describe("Frühes Öffnen der Schleuse", () => {
     const pool = object("direktor-riffbecken");
     expect(resumed.world().isWet(pool.x, pool.y)).toBe(true);
     use(resumed, pool.id);
+    endDialogs(resumed);
     expect(status(resumed, director)?.step).toBe("umsetzen");
     use(resumed, "direktor-hafenbecken");
+    endDialogs(resumed);
     expect(status(resumed, director)).toMatchObject({ status: "done", step: null });
     expect(isPresent(resumed.state(), object("direktor-im-hafen"))).toBe(true);
 
@@ -290,3 +308,50 @@ describe("Frühes Öffnen der Schleuse", () => {
 });
 
 const minuteSeconds = (minutes: number) => minutes * time.dayLengthSeconds / MINUTES_PER_DAY;
+
+describe("Bauen und den Rückweg freihalten", () => {
+  const aimAt = (x: number, y: number) => ({ x: x + 0.5, y: y + 0.5 });
+
+  it("holt aus der selbst gebauten Plankenwand je einen Steg zurück und macht den Ausgang frei", () => {
+    const game = testGame(reef);
+    use(game, "kiste");
+    at(game, "start");
+    for (let i = 0; i < 3; i++) game.command("a", { type: "craft", recipe: "plank-platform" });
+    expect(game.counts()["plank-platform"]).toBe(6);
+    game.command("a", { type: "selectPlaceable", item: "plank-platform" });
+    game.patchPlayer("a", { position: { x: 52.5, y: 8 } });
+
+    for (const [x, y] of [[51, 7], [53, 7], [51, 6], [53, 6], [51, 5], [52, 5]] as const) {
+      game.step({ a: { build: true, aim: aimAt(x, y) } });
+      expect(game.world().tileAt(x, y)).toBe("planks");
+    }
+
+    game.run(0.5, { a: { moveX: 1 } });
+    expect(xOf(game)).toBeLessThan(53);
+    expect(game.counts()["plank-platform"]).toBeUndefined();
+
+    const mining = reef.tiles.find(({ id }) => id === "planks")?.mining;
+    if (!mining) throw new Error("Gebaute Planken haben keinen Abbau");
+    for (const [index, y] of [7, 6].entries()) {
+      game.run(mining.seconds + STEP_SECONDS, { a: { mine: true, aim: aimAt(53, y) } });
+      expect(game.world().tileAt(53, y)).toBeNull();
+      expect(game.counts()["plank-platform"]).toBe(index + 1);
+    }
+
+    game.run(0.5, { a: { moveX: 1 } });
+    expect(xOf(game)).toBeGreaterThan(54);
+  });
+
+  it("lässt das feste Hafendeck selbst mit der Spitzhacke stehen", () => {
+    const game = testGame(reef);
+    game.give("a", { pickaxe: 1 });
+    const spawn = object("start");
+    const deck = { x: spawn.x, y: spawn.y + 1 };
+    const installed = reef.tiles.find(({ id }) => id === "harbor-deck");
+    expect(installed).toMatchObject({ solid: true });
+    expect(installed?.mining).toBeUndefined();
+    game.run(1, { a: { mine: true, aim: aimAt(deck.x, deck.y) } });
+    expect(game.world().tileAt(deck.x, deck.y)).toBe("harbor-deck");
+    expect(game.heard("tileMined")).toEqual([]);
+  });
+});

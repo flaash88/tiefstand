@@ -123,23 +123,16 @@ export const mapFormat = shape({
   id: checkId, name: checkText, stage: count, startSurfaceY: whole, legend: dictionary(checkId), rows: list(row, 1), objects,
 });
 
-const actionLabel = shape({ label: checkText, key: checkText });
-const uiTabs = shape({ carried: checkText, craft: checkText, build: checkText });
-const uiFormat = shape({
-  hud: shape({ air: checkText, level: checkText, bag: checkText }),
-  actions: shape({ jump: actionLabel, mine: actionLabel, build: actionLabel, interact: actionLabel }),
-  objects: shape({ pickup: checkText, radio: checkText, sluice: checkText, voice: checkText, prop: checkText, harbor: checkText, spawn: checkText }),
-  bag: shape({
-    close: checkText, tabs: uiTabs, keys: uiTabs, nothingCarried: checkText, nothingToBuild: checkText,
-    make: checkText, owned: checkText, harborOnly: checkText, take: checkText, putAway: checkText,
-  }),
-  dialog: shape({ next: checkText, nextKey: checkText }),
-  notes: shape({
-    missingItems: checkText, wrongPlace: checkText, alreadyDone: checkText, notReady: checkText, away: checkText,
-    unknownId: checkText, notImplemented: checkText, tooHard: checkText, usedUp: checkText,
-  }),
-  rotate: shape({ title: checkText, text: checkText, hint: checkText }),
-});
+/** Beschriftungen dürfen verschachtelt sein. Die UI prüft die benötigten Schlüssel beim Kompilieren. */
+function uiText(value: unknown, path: string): void {
+  if (Array.isArray(value)) {
+    list(uiText)(value, path);
+  } else if (isRecord(value)) {
+    dictionary(uiText)(value, path);
+  } else {
+    checkText(value, path);
+  }
+}
 
 export const formats: Readonly<Record<string, Check>> = {
   "kacheln.json": shape({ tiles: list(shape({ id: checkId, solid: bool, climbable: bool }, {
@@ -168,5 +161,5 @@ export const formats: Readonly<Record<string, Check>> = {
   "texte/stimmen.json": shape({ voices: list(shape({ id: checkId, unknownName: checkText, name: checkText })) }),
   "texte/dialoge.json": shape({ dialogs: list(shape({ id: checkId, nodes }, { start: cue, repeats: bool })) }),
   "texte/funk.json": shape({ messages: list(shape({ id: checkId, voice: checkId, delaySeconds: zeroOrMore, noise: ratio, lines }, { start: cue, repeats: bool })) }),
-  "texte/oberflaeche.json": uiFormat,
+  "texte/oberflaeche.json": dictionary(uiText),
 };
