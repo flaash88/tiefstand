@@ -17,14 +17,16 @@ export interface LayerPlace extends Rect {
 }
 
 export function placeLayer(
-  { visible, offsetY, followX, followY, driftX = 0 }: LayerDef,
+  { anchor = "sea", visible, offsetY, followX, followY, driftX = 0 }: LayerDef,
   imageHeight: number,
   view: Rect,
   seaY: number,
+  startSeaY: number,
   seconds: number,
 ): LayerPlace | null {
   const middle = view.y + view.height / 2;
-  const top = middle + (seaY - middle) * followY + offsetY;
+  const anchorY = anchor === "start" ? startSeaY : seaY;
+  const top = middle + (anchorY - middle) * followY + offsetY;
   const from = Math.max(top, view.y, visible === "belowSea" ? seaY : -Infinity);
   const to = Math.min(top + imageHeight, view.y + view.height, visible === "aboveSea" ? seaY : Infinity);
   if (to <= from) return null;

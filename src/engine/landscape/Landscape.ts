@@ -220,7 +220,7 @@ export class Landscape {
     let deepSeaY = Math.max(seaY, rect.y);
     for (const { def, sprite, height, isOpaque } of this.layers) {
       const alpha = this.art.layerAlpha(def.id, moment);
-      const place = alpha > 0 ? placeLayer(def, height, rect, seaY, seconds) : null;
+      const place = alpha > 0 ? placeLayer(def, height, rect, seaY, this.startSurfaceY * TILE_SIZE, seconds) : null;
       sprite.setVisible(place !== null);
       if (!place) continue;
       // Das Bild beginnt auf einem ganzen Bildpunkt, sonst flimmern die Pixel.

@@ -17,7 +17,7 @@ const view = { x: 100, y: 50, width: 640, height: 360 };
 
 describe("Hintergrundebenen", () => {
   it("kleben bei 1 an der Welt und stehen bei 0 im Bild still", () => {
-    const at = (followX: number, x: number) => placeLayer(layer({ followX }), 200, { ...view, x }, 100, 0)?.tileX;
+    const at = (followX: number, x: number) => placeLayer(layer({ followX }), 200, { ...view, x }, 100, 100, 0)?.tileX;
     expect(at(1, 100)).toBe(100);
     expect(at(1, 140)).toBe(140);
     expect(at(0, 100)).toBe(at(0, 140));
@@ -25,7 +25,7 @@ describe("Hintergrundebenen", () => {
   });
 
   it("hängen am Meer: Liegt es in der Bildmitte, zählt nur der eigene Abstand", () => {
-    const top = (followY: number, y: number, sea: number) => placeLayer(layer({ followY, offsetY: -30 }), 100, { ...view, y }, sea, 0)?.y;
+    const top = (followY: number, y: number, sea: number) => placeLayer(layer({ followY, offsetY: -30 }), 100, { ...view, y }, sea, sea, 0)?.y;
     expect(top(0.2, 50, 230)).toBe(200);
     expect(top(1, 50, 230)).toBe(200);
     // Das Meer liegt 100 Bildpunkte unter der Bildmitte, die Ebene geht nur ein Fünftel mit.
@@ -34,7 +34,7 @@ describe("Hintergrundebenen", () => {
   });
 
   it("enden an der Oberfläche und am Bildrand", () => {
-    const place = (visible: LayerDef["visible"], sea = 230) => placeLayer(layer({ visible, offsetY: -100 }), 200, view, sea, 0);
+    const place = (visible: LayerDef["visible"], sea = 230) => placeLayer(layer({ visible, offsetY: -100 }), 200, view, sea, sea, 0);
     expect(place("everywhere")).toMatchObject({ x: 100, width: 640, y: 130, height: 200, tileY: 0 });
     expect(place("aboveSea")).toMatchObject({ y: 130, height: 100, tileY: 0 });
     expect(place("belowSea")).toMatchObject({ y: 230, height: 100, tileY: 100 });
@@ -43,8 +43,17 @@ describe("Hintergrundebenen", () => {
     expect(place("aboveSea", 10)).toBe(null);
   });
 
+  it("bleiben auf Wunsch stehen, wenn das Meer sinkt, und tauchen dabei auf", () => {
+    const place = (anchor: LayerDef["anchor"], sea: number) =>
+      placeLayer(layer({ ...(anchor && { anchor }), visible: "aboveSea", offsetY: -50, followY: 0.2 }), 150, view, sea, 230, 0);
+    expect(place("start", 230)).toMatchObject({ y: 180, height: 50, tileY: 0 });
+    expect(place("start", 300)).toMatchObject({ y: 180, height: 120, tileY: 0 });
+    expect(place("sea", 300)).toMatchObject({ y: 194 });
+    expect(place(undefined, 300)).toEqual(place("sea", 300));
+  });
+
   it("ziehen von selbst nach rechts", () => {
-    const tileX = (seconds: number) => placeLayer(layer({ driftX: 5 }), 200, view, 230, seconds)?.tileX;
+    const tileX = (seconds: number) => placeLayer(layer({ driftX: 5 }), 200, view, 230, 230, seconds)?.tileX;
     expect(tileX(2)).toBe(90);
   });
 });
