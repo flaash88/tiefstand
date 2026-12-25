@@ -10,6 +10,8 @@ export interface World extends WorldView {
   originalAt(x: number, y: number): TileId | null;
   /** Liegt dieser Punkt im Wasser? Genauer als `isWet`, das beim Absenken nur ganze Felder kennt. */
   isUnderWater(x: number, y: number): boolean;
+  /** Wie `isUnderWater`, sieht aber durch alles hindurch, was jemand gebaut hat. Dort zählt das Wasser ringsum. */
+  isWetBehind(x: number, y: number): boolean;
   /** Gehört das Feld zu einem Restsee oder, wenn es fest ist, zu dessen Ufer? */
   isInPool(x: number, y: number): boolean;
   indexOf(x: number, y: number): number;
@@ -95,6 +97,31 @@ export function createWorld(
     const hasPool = (x: number, y: number) => isInside(x, y) && pooled.has(y * width + x);
     const isWet = (x: number, y: number) =>
       hasPool(x, y) || (y >= water.surfaceY && isInside(x, y) && sea()[y * width + x] === 1);
+    const isUnderWater = (x: number, y: number) => {
+      const column = Math.floor(x);
+      const row = Math.floor(y);
+      return hasPool(column, row) || (y >= water.surfaceY && isInside(column, row) && sea()[row * width + column] === 1);
+    };
+    const isBuilt = (x: number, y: number) => changed.has(y * width + x) && isInside(x, y) && isSolid(x, y);
+    const levelAt = (x: number, y: number) =>
+      hasPool(x, y) ? (water.pools.find(({ cells }) => cells.some((cell) => cell.x === x && cell.y === y))?.surfaceY ?? y) : water.surfaceY;
+    const isWetBehind = (x: number, y: number) => {
+      const start = { x: Math.floor(x), y: Math.floor(y) };
+      if (!isBuilt(start.x, start.y)) return isUnderWater(x, y);
+      const seen = new Set([start.y * width + start.x]);
+      const built = [start];
+      for (const at of built) {
+        for (const next of [{ x: at.x - 1, y: at.y }, { x: at.x + 1, y: at.y }, { x: at.x, y: at.y - 1 }, { x: at.x, y: at.y + 1 }]) {
+          const index = next.y * width + next.x;
+          if (!isInside(next.x, next.y) || seen.has(index)) continue;
+          seen.add(index);
+          if (isBuilt(next.x, next.y)) built.push(next);
+          // Weiter unten kann Wasser stehen, das nicht mehr bis hierher reicht.
+          else if (isWet(next.x, next.y) && levelAt(next.x, next.y) <= y) return true;
+        }
+      }
+      return false;
+    };
     return {
       mapId: map.id,
       width,
@@ -105,11 +132,8 @@ export function createWorld(
       isSolid,
       isClimbable: (x, y) => defAt(x, y)?.climbable === true,
       isWet,
-      isUnderWater: (x, y) => {
-        const column = Math.floor(x);
-        const row = Math.floor(y);
-        return hasPool(column, row) || (y >= water.surfaceY && isInside(column, row) && sea()[row * width + column] === 1);
-      },
+      isUnderWater,
+      isWetBehind,
       isInPool: (x, y) =>
         hasPool(x, y) || (isSolid(x, y) && (hasPool(x - 1, y) || hasPool(x + 1, y) || hasPool(x, y - 1) || hasPool(x, y + 1))),
       indexOf: (x, y) => y * width + x,
