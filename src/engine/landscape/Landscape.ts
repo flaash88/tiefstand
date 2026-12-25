@@ -1,0 +1,328 @@
+import type * as Phaser from "phaser";
+import {
+  BLOCK_TILES,
+  TILE_SIZE,
+  type Atmosphere,
+  type GameContent,
+  type GameState,
+  type LandscapeArt,
+  type LayerDef,
+  type MapObject,
+  type Moment,
+  type SceneryDef,
+  type SurfaceArt,
+  type Vec2,
+} from "../../contracts";
+import type { World } from "../../core/world";
+import { DEPTH, depthOf } from "../depth";
+import { addTexture } from "../textures";
+import type { TileArea } from "../TileLayer";
+import { placeLayer, type Rect, surfaceRuns } from "./backdrop";
+import { createBlocks, type Phase } from "./blocks";
+import type { Painter } from "./painter";
+import { createParticles } from "./particles";
+import { createPhases, type Phases } from "./phases";
+import { isSceneryShown, placeScenery } from "./scenery";
+import { patchAt, readTerrain, type Terrain } from "./terrain";
+
+const BLOCK_SIZE = BLOCK_TILES * TILE_SIZE;
+const SIDES = ["back", "front"] as const;
+type Side = (typeof SIDES)[number];
+/** Texturen eines Blocks und wo darin sie beginnen. */
+type Picture = Readonly<Record<Side, { readonly key: string; readonly x: number; readonly y: number; readonly height: number } | null>>;
+
+/** Was sich mit jedem Bild ändert. */
+export interface LandscapeView {
+  readonly area: TileArea;
+  /** Bildausschnitt in Bildpunkten der Welt. */
+  readonly rect: Rect;
+  /** Zeit der Simulation. Steht das Spiel, steht auch das Meer. */
+  readonly seconds: number;
+  readonly world: World;
+  readonly state: GameState;
+  readonly moment: Moment;
+  readonly colors: Atmosphere;
+  /** Münder der Figuren unter Wasser, in Feldern. */
+  readonly mouths: readonly Vec2[];
+}
+
+/** Zeigt alles aus `LandscapeArt`: gewachsenes Gelände, Hintergrund, Wasserkante, Kulissen und Teilchen. */
+export class Landscape {
+  private readonly blocks;
+  private readonly phasesOf;
+  private readonly particles;
+  private readonly terrains: Record<Phase, { readonly from: unknown; readonly terrain: Terrain } | null> = { now: null, after: null };
+  private readonly blockImages = new Map<string, Phaser.GameObjects.Image>();
+  private readonly layers: { readonly def: LayerDef; readonly sprite: Phaser.GameObjects.TileSprite; readonly height: number; readonly isOpaque: boolean }[] = [];
+  private readonly sceneries: { readonly def: SceneryDef; readonly image: Phaser.GameObjects.Image; readonly frames: number }[] = [];
+  private readonly particleImages: Phaser.GameObjects.Image[] = [];
+  private readonly particleShapes = new Map<string, number>();
+  private readonly surfaceSprites: Phaser.GameObjects.TileSprite[] = [];
+  private surface: SurfaceArt | null = null;
+  private readonly deepSea: Phaser.GameObjects.Rectangle;
+  private pictures = 0;
+  private decorLeft = 1;
+  private lastSeconds = 0;
+  private wanted = "";
+
+  constructor(
+    private readonly scene: Phaser.Scene,
+    private readonly art: LandscapeArt,
+    private readonly painter: Painter,
+    content: GameContent,
+    private readonly worldOf: (ground: Pick<GameState, "water" | "tileChanges">) => World,
+    private readonly snap: (value: number) => number,
+  ) {
+    this.phasesOf = createPhases(content, worldOf);
+    this.blocks = createBlocks<Picture>({
+      parallel: painter.parallel,
+      paint: async (patch) => {
+        const block = await painter.block(patch);
+        if (!block) return null;
+        const name = `block-${this.pictures++}`;
+        const add = (side: Side) => {
+          const cut = block[side];
+          if (!cut) return null;
+          const key = `${name}-${side}`;
+          addTexture(scene.textures, key, cut.image);
+          return { key, x: cut.x, y: cut.y, height: cut.image.height };
+        };
+        return { back: add("back"), front: add("front") };
+      },
+      drop: (picture) => {
+        for (const side of SIDES) if (picture[side]) scene.textures.remove(picture[side].key);
+      },
+    });
+    this.particles = createParticles(art.particles, Math.random);
+    for (const { id } of art.particles) {
+      const shapes = art.drawParticle(id);
+      this.particleShapes.set(id, shapes.length);
+      shapes.forEach((image, i) => addTexture(scene.textures, `particle-${id}-${i}`, image));
+    }
+    this.deepSea = scene.add.rectangle(0, 0, 1, 1).setOrigin(0, 0).setDepth(DEPTH.deepSea);
+    void this.loadDecor(content);
+  }
+
+  /** Zählt hoch, sobald andere Felder als bisher ein Bild haben. */
+  get changes(): number {
+    return this.blocks.changes;
+  }
+
+  /** Hat dieses Feld schon gewachsenes Gelände? Sonst müssen es einzelne Kacheln tun. */
+  covers(x: number, y: number, world: World): boolean {
+    return Boolean(this.blocks.shown(blockIndex(blockOf(x), blockOf(y), world), "now"));
+  }
+
+  depthOf(object: MapObject): number {
+    return depthOf(this.art.placeOf(object)).object;
+  }
+
+  /** Ist alles da, was man in diesem Ausschnitt sieht? */
+  isReady(area: TileArea, world: World): boolean {
+    return this.decorLeft === 0 && [...blocksIn(area, world, 0)].every(({ index }) => this.blocks.shown(index, "now") !== undefined);
+  }
+
+  update(view: LandscapeView): void {
+    const { area, rect, seconds, world, state } = view;
+    const phases = this.phasesOf(state);
+    this.wantBlocks(area, world, phases);
+    const seaY = this.snap(state.water.surfaceY * TILE_SIZE);
+    this.showBlocks(area, world, phases, seaY);
+    this.showLayers(view, seaY);
+    this.showSurface(view);
+    this.showScenery(view);
+
+    this.particles.update(Math.max(0, seconds - this.lastSeconds), {
+      view: rect,
+      mediumAt: (x, y) => {
+        if (world.isUnderWater(x / TILE_SIZE, y / TILE_SIZE)) return "water";
+        return world.isSolid(Math.floor(x / TILE_SIZE), Math.floor(y / TILE_SIZE)) ? null : "air";
+      },
+      mouths: view.mouths.map(({ x, y }) => ({ x: x * TILE_SIZE, y: y * TILE_SIZE })),
+    });
+    this.lastSeconds = seconds;
+    this.showParticles();
+  }
+
+  private wantBlocks(area: TileArea, world: World, { now, after }: Phases): void {
+    const isNew = [this.readPhase("now", now), this.readPhase("after", after)].includes(true);
+    const near = [...blocksIn(area, world, 1)];
+    const range = `${near[0]?.index}-${near.at(-1)?.index}`;
+    if (isNew || range !== this.wanted) {
+      this.wanted = range;
+      for (const phase of ["now", "after"] as const) {
+        const terrain = this.terrains[phase]?.terrain;
+        if (!terrain) this.blocks.forget(phase);
+        else for (const { index, column, row } of near) this.blocks.want(index, phase, patchAt(terrain, column, row));
+      }
+    }
+    // Von der Bildmitte nach außen: Dort steht die Figur, dort wird abgebaut.
+    const middle = { x: (area.left + area.right + 1) / 2, y: (area.top + area.bottom + 1) / 2 };
+    const columns = Math.ceil(world.width / BLOCK_TILES);
+    this.blocks.work((index) => {
+      const x = ((index % columns) + 0.5) * BLOCK_TILES;
+      const y = (Math.floor(index / columns) + 0.5) * BLOCK_TILES;
+      return Math.hypot(x - middle.x, y - middle.y);
+    });
+  }
+
+  /** Liefert, ob sich das Gelände dieser Fassung geändert hat. */
+  private readPhase(phase: Phase, ground: Phases["after"]): boolean {
+    const known = this.terrains[phase];
+    if ((known?.from ?? null) === ground) return false;
+    this.terrains[phase] = ground && { from: ground, terrain: readTerrain(this.worldOf(ground), ground.water) };
+    return true;
+  }
+
+  /** Über der Wasserlinie die trockene Fassung, darunter die nasse. */
+  private showBlocks(area: TileArea, world: World, { after }: Phases, seaY: number): void {
+    const visible = new Set<string>();
+    for (const { index, column, row } of blocksIn(area, world, 0)) {
+      const top = row * BLOCK_SIZE;
+      const nowPicture = this.blocks.shown(index, "now");
+      const afterPicture = after && this.blocks.shown(index, "after");
+      const line = afterPicture && nowPicture ? Math.max(0, Math.min(BLOCK_SIZE, seaY - top)) : 0;
+      for (const [phase, picture, from, to] of [["now", nowPicture, line, BLOCK_SIZE], ["after", afterPicture, 0, line]] as const) {
+        if (!picture || to <= from) continue;
+        for (const side of SIDES) {
+          const part = picture[side];
+          if (!part) continue;
+          const { key, x, y, height } = part;
+          const [first, last] = [Math.max(from - y, 0), Math.min(to - y, height)];
+          if (last <= first) continue;
+          const name = `${index}-${phase}-${side}`;
+          visible.add(name);
+          let image = this.blockImages.get(name);
+          if (!image) {
+            image = this.scene.add.image(0, 0, key).setOrigin(0, 0).setDepth(side === "back" ? DEPTH.back : DEPTH.terrain);
+            this.blockImages.set(name, image);
+          }
+          if (image.texture.key !== key) image.setTexture(key);
+          image.setPosition(column * BLOCK_SIZE + x, top + y).setCrop(0, first, image.width, last - first);
+        }
+      }
+    }
+    for (const [name, image] of this.blockImages) {
+      if (visible.has(name)) continue;
+      // Weg damit statt nur verstecken: Die Textur kann schon freigegeben sein.
+      image.destroy();
+      this.blockImages.delete(name);
+    }
+  }
+
+  private showLayers({ rect, seconds, moment, colors }: LandscapeView, seaY: number): void {
+    let deepSeaY = Math.max(seaY, rect.y);
+    for (const { def, sprite, height, isOpaque } of this.layers) {
+      const alpha = this.art.layerAlpha(def.id, moment);
+      const place = alpha > 0 ? placeLayer(def, height, rect, seaY, seconds) : null;
+      sprite.setVisible(place !== null);
+      if (!place) continue;
+      // Das Bild beginnt auf einem ganzen Bildpunkt, sonst flimmern die Pixel.
+      const y = this.snap(place.y);
+      const bottom = this.snap(place.y + place.height);
+      sprite
+        .setAlpha(alpha)
+        .setPosition(place.x, y)
+        .setSize(place.width, Math.max(0, bottom - y))
+        .setTilePosition(this.snap(place.tileX), this.snap(place.tileY));
+      if (isOpaque && alpha === 1 && !def.inFront && y <= deepSeaY) deepSeaY = Math.max(deepSeaY, bottom);
+    }
+    // Die Farbe der Tiefe steht nur dort, wo keine Ebene sie ohnehin verdeckt.
+    const left = rect.y + rect.height - deepSeaY;
+    this.deepSea.setVisible(left > 0);
+    if (left > 0) this.deepSea.setFillStyle(colors.water).setPosition(rect.x, deepSeaY).setDisplaySize(rect.width, left);
+  }
+
+  private showSurface({ area, world, state, seconds }: LandscapeView): void {
+    const runs = this.surface ? surfaceRuns(area, world, state.water) : [];
+    runs.forEach(({ left, right, y }, i) => {
+      if (!this.surface) return;
+      const { frames, framesPerSecond, line } = this.surface;
+      const key = `surface-${Math.floor(seconds * framesPerSecond) % frames.length}`;
+      let sprite = this.surfaceSprites[i];
+      if (!sprite) {
+        sprite = this.scene.add.tileSprite(0, 0, 1, frames[0]?.height ?? 1, key).setOrigin(0, 0).setDepth(DEPTH.surface);
+        this.surfaceSprites.push(sprite);
+      }
+      sprite
+        .setVisible(true)
+        .setTexture(key)
+        .setPosition(left * TILE_SIZE, this.snap(y * TILE_SIZE) - line)
+        .setSize((right - left) * TILE_SIZE, frames[0]?.height ?? 1)
+        .setTilePosition(left * TILE_SIZE, 0);
+    });
+    for (const sprite of this.surfaceSprites.slice(runs.length)) sprite.setVisible(false);
+  }
+
+  private showScenery({ world, state, seconds, rect }: LandscapeView): void {
+    for (const { def, image, frames } of this.sceneries) {
+      const place = placeScenery(def, state.water.surfaceY, seconds);
+      const [x, y] = [this.snap(place.x * TILE_SIZE), this.snap(place.y * TILE_SIZE)];
+      const isNear =
+        x + image.width / 2 > rect.x && x - image.width / 2 < rect.x + rect.width && y > rect.y && y - image.height < rect.y + rect.height;
+      image.setVisible(isNear && isSceneryShown(def, world));
+      if (!image.visible) continue;
+      image.setPosition(x, y);
+      const key = `scenery-${def.id}-${Math.floor(seconds * (def.framesPerSecond ?? 0)) % frames}`;
+      if (image.texture.key !== key) image.setTexture(key);
+    }
+  }
+
+  private showParticles(): void {
+    const shown = this.particles.shown();
+    shown.forEach(({ def, shape, x, y, alpha }, i) => {
+      const key = `particle-${def.id}-${Math.floor(shape * (this.particleShapes.get(def.id) ?? 1))}`;
+      let image = this.particleImages[i];
+      if (!image) {
+        image = this.scene.add.image(0, 0, key).setDepth(DEPTH.particles);
+        this.particleImages.push(image);
+      }
+      if (image.texture.key !== key) image.setTexture(key);
+      image.setVisible(true).setPosition(this.snap(x), this.snap(y)).setAlpha(alpha);
+    });
+    for (let i = shown.length; i < this.particleImages.length; i++) this.particleImages[i]?.setVisible(false);
+  }
+
+  private async loadDecor({ map }: GameContent): Promise<void> {
+    const { textures, add } = this.scene;
+    const layers = this.art.layers.map(async (def, order) => {
+      const cut = await this.painter.layer(def.id);
+      if (!cut) return;
+      addTexture(textures, `layer-${def.id}`, cut.image);
+      const sprite = add
+        .tileSprite(0, 0, 1, 1, `layer-${def.id}`)
+        .setOrigin(0, 0)
+        .setVisible(false)
+        .setDepth((def.inFront ? DEPTH.layersInFront : DEPTH.layers) + order / this.art.layers.length);
+      this.layers.push({ def: { ...def, offsetY: def.offsetY + cut.y }, sprite, height: cut.image.height, isOpaque: cut.isOpaque });
+    });
+    const sceneries = this.art.scenery(map).map(async (def) => {
+      const frames = await this.painter.scenery(def.id);
+      frames.forEach((image, i) => addTexture(textures, `scenery-${def.id}-${i}`, image));
+      const image = add.image(0, 0, `scenery-${def.id}-0`).setOrigin(0.5, 1).setVisible(false).setDepth(depthOf(def.place).scenery);
+      this.sceneries.push({ def, image, frames: frames.length });
+    });
+    const surface = this.painter.surface().then((art) => {
+      art.frames.forEach((image, i) => addTexture(textures, `surface-${i}`, image));
+      this.surface = art;
+    });
+    const jobs = [...layers, ...sceneries, surface];
+    this.decorLeft = jobs.length;
+    // Fehlt eine Kulisse, ist das kein Grund, nicht zu spielen.
+    await Promise.all(
+      jobs.map((job) => job.catch((error: unknown) => console.error("Ein Teil der Landschaft fehlt", error)).finally(() => this.decorLeft--)),
+    );
+  }
+}
+
+const blockOf = (tile: number) => Math.floor(tile / BLOCK_TILES);
+const blockIndex = (column: number, row: number, world: World) => row * Math.ceil(world.width / BLOCK_TILES) + column;
+
+/** Blöcke, die der Ausschnitt berührt, dazu `margin` Blöcke ringsum. */
+function* blocksIn(area: TileArea, world: World, margin: number) {
+  for (let row = Math.max(0, blockOf(area.top) - margin); row <= Math.min(blockOf(world.height - 1), blockOf(area.bottom) + margin); row++) {
+    for (let column = Math.max(0, blockOf(area.left) - margin); column <= Math.min(blockOf(world.width - 1), blockOf(area.right) + margin); column++) {
+      yield { index: blockIndex(column, row, world), column, row };
+    }
+  }
+}

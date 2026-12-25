@@ -1,7 +1,8 @@
 import type * as Phaser from "phaser";
 import { TILE_SIZE, type PlayerFocus } from "../contracts";
 
-const COLOR = 0xffffff;
+/** Messing, wie alles, was zum Spieler gehört. */
+const COLOR = 0xffb347;
 
 /**
  * Rahmen um das Feld, das Abbauen oder Bauen treffen würde. Beim Abbauen füllt er sich.
@@ -28,10 +29,12 @@ export class TargetMarker {
     ];
   }
 
-  update({ targetTile, miningProgress }: PlayerFocus): void {
+  update({ targetTile, miningProgress, aimedObject }: PlayerFocus): void {
+    // Trifft die Hand ein Objekt, benutzt ein Klick dieses und baut nichts.
+    const target = aimedObject ? null : targetTile;
     for (const { shape, dx, dy } of this.parts) {
-      shape.setVisible(targetTile !== null);
-      if (targetTile) shape.setPosition(targetTile.x * TILE_SIZE + dx, targetTile.y * TILE_SIZE + dy);
+      shape.setVisible(target !== null);
+      if (target) shape.setPosition(target.x * TILE_SIZE + dx, target.y * TILE_SIZE + dy);
     }
     const filled = Math.round(TILE_SIZE * miningProgress);
     this.fill.setScale(1, filled / TILE_SIZE);
