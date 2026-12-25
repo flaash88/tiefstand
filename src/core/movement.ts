@@ -19,7 +19,6 @@ export interface MovementResult {
 export function movePlayer(
   player: PlayerState,
   input: InputFrame,
-  jumpPressed: boolean,
   world: WorldView,
   tuning: TuningFile["player"],
   dt: number,
@@ -34,6 +33,7 @@ export function movePlayer(
     return false;
   };
 
+  const jumpPressed = input.jump && !player.control.lastInput.jump;
   const stick = Math.max(-1, Math.min(1, input.moveX));
   let { x, y } = player.position;
   let vx = stick * tuning.runSpeed;
@@ -77,7 +77,14 @@ export function movePlayer(
   if (stick !== 0) facing = stick > 0 ? "right" : "left";
 
   return {
-    player: { ...player, position: { x, y }, velocity: { x: vx, y: vy }, facing, pose },
+    player: {
+      ...player,
+      position: { x, y },
+      velocity: { x: vx, y: vy },
+      facing,
+      pose,
+      control: { ...player.control, lastInput: input },
+    },
     jumped,
     landingSpeed,
   };

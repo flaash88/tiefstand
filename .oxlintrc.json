@@ -22,7 +22,8 @@
             ]
           }
         ],
-        "no-restricted-globals": ["error", "window", "document", "localStorage", "navigator", "requestAnimationFrame"]
+        "no-restricted-globals": ["error", "window", "document", "localStorage", "navigator", "requestAnimationFrame", "Date", "performance", "crypto", "setTimeout", "setInterval"],
+        "no-restricted-properties": ["error", { "object": "Math", "property": "random", "message": "Zufall kommt nur aus GameState.seed." }]
       }
     }
   ]

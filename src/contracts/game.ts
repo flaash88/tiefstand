@@ -2,19 +2,44 @@ import type { GameContent } from "./content";
 import type { GameEvents } from "./events";
 import type { PlayerFocus } from "./player";
 import type { GameState } from "./save";
-import type { ItemId, ObjectId, RadioMessageId, RecipeId, WorldView } from "./world";
+import type {
+  DialogChoiceId,
+  DialogId,
+  DialogNodeId,
+  ItemId,
+  ObjectId,
+  PlayerId,
+  RecipeId,
+  WorldView,
+} from "./world";
 
-/** Was Fenster und Funkgerät auslösen. Laufende Bewegung kommt über `InputFrame`. */
+/** Was Fenster und Gespräche auslösen. Laufende Bewegung kommt über `InputFrame`. */
 export type GameCommand =
   | { readonly type: "craft"; readonly recipe: RecipeId }
   /** Bauteil für `InputFrame.build` wählen, `null` legt es weg. */
   | { readonly type: "selectPlaceable"; readonly item: ItemId | null }
   | { readonly type: "repairSluice"; readonly sluice: ObjectId }
-  /** Unumkehrbar. Die UI fragt vorher nach. */
-  | { readonly type: "openSluice"; readonly sluice: ObjectId }
-  /** Das Funkgerät hat einen Spruch ausgelöst: merken und `radioMessageReceived` senden. */
-  | { readonly type: "receiveMessage"; readonly message: RadioMessageId }
-  | { readonly type: "setPaused"; readonly paused: boolean };
+  /**
+   * Dem Öffnen zustimmen oder die Zustimmung zurücknehmen. Die Schleuse öffnet, sobald alle Spieler zustimmen,
+   * die nicht ausgestiegen sind. Allein reicht also die eigene. Unumkehrbar, die UI fragt vorher nach.
+   */
+  | { readonly type: "setSluiceConsent"; readonly sluice: ObjectId; readonly consent: boolean }
+  /** Weiterblättern. `node` ist der gerade gezeigte Knoten, damit ein doppelter Tipp nichts überspringt. */
+  | { readonly type: "advanceDialog"; readonly dialog: DialogId; readonly node: DialogNodeId }
+  | {
+      readonly type: "chooseInDialog";
+      readonly dialog: DialogId;
+      readonly node: DialogNodeId;
+      readonly choice: DialogChoiceId;
+    }
+  /** App in den Hintergrund oder zurück. Nur im Koop, allein stattdessen `GameHandle.setPaused`. */
+  | { readonly type: "setAway"; readonly away: boolean };
+
+/** Befehl mit Absender. Den trägt ein, wer die Simulation betreibt, nie die Oberfläche. */
+export interface PlayerCommand {
+  readonly player: PlayerId;
+  readonly command: GameCommand;
+}
 
 export type CommandFailure =
   | "missingItems"
@@ -22,22 +47,35 @@ export type CommandFailure =
   | "alreadyDone"
   /** Vorbedingung fehlt, zum Beispiel Schleuse noch nicht repariert. */
   | "notReady"
+  /** Abwesende Spieler können nur zurückkommen. */
+  | "away"
   | "unknownId"
   /** Vertrag steht, Spiellogik dafür fehlt noch. */
   | "notImplemented";
 
-export type CommandResult = { readonly ok: true } | { readonly ok: false; readonly reason: CommandFailure };
-
 /**
- * Das laufende Spiel, wie UI, Grafik und Klang es sehen: lesen, zuhören, Befehle geben.
- * `state`, `focus` und `paused` immer frisch vom Handle lesen, nicht zwischenspeichern.
+ * Das laufende Spiel, wie UI, Grafik und Klang es sehen: lesen, zuhören, Befehle geben. Allein und im Koop gleich.
+ * `state`, `world` und `paused` immer frisch vom Handle lesen, nicht zwischenspeichern.
  */
 export interface GameHandle {
+  readonly mode: "solo" | "coop";
+  /** Der eigene Spieler auf diesem Gerät. Sein Zustand steht in `state.players` unter dieser ID. */
+  readonly localPlayer: PlayerId;
   readonly content: GameContent;
   readonly state: GameState;
-  readonly focus: PlayerFocus;
   readonly world: WorldView;
-  readonly paused: boolean;
   readonly events: GameEvents;
-  dispatch(command: GameCommand): CommandResult;
+  focusOf(player: PlayerId): PlayerFocus;
+  /**
+   * Befehl des eigenen Spielers. Er wirkt mit dem nächsten Rechenschritt, im Koop erst nach Antwort des Servers.
+   * Das Ergebnis zeigt sich im Zustand und in Ereignissen, eine Ablehnung kommt als `commandRejected`.
+   */
+  dispatch(command: GameCommand): void;
+  /** Im Koop immer false, dort läuft die Welt weiter. */
+  readonly paused: boolean;
+  /**
+   * Im Koop ohne Wirkung. Während der Pause wartet auch jeder Befehl. Fenster, in denen man etwas tut
+   * (Herstellen, Gespräche), pausieren deshalb nicht.
+   */
+  setPaused(paused: boolean): void;
 }

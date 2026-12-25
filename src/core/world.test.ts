@@ -3,7 +3,7 @@ import { testMap, testTiles } from "./testContent";
 import { createWorld } from "./world";
 
 const spawn = { x: 0, y: 0 };
-const world = (rows: string[], surfaceY = 100) => createWorld(testMap(rows, spawn, surfaceY), testTiles, () => surfaceY);
+const world = (rows: string[], surfaceY = 100) => createWorld(testMap(rows, spawn, surfaceY), testTiles)(surfaceY);
 
 describe("Welt", () => {
   it("übersetzt Zeichen über die Legende in Kacheln", () => {
@@ -34,6 +34,6 @@ describe("Welt", () => {
 
   it("lehnt eine Legende mit unbekannter Kachel ab", () => {
     const map = { ...testMap(["x"], spawn), legend: { x: "nirgends" } };
-    expect(() => createWorld(map, testTiles, () => 0)).toThrow(/nirgends/);
+    expect(() => createWorld(map, testTiles)).toThrow(/nirgends/);
   });
 });

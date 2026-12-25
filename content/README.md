@@ -1,23 +1,30 @@
 # Inhalte
 
 Alles hier sind Daten. Die verbindlichen Formate stehen mit Erklärung zu jedem Feld in `src/contracts/content.ts`.
-Die Werte sind Beispiele aus F1 und werden von Kodo (Inhalte) und Mira (`texte/`) ersetzt.
+Die Werte sind Beispiele aus F1 und F1b und werden von Kodo (Inhalte) und Mira (`texte/`) ersetzt.
 
 | Datei | Format | Inhalt | Besitzer |
 |---|---|---|---|
 | `kacheln.json` | `TileFile` | Woraus die Welt besteht, was sich abbauen lässt | Kodo |
 | `gegenstaende.json` | `ItemFile` | Materialien, Werkzeuge, Bauteile | Kodo |
 | `rezepte.json` | `RecipeFile` | Was sich herstellen lässt | Kodo |
-| `spielwerte.json` | `TuningFile` | Tempo, Sprung, Luft, Dauer des Absenkens | Kodo |
+| `spielwerte.json` | `TuningFile` | Tempo, Sprung, Luft, Tageslänge, Dauer des Absenkens | Kodo |
 | `karten/riff.json` | `MapFile` | Karte und Objekte des Riffs | Kodo |
-| `texte/funk.json` | `RadioFile` | Stimmen und Funksprüche | Mira |
+| `quests.json` | `QuestFile` | Ablauf der Quests: Schritte, Bedingungen, Folgen | Kodo |
+| `entscheidungen.json` | `DecisionFile` | Was sich das Spiel merkt | Kodo |
+| `texte/gegenstaende.json` | `ItemTextFile` | Namen und Beschreibungen der Gegenstände | Mira |
+| `texte/quests.json` | `QuestTextFile` | Titel und Hinweise der Quests | Mira |
+| `texte/stimmen.json` | `VoiceFile` | Wer spricht | Mira |
+| `texte/dialoge.json` | `DialogFile` | Gespräche mit Auswahl | Mira |
+| `texte/funk.json` | `RadioFile` | Funksprüche | Mira |
 
 Die Engine lädt genau diese Dateien. Wer Inhalte ändert, überschreibt sie und braucht keinen Code dafür.
 
 ## Regeln
 
 - **Kennungen** sind klein, ohne Umlaute, mit Bindestrich. Sie landen im Spielstand: nach der Freigabe nicht mehr umbenennen.
-- **Verweise** müssen aufgehen: Kacheln in der Legende, Gegenstände in Kosten und Funden, Stimmen und Schleusen in Texten.
+- **Verweise** müssen aufgehen: Kacheln in der Legende, Gegenstände in Kosten und Funden, Stimmen, Schleusen und Entscheidungen in Quests und Texten.
+- **Texte je Kennung:** Jeder Gegenstand und jede Quest braucht einen Eintrag in `texte/`.
 - **Koordinaten** zählen Felder ab links oben, y wächst nach unten. Ein tieferer Meeresspiegel ist also eine **größere** Zahl.
 - **Karte:** alle Zeilen gleich lang. `.` und Leerzeichen sind offener Raum, jedes andere Zeichen steht in `legend`.
 - **Außerhalb der Karte** ist alles fest. Das Meer kommt vom linken und rechten Rand.
@@ -30,3 +37,21 @@ nass oder nur trocken gibt:
 
 - **Nur nass:** abbaubar, `whenDry` zeigt auf eine Kachel ohne `mining` oder mit anderem Fund.
 - **Nur trocken:** nicht abbaubar, `whenDry` zeigt auf eine Kachel mit `mining`. Beispiel: `coral` wird zu `dead-coral`.
+
+## Quests, Dialoge und Funksprüche
+
+Alle drei beginnen mit einem `Cue` und nutzen dieselben Bausteine aus `src/contracts/story.ts`:
+
+- **`on`** ist ein Moment: „Die Schleuse wird repariert“, „es schlägt 19 Uhr“.
+- **`when`** sind Bedingungen, die gerade gelten: „Entscheidung ist gefallen“, „Schleuse ist offen“.
+- **Beides zusammen** heißt: In diesem Moment, und nur wenn alle Bedingungen gelten.
+- **Folgen** (`effects`) merken Entscheidungen, geben Gegenstände oder starten das Nächste.
+
+**Damit keine Quest hängt:** Ein verpasster Moment kommt nicht wieder. Kann etwas schon vorher passiert sein, etwa
+das Öffnen der Schleuse, dann `when` statt `on` verwenden. Kann es zu spät werden, braucht die Quest `missed`.
+
+**Folgen sichtbar machen:** Ein Objekt der Karte mit `when` ist nur da, solange die Bedingungen gelten.
+
+**Beispiel:** „Ein Zug pro Tag“ geht durch alle Dateien. Das Brett steht in `karten/riff.json`, der Zug fällt in
+`texte/dialoge.json`, gemerkt wird er über `entscheidungen.json`, die Antwort kommt um 19 Uhr aus `texte/funk.json`,
+und `quests.json` hält den Ablauf zusammen.

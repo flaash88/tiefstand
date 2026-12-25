@@ -1,12 +1,30 @@
-import type { ItemId, ObjectId, TilePos, Vec2 } from "./world";
+import type { InputFrame } from "./input";
+import type { InventoryState } from "./inventory";
+import type { ItemId, ObjectId, PlayerId, TilePos, Vec2 } from "./world";
+
+/** Darauf ist der Code ausgelegt. Versprochen und getestet sind zwei. */
+export const MAX_PLAYERS = 4;
 
 export type Facing = "left" | "right";
 
 /** Was die Figur gerade tut. Bestimmt Bewegungsregeln, Grafik und Klang. */
 export type PlayerPose = "idle" | "run" | "jump" | "fall" | "climb" | "swim";
 
-/** Gespeicherter Teil der Spielfigur. */
+/**
+ * - `here`: spielt mit.
+ * - `away`: Handy gesperrt oder Verbindung weg. Die Figur steht sicher in der Welt, verbraucht keine Luft und
+ *   nimmt keine Eingaben an. Entscheidungen, die alle brauchen, warten auf sie.
+ * - `gone`: ausgestiegen. Die Figur ist nicht in der Welt, ihr Besitz bleibt für die Rückkehr gespeichert.
+ *   Entscheidungen warten nicht auf sie.
+ *
+ * Allein gibt es nur `here`, dort wird stattdessen pausiert.
+ */
+export type PlayerPresence = "here" | "away" | "gone";
+
+/** Alles, was einem einzelnen Spieler gehört. */
 export interface PlayerState {
+  readonly id: PlayerId;
+  readonly presence: PlayerPresence;
   /** Mitte der Unterkante der Figur (zwischen den Füßen). */
   readonly position: Vec2;
   /** Felder pro Sekunde, positiv nach rechts und unten. */
@@ -17,9 +35,24 @@ export interface PlayerState {
   readonly airSeconds: number;
   /** Höchster Luftvorrat, inklusive Boni aus Gegenständen. */
   readonly maxAirSeconds: number;
+  readonly inventory: InventoryState;
+  /** Bauteil, das `InputFrame.build` als Nächstes setzt. */
+  readonly selectedPlaceable: ItemId | null;
+  readonly control: PlayerControl;
 }
 
-/** Aus dem Spielstand abgeleitete Angaben für die Anzeige. Werden nicht gespeichert. */
+/** Gedächtnis der Simulation zwischen zwei Schritten. Nur für src/core, Anzeigen nutzen `PlayerFocus`. */
+export interface PlayerControl {
+  /** Eingabe des letzten Schritts. Daran erkennt die Logik einen neuen Tastendruck. */
+  readonly lastInput: InputFrame;
+  /** Zeit seit dem letzten Bodenkontakt. Damit zählt ein Sprung kurz nach der Kante noch (ab F2). */
+  readonly airborneSeconds: number;
+  /** Restzeit, in der ein zu früher Sprung bei der Landung noch zählt (ab F2). */
+  readonly jumpBufferSeconds: number;
+  readonly mining: { readonly tile: TilePos; readonly seconds: number } | null;
+}
+
+/** Je Spieler aus dem Zustand abgeleitete Angaben für die Anzeige. Werden nicht gespeichert. */
 export interface PlayerFocus {
   /** Feld, das Abbauen oder Bauen gerade treffen würde. Die Logik wählt es, niemand muss genau tippen. */
   readonly targetTile: TilePos | null;
@@ -29,6 +62,4 @@ export interface PlayerFocus {
   readonly nearbyObject: ObjectId | null;
   /** Steht die Figur im Hafen? Dann gehen auch Rezepte mit `station: "harbor"`. */
   readonly inHarbor: boolean;
-  /** Bauteil, das `build` als Nächstes setzt. */
-  readonly selectedPlaceable: ItemId | null;
 }

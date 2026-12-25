@@ -2,8 +2,8 @@ import type { GameContent, MapFile, TileDef, TuningFile } from "../contracts";
 
 /** Eigene kleine Inhalte für Tests, damit Änderungen am Balancing hier nichts umwerfen. */
 export const testTiles: readonly TileDef[] = [
-  { id: "rock", name: "Fels", solid: true, climbable: false },
-  { id: "ladder", name: "Leiter", solid: false, climbable: true },
+  { id: "rock", solid: true, climbable: false },
+  { id: "ladder", solid: false, climbable: true },
 ];
 
 export const testTuning: TuningFile = {
@@ -14,6 +14,8 @@ export const testTuning: TuningFile = {
     climbSpeed: 3,
     swimSpeed: 4,
     jumpHeight: 2.25,
+    jumpGraceSeconds: 0.1,
+    jumpBufferSeconds: 0.1,
     gravity: 40,
     maxFallSpeed: 20,
     waterGravityFactor: 0.2,
@@ -21,6 +23,7 @@ export const testTuning: TuningFile = {
   },
   air: { baseSeconds: 30, warningSeconds: 8, refillSeconds: 2 },
   water: { loweringSeconds: 20 },
+  time: { dayLengthSeconds: 600, startMinuteOfDay: 1020 },
 };
 
 export function testMap(rows: readonly string[], spawn: { x: number; y: number }, startSurfaceY = 100): MapFile {
@@ -42,6 +45,8 @@ export function testContent(map: MapFile): GameContent {
     recipes: [],
     tuning: testTuning,
     map,
-    radio: { voices: [], messages: [] },
+    quests: [],
+    decisions: [],
+    texts: { items: {}, quests: {}, voices: [], dialogs: [], messages: [] },
   };
 }

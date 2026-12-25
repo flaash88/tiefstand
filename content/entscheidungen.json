@@ -1,0 +1,11 @@
+{
+  "decisions": [
+    {
+      "id": "erster-zug",
+      "options": [
+        "bauer-e4",
+        "springer-f3"
+      ]
+    }
+  ]
+}

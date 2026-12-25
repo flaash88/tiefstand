@@ -1,0 +1,46 @@
+{
+  "quests": [
+    {
+      "id": "ein-zug-pro-tag",
+      "start": {
+        "on": {
+          "on": "objectUsed",
+          "object": "schachbrett"
+        }
+      },
+      "steps": [
+        {
+          "id": "ziehen",
+          "done": {
+            "when": [
+              {
+                "is": "decided",
+                "decision": "erster-zug"
+              }
+            ]
+          }
+        },
+        {
+          "id": "abwarten",
+          "done": {
+            "when": [
+              {
+                "is": "any",
+                "conditions": [
+                  {
+                    "is": "messageReceived",
+                    "message": "gegenzug-auf-bauer"
+                  },
+                  {
+                    "is": "messageReceived",
+                    "message": "gegenzug-auf-springer"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

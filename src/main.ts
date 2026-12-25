@@ -1,6 +1,6 @@
 import { art } from "./art";
 import { mountAudio } from "./audio";
-import { createGame } from "./core/game";
+import { createSoloSession } from "./core/soloSession";
 import { loadContent } from "./engine/content";
 import { startEngine } from "./engine/engine";
 import { mountUi } from "./ui";
@@ -11,7 +11,9 @@ function element(id: string): HTMLElement {
   return found;
 }
 
-const game = createGame(loadContent());
-const ui = mountUi(element("ui"), game);
-mountAudio(game);
-startEngine(element("game"), game, ui.input, art);
+// Der Zufall kommt nur hier von außen. Ab dann hängt alles am Startwert der Welt.
+const [seed = 0] = crypto.getRandomValues(new Uint32Array(1));
+const session = createSoloSession(loadContent(), { seed });
+const ui = mountUi(element("ui"), session);
+mountAudio(session);
+startEngine(element("game"), session, ui.input, art);

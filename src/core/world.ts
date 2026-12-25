@@ -3,7 +3,8 @@ import type { MapFile, TileDef, TileId, WorldView } from "../contracts";
 /** Zeichen, die in jeder Karte offenen Raum bedeuten. */
 const OPEN = new Set([" ", "."]);
 
-export function createWorld(map: MapFile, tiles: readonly TileDef[], surfaceY: () => number): WorldView {
+/** Liest die Karte einmal ein und liefert danach billig den Blick auf die Welt bei einem Pegel. */
+export function createWorld(map: MapFile, tiles: readonly TileDef[]): (surfaceY: number) => WorldView {
   const defs = new Map(tiles.map((tile) => [tile.id, tile]));
   for (const id of Object.values(map.legend)) {
     if (!defs.has(id)) throw new Error(`Karte ${map.id}: Legende nennt unbekannte Kachel "${id}"`);
@@ -30,13 +31,13 @@ export function createWorld(map: MapFile, tiles: readonly TileDef[], surfaceY: (
     return id !== null && defs.get(id)?.solid === true;
   };
 
-  return {
+  return (surfaceY) => ({
     mapId: map.id,
     width,
     height,
     tileAt,
     isSolid,
     // Vorläufig: Verbindung zum Meer und Restseen kommen mit F3.
-    isWet: (x, y) => y >= surfaceY() && !isSolid(x, y),
-  };
+    isWet: (x, y) => y >= surfaceY && !isSolid(x, y),
+  });
 }
