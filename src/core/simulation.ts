@@ -9,6 +9,7 @@ import {
   type PlayerId,
   type PlayerInput,
 } from "../contracts";
+import { advanceBundles } from "./bundles";
 import { advanceClock } from "./clock";
 import { runCommand } from "./commands";
 import { currentTarget, miningProgress } from "./digging";
@@ -56,7 +57,7 @@ export function createSimulation(content: GameContent): Simulation {
 
     focusOf(state, id) {
       const player = findPlayer(state, id);
-      if (!player || player.presence === "gone") return NO_FOCUS;
+      if (!player || player.presence === "gone" || player.blackout) return NO_FOCUS;
       const world = worldOf(state);
       return {
         targetTile: currentTarget(content, state, world, player),
@@ -79,6 +80,7 @@ export function createSimulation(content: GameContent): Simulation {
         players: players.map((id) => createPlayer(content, id)),
         water: { surfaceY: map.startSurfaceY, lowering: null, pools: [] },
         tileChanges: [],
+        bundles: [],
         dialogs: [],
         progress: {
           repairedSluices: [],
@@ -106,6 +108,7 @@ export function createSimulation(content: GameContent): Simulation {
       }
 
       advanceWater(step);
+      advanceBundles(step);
       advanceClock(step);
       advanceStory(step);
       return { state: { ...step.state, tick: step.state.tick + 1 }, events: step.events };

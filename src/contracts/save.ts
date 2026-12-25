@@ -1,3 +1,4 @@
+import type { ItemStack } from "./inventory";
 import type { PlayerState } from "./player";
 import type { DialogState, PendingMessage, QuestState } from "./story";
 import type { ClockState } from "./time";
@@ -12,15 +13,28 @@ import type {
   RadioMessageId,
   TileId,
   TilePos,
+  Vec2,
   VoiceId,
 } from "./world";
 
-/** Sobald es gespeicherte Stände gibt (F4): bei jeder Änderung an `GameState` erhöhen und eine Umwandlung schreiben. */
-export const SAVE_VERSION = 1;
+/** Bei jeder Änderung an `GameState` erhöhen und in `readSave` alte Stände umwandeln. 2: Ohnmacht und Bündel. */
+export const SAVE_VERSION = 2;
 
 /** Abweichung von der Karte aus content/. `tile: null` bedeutet abgebaut. */
 export interface TileChange extends TilePos {
   readonly tile: TileId | null;
+}
+
+export type BundleId = string;
+
+/** Was jemand bei einer Ohnmacht verloren hat. Es verschwindet nie. Wer es berührt, nimmt es mit, auch für andere. */
+export interface BundleState {
+  readonly id: BundleId;
+  /** Wem es gehört hat. */
+  readonly owner: PlayerId;
+  /** Mitte der Unterkante. Im Wasser schwebt es, an der Luft fällt es, und mit dem Meer sinkt es zu Boden. */
+  readonly position: Vec2;
+  readonly items: readonly ItemStack[];
 }
 
 /** Wer dem Öffnen einer Schleuse gerade zustimmt. */
@@ -60,6 +74,8 @@ export interface GameState {
   readonly players: readonly PlayerState[];
   readonly water: WaterState;
   readonly tileChanges: readonly TileChange[];
+  /** Ältestes zuerst. Fehlt in Ständen aus der Zeit davor. */
+  readonly bundles?: readonly BundleState[];
   readonly dialogs: readonly DialogState[];
   readonly progress: ProgressState;
 }

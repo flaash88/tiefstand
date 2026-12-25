@@ -15,6 +15,8 @@ export const DEPTH = {
   /** Ab hier wird in voller Größe gezeichnet, damit Bewegung in feinen Schritten läuft. */
   scenery: 7,
   objects: 8,
+  /** Zwischen Objekten und Figuren, damit man sieht, dass die Figur davorsteht. */
+  bundles: 8.5,
   figures: 9,
   particles: 10,
   sceneryInFront: 11,
