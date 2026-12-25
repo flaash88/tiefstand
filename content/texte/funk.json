@@ -385,6 +385,182 @@
         "Veit hier. Immer noch hier. Ich üb gerade, nichts zu sagen.",
         "Wie war das?"
       ]
+    },
+    {
+      "id": "schwimmkurs-sitzen",
+      "voice": "schwimmkurs",
+      "start": {
+        "on": {
+          "on": "radioTuned",
+          "radio": "funkgeraet",
+          "frequency": 1284
+        }
+      },
+      "delaySeconds": 0,
+      "noise": 0.25,
+      "lines": [
+        "Willkommen, liebe Nichtschwimmer.",
+        "Lektion eins: Setzen Sie sich. Das war für heute schon alles."
+      ]
+    },
+    {
+      "id": "schwimmkurs-frosch",
+      "voice": "schwimmkurs",
+      "start": {
+        "on": {
+          "on": "radioTuned",
+          "radio": "funkgeraet",
+          "frequency": 1284
+        },
+        "when": [
+          {
+            "is": "messageReceived",
+            "message": "schwimmkurs-sitzen"
+          }
+        ]
+      },
+      "delaySeconds": 0,
+      "noise": 0.25,
+      "lines": [
+        "Lektion zwei: der Frosch. Legen Sie sich bäuchlings auf einen Hocker.",
+        "Wer keinen Hocker hat, fragt einen Bekannten, ob er kurz stillhält."
+      ]
+    },
+    {
+      "id": "schwimmkurs-atmen",
+      "voice": "schwimmkurs",
+      "start": {
+        "on": {
+          "on": "radioTuned",
+          "radio": "funkgeraet",
+          "frequency": 1284
+        },
+        "when": [
+          {
+            "is": "messageReceived",
+            "message": "schwimmkurs-frosch"
+          }
+        ]
+      },
+      "delaySeconds": 0,
+      "noise": 0.25,
+      "lines": [
+        "Lektion drei: Atmen. Das können Sie schon, sonst hätten Sie nicht eingeschaltet.",
+        "Bitte behalten Sie es bei."
+      ]
+    },
+    {
+      "id": "schwimmkurs-hoererpost",
+      "voice": "schwimmkurs",
+      "start": {
+        "on": {
+          "on": "radioTuned",
+          "radio": "funkgeraet",
+          "frequency": 1284
+        },
+        "when": [
+          {
+            "is": "messageReceived",
+            "message": "schwimmkurs-atmen"
+          }
+        ]
+      },
+      "delaySeconds": 0,
+      "noise": 0.25,
+      "lines": [
+        "Lektion vier: Hörerpost. Herr Lindner übt seit elf Jahren und war noch nie nass.",
+        "Herr Lindner, Sie sind mein bester Schüler."
+      ]
+    },
+    {
+      "id": "schwimmkurs-wasser",
+      "voice": "schwimmkurs",
+      "start": {
+        "on": {
+          "on": "radioTuned",
+          "radio": "funkgeraet",
+          "frequency": 1284
+        },
+        "when": [
+          {
+            "is": "messageReceived",
+            "message": "schwimmkurs-hoererpost"
+          }
+        ]
+      },
+      "delaySeconds": 0,
+      "noise": 0.25,
+      "lines": [
+        "Lektion fünf: das Wasser. Danach werde ich oft gefragt.",
+        "Ich war noch nie drin. Es hat auch noch nie jemand gefragt, ob ich mitkomme."
+      ]
+    },
+    {
+      "id": "schwimmkurs-badeanzug",
+      "voice": "schwimmkurs",
+      "start": {
+        "on": {
+          "on": "radioTuned",
+          "radio": "funkgeraet",
+          "frequency": 1284
+        },
+        "when": [
+          {
+            "is": "messageReceived",
+            "message": "schwimmkurs-wasser"
+          }
+        ]
+      },
+      "delaySeconds": 0,
+      "noise": 0.25,
+      "lines": [
+        "Lektion sechs. Herr Lindner hat gefragt.",
+        "Ich hab mir einen Badeanzug gekauft. Er ist gelb. Falls Sie nichts mehr hören, bin ich schwimmen."
+      ]
+    },
+    {
+      "id": "schwimmkurs-pause",
+      "voice": "schwimmkurs",
+      "start": {
+        "on": {
+          "on": "radioTuned",
+          "radio": "funkgeraet",
+          "frequency": 1284
+        },
+        "when": [
+          {
+            "is": "messageReceived",
+            "message": "schwimmkurs-badeanzug"
+          }
+        ]
+      },
+      "repeats": true,
+      "delaySeconds": 0,
+      "noise": 0.5,
+      "lines": [
+        "Der Kurs ist zurzeit schwimmen."
+      ]
+    },
+    {
+      "id": "schwimmkurs-morgen",
+      "voice": "schwimmkurs",
+      "start": {
+        "on": {
+          "on": "hour",
+          "hour": 6
+        },
+        "when": [
+          {
+            "is": "messageReceived",
+            "message": "schwimmkurs-sitzen"
+          }
+        ]
+      },
+      "delaySeconds": 0,
+      "noise": 0.6,
+      "lines": [
+        "Guten Morgen. Haben Sie geübt?"
+      ]
     }
   ]
 }

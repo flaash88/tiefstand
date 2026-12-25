@@ -19,7 +19,16 @@
   "radio": {
     "title": "Funkgerät",
     "silence": "Nur Rauschen.",
-    "again": "Noch einmal funken"
+    "again": "Noch einmal funken",
+    "dial": {
+      "label": "Frequenz",
+      "lower": "Tiefer",
+      "higher": "Höher",
+      "unit": "kHz",
+      "known": "Hier reden alle, die du kennst.",
+      "tuned": "Da redet jemand.",
+      "between": "Jemand blättert um."
+    }
   },
   "quests": {
     "title": "Angefangen",
