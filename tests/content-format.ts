@@ -89,6 +89,7 @@ const trigger = tagged("on", {
   gameStart: {}, hour: { hour: numberIn(0, 23, true) }, itemCollected: { item: checkId }, itemCrafted: { recipe: checkId },
   objectUsed: { object: checkId }, sluiceRepaired: { sluice: checkId }, waterLoweringStarted: { sluice: checkId },
   waterLoweringFinished: { sluice: checkId }, voiceFound: { voice: checkId }, messageReceived: { message: checkId }, dialogEnded: { dialog: checkId },
+  radioTuned: { radio: checkId, frequency: count },
 });
 
 function condition(value: unknown, path: string): void {
@@ -161,5 +162,6 @@ export const formats: Readonly<Record<string, Check>> = {
   "texte/stimmen.json": shape({ voices: list(shape({ id: checkId, unknownName: checkText, name: checkText })) }),
   "texte/dialoge.json": shape({ dialogs: list(shape({ id: checkId, nodes }, { start: cue, repeats: bool })) }),
   "texte/funk.json": shape({ messages: list(shape({ id: checkId, voice: checkId, delaySeconds: zeroOrMore, noise: ratio, lines }, { start: cue, repeats: bool })) }),
+  "texte/skala.json": shape({ home: count, from: count, to: count, scraps: list(shape({ frequency: count, text: checkText })) }),
   "texte/oberflaeche.json": dictionary(uiText),
 };
