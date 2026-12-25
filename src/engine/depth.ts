@@ -1,6 +1,6 @@
 import type { Place } from "../contracts";
 
-/** Reihenfolge von hinten nach vorn. Ebenen belegen den Platz bis zur nächsten ganzen Zahl. */
+/** Reihenfolge von hinten nach vorn. Ebenen und Kulissen belegen den Platz bis zur nächsten ganzen Zahl. */
 export const DEPTH = {
   deepSea: 0,
   /** Das vergrößerte Bild aus `Stage`: Ebenen und alles bis zum Gelände. */

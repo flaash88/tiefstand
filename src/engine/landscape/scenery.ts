@@ -15,10 +15,9 @@ export function placeScenery({ x, y, floats, sway }: SceneryDef, surfaceY: numbe
 export function isSceneryShown(
   { x, y, only, floats }: SceneryDef,
   surfaceY: number,
-  world: Pick<World, "isWet" | "isUnderWater">,
+  world: Pick<World, "isWetBehind">,
 ): boolean {
   if (only === undefined) return true;
-  // Was schwimmt, liegt beim Absenken zwischen den Feldern. Dort zählt der genaue Punkt.
-  const isWet = floats ? world.isUnderWater(x, y + surfaceY - 0.01) : world.isWet(Math.floor(x), Math.ceil(y) - 1);
-  return isWet === (only === "wet");
+  // Was schwimmt, liegt beim Absenken zwischen den Feldern. Dort zählt der genaue Punkt, sonst das ganze Feld.
+  return world.isWetBehind(x, floats ? y + surfaceY - 0.01 : Math.ceil(y) - 1) === (only === "wet");
 }

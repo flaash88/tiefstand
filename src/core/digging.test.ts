@@ -79,6 +79,25 @@ describe("Abbauen", () => {
     expect(g.focus().targetTile).toBeNull();
   });
 
+  it("löst mit dem Boden auch, was darauf wächst, und gibt beides", () => {
+    const g = game(["......", "...b..", "...b..", "kkkkkk", "######"], { x: 2, y: 2 });
+    g.run(0.52, { a: { aim: { x: 3.5, y: 3.5 }, mine: true } });
+    expect([1, 2, 3].map((y) => g.world().tileAt(3, y))).toEqual([null, null, null]);
+    expect(g.counts()).toEqual({ chalk: 1, fiber: 2 });
+    expect(g.heard("tileMined").map(({ y, tile }) => [y, tile])).toEqual([[3, "chalk"], [2, "bush"], [1, "bush"]]);
+    expect(g.heard("itemCollected")).toHaveLength(3);
+  });
+
+  it("lässt über einem abgebauten Feld stehen, was selbst hält, und nimmt Totes ohne Fund mit", () => {
+    const g = game(["......", "...H..", "......", "kkkkkk", "######"], { x: 2, y: 2 });
+    g.run(0.52, { a: { aim: { x: 3.5, y: 3.5 }, mine: true } });
+    expect(g.world().tileAt(3, 1)).toBe("ladder");
+    const dead = game(["......", "......", "...w..", "kkkkkk", "######"], { x: 2, y: 2 });
+    dead.run(0.52, { a: { aim: { x: 3.5, y: 3.5 }, mine: true } });
+    expect(dead.world().tileAt(3, 2)).toBeNull();
+    expect(dead.counts()).toEqual({ chalk: 1 });
+  });
+
   it("gibt ein Feld nur einem, auch wenn zwei gleichzeitig daran arbeiten", () => {
     const g = game(["......", "...k..", "...k..", "######"], { x: 2, y: 2 }, [], ["a", "b"]);
     g.run(0.52, { a: { mine: true }, b: { mine: true } });

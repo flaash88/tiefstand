@@ -13,6 +13,7 @@ import {
   type SurfaceArt,
   type Vec2,
 } from "../../contracts";
+import { allHold } from "../../core/conditions";
 import type { World } from "../../core/world";
 import { DEPTH, depthOf } from "../depth";
 import type { FarLayer, Stage } from "../Stage";
@@ -296,7 +297,7 @@ export class Landscape {
       const [x, y] = [this.snap(place.x * TILE_SIZE), this.snap(place.y * TILE_SIZE)];
       const isNear =
         x + image.width / 2 > rect.x && x - image.width / 2 < rect.x + rect.width && y > rect.y && y - image.height < rect.y + rect.height;
-      image.setVisible(isNear && isSceneryShown(def, state.water.surfaceY, world));
+      image.setVisible(isNear && allHold(state, def.when, null) && isSceneryShown(def, state.water.surfaceY, world));
       if (!image.visible) continue;
       image.setPosition(x, y);
       const key = `scenery-${def.id}-${Math.floor(seconds * (def.framesPerSecond ?? 0)) % frames}`;
@@ -335,10 +336,11 @@ export class Landscape {
             .setDepth((def.inFront ? DEPTH.layersInFront : DEPTH.layers) + order / this.art.layers.length);
       this.layers.set(def.id, { def: { ...def, offsetY: def.offsetY + cut.y }, sprite, width, height });
     });
-    const sceneries = this.art.scenery(map).map(async (def) => {
+    const sceneries = this.art.scenery(map).map(async (def, order, all) => {
       const frames = await this.painter.scenery(def.id);
       frames.forEach((image, i) => addTexture(textures, `scenery-${def.id}-${i}`, image));
-      const image = this.stage.put(add.image(0, 0, `scenery-${def.id}-0`).setOrigin(0.5, 1).setVisible(false), depthOf(def.place).scenery);
+      const image = add.image(0, 0, `scenery-${def.id}-0`).setOrigin(0.5, 1).setVisible(false);
+      this.stage.put(image, depthOf(def.place).scenery + order / all.length);
       this.sceneries.push({ def, image, frames: frames.length });
     });
     const surface = this.painter.surface().then((art) => {

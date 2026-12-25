@@ -21,7 +21,10 @@ export interface TileFile {
 
 export interface TileDef {
   readonly id: TileId;
-  /** Feste Felder blockieren Figur und Wasser. Alles andere ist offen. */
+  /**
+   * Feste Felder blockieren Figur und Wasser. Alles andere ist offen. Was weder fest noch kletterbar ist, wächst auf dem
+   * Feld darunter: Baut es jemand ab, löst sich der Bewuchs mit.
+   */
   readonly solid: boolean;
   readonly climbable: boolean;
   /** Fehlt der Eintrag, ist das Feld nicht abbaubar. */
