@@ -1,11 +1,13 @@
 import type { GameContent, GameHandle, InputFrame, PlayerCommand } from "../contracts";
 import { createEventBus } from "./eventBus";
 import { createSimulation } from "./simulation";
+import type { World } from "./world";
 
 /** Was die Engine antreibt. Im Koop (F5) steckt hinter derselben Form die Verbindung zum Server. */
 export interface GameSession extends GameHandle {
   /** Rechnet einen Schritt von STEP_SECONDS mit der Eingabe des eigenen Spielers. */
   step(input: InputFrame): void;
+  readonly world: World;
 }
 
 const LOCAL_PLAYER = "solo";

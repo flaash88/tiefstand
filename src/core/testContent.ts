@@ -12,6 +12,10 @@ export const testTiles: readonly TileDef[] = [
   },
   { id: "ladder", solid: false, climbable: true, mining: { seconds: 0.2, power: 0, drops: [{ item: "ladder", count: 1 }] } },
   { id: "algae", solid: false, climbable: false, mining: { seconds: 0.2, power: 0, drops: [] } },
+  { id: "coral", solid: true, climbable: false, whenDry: "dead-coral" },
+  { id: "dead-coral", solid: true, climbable: false },
+  { id: "weed", solid: false, climbable: false, whenDry: "dry-weed" },
+  { id: "dry-weed", solid: false, climbable: false },
 ];
 
 export const testItems: readonly ItemDef[] = [
@@ -61,7 +65,7 @@ export function testMap(
     name: "Test",
     stage: 1,
     startSurfaceY,
-    legend: { "#": "rock", k: "chalk", o: "ore", H: "ladder", a: "algae" },
+    legend: { "#": "rock", k: "chalk", o: "ore", H: "ladder", a: "algae", c: "coral", w: "weed" },
     rows,
     objects: [{ id: "start", kind: "spawn", ...spawn }, ...objects],
   };

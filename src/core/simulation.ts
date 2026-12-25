@@ -8,15 +8,16 @@ import {
   type PlayerFocus,
   type PlayerId,
   type PlayerInput,
-  type WorldView,
 } from "../contracts";
+import { advanceClock } from "./clock";
 import { runCommand } from "./commands";
 import { currentTarget, miningProgress } from "./digging";
 import { isInHarbor, nearbyObject, spawnPoint } from "./objects";
 import { createPlayer, stepPlayer } from "./players";
 import { findPlayer, type Step } from "./step";
 import { advanceStory } from "./story";
-import { createWorld } from "./world";
+import { advanceWater } from "./water";
+import { createWorld, type World } from "./world";
 
 export interface StepRequest {
   /** Fehlt ein Spieler, gilt für ihn: nichts gedrückt. */
@@ -38,7 +39,7 @@ export interface Simulation {
   start(options: { readonly seed: number; readonly players: readonly PlayerId[] }): GameState;
   /** Rechnet genau STEP_SECONDS weiter und lässt den übergebenen Zustand unverändert. */
   step(state: GameState, request: StepRequest): StepResult;
-  worldOf(state: GameState): WorldView;
+  worldOf(state: GameState): World;
   focusOf(state: GameState, player: PlayerId): PlayerFocus;
 }
 
@@ -103,6 +104,8 @@ export function createSimulation(content: GameContent): Simulation {
         stepPlayer(step, player, (player.presence === "here" && inputOf.get(player.id)) || IDLE_INPUT);
       }
 
+      advanceWater(step);
+      advanceClock(step);
       advanceStory(step);
       return { state: { ...step.state, tick: step.state.tick + 1 }, events: step.events };
     },

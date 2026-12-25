@@ -169,14 +169,21 @@ const BUSY_COMMANDS: Readonly<Record<number, PlayerCommand>> = {
   150: { player: "a", command: { type: "chooseInDialog", dialog: "plausch", node: "n", choice: "ja" } },
   300: { player: "b", command: { type: "setAway", away: true } },
   400: { player: "b", command: { type: "setAway", away: false } },
+  5: { player: "a", command: { type: "repairSluice", sluice: "tor" } },
+  6: { player: "a", command: { type: "setSluiceConsent", sluice: "tor", consent: true } },
+  290: { player: "b", command: { type: "setSluiceConsent", sluice: "tor", consent: true } },
 };
 const BUSY_MAP = testMap(
-  ["............", "............", "......##....", "..#....H....", "..kk...H#...", "kkkkk.kkkkkk", "kk......kkkk", "kk......kkkk", "############"],
+  ["............", "............", "......##....", "..#....H....", "..kk...H#...", "kkkkk.kkkkkk", "........kkkk", "wc......kkkk", "############"],
   { x: 4, y: 3 },
   6,
-  [{ id: "kiste", kind: "pickup", x: 4, y: 4, contents: { item: "chalk", count: 5 } }],
+  [
+    { id: "kiste", kind: "pickup", x: 4, y: 4, contents: { item: "chalk", count: 5 } },
+    { id: "tor", kind: "sluice", x: 4, y: 4, repairCost: [], lowersToY: 8 },
+  ],
 );
 const BUSY_CONTENT = testContent(BUSY_MAP, {
+  tuning: { ...testTuning, water: { loweringSeconds: 4 }, time: { ...testTuning.time, startMinuteOfDay: 1130 } },
   quests: [
     {
       id: "graben",
@@ -219,9 +226,10 @@ describe("Gleicher Anfang und gleiche Eingaben", () => {
     expect(play(0, 600)).toEqual(first);
     // Das Drehbuch taugt nur etwas, wenn darin auch alles vorkommt.
     const names = new Set(first.events.map(({ name }) => name));
-    for (const name of ["playerJumped", "playerEnteredWater", "tileMined", "tileBuilt", "itemCrafted", "questEnded", "dialogEnded", "radioMessageReceived"] as const) {
+    for (const name of ["playerJumped", "playerEnteredWater", "tileMined", "tileBuilt", "itemCrafted", "questEnded", "dialogEnded", "radioMessageReceived", "waterLoweringFinished", "hourStruck"] as const) {
       expect(names).toContain(name);
     }
+    expect(first.state.tileChanges).toContainEqual({ x: 0, y: 7, tile: "dry-weed" });
   });
 
   it("auch wenn der Zustand an beliebiger Stelle als JSON gespeichert und in einer neuen Simulation geladen wird", () => {

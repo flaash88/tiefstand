@@ -110,7 +110,6 @@ function setConsent(step: Step, sluice: ObjectId, player: PlayerId, consent: boo
   emit(step, "sluiceConsentChanged", { sluice, player, consent });
 }
 
-/** Das Absenken selbst beginnt mit F3. */
 function openIfAllAgree(step: Step, sluice: ObjectId): void {
   const agreed = agreedOn(step, sluice);
   if (!step.state.players.every(({ id, presence }) => presence === "gone" || agreed.includes(id))) return;
