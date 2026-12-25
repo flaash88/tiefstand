@@ -1,4 +1,15 @@
-import type { CommandFailure, GameCommand, ItemId, ObjectId, PlayerCommand, PlayerId, PlayerState, RecipeId, SluiceObject } from "../contracts";
+import type {
+  CommandFailure,
+  GameCommand,
+  ItemId,
+  ObjectId,
+  PlayerCommand,
+  PlayerId,
+  PlayerState,
+  RecipeId,
+  SluiceObject,
+  TuneRadioCommand,
+} from "../contracts";
 import { handleDialogCommand, withdrawVotes } from "./dialogs";
 import { addItems, hasItems, payItems } from "./inventory";
 import { isInHarbor, isInReach, isPresent } from "./objects";
@@ -31,6 +42,8 @@ function execute(step: Step, player: PlayerState, command: GameCommand): Command
     case "advanceDialog":
     case "chooseInDialog":
       return handleDialogCommand(step, player.id, command);
+    case "tuneRadio":
+      return tuneRadio(step, player, command);
   }
 }
 
@@ -96,6 +109,14 @@ function setPresence(step: Step, player: PlayerState, presence: "here" | "away")
   // Niemand soll verpassen, dem er vor dem Weggehen zugestimmt hat.
   for (const { sluice } of step.state.progress.sluiceConsents) setConsent(step, sluice, player.id, false);
   withdrawVotes(step, player.id);
+}
+
+function tuneRadio(step: Step, player: PlayerState, { radio: id, frequency }: TuneRadioCommand): CommandFailure | null {
+  const radio = step.content.map.objects.find((object) => object.id === id);
+  if (radio?.kind !== "radio" || !isPresent(step.state, radio) || !Number.isInteger(frequency)) return "unknownId";
+  if (!isInReach(step.content, step.worldOf(step.state), player, radio)) return "wrongPlace";
+  emit(step, "radioTuned", { player: player.id, radio: id, frequency });
+  return null;
 }
 
 const agreedOn = (step: Step, sluice: ObjectId) =>
