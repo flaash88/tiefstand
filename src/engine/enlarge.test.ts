@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { enlargeShader, layerWindow, mappingOf, MAX_LAYERS, smallPictureOf } from "./enlarge";
+import { enlargeShader, fitsShader, layerWindow, mappingOf, smallPictureOf } from "./enlarge";
 
 const SCREEN = { width: 1920, height: 1080 };
 
@@ -65,7 +65,8 @@ describe("Ebenen dahinter", () => {
     expect(above.indexOf("uLayer2,")).toBeLessThan(above.indexOf("uLayer0,"));
   });
 
-  it("dürfen nicht mehr sein, als jede Grafikkarte lesen kann", () => {
-    expect(() => enlargeShader(Array.from({ length: MAX_LAYERS + 1 }, () => "everywhere" as const))).toThrow("höchstens 7 Ebenen");
+  it("nehmen den Shader nur, solange jede Grafikkarte so viele Bilder lesen kann", () => {
+    const fits = (count: number) => fitsShader(Array.from({ length: count }));
+    expect([fits(0), fits(7), fits(8)]).toEqual([true, true, false]);
   });
 });
