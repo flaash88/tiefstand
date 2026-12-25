@@ -2,7 +2,15 @@
   "items": [
     {"id": "limestone", "kind": "material"},
     {"id": "driftwood", "kind": "material"},
+    {"id": "scrap-metal", "kind": "material"},
+    {"id": "sailcloth", "kind": "material"},
+    {"id": "algae-fiber", "kind": "material"},
+    {"id": "coral-fragment", "kind": "material"},
     {"id": "ladder", "kind": "placeable", "places": "ladder"},
-    {"id": "pickaxe", "kind": "tool", "miningPower": 1}
+    {"id": "pickaxe", "kind": "tool", "miningPower": 1},
+    {"id": "air-pouch", "kind": "tool", "airBonusSeconds": 15},
+    {"id": "plank-platform", "kind": "placeable", "places": "planks"},
+    {"id": "sluice-bracket", "kind": "material"},
+    {"id": "reef-block", "kind": "placeable", "places": "dead-coral"}
   ]
 }
