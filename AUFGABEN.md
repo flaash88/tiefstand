@@ -98,6 +98,8 @@ Voraussetzung: F4. Regeln in `SPIELBUCH.md`, Abschnitt 3 und 4.
 - Sicherer Moment je Spieler, Bündel am Unglücksort, Aufheben, mehrere gleichzeitig, sinkt beim Absenken mit
 - Ereignisse für Warnung, Ohnmacht, Aufwachen, Bündel abgelegt und geholt
 - Alte Spielstände laden weiter. Test: Nichts geht verloren, nichts verdoppelt sich, auch nicht im Koop.
+- Sicherung vor jeder Schleusenöffnung als eigener, nie überschriebener Spielstand
+- Tageslänge zum Testen einstellbar über die Adresse: `?tag=9`, `?tag=12`, `?tag=15`. Ohne Angabe gilt `content/spielwerte.json`.
 
 ### F5: Koop
 Voraussetzung: Daniels Freigabe des Prototyps
@@ -107,7 +109,9 @@ Voraussetzung: Daniels Freigabe des Prototyps
 - Eigene Figur reagiert sofort, auch bei 150 ms Verzögerung
 - Hebel braucht beide Spieler, Luft teilen
 - Gemeinsames Lager im Hafen, aus dem Herstellen und Schleuse mitversorgt werden
-- Wer lange abwesend ist, gilt als ausgestiegen, damit die Schleuse nicht ewig wartet
+- Alles Unumkehrbare braucht beide, auch wenn einer lange fort ist. Dafür gibt es „eigene Kopie der Welt“ (`SPIELBUCH.md`, Abschnitt 16).
+- Bewusstlose an die Oberfläche ziehen, Seil, Zuwerfen, gemeinsame Kartenzeichen
+- Speichern alle 5 Sekunden und bei allem Wichtigen. Beide Geräte halten den letzten Stand.
 
 ## Mira
 
@@ -152,9 +156,10 @@ Voraussetzung: F1b, für Schleusenfenster und Questanzeige F2
 ### M2b: Luft, die man spürt
 Voraussetzung: M2 (Klang), für das Bündel F7. Regeln in `SPIELBUCH.md`, Abschnitt 3 und 4.
 
-- Blasen neben der Figur statt oben am Rand, am Handy größer. Herzschlag, Bildrand und Haltung unter 8 Sekunden.
+- Immer zehn Blasen neben der Figur statt oben am Rand, bei jedem Vorrat, am Handy größer. Vier Hüllen je nach Ausrüstung, im Prototyp zwei. Herzschlag, Bildrand und Haltung unter 8 Sekunden.
 - Ohnmacht: abdunkeln, aufwachen, ein kurzer Satz, rund 20 verschiedene
 - Aussehen und Leuchten des Bündels
+- Eintrag „Bevor das Meer sank“ im Pausenmenü für die Sicherung aus F7
 - Knopf und Reiter heißen „Craften“ statt „Machen“ und „Herstellen“, überall
 
 ### M3b: Versteckter Sender
@@ -210,6 +215,7 @@ Voraussetzung: F5
 - Automatischer Durchlauf mit zwei Browsern: beitreten, gemeinsam absenken, trennen, wiederkommen
 - Dasselbe mit 150 ms Verzögerung und Paketverlust
 - Test: Beide Spieler sehen denselben Weltzustand, nichts lässt sich verdoppeln
+- Verbindung an 20 heiklen Stellen kappen, beim Werfen, Ziehen, Abstimmen und Absenken. Danach fehlt nichts, und nichts ist doppelt.
 - Balancing für zwei: Persönliche Ausrüstung ist für beide herstellbar, nichts verlangt zwei Spieler
 
 ## Vorgemerkt, nach Daniels Freigabe des Prototyps

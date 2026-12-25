@@ -149,3 +149,47 @@ Siehe `STORY.md`. Dazu:
 - **Geschlossen,** etwa 8 Minuten: ein letztes Gespräch über Funk, dann der erste eigene Pegeldienst. Der Spieler wählt jeden Satz.
 - **Epiloge:** ein Bild und zwei Sätze je Bewohner, abhängig von Vertrauen, Quest und Funkwahl. Dazu die Bosse, die heimgebracht wurden.
 - **Danach:** Man kann im Hafen weiterleben. Um 19 Uhr passiert weiterhin etwas.
+
+## 8. Die drei Echos im Einzelnen
+
+Regel in `SPIELBUCH.md`, Abschnitt 23. Jede Zeile hier ist Pflicht, nicht Vorschlag.
+
+| Entscheidung | Sofort | Tage später | Mindestens eine Stufe später |
+|---|---|---|---|
+| Rosas Beet verloren | braune Halme | sie gießt trotzdem | in Stufe 4 fragt sie nach Samen, als wäre nichts gewesen. Bringt man welche, sagt sie nur „Na also.“ |
+| Kalkrücken heimgebracht | er schwimmt mit seinem neuen Haus davon | nachts klopft es am Fels | steht in Stufe 2 im Tang, kleine Fische wohnen im Haus. In Stufe 3 trocken: das leere Haus, zu klein geworden, daneben eine Spur zum Wasser |
+| Kalkrücken erlegt | Rumpfplatte | Veit isst an dem Abend nichts | kleine Krebse tragen Teile seines Rumpfs |
+| Die Lange heimgebracht | der Kanal füllt sich | Irrlichter meiden das Moor | sie liegt in Stufe 4 um den Kirchturm und lässt einen vorbei |
+| Die Lange erlegt | Muränenleder | das Moor sinkt ab, ein Weg geht verloren, ein anderer auf | die Schlickaale werden mehr, weil niemand sie frisst |
+| Sammler behält die Spieluhr | er räumt auf | nachts hört man sie leise aus dem Wrackfeld | er stellt in Stufe 4 jede Nacht einen Fund vor die Tür |
+| Spieluhr genommen | sie steht im Haus | sie läuft von selbst ab, immer falsch | in Stufe 4 fehlen über Nacht Kleinigkeiten |
+| Glöckner geschont | die Uhr geht | alle richten sich danach | in Stufe 5 hört man sie durch den Fels, als Richtung |
+| Glöckner erlegt | Stille | jemand fragt, wie spät es ist | im Graben fehlt der Klang, man orientiert sich schwerer |
+| Laterne aus „Moorlichter“ | hängt am Steg | jemand füllt sie nach, man sieht nie wer | im Graben brennt die gleiche |
+| Brief an E. geöffnet | man kennt den Inhalt | Marta merkt es | Ada fragt, ob er angekommen ist |
+| Brief an E. ungeöffnet | er liegt am Tisch | er wird nicht weggeräumt | man kann ihn Ada geben |
+| Tildes Messer verschwiegen | nichts | sie sucht am Riff | sie weiß es seit dem ersten Tag und sagt es beim letzten Kirtag |
+| Jemanden nicht gerufen | Rauschen | das Tonband hat den zweiten Ruf | die Person kommt als Gast und erzählt, was sie stattdessen getan hat |
+
+## 9. Was hinter den seltenen Ereignissen steckt
+
+- **Geisterschiff:** Die Fähre, die am Abend der Flut die Leute wegbrachte, hat sich losgerissen und treibt seit 40 Jahren im Kreis. Die Lampe wird von einer kleinen Turbine gespeist. Fünf Begegnungen, fünf Räume: Deck, Salon, Kombüse, Brücke, Passagierliste. In der Liste sind elf Namen vorgeschrieben und nicht abgehakt.
+- **Flaschenpost:** Zwölf Briefe von Ada aus den drei Wochen, bevor sie das Funkgerät reparieren konnte. Sie steigen durch den Luftschacht auf. Die ersten sind sachlich, die letzten nicht mehr. Ohne Unterschrift. Nummer zwölf besteht aus einer Pegelzahl und „Gute Nacht da oben.“
+- **Walgesang:** Es gibt keinen Wal. Luft zieht durch die Stollen. Mit jedem Absenken ändert sich der Ton, im Graben steht man vor der Öffnung, aus der er kommt.
+- **Sternschnuppennacht:** Der Wunsch des Spielers, eine Wahl aus fünf, kommt im Epilog zurück. Marta wünscht sich laut etwas Harmloses und schaut dabei zum Wasser.
+- **Der große Schwarm** zieht immer vom warmen Boden weg. Die Richtung zeigt zum Brand.
+- **Meeresleuchten:** In der ersten Nacht nach einer Entscheidung über einen Boss zeichnet es dessen Umriss nach, falls er heimgebracht wurde.
+
+## 10. Skizzenbuch und Erinnerungswand
+
+- **Doppelseiten:** Hafen, Kielbogen, Salzfenster, Rosas Gewächshaus, Kinderspielplatz, hohler Tangbaum, Iljas Schiff, Leuchtturm, Funkerkabine, Schule, Kirche, das Haus mit der blauen Tür
+- **Eddas alte Zeichnungen** für verpasste nasse Seiten zeigen den Ort **vor der Flut**. Kaum merklich: eine Wiese, ein Zaun, zwei Mädchen auf der Schaukel. Wer alles rechtzeitig sieht, bekommt sie nach Stufe 4 trotzdem, als loses Bündel in der blauen Tür.
+- **Die blaue Tür** ist das Elternhaus von Edda und Ada. An der Wand dort hängt ebenfalls ein einzelner Nagel.
+- **Erstes Stück an der Wand,** ohne Zutun des Spielers: ein Foto des Bootes, mit dem er gestrandet ist. Aufgenommen vom Wasser aus. Wer es gemacht hat, klärt sich beim Sammler.
+- **Letztes Stück:** je nach Ende die Teetasse oder das Mikrofonblatt mit dem ersten eigenen Pegeldienst.
+
+## 11. Nach dem Ende
+
+- **Nach „Öffnen“:** Das ganze Tal ist begehbar, der Hafen steht am neuen Platz. Ada ist da. Sie ist ungeübt mit Menschen und Himmel und gewöhnt sich langsam. Rauch bleibt an einer Stelle, sie wird gehütet. Rosa pflanzt am Rand davon. Um 19 Uhr sitzen alle beisammen, niemand funkt.
+- **Nach „Geschlossen“:** Man liest um 19 Uhr selbst, Ada antwortet. Sie erzählt nach und nach alles, 20 Abende lang. Die Schachpartien gehen weiter. Einmal in der Woche liegt eine Flasche am Steg.
+- **In beiden:** ein Ausflug je Bewohner, die übrigen seltenen Ereignisse, ein Kirtag zu jeder vollen Woche.

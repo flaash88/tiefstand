@@ -14,7 +14,9 @@ Du lebst auf einer Felsnadel im Meer und senkst es Stufe für Stufe ab. Was eben
 
 **Drei Gefühle, die wir wollen:** Neugier unter Wasser, Mut an Land, Ankommen im Hafen.
 
-**Ein typischer Tag im Spiel (9 Minuten):**
+**Qualität vor Umfang.** Eine lebendige, glaubwürdige Welt ist wichtiger als das nächste große System. Im Zweifel bekommt etwas Vorhandenes eine Animation, einen Ton oder eine Folge, statt dass etwas Neues dazukommt. Was das praktisch heißt, steht in Abschnitt 25.
+
+**Ein typischer Tag im Spiel (vorläufig 9 Minuten, siehe Abschnitt 5):**
 
 | Zeit | Was man gerne tut |
 |---|---|
@@ -45,8 +47,8 @@ Du lebst auf einer Felsnadel im Meer und senkst es Stufe für Stufe ab. Was eben
 ## 3. Luft und Tauchen
 
 - **Vorrat:** 30 Sekunden, mit Ausrüstung bis 120. An der Oberfläche in 2 Sekunden wieder voll.
-- **Anzeige:** Blasen direkt **neben der Figur**, eine je 3 Sekunden. Sichtbar, sobald der Kopf unter Wasser ist. Am Handy anderthalbfach so groß.
-- **Unter 8 Sekunden:** Blasen werden rostrot, ein Herzschlag setzt ein und wird schneller, der Bildrand schließt sich, die Figur greift sich an den Hals.
+- **Anzeige:** **immer zehn Blasen**, im Bogen direkt neben der Figur, egal wie groß der Vorrat ist. Jede steht für ein Zehntel. Bessere Ausrüstung macht nicht mehr Blasen, sondern größere und langsamere, die Hülle ändert ihr Aussehen: Haut, Tang, Kupfer, Messing. So bleibt es auch bei 120 Sekunden übersichtlich, und man spürt den Fortschritt trotzdem. Sichtbar, sobald der Kopf unter Wasser ist. Am Handy anderthalbfach so groß.
+- **Unter 8 Sekunden,** bei jeder Ausrüstung gleich: Blasen werden rostrot, ein Herzschlag setzt ein und wird schneller, der Bildrand schließt sich, die Figur greift sich an den Hals.
 - **Beim allerersten Tauchgang** erscheint einmal ein Satz am Blasenrand: „Das ist alles, was du dabeihast.“
 - **Luft unterwegs:** Luftglocken unter Felsen, aufsteigende Blasen aus Spalten, später eine eigene Tauchglocke.
 - **Kein Kampf unter Wasser.** Dort weicht man aus: Quallen, Strömungen, Muränen in Löchern. Berührung kostet Luft statt Leben.
@@ -65,7 +67,11 @@ Du lebst auf einer Felsnadel im Meer und senkst es Stufe für Stufe ab. Was eben
 
 ## 5. Tag, Nacht und Wetter
 
-**Ein Tag dauert 9 Minuten.** Licht, Himmel und Klang ändern sich fließend.
+**Die Tageslänge wird getestet, bevor sie feststeht.** Zur Wahl stehen 9, 12 und 15 Minuten. Bis dahin gelten 9. Licht, Himmel und Klang ändern sich fließend, die Tagesabschnitte wachsen im gleichen Verhältnis mit.
+
+Entschieden wird nach vier Fragen: Schafft man einen Ausflug samt Heimweg an einem Tag? Freut man sich auf 19 Uhr, oder stört es? Ist die Nacht lang genug, um schön zu sein, und kurz genug, um nicht zu nerven? Hat man Zeit, den Bewohnern zuzusehen?
+
+Damit das Testen nichts anderes verschiebt, hängen Kampf, Luft und Essen an Minuten, nur Garten, Funk, Tagesabläufe und Wetter an Spieltagen.
 
 | Zeit | Licht | Was anders ist |
 |---|---|---|
@@ -84,6 +90,8 @@ Du lebst auf einer Felsnadel im Meer und senkst es Stufe für Stufe ab. Was eben
 | Salzsturm | Nur an Land. Sicht kurz, Rastplätze werden wichtig, danach liegt frisches Salz frei |
 | Gewitter | Funk spinnt, Blitze schlagen in Masten ein. Selten. |
 
+Wetter kündigt sich an: Möwen fliegen tiefer, Rosa holt die Wäsche herein, das Wasser riecht im Text der Bewohner anders. Es wirkt nach: Pfützen, nasses Holz, Salz auf den Fenstern.
+
 ## 6. Welt
 
 **Eine zusammenhängende Welt, rund 1200 Felder breit und 300 tief.** Von Rand zu Rand läuft man etwa dreieinhalb Minuten. Das Riff aus dem Prototyp ist die Mitte davon.
@@ -93,7 +101,7 @@ Du lebst auf einer Felsnadel im Meer und senkst es Stufe für Stufe ab. Was eben
 - **Man sieht immer etwas, das man noch nicht erreicht:** ein Licht in der Tiefe, ein Mast am Horizont.
 - **Reisen:** Der **Korb** ist ein Lift an der Felsnadel. Jede geöffnete Schleuse gibt eine Haltestelle frei. Dazu Rastplätze, zwischen denen man reisen kann, sobald man sie angezündet hat.
 - **Der Kahn:** ein kleines Ruderboot für die Oberfläche, solange dort eine ist. Er sinkt mit dem Meer.
-- **Karte:** zeichnet sich beim Gehen. Unbekanntes bleibt weißes Papier. Eigene Zeichen setzen ist möglich.
+- **Karte:** zeichnet sich beim Gehen. Unbekanntes bleibt weißes Papier. Eigene Zeichen setzen ist möglich. **Frühere Wasserstände** lassen sich als feine Linien einblenden, jede mit dem Tag, an dem das Meer dort stand.
 
 ### Die Stufen
 
@@ -186,7 +194,7 @@ Drei Sätze zu je zwei Teilen, Jacke und Helm. Man sieht sie an der Figur, der S
 
 ## 10. Essen
 
-**Essen gibt nur Vorteile. Niemand verhungert.** Ein Gericht wirkt gleichzeitig, das neue ersetzt das alte. Dauer: ein halber Tag im Spiel.
+**Essen gibt nur Vorteile. Niemand verhungert.** Ein Gericht wirkt gleichzeitig, das neue ersetzt das alte. Dauer: 5 Minuten.
 
 | Gericht | Zutaten | Heilt | Wirkung |
 |---|---|---|---|
@@ -213,7 +221,16 @@ Drei Sätze zu je zwei Teilen, Jacke und Helm. Man sieht sie an der Figur, der S
 - **Ausweichen:** kurzer Satz über 3 Felder, 0,3 Sekunden unverwundbar, 0,8 Sekunden Pause. Keine Ausdaueranzeige.
 - **Wucht:** Treffer halten das Bild für 0,05 Sekunden an, dazu Splitter, Rückstoß, ein Ton je Panzerung. Der letzte Treffer wirkt doppelt so stark.
 - **Höchstens drei Gegner** greifen gleichzeitig an, alle anderen lauern.
-- **Das Besondere: Wasser als Waffe.** Die Salzkruste schluckt 70 % des Schadens. Der Hammer bricht sie auf, **oder man macht den Gegner nass**: in einen Restsee locken, den Rand eines Beckens aufbrechen, auf Regen warten. Nasse Gegner sind weich und langsam.
+- **Das Besondere: Wasser als Waffe.** Die Salzkruste schluckt 70 % des Schadens. Es gibt zwei Wege hindurch, und Wasser ist der bessere:
+
+  | | Nass machen | Salzhammer |
+  |---|---|---|
+  | Kruste | löst sich ganz auf | bricht an einer Stelle, nach 3 schweren Treffern |
+  | Hält | 15 Sekunden | 6 Sekunden, dann verkrustet sie wieder |
+  | Dazu | Gegner ist um 40 % langsamer, lässt mehr zurück | Rückstoß, sonst nichts |
+  | Braucht | eine Idee: Restsee, aufgebrochenes Becken, Regen, Spritze | nur Geduld und Mut |
+
+  Der Hammer ist der Weg, wenn kein Wasser da ist. **Prüfregel für Kodo:** Mit Wasser ist jeder verkrustete Gegner mindestens ein Drittel schneller besiegt als mit dem Hammer. In jeder Gegend mit verkrusteten Gegnern gibt es im Umkreis von 40 Feldern Wasser.
 - **Am Handy** zielt die Waffe auf den nächsten Gegner in Blickrichtung.
 
 ### Waffen
@@ -223,7 +240,7 @@ Man trägt eine Nahkampf- und eine Fernwaffe. Jede hat einen schweren Angriff du
 | Waffe | Platz | Kosten | Schaden | Eigenheit |
 |---|---|---|---|---|
 | Bootshaken | Werkbank | 2 Treibholz, 2 Wrackblech | 12 | Reichweite 3. Schwer: heranziehen |
-| Salzhammer | Werkbank | 4 Kalk, 2 Treibholz | 26, langsam | bricht Krusten. Schwer: Stoß in den Boden |
+| Salzhammer | Werkbank | 4 Kalk, 2 Treibholz | 22, sehr langsam | bricht Krusten mit 3 schweren Treffern. Schwer: Stoß in den Boden |
 | Entermesser | Esse | 5 Eisen, 1 Tauwerk | 16, schnell | dritter Schlag trifft doppelt |
 | Ankerkette | Werkstatt | 6 Eisen, 4 Messing | 30 | Rundumschlag |
 | Harpune | Werkbank | 2 Wrackblech, 2 Algenfaser | 18 | holt sich an der Leine selbst zurück |
@@ -267,7 +284,7 @@ Unter Wasser: Ohrenqualle, Strömungsloch, Muräne im Loch, Klappmuschel, Tinten
 
 - Rund 5 bis 8 Minuten, drei Abschnitte, der Kampfplatz ändert sich.
 - Bosse sind **nicht Pflicht für die nächste Schleuse**, stehen aber vor etwas, das man haben will.
-- **Am Ende steht eine Wahl:** erlegen oder heimbringen. Beides hat Folgen, keine ist die richtige.
+- **Am Ende steht eine Wahl:** erlegen oder heimbringen. Beides hat Folgen, keine ist die richtige. Heimgebrachte sieht man in späteren Stufen wieder.
 - Nach drei Niederlagen gibt ein Bewohner einen Tipp. Vor der Arena steht immer ein Rastplatz.
 
 ## 12. Menschen
@@ -278,6 +295,7 @@ Unter Wasser: Ohrenqualle, Strömungsloch, Muräne im Loch, Klappmuschel, Tinten
 
 - **Tagesablauf:** Jeder hat vier Orte je nach Uhrzeit und Wetter. Um 19 Uhr kommen alle zum Haus.
 - **Sie reagieren** auf Taten, Ausrüstung, Wetter, Bosse, andere Bewohner und auf das, was man ihnen verschwiegen hat.
+- **Sie bemerken, was du baust:** das erste Haus, einen hohen Turm, eine Brücke, viele Lampen, einen Raum unter Wasser, Halbfertiges, etwas direkt vor ihrem Fenster. Jeder hat dazu seine eigene Meinung, und sie benutzen es auch: Sie setzen sich auf deine Bank und gehen über deine Brücke.
 - **Sie reden miteinander,** auch ohne dich. Rund 40 kleine Szenen, die man belauschen kann.
 - **Vertrauen** in fünf Schritten: fremd, bekannt, vertraut, befreundet, Familie. Es wächst durch Quests, Zuhören und ein passendes Geschenk pro Tag. Es sinkt nie durch Wegbleiben.
 - **Jeder Schritt bringt etwas:** ein Rezept, eine Hilfe, eine Geschichte, zuletzt etwas sehr Persönliches.
@@ -294,7 +312,9 @@ Unter Wasser: Ohrenqualle, Strömungsloch, Muräne im Loch, Klappmuschel, Tinten
 
 ### Die Gerufenen
 
-Einmal je Stufe hört man am Funk **zwei Menschen vom Rand**. Nur einen kann man rufen, für mehr reicht der Strom nicht. Wer nicht gerufen wird, schaut später als Gast vorbei. Kein Rezept geht verloren.
+Einmal je Stufe hört man am Funk **zwei Menschen vom Rand**. Nur einen kann man rufen, für mehr reicht der Strom nicht. Wer nicht gerufen wird, schaut später als Gast vorbei.
+
+**Die Wahl entscheidet, mit wem du lebst, nie, was du kannst.** Jede Hilfe gibt es auch ohne die Person:
 
 | Stufe | Entweder | Oder |
 |---|---|---|
@@ -303,10 +323,24 @@ Einmal je Stufe hört man am Funk **zwei Menschen vom Rand**. Nur einen kann man
 | 3 | **Kurt und Karla**, Händler, seit 20 Jahren zerstritten und unzertrennlich. | **Moll**, Glockengießer, schwerhörig, schreit freundlich. Fallen und Signale. |
 | 4 | **Frau Habicht**, Postbeamtin, nimmt Vorschriften ernst. Pakete, Schnellreise. | **Juri**, elf Jahre, zeichnet Karten von Orten, die es geben sollte. Verstecktes. |
 
+| Wer | Hilft bei | Ohne sie oder ihn |
+|---|---|---|
+| Tilde | Waffen verbessern | selbst an der Esse, eine Zutat mehr |
+| Korbinian | Köder, Schnapsen | Köder craften, Schnapsen mit Veit |
+| Dr. Anselm | Heilmittel | Rezepte als Notizen im Gasthaus und bei Rosa |
+| Lumi | Lieder mit Wirkung | Schallplatten finden |
+| Kurt und Karla | Tauschen | Händler kommen alle drei Tage als Gäste |
+| Moll | Fallen, Signale | Baupläne in Stufe 3 |
+| Frau Habicht | Schnellreise zwischen Briefkästen | Rastplätze können dasselbe |
+| Juri | Verstecktes auf der Karte | man findet es selbst, wie immer |
+
+Ein automatischer Test spielt alle 16 Kombinationen durch: Jedes Rezept und jede Fähigkeit bleibt erreichbar.
+
 ### Tiere im Hafen
 
 - **Herr Direktor**, ein Fisch. Beleidigt, unersetzlich.
 - **Socke**, ein Otter. Findet man im Riff. Schwimmt mit, zeigt Fundstellen, schläft auf dem Rücken. Kann nicht verletzt werden.
+- **Gerettete Tiere** kommen wieder: eine behandelte Krabbe, ein befreiter Rochen, ein heimgebrachter Boss am Horizont. Sie erinnern sich, greifen nicht an und helfen manchmal.
 - Möwen, eine Katze, die niemandem gehört.
 
 ### Tauschen
@@ -350,8 +384,8 @@ Freiwillig, ohne Prozentanzeige. **Sie kommen nach und nach dazu**, nie zwei am 
 | Was | Ab | Wie es geht | Was es bringt |
 |---|---|---|---|
 | **Angeln** | Stufe 1 | Auswerfen, auf den Schwimmer achten, im Takt des Fisches ziehen. 24 Arten nach Pegel, Zeit, Wetter und Ort. | Essen, Aquarium, Geschichten |
-| **Funk durchdrehen** | Stufe 1 | Frequenz suchen. Acht versteckte Sender, manche nur nachts oder bei Gewitter. | Musik, Rätsel, kleine Hörspiele |
-| **Skizzenbuch** | Stufe 1 | Stillhalten und hinsehen. 60 Tiere, Pflanzen und Orte, gezeichnet in Eddas Stil. | Eddas Randnotizen |
+| **Funk durchdrehen** | Stufe 1 | Frequenz suchen. Acht versteckte Sender, manche nur nachts oder bei Gewitter. Verpasstes gibt es auf Tonband, siehe Abschnitt 24. | Musik, Rätsel, kleine Hörspiele |
+| **Skizzenbuch** | Stufe 1 | Stillhalten und hinsehen. 60 Tiere, Pflanzen und Orte, gezeichnet in Eddas Stil. Besondere Orte als Vorher und Nachher, siehe Abschnitt 24. | Eddas Randnotizen |
 | **Schnapsen** | Stufe 1 | Das Kartenspiel zu zweit, echte Regeln, kurze Runden bis sieben. Jeder spielt anders, Veit schummelt. | Pegelmarken, Gerede |
 | **Garten** | Stufe 2 | Beete im Hafen, acht Pflanzen. Wächst in echten Spieltagen, verdorrt nie. | Kochzutaten |
 | **Kochen** | Stufe 2 | Zutaten in den Topf, Neues ausprobieren. Rosa kommentiert. | Vorteile, Geschenke |
@@ -374,7 +408,12 @@ Freiwillig, ohne Prozentanzeige. **Sie kommen nach und nach dazu**, nie zwei am 
 | 4 | 5 Messing, 2 Perlmutt, 1 Schlüssel |
 | 5 | geheim |
 
+- **Vor jeder Öffnung sichert das Spiel** von selbst einen eigenen Spielstand. Im Pausenmenü heißt er „Bevor das Meer sank“, mit Stufe und Datum. Er wird nie überschrieben.
 - **Vor dem Umlegen** sagt jeder Bewohner, was er davon hält. Man sieht, was unwiederbringlich verloren geht, soweit man es entdeckt hat.
+
+### Nach dem Ende
+
+Das Spiel hört nicht auf, wenn die Geschichte zu Ende ist. Nach dem Abspann wacht man im eigenen Hafen auf, in der Welt, die man gewählt hat. Bewohner leben weiter und sprechen über das, was war. Offene Quests, Angeln, Bauen und Seltenes bleiben, dazu kommen ein paar Dinge, die es nur danach gibt. Wer das andere Ende sehen will, lädt die Sicherung vor der letzten Schleuse.
 
 ### Spielzeit
 
@@ -389,10 +428,34 @@ Freiwillig, ohne Prozentanzeige. **Sie kommen nach und nach dazu**, nie zwei am 
 
 ## 16. Koop
 
-- Zwei Spieler, Geschwister. Alles aus `KONZEPT.md` gilt.
-- **Im Kampf:** Gegner haben 60 % mehr Leben, nicht mehr Schaden. Einer lockt, der andere trifft den Rücken. Wer umfällt, kann 15 Sekunden lang aufgeholfen werden.
-- **Unter Wasser:** Luft teilen durch Berühren.
-- **Nur zu zweit:** schwere Dinge schneller tragen, Räuberleiter, vierhändig Klavier spielen, sich gegenseitig porträtieren.
+Zwei Spieler, Geschwister. Alles aus `KONZEPT.md` gilt.
+
+**Aufeinander aufpassen**
+
+- **Unter Wasser bewusstlos:** Wem die Luft ausgeht, der sinkt 20 Sekunden lang reglos ab. Der andere kann ihn greifen und an die Oberfläche ziehen, mit halbem Tempo und auf eigene Luft. Oben wacht er hustend auf, **ohne Bündel zu verlieren**.
+- **An Land umgefallen:** 15 Sekunden Zeit zum Aufhelfen.
+- **Luft teilen:** durch Berühren.
+- **Seil:** 2 Segeltuch, 2 Algenfaser, verbindet zwei Figuren auf 10 Felder. Es fängt Stürze, hält in Strömungen, und man kann den anderen heranziehen. Es schwingt, spannt sich und knarzt. Beide können es jederzeit lösen.
+
+**Zusammen arbeiten**
+
+- **Zuwerfen:** jeden Gegenstand, bis 8 Felder weit. Der andere fängt von selbst. Daneben Geworfenes bleibt liegen und geht nie verloren, auch nicht im Wasser.
+- **Karte:** sechs gemeinsame Zeichen mit kurzem Wort. Dazu ein Fingerzeig in die Welt, der 10 Sekunden leuchtet.
+- **Zu zweit schöner:** schwere Dinge schneller tragen, Räuberleiter, vierhändig Klavier, sich gegenseitig porträtieren
+
+**Gemeinsam entscheiden**
+
+- **Alles Unumkehrbare braucht beide:** Schleusen, das Schicksal eines Bosses, die Funkwahl, das Ende. Jeder legt seine Hand auf den Hebel oder die Antwort, der andere sieht es. Wer loslässt, zieht zurück. Es gibt keinen Zeitdruck und keine Mehrheit.
+- **Ist einer nicht da,** wartet die Entscheidung. Alles andere geht weiter. Wer nicht warten will, macht aus der gemeinsamen Welt eine **eigene Kopie** und spielt dort allein. Die gemeinsame bleibt, wie sie war.
+
+**Kein Fortschritt geht verloren**
+
+- Der Server speichert alle 5 Sekunden und sofort bei allem Wichtigen: Fund, Craften, Quest, Entscheidung, Bündel.
+- Reißt die Verbindung ab, setzt sich die Figur an einen sicheren Platz und ist unverwundbar. Eine Stunde später oder am nächsten Tag geht es genau dort weiter.
+- Fällt der Server aus, haben beide Geräte den letzten Stand und können ihn sichern.
+- **Prüfregel:** Verbindung an 20 heiklen Stellen kappen, beim Werfen, Ziehen, Abstimmen, Absenken. Danach fehlt nichts, und nichts ist doppelt.
+
+**Im Kampf:** Gegner haben 60 % mehr Leben, nicht mehr Schaden. Einer lockt, der andere trifft den Rücken.
 
 ## 17. Schwierigkeit und Zugänglichkeit
 
@@ -438,10 +501,89 @@ Hunger und Durst, Haltbarkeit von Werkzeug, Taschenplatz-Rätsel, Zufallsbeute m
 ## 22. Reihenfolge beim Bauen
 
 1. **Prototyp fertig:** Riff im Stil, Luft und Bündel, Tag und Nacht, Klang, das große Absenken. Daniel testet.
-2. **Kampf im trockenen Riff:** Ausweichen, Bootshaken, Harpune, Salzhammer, drei Gegner, der Kalkrücken. Daniel testet.
-3. **Koop im selben Riff.** Daniel testet zu zweit.
-4. **Leben im Hafen:** Einzug, Tagesablauf, Veit und die erste Funkwahl, Angeln, Schnapsen
-5. **Stufe 2, 3, 4, 5** nacheinander. Nach jeder testet Daniel.
-6. **Feinschliff:** Balancing, Tempo, Texte, Zugänglichkeit
+   *Aus den Ergänzungen nur drei Kleinigkeiten:* zehn Blasen, die Sicherung vor der Schleuse und die einstellbare Tageslänge zum Testen.
+2. **Kampf im trockenen Riff:** Ausweichen, Bootshaken, Harpune, Salzhammer, drei Gegner, der Kalkrücken. Wasser gegen Hammer abstimmen. Daniel testet.
+3. **Koop im selben Riff:** alles aus Abschnitt 16, außer Klavier und Porträt. Daniel testet zu zweit.
+4. **Leben im Hafen:** Einzug, Tagesablauf, Veit und die erste Funkwahl, Angeln, Schnapsen. Dazu das **Weltgedächtnis** (Abschnitt 23), Kommentare zu Bauten, Tonband, Erinnerungswand, Skizzenbuch mit Vorher und Nachher, Wasserstände auf der Karte und die ersten zwei seltenen Ereignisse. Daniel testet.
+5. **Stufe 2, 3, 4, 5** nacheinander. Jede bringt ihre eigenen Nachwirkungen aus früheren Stufen, ihre Wiedersehen und je ein seltenes Ereignis mit. Nach jeder testet Daniel.
+6. **Nach dem Ende:** Weiterleben im Hafen
+7. **Feinschliff:** Balancing, Tempo, Texte, Zugänglichkeit
 
 Jeder Schritt wird erst fertig, dann schön, dann getestet. Kein Schritt beginnt, bevor der vorige Spaß macht.
+
+## 23. Die Welt erinnert sich
+
+### Weltgedächtnis
+
+Das Spiel merkt sich, was man getan hat: was, wo, an welchem Tag, bei welchem Pegel, mit wem. Dieses eine Gedächtnis speist alles andere: Gespräche, Erinnerungswand, Skizzenbuch, Wiedersehen, Epiloge.
+
+**Regel der drei Echos.** Jede größere Entscheidung hat drei sichtbare Folgen:
+
+1. **Sofort:** etwas ändert sich vor deinen Augen.
+2. **Nach ein paar Tagen:** jemand spricht dich darauf an oder tut etwas deswegen.
+3. **Mindestens eine Stufe später:** es taucht wieder auf, wenn du es fast vergessen hast.
+
+| Beispiel | Sofort | Tage später | Stunden später |
+|---|---|---|---|
+| Rosas Beet gerettet | ein Becken bleibt grün | Rosa kocht damit | Ableger wachsen an Orten, wo du nie etwas gepflanzt hast |
+| Iljas Schiff gerade oder schief | es steht oder kippt | er hängt Bilder auf, passend zur Schräge | bei Sturm hört man es bis in den Hafen |
+
+Alle anderen Folgen, auch die der Bosse, stehen im geheimen Teil, damit sie Daniel überraschen. Keine ist eine Strafe, und das Spiel sagt nie „Das wird Folgen haben“.
+
+### Die Welt altert mit
+
+- Wege, die man oft geht, werden ausgetreten. Stege bekommen Kerben, Lampen Ruß.
+- Trockengefallene Gegenden verändern sich über Tage: erst Schlamm und zappelnde Pfützen, dann Salz, dann die ersten Pflanzen, dann Vögel.
+- Jede Stufe hat ihren eigenen Tierkreislauf: Es wird gejagt, geschlafen und geputzt, auch wenn niemand zusieht.
+
+### Seltene Ereignisse
+
+Sie werden nie angekündigt, stehen in keiner Liste und stören weder Kampf noch Geschichte. Im Schnitt eines je Spielstunde, nie dasselbe zweimal hintereinander. Wer eines verpasst, bekommt es später wieder.
+
+| Ereignis | Wann | Was geschieht |
+|---|---|---|
+| **Geisterschiff** | Nebel, nachts oder früh | Ein Schiff mit Licht fährt lautlos vorbei. Man kann hinrudern. Es ist jedes Mal ein anderes Stück davon zu sehen. |
+| **Sternschnuppennacht** | klare Nacht, frühestens mit zwei Bewohnern | Alle sitzen auf dem Dach. Jeder wünscht sich etwas, du auch. Es wird nicht vergessen. |
+| **Flaschenpost** | morgens nach Sturm | Treibt an, wo das Meer gerade ist. Zwölf Stück, sie gehören zusammen. |
+| **Walgesang** | tief unter Wasser, still | Man hört ihn, man sieht nie einen Wal. Bewohner sind sich uneinig, ob es stimmt. |
+| **Der große Schwarm** | Dämmerung | Tausend Fische ziehen durch, die Welt wird silbern. Socke dreht durch. |
+| **Meeresleuchten** | warme Nacht nach Regen | Jede Bewegung im Wasser leuchtet. |
+
+Nach dem ersten Mal gibt es zu jedem Ereignis Gespräche, einen Ton und einen Platz an der Erinnerungswand.
+
+## 24. Erinnerungen und Nachhören
+
+**Vorher und Nachher.** Zwölf besondere Orte haben im Skizzenbuch eine Doppelseite: links nass, rechts trocken, vom selben Standpunkt. Man wischt oder zieht zwischen beiden hin und her. Gezeichnet wird **deine** Welt, mit deinen Bauten. Wer einen Ort nass verpasst hat, findet links eine ältere Zeichnung von Edda. Keine Seite bleibt für immer leer.
+
+**Die Erinnerungswand** hängt im eigenen Haus und beginnt mit einem einzigen Nagel. Nach und nach kommen Dinge dazu: eine Schuppe, ein Knopf, ein Schnapsenblatt, ein Foto vom ersten Kirtag, ein Zettel vom ersten Mal, als dich jemand aus dem Wasser gezogen hat.
+
+- Rund 60 mögliche Stücke, etwa 30 davon in einem Durchgang. Jede Wand sieht anders aus.
+- Man ordnet sie selbst an. Berühren zeigt Tag, Ort und einen Satz.
+- Bewohner bleiben davor stehen und sprechen über Stücke, die mit ihnen zu tun haben.
+- Im Koop hängen beide etwas auf, in zwei Schalfarben.
+
+**Das Tonband** steht neben dem Funkgerät und nimmt mit, was man verpasst: den Pegeldienst, Stimmen der Geschichte, Rufe vom Rand. Ein Licht zeigt Neues.
+
+- Nachhören zählt wie Zuhören. Keine Quest hängt daran, um 19 Uhr zu Hause zu sein.
+- Alle Bänder bleiben, beschriftet mit Tag und Pegel.
+- Versteckte Sender nimmt es erst auf, wenn man sie einmal selbst gefunden hat.
+- Live klingt es besser: Beim Nachhören leiert das Band ein wenig.
+
+## 25. Qualität vor Umfang
+
+**Für jeden Schritt aus Abschnitt 22 gilt:**
+
+- **Ein Viertel der Zeit gehört Details,** die in keiner Aufgabe stehen. Jeder PR mit etwas Sichtbarem nennt mindestens drei davon.
+- **Alles antwortet.** Womit man etwas anstellen kann, das reagiert: Gras biegt sich, Lampen schwingen, Töpfe klappern, Pfützen spritzen, Vögel fliegen auf.
+- **Nichts steht still.** Jede Ansicht hat mindestens drei Dinge, die sich von selbst bewegen, und einen Ton, der nur dort zu hören ist.
+- **Glaubwürdig vor spektakulär.** Dinge haben Gewicht, Schatten und eine Geschichte. Wo ein Bett steht, hat jemand geschlafen.
+- **Zwei-Minuten-Probe vor jeder Abgabe:** Zwei Minuten an einem Ort stehen und nichts tun. Wird es langweilig, fehlt etwas.
+
+**Wenn die Zeit knapp wird, kürzen wir in dieser Reihenfolge,** nie an Details, Folgen, Klang oder dem Ende:
+
+1. Museum
+2. Tauchrekorde
+3. Garten auf vier Pflanzen
+4. Waffen von neun auf sechs
+5. Ein Gegner je Stufe
+6. Kurze Quests der Gerufenen

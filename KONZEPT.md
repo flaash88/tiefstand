@@ -16,7 +16,7 @@ Tiefstand soll neben guten aktuellen Indie-Spielen bestehen können. Gemessen wi
 4. **Texte, die man weitererzählt:** kurz, eigen, mit Humor und Gewicht.
 5. **Ein Moment pro Stufe, den man nicht vergisst.**
 
-Weniger, aber fertig: Wird es zu viel, kürzen wir Nebenquests und Umfang pro Stufe, nie die Qualität und nie das Ende.
+**Qualität vor Umfang.** Eine lebendige, glaubwürdige Welt mit Details, Geräuschen und Folgen ist wichtiger als weitere große Systeme. Wird es zu viel, kürzen wir nach der Liste in `SPIELBUCH.md`, Abschnitt 25, nie an den Details und nie am Ende.
 
 ## Spielablauf
 
@@ -43,7 +43,7 @@ Weniger, aber fertig: Wird es zu viel, kürzen wir Nebenquests und Umfang pro St
 - **Abbauen und Bauen:** im groben Raster, nur bestimmte Materialien sind abbaubar.
 - **Kein blockierter Spielstand:** Jedes Pflichtmaterial hat nach dem Absenken eine zweite Quelle. Ein automatischer Test prüft, dass das Ende von jeder Stufe aus erreichbar ist.
 - **Funken:** einmal pro Stufe eine folgenreiche Wahl, wen man ruft und was mitkommt.
-- **Verzweigung:** Entscheidungen ändern Dialoge, Einzüge und Epiloge, nie die Karte.
+- **Verzweigung:** Entscheidungen ändern Dialoge, Einzüge, Epiloge und Einzelheiten an Orten, auch Stunden später. Schleusen, Wege der Hauptgeschichte und Rezepte bleiben immer erreichbar.
 - **Nebenquests:** Jede hat einen Menschen, einen Gedanken und eine sichtbare Folge im Hafen. Keine Sammelaufträge ohne Sinn.
 - **Zwei Enden** an der letzten Schleuse: öffnen oder geschlossen lassen. Dazu ein kurzer Epilog pro Bewohner.
 
@@ -75,7 +75,7 @@ Im Prototyp gibt es davon nur einen Vorgeschmack: einen versteckten Sender. Alle
 - **Zwei Spieler**, jeder am eigenen Gerät. Darauf sind Geschichte, Balancing und Tests ausgelegt. Der Code lässt bis zu vier zu, versprochen sind zwei.
 - **Eine gemeinsame Welt:** Pegel, Quests, Hafen und Lager gehören beiden. Inventar, Luft und Ausrüstung hat jeder für sich.
 - **Einsteigen über einen Raumcode**, ohne Konto. Jederzeit ein- und aussteigen, die Welt geht weiter.
-- **Große Entscheidungen brauchen beide.** Dialoge kann einer starten, der andere sieht sie, wenn er in der Nähe ist.
+- **Alles Unumkehrbare braucht beide.** Ist einer nicht da, wartet die Entscheidung, oder man spielt in einer eigenen Kopie der Welt weiter. Dialoge kann einer starten, der andere sieht sie, wenn er in der Nähe ist.
 - **Miteinander statt nebeneinander:** Luft teilen, gemeinsam tragen, sich hochziehen, über Funk reden.
 - **Allein ist vollwertig:** Alles ist auch solo schaffbar und läuft ohne Server.
 - Fällt einer aus der Verbindung, bleibt seine Figur sicher stehen, und er kann zurückkommen.
