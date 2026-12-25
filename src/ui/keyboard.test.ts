@@ -12,7 +12,10 @@ function setup() {
     talk: ({ code }) => talking && heard.push(`gespräch ${code}`) > 0,
     toggleBag: (tab) => heard.push(`tasche ${tab}`),
     close: () => heard.push("zu"),
+    pickSlot: (index) => heard.push(`platz ${index}`),
+    toggleFullscreen: () => heard.push("vollbild"),
     onUse: () => {},
+    onAutoAim: () => heard.push("selbst zielen"),
   });
   const send = (type: "keydown" | "keyup", code: string, more: object = {}) => {
     const event = Object.assign(new Event(type, { cancelable: true }), { code, ...more });
@@ -61,6 +64,23 @@ describe("Tastatur", () => {
     expect(presses.isDown("interact")).toBe(false);
     expect(keyboard.direction()).toEqual({ x: 0, y: 0 });
     expect(heard).toEqual(["gespräch KeyE", "gespräch ArrowRight", "gespräch KeyC"]);
+  });
+
+  it("wählt mit Ziffern und schaltet das Vollbild", () => {
+    const { heard, send } = setup();
+    send("keydown", "Digit1");
+    send("keydown", "Numpad3");
+    send("keydown", "KeyF");
+    expect(heard).toEqual(["platz 0", "platz 2", "vollbild"]);
+  });
+
+  it("lässt die Maus zielen, außer die Hände liegen beide auf den Tasten", () => {
+    const { heard, send } = setup();
+    for (const code of ["KeyA", "KeyD", "Space", "KeyE"]) send("keydown", code);
+    expect(heard).toEqual(["jump", "interact"]);
+    send("keydown", "KeyJ");
+    send("keydown", "ArrowLeft");
+    expect(heard.slice(2)).toEqual(["selbst zielen", "mine", "selbst zielen"]);
   });
 
   it("lässt dem Browser seine eigenen Tasten", () => {

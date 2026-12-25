@@ -1,92 +1,156 @@
-import { IDLE_INPUT, type InputSource, type MapObject, type MapObjectKind, type PlayerState } from "../contracts";
+import { IDLE_INPUT, type InputSource, type MapObject, type MapObjectKind, type PlayerFocus, type PlayerState } from "../contracts";
 import type { MountUi } from "../contracts/modules";
 import { drawGlyph, drawItem } from "../art/icons";
 import texts from "../../content/texte/oberflaeche.json";
 import { createActionPresses, type Action } from "./actions";
-import { createBag } from "./bag";
+import { createBag, type BagTab } from "./bag";
+import { createDesk } from "./desk";
 import { createDialog } from "./dialog";
 import { button, el, onTap, pixelArt, setText, setVar } from "./dom";
+import { createHotbar } from "./hotbar";
 import { createHud } from "./hud";
 import { createKeyboard } from "./keyboard";
+import { createMouse } from "./mouse";
+import { createPauseMenu, toggleFullscreen } from "./pause";
+import pcStyles from "./pc.css?inline";
+import { defineCursors, drawMenu, type CursorName } from "./pixels";
 import { createRotateHint } from "./rotate";
 import { createSluice } from "./sluice";
+import { createTooltip } from "./tooltip";
 import { createActionPad, createStick } from "./touch";
 import styles from "./ui.css?inline";
-import { countOf, dialogView, itemDef, miningView, ownPlayer } from "./views";
+import { countOf, dialogView, hotbarView, itemDef, miningView, ownPlayer } from "./views";
 
-/** Daumenstick, Knöpfe und Tastatur liefern dieselbe Eingabe. Anzeige und Tasche lesen nur, was im Zustand steht. */
+/** Alles, was einen Klick selbst nimmt. Stick und Knopffläche sind am PC unsichtbar, dort geht die Maus in die Welt. */
+const WINDOWS = "button, .framed, .dialog, .pause, .rotate, .chip";
+
+const isWorld = (target: EventTarget | null) => !(target instanceof Element) || target.closest(WINDOWS) === null;
+
+/** Maus, Tastatur, Daumenstick und Knöpfe liefern dieselbe Eingabe. Anzeige und Fenster lesen nur, was im Zustand steht. */
 export const mountUi: MountUi = (root, game) => {
   const { content } = game;
+  const page = document.documentElement;
   const listeners = new AbortController();
   const { signal } = listeners;
 
   const presses = createActionPresses(() => performance.now(), pressed);
   const stick = createStick();
   const pad = createActionPad(presses);
-  const hud = createHud(game);
-  /** Tasche und Schleuse liegen beide rechts. Es ist immer nur eine offen. */
-  const sideToggled = () => {
-    root.classList.toggle("side-open", bag.isOpen() || sluice.isOpen());
+  const tooltip = createTooltip();
+  const hud = createHud(game, tooltip);
+  const hotbar = createHotbar(game, tooltip, hud.note);
+
+  const isTouch = () => root.dataset.controls === "touch";
+  const useTouch = (next: boolean) => {
+    if (isTouch() === next && root.dataset.controls) return;
+    // Tasche für Finger und Tasche für die Maus sind zwei Fenster. Wer wechselt, beginnt neu.
+    closeSide();
+    tooltip.hide();
+    root.dataset.controls = next ? "touch" : "keys";
+  };
+
+  /** Taschen und Schleuse teilen sich den Platz rechts. Es ist immer nur ein Fenster offen. */
+  const sideToggled = (opened: { close(): void } | null) => {
+    for (const other of [bag, desk, sluice]) if (opened && other !== opened) other.close();
+    root.classList.toggle("side-open", [bag, desk, sluice].some((window) => window.isOpen()));
+    mouse.release();
     presses.releaseAll();
   };
-  const bag = createBag(game, (isOpen) => {
-    if (isOpen) sluice.close();
-    sideToggled();
-  });
-  const sluice = createSluice(game, hud, (isOpen) => {
-    if (isOpen) bag.close();
-    sideToggled();
-  });
-  const bagButton = button("square bag-button", texts.hud.bag, pixelArt(drawGlyph("bag"), 3));
-  onTap(bagButton, () => bag.open());
+  const bag = createBag(game, (isOpen) => sideToggled(isOpen ? bag : null));
+  const desk = createDesk(game, tooltip, (isOpen) => sideToggled(isOpen ? desk : null));
+  const sluice = createSluice(game, hud, (isOpen) => sideToggled(isOpen ? sluice : null));
+  function closeSide(): void {
+    for (const window of [bag, desk, sluice]) window.close();
+  }
+  const isSideOpen = () => root.classList.contains("side-open");
+  const ownBag = () => (isTouch() ? bag : desk);
 
   const dialog = createDialog(game, (isOpen) => {
     root.classList.toggle("talking", isOpen);
     // Beides Mal: Der Druck, der ein Gespräch öffnet oder beendet, soll danach nichts mehr benutzen.
+    mouse.release();
     presses.releaseAll();
     if (isOpen) closeSide();
   });
-  const closeSide = () => {
-    bag.close();
-    sluice.close();
-  };
+  const pause = createPauseMenu(game, () => {
+    tooltip.hide();
+    releaseAll();
+  });
 
-  const useTouch = (isTouch: boolean) => {
-    root.dataset.controls = isTouch ? "touch" : "keys";
-  };
+  const bagButton = button("square bag-button", texts.hud.bag, pixelArt(drawGlyph("bag"), 3), el("kbd", "", texts.bag.keys.craft));
+  onTap(bagButton, () => (isTouch() ? bag.open() : desk.toggle("craft")));
+  const menuButton = button("square menu-button", texts.pause.menu, pixelArt(drawMenu(), 2), el("kbd", "", "Esc"));
+  onTap(menuButton, pause.open);
+
+  const mouse = createMouse(window, {
+    now: () => performance.now(),
+    presses,
+    isWorld,
+    tick: () => game.state.tick,
+    rightAction: () => (game.focusOf(game.localPlayer).aimedObject ? "interact" : "build"),
+    turnWheel: hotbar.turn,
+    onUse: () => useTouch(false),
+  });
   const keyboard = createKeyboard(window, {
     presses,
-    talk: (event) => dialog.handleKey(event) || sluice.handleKey(event),
-    toggleBag: bag.toggle,
-    close: closeSide,
+    talk: (event) => {
+      if (pause.handleKey(event) || dialog.handleKey(event) || sluice.handleKey(event)) return true;
+      if (event.code !== "Tab" || !isSideOpen() || document.activeElement !== document.body) return false;
+      ownBag().focus();
+      return true;
+    },
+    toggleBag: (tab: BagTab) => ownBag().toggle(tab),
+    close: () => (isSideOpen() ? closeSide() : pause.open()),
+    pickSlot: hotbar.pick,
+    toggleFullscreen,
     onUse: () => useTouch(false),
+    onAutoAim: mouse.rest,
   });
   useTouch(window.matchMedia("(pointer: coarse)").matches);
 
-  const releaseAll = () => {
+  function releaseAll(): void {
     stick.release();
     keyboard.release();
+    mouse.release();
     presses.releaseAll();
-  };
+  }
   const rotate = createRotateHint(game, releaseAll);
 
-  root.append(el("style", "", styles), ...hud.nodes, stick.node, pad.node, bagButton, bag.node, sluice.node, dialog.node, rotate.node);
+  defineCursors(page);
+  root.append(
+    el("style", "", styles, pcStyles),
+    ...hud.nodes,
+    stick.node,
+    pad.node,
+    hotbar.node,
+    menuButton,
+    bagButton,
+    bag.node,
+    desk.node,
+    sluice.node,
+    dialog.node,
+    tooltip.node,
+    pause.node,
+    rotate.node,
+  );
 
   window.addEventListener("pointerdown", ({ pointerType }) => pointerType !== "mouse" && useTouch(true), { signal, capture: true });
   // Beim App-Wechsel kommt kein Loslassen an, sonst liefe die Figur von allein weiter.
   window.addEventListener("blur", releaseAll, { signal });
   document.addEventListener("visibilitychange", releaseAll, { signal });
-  root.addEventListener("contextmenu", (event) => event.preventDefault(), { signal });
+  // Rechtsklick gehört dem Spiel, auch auf dem Spielbild selbst.
+  window.addEventListener("contextmenu", (event) => event.preventDefault(), { signal });
 
   function pressed(action: Action): void {
     const player = ownPlayer(game);
     if (action === "mine" && miningView(content, game.world, game.focusOf(player.id), player) === "tooHard") {
       hud.note(texts.notes.tooHard);
     }
-    if (action === "build") {
-      if (player.selectedPlaceable === null) bag.open("build");
-      else if (countOf(player.inventory, player.selectedPlaceable) === 0) hud.note(texts.notes.usedUp);
-    }
+    if (action !== "build") return;
+    if (player.selectedPlaceable !== null) {
+      if (countOf(player.inventory, player.selectedPlaceable) === 0) hud.note(texts.notes.usedUp);
+    } else if (isTouch()) bag.open("build");
+    else hud.note(hotbarView(content, player).some(({ count }) => count > 0) ? texts.hotbar.pickFirst : texts.hotbar.makeFirst);
   }
   const stopListening = game.events.on("commandRejected", ({ player, reason }) => {
     if (player === game.localPlayer) hud.note(texts.notes[reason]);
@@ -96,16 +160,22 @@ export const mountUi: MountUi = (root, game) => {
   const objectLabels: Readonly<Record<MapObjectKind, string>> = texts.objects;
   let shownPlaceable: string | null = null;
 
-  const updatePad = (player: PlayerState) => {
-    const focus = game.focusOf(player.id);
-    const { mine, build, interact } = pad.buttons;
+  const updateUse = (focus: PlayerFocus) => {
+    const nearby = focus.nearbyObject === null ? undefined : objects.get(focus.nearbyObject);
+    const label = nearby ? objectLabels[nearby.kind] : null;
+    const { interact } = pad.buttons;
+    interact.node.classList.toggle("hidden", label === null);
+    if (label !== null && label !== interact.label.textContent) {
+      setText(interact.label, label);
+      interact.node.setAttribute("aria-label", label);
+    }
+    hud.prompt(label === null || isSideOpen() ? null : { key: focus.aimedObject ? texts.prompt.mouse : texts.prompt.key, label });
+  };
 
+  const updatePad = (player: PlayerState, focus: PlayerFocus) => {
+    const { mine, build } = pad.buttons;
     mine.node.dataset.mining = miningView(content, game.world, focus, player);
     setVar(mine.node, "--progress", focus.miningProgress.toFixed(2));
-
-    const nearby = focus.nearbyObject === null ? undefined : objects.get(focus.nearbyObject);
-    interact.node.classList.toggle("hidden", !nearby);
-    if (nearby) setText(interact.label, objectLabels[nearby.kind]);
 
     const selected = player.selectedPlaceable;
     if (selected !== shownPlaceable) {
@@ -118,17 +188,30 @@ export const mountUi: MountUi = (root, game) => {
     for (const [action, { node }] of Object.entries(pad.buttons)) {
       node.classList.toggle("pressed", presses.isDown(action as Action));
     }
-    return focus;
+  };
+
+  /** Der Zeiger sagt, was ein Klick hier bewirkt. Ruht die Maus, verschwindet er. */
+  const updateCursor = (focus: PlayerFocus) => {
+    let cursor: CursorName | "none" = "none";
+    if (mouse.pointer()) cursor = focus.aimedObject ? "use" : focus.targetTile ? "aim" : "far";
+    if (page.dataset.cursor !== cursor) page.dataset.cursor = cursor;
   };
 
   let frame = 0;
   const update = () => {
     frame = requestAnimationFrame(update);
     dialog.update();
+    mouse.update();
     const player = ownPlayer(game);
+    const focus = game.focusOf(player.id);
     hud.update(player);
+    hotbar.update(player);
+    updateUse(focus);
+    updatePad(player, focus);
+    updateCursor(focus);
     sluice.update(player);
-    bag.update(player, updatePad(player).inHarbor);
+    bag.update(player, focus.inHarbor);
+    desk.update(player, focus.inHarbor);
   };
   update();
 
@@ -147,6 +230,7 @@ export const mountUi: MountUi = (root, game) => {
         interact: presses.isDown("interact"),
       };
     },
+    pointer: () => (isTouch() ? null : mouse.pointer()),
   };
 
   return {
@@ -158,10 +242,14 @@ export const mountUi: MountUi = (root, game) => {
       listeners.abort();
       stopListening();
       keyboard.destroy();
+      mouse.destroy();
       bag.destroy();
+      desk.destroy();
       sluice.destroy();
+      pause.destroy();
       hud.destroy();
       rotate.destroy();
+      delete page.dataset.cursor;
       root.replaceChildren();
     },
   };
