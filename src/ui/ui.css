@@ -126,15 +126,16 @@ kbd {
 /* ---- Material ---- */
 
 #ui .square { width: 50px; height: 50px; }
-#ui .square:active { background: var(--ink-soft); transform: translateY(2px); }
+#ui .square.down { background: var(--ink-soft); transform: translateY(2px); }
 #ui .bag-button { position: absolute; top: calc(var(--top) + 2px); right: calc(var(--right) + 2px); }
 
 .materials {
   position: absolute;
   top: var(--top);
   right: calc(var(--right) + 66px);
-  max-width: calc(50vw - 190px);
-  min-width: 118px;
+  max-width: calc(50vw - 178px - var(--right));
+  min-width: 124px;
+  grid-template-columns: minmax(0, 1fr);
   display: grid;
   justify-items: end;
   gap: 6px;
@@ -142,7 +143,7 @@ kbd {
 .chips { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
 .chip { display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 7px 0 3px; background: rgb(11 30 42 / 0.72); font-weight: 700; }
 .bump { animation: bump 0.28s ease-out; }
-.gains p { width: max-content; margin-left: auto; font-weight: 700; color: var(--brass); text-shadow: 0 1px 0 var(--ink), 0 0 5px var(--ink); }
+#ui .gains p { width: max-content; margin: 0 0 3px auto; padding: 2px 7px; font-weight: 700; color: var(--brass); background: rgb(11 30 42 / 0.82); }
 
 /* ---- Hinweis ---- */
 
@@ -151,13 +152,16 @@ kbd {
   left: 50%;
   bottom: calc(var(--bottom) + 8px);
   transform: translateX(-50%);
-  max-width: 260px;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(288px, calc(100vw - 360px));
   padding: 7px 14px !important;
   text-align: center;
   visibility: hidden;
 }
 .note.shown { visibility: visible; animation: rise 0.18s ease-out; }
-.bag-open .note { left: 25%; max-width: 38vw; }
+/* Neben der offenen Tasche liegt unten der Stick, also darüber. */
+.bag-open .note { left: 25%; bottom: calc(var(--bottom) + 146px); max-width: 38vw; }
 
 /* ---- Stick ---- */
 
@@ -168,7 +172,8 @@ kbd {
 }
 .stick.active .stick-body { opacity: 1; }
 .stick-base, .stick-knob { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); }
-#ui[data-controls="keys"] .stick { display: none; }
+/* Nur unsichtbar: Die erste Berührung nach einer Taste soll schon steuern. */
+#ui[data-controls="keys"] .stick-body { visibility: hidden; }
 
 /* ---- Knöpfe ---- */
 
@@ -183,7 +188,8 @@ kbd {
 .action-interact { right: calc(var(--right) + 9px); bottom: calc(var(--bottom) + 96px); }
 .action-label { position: relative; place-self: end center; margin-bottom: -4px; padding: 0 5px; font-size: 12px; font-weight: 700; background: var(--ink); white-space: nowrap; }
 .action-label:empty { display: none; }
-.action kbd { place-self: start end; margin: -2px -4px; }
+.action kbd { position: relative; place-self: start end; margin: -2px -4px; }
+.action-mine kbd { margin: -8px -10px; }
 .action.pressed { transform: translateY(3px) scale(0.95); filter: brightness(1.35); }
 .action-interact { animation: bump 0.28s ease-out; }
 .action-mine::before {
@@ -197,7 +203,7 @@ kbd {
   mask: radial-gradient(closest-side, transparent calc(100% - 7px), #000 calc(100% - 6px));
 }
 .action-mine[data-mining="nothing"], .action-mine[data-mining="tooHard"] { opacity: 0.6; }
-.bag-open .pad, .bag-open .bag-button, .bag-open .materials { display: none; }
+.bag-open .pad, #ui.bag-open .bag-button, .bag-open .materials { display: none; }
 
 /* ---- Tasche ---- */
 
@@ -220,11 +226,13 @@ kbd {
 .bag header .square { flex: none; box-shadow: none; }
 
 .page { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; padding: 4px 10px 10px; scrollbar-width: thin; scrollbar-color: var(--salt-dim) transparent; }
+/* Verlauf am unteren Rand: Hier geht es weiter. */
+.page::after { content: ""; position: sticky; bottom: -10px; display: block; height: 24px; margin-top: -14px; background: linear-gradient(transparent, var(--ink)); pointer-events: none; }
 .page li { display: grid; grid-template-columns: 42px 1fr auto; gap: 10px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--ink-soft); }
 .page li.hidden { display: none; }
 .page li:last-child { border: 0; }
 .about { min-width: 0; }
-.about strong { font-size: 15px; }
+.about strong { display: block; font-size: 15px; -webkit-hyphens: auto; hyphens: auto; overflow-wrap: anywhere; }
 .about p { font-size: 12.5px; color: var(--salt-dim); }
 .about .chips { justify-content: flex-start; margin-top: 5px; }
 .about .chip { background: var(--ink-soft); height: 26px; }
@@ -235,10 +243,17 @@ kbd {
 .empty { padding: 22px 6px !important; color: var(--salt-dim); text-align: center; }
 
 #ui .make { --frame: var(--brass); min-width: 72px; height: 48px; margin: 3px; padding: 0 8px; max-width: 84px; text-align: center; font-weight: 700; line-height: 1.1; background: #7a4a1d; }
-#ui .make:active { background: var(--brass); color: var(--ink); transform: translateY(2px); }
+#ui .make.down { background: var(--brass); color: var(--ink); transform: translateY(2px); }
 #ui .make:disabled { --frame: var(--ink-soft); background: transparent; color: var(--salt-dim); font-weight: 500; cursor: default; transform: none; }
 .in-hand strong { color: var(--brass); }
 .made { animation: made 0.45s ease-out; }
+
+/* ---- Kleine Handys ---- */
+
+@media (max-width: 700px) {
+  .bubbles { max-width: 90px; }
+  .page li { grid-template-columns: 36px 1fr auto; gap: 7px; }
+}
 
 /* ---- Hochformat ---- */
 

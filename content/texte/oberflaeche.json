@@ -29,8 +29,7 @@
     "owned": "Hast du",
     "harborOnly": "Nur im Hafen",
     "take": "Nehmen",
-    "putAway": "Weglegen",
-    "inHand": "In der Hand"
+    "putAway": "Weglegen"
   },
   "notes": {
     "missingItems": "Dafür fehlt dir etwas.",

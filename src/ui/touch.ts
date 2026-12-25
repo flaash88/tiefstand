@@ -44,7 +44,7 @@ export function createStick(): Stick {
   };
 
   node.addEventListener("pointerdown", (event) => {
-    if (finger !== null) return;
+    if (finger !== null || event.pointerType === "mouse") return;
     finger = event.pointerId;
     node.setPointerCapture(finger);
     center = { x: event.clientX, y: event.clientY };
@@ -84,7 +84,13 @@ function createActionButton(action: Action, size: number, rim = SALT): ActionBut
   return { node, icon, label: caption };
 }
 
-/** Knöpfe unter dem rechten Daumen. Die ganze Fläche hört zu: Es zählt der nächste Knopf, und der Daumen darf rutschen. */
+/**
+ * Nur auf diese Knöpfe darf ein Daumen hinüberrutschen. Bauen und Benutzen lösen sofort etwas aus,
+ * da soll niemand beim langen Abbauen aus Versehen landen.
+ */
+const SLIDABLE: ReadonlySet<Action> = new Set<Action>(["jump", "mine"]);
+
+/** Knöpfe unter dem rechten Daumen. Die ganze Fläche hört zu, es zählt der nächste Knopf. */
 export function createActionPad(presses: ActionPresses): ActionPad {
   const buttons = {
     jump: createActionButton("jump", 27),
@@ -102,10 +108,10 @@ export function createActionPad(presses: ActionPresses): ActionPad {
         const { left, top, width, height } = child.getBoundingClientRect();
         return { action, x: left + width / 2, y: top + height / 2, radius: width / 2 };
       });
-  const touch = ({ pointerId, clientX, clientY }: PointerEvent) => {
+  const touch = ({ type, pointerId, clientX, clientY }: PointerEvent) => {
     const action = nearestAction({ x: clientX, y: clientY }, targets());
-    if (action) presses.press(action, pointerId);
-    else presses.lift(pointerId);
+    if (!action) presses.lift(pointerId);
+    else if (type === "pointerdown" || SLIDABLE.has(action)) presses.press(action, pointerId);
   };
 
   node.addEventListener("pointerdown", (event) => {

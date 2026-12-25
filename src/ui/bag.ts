@@ -1,7 +1,7 @@
 import type { GameHandle, ItemId, PlayerState } from "../contracts";
 import { drawGlyph, drawItem } from "../art/icons";
 import texts from "../../content/texte/oberflaeche.json";
-import { button, el, pixelArt, replay, setText } from "./dom";
+import { button, el, onTap, pixelArt, replay, setText } from "./dom";
 import { countOf, itemDef, itemName, recipeView } from "./views";
 
 export type BagTab = "carried" | "craft" | "build";
@@ -9,7 +9,6 @@ const TABS: readonly BagTab[] = ["carried", "craft", "build"];
 
 export interface Bag {
   readonly node: HTMLElement;
-  readonly isOpen: boolean;
   /** Ohne Angabe der Reiter, der zuletzt offen war. */
   open(tab?: BagTab): void;
   close(): void;
@@ -50,11 +49,11 @@ export function createBag(game: GameHandle, onToggle: (open: boolean) => void): 
   const tabs = TABS.map((tab) => {
     const node = button("tab", texts.bag.tabs[tab], texts.bag.tabs[tab], el("kbd", "", texts.bag.keys[tab]));
     node.setAttribute("role", "tab");
-    node.addEventListener("click", () => show(tab));
+    onTap(node, () => show(tab));
     return { tab, node };
   });
   const closeButton = button("square", texts.bag.close, pixelArt(drawGlyph("close"), 2));
-  closeButton.addEventListener("click", () => close());
+  onTap(closeButton, () => close());
   const tabList = el("div", "tabs", ...tabs.map(({ node }) => node));
   tabList.setAttribute("role", "tablist");
   const node = el(
@@ -67,7 +66,9 @@ export function createBag(game: GameHandle, onToggle: (open: boolean) => void): 
 
   // Mit der Tastatur bedient Leertaste oder Eingabe den gewählten Knopf und lässt die Figur in Ruhe.
   node.addEventListener("keydown", (event) => {
-    if (event.code === "Space" || event.code === "Enter") event.stopPropagation();
+    if (event.code !== "Space" && event.code !== "Enter") return;
+    event.stopPropagation();
+    if (event.repeat) event.preventDefault();
   });
 
   const stopListening = game.events.on("itemCrafted", ({ player, recipe }) => {
@@ -121,7 +122,7 @@ export function createBag(game: GameHandle, onToggle: (open: boolean) => void): 
       });
       const label = el("span", "", texts.bag.make);
       const make = button("make", `${name}: ${texts.bag.make}`, label);
-      make.addEventListener("click", () => game.dispatch({ type: "craft", recipe: recipe.id }));
+      onTap(make, () => game.dispatch({ type: "craft", recipe: recipe.id }));
       const picture = el("div", "picture", icon(item, 3), ...(count > 1 ? [el("span", "count", `×${count}`)] : []));
       const text = about(item);
       text.append(el("div", "chips", ...costs.map(({ chip }) => chip)));
@@ -130,7 +131,7 @@ export function createBag(game: GameHandle, onToggle: (open: boolean) => void): 
       return { recipe, costs, label, make, row };
     });
     const refresh: Refresh = (player, inHarbor) => {
-      for (const { recipe, costs, label, make, row } of rows) {
+      for (const { recipe, costs, label, make } of rows) {
         const { cost, status } = recipeView(content, recipe, player, inHarbor);
         cost.forEach(({ need, have }, index) => {
           const view = costs[index];
@@ -139,7 +140,6 @@ export function createBag(game: GameHandle, onToggle: (open: boolean) => void): 
           view.chip.classList.toggle("short", have < need);
         });
         make.disabled = status !== "ready";
-        row.dataset.status = status;
         setText(label, status === "owned" || status === "harborOnly" ? texts.bag[status] : texts.bag.make);
       }
     };
@@ -152,7 +152,7 @@ export function createBag(game: GameHandle, onToggle: (open: boolean) => void): 
       const count = el("span", "count");
       const label = el("span");
       const take = button("make", itemName(content, id), label);
-      take.addEventListener("click", () => {
+      onTap(take, () => {
         const isInHand = ownSelection() === id;
         game.dispatch({ type: "selectPlaceable", item: isInHand ? null : id });
         if (!isInHand) close();
@@ -177,9 +177,6 @@ export function createBag(game: GameHandle, onToggle: (open: boolean) => void): 
 
   return {
     node,
-    get isOpen() {
-      return current !== null;
-    },
     open: (tab = lastTab) => show(tab),
     close,
     toggle: (tab) => (current === tab ? close() : show(tab)),

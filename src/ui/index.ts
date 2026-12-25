@@ -4,7 +4,7 @@ import { drawGlyph, drawItem } from "../art/icons";
 import texts from "../../content/texte/oberflaeche.json";
 import { createActionPresses, type Action } from "./actions";
 import { createBag } from "./bag";
-import { button, el, pixelArt, setText, setVar } from "./dom";
+import { button, el, onTap, pixelArt, setText, setVar } from "./dom";
 import { createHud } from "./hud";
 import { createKeyboard } from "./keyboard";
 import { createRotateHint } from "./rotate";
@@ -27,10 +27,7 @@ export const mountUi: MountUi = (root, game) => {
     presses.releaseAll();
   });
   const bagButton = button("square bag-button", texts.hud.bag, pixelArt(drawGlyph("bag"), 3));
-  bagButton.addEventListener("click", () => {
-    bag.open();
-    bagButton.blur();
-  });
+  onTap(bagButton, () => bag.open());
 
   const useTouch = (isTouch: boolean) => {
     root.dataset.controls = isTouch ? "touch" : "keys";
@@ -129,6 +126,8 @@ export const mountUi: MountUi = (root, game) => {
     input,
     destroy() {
       cancelAnimationFrame(frame);
+      releaseAll();
+      bag.close();
       listeners.abort();
       stopListening();
       keyboard.destroy();

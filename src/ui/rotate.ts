@@ -48,6 +48,7 @@ export function createRotateHint(game: GameHandle, onCover: () => void): RotateH
     destroy() {
       upright.removeEventListener("change", check);
       stopListening();
+      if (isOwnPause) game.setPaused(false);
     },
   };
 }
