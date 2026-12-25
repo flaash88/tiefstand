@@ -49,12 +49,24 @@ function rowsBetween(from: number, to: number): number[] {
   return Array.from({ length: Math.abs(to - from) + 1 }, (_, index) => from + index * direction);
 }
 
+/** Das Feld unter dem freien Zielpunkt, soweit die Figur hinkommt. `undefined`, wenn die Logik selbst zielen soll. */
+function aimedTile(content: GameContent, world: World, player: PlayerState): TilePos | null | undefined {
+  const { aim } = player.control.lastInput;
+  if (!aim) return undefined;
+  const at = { x: Math.floor(aim.x), y: Math.floor(aim.y) };
+  const { column, headRow, footRow, reach } = aimOf(content, player);
+  const isNear = Math.abs(at.x - column) <= reach && at.y >= headRow - reach && at.y <= footRow + reach;
+  return isNear && world.isInside(at.x, at.y) && canReachTo(world, player, at, content.tuning.player) ? at : null;
+}
+
 /** Das nächste abbaubare Feld in Zielrichtung. Fels dazwischen versperrt den Weg. */
 export function mineTarget(content: GameContent, state: GameState, world: World, player: PlayerState): TilePos | null {
   const { column, headRow, footRow, forward, vertical, lean, reach } = aimOf(content, player);
   const carriesObject = ({ x, y }: TilePos) =>
     content.map.objects.some((object) => object.x === x && object.y === y - 1 && occupiesTile(state, object));
   const isMineable = (at: TilePos) => world.defAt(at.x, at.y)?.mining !== undefined && !carriesObject(at);
+  const aimed = aimedTile(content, world, player);
+  if (aimed !== undefined) return aimed && isMineable(aimed) ? aimed : null;
 
   // Jeder Strahl ist eine Reihe von Feldern, die nächsten zuerst.
   const distances = rowsBetween(1, reach);
@@ -100,6 +112,8 @@ export function buildTarget(content: GameContent, state: GameState, world: World
     !content.map.objects.some((object) => object.x === at.x && object.y === at.y && occupiesTile(state, object)) &&
     !(tile.solid && isKeptFree(at)) &&
     canReachTo(world, player, at, content.tuning.player);
+  const aimed = aimedTile(content, world, player);
+  if (aimed !== undefined) return aimed && isFree(aimed) ? aimed : null;
 
   // Festes braucht Platz neben der Figur, Leitern dürfen direkt daneben oder am eigenen Platz stehen.
   const edge = player.position.x + (forward * width) / 2;
@@ -120,7 +134,9 @@ export function buildTarget(content: GameContent, state: GameState, world: World
 
 /** Was `InputFrame.mine` oder `build` gerade treffen würde. */
 export function currentTarget(content: GameContent, state: GameState, world: World, player: PlayerState): TilePos | null {
-  const building = player.selectedPlaceable !== null && !player.control.lastInput.mine;
+  const { aim, mine: isMining } = player.control.lastInput;
+  // Unter einem freien Zielpunkt entscheidet, was dort ist. Sonst zeigt das Ziel, was man in der Hand hat.
+  const building = aim ? world.tileAt(Math.floor(aim.x), Math.floor(aim.y)) === null : player.selectedPlaceable !== null && !isMining;
   return (building ? buildTarget : mineTarget)(content, state, world, player);
 }
 

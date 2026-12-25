@@ -12,7 +12,7 @@ import {
 import { advanceClock } from "./clock";
 import { runCommand } from "./commands";
 import { currentTarget, miningProgress } from "./digging";
-import { isInHarbor, nearbyObject, spawnPoint } from "./objects";
+import { aimedObject, isInHarbor, nearbyObject, spawnPoint } from "./objects";
 import { createPlayer, stepPlayer } from "./players";
 import { findPlayer, type Step } from "./step";
 import { advanceStory } from "./story";
@@ -43,7 +43,7 @@ export interface Simulation {
   focusOf(state: GameState, player: PlayerId): PlayerFocus;
 }
 
-const NO_FOCUS: PlayerFocus = { targetTile: null, miningProgress: 0, nearbyObject: null, inHarbor: false };
+const NO_FOCUS: PlayerFocus = { targetTile: null, miningProgress: 0, nearbyObject: null, aimedObject: null, inHarbor: false };
 
 export function createSimulation(content: GameContent): Simulation {
   const { map, tiles, tuning } = content;
@@ -62,6 +62,7 @@ export function createSimulation(content: GameContent): Simulation {
         targetTile: currentTarget(content, state, world, player),
         miningProgress: miningProgress(world, player),
         nearbyObject: nearbyObject(content, state, world, player)?.id ?? null,
+        aimedObject: aimedObject(content, state, world, player)?.id ?? null,
         inHarbor: isInHarbor(content, state, player),
       };
     },

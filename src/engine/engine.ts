@@ -1,18 +1,48 @@
 import * as Phaser from "phaser";
 import type { ArtProvider, InputSource } from "../contracts";
 import type { GameSession } from "../core/soloSession";
+import { viewOf } from "./view";
 import { WorldScene } from "./WorldScene";
 
 export function startEngine(parent: HTMLElement, session: GameSession, input: InputSource, art: ArtProvider): Phaser.Game {
-  return new Phaser.Game({
+  const currentView = () => viewOf(parent.clientWidth, parent.clientHeight, window.devicePixelRatio);
+  const { width, height, cssPixel } = currentView();
+  const scene = new WorldScene(session, input, art, currentView);
+  const game = new Phaser.Game({
     type: Phaser.AUTO,
     parent,
     pixelArt: true,
     banner: false,
-    scale: { mode: Phaser.Scale.RESIZE },
+    scale: { mode: Phaser.Scale.NONE, width, height, zoom: cssPixel },
     // Eingaben und Klang laufen über src/ui und src/audio, nicht über Phaser.
     input: { keyboard: false, mouse: false, touch: false, gamepad: false },
     audio: { noAudio: true },
-    scene: new WorldScene(session, input, art),
+    scene,
   });
+
+  const fit = () => {
+    const view = currentView();
+    game.scale.zoom = view.cssPixel;
+    game.scale.resize(view.width, view.height);
+    // `resize` vergisst die Größe auf dem Schirm, wenn die Pixeldichte wieder 1 ist.
+    game.scale.setZoom(view.cssPixel);
+  };
+  game.events.once(Phaser.Core.Events.READY, () => {
+    new ResizeObserver(fit).observe(parent);
+    onDensityChange(fit);
+  });
+  return game;
+}
+
+/** Zieht jemand das Fenster auf einen anderen Bildschirm, ändert sich nur die Pixeldichte, nicht die Fenstergröße. */
+function onDensityChange(changed: () => void): void {
+  const query = window.matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`);
+  query.addEventListener(
+    "change",
+    () => {
+      changed();
+      onDensityChange(changed);
+    },
+    { once: true },
+  );
 }
