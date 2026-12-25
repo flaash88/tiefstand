@@ -61,6 +61,8 @@ und `quests.json` hält den Ablauf zusammen.
 - Zur Schleuse führen der äußere Riffhang westlich vom Hafen und ein tieferer Gang. Der Gang beginnt
   am Leiterschacht im Hafendeck und mündet von Osten an der Schleuse. Beide Wege liegen auf derselben
   von Hand gebauten Karte und lassen sich in beide Richtungen nehmen.
+- Die Planke neben der Leiter schließt die Lücke im Hafendeck. Man läuft über den Schacht hinweg
+  und klettert mit der Abwärts-Eingabe hinein.
 - Der Kielbogen liegt westlich hinter dem Restbecken. Die Lotnische zweigt unten am Hafenschacht nach
   Osten ab. Das Salzfenster liegt auf einem Vorsprung hinter der östlichen Grotte. Kielbogen und
   Lotnische haben optionale Vorräte. Am Salzfenster lässt sich nach dem Absenken Korallenbruch abbauen.

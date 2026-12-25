@@ -1,0 +1,147 @@
+import { TILE_SIZE } from "../../contracts";
+import { CORAL, FOAM, LIGHT, LIME, ROCK, WATER } from "./palette";
+import { type Canvas, type Color, clamp, dither, hash, mix, noise, pick, smooth, type Ramp } from "./pixels";
+import type { Relief } from "./relief";
+
+interface Stone {
+  /** Eigene Helligkeit dieses Brockens, -0,5 bis 0,5. */
+  readonly tone: number;
+  /** Abstand zur nächsten Fuge. */
+  readonly seam: number;
+  /** Lage im Brocken: -1 oben links, 1 unten rechts. */
+  readonly slant: number;
+}
+
+/** Zerlegt Fels in unregelmäßige Brocken. */
+function stoneAt(x: number, y: number, width: number, height: number, seed: number): Stone {
+  const column = Math.floor(x / width);
+  const row = Math.floor(y / height);
+  let nearest = { distance: 9, tone: 0, slant: 0 };
+  let second = 9;
+  for (let dy = -1; dy <= 1; dy++) {
+    for (let dx = -1; dx <= 1; dx++) {
+      const [cx, cy] = [column + dx, row + dy];
+      const u = x / width - cx - 0.15 - 0.7 * hash(cx, cy, seed);
+      const v = y / height - cy - 0.15 - 0.7 * hash(cx, cy, seed + 1);
+      const distance = Math.hypot(u, v);
+      if (distance < nearest.distance) {
+        second = nearest.distance;
+        nearest = { distance, tone: hash(cx, cy, seed + 2) - 0.5, slant: clamp((u * 0.5 + v) * 1.5, -1, 1) };
+      } else second = Math.min(second, distance);
+    }
+  }
+  return { tone: nearest.tone, seam: (second - nearest.distance) * Math.min(width, height), slant: nearest.slant };
+}
+
+/** Wasser schluckt zuerst Rot, dann den Rest. */
+export function sink(color: Color, x: number, y: number, relief: Relief, extra = 0): Color {
+  const down = y - relief.seaLevel;
+  if (down < 0) return color;
+  const step = Math.floor(clamp(0.1 + down / 480 + extra) * 12 + 0.3 + dither(x, y) * 0.4) / 12;
+  const light = relief.lightAt(x, y);
+  return mix(color, WATER[clamp(Math.round(1 + light * 5 - down / 90), 0, 6)] ?? 0, step);
+}
+
+const MATERIALS: Readonly<Record<string, { readonly ramp: Ramp; readonly width: number; readonly height: number }>> = {
+  rock: { ramp: ROCK, width: 17, height: 10 },
+  limestone: { ramp: LIME, width: 9, height: 7 },
+  coral: { ramp: CORAL, width: 6, height: 6 },
+};
+
+/** Ein versteinerter Ammonit tief im Fels. Mitte in Feldern, Radius in Bildpunkten. */
+const AMMONITE = { column: 51.5, row: 14.6, radius: 40 };
+
+function isFossil(wx: number, wy: number): boolean {
+  const { column, row, radius } = AMMONITE;
+  const dx = wx - column * TILE_SIZE;
+  const dy = wy - row * TILE_SIZE;
+  const distance = Math.hypot(dx, dy);
+  const turn = Math.atan2(dy, dx);
+  const rim = radius * 1.75 ** ((turn - Math.PI) / (2 * Math.PI));
+  if (distance > rim || distance < 1.5) return false;
+  // Logarithmische Spirale: Jede Windung ist um denselben Faktor größer als die davor.
+  const winding = (((Math.log(distance / rim) / Math.log(1.75)) % 1) + 1) % 1;
+  const rib = Math.abs(((turn * 13 + winding * 2.2) / Math.PI) % 1);
+  const width = distance * 0.56 * (1 - winding);
+  return width < 2 || (distance > 9 && winding > 0.2 && winding < 0.8 && rib < 0.34);
+}
+
+/** Bretter haben gerade Kanten, neben ihnen darf kein Fels überstehen. */
+const isPlank = (relief: Relief, x: number, y: number) =>
+  [[0, 4], [4, 0], [-4, 0]].some(([dx = 0, dy = 0]) => relief.tileAt(x + dx, y + dy) === "planks");
+
+export function paintTerrain(canvas: Canvas, relief: Relief): void {
+  const { frame, seaLevel } = relief;
+  canvas.each((x, y) => {
+    if (!relief.isSolid(x, y) || (relief.tileAt(x, y) === null && isPlank(relief, x, y))) return;
+    const wx = x + frame.left;
+    const wy = y + frame.top;
+    // Ausgefranste Grenzen, damit man die Felder ahnt, aber nicht sieht.
+    const fray = (seed: number) => (noise(wx / 10, wy / 10, seed) - 0.5) * 18 + (noise(wx / 4, wy / 4, seed + 20) - 0.5) * 6;
+    let id = relief.tileAt(x + fray(71), y + fray(72)) ?? relief.tileAt(x, y + 3) ?? "rock";
+    if (id === "coral" && relief.depth(x, y) > 8 + noise(wx / 5, wy / 5, 70) * 8) id = "limestone";
+    const { ramp, width, height } = MATERIALS[id] ?? { ramp: ROCK, width: 17, height: 10 };
+    const depth = relief.depth(x, y);
+    const normal = relief.normal(x, y);
+    const [ox, oy] = [x + normal.x * (depth + 4), y + normal.y * (depth + 4)];
+    const isDry = y < seaLevel;
+    const facing = clamp(-normal.x * 0.55 - normal.y * 0.85);
+    const sun = relief.sunAt(ox, oy) * (isDry ? 1 : Math.exp(-(y - seaLevel) / 210));
+    const open = relief.lightAt(ox, oy);
+    const stone = stoneAt(wx + noise(wx / 9, wy / 9, 73) * 6, wy + noise(wx / 9, wy / 9, 74) * 5, width, height, 75);
+    const surface = Math.exp(-depth / (id === "rock" ? 8 : 12));
+
+    let level = 0.13 + surface * (0.1 + 0.2 * open + 0.52 * facing * sun);
+    level += stone.tone * (0.09 * (1 - smooth(16, 26, depth)) + 0.24 * surface) - stone.slant * 0.1 * surface;
+    if (stone.seam < 1.1) level -= 0.05 * (1 - smooth(16, 30, depth)) + 0.14 * surface;
+    if (depth < 1.6) level += facing > 0.35 ? 0.16 * (0.35 + sun) : -0.05;
+    if (id === "rock" && depth > 14) {
+      // Schichten: ruhige, gewellte Bänder, dazwischen feine helle Adern.
+      const bend = wy + noise(wx / 46, 0, 76) * 22 + noise(wx / 13, 1, 76) * 4;
+      const inner = smooth(14, 24, depth);
+      level += (hash(Math.floor(bend / 28), 0, 77) - 0.35) * 0.26 * inner;
+      if (bend % 28 < 1.2) level += 0.1 * inner * (noise(wx / 17, wy / 17, 80) > 0.42 ? 1 : 0);
+      if (isFossil(wx, wy)) level += 0.24 * inner;
+    }
+    if (id === "coral") level += 0.08 + 0.16 * surface * Math.sin(noise(wx / 7, wy / 7, 78) * 22);
+    let color = pick(ramp, level, x, y, depth > 12 ? 0.08 : 0.32);
+
+    if (isDry) {
+      // Salz: Wo das Wasser gestanden ist, bleibt eine weiße Kante.
+      const above = seaLevel - y + (noise(wx / 5, 0, 79) - 0.5) * 3;
+      const crust = noise(wx / 6, wy / 1.5, 83);
+      if (above > 3 && above < 8 && depth < 4 && crust > 0.42) color = mix(color, FOAM, 0.7 * (1 - depth / 4));
+      else if (above <= 3) color = mix(color, ROCK[1] ?? 0, 0.45);
+    } else {
+      color = sink(color, x, y, relief, id === "rock" ? 0 : -0.06);
+      const down = y - seaLevel;
+      const ripple = Math.abs(noise((wx + wy * 0.6) / 9, wy / 7, 81) - 0.5) + Math.abs(noise((wx - wy * 0.4) / 6, wy / 9, 82) - 0.5);
+      if (depth < 5 && facing > 0.3 && ripple < 0.13) color = mix(color, LIGHT, 0.6 * sun * (1 - smooth(20, 130, down)));
+    }
+    canvas.set(x, y, color);
+  });
+}
+
+/** Zapfen und Buckel an der Rückwand. Heller als fester Fels, damit niemand sie für Hindernisse hält. */
+function isDripstone(relief: Relief, x: number, y: number): boolean {
+  if (relief.lightAt(x, y) > 0.4) return false;
+  const wx = x + relief.frame.left;
+  const hanging = Math.max(0, noise(wx / 9, 0, 95) - 0.52) * 46;
+  const standing = Math.max(0, noise(wx / 15, 0, 96) - 0.55) * 30;
+  return relief.isSolid(x, y - hanging) || relief.isSolid(x, y + standing);
+}
+
+/** Die Rückwand der Höhle: Fels, vor dem man schwimmt. */
+export function paintCaveWall(canvas: Canvas, relief: Relief): void {
+  const { frame, seaLevel } = relief;
+  canvas.each((x, y) => {
+    if (y < seaLevel || relief.isSolid(x, y)) return;
+    const light = relief.lightAt(x, y);
+    const inside = 1 - smooth(0.0, 0.12, relief.sunAt(x, y) * 0.5 + smooth(0.32, 0.6, light) * 0.5);
+    if (inside <= 0) return;
+    const stone = stoneAt(x + frame.left, y + frame.top + 40, 25, 15, 91);
+    const level = 0.14 + light * 0.3 + stone.tone * 0.1 - (stone.seam < 1.3 ? 0.04 : 0);
+    const wall = mix(pick(ROCK, level, x, y), pick(WATER, 0.16 + light * 0.42, x, y), 0.65);
+    canvas.wash(x, y, isDripstone(relief, x, y) ? mix(wall, ROCK[1] ?? 0, 0.6) : wall, inside);
+  });
+}

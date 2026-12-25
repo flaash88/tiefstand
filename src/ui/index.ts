@@ -9,6 +9,7 @@ import { button, el, onTap, pixelArt, setText, setVar } from "./dom";
 import { createHud } from "./hud";
 import { createKeyboard } from "./keyboard";
 import { createRotateHint } from "./rotate";
+import { createSluice } from "./sluice";
 import { createActionPad, createStick } from "./touch";
 import styles from "./ui.css?inline";
 import { countOf, dialogView, itemDef, miningView, ownPlayer } from "./views";
@@ -23,9 +24,18 @@ export const mountUi: MountUi = (root, game) => {
   const stick = createStick();
   const pad = createActionPad(presses);
   const hud = createHud(game);
-  const bag = createBag(game, (open) => {
-    root.classList.toggle("bag-open", open);
+  /** Tasche und Schleuse liegen beide rechts. Es ist immer nur eine offen. */
+  const sideToggled = () => {
+    root.classList.toggle("side-open", bag.isOpen() || sluice.isOpen());
     presses.releaseAll();
+  };
+  const bag = createBag(game, (isOpen) => {
+    if (isOpen) sluice.close();
+    sideToggled();
+  });
+  const sluice = createSluice(game, hud, (isOpen) => {
+    if (isOpen) bag.close();
+    sideToggled();
   });
   const bagButton = button("square bag-button", texts.hud.bag, pixelArt(drawGlyph("bag"), 3));
   onTap(bagButton, () => bag.open());
@@ -34,17 +44,21 @@ export const mountUi: MountUi = (root, game) => {
     root.classList.toggle("talking", isOpen);
     // Beides Mal: Der Druck, der ein Gespräch öffnet oder beendet, soll danach nichts mehr benutzen.
     presses.releaseAll();
-    if (isOpen) bag.close();
+    if (isOpen) closeSide();
   });
+  const closeSide = () => {
+    bag.close();
+    sluice.close();
+  };
 
   const useTouch = (isTouch: boolean) => {
     root.dataset.controls = isTouch ? "touch" : "keys";
   };
   const keyboard = createKeyboard(window, {
     presses,
-    talk: dialog.handleKey,
+    talk: (event) => dialog.handleKey(event) || sluice.handleKey(event),
     toggleBag: bag.toggle,
-    closeBag: bag.close,
+    close: closeSide,
     onUse: () => useTouch(false),
   });
   useTouch(window.matchMedia("(pointer: coarse)").matches);
@@ -56,7 +70,7 @@ export const mountUi: MountUi = (root, game) => {
   };
   const rotate = createRotateHint(game, releaseAll);
 
-  root.append(el("style", "", styles), ...hud.nodes, stick.node, pad.node, bagButton, bag.node, dialog.node, rotate.node);
+  root.append(el("style", "", styles), ...hud.nodes, stick.node, pad.node, bagButton, bag.node, sluice.node, dialog.node, rotate.node);
 
   window.addEventListener("pointerdown", ({ pointerType }) => pointerType !== "mouse" && useTouch(true), { signal, capture: true });
   // Beim App-Wechsel kommt kein Loslassen an, sonst liefe die Figur von allein weiter.
@@ -113,6 +127,7 @@ export const mountUi: MountUi = (root, game) => {
     dialog.update();
     const player = ownPlayer(game);
     hud.update(player);
+    sluice.update(player);
     bag.update(player, updatePad(player).inHarbor);
   };
   update();
@@ -139,11 +154,12 @@ export const mountUi: MountUi = (root, game) => {
     destroy() {
       cancelAnimationFrame(frame);
       releaseAll();
-      bag.close();
+      closeSide();
       listeners.abort();
       stopListening();
       keyboard.destroy();
       bag.destroy();
+      sluice.destroy();
       hud.destroy();
       rotate.destroy();
       root.replaceChildren();

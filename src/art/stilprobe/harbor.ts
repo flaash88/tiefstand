@@ -1,0 +1,345 @@
+import { TILE_SIZE, type Vec2 } from "../../contracts";
+import { AMBER, FOAM, GLOW, HOT, INK, IRON, RUST, TURF, WOOD } from "./palette";
+import { type Canvas, clamp, clouds, hash, mix, noise, pick } from "./pixels";
+import type { Relief } from "./relief";
+import { sink } from "./terrain";
+
+/** Felder des Pegelhauses: über dem Deck, zwischen den beiden Leitern. */
+const HOUSE = { first: 52, last: 59, floorRow: 7 };
+const WALL = 45;
+const ROOF = 24;
+const DOOR = { width: 6, height: 32 };
+
+export function paintPlanks(canvas: Canvas, relief: Relief): void {
+  for (const { id, x, y, column } of relief.tiles()) {
+    if (id !== "planks") continue;
+    for (let dy = 0; dy < TILE_SIZE; dy++) {
+      for (let dx = 0; dx < TILE_SIZE; dx++) {
+        const [px, py] = [x + dx, y + dy];
+        const wx = column * TILE_SIZE + dx;
+        // Oben die Bretter von der Kante, darunter Balken, dazwischen Schatten.
+        const board = Math.floor(wx / 13);
+        const grain = noise(wx / 9, dy + board, 201) * 0.2;
+        let level = 0.7 + hash(board, 0, 202) * 0.1 - (wx % 13 === 0 ? 0.4 : 0);
+        if (dy === 0) level += 0.18;
+        else if (dy === 4) level = 0.08;
+        else if (dy > 4 && dy < 11) level = 0.34 + grain - (dy === 10 ? 0.16 : 0) + (dy === 5 ? 0.08 : 0);
+        else if (dy >= 11) level = 0.1 + (wx % 32 < 6 ? 0.28 : 0) + grain * 0.4;
+        canvas.set(px, py, pick(WOOD, level, px, py, 0.14));
+      }
+    }
+  }
+}
+
+export function paintLadders(canvas: Canvas, relief: Relief): void {
+  for (const { id, x, y, column, row } of relief.tiles()) {
+    if (id !== "ladder") continue;
+    // Ragt eine Leiter über den Boden hinaus, zu dem sie führt, sind dort nur Holme zum Festhalten.
+    const isHandle = row < relief.seaRow && relief.tile(column, row - 1) === null && relief.tile(column + 1, row + 1) === null;
+    for (let dy = 0; dy < TILE_SIZE; dy++) {
+      const py = y + dy;
+      const light = 0.35 + 0.55 * relief.lightAt(x + 8, py);
+      const extra = py > relief.seaLevel + 40 ? 0.16 : 0;
+      for (const [dx, tone] of [[3, 0.1], [4, -0.1], [11, 0.1], [12, -0.12]] as const) {
+        canvas.set(x + dx, py, sink(pick(WOOD, light + tone, x + dx, py), x + dx, py, relief, extra));
+      }
+      const rung = (row * TILE_SIZE + dy) % 8;
+      if (isHandle || rung > 1 || hash(column, Math.floor((row * TILE_SIZE + dy) / 8), 263) > 0.85) continue;
+      for (let dx = 5; dx < 11; dx++) canvas.set(x + dx, py, sink(pick(WOOD, light + (rung ? -0.22 : 0.18), x + dx, py), x + dx, py, relief, extra));
+    }
+  }
+}
+
+/** Warmes Licht, das im Nebel hängen bleibt. */
+function glow(canvas: Canvas, x: number, y: number, radius: number, amount: number, color = AMBER): void {
+  for (let dy = -radius; dy <= radius; dy++) {
+    for (let dx = -radius; dx <= radius; dx++) {
+      const near = 1 - Math.hypot(dx, dy) / radius;
+      if (near > 0) canvas.wash(x + dx, y + dy, color, near * near * amount);
+    }
+  }
+}
+
+/** Das Pegelhaus, vorne offen: Man steht darin und sieht alles. */
+export function paintHouse(canvas: Canvas, relief: Relief): void {
+  const left = relief.place(HOUSE.first, HOUSE.floorRow).x;
+  const right = relief.place(HOUSE.last + 1, HOUSE.floorRow).x - 1;
+  const floor = relief.place(HOUSE.first, HOUSE.floorRow).y;
+  const ceiling = floor - WALL;
+  const middle = Math.round((left + right) / 2);
+  const lamp = { x: middle + 6, y: ceiling + 13 };
+
+  glow(canvas, middle - 14, ceiling + 14, 80, 0.34, AMBER);
+  mast(canvas, left + 12, ceiling - 14, lamppostTop(relief));
+
+  for (let y = ceiling; y < floor; y++) {
+    for (let x = left; x <= right; x++) {
+      const toSide = Math.min(x - left, right - x);
+      if (y >= floor - DOOR.height && toSide <= DOOR.width) {
+        // Die Türen gehen zu beiden Seiten hinaus. Dort steht der Himmel im Haus.
+        if (toSide === DOOR.width) canvas.set(x, y, WOOD[1] ?? 0);
+        continue;
+      }
+      const board = Math.floor((y - ceiling) / 6);
+      const toLamp = Math.hypot(x - lamp.x, (y - lamp.y) * 1.2);
+      let level = 0.12 + 0.72 * Math.exp(-toLamp / 40) + (hash(board, Math.floor((x + board * 17) / 29), 211) - 0.5) * 0.14;
+      if ((y - ceiling) % 6 === 5) level -= 0.16;
+      canvas.set(x, y, mix(pick(WOOD, level, x, y, 0.6), AMBER, 0.22 * Math.exp(-toLamp / 30)));
+    }
+  }
+  furnish(canvas, left, right, floor, ceiling);
+  canvas.line(lamp.x, ceiling, lamp.x, lamp.y - 4, INK);
+  canvas.sprite(lamp.x - 4, lamp.y - 4, ["...i.i...", "..iiiii..", ".iiiiiii.", "..hhhhh..", "...hhh..."], { i: INK, h: HOT });
+  glow(canvas, lamp.x, lamp.y, 34, 0.55, GLOW);
+
+  // Pfosten über den Türen und der Sturz.
+  for (const x of [left, right - 3]) {
+    for (let y = ceiling; y < floor - DOOR.height; y++) for (let dx = 0; dx < 4; dx++) canvas.set(x + dx, y, pick(WOOD, 0.42 - dx * 0.11, x + dx, y, 0.3));
+  }
+  for (const [x, tone] of [[left, 0.5], [left + 1, 0.3], [right - 1, 0.42], [right, 0.2]] as const) {
+    for (let y = floor - DOOR.height; y < floor; y++) canvas.set(x, y, pick(WOOD, tone, x, y, 0.2));
+  }
+  for (let x = left - 3; x <= right + 3; x++) for (let dy = 0; dy < 4; dy++) canvas.set(x, ceiling + dy, pick(WOOD, dy === 0 ? 0.55 : 0.3 - dy * 0.06, x, ceiling + dy, 0.3));
+  roof(canvas, left - 9, right + 9, ceiling);
+  canvas.rect(right - 24, ceiling - ROOF - 5, 8, 14, IRON[1] ?? 0);
+  canvas.rect(right - 25, ceiling - ROOF - 7, 10, 3, IRON[2] ?? 0);
+  canvas.rect(right - 24, ceiling - ROOF - 4, 2, 12, IRON[3] ?? 0);
+}
+
+function roof(canvas: Canvas, left: number, right: number, base: number): void {
+  for (let y = 0; y < ROOF; y++) {
+    const inset = Math.round(y * 1.15 + noise(y / 3, 0, 221));
+    const row = Math.floor(y / 5);
+    for (let x = left + inset; x <= right - inset; x++) {
+      const shingle = Math.floor((x + row * 4) / 8);
+      let level = 0.34 + y * 0.012 + (hash(shingle, row, 222) - 0.5) * 0.3 - ((x + row * 4) % 8 === 0 ? 0.14 : 0);
+      if (y % 5 === 0) level -= 0.2;
+      if (y % 5 === 4) level += 0.12;
+      const patch = clouds(x / 19, y / 7, 223);
+      const color = patch > 0.62 ? pick(RUST, level, x, y, 0.5) : pick(IRON, level, x, y, 0.5);
+      canvas.set(x, base - 1 - y, y === ROOF - 1 ? mix(color, FOAM, 0.35) : color);
+    }
+  }
+}
+
+/** Funkmast. Ragt aus dem Bild, ein Draht führt zum Laternenmast. */
+function mast(canvas: Canvas, x: number, foot: number, lampAt: Vec2): void {
+  for (let y = 0; y < foot; y++) {
+    canvas.set(x - 2, y, 0x31505a);
+    canvas.set(x + 2, y, 0x24404b);
+    if (y % 6 < 5) canvas.set(x - 2 + (y % 6), y, 0x3a5a62);
+  }
+  const span = x - 2 - lampAt.x;
+  for (let i = 0; i <= span; i++) canvas.set(x - 2 - i, Math.round((i / span) * lampAt.y + Math.sin((i / span) * Math.PI) * 9), 0x4b6c72);
+}
+
+function furnish(canvas: Canvas, left: number, right: number, floor: number, ceiling: number): void {
+  // Fenster nach hinten: draußen Nebel.
+  const pane = { x: left + 22, y: ceiling + 10 };
+  canvas.rect(pane.x - 1, pane.y - 1, 21, 17, WOOD[1] ?? 0);
+  for (let y = 0; y < 15; y++) for (let x = 0; x < 19; x++) canvas.set(pane.x + x, pane.y + y, pick([0x7c9f9f, 0x98b3aa, 0xb6c6b4, 0xd3d7bf], 1 - y / 22 + clouds(x / 9, y / 4, 231) * 0.4 - 0.2, x, y, 0.8));
+  canvas.rect(pane.x + 9, pane.y, 1, 15, WOOD[2] ?? 0);
+  canvas.rect(pane.x, pane.y + 7, 19, 1, WOOD[2] ?? 0);
+  canvas.rect(pane.x - 2, pane.y + 16, 23, 1, WOOD[4] ?? 0);
+
+  // Bücherregal. Eine Lücke lockert die Reihe auf.
+  for (const [shelf, y] of [ceiling + 14, ceiling + 25].entries()) {
+    canvas.rect(right - 31, y, 25, 1, WOOD[4] ?? 0);
+    canvas.rect(right - 31, y + 1, 25, 1, WOOD[0] ?? 0);
+    for (let i = 0; i < 11; i++) {
+      if (shelf === 0 && i === 6) continue;
+      const height = 5 + Math.round(hash(i, shelf, 232) * 3);
+      canvas.rect(right - 30 + i * 2, y - height, 2, height, [0x67332a, 0x2f5a5a, 0xa5a886, 0x7c9f9f, 0x994a2d][Math.floor(hash(i, shelf, 233) * 5)] ?? 0);
+      if (i % 3 === 0) canvas.set(right - 30 + i * 2, y - height + 1, 0xcdaa78);
+    }
+  }
+
+  // Der Hebel mit fünf Kerben.
+  const lever = { x: left + 14, y: floor - 27 };
+  canvas.rect(lever.x - 2, lever.y, 5, 19, IRON[1] ?? 0);
+  for (let i = 0; i < 5; i++) canvas.set(lever.x + 1, lever.y + 2 + i * 4, i === 0 ? AMBER : (IRON[4] ?? 0));
+  canvas.line(lever.x, lever.y + 9, lever.x - 5, lever.y + 1, RUST[4] ?? 0);
+  canvas.rect(lever.x - 6, lever.y - 1, 3, 3, RUST[5] ?? 0);
+}
+
+/** Schachtisch mit zwei Tassen und das Funkgerät. Stehen auf den Feldern aus der Karte. */
+export function paintHarborObjects(canvas: Canvas, relief: Relief): void {
+  const chess = relief.placeOf("schachbrett");
+  const board = { x: chess.x - 3, y: chess.y };
+  canvas.rect(board.x, board.y - 11, 23, 2, WOOD[4] ?? 0);
+  canvas.rect(board.x, board.y - 9, 23, 1, WOOD[1] ?? 0);
+  for (const x of [2, 19]) canvas.rect(board.x + x, board.y - 8, 2, 8, WOOD[4] ?? 0);
+  canvas.rect(board.x + 4, board.y - 4, 15, 1, WOOD[3] ?? 0);
+  canvas.rect(board.x + 5, board.y - 12, 13, 1, 0xe9e3c6);
+  for (let i = 0; i < 6; i++) canvas.set(board.x + 6 + i * 2, board.y - 12, WOOD[1] ?? 0);
+  canvas.sprite(board.x + 5, board.y - 17, ["............i", "l.....l...i.i", "l.l.l.l.i.i.i", "l.l.l.l.i.i.i", "l.l.l.l.i.i.i"], { l: 0xf0e7c2, i: INK });
+  for (const x of [1, 20]) canvas.sprite(board.x + x - 1, board.y - 14, ["ww.", "www", "ww."], { w: 0xe9e3c6 });
+
+  const radio = relief.placeOf("funkgeraet");
+  canvas.rect(radio.x - 3, radio.y - 9, 22, 2, WOOD[4] ?? 0);
+  for (const x of [-1, 15]) canvas.rect(radio.x + x, radio.y - 7, 2, 7, WOOD[4] ?? 0);
+  canvas.sprite(
+    radio.x - 1,
+    radio.y - 21,
+    [
+      "..............m...",
+      "..............m...",
+      "oooooooooooooom...",
+      "obbbbbbbbbbbbbo...",
+      "obgggggbkbkbkbo...",
+      "obgghggbbbbbbbo...",
+      "obgggggbkkbkkbo.cc",
+      "obbbbbbbkkbkkbo.c.",
+      "ob.b.b.bbbbbbbo.c.",
+      "obbbbbbbbbbbbbo.c.",
+      "ooooooooooooooo.cc",
+      ".oo.........oo....",
+    ],
+    { o: INK, b: 0x2f5a5a, g: AMBER, h: HOT, k: 0xcdaa78, m: IRON[4] ?? 0, c: INK },
+  );
+  glow(canvas, radio.x + 4, radio.y - 16, 13, 0.5, AMBER);
+}
+
+/** Pegellatte am Fels, wie sie an echten Häfen steht. Die Marke hängt am Wasserspiegel. */
+export function paintGauge(canvas: Canvas, relief: Relief): void {
+  const x = relief.place(46, 10).x + 4;
+  const top = relief.seaLevel - 62;
+  for (let y = top; y < relief.seaLevel + 15; y++) {
+    const mark = y - top;
+    const isMajor = mark % 16 < 8;
+    for (let dx = 0; dx < 6; dx++) {
+      const paint = dx < 3 === isMajor ? 0xe9e3c6 : 0x994a2d;
+      const worn = hash(x + dx, y, 241) > 0.93 || mark % 8 === 0;
+      canvas.set(x + dx, y, sink(worn ? 0x5f7f7b : dx === 5 ? mix(paint, INK, 0.35) : paint, x + dx, y, relief, -0.05));
+    }
+    if (y === relief.seaLevel - 9) canvas.rect(x + 6, y, 9, 2, IRON[2] ?? 0);
+  }
+  canvas.rect(x - 1, top - 2, 8, 2, IRON[3] ?? 0);
+}
+
+/** Der Schwimmer an der Latte. Sinkt das Meer, wandert er mit. */
+export function paintFloat(canvas: Canvas, relief: Relief): void {
+  const x = relief.place(46, 10).x + 4;
+  canvas.sprite(x - 3, relief.seaLevel - 7, ["..iiiiiiii..", ".aaaaaaaaaa.", "ahhhaaaaaaaa", "ahaaaaaaaaar", "aaaaaaaaarrr", ".arrrrrrrrr."], { i: INK, a: AMBER, h: HOT, r: RUST[3] ?? 0 });
+}
+
+const lamppostTop = (relief: Relief): Vec2 => {
+  const at = relief.place(49, 8);
+  return { x: at.x + 9, y: at.y - 46 };
+};
+
+/** Laterne an der westlichen Leiter: Dort steigt man wieder aus dem Wasser. */
+export function paintLantern(canvas: Canvas, relief: Relief): void {
+  const { x, y: top } = lamppostTop(relief);
+  canvas.rect(x - 1, top, 2, 48, IRON[1] ?? 0);
+  canvas.line(x - 7, top + 1, x - 1, top + 7, IRON[1] ?? 0);
+  canvas.rect(x - 10, top, 10, 2, IRON[1] ?? 0);
+  canvas.sprite(x - 12, top + 2, ["..i..", ".iii.", "ihhhi", "ihhhi", "iaaai", ".iii."], { i: INK, h: HOT, a: AMBER });
+  glow(canvas, x - 10, top + 6, 30, 0.7, GLOW);
+}
+
+const SLUICE_WIDTH = 46;
+const SLUICE_HEIGHT = 58;
+
+/** Mauerreste hinter dem Schott. Reine Kulisse und darum dunkler als alles, worauf man stehen kann. */
+export function paintRuin(canvas: Canvas, relief: Relief): void {
+  const at = relief.placeOf("riffschleuse");
+  const cx = at.x + TILE_SIZE / 2;
+  for (let x = cx - 62; x < cx + 40; x++) {
+    const top = at.y - 74 - Math.round(noise(Math.floor(x / 12), 0, 261) * 26) + Math.round(Math.abs(x - cx) * 0.35);
+    for (let y = top; y < canvas.height; y++) {
+      if (relief.isSolid(x, y)) continue;
+      const row = Math.floor(y / 11);
+      const u = x + (row % 2) * 11;
+      let level = 0.3 + (hash(Math.floor(u / 22), row, 262) - 0.5) * 0.14;
+      if (u % 22 === 0 || y % 11 === 0) level -= 0.14;
+      if (y % 11 === 1) level += 0.05;
+      if (y - top < 2) level += 0.2;
+      const ring = Math.hypot(x - cx, Math.max(0, y < at.y - 40 ? at.y - 40 - y : 0));
+      if (ring > 23 && ring < 33 && y < at.y - 40) level = 0.4 - (Math.floor((Math.atan2(at.y - 40 - y, x - cx) / Math.PI) * 11 * 6) % 6 === 0 ? 0.2 : 0);
+      canvas.wash(x, y, sink(pick(IRON, level, x, y, 0.2), x, y, relief, 0.02), 0.95 * Math.min(1, (x - cx + 62) / 30));
+    }
+  }
+}
+
+/** Die alte Schleuse: ein Schott mit Handrad in einem Rahmen aus Eisen. Größer als ein Mensch und seit Langem zu. */
+export function paintSluice(canvas: Canvas, relief: Relief): void {
+  const at = relief.placeOf("riffschleuse");
+  const left = at.x + TILE_SIZE / 2 - SLUICE_WIDTH / 2;
+  const top = at.y - SLUICE_HEIGHT;
+  const wheel = { x: SLUICE_WIDTH / 2 - 0.5, y: 30, radius: 13 };
+  // Links fällt der Boden ab. Dort reicht der Rahmen ein Feld tiefer.
+  for (let y = 0; y < SLUICE_HEIGHT + TILE_SIZE + 3; y++) {
+    for (let x = 0; x < SLUICE_WIDTH; x++) {
+      const isFrame = y > SLUICE_HEIGHT || x < 6 || x >= SLUICE_WIDTH - 6 || y < 8;
+      const arch = Math.hypot(Math.max(0, Math.abs(x - wheel.x) - 12), Math.max(0, 11 - y)) > 11.5;
+      if (arch || (y > SLUICE_HEIGHT && x > 16)) continue;
+      const rivet = isFrame && (y < 8 ? x % 6 === 2 && y === 4 : y % 7 === 3 && (x === 3 || x === SLUICE_WIDTH - 4));
+      const shine = relief.sunAt(left + x, top - 6) * 0.22;
+      let level = isFrame ? 0.52 : 0.26 + (y % 11 === 0 ? -0.16 : 0) + (y % 11 === 1 ? 0.12 : 0);
+      level += (x < SLUICE_WIDTH / 2 ? 0.08 : -0.08) + shine * (1 - y / 70);
+      if (x === 0 || y === 0) level += 0.22;
+      if (x === 6 || x === SLUICE_WIDTH - 1 || (y === 8 && !isFrame)) level = 0.05;
+      if (rivet) level += 0.3;
+      const rust = clouds((x + 7) / 9, y / 13, 252) + (isFrame ? 0.1 : 0);
+      const [px, py] = [left + x, top + y];
+      canvas.set(px, py, sink(pick(rust > 0.5 ? RUST : IRON, level + (rust > 0.5 ? 0.06 : 0), px, py, 0.2), px, py, relief, -0.12));
+    }
+  }
+  // Zwei leere Halterungen: Hier fehlt etwas.
+  for (const y of [18, 40]) {
+    const [px, py] = [left + SLUICE_WIDTH - 8, top + y];
+    const colors = { o: INK, d: IRON[1] ?? 0, l: RUST[5] ?? 0 };
+    const tinted = Object.fromEntries(Object.entries(colors).map(([sign, color]) => [sign, sink(color, px, py, relief, -0.14)]));
+    canvas.sprite(px, py, ["llllllll", "oooooooo", "oddddddo", "ododdodo", "oddddddo", "ododdodo", "oddddddo", "oooooooo"], tinted);
+  }
+  const [cx, cy] = [left + wheel.x, top + wheel.y];
+  const steel = (level: number, x: number, y: number) => sink(pick(RUST, level, x, y, 0.3), x, y, relief, -0.16);
+  for (let y = -wheel.radius - 2; y <= wheel.radius + 2; y++) {
+    for (let x = -wheel.radius - 2; x <= wheel.radius + 2; x++) {
+      const distance = Math.hypot(x, y);
+      const angle = Math.atan2(y, x) + 0.35;
+      const spoke = Math.abs(((angle / (Math.PI / 3)) % 1 + 1.5) % 1 - 0.5) * distance < 0.9;
+      const onRim = Math.abs(distance - wheel.radius + 1) < 1.2;
+      if (distance < 3 || onRim || (spoke && distance < wheel.radius)) {
+        canvas.set(cx + x + 1, cy + y + 2, sink(INK, cx, cy, relief));
+      }
+    }
+  }
+  for (let y = -wheel.radius - 2; y <= wheel.radius + 2; y++) {
+    for (let x = -wheel.radius - 2; x <= wheel.radius + 2; x++) {
+      const distance = Math.hypot(x, y);
+      const angle = Math.atan2(y, x) + 0.35;
+      const spoke = Math.abs(((angle / (Math.PI / 3)) % 1 + 1.5) % 1 - 0.5) * distance < 0.9;
+      const onRim = Math.abs(distance - wheel.radius + 1) < 1.2;
+      const light = clamp(0.72 - (x + y) / 40);
+      if (distance < wheel.radius && !onRim && !spoke && distance >= 3) canvas.set(cx + x, cy + y, steel(0.12, cx + x, cy + y));
+      if (distance < 3) canvas.set(cx + x, cy + y, steel(light + 0.18, cx + x, cy + y));
+      else if (onRim || (spoke && distance < wheel.radius)) canvas.set(cx + x, cy + y, steel(light, cx + x, cy + y));
+    }
+  }
+}
+
+/** Ein Wrackblech und anderes Fundgut: klein, aber mit heller Kante, damit man es im Vorbeischwimmen sieht. */
+export function paintFinds(canvas: Canvas, relief: Relief): void {
+  const tint = (x: number, y: number, colors: Readonly<Record<string, number>>) =>
+    Object.fromEntries(Object.entries(colors).map(([sign, color]) => [sign, sink(color, x, y, relief, -0.1)]));
+  const crate = relief.placeOf("kiste");
+  canvas.sprite(crate.x + 1, crate.y - 11, ["oooooooooooooo", "ollllllllllllo", "omddddddddddmo", "olllllllllllmo", "omddddddddddmo", "oooooooooooooo", "olllllllllllmo", "omddddddddddmo", "olllllllllllmo", "omddddddddddmo", "oooooooooooooo"], tint(crate.x, crate.y, { o: WOOD[0] ?? 0, l: WOOD[5] ?? 0, m: WOOD[3] ?? 0, d: WOOD[3] ?? 0 }));
+  const sheet = relief.placeOf("wrackblech-west");
+  canvas.sprite(sheet.x, sheet.y - 10, ["..........ll..", "........lllro.", "......lllrrro.", "....llrrrroro.", "..llrrorrrrro.", ".lrrrrrrrorro.", "lrrorrrrrrrro.", "orrrrrrorrrroo", ".oorrrrrrroo..", "...ooooooo...."], tint(sheet.x, sheet.y, { l: RUST[5] ?? 0, r: RUST[3] ?? 0, o: RUST[1] ?? 0 }));
+  const cloth = relief.placeOf("segel-west");
+  canvas.sprite(
+    cloth.x - 1,
+    cloth.y - 13,
+    ["...........ll..", "..........lmml.", "..........lmdm.", ".........lmmd..", "...lll..lmmd...", ".lllmmllmmd....", "llmmmdlmmmdll..", "lmommddmmddmmll", "mmmmddmmmdmmmml", "dmmddmmmddmmdmd", ".dddddddddddddd"],
+    tint(cloth.x, cloth.y, { l: 0xf0e7c2, m: 0xbdb894, d: 0x6b7a6c, o: 0x31474c }),
+  );
+  // Ein paar Halme davor, sonst liegen die Sachen da wie eben hingestellt.
+  for (const { x, y } of [crate, sheet, cloth]) {
+    for (let i = 0; i < 5; i++) {
+      const height = 1 + Math.round(hash(x, i, 271) * 3);
+      for (let up = 0; up < height; up++) canvas.set(x + 1 + i * 3, y - up, sink(TURF[2 + (up >> 1)] ?? 0, x, y, relief));
+    }
+  }
+}
