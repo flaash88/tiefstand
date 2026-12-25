@@ -9,6 +9,11 @@
       "id": "veit",
       "unknownName": "Männerstimme",
       "name": "Veit"
+    },
+    {
+      "id": "schwimmkurs",
+      "unknownName": "Schwimmkurs",
+      "name": "Schwimmkurs"
     }
   ]
 }

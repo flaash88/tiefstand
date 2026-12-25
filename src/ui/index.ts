@@ -24,6 +24,7 @@ import { createTooltip } from "./tooltip";
 import { createActionPad, createStick } from "./touch";
 import storyStyles from "./story.css?inline";
 import styles from "./ui.css?inline";
+import { createVolumePanel } from "./volume";
 import { countOf, dialogView, hotbarView, itemDef, miningView, ownPlayer } from "./views";
 
 /** Alles, was einen Klick selbst nimmt. Stick und Knopffläche sind am PC unsichtbar, dort geht die Maus in die Welt. */
@@ -32,7 +33,7 @@ const WINDOWS = "button, .framed, .dialog, .pause, .rotate, .intro, .chip";
 const isWorld = (target: EventTarget | null) => !(target instanceof Element) || target.closest(WINDOWS) === null;
 
 /** Maus, Tastatur, Daumenstick und Knöpfe liefern dieselbe Eingabe. Anzeige und Fenster lesen nur, was im Zustand steht. */
-export const mountUi: MountUi = (root, game, saves) => {
+export const mountUi: MountUi = (root, game, saves, _display, sound) => {
   const { content } = game;
   const page = document.documentElement;
   const listeners = new AbortController();
@@ -65,7 +66,7 @@ export const mountUi: MountUi = (root, game, saves) => {
   const bag = createBag(game, (isOpen) => sideToggled(isOpen ? bag : null));
   const desk = createDesk(game, tooltip, (isOpen) => sideToggled(isOpen ? desk : null));
   const sluice = createSluice(game, hud, (isOpen) => sideToggled(isOpen ? sluice : null));
-  const radio = createRadio(game);
+  const radio = createRadio(game, sound);
   const radioWindow = createRadioWindow(game, radio, hud.note, (isOpen) => sideToggled(isOpen ? radioWindow : null));
   function closeSide(): void {
     for (const window of sideWindows()) window.close();
@@ -82,7 +83,8 @@ export const mountUi: MountUi = (root, game, saves) => {
   });
   const quests = createQuestList(game);
   const savePanel = saves ? createSavePanel(game, saves, isTouch, () => pause.open()) : null;
-  const pause = createPauseMenu(game, quests.pauseNode, savePanel, () => {
+  const volume = sound ? createVolumePanel(sound) : null;
+  const pause = createPauseMenu(game, quests.pauseNode, savePanel, volume, () => {
     tooltip.hide();
     releaseAll();
   });
@@ -106,7 +108,7 @@ export const mountUi: MountUi = (root, game, saves) => {
     talk: (event) => {
       if (intro?.handleKey(event) || pause.handleKey(event) || dialog.handleKey(event) || sluice.handleKey(event)) return true;
       if (event.code !== "Tab" || !isSideOpen() || document.activeElement !== document.body) return false;
-      ownBag().focus();
+      (radioWindow.isOpen() ? radioWindow : ownBag()).focus();
       return true;
     },
     toggleBag: (tab: BagTab) => ownBag().toggle(tab),
@@ -124,7 +126,7 @@ export const mountUi: MountUi = (root, game, saves) => {
     mouse.release();
     presses.releaseAll();
   }
-  const intro = createIntro(game, releaseAll);
+  const intro = createIntro(game, releaseAll, sound);
   const rotate = createRotateHint(game, releaseAll);
 
   defineCursors(page);

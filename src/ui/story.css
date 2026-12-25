@@ -37,7 +37,26 @@
 .log article:not(:first-child) p { color: var(--salt-dim); }
 #ui .radio-log > .choice { flex: none; margin-top: 10px; }
 #ui .radio-log > .choice:disabled { background: rgb(11 30 42 / 0.94); }
-#ui[data-controls="keys"] .radio-log { top: 50%; right: auto; left: calc(50% + 190px); width: min(440px, calc(50vw - 190px - var(--right))); max-height: 62vh; transform: translateY(-50%); animation-name: appear; }
+/* Oben verankert: Kommt ein Spruch dazu, darf die Skala nicht unter der Hand wegrutschen. */
+#ui[data-controls="keys"] .radio-log { top: 24vh; right: auto; left: calc(50% + 190px); width: min(440px, calc(50vw - 190px - var(--right))); max-height: 58vh; animation-name: appear; }
+
+.dial { flex: none; padding: 4px 10px 8px; border-bottom: 1px solid var(--ink-soft); }
+.band { display: grid; grid-template-columns: 48px 1fr 48px; gap: 8px; align-items: center; }
+#ui .band .square { width: 48px; height: 48px; }
+.band .square i { width: 0; height: 0; border: 8px solid transparent; }
+.band .lower i { border-right-color: var(--salt); border-left-width: 0; }
+.band .higher i { border-left-color: var(--salt); border-right-width: 0; }
+.scale { position: relative; height: 48px; overflow: hidden; background: #07161f; cursor: ew-resize; touch-action: none; outline: 0; }
+.scale:focus-visible { box-shadow: 0 0 0 2px var(--brass); }
+/* Ein Strich alle 10, ein langer alle 50 Kilohertz. */
+.strip { position: absolute; left: 50%; top: 0; bottom: 0; will-change: transform; background: repeating-linear-gradient(90deg, var(--salt-dim) 0 2px, transparent 2px 100px) 0 0 / 100% 16px no-repeat, repeating-linear-gradient(90deg, rgb(243 234 212 / 0.4) 0 2px, transparent 2px 20px) 0 0 / 100% 9px no-repeat; }
+.strip span { position: absolute; bottom: 5px; transform: translateX(-50%); font-size: 12px; color: var(--salt-dim); }
+.scratch { position: absolute; top: 0; width: 2px; height: 22px; background: var(--salt); transform: skewX(-14deg); }
+.needle { position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; background: var(--brass); }
+.heard { display: flex; justify-content: space-between; gap: 10px; margin-top: 6px; white-space: pre; overflow: hidden; }
+.heard strong { font-size: 13px; line-height: 1.5; color: var(--salt-dim); }
+#ui .sound { min-width: 0; overflow: hidden; font: 13px/1.5 ui-monospace, Consolas, "DejaVu Sans Mono", monospace; color: var(--salt-dim); }
+.clear .sound { color: var(--brass) !important; }
 
 /* ---- Quests ---- */
 
@@ -72,6 +91,7 @@
   .radio { padding: 5px 11px 6px; }
   .signal { top: 6px; }
   .side-open .signal { display: none; }
+  #ui .sound { font-size: 11px; }
 }
 
 .reading .clock { margin-top: 4px; letter-spacing: 0; }

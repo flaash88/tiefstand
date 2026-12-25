@@ -1,0 +1,17 @@
+{
+  "home": 913,
+  "from": 500,
+  "to": 1700,
+  "scraps": [
+    { "frequency": 548, "text": "und dann links, nein, das andere" },
+    { "frequency": 655, "text": "drei Eier und ein" },
+    { "frequency": 742, "text": "sonst nichts Neues" },
+    { "frequency": 826, "text": "Verzeihung, falsche" },
+    { "frequency": 1031, "text": "bis zu acht Windstärken" },
+    { "frequency": 1118, "text": "wer das hört, ist" },
+    { "frequency": 1197, "text": "la la, noch einmal" },
+    { "frequency": 1409, "text": "Nummer sieben, bitte" },
+    { "frequency": 1502, "text": "nicht schon wieder du" },
+    { "frequency": 1633, "text": "Ende der Durch" }
+  ]
+}
