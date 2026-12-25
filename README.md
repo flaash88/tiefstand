@@ -54,7 +54,9 @@ es noch keine Knöpfe gibt, zum Beispiel `session.dispatch({ type: "craft", reci
 step(Zustand, { Eingaben und Befehle mit Spieler-ID }) → { neuer Zustand, Ereignisse }
 ```
 
-- **Reihenfolge:** Befehle, dann ein Spieler nach dem anderen (`players.ts`), zuletzt Quests, Gespräche und Funk (`story.ts`).
+- **Reihenfolge:** Befehle, dann ein Spieler nach dem anderen (`players.ts`), Wasser (`water.ts`), Uhr (`clock.ts`), zuletzt Quests, Gespräche und Funk (`story.ts`).
 - **Allein** treibt `src/core/soloSession.ts` die Simulation im Browser an.
 - **Im Koop** (F5) läuft dieselbe Simulation auf dem Server.
+- **Wasser:** Das Meer ergibt sich aus dem Pegel und der Verbindung zum linken oder rechten Kartenrand. Nur Restseen
+  stehen Feld für Feld im Zustand. Wer Kacheln ändert, nimmt `changeTiles` aus `water.ts`, sonst merkt das Wasser nichts.
 - **Neue Regeln** dürfen nichts außerhalb von `GameState` ablegen, sonst laufen Spielstand und Koop auseinander.

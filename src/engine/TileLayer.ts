@@ -1,5 +1,6 @@
 import type * as Phaser from "phaser";
-import { TILE_SIZE, TILE_VARIANTS, type GameState, type WorldView } from "../contracts";
+import { TILE_SIZE, TILE_VARIANTS, type GameState } from "../contracts";
+import type { World } from "../core/world";
 import { TILE_TEXTURE, tileFrame } from "./textures";
 
 /** Ausschnitt in Feldern, beide Enden eingeschlossen. */
@@ -16,18 +17,20 @@ export class TileLayer {
   private readonly spare: Phaser.GameObjects.Image[] = [];
   private drawn = "";
   private drawnChanges: GameState["tileChanges"] | null = null;
+  private drawnPools: GameState["water"]["pools"] | null = null;
 
   constructor(
     private readonly scene: Phaser.Scene,
     private readonly depth: number,
   ) {}
 
-  update(area: TileArea, world: WorldView, { water, tileChanges }: GameState): void {
+  update(area: TileArea, world: World, { water, tileChanges }: GameState): void {
     const firstWetRow = Math.ceil(water.surfaceY);
     const wanted = [area.left, area.top, area.right, area.bottom, firstWetRow].join();
-    if (wanted === this.drawn && tileChanges === this.drawnChanges) return;
+    if (wanted === this.drawn && tileChanges === this.drawnChanges && water.pools === this.drawnPools) return;
     this.drawn = wanted;
     this.drawnChanges = tileChanges;
+    this.drawnPools = water.pools;
 
     for (const [index, image] of this.shown) {
       const x = index % world.width;
@@ -40,7 +43,8 @@ export class TileLayer {
         const tile = world.tileAt(x, y);
         if (tile === null) continue;
         const image = this.imageAt(y * world.width + x);
-        image.setPosition(x * TILE_SIZE, y * TILE_SIZE).setFrame(tileFrame(tile, y >= firstWetRow, (x * 7 + y * 13) % TILE_VARIANTS));
+        const wet = world.isInPool(x, y) || (world.isSolid(x, y) ? y >= firstWetRow : world.isWet(x, y));
+        image.setPosition(x * TILE_SIZE, y * TILE_SIZE).setFrame(tileFrame(tile, wet, (x * 7 + y * 13) % TILE_VARIANTS));
       }
     }
   }

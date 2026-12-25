@@ -1,4 +1,4 @@
-import type { GameState, MapFile, TileChange, TileDef, TileId, WorldView } from "../contracts";
+import type { GameState, MapFile, RemnantPool, TileChange, TileDef, TileId, WorldView } from "../contracts";
 
 /** Der Blick der Spiellogik: wie `WorldView`, dazu die Eigenschaften der Kacheln. */
 export interface World extends WorldView {
@@ -8,6 +8,13 @@ export interface World extends WorldView {
   isInside(x: number, y: number): boolean;
   /** Kachel aus content/, bevor jemand etwas verändert hat. */
   originalAt(x: number, y: number): TileId | null;
+  /** Liegt dieser Punkt im Wasser? Genauer als `isWet`, das beim Absenken nur ganze Felder kennt. */
+  isUnderWater(x: number, y: number): boolean;
+  /** Gehört das Feld zu einem Restsee oder, wenn es fest ist, zu dessen Ufer? */
+  isInPool(x: number, y: number): boolean;
+  indexOf(x: number, y: number): number;
+  /** 1 für jedes offene Feld, das ab der Reihe der Meeresoberfläche mit dem Kartenrand verbunden ist, nach `indexOf`. */
+  sea(): Uint8Array;
 }
 
 /** Zeichen, die in jeder Karte offenen Raum bedeuten. */
@@ -47,6 +54,28 @@ export function createWorld(
     return lookup;
   };
 
+  const solidByDefault = Uint8Array.from(original, (id) => (id !== null && defs.get(id)?.solid ? 1 : 0));
+  /** Je Änderungsliste das Meer für die zuletzt gefragte Oberfläche. */
+  const seas = new WeakMap<readonly TileChange[], { readonly top: number; readonly sea: Uint8Array }>();
+  const seaFrom = (changes: readonly TileChange[], top: number) => {
+    const known = seas.get(changes);
+    if (known?.top === top) return known.sea;
+    const solid = solidByDefault.slice();
+    for (const { x, y, tile } of changes) solid[y * width + x] = tile !== null && defs.get(tile)?.solid ? 1 : 0;
+    const sea = floodFromEdges(solid, width, height, top);
+    seas.set(changes, { top, sea });
+    return sea;
+  };
+
+  const poolLookups = new WeakMap<readonly RemnantPool[], ReadonlySet<number>>();
+  const poolCells = (pools: readonly RemnantPool[]) => {
+    const known = poolLookups.get(pools);
+    if (known) return known;
+    const lookup = new Set(pools.flatMap(({ cells }) => cells.map(({ x, y }) => y * width + x)));
+    poolLookups.set(pools, lookup);
+    return lookup;
+  };
+
   const isInside = (x: number, y: number) => x >= 0 && y >= 0 && x < width && y < height;
 
   return ({ water, tileChanges }) => {
@@ -61,6 +90,11 @@ export function createWorld(
       return id === null ? undefined : defs.get(id);
     };
     const isSolid = (x: number, y: number) => !isInside(x, y) || defAt(x, y)?.solid === true;
+    const sea = () => seaFrom(tileChanges, Math.max(0, Math.floor(water.surfaceY)));
+    const pooled = poolCells(water.pools);
+    const hasPool = (x: number, y: number) => isInside(x, y) && pooled.has(y * width + x);
+    const isWet = (x: number, y: number) =>
+      hasPool(x, y) || (y >= water.surfaceY && isInside(x, y) && sea()[y * width + x] === 1);
     return {
       mapId: map.id,
       width,
@@ -70,9 +104,40 @@ export function createWorld(
       isInside,
       isSolid,
       isClimbable: (x, y) => defAt(x, y)?.climbable === true,
-      // Vorläufig: Verbindung zum Meer und Restseen kommen mit F3.
-      isWet: (x, y) => y >= water.surfaceY && !isSolid(x, y),
+      isWet,
+      isUnderWater: (x, y) => {
+        const column = Math.floor(x);
+        const row = Math.floor(y);
+        return hasPool(column, row) || (y >= water.surfaceY && isInside(column, row) && sea()[row * width + column] === 1);
+      },
+      isInPool: (x, y) =>
+        hasPool(x, y) || (isSolid(x, y) && (hasPool(x - 1, y) || hasPool(x + 1, y) || hasPool(x, y - 1) || hasPool(x, y + 1))),
+      indexOf: (x, y) => y * width + x,
+      sea,
       originalAt,
     };
   };
+}
+
+/** Das Meer kommt vom linken und rechten Kartenrand und füllt ab der Reihe `top` alles, was offen verbunden ist. */
+function floodFromEdges(solid: Uint8Array, width: number, height: number, top: number): Uint8Array {
+  const sea = new Uint8Array(solid.length);
+  const queue: number[] = [];
+  const visit = (index: number) => {
+    if (solid[index] === 1 || sea[index] === 1) return;
+    sea[index] = 1;
+    queue.push(index);
+  };
+  for (let y = top; y < height; y++) {
+    visit(y * width);
+    visit(y * width + width - 1);
+  }
+  for (let index = queue.pop(); index !== undefined; index = queue.pop()) {
+    const x = index % width;
+    if (x > 0) visit(index - 1);
+    if (x < width - 1) visit(index + 1);
+    if (index - width >= top * width) visit(index - width);
+    if (index + width < solid.length) visit(index + width);
+  }
+  return sea;
 }

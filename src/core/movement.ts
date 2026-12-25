@@ -24,7 +24,7 @@ export interface MovementResult {
 }
 
 const wetAt = (player: PlayerState, line: number, world: World, tuning: PlayerTuning) =>
-  world.isWet(Math.floor(player.position.x), Math.floor(player.position.y - tuning.height * line));
+  world.isUnderWater(player.position.x, player.position.y - tuning.height * line);
 
 export const isSwimming = (player: PlayerState, world: World, tuning: PlayerTuning) =>
   wetAt(player, SWIM_LINE, world, tuning);
@@ -169,8 +169,8 @@ export function movePlayer(
   }
 
   function isJustBelowSurface(): boolean {
-    const row = Math.floor(y - tuning.height * BUOYANCY_LINE);
-    return !world.isWet(Math.floor(x), row) && !world.isSolid(Math.floor(x), row);
+    const above = y - tuning.height * BUOYANCY_LINE;
+    return !world.isUnderWater(x, above) && !world.isSolid(Math.floor(x), Math.floor(above));
   }
 
   function poseNow(): PlayerPose {

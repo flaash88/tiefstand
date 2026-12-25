@@ -1,0 +1,55 @@
+import type * as Phaser from "phaser";
+import { TILE_SIZE, type Atmosphere, type GameState } from "../contracts";
+import type { World } from "../core/world";
+import type { TileArea } from "./TileLayer";
+
+/** Färbt das Wasser im Bild: Meer, Restseen und den Fels unter dem Meeresspiegel. Trockene Höhlen bleiben frei. */
+export class WaterLayer {
+  private readonly strips: Phaser.GameObjects.Rectangle[] = [];
+  private used = 0;
+
+  constructor(
+    private readonly scene: Phaser.Scene,
+    private readonly depth: number,
+    private readonly snap: (value: number) => number,
+  ) {}
+
+  update(area: TileArea, world: World, { water }: GameState, colors: Atmosphere): void {
+    this.used = 0;
+    const surfaceRow = Math.floor(water.surfaceY);
+    const sea = world.sea();
+    for (let y = area.top; y <= area.bottom; y++) {
+      const inSea = (x: number) => y >= surfaceRow && (sea[world.indexOf(x, y)] === 1 || world.isSolid(x, y));
+      const isPool = (x: number) => !world.isSolid(x, y) && world.isInPool(x, y);
+      // Ein Restsee steht auch dann voll, wenn das Meer daneben gerade durch dieselbe Reihe sinkt.
+      this.addStrips(area, y, y, (x) => isPool(x), colors);
+      this.addStrips(area, y, Math.max(y, water.surfaceY), (x) => inSea(x) && !isPool(x), colors);
+    }
+    for (let i = this.used; i < this.strips.length; i++) this.strips[i]?.setVisible(false);
+  }
+
+  /** Fasst nebeneinanderliegende Felder einer Reihe zu einem Streifen zusammen. */
+  private addStrips(area: TileArea, y: number, top: number, isFilled: (x: number) => boolean, colors: Atmosphere): void {
+    let start = area.left;
+    for (let x = area.left; x <= area.right + 1; x++) {
+      if (x <= area.right && isFilled(x)) continue;
+      if (x > start) this.addStrip(start, x, top, y + 1, colors);
+      start = x + 1;
+    }
+  }
+
+  private addStrip(left: number, right: number, top: number, bottom: number, { water, waterAlpha }: Atmosphere): void {
+    let strip = this.strips[this.used];
+    if (!strip) {
+      strip = this.scene.add.rectangle(0, 0, 1, 1).setOrigin(0, 0).setDepth(this.depth);
+      this.strips.push(strip);
+    }
+    this.used++;
+    const y = this.snap(top * TILE_SIZE);
+    strip
+      .setVisible(true)
+      .setFillStyle(water, waterAlpha)
+      .setPosition(left * TILE_SIZE, y)
+      .setDisplaySize((right - left) * TILE_SIZE, bottom * TILE_SIZE - y);
+  }
+}
