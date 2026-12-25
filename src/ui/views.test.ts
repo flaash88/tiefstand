@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { GameContent, PlayerFocus, PlayerState, ProgressState, SluiceObject } from "../contracts";
 import { createSoloSession } from "../core/soloSession";
 import { testContent, testMap, testTuning } from "../core/testContent";
-import { airView, dialogView, hotbarView, isBeside, levelView, miningView, nextPlaceable, ownPlayer, recipeView, sluiceView, timesCraftable } from "./views";
+import { airView, clockText, dialogView, hotbarView, isBeside, levelView, miningView, nextPlaceable, ownPlayer, questViews, radioLog, recipeView, sluiceView, timesCraftable } from "./views";
 
 /** Oben Erz, für das es Werkzeug braucht, darunter Fels. */
 const map = testMap(["....", "....", "oooo", "####"], { x: 1, y: 1 }, 1);
@@ -67,7 +67,7 @@ describe("Luft", () => {
 
 describe("Pegel", () => {
   it("zählt Meter über dem Grund, sinkt also mit dem Meer", () => {
-    expect(levelView(session, player())).toEqual({ meters: 3, surface: 0.25, highestSurface: 0.25, player: 0.5, sinking: false });
+    expect(levelView(session, player())).toEqual({ meters: 3, surface: 0.25, highestSurface: 0.25, player: 0.5, sinking: false, clock: "17:00" });
     const lowering = { sluice: "s", fromY: 1, toY: 3, elapsedSeconds: 1, durationSeconds: 2 };
     const sunk = { ...session, world: session.world, state: { ...session.state, water: { surfaceY: 2, lowering, pools: [] } } };
     expect(levelView(sunk, player())).toMatchObject({ meters: 2, surface: 0.5, highestSurface: 0.25, sinking: true });
@@ -254,5 +254,46 @@ describe("Mehrere auf einmal herstellen", () => {
   it("geht so oft, wie das Material reicht", () => {
     expect(timesCraftable(recipe("leiter"), carrying({ holz: 7 }))).toBe(3);
     expect(timesCraftable(recipe("leiter"), carrying({}))).toBe(0);
+  });
+});
+
+describe("Uhr", () => {
+  it("springt alle zehn Minuten", () => {
+    expect(clockText(0)).toBe("0:00");
+    expect(clockText(1139.9)).toBe("18:50");
+    expect(clockText(1140)).toBe("19:00");
+  });
+});
+
+describe("Funk und Quests", () => {
+  const story = testContent(map, {
+    texts: {
+      ...content.texts,
+      quests: { fisch: { title: "Der Fisch", steps: { holen: "Hol ihn." } } },
+      voices: [{ id: "veit", unknownName: "Männerstimme", name: "Veit" }],
+      messages: [
+        { id: "erst", voice: "veit", delaySeconds: 0, noise: 0, lines: ["Hallo?"] },
+        { id: "dann", voice: "veit", delaySeconds: 0, noise: 0, lines: ["Noch da?"] },
+      ],
+    },
+  });
+  const { state } = createSoloSession(story, { seed: 1 });
+  const during = (progress: Partial<ProgressState>) => ({ content: story, state: { ...state, progress: { ...state.progress, ...progress } } });
+
+  it("hebt alle Sprüche auf, das Neueste zuerst, und nennt den Namen erst nach dem Fund", () => {
+    const receivedMessages = ["erst", "dann", "gibt-es-nicht-mehr"];
+    expect(radioLog(during({ receivedMessages }))).toEqual([
+      { id: "dann", speaker: "Männerstimme", lines: ["Noch da?"] },
+      { id: "erst", speaker: "Männerstimme", lines: ["Hallo?"] },
+    ]);
+    expect(radioLog(during({ receivedMessages, foundVoices: ["veit"] }))[0]?.speaker).toBe("Veit");
+  });
+
+  it("zeigt den Hinweis zum laufenden Schritt und danach, wie es ausging", () => {
+    expect(questViews(during({ quests: [{ quest: "fisch", status: "active", step: "holen" }] }))).toEqual([
+      { id: "fisch", status: "active", title: "Der Fisch", hint: "Hol ihn." },
+    ]);
+    expect(questViews(during({ quests: [{ quest: "fisch", status: "done", step: null }] }))[0]?.hint).toBe("Erledigt.");
+    expect(questViews(during({ quests: [{ quest: "ohne-text", status: "active", step: "x" }] }))).toEqual([]);
   });
 });

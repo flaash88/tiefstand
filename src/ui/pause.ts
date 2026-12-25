@@ -30,7 +30,7 @@ export function toggleFullscreen(): void {
  * Pausenmenü mit Vollbild und Tastenübersicht. Es steht da, solange das Spiel pausiert, egal wer es angehalten hat.
  * Im Koop läuft die Welt dahinter weiter.
  */
-export function createPauseMenu(game: GameHandle, onToggle: (isOpen: boolean) => void): PauseMenu {
+export function createPauseMenu(game: GameHandle, quests: HTMLElement, onToggle: (isOpen: boolean) => void): PauseMenu {
   /** Im Koop gibt es keine Pause, dort weiß nur das Menü selbst, ob es offen ist. */
   let isWanted = false;
   let isShown = false;
@@ -51,6 +51,7 @@ export function createPauseMenu(game: GameHandle, onToggle: (isOpen: boolean) =>
     el("strong", "title", texts.pause.title),
     el("p", "", game.mode === "solo" ? texts.pause.solo : texts.pause.coop),
     el("div", "choices", resume, fullscreen),
+    quests,
     el("div", "controls", ...keys),
   );
   box.setAttribute("role", "dialog");
