@@ -58,11 +58,13 @@ Fokus hat, steht das Spiel. Der Befehl wirkt nach dem Klick zurück ins Spiel.
 step(Zustand, { Eingaben und Befehle mit Spieler-ID }) → { neuer Zustand, Ereignisse }
 ```
 
-- **Reihenfolge:** Befehle, dann ein Spieler nach dem anderen (`players.ts`), Wasser (`water.ts`), Uhr (`clock.ts`), zuletzt Quests, Gespräche und Funk (`story.ts`).
+- **Reihenfolge:** Befehle, dann ein Spieler nach dem anderen (`players.ts`), Wasser (`water.ts`), Bündel (`bundles.ts`), Uhr (`clock.ts`), zuletzt Quests, Gespräche und Funk (`story.ts`).
 - **Allein** treibt `src/core/soloSession.ts` die Simulation im Browser an.
 - **Im Koop** (F5) läuft dieselbe Simulation auf dem Server.
 - **Wasser:** Das Meer ergibt sich aus dem Pegel und der Verbindung zum linken oder rechten Kartenrand. Nur Restseen
   stehen Feld für Feld im Zustand. Wer Kacheln ändert, nimmt `changeTiles` aus `water.ts`, sonst merkt das Wasser nichts.
+- **Funde und Kosten:** Wer etwas findet, bekommt es über `gather`, bezahlt wird mit `useUp`, beide in `bundles.ts`. Sonst weiß
+  das Spiel nicht, was bei einer Ohnmacht liegen bleibt.
 - **Neue Regeln** dürfen nichts außerhalb von `GameState` ablegen, sonst laufen Spielstand und Koop auseinander.
 
 ## Speichern
@@ -72,6 +74,8 @@ step(Zustand, { Eingaben und Befehle mit Spieler-ID }) → { neuer Zustand, Erei
 - **Wo:** im `localStorage` des Browsers unter `tiefstand.spielstand`. Ein Stand, der sich nicht laden lässt, wandert nach
   `tiefstand.unlesbar`, und das Spiel beginnt neu. Ist für die Kopie kein Platz, bleibt er liegen, und das neue Spiel
   speichert nicht. Klappt das Speichern nicht, kommt einmal `saveFailed`.
+- **Bevor das Meer sank:** Vor jeder Schleusenöffnung entsteht ein eigener Stand unter `tiefstand.sicherung.1`, `.2` und so
+  weiter. Er wird nie überschrieben und bleibt auch nach „Neu anfangen“. War kein Platz, versucht es das nächste Speichern wieder.
 - **Sichern, laden, neu anfangen:** Die UI bekommt dafür `SaveControls` (`contracts/modules.ts`). In der Entwicklung liegt
   dasselbe als `saves` in der Konsole.
 - **Inhalte ändern:** Alte Stände laden weiter. Was es nicht mehr gibt, fällt weg, und wer im Fels stecken würde, steht
@@ -93,6 +97,11 @@ step(Zustand, { Eingaben und Befehle mit Spieler-ID }) → { neuer Zustand, Erei
   Gelände und das Wasser kommen danach in voller Größe darüber (`Stage.ts`). Ohne WebGL entsteht alles in voller Größe.
 - **Kosten:** Jede Ebene hinter dem Gelände wird für jeden Bildpunkt gelesen, an dem man sie sieht, höchstens sieben sind
   möglich. Am teuersten sind große Flächen davor, denn sie werden einzeln darübergelegt.
+
+## Tageslänge ausprobieren
+
+`?tag=9`, `?tag=12` oder `?tag=15` hinter der Adresse macht den Spieltag so viele Minuten lang. Ohne Angabe gilt
+`content/spielwerte.json`. Der Spielstand bleibt derselbe, man kann also jederzeit wechseln.
 
 ## Bildrate
 

@@ -291,3 +291,118 @@ describe("Neu anfangen", () => {
     expect(reload).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("Bevor das Meer sank", () => {
+  const gate = { id: "tor", kind: "sluice" as const, x: 1, y: 2, repairCost: [], lowersToY: 3 };
+  const withGate = testContent(testMap(["......", "......", "......", "######"], { x: 1, y: 2 }, 1, [gate]));
+
+  function openHarbor(storage: SaveStorage) {
+    const reload = vi.fn<() => void>();
+    let minute = 0;
+    const now = () => new Date(Date.UTC(2026, 11, 25, 13, minute++));
+    const saves = createSaves({ content: withGate, storage: () => storage, now, reload });
+    const session = createSoloSession(withGate, { seed: 1, saved: saves.initial });
+    const failed = vi.fn<() => void>();
+    session.events.on("saveFailed", failed);
+    saves.attach(session);
+    const openGate = () => {
+      session.dispatch({ type: "repairSluice", sluice: "tor" });
+      session.step(IDLE_INPUT);
+      const before = session.state;
+      session.dispatch({ type: "setSluiceConsent", sluice: "tor", consent: true });
+      session.step(IDLE_INPUT);
+      expect(session.state.progress.openedSluices).toEqual(["tor"]);
+      return before;
+    };
+    return { saves, session, reload, failed, openGate };
+  }
+
+  it("sichert den Stand unmittelbar vor dem Öffnen", () => {
+    const storage = storageOf();
+    const { saves, openGate } = openHarbor(storage);
+    expect(saves.backups()).toEqual([]);
+    const before = openGate();
+    const [backup] = saves.backups();
+    expect(saves.backups()).toEqual([{ id: expect.any(String), savedAt: "2026-12-25T13:00:00.000Z", stage: 1, day: 1 }]);
+    expect(saves.loadBackup(backup?.id ?? "")).toBeNull();
+    expect(openHarbor(storage).session.state).toEqual(before);
+  });
+
+  it("lädt nach der Rückkehr die Seite neu und überschreibt die Sicherung nicht mehr mit dem alten Spiel", () => {
+    const { saves, session, reload, openGate } = openHarbor(storageOf());
+    openGate();
+    saves.loadBackup(saves.backups()[0]?.id ?? "");
+    expect(reload).toHaveBeenCalledOnce();
+    const [stored] = saves.backups();
+    session.step(IDLE_INPUT);
+    saves.save();
+    expect(saves.backups()).toEqual([stored]);
+  });
+
+  it("überschreibt nie eine ältere, auch wenn dieselbe Schleuse noch einmal geöffnet oder neu angefangen wird", () => {
+    const storage = storageOf();
+    const first = openHarbor(storage);
+    first.openGate();
+    const [oldest] = [...storage.data.values()];
+    first.saves.loadBackup(first.saves.backups()[0]?.id ?? "");
+    const second = openHarbor(storage);
+    second.session.step(IDLE_INPUT);
+    second.session.dispatch({ type: "setSluiceConsent", sluice: "tor", consent: true });
+    second.session.step(IDLE_INPUT);
+    second.saves.startOver();
+    const third = openHarbor(storage);
+    third.openGate();
+    expect(third.saves.backups()).toHaveLength(3);
+    expect([...storage.data.values()]).toContain(oldest);
+    expect(new Set(third.saves.backups().map(({ id }) => id)).size).toBe(3);
+    // Neueste zuerst.
+    expect(third.saves.backups()[2]).toEqual(first.saves.backups()[2]);
+  });
+
+  it("holt eine Sicherung nach, für die gerade kein Platz war, und meldet es", () => {
+    const storage = storageOf();
+    let isFull = true;
+    const tab = openHarbor({
+      ...storage,
+      setItem(key, value) {
+        if (isFull) throw new Error("voll");
+        storage.setItem(key, value);
+      },
+    });
+    const before = tab.openGate();
+    expect(tab.failed).toHaveBeenCalledOnce();
+    expect(tab.saves.backups()).toEqual([]);
+    isFull = false;
+    for (let i = 0; i < 30; i++) tab.session.step(IDLE_INPUT);
+    tab.saves.save();
+    tab.saves.loadBackup(tab.saves.backups()[0]?.id ?? "");
+    expect(openHarbor(storage).session.state).toEqual(before);
+  });
+
+  it("speichert das laufende Spiel weiter, wenn nur für die Sicherung kein Platz ist", () => {
+    const storage = storageOf();
+    const tab = openHarbor({
+      ...storage,
+      setItem(key, value) {
+        if (key.includes("sicherung")) throw new Error("voll");
+        storage.setItem(key, value);
+      },
+    });
+    tab.openGate();
+    expect(openHarbor(storage).session.state).toEqual(tab.session.state);
+    expect(tab.failed).toHaveBeenCalledOnce();
+  });
+
+  it("zeigt Verdorbenes nicht an und lässt es liegen", () => {
+    const storage = storageOf();
+    openHarbor(storage).openGate();
+    const [key] = [...storage.data.keys()].filter((name) => name.includes("sicherung"));
+    storage.data.set(key ?? "", "kaputt");
+    const tab = openHarbor(storage);
+    expect(tab.saves.backups()).toEqual([]);
+    expect(tab.saves.loadBackup(key ?? "")).toBe("damaged");
+    expect(tab.saves.loadBackup("gibt es nicht")).toBe("damaged");
+    expect(tab.reload).not.toHaveBeenCalled();
+    expect(storage.data.get(key ?? "")).toBe("kaputt");
+  });
+});

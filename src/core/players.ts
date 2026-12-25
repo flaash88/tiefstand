@@ -1,9 +1,14 @@
 import { IDLE_INPUT, STEP_SECONDS, type GameContent, type InputFrame, type PlayerId, type PlayerState } from "../contracts";
+import { dropBundle, gather, secure } from "./bundles";
 import { build, mine } from "./digging";
-import { addItems, bestTool } from "./inventory";
+import { bestTool } from "./inventory";
+import { EPSILON } from "./geometry";
 import { isHeadUnderWater, isSwimming, movePlayer } from "./movement";
-import { nearbyObject, spawnPoint } from "./objects";
+import { isInHarbor, nearbyObject, spawnPoint } from "./objects";
 import { emit, findPlayer, updatePlayer, updateProgress, type Step } from "./step";
+
+/** So lange wird das Bild dunkel, siehe SPIELBUCH.md, Abschnitt 4. */
+const BLACKOUT_SECONDS = 1;
 
 export function createPlayer({ map, tuning }: GameContent, id: PlayerId): PlayerState {
   return {
@@ -16,6 +21,8 @@ export function createPlayer({ map, tuning }: GameContent, id: PlayerId): Player
     airSeconds: tuning.air.baseSeconds,
     maxAirSeconds: tuning.air.baseSeconds,
     inventory: { counts: {} },
+    gathered: { counts: {} },
+    blackout: null,
     selectedPlaceable: null,
     control: { lastInput: IDLE_INPUT, airborneSeconds: 0, jumpBufferSeconds: 0, mining: null },
   };
@@ -27,13 +34,18 @@ export function stepPlayer(step: Step, before: PlayerState, input: InputFrame): 
   const { player: tuning } = step.content.tuning;
   const world = step.worldOf(step.state);
 
-  const move = movePlayer(before, input, world, tuning, STEP_SECONDS);
-  updatePlayer(step, id, move.player);
+  const isOut = Boolean(before.blackout);
+  const move = movePlayer(before, isOut ? IDLE_INPUT : input, world, tuning, STEP_SECONDS);
+  // Die echte Eingabe merken: Wer beim Aufwachen noch eine Taste hält, hat sie nicht neu gedrückt.
+  updatePlayer(step, id, { ...move.player, control: { ...move.player.control, lastInput: input } });
   if (move.jumped) emit(step, "playerJumped", { player: id });
   if (move.landingSpeed !== null) emit(step, "playerLanded", { player: id, speed: move.landingSpeed });
 
-  faceAim(step, id, input);
-  breathe(step, id);
+  if (isOut) comeRound(step, id);
+  else {
+    faceAim(step, id, input);
+    breathe(step, id);
+  }
 
   const swimsNow = findPlayer(step.state, id);
   const wasSwimming = isSwimming(before, world, tuning);
@@ -41,6 +53,7 @@ export function stepPlayer(step: Step, before: PlayerState, input: InputFrame): 
     emit(step, wasSwimming ? "playerLeftWater" : "playerEnteredWater", { player: id });
   }
 
+  if (isOut || swimsNow?.blackout) return;
   const { lastInput } = before.control;
   if (input.interact && !lastInput.interact) interact(step, id);
   mine(step, id, input);
@@ -60,11 +73,14 @@ function breathe(step: Step, id: PlayerId): void {
   const player = findPlayer(step.state, id);
   if (!player) return;
   const { air, player: tuning } = step.content.tuning;
+  if (isInHarbor(step.content, step.state, player)) secure(step, player);
   const maxAirSeconds = air.baseSeconds + bestTool(step.content, player.inventory, "airBonusSeconds");
 
   if (!isHeadUnderWater(player, step.worldOf(step.state), tuning)) {
     const refilled = player.airSeconds + (maxAirSeconds / air.refillSeconds) * STEP_SECONDS;
     updatePlayer(step, id, { maxAirSeconds, airSeconds: Math.min(maxAirSeconds, refilled) });
+    // Sobald es Gegner gibt, darf dafür auch keiner in der Nähe sein.
+    if (player.airSeconds >= maxAirSeconds) secure(step, player);
     return;
   }
   if (player.presence !== "here") return;
@@ -75,16 +91,34 @@ function breathe(step: Step, id: PlayerId): void {
     if (player.airSeconds >= air.warningSeconds && airSeconds < air.warningSeconds) emit(step, "airLow", { player: id, airSeconds });
     return;
   }
-  // Ohnmächtig: Man wacht im Hafen auf und behält alles. Der Weg zurück ist Strafe genug.
   updatePlayer(step, id, {
     maxAirSeconds,
-    airSeconds: maxAirSeconds,
+    airSeconds: 0,
+    blackout: { cause: "air", elapsedSeconds: 0, durationSeconds: BLACKOUT_SECONDS },
+    control: { ...player.control, jumpBufferSeconds: 0, mining: null },
+  });
+  emit(step, "airDepleted", { player: id });
+}
+
+/** Erst beim Aufwachen bleibt das Bündel liegen. Bis dahin kann im Koop noch jemand helfen (F5). */
+function comeRound(step: Step, id: PlayerId): void {
+  const player = findPlayer(step.state, id);
+  if (!player?.blackout) return;
+  const { cause, durationSeconds } = player.blackout;
+  const elapsedSeconds = player.blackout.elapsedSeconds + STEP_SECONDS;
+  if (elapsedSeconds < durationSeconds - EPSILON) {
+    updatePlayer(step, id, { blackout: { ...player.blackout, elapsedSeconds } });
+    return;
+  }
+  dropBundle(step, id);
+  updatePlayer(step, id, {
+    airSeconds: player.maxAirSeconds,
+    blackout: null,
     position: spawnPoint(step.content.map),
     velocity: { x: 0, y: 0 },
     pose: "idle",
-    control: { ...player.control, mining: null },
   });
-  emit(step, "airDepleted", { player: id });
+  emit(step, "playerWokeUp", { player: id, cause });
 }
 
 function interact(step: Step, id: PlayerId): void {
@@ -98,7 +132,7 @@ function interact(step: Step, id: PlayerId): void {
   const { collectedPickups, foundVoices } = step.state.progress;
   if (object.kind === "pickup") {
     updateProgress(step, { collectedPickups: [...collectedPickups, object.id] });
-    updatePlayer(step, id, { inventory: addItems(player.inventory, object.contents) });
+    gather(step, id, object.contents);
     emit(step, "itemCollected", { player: id, ...object.contents, source: "pickup" });
   }
   if (object.kind === "voice" && !foundVoices.includes(object.voice)) {

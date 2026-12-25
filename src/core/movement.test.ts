@@ -256,7 +256,7 @@ describe("Luft", () => {
     const g = game(POOL, { x: 1, y: 1 }, 3);
     g.give("a", { chalk: 3 });
     g.patchPlayer("a", { position: { x: 2.5, y: 5 }, airSeconds: 0.5 });
-    g.run(0.52);
+    g.run(1.52);
     expect(g.heard("airDepleted")).toEqual([{ player: "a" }]);
     expect(g.player().position.x).toBe(1.5);
     expect(g.player().position.y).toBeLessThan(2.2);
@@ -272,7 +272,7 @@ describe("Luft", () => {
     g.patchPlayer("a", { position: { x: 0.5, y: 2 }, facing: "right" });
     for (let i = 0; i < 2; i++) g.press("a", { build: true });
     g.patchPlayer("a", { position: { x: 4.5, y: 4 }, airSeconds: 0.5 });
-    g.runUntil(() => g.heard("airDepleted").length > 0);
+    g.runUntil(() => g.heard("playerWokeUp").length > 0);
     expect(g.player().position.x).toBe(1.5);
     expect([g.world().tileAt(1, 0), g.world().tileAt(1, 1)]).toEqual([null, null]);
   });

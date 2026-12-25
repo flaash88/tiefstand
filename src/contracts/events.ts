@@ -1,6 +1,7 @@
 import type { CommandFailure, GameCommand } from "./game";
 import type { ItemStack } from "./inventory";
-import type { PlayerPresence } from "./player";
+import type { Blackout, PlayerPresence } from "./player";
+import type { BundleId } from "./save";
 import type { QuestStatus } from "./story";
 import type {
   DecisionId,
@@ -14,6 +15,7 @@ import type {
   RecipeId,
   TileId,
   TilePos,
+  Vec2,
   VoiceId,
 } from "./world";
 
@@ -46,7 +48,14 @@ export interface GameEventMap {
   playerLeftWater: ByPlayer;
   /** Einmal pro Tauchgang, sobald die Warnschwelle aus content/spielwerte.json unterschritten ist. */
   airLow: ByPlayer & { airSeconds: number };
+  /** Die Luft ist zu Ende, die Figur wird ohnmächtig. Wie lange, steht in `PlayerState.blackout`. */
   airDepleted: ByPlayer;
+  /** Die Figur ist nach einer Ohnmacht am sicheren Ort aufgewacht. */
+  playerWokeUp: ByPlayer & Pick<Blackout, "cause">;
+  /** Kommt direkt vor `playerWokeUp`, aber nur, wenn etwas liegen bleibt. */
+  bundleDropped: ByPlayer & { bundle: BundleId; position: Vec2; items: readonly ItemStack[] };
+  /** `owner` hat das Bündel verloren, `player` hat es jetzt. Dafür kommt kein `itemCollected`, das Material war schon einmal gefunden. */
+  bundleCollected: ByPlayer & { bundle: BundleId; owner: PlayerId; items: readonly ItemStack[] };
   playerPresenceChanged: ByPlayer & { presence: PlayerPresence };
 
   /** `interact` an einem Objekt. Die UI des eigenen Spielers öffnet daraufhin das passende Fenster. */

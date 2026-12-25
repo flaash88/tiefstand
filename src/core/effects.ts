@@ -1,5 +1,6 @@
 import { TICKS_PER_SECOND, type DialogId, type Effect, type PlayerId, type QuestId, type RadioMessageId } from "../contracts";
-import { addItems, hasItems, payItems } from "./inventory";
+import { useUp } from "./bundles";
+import { addItems, hasItems } from "./inventory";
 import { emit, findPlayer, updatePlayer, updateProgress, type Step } from "./step";
 
 /** Führt Folgen der Reihe nach aus. `actor` ist der auslösende Spieler, null, wenn es keinen gibt. */
@@ -29,8 +30,8 @@ function applyEffect(step: Step, effect: Effect, actor: PlayerId | null): void {
     case "takeItems": {
       const owner = actor ?? step.state.players.find((player) => player.presence !== "gone" && hasItems(player.inventory, effect))?.id;
       const player = owner === undefined ? undefined : findPlayer(step.state, owner);
-      const inventory = player && payItems(player.inventory, [effect]);
-      if (player && inventory) updatePlayer(step, player.id, { inventory });
+      const paid = player && useUp(player, [effect]);
+      if (player && paid) updatePlayer(step, player.id, paid);
       return;
     }
     case "startQuest":

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { IDLE_INPUT, SAVE_VERSION, type GameContent, type GameState, type MapFile } from "../contracts";
+import { IDLE_INPUT, SAVE_VERSION, type GameContent, type GameState, type MapFile, type PlayerState } from "../contracts";
 import { readSave, writeSave } from "./saves";
 import { testContent, testMap } from "./testContent";
 import { testGame } from "./testGame";
@@ -16,6 +16,25 @@ const content = testContent(map, {
   },
 });
 
+const diver = {
+  id: "solo",
+  presence: "here",
+  position: { x: 6.5, y: 4 },
+  velocity: { x: 0, y: 0 },
+  facing: "left",
+  pose: "idle",
+  airSeconds: 12.5,
+  maxAirSeconds: 40,
+  inventory: { counts: { chalk: 3, bottle: 1 } },
+  selectedPlaceable: "ladder",
+  control: {
+    lastInput: { ...IDLE_INPUT, mine: true, aim: { x: 5.5, y: 3.5 } },
+    airborneSeconds: 0,
+    jumpBufferSeconds: 0,
+    mining: { tile: { x: 5, y: 3 }, seconds: 0.25 },
+  },
+} satisfies PlayerState;
+
 /**
  * Ein Spielstand, wie ihn Version 1 schreibt, mit allem darin. Meldet TypeScript hier einen Fehler, hat sich `GameState`
  * geändert: Dann SAVE_VERSION erhöhen, alte Stände in `readSave` umwandeln und diesen hier als alten Stand weiter prüfen.
@@ -25,26 +44,7 @@ const full = {
   seed: 7,
   tick: 1234,
   clock: { day: 2, minuteOfDay: 1139.5 },
-  players: [
-    {
-      id: "solo",
-      presence: "here",
-      position: { x: 6.5, y: 4 },
-      velocity: { x: 0, y: 0 },
-      facing: "left",
-      pose: "idle",
-      airSeconds: 12.5,
-      maxAirSeconds: 40,
-      inventory: { counts: { chalk: 3, bottle: 1 } },
-      selectedPlaceable: "ladder",
-      control: {
-        lastInput: { ...IDLE_INPUT, mine: true, aim: { x: 5.5, y: 3.5 } },
-        airborneSeconds: 0,
-        jumpBufferSeconds: 0,
-        mining: { tile: { x: 5, y: 3 }, seconds: 0.25 },
-      },
-    },
-  ],
+  players: [diver],
   water: {
     surfaceY: 3.25,
     lowering: { sluice: "schleuse", fromY: 2, toY: 4, elapsedSeconds: 5, durationSeconds: 20 },
@@ -69,6 +69,13 @@ const full = {
   },
 } satisfies GameState;
 
+/** Derselbe Stand, wie ihn Version 2 schreibt: mit Ohnmacht und Bündeln. */
+const fullToday = {
+  ...full,
+  players: [{ ...diver, gathered: { counts: { chalk: 2 } }, blackout: { cause: "air", elapsedSeconds: 0.5, durationSeconds: 1 } }],
+  bundles: [{ id: "solo-900", owner: "solo", position: { x: 6.5, y: 3 }, items: [{ item: "chalk", count: 2 }, { item: "ore", count: 1 }] }],
+} satisfies GameState;
+
 const SAVED_AT = "2026-12-25T13:00:00.000Z";
 const load = (state: unknown, into: GameContent = content, change: object = {}) =>
   readSave(JSON.stringify({ game: "tiefstand", version: 1, savedAt: SAVED_AT, state, ...change }), into);
@@ -80,9 +87,22 @@ const loaded = (state: unknown, into?: GameContent) => {
 
 describe("Spielstand", () => {
   it("kommt genauso zurück, wie er geschrieben wurde", () => {
-    const text = writeSave(full, SAVED_AT);
+    const text = writeSave(fullToday, SAVED_AT);
     expect(JSON.parse(text)).toMatchObject({ game: "tiefstand", version: SAVE_VERSION, savedAt: SAVED_AT });
-    expect(readSave(text, content)).toEqual({ state: full });
+    expect(readSave(text, content)).toEqual({ state: fullToday, savedAt: SAVED_AT });
+  });
+
+  it("lädt einen alten Stand ohne Bündel, und danach kann eines entstehen", () => {
+    expect(loaded(full)).toEqual(full);
+    const wet = testContent(testMap(["......", "#.....", "#.....", "#.....", "######"], { x: 0, y: 0 }, 1));
+    const old = { ...full, players: [{ ...diver, position: { x: 3.5, y: 4 }, airSeconds: 2 }], tileChanges: [], dialogs: [] };
+    const g = testGame(wet, ["solo"]);
+    g.patch(loaded({ ...old, water: { surfaceY: 1, lowering: null, pools: [] } }, wet));
+    g.patch({ tileChanges: [{ x: 4, y: 3, tile: "chalk" }] });
+    g.run(1.5, { solo: { mine: true, aim: { x: 4.5, y: 3.5 } } });
+    g.run(3);
+    expect(g.counts("solo")).toEqual({ chalk: 3, bottle: 1 });
+    expect(g.state().bundles).toMatchObject([{ items: [{ item: "chalk", count: 1 }] }]);
   });
 
   it("lädt auch aus einem frisch begonnenen Spiel", () => {
@@ -129,9 +149,9 @@ describe("Spielstand", () => {
     const fields = value as Record<string, unknown>;
     return { ...fields, [key]: spoil(fields[key], rest, wrong) };
   };
-  it.each(places(full).map((path) => [path.join(".") || "alles", path] as const))("lehnt ab, wenn %s verdorben ist", (_, path) => {
+  it.each(places(fullToday).map((path) => [path.join(".") || "alles", path] as const))("lehnt ab, wenn %s verdorben ist", (_, path) => {
     // Kein Feld im Zustand ist eine Liste mit einem Wahrheitswert.
-    expect(load(spoil(full, path, [true]))).toEqual({ problem: "damaged" });
+    expect(load(spoil(fullToday, path, [true]))).toEqual({ problem: "damaged" });
   });
 
   it("lehnt Zahlen ab, mit denen sich nicht rechnen lässt", () => {
@@ -167,6 +187,20 @@ describe("Spielstand nach einem Update der Inhalte", () => {
     expect(loaded(outside).tileChanges).toEqual(full.tileChanges);
     const withoutChalk = { ...content, tiles: content.tiles.filter(({ id }) => id !== "chalk"), map: { ...map, legend: { "#": "rock" } } };
     expect(loaded(full, withoutChalk).tileChanges).toEqual([{ x: 4, y: 3, tile: null }]);
+  });
+
+  it("verliert kein Bündel, auch wenn sein Platz jetzt Fels ist oder außerhalb liegt", () => {
+    const at = (x: number, y: number) => ({ ...fullToday.bundles[0], position: { x, y } });
+    const positions = loaded({ ...fullToday, bundles: [at(6.5, 3), at(3.5, 4), at(99.5, 4), at(2.5, -7)] }).bundles?.map(({ position }) => position);
+    const harbor = { x: 1.5, y: 4 };
+    expect(positions).toEqual([{ x: 6.5, y: 3 }, harbor, harbor, harbor]);
+  });
+
+  it("vergisst in Bündeln und Funden, was es nicht mehr gibt", () => {
+    const without = (...gone: string[]) => loaded(fullToday, { ...content, items: content.items.filter(({ id }) => !gone.includes(id)) });
+    expect(without("ore").bundles).toMatchObject([{ items: [{ item: "chalk", count: 2 }] }]);
+    expect(without("ore", "chalk").bundles).toEqual([]);
+    expect(without("chalk").players[0]?.gathered).toEqual({ counts: {} });
   });
 
   it("lässt kein Restwasser im Fels zurück", () => {

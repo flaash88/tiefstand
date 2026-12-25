@@ -8,8 +8,9 @@ import {
   type TileDef,
   type TilePos,
 } from "../contracts";
+import { gather, holdsBundle } from "./bundles";
 import { EPSILON, firstTile, lastTile, stickDirection } from "./geometry";
-import { addItems, bestTool, payItems } from "./inventory";
+import { bestTool, payItems } from "./inventory";
 import { occupiesTile, spawnPoint } from "./objects";
 import { canReachTo } from "./sight";
 import { emit, findPlayer, updatePlayer, type Step } from "./step";
@@ -110,7 +111,7 @@ export function buildTarget(content: GameContent, state: GameState, world: World
     world.tileAt(at.x, at.y) === null &&
     [[0, 1], [-1, 0], [1, 0], [0, -1]].some(([dx = 0, dy = 0]) => world.tileAt(at.x + dx, at.y + dy) !== null) &&
     !content.map.objects.some((object) => object.x === at.x && object.y === at.y && occupiesTile(state, object)) &&
-    !(tile.solid && isKeptFree(at)) &&
+    !(tile.solid && (isKeptFree(at) || holdsBundle(state, at))) &&
     canReachTo(world, player, at, content.tuning.player);
   const aimed = aimedTile(content, world, player);
   if (aimed !== undefined) return aimed && isFree(aimed) ? aimed : null;
@@ -172,11 +173,12 @@ export function mine(step: Step, id: PlayerId, input: InputFrame): void {
   setMining(null);
   const loosened = [{ at: target, def: tile }, ...growthOn(world, target)];
   changeTiles(step, loosened.map(({ at }) => ({ ...at, tile: null })));
-  const drops = loosened.flatMap(({ def }) => def.mining?.drops ?? []);
-  updatePlayer(step, id, { inventory: drops.reduce(addItems, player.inventory) });
   for (const { at, def } of loosened) {
     emit(step, "tileMined", { player: id, ...at, tile: def.id });
-    for (const drop of def.mining?.drops ?? []) emit(step, "itemCollected", { player: id, ...drop, source: "mined" });
+    for (const drop of def.mining?.drops ?? []) {
+      gather(step, id, drop);
+      emit(step, "itemCollected", { player: id, ...drop, source: "mined" });
+    }
   }
 }
 

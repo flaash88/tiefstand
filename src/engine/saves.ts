@@ -1,5 +1,5 @@
 import type { GameContent, GameState } from "../contracts";
-import type { SaveControls } from "../contracts/modules";
+import type { SaveBackup, SaveControls } from "../contracts/modules";
 import { readSave, writeSave } from "../core/saves";
 import type { GameSession } from "../core/soloSession";
 
@@ -11,6 +11,8 @@ const UNREADABLE_KEY = "tiefstand.unlesbar";
  * hat ihn der Browser verloren, und das laufende Spiel soll weitergehen.
  */
 const STARTED_OVER = "";
+/** Je Schleusenöffnung ein eigener Eintrag, dahinter die laufende Nummer ab 1. Sie werden nur angelegt, nie geändert. */
+const BACKUP_KEY = "tiefstand.sicherung.";
 /** Weit über jedem echten Spielstand. Ein versehentlich gewähltes Video soll das Handy nicht lahmlegen. */
 const MAX_FILE_BYTES = 10_000_000;
 
@@ -39,18 +41,20 @@ export interface Saves extends SaveControls {
 export function createSaves({ content, storage, now, reload }: Options): Saves {
   let session: GameSession | undefined;
   /** Was dieser Reiter zuletzt gelesen oder geschrieben hat. Steht dort etwas anderes, war es ein anderer Reiter. */
-  let known = read();
+  let known = read(KEY);
   /** Ein unlesbarer Stand, für dessen Kopie noch kein Platz war. Bis dahin bleibt das Original unberührt. */
   let unsecured: string | null = null;
+  /** Sicherungen vor dem Öffnen einer Schleuse, für die noch kein Platz war. */
+  let waiting: string[] = [];
   let hasFailed = false;
   let savedState = restore(known);
   const initial = savedState;
   /** Gleich wird neu geladen. Ab da darf der alte Stand den neuen nicht mehr überschreiben. */
   let isLeaving = false;
 
-  function read(): string | null {
+  function read(key: string): string | null {
     try {
-      return storage().getItem(KEY);
+      return storage().getItem(key);
     } catch (error) {
       console.warn("Kein Zugriff auf gespeicherte Spielstände.", error);
       return null;
@@ -82,9 +86,50 @@ export function createSaves({ content, storage, now, reload }: Options): Saves {
     return unsecured === null;
   }
 
+  /** Alle Sicherungen, älteste zuerst. */
+  function backupTexts(): string[] {
+    const texts: string[] = [];
+    for (let text = read(BACKUP_KEY + 1); text !== null; text = read(BACKUP_KEY + (texts.length + 1))) texts.push(text);
+    return texts;
+  }
+
+  function storeBackups(): boolean {
+    while (waiting[0] !== undefined && write(BACKUP_KEY + (backupTexts().length + 1), waiting[0])) waiting = waiting.slice(1);
+    return waiting.length === 0;
+  }
+
   function running(): GameSession {
     if (!session) throw new Error("Es läuft noch kein Spiel");
     return session;
+  }
+
+  /** Speichert, wenn sich seit dem letzten Mal etwas getan hat. Das laufende Spiel geht vor, falls der Platz nur für eines reicht. */
+  function save(): void {
+    const { state, events } = running();
+    if (isLeaving || (state === savedState && waiting.length === 0)) return;
+    const savedAt = now().toISOString();
+    const text = writeSave(state, savedAt);
+    const isStored = secure() && write(KEY, text);
+    if (isStored) {
+      known = text;
+      savedState = state;
+    }
+    if (!storeBackups() || !isStored) {
+      if (!hasFailed) events.emit({ name: "saveFailed", payload: {} });
+      hasFailed = true;
+      return;
+    }
+    hasFailed = false;
+    events.emit({ name: "gameSaved", payload: { savedAt } });
+  }
+
+  /** Setzt einen anderen Stand an die Stelle des laufenden Spiels. */
+  function replaceWith(text: string): ReturnType<SaveControls["loadBackup"]> {
+    const result = readSave(text, content);
+    if ("problem" in result) return result.problem;
+    if (!write(KEY, writeSave(result.state, now().toISOString()))) return "notStored";
+    restart();
+    return null;
   }
 
   function restart(): void {
@@ -96,25 +141,15 @@ export function createSaves({ content, storage, now, reload }: Options): Saves {
     initial,
     attach(next) {
       session = next;
+      next.events.on("sluiceOpened", () => {
+        waiting.push(writeSave(next.previousState, now().toISOString()));
+        save();
+      });
     },
-    save() {
-      const { state, events } = running();
-      if (isLeaving || state === savedState) return;
-      const savedAt = now().toISOString();
-      const text = writeSave(state, savedAt);
-      if (!secure() || !write(KEY, text)) {
-        if (!hasFailed) events.emit({ name: "saveFailed", payload: {} });
-        hasFailed = true;
-        return;
-      }
-      hasFailed = false;
-      known = text;
-      savedState = state;
-      events.emit({ name: "gameSaved", payload: { savedAt } });
-    },
+    save,
     catchUp() {
       if (isLeaving) return true;
-      const stored = read();
+      const stored = read(KEY);
       if (stored === null || stored === known) return false;
       restart();
       return true;
@@ -125,12 +160,18 @@ export function createSaves({ content, storage, now, reload }: Options): Saves {
     },
     async importSave(file) {
       if (file.size > MAX_FILE_BYTES) return "damaged";
-      const result = readSave(await file.text(), content);
-      if ("problem" in result) return result.problem;
-      if (!write(KEY, writeSave(result.state, now().toISOString()))) return "notStored";
-      restart();
-      return null;
+      return replaceWith(await file.text());
     },
+    backups: () =>
+      backupTexts()
+        .flatMap((text, i): SaveBackup[] => {
+          const result = readSave(text, content);
+          if ("problem" in result) return [];
+          const { savedAt, state } = result;
+          return [{ id: BACKUP_KEY + (i + 1), savedAt, stage: state.progress.openedSluices.length + 1, day: state.clock.day }];
+        })
+        .toReversed(),
+    loadBackup: (id) => replaceWith((id.startsWith(BACKUP_KEY) && read(id)) || ""),
     startOver() {
       // Klappt das nicht, ist der Speicher gesperrt, und dort liegt auch nichts.
       write(KEY, STARTED_OVER);

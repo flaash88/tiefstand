@@ -21,6 +21,14 @@ export type PlayerPose = "idle" | "run" | "jump" | "fall" | "climb" | "swim";
  */
 export type PlayerPresence = "here" | "away" | "gone";
 
+/** Die Figur liegt reglos da und nimmt nichts an, bis sie am sicheren Ort aufwacht. In dieser Zeit wird das Bild dunkel. */
+export interface Blackout {
+  /** Weitere Ursachen kommen mit dem Kampf. */
+  readonly cause: "air";
+  readonly elapsedSeconds: number;
+  readonly durationSeconds: number;
+}
+
 /** Alles, was einem einzelnen Spieler gehört. */
 export interface PlayerState {
   readonly id: PlayerId;
@@ -36,6 +44,13 @@ export interface PlayerState {
   /** Höchster Luftvorrat, inklusive Boni aus Gegenständen. */
   readonly maxAirSeconds: number;
   readonly inventory: InventoryState;
+  /**
+   * Der Teil von `inventory`, der bei einer Ohnmacht als Bündel liegen bliebe: Material, das seit dem letzten sicheren Moment
+   * gefunden wurde. Fehlt in Ständen aus der Zeit davor, dann ist es nichts.
+   */
+  readonly gathered?: InventoryState;
+  /** Fehlt oder `null`: Die Figur ist wach. */
+  readonly blackout?: Blackout | null;
   /** Bauteil, das `InputFrame.build` als Nächstes setzt. */
   readonly selectedPlaceable: ItemId | null;
   readonly control: PlayerControl;
