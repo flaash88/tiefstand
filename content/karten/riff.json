@@ -55,15 +55,6 @@
   "objects": [
     {"id": "start", "kind": "spawn", "x": 54, "y": 7},
     {"id": "hafen", "kind": "harbor", "x": 51, "y": 4, "width": 10, "height": 4},
-    {
-      "id": "hocker",
-      "kind": "prop",
-      "x": 52,
-      "y": 7,
-      "look": "kitchen-stool",
-      "usable": false,
-      "when": [{ "is": "messageReceived", "message": "schwimmkurs-morgen" }]
-    },
     {"id": "funkgeraet", "kind": "radio", "x": 58, "y": 7},
     {"id": "schachbrett", "kind": "prop", "x": 55, "y": 7, "look": "chessboard", "usable": true, "when": [{"is": "not", "condition": {"is": "quest", "quest": "ein-zug-pro-tag", "status": "done"}}]},
     {"id": "schachbrett-nach-gegenzug", "kind": "prop", "x": 55, "y": 7, "look": "chessboard-replied", "usable": true, "when": [{"is": "quest", "quest": "ein-zug-pro-tag", "status": "done"}]},
