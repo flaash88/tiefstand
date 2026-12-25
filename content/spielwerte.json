@@ -1,0 +1,22 @@
+{
+  "player": {
+    "width": 0.75,
+    "height": 1.75,
+    "runSpeed": 6,
+    "climbSpeed": 3.5,
+    "swimSpeed": 4,
+    "jumpHeight": 2.4,
+    "gravity": 38,
+    "maxFallSpeed": 18,
+    "waterGravityFactor": 0.2,
+    "reach": 2
+  },
+  "air": {
+    "baseSeconds": 30,
+    "warningSeconds": 8,
+    "refillSeconds": 2
+  },
+  "water": {
+    "loweringSeconds": 20
+  }
+}

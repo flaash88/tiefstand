@@ -1,0 +1,7 @@
+{
+  // Prüft Spiellogik und Verträge ohne Browser-Typen: `window`, `document` usw. sind hier Fehler.
+  "extends": "../../tsconfig.json",
+  "compilerOptions": { "lib": ["ES2023"], "types": [] },
+  "include": [".", "../contracts"],
+  "exclude": ["**/*.test.ts", "../contracts/modules.ts"]
+}

@@ -1,0 +1,6 @@
+{
+  "recipes": [
+    {"id": "ladder", "station": "anywhere", "cost": [{"item": "driftwood", "count": 1}], "result": {"item": "ladder", "count": 2}},
+    {"id": "pickaxe", "station": "harbor", "cost": [{"item": "driftwood", "count": 1}, {"item": "limestone", "count": 2}], "result": {"item": "pickaxe", "count": 1}}
+  ]
+}

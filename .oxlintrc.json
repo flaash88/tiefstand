@@ -1,0 +1,29 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "categories": { "correctness": "error", "suspicious": "error" },
+  "plugins": ["typescript", "unicorn", "oxc", "import", "vitest"],
+  "ignorePatterns": ["dist"],
+  "rules": {
+    "no-console": ["error", { "allow": ["warn", "error"] }],
+    "typescript/no-explicit-any": "error",
+    "typescript/consistent-type-imports": "error",
+    "import/no-cycle": "error"
+  },
+  "overrides": [
+    {
+      "files": ["src/core/**/*.ts", "src/contracts/**/*.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [{ "name": "phaser", "message": "src/core und src/contracts laufen ohne Phaser." }],
+            "patterns": [
+              { "group": ["phaser/*", "**/engine/**", "**/ui/**", "**/art/**", "**/audio/**"], "message": "src/core und src/contracts kennen keine Browser-Module." }
+            ]
+          }
+        ],
+        "no-restricted-globals": ["error", "window", "document", "localStorage", "navigator", "requestAnimationFrame"]
+      }
+    }
+  ]
+}

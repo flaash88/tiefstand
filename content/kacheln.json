@@ -1,0 +1,11 @@
+{
+  "tiles": [
+    {"id": "rock", "name": "Fels", "solid": true, "climbable": false},
+    {"id": "limestone", "name": "Kalk", "solid": true, "climbable": false, "mining": {"seconds": 0.8, "power": 0, "drops": [{"item": "limestone", "count": 1}]}},
+    {"id": "coral", "name": "Koralle", "solid": true, "climbable": false, "whenDry": "dead-coral"},
+    {"id": "dead-coral", "name": "Tote Koralle", "solid": true, "climbable": false, "mining": {"seconds": 1.2, "power": 1, "drops": [{"item": "limestone", "count": 2}]}},
+    {"id": "algae", "name": "Algen", "solid": false, "climbable": false},
+    {"id": "planks", "name": "Planken", "solid": true, "climbable": false},
+    {"id": "ladder", "name": "Leiter", "solid": false, "climbable": true, "mining": {"seconds": 0.3, "power": 0, "drops": [{"item": "ladder", "count": 1}]}}
+  ]
+}
