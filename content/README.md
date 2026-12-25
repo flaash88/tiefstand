@@ -1,7 +1,7 @@
 # Inhalte
 
 Alles hier sind Daten. Die verbindlichen Formate stehen mit Erklärung zu jedem Feld in `src/contracts/content.ts`.
-Die Werte sind Beispiele aus F1 und F1b und werden von Kodo (Inhalte) und Mira (`texte/`) ersetzt.
+Kodo pflegt die Inhaltsdaten, Mira die angezeigten Namen, Beschreibungen und Dialoge unter `texte/`.
 
 | Datei | Format | Inhalt | Besitzer |
 |---|---|---|---|
@@ -55,3 +55,24 @@ das Öffnen der Schleuse, dann `when` statt `on` verwenden. Kann es zu spät wer
 **Beispiel:** „Ein Zug pro Tag“ geht durch alle Dateien. Das Brett steht in `karten/riff.json`, der Zug fällt in
 `texte/dialoge.json`, gemerkt wird er über `entscheidungen.json`, die Antwort kommt um 19 Uhr aus `texte/funk.json`,
 und `quests.json` hält den Ablauf zusammen.
+
+## Das Riff in K1
+
+- Westlich unter dem Hafen liegen die Schleuse und ein Restbecken. Im Osten führt die obere Kante zum
+  Felsbogen. Nach dem Absenken erreicht man die Grotte an seinem Fuß über die Leiter am östlichen Vorsprung.
+- Für die Schleuse braucht man insgesamt sechs Kalk und zwei Wrackbleche, einschließlich der zwei
+  Halterungen, die im Hafen gefertigt werden. Kalk und Wrackblech haben Vorräte auf beiden Seiten des Riffs.
+  Algenfasern für die Lufttasche sind nur nass und Korallenbruch für den Riffblock nur trocken verfügbar.
+- „Herr Direktor“ beginnt am Riffbecken. Sobald die Schleuse offen ist, kann man den Fisch dort bergen und
+  im Hafenbecken aussetzen. Die Quest trägt den gemeinsamen Fortschritt. Der Fisch belegt keinen Platz im
+  Inventar. Am Ende ersetzt `direktor-im-hafen` das leere Becken.
+- Beim Schach gelten ab der Grundstellung die weißen Züge e2–e4 und g1–f3. Der vorhandene Funk antwortet
+  jeweils mit e7–e5 oder d7–d5. Nach der Antwort ersetzt `schachbrett-nach-gegenzug` das erste Brett.
+
+Für M3 brauchen die Gegenstände `scrap-metal`, `sailcloth`, `algae-fiber`, `coral-fragment`, `air-pouch`,
+`plank-platform`, `sluice-bracket` und `reef-block` Texte. „Herr Direktor“ hat die Schritte
+`pegel-abwarten`, `bergen` und `umsetzen`. Der warme Stein ist als benutzbares Objekt `warmer-stein`
+eingetragen. Veits Funksprüche können auf den östlichen Felsbogen und die Leiter verweisen.
+
+Für M2 kommen die trockene Algenkachel `dry-algae` und die Objektvarianten `reef-basin`, `harbor-basin`,
+`director-in-harbor`, `chessboard-replied` und `warm-stone` hinzu.

@@ -1,6 +1,33 @@
 {
   "quests": [
     {
+      "id": "herr-direktor",
+      "start": {
+        "on": {"on": "objectUsed", "object": "direktor-riffbecken"}
+      },
+      "steps": [
+        {
+          "id": "pegel-abwarten",
+          "done": {
+            "when": [{"is": "sluiceOpened", "sluice": "riffschleuse"}]
+          }
+        },
+        {
+          "id": "bergen",
+          "done": {
+            "on": {"on": "objectUsed", "object": "direktor-riffbecken"}
+          },
+          "effects": [{"do": "decide", "decision": "direktor-geborgen", "option": "ja"}]
+        },
+        {
+          "id": "umsetzen",
+          "done": {
+            "on": {"on": "objectUsed", "object": "direktor-hafenbecken"}
+          }
+        }
+      ]
+    },
+    {
       "id": "ein-zug-pro-tag",
       "start": {
         "on": {

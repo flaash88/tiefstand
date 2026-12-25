@@ -6,6 +6,10 @@
         "bauer-e4",
         "springer-f3"
       ]
+    },
+    {
+      "id": "direktor-geborgen",
+      "options": ["ja"]
     }
   ]
 }

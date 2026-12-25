@@ -22,7 +22,7 @@
     "loweringSeconds": 20
   },
   "time": {
-    "dayLengthSeconds": 720,
+    "dayLengthSeconds": 540,
     "startMinuteOfDay": 990
   }
 }
