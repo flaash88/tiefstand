@@ -12,7 +12,7 @@ interface Needle {
   readonly distance: number;
 }
 
-const NEEDLES: readonly Needle[] = [
+export const NEEDLES: readonly Needle[] = [
   { x: 262, top: 62, width: 26, distance: 0.86 },
   { x: 22, top: 74, width: 20, distance: 0.84 },
   { x: 196, top: 46, width: 22, distance: 0.72 },
@@ -24,7 +24,7 @@ const NEEDLES: readonly Needle[] = [
 
 export const SUN_AT = { x: 148, y: 78, radius: 15 };
 
-function halfWidth({ width, top }: Needle, y: number, side: number): number {
+export function halfWidth({ width, top }: Needle, y: number, side: number): number {
   const down = Math.max(0, y - top);
   const steps = noise(Math.floor(down / 11), side * 7 + top, 31) * 5 + noise(y / 5, side * 13 + top, 32) * 3;
   const shoulder = side ? 0.2 : 0.27;
