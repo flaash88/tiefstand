@@ -1,6 +1,7 @@
 import type { GameHandle } from "../contracts";
 import texts from "../../content/texte/oberflaeche.json";
 import { button, dropFocus, el, keepConfirmKeys, onTap } from "./dom";
+import type { SavePanel } from "./saves";
 
 export interface PauseMenu {
   readonly node: HTMLElement;
@@ -30,7 +31,13 @@ export function toggleFullscreen(): void {
  * Pausenmenü mit Vollbild und Tastenübersicht. Es steht da, solange das Spiel pausiert, egal wer es angehalten hat.
  * Im Koop läuft die Welt dahinter weiter.
  */
-export function createPauseMenu(game: GameHandle, quests: HTMLElement, onToggle: (isOpen: boolean) => void): PauseMenu {
+export function createPauseMenu(
+  game: GameHandle,
+  quests: HTMLElement,
+  /** Fehlt im Koop, dort liegt die Welt auf dem Server. */
+  saves: SavePanel | null,
+  onToggle: (isOpen: boolean) => void,
+): PauseMenu {
   /** Im Koop gibt es keine Pause, dort weiß nur das Menü selbst, ob es offen ist. */
   let isWanted = false;
   let isShown = false;
@@ -52,6 +59,7 @@ export function createPauseMenu(game: GameHandle, quests: HTMLElement, onToggle:
     el("p", "", game.mode === "solo" ? texts.pause.solo : texts.pause.coop),
     el("div", "choices", resume, fullscreen),
     quests,
+    ...(saves ? [saves.node] : []),
     el("div", "controls", ...keys),
   );
   box.setAttribute("role", "dialog");
@@ -63,6 +71,7 @@ export function createPauseMenu(game: GameHandle, quests: HTMLElement, onToggle:
     const isOpen = isWanted || game.paused;
     if (isOpen === isShown) return;
     isShown = isOpen;
+    saves?.reset();
     node.classList.toggle("hidden", !isOpen);
     dropFocus();
     onToggle(isOpen);
@@ -98,7 +107,7 @@ export function createPauseMenu(game: GameHandle, quests: HTMLElement, onToggle:
     handleKey({ code, repeat }) {
       if (!isShown) return false;
       if (code === "Escape") {
-        if (!repeat) close();
+        if (!repeat && !saves?.dismiss()) close();
         return true;
       }
       if (code === "KeyF") {

@@ -1,0 +1,149 @@
+import type { GameHandle } from "../contracts";
+import type { SaveControls } from "../contracts/modules";
+import texts from "../../content/texte/oberflaeche.json";
+import { button, el, onTap } from "./dom";
+import { savedAtOf } from "./savefile";
+
+export interface SavePanel {
+  /** Abschnitt im Pausenmenü. */
+  readonly node: HTMLElement;
+  /** Steht im Spiel, solange das Speichern nicht klappt. Ein Tipp führt ins Pausenmenü. */
+  readonly warning: HTMLButtonElement;
+  /** Vergisst eine offene Frage. */
+  reset(): void;
+  /** Liefert, ob eine Frage offen war. Esc verneint sie. */
+  dismiss(): boolean;
+  destroy(): void;
+}
+
+const WHEN = new Intl.DateTimeFormat("de-AT", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" });
+
+function choice(label: string, act: () => void, className = ""): HTMLButtonElement {
+  const answer = button(`choice ${className}`.trim(), label, label);
+  onTap(answer, act);
+  return answer;
+}
+
+/** Spielstand mitnehmen, zurückholen, neu anfangen. Laden und neu anfangen fragen nach, beides lässt sich nicht zurücknehmen. */
+export function createSavePanel(game: GameHandle, saves: SaveControls, isTouch: () => boolean, onWarning: () => void): SavePanel {
+  const { saves: words } = texts;
+  let isFailing = false;
+  /** Jede neue Ansicht macht Antworten auf die alte ungültig, etwa eine Datei, die noch gelesen wird. */
+  let view = 0;
+  let isAsking = false;
+
+  const status = el("p", "status");
+  status.setAttribute("role", "status");
+  const row = el("div", "choices");
+  const node = el("div", "saves", el("h2", "", words.title), status, row);
+
+  const warning = button("choice save-warning hidden", words.failed, words.failedShort);
+  onTap(warning, onWarning);
+
+  const picker = el("input", "hidden");
+  picker.type = "file";
+  picker.accept = ".json,application/json";
+  picker.addEventListener("change", () => {
+    const [file] = picker.files ?? [];
+    // Sonst meldet der Browser nichts, wenn man dieselbe Datei noch einmal wählt.
+    picker.value = "";
+    if (file) void offer(file);
+  });
+
+  function show(message: string, choices: readonly HTMLElement[], tone: "calm" | "alert"): void {
+    view++;
+    const hadFocus = row.contains(document.activeElement);
+    status.textContent = message;
+    status.classList.toggle("alert", tone === "alert");
+    row.replaceChildren(...choices);
+    // Wer mit der Tastatur hier ist, soll nicht wieder ganz oben anfangen.
+    if (hadFocus) choices[0]?.focus();
+  }
+
+  function rest(message = isFailing ? words.failed : words.auto, tone: "calm" | "alert" = isFailing ? "alert" : "calm"): void {
+    isAsking = false;
+    show(
+      message,
+      [
+        choice(words.export, () => void takeAlong(), isFailing ? "main" : ""),
+        choice(words.import, () => picker.click()),
+        choice(words.startOver, () => ask(words.askStartOver, words.startOver, saves.startOver)),
+      ],
+      tone,
+    );
+  }
+
+  function ask(question: string, label: string, act: () => void): void {
+    isAsking = true;
+    const agree = choice(
+      label,
+      () => {
+        for (const answer of row.querySelectorAll("button")) answer.disabled = true;
+        act();
+      },
+      "main",
+    );
+    show(question, [choice(words.cancel, () => rest()), agree], "calm");
+  }
+
+  async function offer(file: File): Promise<void> {
+    const asked = ++view;
+    const savedAt = await savedAtOf(file);
+    if (asked !== view) return;
+    if (!savedAt) {
+      rest(words.problems.damaged, "alert");
+      return;
+    }
+    ask(`${words.askImport} ${WHEN.format(savedAt)}. ${words.askImportLoss}`, words.import, () => void load(file));
+  }
+
+  async function load(file: File): Promise<void> {
+    const problem = await saves.importSave(file);
+    if (problem !== null) rest(words.problems[problem], "alert");
+  }
+
+  /** Am Handy über das Teilen-Menü, wo es das für solche Dateien gibt. Sonst landet die Datei bei den Downloads. */
+  async function takeAlong(): Promise<void> {
+    const file = saves.exportSave();
+    const data = { files: [file] };
+    if (isTouch() && navigator.canShare?.(data)) {
+      try {
+        await navigator.share(data);
+        return;
+      } catch (error) {
+        // Wer das Menü schließt, will nichts teilen. Alles andere darf den Spielstand nicht kosten.
+        if (error instanceof DOMException && error.name === "AbortError") return;
+      }
+    }
+    const url = URL.createObjectURL(file);
+    const link = el("a");
+    link.href = url;
+    link.download = file.name;
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    rest(`${words.exported} ${file.name}`);
+  }
+
+  const failing = (next: boolean) => {
+    if (next === isFailing) return;
+    isFailing = next;
+    warning.classList.toggle("hidden", !next);
+    if (!isAsking) rest();
+  };
+  const stopListening = [game.events.on("saveFailed", () => failing(true)), game.events.on("gameSaved", () => failing(false))];
+  rest();
+
+  return {
+    node,
+    warning,
+    reset: () => rest(),
+    dismiss() {
+      if (!isAsking) return false;
+      rest();
+      return true;
+    },
+    destroy() {
+      for (const stop of stopListening) stop();
+    },
+  };
+}
