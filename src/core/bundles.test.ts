@@ -35,21 +35,22 @@ describe("Ohnmacht", () => {
   it("dauert eine Sekunde, dann wacht man im Hafen mit voller Luft auf", () => {
     const g = game();
     g.patchPlayer("a", { ...AT_CHEST, airSeconds: 0.05 });
-    g.runUntil(() => g.heard("airDepleted").length > 0);
+    g.runUntil(() => g.heard("playerBlackedOut").length > 0);
     expect(g.player()).toMatchObject({ airSeconds: 0, blackout: { cause: "air", elapsedSeconds: 0, durationSeconds: 1 } });
     expect(g.player().position.x).toBe(5.5);
     g.run(0.9);
-    expect(g.heard("playerWokeUp")).toEqual([]);
+    expect([g.heard("playerWokeUp"), g.heard("airDepleted")]).toEqual([[], []]);
     g.run(0.12);
     expect(g.heard("playerWokeUp")).toEqual([{ player: "a", cause: "air" }]);
     expect(g.player()).toMatchObject({ position: { x: 1.5, y: 3 }, airSeconds: 30, blackout: null });
-    expect(g.heard("airDepleted")).toHaveLength(1);
+    expect(g.heard("airDepleted")).toEqual([{ player: "a" }]);
+    expect(g.heard("playerBlackedOut")).toEqual([{ player: "a", cause: "air" }]);
   });
 
   it("lässt sich nicht steuern und nicht für Befehle nutzen", () => {
     const g = game([chest("kiste", "chalk", 2)]);
     g.patchPlayer("a", { ...AT_CHEST, airSeconds: 0.05 });
-    g.runUntil(() => g.heard("airDepleted").length > 0);
+    g.runUntil(() => g.heard("playerBlackedOut").length > 0);
     g.run(0.5, { a: { moveX: -1, interact: true, mine: true } });
     expect(g.player().position.x).toBe(5.5);
     expect(g.heard("objectUsed")).toEqual([]);

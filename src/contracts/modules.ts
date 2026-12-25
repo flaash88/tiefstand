@@ -35,9 +35,9 @@ export interface SaveControls {
    */
   importSave(file: Blob): Promise<SaveProblem | "notStored" | null>;
   /** „Bevor das Meer sank“, neueste zuerst. Sie werden nie überschrieben und bleiben auch nach `startOver`. */
-  backups(): readonly SaveBackup[];
+  backups?(): readonly SaveBackup[];
   /** Kehrt zu einer Sicherung zurück. Ersetzt das laufende Spiel und antwortet wie `importSave`. */
-  loadBackup(id: SaveBackup["id"]): SaveProblem | "notStored" | null;
+  loadBackup?(id: SaveBackup["id"]): SaveProblem | "notStored" | null;
   /** Vergisst den Spielstand und lädt die Seite neu. */
   startOver(): void;
 }

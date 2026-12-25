@@ -75,7 +75,8 @@ step(Zustand, { Eingaben und Befehle mit Spieler-ID }) → { neuer Zustand, Erei
   `tiefstand.unlesbar`, und das Spiel beginnt neu. Ist für die Kopie kein Platz, bleibt er liegen, und das neue Spiel
   speichert nicht. Klappt das Speichern nicht, kommt einmal `saveFailed`.
 - **Bevor das Meer sank:** Vor jeder Schleusenöffnung entsteht ein eigener Stand unter `tiefstand.sicherung.1`, `.2` und so
-  weiter. Er wird nie überschrieben und bleibt auch nach „Neu anfangen“. War kein Platz, versucht es das nächste Speichern wieder.
+  weiter. Er wird nie überschrieben und bleibt auch nach „Neu anfangen“. Fehlt dafür der Platz, bleibt der Stand vor dem
+  Öffnen gespeichert, das Spiel warnt und versucht es bei jedem Speichern wieder.
 - **Sichern, laden, neu anfangen:** Die UI bekommt dafür `SaveControls` (`contracts/modules.ts`). In der Entwicklung liegt
   dasselbe als `saves` in der Konsole.
 - **Inhalte ändern:** Alte Stände laden weiter. Was es nicht mehr gibt, fällt weg, und wer im Fels stecken würde, steht

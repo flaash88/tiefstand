@@ -304,6 +304,8 @@ describe("Bevor das Meer sank", () => {
     const session = createSoloSession(withGate, { seed: 1, saved: saves.initial });
     const failed = vi.fn<() => void>();
     session.events.on("saveFailed", failed);
+    const saved = vi.fn<() => void>();
+    session.events.on("gameSaved", saved);
     saves.attach(session);
     const openGate = () => {
       session.dispatch({ type: "repairSluice", sluice: "tor" });
@@ -314,7 +316,7 @@ describe("Bevor das Meer sank", () => {
       expect(session.state.progress.openedSluices).toEqual(["tor"]);
       return before;
     };
-    return { saves, session, reload, failed, openGate };
+    return { saves, session, reload, failed, saved, openGate };
   }
 
   it("sichert den Stand unmittelbar vor dem Öffnen", () => {
@@ -379,18 +381,31 @@ describe("Bevor das Meer sank", () => {
     expect(openHarbor(storage).session.state).toEqual(before);
   });
 
-  it("speichert das laufende Spiel weiter, wenn nur für die Sicherung kein Platz ist", () => {
+  it("lässt die Schleuse nach dem Neuladen zu, solange für die Sicherung kein Platz ist", () => {
     const storage = storageOf();
+    let isFull = true;
     const tab = openHarbor({
       ...storage,
       setItem(key, value) {
-        if (key.includes("sicherung")) throw new Error("voll");
+        if (isFull && key.includes("sicherung")) throw new Error("voll");
         storage.setItem(key, value);
       },
     });
-    tab.openGate();
-    expect(openHarbor(storage).session.state).toEqual(tab.session.state);
+    const before = tab.openGate();
+    for (let i = 0; i < 30; i++) tab.session.step(IDLE_INPUT);
+    tab.saves.save();
     expect(tab.failed).toHaveBeenCalledOnce();
+    expect(tab.saved).not.toHaveBeenCalled();
+    // Genau der Stand vor dem Öffnen, nicht der vom letzten Speichern.
+    expect(openHarbor(storage).session.state).toEqual(before);
+
+    // Der eigene Eintrag darf nicht wie der eines anderen Reiters aussehen.
+    expect(tab.saves.catchUp()).toBe(false);
+    isFull = false;
+    tab.saves.save();
+    expect(tab.saved).toHaveBeenCalledOnce();
+    expect(tab.saves.backups()).toHaveLength(1);
+    expect(openHarbor(storage).session.state).toEqual(tab.session.state);
   });
 
   it("zeigt Verdorbenes nicht an und lässt es liegen", () => {

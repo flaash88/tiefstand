@@ -27,7 +27,7 @@ interface Options {
   readonly reload: () => void;
 }
 
-export interface Saves extends SaveControls {
+export interface Saves extends Required<SaveControls> {
   /** Der Stand vom letzten Mal, falls es einen gibt. */
   readonly initial: GameState | undefined;
   attach(session: GameSession): void;
@@ -98,33 +98,43 @@ export function createSaves({ content, storage, now, reload }: Options): Saves {
     return waiting.length === 0;
   }
 
+  function store(text: string): boolean {
+    if (!write(KEY, text)) return false;
+    known = text;
+    return true;
+  }
+
+  /** Öffnen lässt sich nicht rückgängig machen. Solange die Sicherung fehlt, bleibt darum der Stand davor gespeichert. */
+  function holdBack(): void {
+    const [before] = waiting;
+    if (before !== undefined && before !== known) store(before);
+  }
+
   function running(): GameSession {
     if (!session) throw new Error("Es läuft noch kein Spiel");
     return session;
   }
 
-  /** Speichert, wenn sich seit dem letzten Mal etwas getan hat. Das laufende Spiel geht vor, falls der Platz nur für eines reicht. */
+  /** Speichert, wenn sich seit dem letzten Mal etwas getan hat. */
   function save(): void {
     const { state, events } = running();
     if (isLeaving || (state === savedState && waiting.length === 0)) return;
     const savedAt = now().toISOString();
-    const text = writeSave(state, savedAt);
-    const isStored = secure() && write(KEY, text);
-    if (isStored) {
-      known = text;
-      savedState = state;
-    }
-    if (!storeBackups() || !isStored) {
+    const isSecured = secure();
+    const hasBackups = storeBackups();
+    if (isSecured && !hasBackups) holdBack();
+    if (!isSecured || !hasBackups || !store(writeSave(state, savedAt))) {
       if (!hasFailed) events.emit({ name: "saveFailed", payload: {} });
       hasFailed = true;
       return;
     }
+    savedState = state;
     hasFailed = false;
     events.emit({ name: "gameSaved", payload: { savedAt } });
   }
 
   /** Setzt einen anderen Stand an die Stelle des laufenden Spiels. */
-  function replaceWith(text: string): ReturnType<SaveControls["loadBackup"]> {
+  function replaceWith(text: string): ReturnType<Saves["loadBackup"]> {
     const result = readSave(text, content);
     if ("problem" in result) return result.problem;
     if (!write(KEY, writeSave(result.state, now().toISOString()))) return "notStored";

@@ -48,11 +48,13 @@ export interface GameEventMap {
   playerLeftWater: ByPlayer;
   /** Einmal pro Tauchgang, sobald die Warnschwelle aus content/spielwerte.json unterschritten ist. */
   airLow: ByPlayer & { airSeconds: number };
-  /** Die Luft ist zu Ende, die Figur wird ohnmächtig. Wie lange, steht in `PlayerState.blackout`. */
+  /** Die Figur wird ohnmächtig und liegt noch am Unglücksort. Wie lange, steht in `PlayerState.blackout`. */
+  playerBlackedOut: ByPlayer & Pick<Blackout, "cause">;
+  /** Die Luft war zu Ende, die Figur ist wieder im Hafen. Kommt zusammen mit `playerWokeUp`. */
   airDepleted: ByPlayer;
-  /** Die Figur ist nach einer Ohnmacht am sicheren Ort aufgewacht. */
+  /** Die Figur ist nach einer Ohnmacht am sicheren Ort aufgewacht, egal wodurch sie ohnmächtig wurde. */
   playerWokeUp: ByPlayer & Pick<Blackout, "cause">;
-  /** Kommt direkt vor `playerWokeUp`, aber nur, wenn etwas liegen bleibt. */
+  /** Kommt vor `playerWokeUp`, aber nur, wenn etwas liegen bleibt. */
   bundleDropped: ByPlayer & { bundle: BundleId; position: Vec2; items: readonly ItemStack[] };
   /** `owner` hat das Bündel verloren, `player` hat es jetzt. Dafür kommt kein `itemCollected`, das Material war schon einmal gefunden. */
   bundleCollected: ByPlayer & { bundle: BundleId; owner: PlayerId; items: readonly ItemStack[] };

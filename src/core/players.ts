@@ -97,7 +97,7 @@ function breathe(step: Step, id: PlayerId): void {
     blackout: { cause: "air", elapsedSeconds: 0, durationSeconds: BLACKOUT_SECONDS },
     control: { ...player.control, jumpBufferSeconds: 0, mining: null },
   });
-  emit(step, "airDepleted", { player: id });
+  emit(step, "playerBlackedOut", { player: id, cause: "air" });
 }
 
 /** Erst beim Aufwachen bleibt das Bündel liegen. Bis dahin kann im Koop noch jemand helfen (F5). */
@@ -118,6 +118,7 @@ function comeRound(step: Step, id: PlayerId): void {
     velocity: { x: 0, y: 0 },
     pose: "idle",
   });
+  if (cause === "air") emit(step, "airDepleted", { player: id });
   emit(step, "playerWokeUp", { player: id, cause });
 }
 
