@@ -4,7 +4,7 @@ import { SUN_AT } from "./backdrop";
 import { type Canvas, clouds, hash, mix, noise, smooth } from "./pixels";
 import type { Relief } from "./relief";
 
-/** Umriss einer Figur aus runden Strichen. Danach bekommt er oben eine Lichtkante. */
+/** Umriss einer Figur aus runden Strichen. Danach bekommt er eine Lichtkante. */
 class Silhouette {
   private readonly filled = new Set<number>();
 
@@ -20,6 +20,33 @@ class Silhouette {
   }
 
   private readonly key = (x: number, y: number) => (y + 512) * 4096 + x + 512;
+
+  /** Von Hand gezeichneter Umriss: Jedes `i` ist gefüllt. */
+  stamp(left: number, top: number, rows: readonly string[]): void {
+    for (const [y, row] of rows.entries()) for (const [x, sign] of [...row].entries()) if (sign === "i") this.filled.add(this.key(left + x, top + y));
+  }
+
+  /** `light` liegt auf jeder Kante zum Licht, `bounce` schwach auf der Seite im Schatten. So geht die Figur nirgends verloren. */
+  drawLit(canvas: Canvas, body: number, light: number, bounce: number, hip: number): void {
+    // Beine sind zu schmal für Kanten auf beiden Seiten: Ab der Hüfte nur ganz außen.
+    const outer = new Map<number, { left: number; right: number }>();
+    for (const key of this.filled) {
+      const [x, y] = [key % 4096, Math.floor(key / 4096)];
+      const span = outer.get(y) ?? { left: x, right: x };
+      outer.set(y, { left: Math.min(span.left, x), right: Math.max(span.right, x) });
+    }
+    for (const key of this.filled) {
+      const x = (key % 4096) - 512;
+      const y = Math.floor(key / 4096) - 512;
+      const isFree = (dx: number, dy: number) => !this.filled.has(this.key(x + dx, y + dy));
+      const span = outer.get(y + 512);
+      if (y >= hip) {
+        canvas.set(x, y, x + 512 === span?.left ? light : x + 512 === span?.right ? bounce : body);
+        continue;
+      }
+      canvas.set(x, y, isFree(-1, 0) || (isFree(0, -1) && !isFree(1, 0)) ? light : isFree(1, 0) ? bounce : body);
+    }
+  }
 
   draw(canvas: Canvas, body: number, edge: number): void {
     for (const key of this.filled) {
@@ -57,6 +84,54 @@ export function paintDiver(canvas: Canvas, feet: Vec2): void {
   }
   canvas.line(feet.x - 8, feet.y - 17, feet.x - 6, feet.y - 9, AMBER, 2);
   canvas.sprite(feet.x - 16, feet.y - 12, ["iiii", "ighi", "iggi", "iiii"], { g: 0x82c9b5, h: 0xe8fbe4, i: 0x16303a });
+}
+
+const STANDING = [
+  ".....iiii.....",
+  "...iiiiiii....",
+  "..iiiiiiiii...",
+  "..iiiiiiiii...",
+  "..iiiiiiiii...",
+  "..iiiiiiiii...",
+  "...iiiiiii....",
+  "....iiiii.....",
+  "....iiiii.....",
+  "...iiiiiii....",
+  "..iiiiiiiii...",
+  "..iiiiiiiiii..",
+  "..iiiiiiiiiii.",
+  "..iiiiiiiiiii.",
+  "..iiiiiii.iii.",
+  "..iiiiiii..iii",
+  "...iiiiii..iii",
+  "...iiiiii..iii",
+  "...iiiiiii.ii.",
+  "..iiiiiiii....",
+  "..iiiiiiiii...",
+  ".iiiii.iiii...",
+  ".iiii..iiii...",
+  ".iiii...iiii..",
+  ".iiii...iiii..",
+  "..iii...iiii..",
+  "..iii....iii..",
+  "iiiii..iiiii..",
+];
+
+/** Die eigene Figur im Stehen, Blick nach links über das trockene Riff. Maske auf der Stirn, der Schal weht mit dem Wind. */
+export function paintWalker(canvas: Canvas, feet: Vec2): void {
+  const [left, top] = [feet.x - 6, feet.y - STANDING.length];
+  const figure = new Silhouette();
+  figure.stamp(left, top, STANDING);
+  figure.drawLit(canvas, INK, 0xfbe9c0, 0x55666c, top + 19);
+
+  for (let i = 0; i < 26; i++) {
+    const x = Math.round(feet.x + 1 + i * 0.9);
+    const y = Math.round(feet.y - 21 - i * 0.12 + Math.sin(i / 3.6) * (1.2 + i * 0.1));
+    const width = i > 23 ? 2 + (i % 2) * 2 : 3 + (i > 7 ? 1 : 0);
+    for (let w = 0; w < width; w++) canvas.set(x, y + w, w === 0 ? GLOW : w === width - 1 ? 0xc9722f : AMBER);
+  }
+  canvas.sprite(left + 2, top + 7, [".hhhhhh.", "aaaaaaaa", "aaaaaaar", ".rrrrrr."], { h: GLOW, a: AMBER, r: 0xc9722f });
+  canvas.sprite(left + 1, top + 1, ["..ss.", ".ghss", ".ggs."], { g: 0x82c9b5, h: 0xe8fbe4, s: 0x2f4c55 });
 }
 
 export function paintBubbles(canvas: Canvas, mouth: Vec2, seaLevel: number): void {
