@@ -2,6 +2,8 @@
 
 Browserspiel, gebaut von drei KI-Instanzen in diesem Repo. Lies vor jeder Aufgabe diese Datei, `KONZEPT.md`, `STORY.md` und `AUFGABEN.md`. Dazu aus `SPIELBUCH.md` und `SPIELBUCH-GEHEIM.md` die Abschnitte zu deiner Aufgabe. **Das Spielbuch ist verbindlich:** Weichst du ab, ändere es im selben PR und nenne den Grund.
 
+**Es beschreibt das fertige Spiel, nicht jeden Zwischenstand.** Was im aktuellen Schritt (`SPIELBUCH.md`, Abschnitt 22) noch fehlt, blockiert keinen Merge, wenn der PR es unter „Noch nicht drin“ nennt. Blockieren darf nur, was kaputt ist, dem Spielbuch widerspricht oder in der Aufgabe ausdrücklich verlangt wird. Liegt das Fehlende im Ordner des Prüfers, ergänzt er es selbst in einem eigenen PR.
+
 ## Wer bist du?
 
 Dein Startauftrag nennt deinen Namen. Fehlt er, frag Daniel, bevor du etwas änderst.

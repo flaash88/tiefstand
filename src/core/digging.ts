@@ -170,10 +170,24 @@ export function mine(step: Step, id: PlayerId, input: InputFrame): void {
   }
 
   setMining(null);
-  changeTiles(step, [{ ...target, tile: null }]);
-  emit(step, "tileMined", { player: id, ...target, tile: tile.id });
-  updatePlayer(step, id, { inventory: tile.mining.drops.reduce(addItems, player.inventory) });
-  for (const drop of tile.mining.drops) emit(step, "itemCollected", { player: id, ...drop, source: "mined" });
+  const loosened = [{ at: target, def: tile }, ...growthOn(world, target)];
+  changeTiles(step, loosened.map(({ at }) => ({ ...at, tile: null })));
+  const drops = loosened.flatMap(({ def }) => def.mining?.drops ?? []);
+  updatePlayer(step, id, { inventory: drops.reduce(addItems, player.inventory) });
+  for (const { at, def } of loosened) {
+    emit(step, "tileMined", { player: id, ...at, tile: def.id });
+    for (const drop of def.mining?.drops ?? []) emit(step, "itemCollected", { player: id, ...drop, source: "mined" });
+  }
+}
+
+/** Bewuchs verliert mit seinem Boden den Halt, auch wenn er mehrere Felder hoch steht. */
+function growthOn(world: World, ground: TilePos): { at: TilePos; def: TileDef }[] {
+  const growth: { at: TilePos; def: TileDef }[] = [];
+  for (let y = ground.y - 1; ; y--) {
+    const def = world.defAt(ground.x, y);
+    if (!def?.growth) return growth;
+    growth.push({ at: { x: ground.x, y }, def });
+  }
 }
 
 /** Setzt das gewählte Bauteil auf das Zielfeld. */

@@ -20,11 +20,20 @@ describe("Kulissen", () => {
 
   it("zeigen sich auf Wunsch nur im Nassen oder nur im Trockenen", () => {
     // Die Unterkante liegt auf der Feldgrenze, gemeint ist das Feld darüber.
-    const world = { isWet: (x: number, y: number) => x === 3 && y === 7, isUnderWater: () => false };
+    const world = { isWetBehind: (x: number, y: number) => Math.floor(x) === 3 && y === 7 };
     expect(isSceneryShown(def(), 11, world)).toBe(true);
     expect(isSceneryShown(def({ only: "wet" }), 11, world)).toBe(true);
     expect(isSceneryShown(def({ only: "dry" }), 11, world)).toBe(false);
     expect(isSceneryShown(def({ only: "dry", x: 5 }), 11, world)).toBe(true);
+  });
+
+  it("bleiben nass, wenn jemand ihren Platz unter Wasser zubaut", () => {
+    const map = { id: "t", name: "t", stage: 1 as const, startSurfaceY: 5, legend: {}, rows: Array.from({ length: 9 }, () => "       "), objects: [] };
+    const shown = (surfaceY: number) => {
+      const world = createWorld(map, testTiles)({ tileChanges: [{ x: 3, y: 7, tile: "chalk" }], water: { surfaceY, lowering: null, pools: [] } });
+      return (["wet", "dry"] as const).filter((only) => isSceneryShown(def({ only }), surfaceY, world));
+    };
+    expect([shown(5), shown(8)]).toEqual([["wet"], ["dry"]]);
   });
 
   it("zählen beim Schwimmen dort, wo sie gerade sind", () => {

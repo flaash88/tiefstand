@@ -108,7 +108,7 @@ export const mountUi: MountUi = (root, game, saves, _display, sound) => {
     talk: (event) => {
       if (intro?.handleKey(event) || pause.handleKey(event) || dialog.handleKey(event) || sluice.handleKey(event)) return true;
       if (event.code !== "Tab" || !isSideOpen() || document.activeElement !== document.body) return false;
-      ownBag().focus();
+      (radioWindow.isOpen() ? radioWindow : ownBag()).focus();
       return true;
     },
     toggleBag: (tab: BagTab) => ownBag().toggle(tab),
