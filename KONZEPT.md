@@ -2,7 +2,21 @@
 
 Du strandest auf einer Felsnadel mitten im Meer und senkst den Wasserspiegel über alte Schleusen Stufe für Stufe ab, unumkehrbar. Durch das Riff, in dem du gestern getaucht bist, kletterst du morgen als trockenes Gebirge.
 
-Freigegeben von Daniel am 25.12.2026. Genre: Open World, Survival, Crafting. 2D-Seitenansicht, Pixel-Art, läuft im Browser.
+Freigegeben von Daniel am 25.12.2026. Genre: Open World, Survival, Crafting. 2D-Seitenansicht, Pixel-Art, läuft im Browser. Allein oder zu zweit spielbar.
+
+Geschichte, Figuren und Nebenquests stehen in `STORY.md`. **Diese Datei hier ist frei von Spoilern und muss es bleiben.**
+
+## Anspruch
+
+Tiefstand soll neben guten aktuellen Indie-Spielen bestehen können. Gemessen wird das an fünf Punkten, nicht an der Menge der Funktionen:
+
+1. **Ein eigener Blick:** Ein einzelnes Bild aus dem Spiel ist sofort erkennbar. Licht, Wasser und Nebel tragen den Stil.
+2. **Jede Eingabe fühlt sich gut an:** Bewegung, Abbau und Aufheben antworten sofort, mit Ton, Partikeln und Animation.
+3. **Eine Welt, die reagiert:** Bewohner, Hafen und Orte merken sich, was man getan hat.
+4. **Texte, die man weitererzählt:** kurz, eigen, mit Humor und Gewicht.
+5. **Ein Moment pro Stufe, den man nicht vergisst.**
+
+Weniger, aber fertig: Wird es zu viel, kürzen wir Nebenquests und Umfang pro Stufe, nie die Qualität und nie das Ende.
 
 ## Spielablauf
 
@@ -27,7 +41,18 @@ Freigegeben von Daniel am 25.12.2026. Genre: Open World, Survival, Crafting. 2D-
 - **Kein blockierter Spielstand:** Jedes Pflichtmaterial hat nach dem Absenken eine zweite Quelle. Ein automatischer Test prüft, dass das Ende von jeder Stufe aus erreichbar ist.
 - **Funken:** einmal pro Stufe eine folgenreiche Wahl, wen man ruft und was mitkommt.
 - **Verzweigung:** Entscheidungen ändern Dialoge, Einzüge und Epiloge, nie die Karte.
+- **Nebenquests:** Jede hat einen Menschen, einen Gedanken und eine sichtbare Folge im Hafen. Keine Sammelaufträge ohne Sinn.
 - **Zwei Enden** an der letzten Schleuse: öffnen oder geschlossen lassen. Dazu ein kurzer Epilog pro Bewohner.
+
+## Koop
+
+- **Zwei Spieler**, jeder am eigenen Gerät. Darauf sind Geschichte, Balancing und Tests ausgelegt. Der Code lässt bis zu vier zu, versprochen sind zwei.
+- **Eine gemeinsame Welt:** Pegel, Quests, Hafen und Lager gehören beiden. Inventar, Luft und Ausrüstung hat jeder für sich.
+- **Einsteigen über einen Raumcode**, ohne Konto. Jederzeit ein- und aussteigen, die Welt geht weiter.
+- **Große Entscheidungen brauchen beide.** Dialoge kann einer starten, der andere sieht sie, wenn er in der Nähe ist.
+- **Miteinander statt nebeneinander:** Luft teilen, gemeinsam tragen, sich hochziehen, über Funk reden.
+- **Allein ist vollwertig:** Alles ist auch solo schaffbar und läuft ohne Server.
+- Fällt einer aus der Verbindung, bleibt seine Figur sicher stehen, und er kann zurückkommen.
 
 ## Welt
 
@@ -50,21 +75,25 @@ Fünf Stimmen, vier davon können einziehen. Jeder Bewohner bringt ein Handwerk 
 | Stufen nass | 5 × 25 | 125 |
 | Stufen trocken | 4 × 45 | 180 |
 | Bewohner und Hafen | | 80 |
-| **Summe** | | **385, also rund 6,5 Stunden** |
+| **Hauptgeschichte** | | **385, also rund 6,5 Stunden** |
+| Nebenquests | rund 15 × 8 | 120 |
+| **Alles** | | **505, also rund 8,5 Stunden** |
 
-In der Diskussion standen gut 7 Stunden. Dort war Stufe 5 auch trocken mitgerechnet, ihre Schleuse ist aber zugleich die Entscheidung über das Ende. Das Ziel von 5 bis 10 Stunden bleibt erfüllt. Verlässlich wird die Zahl erst, wenn Daniel den Prototyp gespielt hat.
+Das Ziel von 5 bis 10 Stunden ist damit erfüllt. Verlässlich wird die Zahl erst, wenn Daniel den Prototyp gespielt hat.
 
 ## Aussehen und Klang
 
-- Grobe Pixelkacheln aus Code, Figuren als Silhouetten mit einem Farbakzent
+- Pixelkacheln aus Code, Figuren als Silhouetten mit einem Farbakzent und sauberer Animation
+- Licht, das durchs Wasser bricht, Nebel, mehrere Hintergrundebenen, Partikel
+- Musik, die sich an Tiefe, Tageszeit und Pegel anpasst
 - Eine enge Palette pro Stufe: nass blaugrün, trocken Salz und Rost
 - Klang im Browser erzeugt: Wasser, Wind, Rauschen. Stimmen sind Text mit Funkgeräusch.
 
 ## Der Prototyp
 
-Ein Riff, eine Schleuse, eine Stimme. 15 bis 20 Minuten Spielzeit.
+Ein Riff, eine Schleuse, eine Stimme, auf dem Niveau des fertigen Spiels. 20 bis 25 Minuten Spielzeit. Zuerst allein spielbar, dann dasselbe Riff zu zweit.
 
-**Drin:** Hafen auf der Felsnadel, Riff nass und trocken, Tauchen mit Luftvorrat, rund 6 Materialien und 6 Rezepte, einfaches Bauen, Funkgerät mit einer Stimme, die man trocken finden kann, Speichern, Touch-Steuerung.
+**Drin:** Hafen auf der Felsnadel, Riff nass und trocken, Tauchen mit Luftvorrat, rund 6 Materialien und 6 Rezepte, einfaches Bauen, Tageszeit mit dem Pegeldienst um 19 Uhr, Funkgerät mit Veits Stimme, den man trocken finden kann, die Nebenquests „Herr Direktor“ und „Ein Zug pro Tag“, Speichern, Touch-Steuerung.
 
 **Nicht drin:** Gegner, Einzug von Bewohnern, Stufe 2, Enden.
 
@@ -75,7 +104,16 @@ Ein Riff, eine Schleuse, eine Stimme. 15 bis 20 Minuten Spielzeit.
 - [ ] man das Meer am eigenen Hafen live sinken sieht und das beeindruckt
 - [ ] das trockene Riff sich neu anfühlt, obwohl man es kennt
 - [ ] man wissen will, wer da funkt
+- [ ] Herr Direktor einem nicht egal ist
+- [ ] ein Bild daraus nicht nach Baukasten aussieht
 - [ ] nach App-Wechsel und Neuladen alles noch da ist
+
+**Danach, für den Koop-Teil, zu zweit an zwei Geräten:**
+
+- [ ] der zweite Spieler ist in unter einer Minute dabei
+- [ ] beide sehen das Meer gleichzeitig sinken
+- [ ] Handy sperren und zurückkommen macht nichts kaputt
+- [ ] zu zweit ist es ein eigenes Erlebnis, nicht nur doppelt so schnell
 
 Macht das keinen Spaß, wird das Konzept geändert, bevor mehr entsteht.
 
@@ -83,4 +121,5 @@ Macht das keinen Spaß, wird das Konzept geändert, bevor mehr entsteht.
 
 - Welche Survival-Werte gibt es außer Luft? Naheliegend ist Trinkwasser, das mit dem Meer schwindet.
 - Welche Gefahren gibt es an Land, und wie funktioniert Kampf mit automatischem Zielen?
-- Themen, Stimmen und Bewohner der Stufen 2 bis 5
+- Themen der Stufen 2 bis 5 im Detail
+- Reicht Grafik und Musik aus Code für den Anspruch, oder braucht es einen Menschen dafür?
