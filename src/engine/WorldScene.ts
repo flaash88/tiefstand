@@ -4,6 +4,7 @@ import {
   TICKS_PER_SECOND,
   TILE_SIZE,
   type ArtProvider,
+  type InputFrame,
   type InputSource,
   type Moment,
   type PlayerId,
@@ -16,10 +17,9 @@ import { ObjectLayer } from "./ObjectLayer";
 import { addTexture, addTileTexture } from "./textures";
 import { TargetMarker } from "./TargetMarker";
 import { TileLayer, type TileArea } from "./TileLayer";
+import type { View } from "./view";
 import { WaterLayer } from "./WaterLayer";
 
-/** So viele Felder sollen ungefähr übereinander ins Bild passen. */
-const VISIBLE_ROWS = 12;
 /** Nach einem Ruckler höchstens so viel Zeit nachholen, sonst springt die Figur. */
 const MAX_CATCH_UP_SECONDS = 0.1;
 const ANIMATION_FPS = 8;
@@ -39,6 +39,8 @@ interface Figure {
 export class WorldScene extends Phaser.Scene {
   private readonly figures = new Map<PlayerId, Figure>();
   private pendingSeconds = 0;
+  /** Linke obere Ecke des Bilds in Bildpunkten der Welt. */
+  private corner = { x: 0, y: 0 };
   private previousPlayers: readonly PlayerState[] = [];
   private tiles!: TileLayer;
   private objects!: ObjectLayer;
@@ -49,6 +51,7 @@ export class WorldScene extends Phaser.Scene {
     private readonly session: GameSession,
     private readonly inputSource: InputSource,
     private readonly art: ArtProvider,
+    private readonly currentView: () => View,
   ) {
     super("world");
   }
@@ -69,7 +72,7 @@ export class WorldScene extends Phaser.Scene {
 
   override update(_time: number, deltaMs: number): void {
     this.pendingSeconds = Math.min(this.pendingSeconds + deltaMs / 1000, MAX_CATCH_UP_SECONDS);
-    const input = this.inputSource.read();
+    const input = this.readInput();
     while (this.pendingSeconds >= STEP_SECONDS) {
       this.previousPlayers = this.session.state.players;
       this.session.step(input);
@@ -84,6 +87,17 @@ export class WorldScene extends Phaser.Scene {
     this.cameras.main.setBackgroundColor(colors.sky);
     this.water.update(area, world, state, colors);
     this.target.update(this.session.focusOf(this.session.localPlayer));
+  }
+
+  /** Der Mauszeiger steht auf dem Bildschirm, gezielt wird in der Welt. Nur hier ist bekannt, was dazwischen liegt. */
+  private readInput(): InputFrame {
+    const input = this.inputSource.read();
+    const pointer = this.inputSource.pointer?.();
+    if (!pointer) return input;
+    const { left, top } = this.game.canvas.getBoundingClientRect();
+    const scale = this.currentView().cssPixel * this.cameras.main.zoom;
+    const along = (at: number, edge: number, corner: number) => (corner + (at - edge) / scale) / TILE_SIZE;
+    return { ...input, aim: { x: along(pointer.x, left, this.corner.x), y: along(pointer.y, top, this.corner.y) } };
   }
 
   private currentMoment(): Moment {
@@ -102,6 +116,7 @@ export class WorldScene extends Phaser.Scene {
       // Phaser zoomt um die Bildmitte, bei roundPixels abgerundet auf einen ganzen Bildpunkt.
       const origin = Math.floor(screen / 2);
       return {
+        start,
         scroll: start - origin + origin / camera.zoom,
         first: Math.max(0, Math.floor(start / TILE_SIZE)),
         last: Math.min(tiles - 1, Math.floor((start + view) / TILE_SIZE)),
@@ -110,6 +125,7 @@ export class WorldScene extends Phaser.Scene {
     const x = along(own?.x ?? 0, camera.width, world.width);
     const y = along(own?.y ?? 0, camera.height, world.height);
     camera.setScroll(x.scroll, y.scroll);
+    this.corner = { x: x.start, y: y.start };
     return { left: x.first, right: x.last, top: y.first, bottom: y.last };
   }
 
@@ -155,8 +171,7 @@ export class WorldScene extends Phaser.Scene {
     this.placeFigures(1);
   }
 
-  /** Ganzzahliger Zoom, damit Pixel überall gleich groß bleiben. */
   private fitCamera(): void {
-    this.cameras.main.setZoom(Math.max(1, Math.round(this.scale.height / (VISIBLE_ROWS * TILE_SIZE))));
+    this.cameras.main.setZoom(this.currentView().zoom);
   }
 }

@@ -1,0 +1,36 @@
+import { TILE_SIZE } from "../contracts";
+
+/** Mehr Welt soll auch der größte Bildschirm nicht auf einmal verraten. */
+const MAX_ROWS = 24;
+const MAX_COLUMNS = 48;
+/** So groß muss ein Feld auf kleinen Bildschirmen mindestens sein, in CSS-Bildpunkten. */
+const MIN_TILE = 28;
+
+export interface View {
+  /** Größe des Spielbilds in seinen eigenen Bildpunkten. */
+  readonly width: number;
+  readonly height: number;
+  /** Breite eines Bildpunkts des Spielbilds in CSS-Bildpunkten. */
+  readonly cssPixel: number;
+  /** Vergrößerung der Welt, immer ganzzahlig. */
+  readonly zoom: number;
+}
+
+/**
+ * Wie viel Welt ins Fenster passt. Größere Bildschirme zeigen mehr davon, bis zur Obergrenze.
+ * Ein Bildpunkt des Spielbilds deckt immer eine ganze Zahl echter Bildpunkte, sonst würden Pixel bei 125 % Skalierung
+ * ungleich breit. Auf Handys mit dichter Anzeige sind es zwei oder drei, das spart Rechenzeit.
+ */
+export function viewOf(cssWidth: number, cssHeight: number, density: number): View {
+  const cssPixel = Math.max(1, Math.floor(density)) / density;
+  // Rundungsfehler sollen keine zusätzliche Reihe Bildpunkte erzeugen.
+  const fill = (length: number) => Math.max(1, Math.ceil(length / cssPixel - 1e-6));
+  const width = fill(cssWidth);
+  const height = fill(cssHeight);
+  const zoom = Math.max(
+    Math.ceil(height / (MAX_ROWS * TILE_SIZE)),
+    Math.ceil(width / (MAX_COLUMNS * TILE_SIZE)),
+    Math.ceil(MIN_TILE / cssPixel / TILE_SIZE),
+  );
+  return { width, height, cssPixel, zoom };
+}
