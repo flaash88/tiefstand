@@ -1,9 +1,33 @@
-import type { GameContent, MapFile, TileDef, TuningFile } from "../contracts";
+import type { GameContent, ItemDef, MapFile, MapObject, RecipeDef, TileDef, TuningFile } from "../contracts";
 
 /** Eigene kleine Inhalte für Tests, damit Änderungen am Balancing hier nichts umwerfen. */
 export const testTiles: readonly TileDef[] = [
   { id: "rock", solid: true, climbable: false },
-  { id: "ladder", solid: false, climbable: true },
+  { id: "chalk", solid: true, climbable: false, mining: { seconds: 0.5, power: 0, drops: [{ item: "chalk", count: 1 }] } },
+  {
+    id: "ore",
+    solid: true,
+    climbable: false,
+    mining: { seconds: 1, power: 1, drops: [{ item: "ore", count: 2 }, { item: "chalk", count: 1 }] },
+  },
+  { id: "ladder", solid: false, climbable: true, mining: { seconds: 0.2, power: 0, drops: [{ item: "ladder", count: 1 }] } },
+  { id: "algae", solid: false, climbable: false, mining: { seconds: 0.2, power: 0, drops: [] } },
+];
+
+export const testItems: readonly ItemDef[] = [
+  { id: "chalk", kind: "material" },
+  { id: "ore", kind: "material" },
+  { id: "ladder", kind: "placeable", places: "ladder" },
+  { id: "block", kind: "placeable", places: "chalk" },
+  { id: "pickaxe", kind: "tool", miningPower: 1 },
+  { id: "bottle", kind: "tool", airBonusSeconds: 10 },
+  { id: "tank", kind: "tool", airBonusSeconds: 25 },
+];
+
+export const testRecipes: readonly RecipeDef[] = [
+  { id: "ladder", station: "anywhere", cost: [{ item: "chalk", count: 2 }], result: { item: "ladder", count: 3 } },
+  { id: "pickaxe", station: "harbor", cost: [{ item: "chalk", count: 1 }], result: { item: "pickaxe", count: 1 } },
+  { id: "tank", station: "anywhere", cost: [{ item: "ore", count: 1 }], result: { item: "tank", count: 1 } },
 ];
 
 export const testTuning: TuningFile = {
@@ -26,27 +50,33 @@ export const testTuning: TuningFile = {
   time: { dayLengthSeconds: 600, startMinuteOfDay: 1020 },
 };
 
-export function testMap(rows: readonly string[], spawn: { x: number; y: number }, startSurfaceY = 100): MapFile {
+export function testMap(
+  rows: readonly string[],
+  spawn: { x: number; y: number },
+  startSurfaceY = 100,
+  objects: readonly MapObject[] = [],
+): MapFile {
   return {
     id: "test",
     name: "Test",
     stage: 1,
     startSurfaceY,
-    legend: { "#": "rock", H: "ladder" },
+    legend: { "#": "rock", k: "chalk", o: "ore", H: "ladder", a: "algae" },
     rows,
-    objects: [{ id: "start", kind: "spawn", ...spawn }],
+    objects: [{ id: "start", kind: "spawn", ...spawn }, ...objects],
   };
 }
 
-export function testContent(map: MapFile): GameContent {
+export function testContent(map: MapFile, extra: Partial<GameContent> = {}): GameContent {
   return {
     tiles: testTiles,
-    items: [],
-    recipes: [],
+    items: testItems,
+    recipes: testRecipes,
     tuning: testTuning,
     map,
     quests: [],
     decisions: [],
     texts: { items: {}, quests: {}, voices: [], dialogs: [], messages: [] },
+    ...extra,
   };
 }

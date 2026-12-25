@@ -40,8 +40,11 @@ Braucht Node 22.12 oder neuer.
 | Inhalte | `content/` | `contracts/content.ts` |
 
 UI und Klang bekommen einen `GameHandle` (`contracts/game.ts`): Zustand lesen, auf Ereignisse hören, Befehle geben.
-Befehle wirken im nächsten Rechenschritt. Geht einer nicht, kommt das Ereignis `commandRejected`, bei noch fehlender
-Spiellogik mit dem Grund `notImplemented`.
+Befehle wirken im nächsten Rechenschritt. Geht einer nicht, kommt das Ereignis `commandRejected` mit dem Grund.
+Was in einem Gespräch gerade zur Wahl steht, liefert `visibleChoices` in `src/core/dialogs.ts`.
+
+Mit `npm run dev` liegt das laufende Spiel als `session` in der Browserkonsole. So lässt sich alles ausprobieren, wofür
+es noch keine Knöpfe gibt, zum Beispiel `session.dispatch({ type: "craft", recipe: "ladder" })`.
 
 ## Wie läuft ein Schritt?
 
@@ -51,6 +54,7 @@ Spiellogik mit dem Grund `notImplemented`.
 step(Zustand, { Eingaben und Befehle mit Spieler-ID }) → { neuer Zustand, Ereignisse }
 ```
 
+- **Reihenfolge:** Befehle, dann ein Spieler nach dem anderen (`players.ts`), zuletzt Quests, Gespräche und Funk (`story.ts`).
 - **Allein** treibt `src/core/soloSession.ts` die Simulation im Browser an.
 - **Im Koop** (F5) läuft dieselbe Simulation auf dem Server.
 - **Neue Regeln** dürfen nichts außerhalb von `GameState` ablegen, sonst laufen Spielstand und Koop auseinander.

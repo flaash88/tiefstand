@@ -1,7 +1,6 @@
 import {
   IDLE_INPUT,
   MAX_PLAYERS,
-  STEP_SECONDS,
   type GameContent,
   type GameEvent,
   type GameState,
@@ -9,11 +8,14 @@ import {
   type PlayerFocus,
   type PlayerId,
   type PlayerInput,
-  type PlayerState,
   type WorldView,
 } from "../contracts";
-import { applyCommand } from "./commands";
-import { movePlayer } from "./movement";
+import { runCommand } from "./commands";
+import { currentTarget, miningProgress } from "./digging";
+import { isInHarbor, nearbyObject, spawnPoint } from "./objects";
+import { createPlayer, stepPlayer } from "./players";
+import { findPlayer, type Step } from "./step";
+import { advanceStory } from "./story";
 import { createWorld } from "./world";
 
 export interface StepRequest {
@@ -40,36 +42,28 @@ export interface Simulation {
   focusOf(state: GameState, player: PlayerId): PlayerFocus;
 }
 
-// Vorläufig: Zielfeld, Reichweite und Hafen kommen mit F2.
 const NO_FOCUS: PlayerFocus = { targetTile: null, miningProgress: 0, nearbyObject: null, inHarbor: false };
 
 export function createSimulation(content: GameContent): Simulation {
   const { map, tiles, tuning } = content;
-  const spawns = map.objects.filter((object) => object.kind === "spawn");
-  const [spawn] = spawns;
-  if (spawn === undefined || spawns.length > 1) {
-    throw new Error(`Karte ${map.id}: genau ein Objekt "spawn" nötig, gefunden: ${spawns.length}`);
-  }
-  const worldAt = createWorld(map, tiles);
-  const worldOf = (state: GameState) => worldAt(state.water.surfaceY);
-
-  const createPlayer = (id: PlayerId): PlayerState => ({
-    id,
-    presence: "here",
-    position: { x: spawn.x + 0.5, y: spawn.y + 1 },
-    velocity: { x: 0, y: 0 },
-    facing: "right",
-    pose: "idle",
-    airSeconds: tuning.air.baseSeconds,
-    maxAirSeconds: tuning.air.baseSeconds,
-    inventory: { counts: {} },
-    selectedPlaceable: null,
-    control: { lastInput: IDLE_INPUT, airborneSeconds: 0, jumpBufferSeconds: 0, mining: null },
-  });
+  const worldOf = createWorld(map, tiles);
+  // Fehler in der Karte sollen beim Laden auffallen, nicht erst beim ersten Ohnmächtigen.
+  spawnPoint(map);
 
   return {
     worldOf,
-    focusOf: () => NO_FOCUS,
+
+    focusOf(state, id) {
+      const player = findPlayer(state, id);
+      if (!player || player.presence === "gone") return NO_FOCUS;
+      const world = worldOf(state);
+      return {
+        targetTile: currentTarget(content, state, world, player),
+        miningProgress: miningProgress(world, player),
+        nearbyObject: nearbyObject(content, state, world, player)?.id ?? null,
+        inHarbor: isInHarbor(content, state, player),
+      };
+    },
 
     start({ seed, players }) {
       if (players.length < 1 || players.length > MAX_PLAYERS || new Set(players).size !== players.length) {
@@ -80,7 +74,7 @@ export function createSimulation(content: GameContent): Simulation {
         seed,
         tick: 0,
         clock: { day: 1, minuteOfDay: tuning.time.startMinuteOfDay },
-        players: players.map(createPlayer),
+        players: players.map((id) => createPlayer(content, id)),
         water: { surfaceY: map.startSurfaceY, lowering: null, pools: [] },
         tileChanges: [],
         dialogs: [],
@@ -100,27 +94,17 @@ export function createSimulation(content: GameContent): Simulation {
     },
 
     step(before, { inputs, commands }) {
-      const events: GameEvent[] = [];
-      let state = before;
-      for (const command of commands) {
-        const outcome = applyCommand(content, state, command);
-        state = outcome.state;
-        events.push(...outcome.events);
+      const step: Step = { content, worldOf, events: [], state: before };
+      for (const command of commands) runCommand(step, command);
+
+      const inputOf = new Map(inputs.map(({ player, input }) => [player, input]));
+      for (const player of step.state.players) {
+        if (player.presence === "gone") continue;
+        stepPlayer(step, player, (player.presence === "here" && inputOf.get(player.id)) || IDLE_INPUT);
       }
 
-      const world = worldOf(state);
-      const inputOf = new Map(inputs.map(({ player, input }) => [player, input]));
-      const players = state.players.map((player) => {
-        if (player.presence === "gone") return player;
-        const input = (player.presence === "here" && inputOf.get(player.id)) || IDLE_INPUT;
-        const move = movePlayer(player, input, world, tuning.player, STEP_SECONDS);
-        if (move.jumped) events.push({ name: "playerJumped", payload: { player: player.id } });
-        if (move.landingSpeed !== null) {
-          events.push({ name: "playerLanded", payload: { player: player.id, speed: move.landingSpeed } });
-        }
-        return move.player;
-      });
-      return { state: { ...state, tick: state.tick + 1, players }, events };
+      advanceStory(step);
+      return { state: { ...step.state, tick: step.state.tick + 1 }, events: step.events };
     },
   };
 }

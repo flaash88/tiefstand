@@ -1,72 +1,123 @@
-import type { CommandFailure, GameContent, GameEvent, GameState, PlayerCommand, PlayerId, PlayerPresence } from "../contracts";
-
-export interface CommandOutcome {
-  readonly state: GameState;
-  readonly events: readonly GameEvent[];
-}
+import type { CommandFailure, GameCommand, ItemId, ObjectId, PlayerCommand, PlayerId, PlayerState, RecipeId, SluiceObject } from "../contracts";
+import { handleDialogCommand, withdrawVotes } from "./dialogs";
+import { addItems, hasItems, payItems } from "./inventory";
+import { isInHarbor, isInReach, isPresent } from "./objects";
+import { emit, findPlayer, updatePlayer, updateProgress, type Step } from "./step";
 
 /** Führt einen Befehl aus. Befehle von Unbekannten und Ausgestiegenen bleiben ohne Wirkung. */
-export function applyCommand(content: GameContent, state: GameState, request: PlayerCommand): CommandOutcome {
-  const { player: id, command } = request;
-  const player = state.players.find((candidate) => candidate.id === id);
-  if (!player || player.presence === "gone") return { state, events: [] };
-
-  const reject = (reason: CommandFailure): CommandOutcome => ({
-    state,
-    events: [{ name: "commandRejected", payload: { player: id, command, reason } }],
-  });
-
-  if (command.type === "setAway") return setPresence(state, id, command.away ? "away" : "here");
-  if (player.presence === "away") return reject("away");
-  if (command.type !== "setSluiceConsent") return reject("notImplemented");
-
-  const { sluice, consent } = command;
-  if (!content.map.objects.some((object) => object.kind === "sluice" && object.id === sluice)) return reject("unknownId");
-  if (state.progress.openedSluices.includes(sluice)) return reject("alreadyDone");
-  if (!state.progress.repairedSluices.includes(sluice)) return reject("notReady");
-  return openIfAllAgree(setConsent({ state, events: [] }, sluice, id, consent), sluice);
+export function runCommand(step: Step, { player: id, command }: PlayerCommand): void {
+  const player = findPlayer(step.state, id);
+  if (!player || player.presence === "gone") return;
+  const reason = execute(step, player, command);
+  if (reason) emit(step, "commandRejected", { player: id, command, reason });
 }
 
-function setPresence(state: GameState, id: PlayerId, presence: PlayerPresence): CommandOutcome {
-  if (state.players.some((player) => player.id === id && player.presence === presence)) return { state, events: [] };
-  const players = state.players.map((player) => (player.id === id ? { ...player, presence } : player));
-  let outcome: CommandOutcome = {
-    state: { ...state, players },
-    events: [{ name: "playerPresenceChanged", payload: { player: id, presence } }],
-  };
-  // Niemand soll das Absenken verpassen, dem er vor dem Weggehen zugestimmt hat.
-  if (presence !== "here") {
-    for (const { sluice } of state.progress.sluiceConsents) outcome = setConsent(outcome, sluice, id, false);
+/** Liefert den Grund, falls der Befehl nicht geht. */
+function execute(step: Step, player: PlayerState, command: GameCommand): CommandFailure | null {
+  if (command.type === "setAway") {
+    setPresence(step, player, command.away ? "away" : "here");
+    return null;
   }
-  return outcome;
+  if (player.presence === "away") return "away";
+  switch (command.type) {
+    case "craft":
+      return craft(step, player, command.recipe);
+    case "selectPlaceable":
+      return selectPlaceable(step, player, command.item);
+    case "repairSluice":
+      return repairSluice(step, player, command.sluice);
+    case "setSluiceConsent":
+      return changeConsent(step, player, command.sluice, command.consent);
+    case "advanceDialog":
+    case "chooseInDialog":
+      return handleDialogCommand(step, player.id, command);
+  }
 }
 
-function setConsent({ state, events }: CommandOutcome, sluice: string, id: PlayerId, consent: boolean): CommandOutcome {
-  const agreed = state.progress.sluiceConsents.find((entry) => entry.sluice === sluice)?.players ?? [];
-  if (agreed.includes(id) === consent) return { state, events };
-  const players = consent ? [...agreed, id] : agreed.filter((other) => other !== id);
-  const others = state.progress.sluiceConsents.filter((entry) => entry.sluice !== sluice);
-  const sluiceConsents = players.length > 0 ? [...others, { sluice, players }] : others;
-  return {
-    state: { ...state, progress: { ...state.progress, sluiceConsents } },
-    events: [...events, { name: "sluiceConsentChanged", payload: { sluice, player: id, consent } }],
-  };
+function craft(step: Step, player: PlayerState, id: RecipeId): CommandFailure | null {
+  const recipe = step.content.recipes.find((candidate) => candidate.id === id);
+  if (!recipe) return "unknownId";
+  if (recipe.station === "harbor" && !isInHarbor(step.content, step.state, player)) return "wrongPlace";
+  // Ein zweites gleiches Werkzeug bringt nichts und könnte Material kosten, das man noch braucht.
+  const isTool = step.content.items.some((item) => item.id === recipe.result.item && item.kind === "tool");
+  if (isTool && hasItems(player.inventory, { item: recipe.result.item, count: 1 })) return "alreadyDone";
+  const paid = payItems(player.inventory, recipe.cost);
+  if (!paid) return "missingItems";
+  updatePlayer(step, player.id, { inventory: addItems(paid, recipe.result) });
+  emit(step, "itemCrafted", { player: player.id, recipe: id, result: recipe.result });
+  return null;
+}
+
+function selectPlaceable(step: Step, player: PlayerState, id: ItemId | null): CommandFailure | null {
+  if (id !== null) {
+    if (step.content.items.find((item) => item.id === id)?.kind !== "placeable") return "unknownId";
+    if (!hasItems(player.inventory, { item: id, count: 1 })) return "missingItems";
+  }
+  updatePlayer(step, player.id, { selectedPlaceable: id });
+  return null;
+}
+
+function findSluice(step: Step, id: ObjectId): SluiceObject | undefined {
+  const object = step.content.map.objects.find((candidate) => candidate.id === id);
+  return object?.kind === "sluice" && isPresent(step.state, object) ? object : undefined;
+}
+
+function repairSluice(step: Step, player: PlayerState, id: ObjectId): CommandFailure | null {
+  const sluice = findSluice(step, id);
+  if (!sluice) return "unknownId";
+  const { repairedSluices } = step.state.progress;
+  if (repairedSluices.includes(id)) return "alreadyDone";
+  if (!isInReach(step.content, step.worldOf(step.state), player, sluice)) return "wrongPlace";
+  const inventory = payItems(player.inventory, sluice.repairCost);
+  if (!inventory) return "missingItems";
+  updatePlayer(step, player.id, { inventory });
+  updateProgress(step, { repairedSluices: [...repairedSluices, id] });
+  emit(step, "sluiceRepaired", { player: player.id, sluice: id });
+  return null;
+}
+
+function changeConsent(step: Step, player: PlayerState, id: ObjectId, consent: boolean): CommandFailure | null {
+  const sluice = findSluice(step, id);
+  if (!sluice) return "unknownId";
+  const { openedSluices, repairedSluices } = step.state.progress;
+  if (openedSluices.includes(id)) return "alreadyDone";
+  if (!repairedSluices.includes(id)) return "notReady";
+  if (consent && !isInReach(step.content, step.worldOf(step.state), player, sluice)) return "wrongPlace";
+  setConsent(step, id, player.id, consent);
+  openIfAllAgree(step, id);
+  return null;
+}
+
+function setPresence(step: Step, player: PlayerState, presence: "here" | "away"): void {
+  if (player.presence === presence) return;
+  updatePlayer(step, player.id, { presence });
+  emit(step, "playerPresenceChanged", { player: player.id, presence });
+  if (presence === "here") return;
+  // Niemand soll verpassen, dem er vor dem Weggehen zugestimmt hat.
+  for (const { sluice } of step.state.progress.sluiceConsents) setConsent(step, sluice, player.id, false);
+  withdrawVotes(step, player.id);
+}
+
+const agreedOn = (step: Step, sluice: ObjectId) =>
+  step.state.progress.sluiceConsents.find((entry) => entry.sluice === sluice)?.players ?? [];
+
+function setConsent(step: Step, sluice: ObjectId, player: PlayerId, consent: boolean): void {
+  const agreed = agreedOn(step, sluice);
+  if (agreed.includes(player) === consent) return;
+  const players = consent ? [...agreed, player] : agreed.filter((other) => other !== player);
+  const others = step.state.progress.sluiceConsents.filter((entry) => entry.sluice !== sluice);
+  updateProgress(step, { sluiceConsents: players.length > 0 ? [...others, { sluice, players }] : others });
+  emit(step, "sluiceConsentChanged", { sluice, player, consent });
 }
 
 /** Das Absenken selbst beginnt mit F3. */
-function openIfAllAgree({ state, events }: CommandOutcome, sluice: string): CommandOutcome {
-  const { progress, players } = state;
-  const agreed = progress.sluiceConsents.find((entry) => entry.sluice === sluice)?.players ?? [];
-  if (!players.every((player) => player.presence === "gone" || agreed.includes(player.id))) return { state, events };
-  return {
-    state: {
-      ...state,
-      progress: {
-        ...progress,
-        openedSluices: [...progress.openedSluices, sluice],
-        sluiceConsents: progress.sluiceConsents.filter((entry) => entry.sluice !== sluice),
-      },
-    },
-    events: [...events, { name: "sluiceOpened", payload: { sluice } }],
-  };
+function openIfAllAgree(step: Step, sluice: ObjectId): void {
+  const agreed = agreedOn(step, sluice);
+  if (!step.state.players.every(({ id, presence }) => presence === "gone" || agreed.includes(id))) return;
+  const { openedSluices, sluiceConsents } = step.state.progress;
+  updateProgress(step, {
+    openedSluices: [...openedSluices, sluice],
+    sluiceConsents: sluiceConsents.filter((entry) => entry.sluice !== sluice),
+  });
+  emit(step, "sluiceOpened", { sluice });
 }

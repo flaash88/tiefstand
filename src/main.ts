@@ -16,4 +16,6 @@ const [seed = 0] = crypto.getRandomValues(new Uint32Array(1));
 const session = createSoloSession(loadContent(), { seed });
 const ui = mountUi(element("ui"), session);
 mountAudio(session);
+// Nur in der Entwicklung: Zustand ansehen und Befehle geben, solange Fenster dafür fehlen.
+if (import.meta.env.DEV) Object.assign(window, { session });
 startEngine(element("game"), session, ui.input, art);
