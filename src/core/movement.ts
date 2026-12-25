@@ -1,12 +1,16 @@
-import type { InputFrame, PlayerPose, PlayerState, TuningFile, WorldView } from "../contracts";
+import type { InputFrame, PlayerPose, PlayerState, TuningFile } from "../contracts";
+import { approach, clamp, EPSILON, firstTile, lastTile, stickDirection } from "./geometry";
+import type { World } from "./world";
 
-/** Gleicht Rundungsfehler aus, damit bloßes Berühren nicht als Überlappen zählt. */
-const EPSILON = 1e-6;
 /** So nah am Boden gilt die Figur als stehend. Muss größer als EPSILON sein. */
 const CONTACT = 2 * EPSILON;
 
-const firstTile = (edge: number) => Math.floor(edge + EPSILON);
-const lastTile = (edge: number) => Math.ceil(edge - EPSILON) - 1;
+/** Höhe über den Füßen als Anteil der Körpergröße: Liegt dieser Punkt im Wasser, wird geschwommen. */
+const SWIM_LINE = 0.4;
+/** Liegt dieser Punkt im Wasser, geht die Luft aus. An der Oberfläche schauen Kopf und Schultern heraus. */
+const BREATH_LINE = 0.65;
+
+type PlayerTuning = TuningFile["player"];
 
 export interface MovementResult {
   readonly player: PlayerState;
@@ -15,77 +19,159 @@ export interface MovementResult {
   readonly landingSpeed: number | null;
 }
 
-/** Bewegt die Figur an Land um einen Schritt. Klettern und Tauchen kommen mit F2. */
+const wetAt = (player: PlayerState, line: number, world: World, tuning: PlayerTuning) =>
+  world.isWet(Math.floor(player.position.x), Math.floor(player.position.y - tuning.height * line));
+
+export const isSwimming = (player: PlayerState, world: World, tuning: PlayerTuning) =>
+  wetAt(player, SWIM_LINE, world, tuning);
+export const isHeadUnderWater = (player: PlayerState, world: World, tuning: PlayerTuning) =>
+  wetAt(player, BREATH_LINE, world, tuning);
+
+/** Bewegt die Figur um einen Schritt: an Land, auf der Leiter oder im Wasser. */
 export function movePlayer(
   player: PlayerState,
   input: InputFrame,
-  world: WorldView,
-  tuning: TuningFile["player"],
+  world: World,
+  tuning: PlayerTuning,
   dt: number,
 ): MovementResult {
+  const { control } = player;
   const halfWidth = tuning.width / 2;
-  const blocked = (x: number, y: number) => {
-    for (let ty = firstTile(y - tuning.height); ty <= lastTile(y); ty++) {
-      for (let tx = firstTile(x - halfWidth); tx <= lastTile(x + halfWidth); tx++) {
+  const blocked = (atX: number, atY: number) => {
+    for (let ty = firstTile(atY - tuning.height); ty <= lastTile(atY); ty++) {
+      for (let tx = firstTile(atX - halfWidth); tx <= lastTile(atX + halfWidth); tx++) {
         if (world.isSolid(tx, ty)) return true;
       }
     }
     return false;
   };
 
-  const jumpPressed = input.jump && !player.control.lastInput.jump;
-  const stick = Math.max(-1, Math.min(1, input.moveX));
   let { x, y } = player.position;
-  let vx = stick * tuning.runSpeed;
-  let vy = player.velocity.y;
+  let { x: vx, y: vy } = player.velocity;
+  const stickX = clamp(input.moveX, -1, 1);
+  const stickY = clamp(input.moveY, -1, 1);
+  const vertical = stickDirection(stickY);
 
+  const climbable = (row: number) => world.isClimbable(Math.floor(x), row);
+  /** Auf dem obersten Feld einer Leiter kann man stehen, solange man nicht hinunter will. */
+  const isLadderTop = (row: number) => vertical !== 1 && climbable(row) && !climbable(row - 1);
+  const isOnLadder = () => climbable(lastTile(y)) || climbable(Math.floor(y - tuning.height * SWIM_LINE));
+  const isSupported = () => blocked(x, y + CONTACT) || (isLadderTop(firstTile(y)) && y - firstTile(y) < CONTACT);
+
+  const swimming = isSwimming(player, world, tuning);
+  const breathing = !isHeadUnderWater(player, world, tuning);
+
+  const jumpPressed = input.jump && !control.lastInput.jump;
+  let jumpBuffer = jumpPressed ? tuning.jumpBufferSeconds : Math.max(0, control.jumpBufferSeconds - dt);
+  const wantsJump = jumpPressed || jumpBuffer > 0;
+  let jumped = false;
+  const jump = () => {
+    jumped = true;
+    jumpBuffer = 0;
+    vy = -Math.sqrt(2 * tuning.gravity * tuning.jumpHeight);
+  };
+
+  // Wer gerade abgesprungen ist, greift mit gehaltenem Stick erst wieder zu, wenn es abwärts geht.
+  const grabsUp = vertical === -1 && isOnLadder() && (vy >= 0 || swimming);
+  const grabsDown = vertical === 1 && climbable(firstTile(y));
+  let climbing = grabsUp || grabsDown || (player.pose === "climb" && isOnLadder());
+  if (climbing && jumpPressed) {
+    climbing = false;
+    jump();
+  }
+
+  // Waagrecht
+  if (climbing) {
+    const sideways = Math.abs(stickX) > Math.abs(stickY);
+    const toCenter = Math.floor(x) + 0.5 - x;
+    vx = sideways ? stickX * tuning.climbSpeed : clamp(toCenter / dt, -tuning.climbSpeed, tuning.climbSpeed);
+  } else if (swimming) {
+    vx = approach(vx, stickX * tuning.swimSpeed, tuning.gravity * dt);
+  } else {
+    vx = stickX * tuning.runSpeed;
+  }
   x += vx * dt;
   if (blocked(x, y)) {
     x = vx > 0 ? lastTile(x + halfWidth) - halfWidth : firstTile(x - halfWidth) + 1 + halfWidth;
     vx = 0;
   }
 
-  const wasGrounded = vy >= 0 && blocked(x, y + CONTACT);
-  const jumped = wasGrounded && jumpPressed;
-  let grounded = wasGrounded && !jumped;
-  let landingSpeed: number | null = null;
+  // Senkrecht
+  let grounded = !climbing && vy >= 0 && isSupported();
+  const canJump = swimming ? breathing : grounded || control.airborneSeconds <= tuning.jumpGraceSeconds;
+  if (!climbing && !jumped && wantsJump && canJump) jump();
+  if (jumped) grounded = false;
 
-  if (jumped) vy = -Math.sqrt(2 * tuning.gravity * tuning.jumpHeight);
-  if (grounded) {
+  const fromY = y;
+  const ladderEnd = climbing && isOnLadder() ? Math.min(lastTile(y), Math.floor(y - tuning.height * SWIM_LINE) + 1) : null;
+  let landingSpeed: number | null = null;
+  if (climbing) {
+    vy = stickY * tuning.climbSpeed;
+    y += vy * dt;
+  } else if (swimming) {
+    const before = vy;
+    vy = approach(vy, swimTarget(), tuning.gravity * dt);
+    grounded = grounded && vy >= 0;
+    y += grounded ? 0 : ((before + vy) / 2) * dt;
+  } else if (grounded) {
     vy = 0;
   } else {
     y += Math.min(vy * dt + (tuning.gravity * dt * dt) / 2, tuning.maxFallSpeed * dt);
     vy = Math.min(vy + tuning.gravity * dt, tuning.maxFallSpeed);
-    if (y > player.position.y) {
-      if (blocked(x, y + CONTACT)) {
-        y = lastTile(y + CONTACT);
-        grounded = true;
-        landingSpeed = vy;
-        vy = 0;
-      }
-    } else if (blocked(x, y)) {
-      y = firstTile(y - tuning.height) + 1 + tuning.height;
-      vy = 0;
-    }
   }
 
-  let pose: PlayerPose;
-  if (grounded) pose = stick === 0 ? "idle" : "run";
-  else pose = vy < 0 ? "jump" : "fall";
-
-  let facing = player.facing;
-  if (stick !== 0) facing = stick > 0 ? "right" : "left";
+  if (y > fromY) {
+    const nextEdge = lastTile(fromY) + 1;
+    const ontoLadder = !climbing && isLadderTop(nextEdge) && y + CONTACT >= nextEdge;
+    if (blocked(x, y + CONTACT) || ontoLadder) {
+      y = blocked(x, y + CONTACT) ? lastTile(y + CONTACT) : nextEdge;
+      if (!swimming && !climbing) landingSpeed = vy;
+      grounded = true;
+      climbing = false;
+    }
+  } else if (y < fromY && blocked(x, y)) {
+    y = firstTile(y - tuning.height) + 1 + tuning.height;
+    vy = 0;
+  } else if (climbing && ladderEnd !== null && y < fromY && !isOnLadder()) {
+    // Oben angekommen: auf der Leiter stehen statt darüber hinausschießen.
+    y = ladderEnd;
+    grounded = true;
+    climbing = false;
+  }
+  if (grounded) vy = 0;
 
   return {
     player: {
       ...player,
       position: { x, y },
       velocity: { x: vx, y: vy },
-      facing,
-      pose,
-      control: { ...player.control, lastInput: input },
+      facing: stickX === 0 ? player.facing : stickX > 0 ? "right" : "left",
+      pose: poseNow(),
+      control: { ...control, lastInput: input, jumpBufferSeconds: jumpBuffer, airborneSeconds: airborneNow() },
     },
     jumped,
     landingSpeed,
   };
+
+  function swimTarget(): number {
+    if (vertical === 1) return stickY * tuning.swimSpeed;
+    // Oben treibt man, statt zu hüpfen oder abzusinken.
+    if (breathing) return 0;
+    if (input.jump) return -tuning.swimSpeed;
+    if (vertical === -1) return stickY * tuning.swimSpeed;
+    return tuning.swimSpeed * tuning.waterGravityFactor;
+  }
+
+  function poseNow(): PlayerPose {
+    if (climbing) return "climb";
+    if (grounded) return stickX === 0 ? "idle" : "run";
+    if (swimming) return "swim";
+    return vy < 0 ? "jump" : "fall";
+  }
+
+  function airborneNow(): number {
+    if (grounded || climbing) return 0;
+    // Nach einem Sprung ist die Frist für den späten Absprung verbraucht.
+    return jumped ? tuning.jumpGraceSeconds + dt : control.airborneSeconds + dt;
+  }
 }

@@ -11,6 +11,10 @@
   },
   "overrides": [
     {
+      "files": ["**/*.test.ts"],
+      "rules": { "unicorn/consistent-function-scoping": "off" }
+    },
+    {
       "files": ["src/core/**/*.ts", "src/contracts/**/*.ts"],
       "rules": {
         "no-restricted-imports": [

@@ -1,12 +1,46 @@
 import type * as Phaser from "phaser";
-import type { PixelImage } from "../contracts";
+import { TILE_SIZE, TILE_VARIANTS, type ArtProvider, type PixelImage, type TileDef } from "../contracts";
 
-export function addTexture(textures: Phaser.Textures.TextureManager, key: string, image: PixelImage): void {
+function createCanvas(width: number, height: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
   const canvas = document.createElement("canvas");
-  canvas.width = image.width;
-  canvas.height = image.height;
+  canvas.width = width;
+  canvas.height = height;
   const context = canvas.getContext("2d");
   if (!context) throw new Error("Dieser Browser kann keine 2D-Grafik zeichnen");
-  context.putImageData(new ImageData(image.data, image.width, image.height), 0, 0);
+  return [canvas, context];
+}
+
+const toImageData = (image: PixelImage) => new ImageData(image.data, image.width, image.height);
+
+export function addTexture(textures: Phaser.Textures.TextureManager, key: string, image: PixelImage): void {
+  const [canvas, context] = createCanvas(image.width, image.height);
+  context.putImageData(toImageData(image), 0, 0);
   textures.addCanvas(key, canvas);
+}
+
+/** Platz einer Kachel im Sammelbild: ringsum ein Pixel Rand, sonst schimmert beim Scrollen die Nachbarkachel durch. */
+const CELL = TILE_SIZE + 2;
+/** Der Rand wiederholt die äußersten Pixel: erst schräg, dann gerade versetzt, zuletzt die Kachel selbst. */
+const EXTRUDE = [[0, 0], [2, 0], [0, 2], [2, 2], [1, 0], [0, 1], [2, 1], [1, 2], [1, 1]] as const;
+
+export const TILE_TEXTURE = "tiles";
+export const tileFrame = (tile: string, wet: boolean, variant: number) => `${tile}-${wet ? "wet" : "dry"}-${variant}`;
+
+/** Alle Kacheln in einem einzigen Bild. So zeichnet die Grafikkarte die ganze Welt in einem Rutsch. */
+export function addTileTexture(textures: Phaser.Textures.TextureManager, tiles: readonly TileDef[], art: ArtProvider): void {
+  const [canvas, context] = createCanvas(2 * TILE_VARIANTS * CELL, tiles.length * CELL);
+  const frames: [string, number, number][] = [];
+  for (const [row, tile] of tiles.entries()) {
+    for (const wet of [false, true]) {
+      for (let variant = 0; variant < TILE_VARIANTS; variant++) {
+        const x = (variant + (wet ? TILE_VARIANTS : 0)) * CELL;
+        const y = row * CELL;
+        const image = toImageData(art.drawTile(tile, wet, variant));
+        for (const [dx, dy] of EXTRUDE) context.putImageData(image, x + dx, y + dy);
+        frames.push([tileFrame(tile.id, wet, variant), x + 1, y + 1]);
+      }
+    }
+  }
+  const texture = textures.addCanvas(TILE_TEXTURE, canvas);
+  for (const [name, x, y] of frames) texture?.add(name, 0, x, y, TILE_SIZE, TILE_SIZE);
 }
