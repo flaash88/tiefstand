@@ -4,6 +4,29 @@
     "level": "Pegel",
     "bag": "Tasche"
   },
+  "intro": {
+    "title": "Tiefstand",
+    "next": "Weiter",
+    "land": "An Land gehen",
+    "skip": "Überspringen",
+    "pages": [
+      { "lines": ["Deine Großmutter Edda ist vor drei Wochen gestorben.", "Geerbt hast du ein Funkgerät, fest auf eine Frequenz gestellt."] },
+      { "lines": ["Gestern um 19 Uhr hast du es eingeschaltet."], "radio": ["Pegeldienst. Stufe fünf. Unverändert. Nebel bis in die Früh.", "Gute Nacht da oben."] },
+      { "lines": ["Das war Eddas Stimme.", "Eine Aufnahme war es nicht. Sie kannte den Nebel vor deinem Fenster."] },
+      { "lines": ["Also bist du dem Signal nachgefahren, bis das Boot auf Fels saß.", "Oben steht ein Haus. Zwei Tassen am Tisch. Eine angefangene Partie Schach."] }
+    ]
+  },
+  "radio": {
+    "title": "Funkgerät",
+    "silence": "Nur Rauschen.",
+    "again": "Noch einmal funken"
+  },
+  "quests": {
+    "title": "Angefangen",
+    "none": "Gerade erwartet niemand etwas von dir.",
+    "done": "Erledigt.",
+    "missed": "Dafür ist es jetzt zu spät."
+  },
   "actions": {
     "jump": { "label": "Springen", "key": "Leer" },
     "mine": { "label": "Abbauen", "key": "J" },

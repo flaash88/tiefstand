@@ -10,12 +10,17 @@ import type {
   MapObject,
   PlayerFocus,
   PlayerState,
+  QuestId,
+  QuestStatus,
+  RadioMessageId,
   RecipeDef,
   SluiceObject,
   TuningFile,
+  VoiceId,
   WorldView,
 } from "../contracts";
 import { visibleChoices } from "../core/dialogs";
+import labels from "../../content/texte/oberflaeche.json";
 
 export function ownPlayer({ state, localPlayer }: Pick<GameHandle, "state" | "localPlayer">): PlayerState {
   const player = state.players.find(({ id }) => id === localPlayer);
@@ -49,6 +54,12 @@ export function airView({ airSeconds, maxAirSeconds, pose }: PlayerState, tuning
   };
 }
 
+/** Der Tag dauert nur Minuten. Genauer angezeigt würde die Uhr ablenken. */
+export const clockText = (minuteOfDay: number) => {
+  const minutes = Math.floor(minuteOfDay / 10) * 10;
+  return `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, "0")}`;
+};
+
 export interface LevelView {
   /** Wasserstand über dem tiefsten Punkt der Karte, in Metern. Ein Feld ist ein Meter. */
   readonly meters: number;
@@ -57,6 +68,8 @@ export interface LevelView {
   readonly highestSurface: number;
   readonly player: number;
   readonly sinking: boolean;
+  /** Uhrzeit in der Spielwelt, auf zehn Minuten genau. */
+  readonly clock: string;
 }
 
 export function levelView({ state, content, world }: GameHandle, player: PlayerState): LevelView {
@@ -67,6 +80,7 @@ export function levelView({ state, content, world }: GameHandle, player: PlayerS
     highestSurface: onStaff(content.map.startSurfaceY),
     player: onStaff(player.position.y),
     sinking: state.water.lowering !== null,
+    clock: clockText(state.clock.minuteOfDay),
   };
 }
 
@@ -187,6 +201,44 @@ export function isBeside({ position }: PlayerState, { x, y }: MapObject, { width
   return Math.hypot(dx, dy) <= reach;
 }
 
+/** Solange man eine Stimme nicht gefunden hat, heißt sie nur so, wie sie klingt. */
+export function voiceName({ content, state }: Pick<GameHandle, "content" | "state">, id: VoiceId): string {
+  const voice = content.texts.voices.find((candidate) => candidate.id === id);
+  return (state.progress.foundVoices.includes(id) ? voice?.name : voice?.unknownName) ?? id;
+}
+
+export interface LogEntry {
+  readonly id: RadioMessageId;
+  readonly speaker: string;
+  readonly lines: readonly string[];
+}
+
+/** Alles, was über Funk gekommen ist, das Neueste zuerst. */
+export function radioLog(game: Pick<GameHandle, "content" | "state">): readonly LogEntry[] {
+  return game.state.progress.receivedMessages
+    .flatMap((id) => game.content.texts.messages.filter((message) => message.id === id))
+    .map(({ id, voice, lines }) => ({ id, speaker: voiceName(game, voice), lines }))
+    .toReversed();
+}
+
+export interface QuestView {
+  readonly id: QuestId;
+  readonly status: QuestStatus;
+  readonly title: string;
+  /** Hinweis zum laufenden Schritt, nach dem Ende das Ergebnis. */
+  readonly hint: string;
+}
+
+/** Begonnene Quests in der Reihenfolge, in der sie begonnen haben. */
+export function questViews({ content, state }: Pick<GameHandle, "content" | "state">): readonly QuestView[] {
+  return state.progress.quests.flatMap(({ quest: id, status, step }) => {
+    const text = content.texts.quests[id];
+    if (!text) return [];
+    const hint = status === "active" ? (step === null ? "" : (text.steps[step] ?? "")) : labels.quests[status];
+    return [{ id, status, title: text.title, hint }];
+  });
+}
+
 export interface DialogView {
   readonly running: DialogState;
   /** `null` ist die erzählende Stimme. */
@@ -203,11 +255,9 @@ export function dialogView({ content, state, localPlayer }: Pick<GameHandle, "co
     const node = content.texts.dialogs.find(({ id }) => id === running.dialog)?.nodes.find(({ id }) => id === running.node);
     const isOwn = running.startedBy === localPlayer;
     if (!node || (!isOwn && (!node.needsAll || shown))) continue;
-    const voice = content.texts.voices.find(({ id }) => id === node.speaker);
-    const isFound = voice !== undefined && state.progress.foundVoices.includes(voice.id);
     shown = {
       running,
-      speaker: (isFound ? voice.name : voice?.unknownName) ?? null,
+      speaker: node.speaker === null ? null : voiceName({ content, state }, node.speaker),
       lines: node.lines,
       choices: visibleChoices(content, state, running),
     };

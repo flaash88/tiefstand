@@ -27,11 +27,18 @@ export interface SaveControls {
   startOver(): void;
 }
 
+/** Was sich an der Darstellung einstellen lässt. Betrifft nur dieses Gerät, nicht das Spiel. */
+export interface DisplayControls {
+  readonly frameRateShown: boolean;
+  /** Bildrate klein am Rand ein- oder ausblenden. */
+  showFrameRate(shown: boolean): void;
+}
+
 /**
  * src/ui/index.ts. `root` liegt bildschirmfüllend über dem Spielbild und lässt Berührungen durch, bis ein Kind
  * `pointer-events: auto` setzt. `saves` fehlt im Koop, dort liegt die Welt auf dem Server.
  */
-export type MountUi = (root: HTMLElement, game: GameHandle, saves?: SaveControls) => MountedUi;
+export type MountUi = (root: HTMLElement, game: GameHandle, saves?: SaveControls, display?: DisplayControls) => MountedUi;
 
 export interface MountedAudio {
   destroy(): void;
