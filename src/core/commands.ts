@@ -10,8 +10,9 @@ import type {
   SluiceObject,
   TuneRadioCommand,
 } from "../contracts";
+import { useUp } from "./bundles";
 import { handleDialogCommand, withdrawVotes } from "./dialogs";
-import { addItems, hasItems, payItems } from "./inventory";
+import { addItems, hasItems } from "./inventory";
 import { isInHarbor, isInReach, isPresent } from "./objects";
 import { emit, findPlayer, updatePlayer, updateProgress, type Step } from "./step";
 
@@ -29,7 +30,7 @@ function execute(step: Step, player: PlayerState, command: GameCommand): Command
     setPresence(step, player, command.away ? "away" : "here");
     return null;
   }
-  if (player.presence === "away") return "away";
+  if (player.presence === "away" || player.blackout) return "away";
   switch (command.type) {
     case "craft":
       return craft(step, player, command.recipe);
@@ -54,9 +55,9 @@ function craft(step: Step, player: PlayerState, id: RecipeId): CommandFailure | 
   // Ein zweites gleiches Werkzeug bringt nichts und könnte Material kosten, das man noch braucht.
   const isTool = step.content.items.some((item) => item.id === recipe.result.item && item.kind === "tool");
   if (isTool && hasItems(player.inventory, { item: recipe.result.item, count: 1 })) return "alreadyDone";
-  const paid = payItems(player.inventory, recipe.cost);
+  const paid = useUp(player, recipe.cost);
   if (!paid) return "missingItems";
-  updatePlayer(step, player.id, { inventory: addItems(paid, recipe.result) });
+  updatePlayer(step, player.id, { ...paid, inventory: addItems(paid.inventory, recipe.result) });
   emit(step, "itemCrafted", { player: player.id, recipe: id, result: recipe.result });
   return null;
 }
@@ -81,9 +82,9 @@ function repairSluice(step: Step, player: PlayerState, id: ObjectId): CommandFai
   const { repairedSluices } = step.state.progress;
   if (repairedSluices.includes(id)) return "alreadyDone";
   if (!isInReach(step.content, step.worldOf(step.state), player, sluice)) return "wrongPlace";
-  const inventory = payItems(player.inventory, sluice.repairCost);
-  if (!inventory) return "missingItems";
-  updatePlayer(step, player.id, { inventory });
+  const paid = useUp(player, sluice.repairCost);
+  if (!paid) return "missingItems";
+  updatePlayer(step, player.id, paid);
   updateProgress(step, { repairedSluices: [...repairedSluices, id] });
   emit(step, "sluiceRepaired", { player: player.id, sluice: id });
   return null;

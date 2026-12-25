@@ -256,7 +256,7 @@ describe("Luft", () => {
     const g = game(POOL, { x: 1, y: 1 }, 3);
     g.give("a", { chalk: 3 });
     g.patchPlayer("a", { position: { x: 2.5, y: 5 }, airSeconds: 0.5 });
-    g.run(0.52);
+    g.run(1.52);
     expect(g.heard("airDepleted")).toEqual([{ player: "a" }]);
     expect(g.player().position.x).toBe(1.5);
     expect(g.player().position.y).toBeLessThan(2.2);

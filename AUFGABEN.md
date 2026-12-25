@@ -9,7 +9,7 @@ Ziel: ein Riff, eine Schleuse, eine Stimme. Zuerst allein, dann zu zweit. Regeln
 3. **Zusammenführen:** F4, M4, K3
 4. **Daniel testet am PC**, zwischendurch am Handy, und gibt frei oder schickt Feedback
 5. **Kampf im Riff:** wird nach der Freigabe aus `SPIELBUCH.md`, Abschnitt 11, in Aufgaben zerlegt. Daniel testet.
-6. **Koop:** F5, dann M5 und K4
+6. **Koop:** F5, dann M6, M5 und K4
 7. **Daniel testet zu zweit** und gibt frei. Danach geht es nach `SPIELBUCH.md`, Abschnitt 22, weiter.
 
 ## Startaufträge
@@ -112,6 +112,7 @@ Voraussetzung: Daniels Freigabe des Prototyps
 - Alles Unumkehrbare braucht beide, auch wenn einer lange fort ist. Dafür gibt es „eigene Kopie der Welt“ (`SPIELBUCH.md`, Abschnitt 16).
 - Bewusstlose an die Oberfläche ziehen, Seil, Zuwerfen, gemeinsame Kartenzeichen
 - Speichern alle 5 Sekunden und bei allem Wichtigen. Beide Geräte halten den letzten Stand.
+- Aussehen und Name je Spieler (`SPIELBUCH.md`, Abschnitt 26): liegt beim Spieler statt in der Welt, steckt im Export, der Server prüft jedes Teil. Zwei gleiche Schalfarben lässt er nicht zu. `PlayerLook` wird dafür nur um freiwillige Felder ergänzt.
 
 ## Mira
 
@@ -179,8 +180,17 @@ Voraussetzung: F3, M2, M3
 Voraussetzung: F5
 
 - Raum erstellen und beitreten, Code teilen über die Zwischenablage oder die Teilen-Funktion des Handys
-- Zweite Figur klar unterscheidbar, Hinweis, wo der andere ist
+- Zweite Figur klar unterscheidbar, Hinweis, wo der andere ist. Name, Hinweis und Fingerzeig in der Schalfarbe des Spielers.
+- Beim Beitreten eine andere Schalfarbe wählen, wenn die eigene vergeben ist
 - Fertige Funksprüche und Gesten, Textvarianten für Geschwister
+
+### M6: Die eigene Figur, erste Fassung
+Voraussetzung: F5. Gehört zum Schritt Koop, nicht zum Prototyp. Regeln in `SPIELBUCH.md`, Abschnitt 26.
+
+- Figur aus Teilen: Körper, Kopf, Kleidung, Schal. Jedes Teil macht alle Bewegungen mit.
+- Spiegelbild im Boot und Spiegel im Pegelhaus, dieselbe Auswahl: Name, zwölf Köpfe, acht Jacken, Schal mit Farbe, Muster und Art zu wehen
+- „So bleiben“ und „Überrasch mich“
+- Bilder im PR: alle Köpfe und Jacken nebeneinander in Spielgröße, dazu zwei Figuren zusammen, nass, trocken und nachts. Mit „Daniel entscheidet:“.
 
 ## Kodo
 
@@ -216,6 +226,7 @@ Voraussetzung: F5
 - Dasselbe mit 150 ms Verzögerung und Paketverlust
 - Test: Beide Spieler sehen denselben Weltzustand, nichts lässt sich verdoppeln
 - Verbindung an 20 heiklen Stellen kappen, beim Werfen, Ziehen, Abstimmen und Absenken. Danach fehlt nichts, und nichts ist doppelt.
+- Test: Jede erlaubte Zusammenstellung lässt sich zeichnen, speichern und laden. Unbekannte Teile werden zur Vorgabe. Gleiche Schalfarben kommen nie vor, auch nicht bei gleichzeitigem Beitritt.
 - Balancing für zwei: Persönliche Ausrüstung ist für beide herstellbar, nichts verlangt zwei Spieler
 
 ## Vorgemerkt, nach Daniels Freigabe des Prototyps
