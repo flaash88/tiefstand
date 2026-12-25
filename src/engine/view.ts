@@ -1,8 +1,12 @@
 import { TILE_SIZE, type Vec2 } from "../contracts";
 
 /** Mehr Welt soll auch der größte Bildschirm nicht auf einmal verraten. */
-const MAX_ROWS = 24;
-const MAX_COLUMNS = 48;
+const MAX_ROWS = 25;
+const MAX_COLUMNS = 54;
+/** Übliche Vergrößerung am PC. Bleibt sie gleich, zeigt ein größerer Bildschirm mehr Welt statt größerer Pixel. */
+const PC_ZOOM = 3;
+/** In niedrigen Fenstern und am Handy wird die Vergrößerung kleiner, damit noch so viele Reihen zu sehen sind. */
+const MIN_ROWS = 12;
 /** So groß muss ein Feld auf kleinen Bildschirmen mindestens sein, in CSS-Bildpunkten. */
 const MIN_TILE = 28;
 
@@ -17,7 +21,7 @@ export interface View {
 }
 
 /**
- * Wie viel Welt ins Fenster passt. Größere Bildschirme zeigen mehr davon, bis zur Obergrenze.
+ * Wie viel Welt ins Fenster passt. Größere Bildschirme zeigen mehr davon, erst ab der Obergrenze werden die Pixel größer.
  * Ein Bildpunkt des Spielbilds deckt immer eine ganze Zahl echter Bildpunkte, sonst würden Pixel bei 125 % Skalierung
  * ungleich breit. Auf Handys mit dichter Anzeige sind es zwei oder drei, das spart Rechenzeit.
  */
@@ -28,6 +32,7 @@ export function viewOf(cssWidth: number, cssHeight: number, density: number): Vi
   const width = fill(cssWidth);
   const height = fill(cssHeight);
   const zoom = Math.max(
+    Math.min(PC_ZOOM, Math.floor(height / (MIN_ROWS * TILE_SIZE))),
     Math.ceil(height / (MAX_ROWS * TILE_SIZE)),
     Math.ceil(width / (MAX_COLUMNS * TILE_SIZE)),
     Math.ceil(MIN_TILE / cssPixel / TILE_SIZE),

@@ -13,6 +13,7 @@ const PC: [string, number, number, number][] = [
   ["Full HD", 1920, 1080, 1],
   ["Full HD im Browserfenster", 1920, 950, 1],
   ["Laptop", 1366, 768, 1],
+  ["Full HD im Format 16:10", 1920, 1200, 1],
   ["Laptop mit 125 % Skalierung", 1536, 864, 1.25],
   ["Laptop mit 150 % Skalierung", 1280, 720, 1.5],
   ["WQHD", 2560, 1440, 1],
@@ -31,13 +32,34 @@ const PHONES: [string, number, number, number][] = [
 describe("Bildausschnitt", () => {
   it.each(PC)("zeigt am PC mehr Welt als am Handy: %s", (_, width, height, density) => {
     const { rows } = seen(width, height, density);
-    expect(rows).toBeGreaterThan(16);
+    expect(rows).toBeGreaterThanOrEqual(16);
+  });
+
+  it("zeigt in Full HD mehr Welt als auf dem kleinen Laptop, bei gleich großen Pixeln", () => {
+    const small = seen(1366, 768);
+    const large = seen(1920, 1080);
+    expect(large.columns).toBeGreaterThan(small.columns);
+    expect(large.rows).toBeGreaterThan(small.rows);
+    expect(large.cssTile).toBe(small.cssTile);
+  });
+
+  it.each([
+    ["Full HD im Format 16:10", 1920, 1200],
+    ["WQHD", 2560, 1440],
+    ["WQHD im Format 16:10", 2560, 1600],
+    ["4K", 3840, 2160],
+    ["Ultrawide", 3440, 1440],
+  ])("zeigt auf größeren Bildschirmen nie weniger als in Full HD: %s", (_, width, height) => {
+    const fullHd = seen(1920, 1080);
+    const { columns, rows } = seen(width, height);
+    expect(columns).toBeGreaterThanOrEqual(fullHd.columns);
+    expect(rows).toBeGreaterThanOrEqual(fullHd.rows);
   });
 
   it.each([...PC, ...WIDE, ...PHONES])("verrät nie zu viel: %s", (_, width, height, density) => {
     const { rows, columns } = seen(width, height, density);
-    expect(rows).toBeLessThanOrEqual(24);
-    expect(columns).toBeLessThanOrEqual(48);
+    expect(rows).toBeLessThanOrEqual(25);
+    expect(columns).toBeLessThanOrEqual(54);
   });
 
   it.each(PHONES)("bleibt am Handy groß genug: %s", (_, width, height, density) => {
