@@ -63,9 +63,12 @@ function isFossil(wx: number, wy: number): boolean {
   return width < 2 || (distance > 9 && winding > 0.2 && winding < 0.8 && rib < 0.34);
 }
 
+/** Das feste Deck und selbst gebaute Planken sind aus demselben Holz. */
+export const isWood = (id: string | null) => id === "harbor-deck" || id === "planks";
+
 /** Bretter haben gerade Kanten, neben ihnen darf kein Fels überstehen. */
 const isPlank = (relief: Relief, x: number, y: number) =>
-  [[0, 4], [4, 0], [-4, 0]].some(([dx = 0, dy = 0]) => relief.tileAt(x + dx, y + dy) === "planks");
+  [[0, 4], [4, 0], [-4, 0]].some(([dx = 0, dy = 0]) => isWood(relief.tileAt(x + dx, y + dy)));
 
 /** Farbtreppen der drei Gesteine. Nass und trocken unterscheiden sich nur darin und in dem, was darauf liegt. */
 export type Stones = Readonly<Record<"rock" | "limestone" | "coral", Ramp>>;
