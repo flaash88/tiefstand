@@ -1,0 +1,40 @@
+/**
+ * Koordinaten: Einheit ist immer das Feld, nie das Pixel. x wächst nach rechts, y nach UNTEN,
+ * (0,0) ist die linke obere Ecke der Karte. Feld (3,5) belegt x 3..4 und y 5..6.
+ */
+
+/** Kantenlänge eines Feldes in Grafikpixeln. */
+export const TILE_SIZE = 16;
+
+export type TileId = string;
+export type ItemId = string;
+export type RecipeId = string;
+export type MapId = string;
+/** Kennung eines Objekts, eindeutig innerhalb einer Karte. */
+export type ObjectId = string;
+export type VoiceId = string;
+export type RadioMessageId = string;
+
+/** Ganzzahlige Position eines Feldes. */
+export interface TilePos {
+  readonly x: number;
+  readonly y: number;
+}
+
+/** Freie Position in Feldern, Nachkommastellen erlaubt. */
+export interface Vec2 {
+  readonly x: number;
+  readonly y: number;
+}
+
+/** Lesender Blick auf die laufende Welt. Außerhalb der Karte: `tileAt` ist null, `isSolid` true, `isWet` false. */
+export interface WorldView {
+  readonly mapId: MapId;
+  readonly width: number;
+  readonly height: number;
+  /** Feld-Kennung aus content/kacheln.json. `null` ist offener Raum (Luft oder Wasser). */
+  tileAt(x: number, y: number): TileId | null;
+  isSolid(x: number, y: number): boolean;
+  /** Steht dieses Feld gerade unter Wasser? Berücksichtigt Meer und Restseen. */
+  isWet(x: number, y: number): boolean;
+}

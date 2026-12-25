@@ -1,0 +1,37 @@
+{
+  "voices": [
+    {
+      "id": "riff",
+      "unknownName": "Unbekannt",
+      "name": "Platzhalter"
+    }
+  ],
+  "messages": [
+    {
+      "id": "riff-erstkontakt",
+      "voice": "riff",
+      "trigger": {
+        "on": "radioUsed"
+      },
+      "delaySeconds": 1,
+      "noise": 0.4,
+      "lines": [
+        "Hallo? Hört mich jemand?",
+        "Hier ist nur Wasser."
+      ]
+    },
+    {
+      "id": "riff-sinkt",
+      "voice": "riff",
+      "trigger": {
+        "on": "waterLoweringStarted",
+        "sluice": "riffschleuse"
+      },
+      "delaySeconds": 5,
+      "noise": 0.2,
+      "lines": [
+        "Warst du das?"
+      ]
+    }
+  ]
+}
