@@ -87,7 +87,12 @@ step(Zustand, { Eingaben und Befehle mit Spieler-ID }) → { neuer Zustand, Erei
   alte Bild stehen, bis das neue fertig ist. Beim Laden verdeckt ein Vorhang die Welt, bis der Ausschnitt fertig ist.
 - **Absenken:** Es gibt zwei Fassungen, die Welt vorher und die Welt danach (`phases.ts`). Über der Wasserlinie zeigt die
   Engine die trockene, darunter die nasse. Deshalb wird währenddessen nicht laufend neu gemalt.
-- **Kosten:** Teuer ist die Zahl der Flächen, die übereinanderliegen. Große, halb durchsichtige Ebenen sparsam einsetzen.
+- **Kleines Bild:** Alles bis zum Gelände entsteht in der Größe der Welt, ein Bildpunkt je Pixel, bei Full HD also 641 × 361.
+  Ein Shader (`enlarge.ts`) vergrößert es ganzzahlig und mischt die Ebenen im selben Durchgang dahinter. Jede Ebene und die
+  Kamera behalten ihre eigene Verschiebung in echten Bildpunkten, darum gleitet alles. Figuren, Kulissen und Objekte vor dem
+  Gelände und das Wasser kommen danach in voller Größe darüber (`Stage.ts`). Ohne WebGL entsteht alles in voller Größe.
+- **Kosten:** Jede Ebene hinter dem Gelände wird für jeden Bildpunkt gelesen, an dem man sie sieht. Sind es mehr
+  als sieben, entsteht alles in voller Größe wie ohne WebGL. Am teuersten sind große Flächen davor, denn sie werden einzeln darübergelegt.
 
 ## Bildrate
 

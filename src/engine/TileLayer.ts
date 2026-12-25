@@ -1,6 +1,8 @@
 import type * as Phaser from "phaser";
 import { TILE_SIZE, TILE_VARIANTS, type GameState } from "../contracts";
 import type { World } from "../core/world";
+import { DEPTH } from "./depth";
+import type { Stage } from "./Stage";
 import { TILE_TEXTURE, tileFrame } from "./textures";
 
 /** Ausschnitt in Feldern, beide Enden eingeschlossen. */
@@ -27,7 +29,7 @@ export class TileLayer {
 
   constructor(
     private readonly scene: Phaser.Scene,
-    private readonly depth: number,
+    private readonly stage: Stage,
     private readonly cover: Cover | null = null,
   ) {}
 
@@ -59,7 +61,7 @@ export class TileLayer {
   private imageAt(index: number): Phaser.GameObjects.Image {
     const known = this.shown.get(index);
     if (known) return known;
-    const image = this.spare.pop() ?? this.scene.add.image(0, 0, TILE_TEXTURE).setOrigin(0, 0).setDepth(this.depth);
+    const image = this.spare.pop() ?? this.stage.put(this.scene.add.image(0, 0, TILE_TEXTURE).setOrigin(0, 0), DEPTH.tiles);
     image.setVisible(true);
     this.shown.set(index, image);
     return image;

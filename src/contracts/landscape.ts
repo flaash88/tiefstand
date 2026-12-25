@@ -113,6 +113,7 @@ export interface LandscapeArt {
    */
   drawBlock(patch: TerrainPatch): TerrainBlock | null;
 
+  /** Von hinten nach vorn. Mehr als sieben hinter dem Gelände gehen auch, kosten aber viel Bildrate. */
   readonly layers: readonly LayerDef[];
   drawLayer(id: string): PixelImage;
   /** Deckkraft einer Ebene, 0 bis 1. Wird jedes Bild gefragt. Damit blenden nass und trocken oder Tag und Abend ineinander. */
