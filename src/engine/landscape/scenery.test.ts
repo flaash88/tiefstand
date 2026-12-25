@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { SceneryDef } from "../../contracts";
+import { testTiles } from "../../core/testContent";
+import { createWorld } from "../../core/world";
 import { isSceneryShown, placeScenery } from "./scenery";
 
 const def = (change: Partial<SceneryDef> = {}): SceneryDef => ({ id: "k", x: 3.5, y: 8, place: "behindFigures", ...change });
@@ -18,10 +20,22 @@ describe("Kulissen", () => {
 
   it("zeigen sich auf Wunsch nur im Nassen oder nur im Trockenen", () => {
     // Die Unterkante liegt auf der Feldgrenze, gemeint ist das Feld darüber.
-    const world = { isWet: (x: number, y: number) => x === 3 && y === 7 };
-    expect(isSceneryShown(def(), world)).toBe(true);
-    expect(isSceneryShown(def({ only: "wet" }), world)).toBe(true);
-    expect(isSceneryShown(def({ only: "dry" }), world)).toBe(false);
-    expect(isSceneryShown(def({ only: "dry", x: 5 }), world)).toBe(true);
+    const world = { isWet: (x: number, y: number) => x === 3 && y === 7, isUnderWater: () => false };
+    expect(isSceneryShown(def(), 11, world)).toBe(true);
+    expect(isSceneryShown(def({ only: "wet" }), 11, world)).toBe(true);
+    expect(isSceneryShown(def({ only: "dry" }), 11, world)).toBe(false);
+    expect(isSceneryShown(def({ only: "dry", x: 5 }), 11, world)).toBe(true);
+  });
+
+  it("zählen beim Schwimmen dort, wo sie gerade sind", () => {
+    const map = { id: "t", name: "t", stage: 1 as const, startSurfaceY: 1, legend: {}, rows: Array.from({ length: 9 }, () => "     "), objects: [] };
+    const isShown = (only: "wet" | "dry", y: number, surfaceY: number) =>
+      isSceneryShown(def({ only, y, floats: true }), surfaceY, createWorld(map, testTiles)({ tileChanges: [], water: { surfaceY, lowering: null, pools: [] } }));
+    // Auch mitten im Absenken, wenn die Oberfläche durch ein Feld geht.
+    for (const surfaceY of [2, 2.3, 2.75, 3, 5.5]) {
+      expect([isShown("wet", 1, surfaceY), isShown("dry", 1, surfaceY)]).toEqual([true, false]);
+      expect([isShown("wet", 0.5, surfaceY), isShown("dry", 0.5, surfaceY)]).toEqual([true, false]);
+      expect([isShown("wet", 0, surfaceY), isShown("dry", 0, surfaceY)]).toEqual([false, true]);
+    }
   });
 });

@@ -94,7 +94,10 @@ describe("Vorrat an Geländeblöcken", () => {
     await asked[0]?.finish("nass");
     await asked[1]?.finish("trocken");
     expect([blocks.shown(1, "now"), blocks.shown(1, "after")]).toEqual(["nass", "trocken"]);
+    const { changes } = blocks;
     blocks.want(1, "now", patch("trocken"));
+    // Gemalt wird nichts, zu sehen ist trotzdem etwas anderes.
+    expect(blocks.changes).toBeGreaterThan(changes);
     blocks.forget("after");
     expect([blocks.shown(1, "now"), blocks.shown(1, "after")]).toEqual(["trocken", undefined]);
     expect(dropped).toEqual(["nass"]);

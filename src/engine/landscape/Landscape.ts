@@ -23,6 +23,7 @@ import type { Painter } from "./painter";
 import { createParticles } from "./particles";
 import { createPhases, type Phases } from "./phases";
 import { isSceneryShown, placeScenery } from "./scenery";
+import { type BlockVersions, coversRow, sliceBlock } from "./split";
 import { patchAt, readTerrain, type Terrain } from "./terrain";
 
 const BLOCK_SIZE = BLOCK_TILES * TILE_SIZE;
@@ -65,6 +66,8 @@ export class Landscape {
   private decorLeft = 1;
   private lastSeconds = 0;
   private wanted = "";
+  private surfaceY = 0;
+  private isSinking = false;
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -110,9 +113,9 @@ export class Landscape {
     return this.blocks.changes;
   }
 
-  /** Hat dieses Feld schon gewachsenes Gelände? Sonst müssen es einzelne Kacheln tun. */
+  /** Hat dieses Feld ganz gewachsenes Gelände? Sonst müssen es einzelne Kacheln tun. Gilt ab dem letzten `update`. */
   covers(x: number, y: number, world: World): boolean {
-    return Boolean(this.blocks.shown(blockIndex(blockOf(x), blockOf(y), world), "now"));
+    return coversRow(this.versionsOf(blockIndex(blockOf(x), blockOf(y), world)), y, this.surfaceY);
   }
 
   depthOf(object: MapObject): number {
@@ -129,7 +132,9 @@ export class Landscape {
     const phases = this.phasesOf(state);
     this.wantBlocks(area, world, phases);
     const seaY = this.snap(state.water.surfaceY * TILE_SIZE);
-    this.showBlocks(area, world, phases, seaY);
+    this.surfaceY = state.water.surfaceY;
+    this.isSinking = phases.after !== null;
+    this.showBlocks(area, world, seaY);
     this.showLayers(view, seaY);
     this.showSurface(view);
     this.showScenery(view);
@@ -176,16 +181,15 @@ export class Landscape {
     return true;
   }
 
-  /** Über der Wasserlinie die trockene Fassung, darunter die nasse. */
-  private showBlocks(area: TileArea, world: World, { after }: Phases, seaY: number): void {
+  private versionsOf(index: number): BlockVersions<Picture> {
+    return { now: this.blocks.shown(index, "now"), after: this.blocks.shown(index, "after"), isSinking: this.isSinking };
+  }
+
+  private showBlocks(area: TileArea, world: World, seaY: number): void {
     const visible = new Set<string>();
     for (const { index, column, row } of blocksIn(area, world, 0)) {
       const top = row * BLOCK_SIZE;
-      const nowPicture = this.blocks.shown(index, "now");
-      const afterPicture = after && this.blocks.shown(index, "after");
-      const line = afterPicture && nowPicture ? Math.max(0, Math.min(BLOCK_SIZE, seaY - top)) : 0;
-      for (const [phase, picture, from, to] of [["now", nowPicture, line, BLOCK_SIZE], ["after", afterPicture, 0, line]] as const) {
-        if (!picture || to <= from) continue;
+      for (const { phase, picture, from, to } of sliceBlock(this.versionsOf(index), seaY - top, BLOCK_SIZE)) {
         for (const side of SIDES) {
           const part = picture[side];
           if (!part) continue;
@@ -262,7 +266,7 @@ export class Landscape {
       const [x, y] = [this.snap(place.x * TILE_SIZE), this.snap(place.y * TILE_SIZE)];
       const isNear =
         x + image.width / 2 > rect.x && x - image.width / 2 < rect.x + rect.width && y > rect.y && y - image.height < rect.y + rect.height;
-      image.setVisible(isNear && isSceneryShown(def, world));
+      image.setVisible(isNear && isSceneryShown(def, state.water.surfaceY, world));
       if (!image.visible) continue;
       image.setPosition(x, y);
       const key = `scenery-${def.id}-${Math.floor(seconds * (def.framesPerSecond ?? 0)) % frames}`;

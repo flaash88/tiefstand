@@ -1,4 +1,5 @@
-import type { SceneryDef, Vec2, WorldView } from "../../contracts";
+import type { SceneryDef, Vec2 } from "../../contracts";
+import type { World } from "../../core/world";
 
 /** Mitte der Unterkante in Feldern. */
 export function placeScenery({ x, y, floats, sway }: SceneryDef, surfaceY: number, seconds: number): Vec2 {
@@ -10,6 +11,14 @@ export function placeScenery({ x, y, floats, sway }: SceneryDef, surfaceY: numbe
   };
 }
 
-export function isSceneryShown({ x, y, only }: SceneryDef, world: Pick<WorldView, "isWet">): boolean {
-  return only === undefined || world.isWet(Math.floor(x), Math.ceil(y) - 1) === (only === "wet");
+/** Gemeint ist die Stelle knapp über der Unterkante, ohne das Pendeln, sonst flackert es an einer Feldgrenze. */
+export function isSceneryShown(
+  { x, y, only, floats }: SceneryDef,
+  surfaceY: number,
+  world: Pick<World, "isWet" | "isUnderWater">,
+): boolean {
+  if (only === undefined) return true;
+  // Was schwimmt, liegt beim Absenken zwischen den Feldern. Dort zählt der genaue Punkt.
+  const isWet = floats ? world.isUnderWater(x, y + surfaceY - 0.01) : world.isWet(Math.floor(x), Math.ceil(y) - 1);
+  return isWet === (only === "wet");
 }

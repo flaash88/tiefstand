@@ -20,7 +20,7 @@ export interface Blocks<Picture> {
   shown(block: number, phase: Phase): Picture | null | undefined;
   /** Vergibt freie Plätze an die Blöcke mit dem kleinsten Rang. */
   work(rank: (block: number, phase: Phase) => number): void;
-  /** Zählt mit jedem fertigen Bild hoch. */
+  /** Zählt hoch, sobald andere Bilder zu zeigen sind als bisher. */
   readonly changes: number;
 }
 
@@ -49,7 +49,10 @@ export function createBlocks<Picture>({ parallel, paint, drop }: BlockTools<Pict
   const replace = (block: number, slot: Slot<Picture>, wanted: Version<Picture>) => {
     const old = [slot.wanted, slot.shown];
     slot.wanted = wanted;
-    if (wanted.state === "done") slot.shown = wanted;
+    if (wanted.state === "done") {
+      slot.shown = wanted;
+      changes++;
+    }
     for (const version of new Set(old)) release(block, version);
   };
 
@@ -57,7 +60,6 @@ export function createBlocks<Picture>({ parallel, paint, drop }: BlockTools<Pict
     version.state = "done";
     version.picture = picture;
     busy--;
-    changes++;
     let isWanted = false;
     for (const phase of ["now", "after"] as const) {
       const slot = slots[phase].get(block);
@@ -78,11 +80,16 @@ export function createBlocks<Picture>({ parallel, paint, drop }: BlockTools<Pict
       const other = slots[phase === "now" ? "after" : "now"].get(block)?.wanted;
       const wanted = other && samePatch(other.patch, patch) ? other : ({ patch, state: "waiting", picture: null } as const);
       if (slot) replace(block, slot, wanted);
-      else slots[phase].set(block, { wanted, shown: wanted.state === "done" ? wanted : undefined });
+      else {
+        const isDone = wanted.state === "done";
+        slots[phase].set(block, { wanted, shown: isDone ? wanted : undefined });
+        if (isDone) changes++;
+      }
     },
     forget(phase) {
       const old = [...slots[phase]];
       slots[phase].clear();
+      if (old.length > 0) changes++;
       for (const [block, { wanted, shown }] of old) for (const version of new Set([wanted, shown])) release(block, version);
     },
     shown(block, phase) {

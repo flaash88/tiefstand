@@ -87,7 +87,7 @@ export class WorldScene extends Phaser.Scene {
       this.landscape = new Landscape(this, landscape, this.painter, content, worldOf, (value) => this.snap(value));
       this.curtain = this.add.rectangle(0, 0, 1, 1, this.art.atmosphere(this.currentMoment()).water).setOrigin(0, 0).setDepth(DEPTH.curtain);
     }
-    this.tiles = new TileLayer(this, DEPTH.terrain, this.landscape);
+    this.tiles = new TileLayer(this, DEPTH.tiles, this.landscape);
     this.objects = new ObjectLayer(this, this.art, content.map.objects, (object) => this.landscape?.depthOf(object) ?? DEPTH.objects);
     this.water = new WaterLayer(this, DEPTH.water, (value) => this.snap(value));
     this.target = new TargetMarker(this, DEPTH.target);
