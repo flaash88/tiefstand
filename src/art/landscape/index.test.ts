@@ -34,7 +34,7 @@ function terrains(): Readonly<Record<"nass" | "trocken", Terrain>> {
 const terrain = terrains();
 /** Das ganze Riff, in Blöcken gezählt. */
 const COLUMNS = Array.from({ length: Math.ceil((map.rows[0]?.length ?? 0) / BLOCK_TILES) }, (_, column) => column);
-const ROWS = Array.from({ length: Math.floor(map.rows.length / BLOCK_TILES) }, (_, row) => row);
+const ROWS = Array.from({ length: Math.ceil(map.rows.length / BLOCK_TILES) }, (_, row) => row);
 
 function paint(patch: TerrainPatch): { readonly back: PixelImage; readonly front: PixelImage } {
   const block = landscape.drawBlock(patch);
@@ -128,6 +128,14 @@ describe("Gebautes", () => {
     });
     const { back } = paint({ ...patch, waterAbove });
     for (const y of [11.5, 12.5, 14.5]) expect(alphaAt(back, (62 - patch.column) * TILE_SIZE + 8, (y - patch.row) * TILE_SIZE)).toBe(255);
+  });
+
+  it("zwischen zwei gebauten Riffblöcken steht keine Rückwand vor dem Himmel", () => {
+    const { back } = paint(built("trocken", 10, 2, [[80, 16], [84, 16]], "dead-coral"));
+    let covered = 0;
+    for (let y = 0; y < TILE_SIZE; y++) for (let x = 2 * TILE_SIZE; x < 3 * TILE_SIZE; x++) if (alphaAt(back, x, y) > 200) covered++;
+    // Unten ragt der ferne Hang ein Stück ins Feld.
+    expect(covered / TILE_SIZE ** 2).toBeLessThan(0.4);
   });
 
   it("Stroh verschwindet mit dem Boden darunter", () => {
@@ -225,6 +233,30 @@ describe("Kulissen", () => {
     const standing = landscape.scenery(map).filter(({ id }) => /^(tang|krebs|blasen|tropfen|pfuetze)-/.test(id));
     expect(standing.length).toBeGreaterThan(15);
     expect(standing.filter(({ x, y }) => !isSolid(x, y) || isSolid(x, y - 1)).map(({ id }) => id)).toEqual([]);
+  });
+
+  it("steht nichts auf Boden und hängt nichts an Decken, die man abbauen kann", () => {
+    const isRock = (x: number, y: number) => map.rows[Math.floor(y)]?.[Math.floor(x)] === "#";
+    // In der Ostgrotte gibt es keinen anderen Boden. Blasen und Tropfen fallen dort über einem Loch kaum auf.
+    const things = landscape.scenery(map).filter(({ id }) => /^(tang|krebs|blasen|tropfen|pfuetze|faeden)-/.test(id) && !id.endsWith("-grotte"));
+    const loose = things.filter(({ id, x, y }) => {
+      const height = (landscape.drawScenery(id)[0]?.height ?? 0) / TILE_SIZE;
+      return !(id.startsWith("faeden") ? isRock(x, y - height + 0.1) : isRock(x, y));
+    });
+    const gulls = landscape.scenery(map).filter(({ id, y }) => id.startsWith("moewe-") && Number.isInteger(y));
+    expect([...loose, ...gulls.filter(({ x, y }) => !isRock(x, y))].map(({ id }) => id)).toEqual([]);
+  });
+
+  it("Fische und Blasen hängen nie über dem sinkenden Meer", () => {
+    const wetOnly = landscape.scenery(map).filter(({ id, only }) => /^(schwarm|blasen)-/.test(id) && only === "wet");
+    expect(wetOnly.length).toBeGreaterThan(3);
+    for (const { when } of wetOnly) expect(when).toEqual([{ is: "not", condition: { is: "sluiceOpened", sluice: "riffschleuse" } }]);
+  });
+
+  it("die Möwen am Schott warten, bis es unter ihren Füßen trocken ist", () => {
+    const worldAt = (surfaceY: number) => createWorld(map, content.tiles)({ tileChanges: [], water: { surfaceY, lowering: null, pools: [] } });
+    const pair = landscape.scenery(map).filter(({ id }) => id.startsWith("moewe-schott"));
+    expect(pair.map((def) => [17.5, 18.1].map((level) => isSceneryShown(def, level, worldAt(level))))).toEqual([[false, true], [false, true]]);
   });
 
   it("Möwen sitzen nie unter Wasser, auch nicht, während es noch sinkt", () => {

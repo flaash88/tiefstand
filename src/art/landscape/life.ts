@@ -1,4 +1,4 @@
-import { TILE_SIZE } from "../../contracts";
+import { type Condition, TILE_SIZE } from "../../contracts";
 import { DRY_ROCK, FOAM, IRON, LIGHT, RUST, STRAW, TURF, WATER } from "../stilprobe/palette";
 import { hash, mix, pick } from "../stilprobe/pixels";
 import { sink } from "../stilprobe/terrain";
@@ -15,6 +15,12 @@ interface Spot {
   readonly x: number;
   readonly y: number;
 }
+
+/** Geht das Schott auf, suchen Fische das Weite und die Luft im Boden ist heraus. Sonst hingen sie über dem sinkenden Meer. */
+const untilOpened: { readonly only: "wet"; readonly when: readonly Condition[] } = {
+  only: "wet",
+  when: [{ is: "not", condition: { is: "sluiceOpened", sluice: "riffschleuse" } }],
+};
 
 /** Hoher Tang, der in der Dünung schwankt. Dunkler als Erntbares, damit niemand danach greift. */
 const kelp = ({ x, y }: Spot, height: number, stalks: number, only: "wet" | "always" = "wet"): Prop => {
@@ -59,7 +65,7 @@ const LARGE_FISH = [[".......b", "..bbbbb.", "bbbbbb.b", ".ddd...."], ["........
 const shoal = ({ x, y }: Spot, count: number, isRight: boolean, only: "wet" | "always" = "wet"): Prop => {
   const [cx, cy] = [Math.round(x * TILE_SIZE), Math.round(y * TILE_SIZE)];
   return {
-    def: { place: "behindFigures", framesPerSecond: 6, sway: { x: 0.9, y: 0.25, seconds: 17 + (cx % 7) }, ...(only === "wet" && { only }) },
+    def: { place: "behindFigures", framesPerSecond: 6, sway: { x: 0.9, y: 0.25, seconds: 17 + (cx % 7) }, ...(only === "wet" && untilOpened) },
     left: cx - 44,
     right: cx + 44,
     top: cy - 36,
@@ -113,7 +119,7 @@ const crab = ({ x, y }: Spot, seconds: number, reach = 1.1): Prop => {
 const vent = ({ x, y }: Spot, height: number, only: "wet" | "always" = "wet"): Prop => {
   const [cx, floor] = [Math.round(x * TILE_SIZE), y * TILE_SIZE];
   return {
-    def: { place: "behindFigures", framesPerSecond: 9, ...(only === "wet" && { only }) },
+    def: { place: "behindFigures", framesPerSecond: 9, ...(only === "wet" && untilOpened) },
     left: cx - 9,
     right: cx + 9,
     top: floor - height,
@@ -144,7 +150,8 @@ const gull = ({ x, y }: Spot, isLeft: boolean, only?: "dry"): Prop => {
     left: cx - 5,
     right: cx + 5,
     top: foot - 8,
-    bottom: foot,
+    // Reicht das Bild ins Feld darunter, wartet die Möwe, bis auch ihre Füße trocken sind. Auf Fels geht das nicht.
+    bottom: foot + (only && !Number.isInteger(y) ? 2 : 0),
     frames: 16,
     paint: (canvas, phase) => {
       const frame = Math.round(phase * 16);
@@ -302,13 +309,13 @@ const puddle = ({ x, y }: Spot): Prop => {
   };
 };
 
-/** Wo sie stehen, ist geprüft: nasse nur im Wasser, trockene nur im Trockenen, und alle vor offenem Raum. */
+/** Wo sie stehen, ist geprüft: auf Fels, den man nicht abbauen kann, nasse nur im Wasser, trockene nur im Trockenen, und alle vor offenem Raum. */
 export const LIFE: Props = [
-  ["tang-kiel", kelp({ x: 1.5, y: 37 }, 66, 4, "always")],
+  ["tang-kiel", kelp({ x: 3.4, y: 35 }, 56, 3, "always")],
   ["tang-becken", kelp({ x: 15.2, y: 29 }, 58, 4, "always")],
   ["tang-mauer", kelp({ x: 21.9, y: 23 }, 40, 3)],
   ["tang-schleuse", kelp({ x: 31.6, y: 23 }, 24, 2)],
-  ["tang-stufe", kelp({ x: 35.6, y: 20 }, 46, 3)],
+  ["tang-stufe", kelp({ x: 31.5, y: 20 }, 40, 2)],
   ["tang-bogen", kelp({ x: 80.6, y: 17 }, 62, 5)],
   ["tang-bogen-ost", kelp({ x: 85, y: 17 }, 44, 3)],
   ["tang-grund", kelp({ x: 101.8, y: 37 }, 58, 4, "always")],
@@ -337,17 +344,17 @@ export const LIFE: Props = [
   ["moewe-schott", gull({ x: 28.1, y: 17.95 }, true, "dry")],
   ["moewe-schott-zwei", gull({ x: 27.1, y: 17.95 }, false, "dry")],
   ["moewe-latte", gull({ x: 46.45, y: 6.95 }, true)],
-  ["moewe-felsen", gull({ x: 95.6, y: 25 }, false, "dry")],
-  ["moewe-stufe", gull({ x: 43.4, y: 14 }, true, "dry")],
+  ["moewe-felsen", gull({ x: 90.4, y: 19 }, false, "dry")],
+  ["moewe-stufe", gull({ x: 47.4, y: 10 }, true)],
   ["moewe-bogen", gull({ x: 84.6, y: 17 }, false, "dry")],
   ["moewen-stufen", flock({ x: 38, y: 8 })],
   ["krebs-nische", crab({ x: 64.8, y: 23 }, 37, 0.9)],
   ["tropfen-gang", drip({ x: 47.5, y: 23 }, 42)],
   ["tropfen-schacht", drip({ x: 57.6, y: 23 }, 42)],
   ["tropfen-grotte", drip({ x: 81, y: 24 }, 44)],
-  ["faeden-stufe", strands({ x: 34.5, y: 21 }, 6, 22)],
-  ["faeden-bogen", strands({ x: 85, y: 21 }, 6, 26)],
+  ["faeden-stufe", strands({ x: 31.6, y: 21 }, 3, 14)],
+  ["faeden-bogen", strands({ x: 83.2, y: 21 }, 6, 26)],
   ["faeden-nische", strands({ x: 67, y: 20 }, 5, 18)],
-  ["faeden-felsen", strands({ x: 94.6, y: 27 }, 4, 20)],
+  ["faeden-felsen", strands({ x: 90.7, y: 23 }, 4, 20)],
   ["pfuetze-gang", puddle({ x: 38.4, y: 23 })],
 ];

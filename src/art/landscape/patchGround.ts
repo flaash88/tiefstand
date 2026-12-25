@@ -83,12 +83,13 @@ export class PatchGround implements Ground {
     return roof(column) * (1 - u + column) + roof(column + 1) * (u - column);
   }
 
-  /** Liegt die Stelle in einem engen Schacht? Links und rechts Fels, höchstens drei Felder dazwischen. */
+  /** Liegt die Stelle in einem engen Schacht? Links und rechts Fels, höchstens drei Felder dazwischen. Gebaute Riffblöcke zählen nicht. */
   isShaft(x: number, y: number): boolean {
     const column = Math.floor((x + this.frame.left) / TILE_SIZE);
     const row = Math.floor((y + this.frame.top) / TILE_SIZE);
     const isNarrow = (at: number) => {
-      const wall = (side: number) => [1, 2, 3].find((step) => this.isGrown(at + side * step, row)) ?? 9;
+      const isWall = (side: number) => this.isGrown(side, row) && this.tile(side, row) !== "dead-coral";
+      const wall = (side: number) => [1, 2, 3].find((step) => isWall(at + side * step)) ?? 9;
       return !this.isGrown(at, row) && wall(-1) + wall(1) <= 4;
     };
     // Runder Fels lässt an seinem Rand etwas Rückwand frei. Dort zählt der Schacht daneben.
