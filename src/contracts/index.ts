@@ -4,6 +4,7 @@ export type * from "./events";
 export type * from "./game";
 export * from "./input";
 export type * from "./inventory";
+export * from "./landscape";
 export * from "./player";
 export * from "./save";
 export type * from "./story";

@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest";
 import type { MapFile } from "../../contracts";
-import riff from "../../../content/karten/riff.json";
-import { paintStyleProbe, PROBE_HEIGHT, PROBE_WIDTH } from "./index";
+import { testGame } from "../../core/testGame";
+import { loadContent } from "../../engine/content";
+import { DRY_TIDE, POOL } from "./dry";
+import { paintDryStyleProbe, paintStyleProbe, PROBE_HEIGHT, PROBE_WIDTH } from "./index";
 
-const map = riff as MapFile;
+const content = loadContent();
+const map: MapFile = content.map;
 
-describe("Stilprobe", () => {
-  const image = paintStyleProbe(map);
+describe.each([["nass", paintStyleProbe], ["trocken", paintDryStyleProbe]])("Stilprobe %s", (_, paint) => {
+  const image = paint(map);
 
   it("füllt das ganze Bild deckend", () => {
     expect([image.width, image.height]).toEqual([PROBE_WIDTH, PROBE_HEIGHT]);
@@ -15,11 +18,32 @@ describe("Stilprobe", () => {
   });
 
   it("malt dieselbe Karte immer gleich", () => {
-    expect(paintStyleProbe(map).data).toEqual(image.data);
+    expect(paint(map).data).toEqual(image.data);
   });
 
   it("meldet, wenn ein gezeigtes Objekt auf der Karte fehlt", () => {
     const objects = map.objects.filter(({ id }) => id !== "riffschleuse");
-    expect(() => paintStyleProbe({ ...map, objects })).toThrow(/riffschleuse/);
+    expect(() => paint({ ...map, objects })).toThrow(/riffschleuse/);
+  });
+});
+
+it("malt festes Deck und gebaute Planken gleich", () => {
+  const withDeck = (id: string) => paintStyleProbe({ ...map, legend: { ...map.legend, "=": id } }).data;
+  expect(withDeck("harbor-deck")).toEqual(withDeck("planks"));
+});
+
+describe("Trockene Stilprobe", () => {
+  it("zeigt Meer und Restsee so, wie die Simulation sie hinterlässt", () => {
+    const game = testGame(content);
+    game.patch({ progress: { ...game.state().progress, openedSluices: ["riffschleuse"] } });
+    game.run(content.tuning.water.loweringSeconds + 1);
+
+    const { surfaceY, pools } = game.state().water;
+    expect(surfaceY).toBe(DRY_TIDE.surfaceY);
+    const inView = pools.filter(({ cells }) => cells.some(({ x, y }) => x >= 22 && x < 62 && y < 26));
+    expect(inView).toHaveLength(1);
+    const cells = inView[0]?.cells ?? [];
+    const [xs, ys] = [cells.map(({ x }) => x), cells.map(({ y }) => y)];
+    expect({ left: Math.min(...xs), right: Math.max(...xs), top: inView[0]?.surfaceY, bottom: Math.max(...ys) }).toEqual(POOL);
   });
 });

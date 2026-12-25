@@ -1,4 +1,4 @@
-import { STEP_SECONDS, type MapFile, type RemnantPool, type TileChange, type WaterLowering } from "../contracts";
+import { STEP_SECONDS, type GameContent, type GameState, type MapFile, type RemnantPool, type TileChange, type WaterLowering } from "../contracts";
 import { EPSILON } from "./geometry";
 import { emit, type Step } from "./step";
 import type { World } from "./world";
@@ -62,6 +62,15 @@ function sink(step: Step, lowering: WaterLowering): void {
   step.state = { ...step.state, water: { ...step.state.water, lowering: done ? null : { ...lowering, elapsedSeconds } } };
   emit(step, "waterLevelChanged", { surfaceY, progress });
   if (done) emit(step, "waterLoweringFinished", { sluice, surfaceY });
+}
+
+/** Wie die Welt aussieht, sobald das laufende Absenken fertig ist. Damit kann die Grafik das trockene Riff vorbereiten. */
+export function afterLowering(content: GameContent, worldOf: Step["worldOf"], state: GameState): GameState {
+  const { lowering } = state.water;
+  if (!lowering) return state;
+  const step: Step = { content, worldOf, events: [], state };
+  sink(step, { ...lowering, elapsedSeconds: lowering.durationSeconds });
+  return step.state;
 }
 
 function setSurface(step: Step, surfaceY: number): void {

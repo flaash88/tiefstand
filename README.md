@@ -78,3 +78,18 @@ step(Zustand, { Eingaben und Befehle mit Spieler-ID }) → { neuer Zustand, Erei
   wieder im Hafen (`src/core/saves.ts`). Verschieben sich Felder der Karte, etwa weil links Spalten dazukommen, braucht es
   eine Umwandlung alter Stände.
 - **`GameState` ändern:** `SAVE_VERSION` erhöhen und alte Stände in `readSave` umwandeln.
+
+## Landschaft
+
+- **Schalter:** Liefert `src/art/` ein `landscape` (`contracts/landscape.ts`), zeichnet `src/engine/landscape/` gewachsenes
+  Gelände, Ebenen, Kulissen und Teilchen. Fehlt es oder gibt `drawBlock` `null` zurück, stehen dort einzelne Kacheln.
+- **Malen:** passiert in Web Workern (`src/painter.worker.ts`), das Spiel läuft dabei weiter. Nach dem Abbauen bleibt das
+  alte Bild stehen, bis das neue fertig ist. Beim Laden verdeckt ein Vorhang die Welt, bis der Ausschnitt fertig ist.
+- **Absenken:** Es gibt zwei Fassungen, die Welt vorher und die Welt danach (`phases.ts`). Über der Wasserlinie zeigt die
+  Engine die trockene, darunter die nasse. Deshalb wird währenddessen nicht laufend neu gemalt.
+- **Kosten:** Teuer ist die Zahl der Flächen, die übereinanderliegen. Große, halb durchsichtige Ebenen sparsam einsetzen.
+
+## Bildrate
+
+F3 blendet sie unten links ein und aus, am Handy hilft `?bildrate` hinter der Adresse. Gezeigt werden Bilder pro Sekunde,
+das längste Bild der letzten Sekunde und die Auflösung in echten Bildpunkten.

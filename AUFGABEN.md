@@ -85,7 +85,7 @@ Voraussetzung: F2, F3
 - Bildrate in 1920 × 1080 und im Handyformat messen und Ergebnis im PR nennen
 
 ### F6: Engine für den Stil
-Voraussetzung: Stilprobe in `main`. Kommt vor F5. Zuerst ein kleiner PR nur für `src/contracts/`.
+Voraussetzung: Stilprobe in `main`. Kommt vor F5.
 
 - Was der Stil braucht, steht in der Beschreibung von PR #19: Gelände in größeren Blöcken, Hintergrundebenen, Wasser hinter der Figur, Lichtbahnen und Partikel, Kulissen, Schwimmhaltung
 - Vorbereitung in Teilen, damit nichts ruckelt

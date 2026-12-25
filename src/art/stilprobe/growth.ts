@@ -1,6 +1,6 @@
 import { TILE_SIZE } from "../../contracts";
 import { ALGAE, CORAL, INK, LIME, TURF, WATER } from "./palette";
-import { type Canvas, clamp, hash, noise, pick, type Ramp } from "./pixels";
+import { type Canvas, type Color, clamp, hash, noise, pick, type Ramp } from "./pixels";
 import type { Relief } from "./relief";
 import { sink } from "./terrain";
 
@@ -36,7 +36,7 @@ function strand(canvas: Canvas, relief: Relief, { x, y, length, seed, ramp, brig
 }
 
 /** Oberste feste Zeile unter einem Punkt, damit nichts schwebt. */
-function floorBelow(relief: Relief, x: number, y: number, reach = 12): number | null {
+export function floorBelow(relief: Relief, x: number, y: number, reach = 12): number | null {
   for (let dy = -4; dy < reach; dy++) if (relief.isSolid(x, y + dy) && !relief.isSolid(x, y + dy - 1)) return y + dy;
   return null;
 }
@@ -80,35 +80,36 @@ function paintAlgae(canvas: Canvas, relief: Relief): void {
   }
 }
 
-function branch(canvas: Canvas, relief: Relief, x: number, y: number, angle: number, length: number, seed: number): void {
+function branch(canvas: Canvas, relief: Relief, ramp: Ramp, x: number, y: number, angle: number, length: number, seed: number): void {
   let [px, py, turn] = [x, y, angle];
   for (let i = 0; i < length; i++) {
     px += Math.cos(turn);
     py += Math.sin(turn);
     turn += (hash(seed, i, 121) - 0.5) * 0.5;
     const level = 0.42 + 0.5 * (i / length) * (0.4 + relief.lightAt(px, py));
-    canvas.set(px, py, sink(pick(CORAL, level, px, py), px, py, relief, -0.06));
-    canvas.set(px + 1, py, sink(pick(CORAL, level - 0.2, px, py), px, py, relief, -0.06));
-    if (i > 2 && i % 4 === 3 && length > 5) branch(canvas, relief, px, py, turn + (hash(seed, i, 122) > 0.5 ? 0.8 : -0.8), length * 0.5, seed + i);
+    canvas.set(px, py, sink(pick(ramp, level, px, py), px, py, relief, -0.06));
+    canvas.set(px + 1, py, sink(pick(ramp, level - 0.2, px, py), px, py, relief, -0.06));
+    if (i > 2 && i % 4 === 3 && length > 5) branch(canvas, relief, ramp, px, py, turn + (hash(seed, i, 122) > 0.5 ? 0.8 : -0.8), length * 0.5, seed + i);
   }
-  canvas.set(px, py - 1, sink(CORAL[5] ?? 0, px, py, relief));
+  canvas.set(px, py - 1, sink(ramp[5] ?? 0, px, py, relief));
 }
 
 /** Aus jedem Korallenfeld wächst etwas ins Freie. */
-function paintCorals(canvas: Canvas, relief: Relief): void {
+export function paintCorals(canvas: Canvas, relief: Relief, rampOf: (column: number, row: number) => Ramp = () => CORAL): void {
   for (const { id, x, y, column, row } of relief.tiles()) {
     if (id !== "coral") continue;
+    const ramp = rampOf(column, row);
     if (relief.tile(column, row - 1) === null || relief.tile(column, row - 1) === "algae") {
       for (let i = 0; i < 4; i++) {
         const px = x + 2 + i * 4;
         const ground = floorBelow(relief, px, y) ?? y;
-        branch(canvas, relief, px, ground, -Math.PI / 2 + (i - 1.5) * 0.24, 7 + hash(column, i, 131) * 7, column * 9 + i);
+        branch(canvas, relief, ramp, px, ground, -Math.PI / 2 + (i - 1.5) * 0.24, 7 + hash(column, i, 131) * 7, column * 9 + i);
       }
     }
     for (const side of [-1, 1]) {
       if (relief.tile(column + side, row) !== null) continue;
       const px = side < 0 ? x : x + TILE_SIZE - 1;
-      for (let i = 0; i < 2; i++) branch(canvas, relief, px, y + 5 + i * 6, side < 0 ? Math.PI + 0.35 : -0.35, 5 + i * 2, column * 7 + i + side);
+      for (let i = 0; i < 2; i++) branch(canvas, relief, ramp, px, y + 5 + i * 6, side < 0 ? Math.PI + 0.35 : -0.35, 5 + i * 2, column * 7 + i + side);
     }
   }
 }
@@ -128,7 +129,7 @@ function paintTurf(canvas: Canvas, relief: Relief): void {
           const length = 1 + hash(wx, y >> 3, 143) * (1.5 + patch * 2.5) * clamp(light * 1.7, 0.3, 1);
           strand(canvas, relief, { x, y: y - 1, length, seed: wx * 0.3, ramp: TURF, bright: 1.1, leaf: 0 });
         } else if (chance > 0.991) {
-          canvas.sprite(x - 2, y - 3, [".ll..", "lmml.", "dmmdd"], shell(relief, x, y));
+          paintShell(canvas, x, y, LIME, (color) => sink(color, x, y, relief));
         } else if (chance > 0.95 && light > 0.35) {
           for (let i = 0; i < 3; i++) {
             const height = 3 + i * 2;
@@ -151,23 +152,21 @@ function paintTurf(canvas: Canvas, relief: Relief): void {
   }
 }
 
-const shell = (relief: Relief, x: number, y: number) => ({
-  l: sink(LIME[6] ?? 0, x, y, relief),
-  m: sink(LIME[4] ?? 0, x, y, relief),
-  d: sink(LIME[2] ?? 0, x, y, relief),
-});
+export function paintShell(canvas: Canvas, x: number, y: number, ramp: Ramp, tint: (color: Color) => Color): void {
+  canvas.sprite(x - 2, y - 3, [".ll..", "lmml.", "dmmdd"], { l: tint(ramp[6] ?? 0), m: tint(ramp[4] ?? 0), d: tint(ramp[2] ?? 0) });
+}
 
 /** Trockenes Gras auf dem Fels über Wasser, gebleicht vom Salz. */
-function paintDryGrass(canvas: Canvas, relief: Relief): void {
+export function paintDryGrass(canvas: Canvas, relief: Relief, ramp: Ramp = LIME): void {
   for (let x = 0; x < canvas.width; x++) {
     const wx = x + relief.frame.left;
     const patch = noise(wx / 9, 0, 161);
     if (patch < 0.5 || hash(wx, 0, 162) > 0.62) continue;
-    for (let y = 40; y < relief.seaLevel - 8; y++) {
+    for (let y = 40; y < relief.shoreLine - 8; y++) {
       if (!relief.isSolid(x, y) || relief.isSolid(x, y - 1)) continue;
       if (relief.tileAt(x, y + 5) !== "rock") break;
       const length = 2 + hash(wx, 1, 162) * 9 * (patch - 0.25);
-      for (let i = 1; i <= length; i++) canvas.set(x + Math.round((i / 5) ** 1.6), y - i, pick(LIME, 0.35 + (0.5 * i) / length, x, y));
+      for (let i = 1; i <= length; i++) canvas.set(x + Math.round((i / 5) ** 1.6), y - i, pick(ramp, 0.35 + (0.5 * i) / length, x, y));
       break;
     }
   }
@@ -181,7 +180,7 @@ export function paintGrowth(canvas: Canvas, relief: Relief): void {
 }
 
 /** Eine Mutter mit drei Jungen. Mitte in Feldern, Größe in Bildpunkten. */
-const JELLYFISH = [[44.2, 21.7, 3], [51.6, 21.2, 9], [53.4, 21.9, 4], [50.1, 22.1, 3]] as const;
+export const JELLYFISH = [[44.2, 21.7, 3], [51.6, 21.2, 9], [53.4, 21.9, 4], [50.1, 22.1, 3]] as const;
 
 /** Quallen in der Höhle. Sie sind das einzige Licht dort unten und tun nichts. */
 export function paintJellyfish(canvas: Canvas, relief: Relief): void {

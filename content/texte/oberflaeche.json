@@ -4,6 +4,29 @@
     "level": "Pegel",
     "bag": "Tasche"
   },
+  "intro": {
+    "title": "Tiefstand",
+    "next": "Weiter",
+    "land": "An Land gehen",
+    "skip": "Überspringen",
+    "pages": [
+      { "lines": ["Deine Großmutter Edda ist vor drei Wochen gestorben.", "Geerbt hast du ein Funkgerät, fest auf eine Frequenz gestellt."] },
+      { "lines": ["Gestern um 19 Uhr hast du es eingeschaltet."], "radio": ["Pegeldienst. Stufe fünf. Unverändert. Nebel bis in die Früh.", "Gute Nacht da oben."] },
+      { "lines": ["Das war Eddas Stimme.", "Eine Aufnahme war es nicht. Sie kannte den Nebel vor deinem Fenster."] },
+      { "lines": ["Also bist du dem Signal nachgefahren, bis das Boot auf Fels saß.", "Oben steht ein Haus. Zwei Tassen am Tisch. Eine angefangene Partie Schach."] }
+    ]
+  },
+  "radio": {
+    "title": "Funkgerät",
+    "silence": "Nur Rauschen.",
+    "again": "Noch einmal funken"
+  },
+  "quests": {
+    "title": "Angefangen",
+    "none": "Gerade erwartet niemand etwas von dir.",
+    "done": "Erledigt.",
+    "missed": "Dafür ist es jetzt zu spät."
+  },
   "actions": {
     "jump": { "label": "Springen", "key": "Leer" },
     "mine": { "label": "Abbauen", "key": "J" },
@@ -76,6 +99,25 @@
         ]
       }
     ]
+  },
+  "saves": {
+    "title": "Spielstand",
+    "auto": "Das Spiel merkt sich von selbst, wo du warst. Eine Datei brauchst du nur zum Umziehen.",
+    "export": "Sichern",
+    "import": "Laden",
+    "startOver": "Neu anfangen",
+    "exported": "Eingepackt. Liegt bei deinen Downloads:",
+    "askImport": "Gesichert am",
+    "askImportLoss": "Was du gerade spielst, ist dann weg.",
+    "askStartOver": "Ganz von vorn? Dein Stand geht unter und taucht nicht wieder auf.",
+    "cancel": "Doch nicht",
+    "failed": "Dein Fortschritt wird gerade nicht gespeichert. Sichere ihn als Datei, bevor du gehst.",
+    "failedShort": "Speichern klappt nicht",
+    "problems": {
+      "damaged": "Das ist kein Spielstand. Oder es war einmal einer.",
+      "newer": "Diese Datei ist ihrer Zeit voraus. Lade die Seite neu und versuch es noch einmal.",
+      "notStored": "Der Browser will sich hier nichts merken. In privaten Fenstern ist das oft so."
+    }
   },
   "sluice": {
     "title": "Die Schleuse",

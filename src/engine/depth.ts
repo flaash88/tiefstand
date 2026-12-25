@@ -1,0 +1,35 @@
+import type { Place } from "../contracts";
+
+/** Reihenfolge von hinten nach vorn. Ebenen belegen den Platz bis zur nächsten ganzen Zahl. */
+export const DEPTH = {
+  deepSea: 0,
+  layers: 1,
+  back: 2,
+  sceneryBehindTerrain: 3,
+  objectsBehindTerrain: 4,
+  /** Einzelne Kacheln. An der Wasserlinie kann ein gemalter Streifen über ihnen liegen. */
+  tiles: 5,
+  terrain: 6,
+  scenery: 7,
+  objects: 8,
+  figures: 9,
+  particles: 10,
+  sceneryInFront: 11,
+  water: 12,
+  surface: 13,
+  layersInFront: 14,
+  target: 15,
+  curtain: 16,
+} as const;
+
+/** Objekte stehen immer vor den Kulissen am selben Platz, denn man kann sie benutzen. */
+export function depthOf(place: Place): { readonly scenery: number; readonly object: number } {
+  switch (place) {
+    case "behindTerrain":
+      return { scenery: DEPTH.sceneryBehindTerrain, object: DEPTH.objectsBehindTerrain };
+    case "behindFigures":
+      return { scenery: DEPTH.scenery, object: DEPTH.objects };
+    case "beforeFigures":
+      return { scenery: DEPTH.sceneryInFront, object: DEPTH.objects };
+  }
+}

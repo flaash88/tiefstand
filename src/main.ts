@@ -2,7 +2,9 @@ import { art } from "./art";
 import { mountAudio } from "./audio";
 import { createSoloSession } from "./core/soloSession";
 import { loadContent } from "./engine/content";
+import { createDisplay } from "./engine/display";
 import { startEngine } from "./engine/engine";
+import { createPainter } from "./engine/landscape/painter";
 import { watchPresence } from "./engine/presence";
 import { createSaves } from "./engine/saves";
 import { mountUi } from "./ui";
@@ -39,8 +41,20 @@ session.setSuspended(!isPresent);
 window.addEventListener("storage", () => isPresent && saves.catchUp());
 window.setInterval(saves.save, SAVE_EVERY_MS);
 
-const ui = mountUi(element("ui"), session, saves);
+const stage = element("game");
+const display = createDisplay(stage);
+const ui = mountUi(element("ui"), session, saves, display);
 mountAudio(session);
 // Nur in der Entwicklung: Zustand ansehen, Befehle geben und Spielstände laden, solange Fenster dafür fehlen.
 if (import.meta.env.DEV) Object.assign(window, { session, saves });
-startEngine(element("game"), session, ui.input, art);
+
+/** Einer reicht oft, aber nach dem Abbauen sollen mehrere Blöcke zugleich fertig werden. Ein Kern bleibt fürs Spiel frei. */
+const painters = Math.min(3, Math.max(1, navigator.hardwareConcurrency - 1));
+const { landscape } = art;
+const painter =
+  landscape &&
+  createPainter(
+    landscape,
+    Array.from({ length: painters }, () => new Worker(new URL("./painter.worker.ts", import.meta.url), { type: "module" })),
+  );
+startEngine(stage, { session, input: ui.input, art, painter: painter ?? null, frameDrawn: display.frameDrawn });
