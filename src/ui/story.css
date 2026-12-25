@@ -36,6 +36,7 @@
 .log p { font-size: 15px; line-height: 1.4; }
 .log article:not(:first-child) p { color: var(--salt-dim); }
 #ui .radio-log > .choice { flex: none; margin-top: 10px; }
+#ui .radio-log > .choice:disabled { background: rgb(11 30 42 / 0.94); }
 #ui[data-controls="keys"] .radio-log { top: 50%; right: auto; left: calc(50% + 190px); width: min(440px, calc(50vw - 190px - var(--right))); max-height: 62vh; transform: translateY(-50%); animation-name: appear; }
 
 /* ---- Quests ---- */
@@ -60,6 +61,7 @@
   #ui .radio p { font-size: 13.5px; }
   .radio { padding: 5px 11px 6px; }
   .signal { top: 6px; }
+  .side-open .signal { display: none; }
 }
 
 .reading .clock { margin-top: 4px; letter-spacing: 0; }
@@ -127,5 +129,6 @@
 @keyframes news { 0%, 40% { background: #7a4a1d; } }
 
 @media (max-height: 340px) {
-  #ui .intro .skip { min-height: 32px; }
+  /* Unter dem Hauptknopf ist kein Platz für ein zweites Ziel in Fingergröße. */
+  #ui .intro .skip { position: absolute; right: 12px; }
 }

@@ -135,8 +135,8 @@ export function createRadioWindow(
   game: GameHandle,
   live: Radio,
   note: (text: string) => void,
-  /** Benutzt das Funkgerät noch einmal, wie die Taste E. */
-  callAgain: () => void,
+  /** Drückt „Benutzen“. Das trifft, was der Figur am nächsten ist, nicht unbedingt das Funkgerät. */
+  use: () => void,
   onToggle: (isOpen: boolean) => void,
 ): RadioWindow {
   /** Ein wiederholter Spruch bleibt stehen, während er noch einmal läuft. */
@@ -149,9 +149,11 @@ export function createRadioWindow(
   const list = el("div", "log");
   // Am Handy liegen die Knöpfe unter dem Fenster. Weiterfunken geht darum auch von hier.
   const again = button("choice main", texts.radio.again, el("span", "", texts.radio.again), el("kbd", "", texts.prompt.key));
+  /** Rechenschritt, in dem der Knopf gedrückt wurde. Erst danach steht fest, was Benutzen jetzt trifft. */
+  let askedAt: number | null = null;
   onTap(again, () => {
     dropFocus();
-    callAgain();
+    askedAt = game.state.tick;
   });
   const node = el(
     "section",
@@ -166,6 +168,7 @@ export function createRadioWindow(
   function close(): void {
     if (!usedAt) return;
     usedAt = null;
+    askedAt = null;
     node.classList.add("hidden");
     dropFocus();
     onToggle(false);
@@ -196,6 +199,13 @@ export function createRadioWindow(
       if (!isBeside(ownPlayer(game), usedAt, game.content.tuning.player)) {
         close();
         return;
+      }
+      // Steht etwas anderes näher, etwa das Schachbrett, würde Benutzen dort landen.
+      const wouldCall = game.focusOf(game.localPlayer).nearbyObject === usedAt.id;
+      again.disabled = !wouldCall;
+      if (askedAt !== null && game.state.tick > askedAt) {
+        askedAt = null;
+        if (wouldCall) use();
       }
       const log = radioLog(game).filter(({ id }) => heard.has(id));
       const now = JSON.stringify(log.map(({ id, speaker }) => [id, speaker]));
