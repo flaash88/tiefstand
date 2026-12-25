@@ -8,8 +8,9 @@ Ziel: ein Riff, eine Schleuse, eine Stimme. Zuerst allein, dann zu zweit. Regeln
 2. **Alle parallel:** F2 bis F3, M1 bis M3, K1 bis K2
 3. **Zusammenführen:** F4, M4, K3
 4. **Daniel testet am PC**, zwischendurch am Handy, und gibt frei oder schickt Feedback
-5. **Koop:** F5, dann M5 und K4
-6. **Daniel testet zu zweit** und gibt frei. Danach wird Stufe 2 geplant.
+5. **Ideenrunde mit Daniel:** Bevor das große Spiel gebaut wird, bringt er weitere Ideen zu Geschichte, Nebenquests und Nebenaktivitäten ein. Das Ergebnis kommt in `KONZEPT.md` und `STORY.md`.
+6. **Koop:** F5, dann M5 und K4
+7. **Daniel testet zu zweit** und gibt frei. Danach wird Stufe 2 geplant.
 
 ## Startaufträge
 
@@ -83,6 +84,14 @@ Voraussetzung: F2, F3
 - Automatisch speichern, bei App-Wechsel pausieren, Export und Import
 - Bildrate in 1920 × 1080 und im Handyformat messen und Ergebnis im PR nennen
 
+### F6: Engine für den Stil
+Voraussetzung: Stilprobe in `main`. Kommt vor F5. Zuerst ein kleiner PR nur für `src/contracts/`.
+
+- Was der Stil braucht, steht in der Beschreibung von PR #19: Gelände in größeren Blöcken, Hintergrundebenen, Wasser hinter der Figur, Lichtbahnen und Partikel, Kulissen, Schwimmhaltung
+- Vorbereitung in Teilen, damit nichts ruckelt
+- Zielrahmen in Messing statt Weiß, ausgeblendet, wenn die Hand ein Objekt trifft (Hinweis aus PR #18)
+- Eine einblendbare Anzeige der Bildrate, damit Daniel auf seinem PC messen kann
+
 ### F5: Koop
 Voraussetzung: Daniels Freigabe des Prototyps
 
@@ -114,7 +123,9 @@ Voraussetzung: M1, F2b
 ### M2: Aussehen und Klang
 Voraussetzung: F1b
 
-- Zuerst ein einziges Bild des Riffs als Stilprobe im PR. Erst wenn Daniel zustimmt, folgt der Rest.
+- Stil aus PR #19: von Daniel am 25.12.2026 freigegeben. Dazu bekommt die Figur eine feine Lichtkante, damit man sie vor dunklem Fels sieht.
+- Zweite Stilprobe: derselbe Ausschnitt nach dem Absenken, trocken. Wieder mit „Daniel entscheidet:“.
+- Mit F6 zuerst nur einen kleinen Ausschnitt am Hafen ins Spiel bringen. Daniel prüft Aussehen und Bildrate, dann folgt der Rest.
 - Kacheln, Figur mit Animationen, Hafen und Schleuse aus Code erzeugt
 - Licht durchs Wasser, Nebel, Hintergrundebenen, Partikel
 - Zwei Paletten für das Riff: nass und trocken, mit Übergang beim Absenken
@@ -130,6 +141,13 @@ Voraussetzung: F1b, für Schleusenfenster und Questanzeige F2
 - Texte für „Herr Direktor“ und „Ein Zug pro Tag“, Beschreibungen aller Gegenstände
 - Schleusenfenster: zeigt, was zum Reparieren fehlt, und fragt vor dem unumkehrbaren Öffnen nach
 - Questanzeige: laufende Quests mit dem Hinweis zum aktuellen Schritt
+
+### M3b: Versteckter Sender
+Voraussetzung: M3
+
+- Am Funkgerät lässt sich die Frequenz drehen: Rauschen, Fetzen, und irgendwo dazwischen genau ein Sender
+- Eine kleine, eigenständige Geschichte oder Melodie, bei jedem Einschalten ein Stück weiter. Nichts davon ist für Quests nötig, und nichts verrät die Wahrheit aus `STORY.md`.
+- Niemand weist darauf hin. Wer ihn findet, merkt am nächsten Tag eine winzige Veränderung im Pegelhaus.
 
 ### M4: Der große Moment
 Voraussetzung: F3, M2, M3
