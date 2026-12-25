@@ -150,6 +150,7 @@ const script = (tick: number): PlayerInput[] => [
       jump: tick % 50 < 4,
       mine: tick % 120 < 70,
       build: tick % 40 === 0,
+      ...(tick > 420 && { aim: { x: 2 + (tick % 7), y: 3 + (tick % 3) } }),
     },
   },
   {

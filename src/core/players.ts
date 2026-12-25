@@ -32,6 +32,7 @@ export function stepPlayer(step: Step, before: PlayerState, input: InputFrame): 
   if (move.jumped) emit(step, "playerJumped", { player: id });
   if (move.landingSpeed !== null) emit(step, "playerLanded", { player: id, speed: move.landingSpeed });
 
+  faceAim(step, id, input);
   breathe(step, id);
 
   const swimsNow = findPlayer(step.state, id);
@@ -43,7 +44,16 @@ export function stepPlayer(step: Step, before: PlayerState, input: InputFrame): 
   const { lastInput } = before.control;
   if (input.interact && !lastInput.interact) interact(step, id);
   mine(step, id, input);
-  if (input.build && !lastInput.build) build(step, id);
+  // Mit freiem Zielpunkt zieht man beim Halten ganze Reihen. Ohne ihn wüsste niemand, wo die nächste Planke landet.
+  if (input.build && (!lastInput.build || input.aim)) build(step, id);
+}
+
+/** Wer an einem Zielpunkt arbeitet, schaut hin. Direkt über oder unter der Figur bleibt die Blickrichtung. */
+function faceAim(step: Step, id: PlayerId, { aim, mine: isMining, build: isBuilding }: InputFrame): void {
+  const player = findPlayer(step.state, id);
+  if (!player || player.presence !== "here" || !aim || !(isMining || isBuilding)) return;
+  const side = aim.x - player.position.x;
+  if (Math.abs(side) > step.content.tuning.player.width / 2) updatePlayer(step, id, { facing: side > 0 ? "right" : "left" });
 }
 
 function breathe(step: Step, id: PlayerId): void {

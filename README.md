@@ -41,6 +41,9 @@ Braucht Node 22.12 oder neuer.
 
 UI und Klang bekommen einen `GameHandle` (`contracts/game.ts`): Zustand lesen, auf Ereignisse hören, Befehle geben.
 Befehle wirken im nächsten Rechenschritt. Geht einer nicht, kommt das Ereignis `commandRejected` mit dem Grund.
+Für die Maus meldet die UI in `InputSource.pointer` nur, wo der Zeiger steht. Die Engine macht daraus den Zielpunkt in der
+Welt. Verlässt der Zeiger das Fenster (`pointerleave`), meldet die UI `null`, sonst bliebe das Ziel am Rand hängen.
+Liegt unter dem Zielpunkt etwas Benutzbares, steht es als `aimedObject` in `focusOf`.
 Was in einem Gespräch gerade zur Wahl steht, liefert `visibleChoices` in `src/core/dialogs.ts`.
 
 Mit `npm run dev` liegt das laufende Spiel als `session` in der Browserkonsole. So lässt sich alles ausprobieren, wofür

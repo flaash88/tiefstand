@@ -39,12 +39,30 @@ function gapTo({ position: { x, y } }: PlayerState, object: MapObject, { width, 
 export const isInReach = ({ tuning }: GameContent, world: World, player: PlayerState, object: MapObject) =>
   gapTo(player, object, tuning.player) <= tuning.player.reach && canReachTo(world, player, object, tuning.player);
 
+const canUse = (content: GameContent, state: GameState, world: World, player: PlayerState, object: MapObject) =>
+  isUsable(object) && isInReach(content, world, player, object) && isPresent(state, object);
+
+/** Das benutzbare Objekt unter dem freien Zielpunkt. */
+export function aimedObject(content: GameContent, state: GameState, world: World, player: PlayerState): MapObject | null {
+  const { aim } = player.control.lastInput;
+  if (!aim) return null;
+  const at = { x: Math.floor(aim.x), y: Math.floor(aim.y) };
+  return (
+    content.map.objects.find(
+      (object) => object.x === at.x && object.y === at.y && canUse(content, state, world, player, object),
+    ) ?? null
+  );
+}
+
+/** Was `interact` auslöst: das Objekt unter dem Zielpunkt, sonst das nächste. */
 export function nearbyObject(content: GameContent, state: GameState, world: World, player: PlayerState): MapObject | null {
+  const aimed = aimedObject(content, state, world, player);
+  if (aimed) return aimed;
   const middle = player.position.y - content.tuning.player.height / 2;
   let nearest: MapObject | null = null;
   let best = Infinity;
   for (const object of content.map.objects) {
-    if (!isUsable(object) || !isInReach(content, world, player, object) || !isPresent(state, object)) continue;
+    if (!canUse(content, state, world, player, object)) continue;
     const distance = Math.hypot(object.x + 0.5 - player.position.x, object.y + 0.5 - middle);
     if (distance < best) {
       best = distance;
