@@ -3,8 +3,16 @@ import { FOG, LIGHT, SKY, SUN, WATER } from "./palette";
 import { type Canvas, clamp, clouds, hash, mix, noise, pick, smooth } from "./pixels";
 import type { Relief } from "./relief";
 
+/** `seaLevel`: wo das Meer in der Ferne steht. `end`: bis dahin wird gemalt, im Spiel ein Stück weiter, weil die Kamera wandert. */
+interface Horizon {
+  readonly seaLevel: number;
+  readonly end?: number;
+  /** Im Spiel ist die Sonne eine eigene Ebene, damit sie mit dem Meer sinken kann. */
+  readonly hasSun?: boolean;
+}
+
 /** Felsnadel in der Ferne. Über Wasser verschwindet sie im Nebel, darunter im Blau. */
-interface Needle {
+export interface Needle {
   readonly x: number;
   readonly top: number;
   readonly width: number;
@@ -31,30 +39,29 @@ export function halfWidth({ width, top }: Needle, y: number, side: number): numb
   return clamp(down / 9) ** 0.5 * width * shoulder + down * 0.06 + down * down * 0.0003 + steps - 2;
 }
 
-export function paintSky(canvas: Canvas, { seaLevel }: Relief): void {
+export function paintSky(canvas: Canvas, { seaLevel, end = seaLevel, hasSun = true }: Horizon): void {
   canvas.each((x, y) => {
-    if (y >= seaLevel) return;
+    if (y >= end) return;
     const toSun = Math.hypot((x - SUN_AT.x) / 1.7, y - SUN_AT.y);
     const banks = clouds(x / 95, y / 15, 11) - 0.5;
-    const level = 0.06 + 0.6 * (y / seaLevel) ** 1.1 + 0.46 * Math.exp(-toSun / 62) + banks * 0.34 - 0.14 * smooth(300, 600, x);
+    const level = 0.06 + 0.6 * clamp(y / seaLevel) ** 1.1 + 0.46 * Math.exp(-toSun / 62) + banks * 0.34 - 0.14 * smooth(300, 600, x);
     canvas.set(x, y, pick(SKY, level, x, y, 0.2));
-    if (Math.hypot(x - SUN_AT.x, y - SUN_AT.y) < SUN_AT.radius) canvas.set(x, y, SUN);
+    if (hasSun && Math.hypot(x - SUN_AT.x, y - SUN_AT.y) < SUN_AT.radius) canvas.set(x, y, SUN);
   });
 }
 
-export function paintNeedles(canvas: Canvas, relief: Relief): void {
-  const { seaLevel } = relief;
-  for (const needle of NEEDLES) {
+export function paintNeedles(canvas: Canvas, { seaLevel, end = seaLevel }: Horizon, needles: readonly Needle[] = NEEDLES): void {
+  for (const needle of needles) {
     const { x: center, top, distance } = needle;
-    for (let y = top; y < canvas.height; y++) {
-      const isAbove = y < seaLevel;
+    for (let y = top; y < canvas.top + canvas.height; y++) {
+      const isAbove = y < end;
       const [left, right] = [halfWidth(needle, y, 0), halfWidth(needle, y, 1)];
       for (let x = Math.round(center - left); x <= center + right; x++) {
         if (isAbove) {
           const facing = ((x - center) / (left + right + 1)) * (center < SUN_AT.x ? 1 : -1);
           const lit = facing > 0.24 ? 0.4 : facing > -0.12 ? 0.05 : -0.3;
           // Gegen eine ruhige Farbe je Zeile, sonst scheinen die Wolken durch den Stein.
-          const back = pick(SKY, 0.14 + (0.72 * y) / seaLevel, x, y, 0.3);
+          const back = pick(SKY, 0.14 + 0.72 * clamp(y / seaLevel), x, y, 0.3);
           const veil = distance * 0.8 + 0.42 * smooth(top, seaLevel, y) * (1 - distance);
           const stone = mix(0x3d606b, 0x8fa396, clamp(0.38 + lit + (hash(x >> 2, y >> 2, 8) - 0.5) * 0.22));
           canvas.wash(x, y, mix(stone, back, veil), 1);
@@ -70,9 +77,9 @@ export function paintNeedles(canvas: Canvas, relief: Relief): void {
   }
 }
 
-export function paintFog(canvas: Canvas, { seaLevel }: Relief): void {
+export function paintFog(canvas: Canvas, { seaLevel, end = seaLevel }: Horizon): void {
   canvas.each((x, y) => {
-    if (y >= seaLevel) return;
+    if (y >= end) return;
     const low = smooth(seaLevel - 62, seaLevel - 2, y);
     const wisps = smooth(0.42, 0.78, clouds(x / 78 + 3, y / 9, 21));
     canvas.wash(x, y, FOG, low * 0.4 + wisps * (0.12 + low * 0.5));

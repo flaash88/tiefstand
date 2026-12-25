@@ -1,0 +1,81 @@
+import type { MapObject, PixelImage } from "../../contracts";
+import { paintChess, paintCloth, paintCrate, paintRadio, paintSheet } from "../stilprobe/harbor";
+import { AMBER, FOAM, INK, IRON, RUST, WATER, WOOD } from "../stilprobe/palette";
+import { Canvas, type Color, hash, pick } from "../stilprobe/pixels";
+
+/** Linke Kante und Boden des Felds, auf dem das Objekt steht. */
+const FIELD = { x: 0, y: 16 };
+const plain = (color: Color) => color;
+
+type Paint = (canvas: Canvas) => void;
+interface Picture {
+  readonly width: number;
+  readonly height: number;
+  readonly paint: Paint;
+}
+const picture = (width: number, height: number, paint: Paint): Picture => ({ width, height, paint });
+
+const PICKUPS: Readonly<Record<string, Picture>> = {
+  driftwood: picture(18, 12, (canvas) => paintCrate(canvas, FIELD, plain)),
+  "scrap-metal": picture(18, 12, (canvas) => paintSheet(canvas, FIELD, plain)),
+  sailcloth: picture(20, 14, (canvas) => paintCloth(canvas, FIELD, plain)),
+};
+
+const PROPS: Readonly<Record<string, Picture>> = {
+  chessboard: picture(32, 20, (canvas) => paintChess(canvas, FIELD)),
+  "chessboard-replied": picture(32, 20, (canvas) => paintChess(canvas, FIELD, true)),
+  "harbor-basin": picture(32, 20, (canvas) => paintBasin(canvas)),
+  "director-in-harbor": picture(32, 20, (canvas) => {
+    paintBasin(canvas);
+    paintDirector(canvas);
+  }),
+  "sounding-niche": picture(32, 34, (canvas) => paintSoundingNiche(canvas)),
+};
+const RADIO = picture(48, 32, (canvas) => paintRadio(canvas, FIELD));
+
+/** `null`: Dafür gibt es noch kein eigenes Bild. */
+export function drawHarborObject(object: MapObject): PixelImage | null {
+  const found = object.kind === "radio" ? RADIO : object.kind === "pickup" ? PICKUPS[object.contents.item] : object.kind === "prop" ? PROPS[object.look] : undefined;
+  if (!found) return null;
+  const { width, height, paint } = found;
+  const canvas = new Canvas(width, height, 8 - width / 2, 16 - height);
+  paint(canvas);
+  return canvas.toImage();
+}
+
+/** Ein Becken aus altem Eisen mit Glas nach vorn. */
+function paintBasin(canvas: Canvas): void {
+  for (let y = 0; y < 15; y++) {
+    for (let x = -5; x <= 20; x++) {
+      const isFrame = x < -3 || x > 18 || y > 12 || (y > 1 && y < 3);
+      const [px, py] = [x, y + 1];
+      if (y < 2 && !(x < -3 || x > 18)) continue;
+      if (isFrame) canvas.set(px, py, pick(y > 12 ? RUST : IRON, 0.62 - (x + 5) * 0.012 - (y > 12 ? (y - 12) * 0.14 : 0) + (hash(x, y, 511) - 0.5) * 0.14, px, py, 0.2));
+      else canvas.set(px, py, pick(WATER, 0.82 - (y - 3) * 0.045, px, py, 0.4));
+    }
+  }
+  for (let x = -3; x <= 18; x++) canvas.set(x, 4, hash(x >> 1, 0, 512) > 0.35 ? FOAM : (WATER[8] ?? 0));
+  // Ein Glanz auf der Scheibe, damit sie als Glas zu erkennen ist.
+  for (let i = 0; i < 5; i++) for (const dx of [0, 1, 4]) canvas.wash(1 + dx + i, 11 - i, FOAM, 0.3);
+  canvas.rect(5, 14, 6, 1, AMBER);
+}
+
+/** Herr Direktor. Er ist nicht zufrieden. */
+function paintDirector(canvas: Canvas): void {
+  canvas.sprite(
+    2,
+    4,
+    ["....ff......", "..ddddd...f.", ".dbbbbbd.ff.", "dkkbbbbbbbf.", "dwkbbsbsbbf.", "mbbbbbsbd.f.", "bmmbbbbd..f.", ".bbbbdd.....", "...ff......."],
+    { d: RUST[3] ?? 0, b: RUST[4] ?? 0, s: RUST[2] ?? 0, f: RUST[5] ?? 0, k: INK, w: 0xfff3c8, m: RUST[1] ?? 0 },
+  );
+}
+
+/** Eine Handleine mit Knoten und Bändern, unten das Blei. Daneben Kerben in der Wand. */
+function paintSoundingNiche(canvas: Canvas): void {
+  canvas.rect(0, -17, 13, 2, WOOD[4] ?? 0);
+  canvas.rect(0, -15, 13, 1, WOOD[1] ?? 0);
+  for (let y = -14; y < 9; y++) canvas.set(6 + (y > -8 && y < 0 ? 1 : 0), y, 0xbdb894);
+  for (const [y, color] of [[-10, 0x994a2d], [-4, 0xe9e3c6], [2, 0x994a2d]] as const) canvas.sprite(6, y, ["cc.", "ccc", "c.."], { c: color });
+  canvas.sprite(4, 9, [".lm.", "llmd", "llmd", "llmd", ".md."], { l: IRON[4] ?? 0, m: IRON[3] ?? 0, d: IRON[1] ?? 0 });
+  for (let i = 0; i < 6; i++) canvas.rect(14, -12 + i * 4, i % 3 === 0 ? 5 : 3, 1, IRON[3] ?? 0);
+}

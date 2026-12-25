@@ -1,23 +1,25 @@
 import { TILE_SIZE, type ArtProvider, type MapObjectKind, type PixelImage } from "../contracts";
-import { WOOD } from "./stilprobe/palette";
+import { landscape } from "./landscape";
+import { drawFigure } from "./landscape/figure";
+import { drawHarborObject } from "./landscape/objects";
+import { SKY, WATER, WOOD } from "./stilprobe/palette";
 import { hash, noise, pick } from "./stilprobe/pixels";
 
-/** Platzhalter aus F1: einfarbige Flächen mit etwas Körnung. Aussehen kommt mit M2. */
-
-const TILE_COLORS: Readonly<Record<string, number>> = {
-  rock: 0x3b4252,
-  limestone: 0xb9b49a,
-  coral: 0xc8665a,
-  "dead-coral": 0xd8cfc0,
-  algae: 0x3f8f5f,
-  "dry-algae": 0xb18d4c,
-  planks: 0x8a6240,
-  ladder: 0xc79a5b,
+/**
+ * Einzelne Kacheln aus F1: einfarbige Flächen mit etwas Körnung. Man sieht sie nur noch, wo `landscape` kein Gelände malt.
+ * Ihre Farben kommen aus derselben Palette, damit der Übergang nicht hart ausfällt.
+ */
+const TILE_COLORS: Readonly<Record<string, { readonly wet: number; readonly dry: number }>> = {
+  rock: { wet: 0x1b3440, dry: 0x3f3336 },
+  limestone: { wet: 0x5c7a70, dry: 0xa49680 },
+  coral: { wet: 0x9a4d4a, dry: 0xb2554b },
+  "dead-coral": { wet: 0xa98a88, dry: 0xc4978f },
+  algae: { wet: 0x378a60, dry: 0x378a60 },
+  "dry-algae": { wet: 0x856636, dry: 0xb18d4c },
+  planks: { wet: 0x5f4a3e, dry: 0x7a5541 },
+  ladder: { wet: 0x846a4e, dry: 0xa27a55 },
 };
-const UNKNOWN_COLOR = 0xff00ff;
-const FIGURE = 0x10151c;
-/** Ein Farbakzent je Spielerplatz. */
-const ACCENTS = [0xffb347, 0x7fd6c2, 0xe07a8b, 0xc7b8ff] as const;
+const UNKNOWN = { wet: 0xff00ff, dry: 0xff00ff };
 
 const OBJECT_COLORS: Readonly<Partial<Record<MapObjectKind, number>>> = {
   radio: 0xffb347,
@@ -60,7 +62,8 @@ function deckAt(x: number, y: number, variant: number): number {
 export const art: ArtProvider = {
   drawTile(tile, wet, variant) {
     if (tile.id === "harbor-deck") return image(TILE_SIZE, TILE_SIZE, (x, y) => shade(deckAt(x, y, variant), wet ? 0.75 : 1));
-    const base = shade(TILE_COLORS[tile.id] ?? UNKNOWN_COLOR, wet ? 0.75 : 1);
+    const colors = TILE_COLORS[tile.id] ?? UNKNOWN;
+    const base = wet ? colors.wet : colors.dry;
     return image(TILE_SIZE, TILE_SIZE, (x, y) => {
       if (!tile.solid) {
         const drawn = tile.climbable ? x === 3 || x === 12 || (y % 4 === 1 && x > 3 && x < 12) : (x + (y >> 2)) % 5 === 0;
@@ -71,24 +74,18 @@ export const art: ArtProvider = {
     });
   },
 
-  drawPlayer(pose, { slot }) {
-    const accent = ACCENTS[slot % ACCENTS.length] ?? ACCENTS[0];
-    const strides = pose === "run" ? [0, 2, 0, -2] : [1];
-    return strides.map((stride) =>
-      image(12, 28, (x, y) => {
-        if (y < 8) return x >= 3 && x <= 8 ? (y >= 3 && y <= 4 && x >= 6 ? accent : FIGURE) : null;
-        if (y < 19) return x >= 2 && x <= 9 ? FIGURE : null;
-        const leg = Math.round((stride * (y - 19)) / 8);
-        return Math.abs(x - 4 - leg) <= 1 || Math.abs(x - 7 + leg) <= 1 ? FIGURE : null;
-      }),
-    );
-  },
+  drawPlayer: drawFigure,
 
   drawObject(object) {
+    const drawn = drawHarborObject(object);
+    if (drawn) return drawn;
     const color = OBJECT_COLORS[object.kind];
     if (color === undefined) return null;
     return image(14, 14, (x, y) => (x === 0 || y === 0 || x === 13 || y === 13 ? shade(color, 0.6) : color));
   },
 
-  atmosphere: ({ dryness }) => ({ sky: 0x9ec9d6, water: 0x1c6f86, waterAlpha: 0.45 * (1 - dryness * 0.3) }),
+  // Vor der Welt liegt nur ein Hauch Wasser, alles andere ist schon nass gemalt. Nach dem Absenken färbte er sonst tiefen Fels.
+  atmosphere: ({ dryness }) => ({ sky: SKY[5] ?? 0, water: WATER[4] ?? 0, waterAlpha: 0.1 * (1 - dryness) }),
+
+  landscape,
 };

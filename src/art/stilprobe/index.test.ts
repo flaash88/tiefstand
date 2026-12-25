@@ -27,9 +27,9 @@ describe.each([["nass", paintStyleProbe], ["trocken", paintDryStyleProbe]])("Sti
   });
 });
 
-it("malt festes Deck und gebaute Planken gleich", () => {
+it("malt gebaute Planken anders als das feste Deck, nur sie lassen sich abbauen", () => {
   const withDeck = (id: string) => paintStyleProbe({ ...map, legend: { ...map.legend, "=": id } }).data;
-  expect(withDeck("harbor-deck")).toEqual(withDeck("planks"));
+  expect(withDeck("harbor-deck")).not.toEqual(withDeck("planks"));
 });
 
 describe("Trockene Stilprobe", () => {

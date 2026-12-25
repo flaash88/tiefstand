@@ -1,8 +1,8 @@
 import { TILE_SIZE } from "../../contracts";
 import { ALGAE, CORAL, INK, LIME, TURF, WATER } from "./palette";
 import { type Canvas, type Color, clamp, hash, noise, pick, type Ramp } from "./pixels";
-import type { Relief } from "./relief";
-import { sink } from "./terrain";
+import type { Ground, Relief } from "./relief";
+import { isCoral, sink } from "./terrain";
 
 interface Strand {
   readonly x: number;
@@ -16,7 +16,7 @@ interface Strand {
 }
 
 /** Ein Trieb, der in der Strömung steht. */
-function strand(canvas: Canvas, relief: Relief, { x, y, length, seed, ramp, bright, leaf }: Strand): void {
+export function strand(canvas: Canvas, relief: Ground, { x, y, length, seed, ramp, bright, leaf }: Strand): void {
   for (let i = 0; i < length; i++) {
     const up = i / length;
     const sway = Math.sin(i / 7 + seed) * 2.2 * up + up * up * 3.5;
@@ -36,7 +36,7 @@ function strand(canvas: Canvas, relief: Relief, { x, y, length, seed, ramp, brig
 }
 
 /** Oberste feste Zeile unter einem Punkt, damit nichts schwebt. */
-export function floorBelow(relief: Relief, x: number, y: number, reach = 12): number | null {
+export function floorBelow(relief: Ground, x: number, y: number, reach = 12): number | null {
   for (let dy = -4; dy < reach; dy++) if (relief.isSolid(x, y + dy) && !relief.isSolid(x, y + dy - 1)) return y + dy;
   return null;
 }
@@ -64,9 +64,10 @@ export function paintFarKelp(canvas: Canvas, relief: Relief): void {
 }
 
 /** Erntbare Algen: hell und dicht, damit man sie vom Tang dahinter unterscheidet. */
-function paintAlgae(canvas: Canvas, relief: Relief): void {
+export function paintAlgae(canvas: Canvas, relief: Ground): void {
   for (const { id, x, y, column, row } of relief.tiles()) {
     if (id !== "algae") continue;
+    // Zwei Felder übereinander sind eine lange Pflanze, nicht zwei kurze.
     const stacked = relief.tile(column, row - 1) === "algae";
     const grounded = relief.tile(column, row + 1) !== "algae";
     if (!grounded) continue;
@@ -80,11 +81,15 @@ function paintAlgae(canvas: Canvas, relief: Relief): void {
   }
 }
 
-function branch(canvas: Canvas, relief: Relief, ramp: Ramp, x: number, y: number, angle: number, length: number, seed: number): void {
-  let [px, py, turn] = [x, y, angle];
+function branch(canvas: Canvas, relief: Ground, ramp: Ramp, x: number, y: number, angle: number, length: number, seed: number): void {
+  // Weltkoordinaten: So rundet jeder Block, in den der Ast hineinragt, an derselben Stelle.
+  const { left, top } = relief.frame;
+  let [wx, wy, turn] = [x + left, y + top, angle];
+  let [px, py] = [x, y];
   for (let i = 0; i < length; i++) {
-    px += Math.cos(turn);
-    py += Math.sin(turn);
+    wx += Math.cos(turn);
+    wy += Math.sin(turn);
+    [px, py] = [wx - left, wy - top];
     turn += (hash(seed, i, 121) - 0.5) * 0.5;
     const level = 0.42 + 0.5 * (i / length) * (0.4 + relief.lightAt(px, py));
     canvas.set(px, py, sink(pick(ramp, level, px, py), px, py, relief, -0.06));
@@ -95,9 +100,9 @@ function branch(canvas: Canvas, relief: Relief, ramp: Ramp, x: number, y: number
 }
 
 /** Aus jedem Korallenfeld wächst etwas ins Freie. */
-export function paintCorals(canvas: Canvas, relief: Relief, rampOf: (column: number, row: number) => Ramp = () => CORAL): void {
+export function paintCorals(canvas: Canvas, relief: Ground, rampOf: (column: number, row: number) => Ramp = () => CORAL): void {
   for (const { id, x, y, column, row } of relief.tiles()) {
-    if (id !== "coral") continue;
+    if (!isCoral(id)) continue;
     const ramp = rampOf(column, row);
     if (relief.tile(column, row - 1) === null || relief.tile(column, row - 1) === "algae") {
       for (let i = 0; i < 4; i++) {
@@ -114,42 +119,55 @@ export function paintCorals(canvas: Canvas, relief: Relief, rampOf: (column: num
   }
 }
 
+/** Ab hier zählt der Zufall in der Höhe, seit der Stilprobe. */
+export const GRAIN_TOP = 48;
+
+/** Alle Kanten, an denen etwas wachsen kann. */
+export function eachEdge(canvas: Canvas, relief: Ground, paint: (x: number, y: number) => void): void {
+  for (let x = -relief.reach; x < canvas.width + relief.reach; x++) {
+    for (let y = -relief.reach; y < canvas.height + relief.reach; y++) {
+      if (relief.isSolid(x, y) && !(relief.isSolid(x, y - 1) && relief.isSolid(x, y + 1))) paint(x, y);
+    }
+  }
+}
+
 /** Kleinkram auf jeder Trittfläche: Seegras, Röhren, Muscheln. Niedrig und gedämpft, denn nur Erntbares leuchtet grün. */
-function paintTurf(canvas: Canvas, relief: Relief): void {
-  const { frame, seaLevel } = relief;
-  for (let x = 0; x < canvas.width; x++) {
-    for (let y = seaLevel + 1; y < canvas.height; y++) {
-      if (!relief.isSolid(x, y)) continue;
-      const wx = x + frame.left;
-      const light = relief.lightAt(x, y - 3);
-      if (!relief.isSolid(x, y - 1)) {
-        const patch = hash(Math.floor(wx / 13), y >> 4, 141);
-        const chance = hash(wx, y >> 3, 142);
-        if (chance < 0.2 + patch * 0.62 * clamp(light * 1.6)) {
-          const length = 1 + hash(wx, y >> 3, 143) * (1.5 + patch * 2.5) * clamp(light * 1.7, 0.3, 1);
-          strand(canvas, relief, { x, y: y - 1, length, seed: wx * 0.3, ramp: TURF, bright: 1.1, leaf: 0 });
-        } else if (chance > 0.991) {
-          paintShell(canvas, x, y, LIME, (color) => sink(color, x, y, relief));
-        } else if (chance > 0.95 && light > 0.35) {
-          for (let i = 0; i < 3; i++) {
-            const height = 3 + i * 2;
-            for (let h = 0; h < height; h++) {
-              canvas.set(x + i * 2, y - h, sink(pick(CORAL, 0.35 + (0.5 * h) / height, x, y), x, y, relief));
-            }
-            canvas.set(x + i * 2, y - height, sink(INK, x, y, relief, 0.1));
-          }
+export function turfAt(canvas: Canvas, relief: Ground, x: number, y: number): void {
+  const wx = x + relief.frame.left;
+  const line = y + relief.frame.top - GRAIN_TOP;
+  const light = relief.lightAt(x, y - 3);
+  if (!relief.isSolid(x, y - 1)) {
+    const patch = hash(Math.floor(wx / 13), line >> 4, 141);
+    const chance = hash(wx, line >> 3, 142);
+    if (chance < 0.2 + patch * 0.62 * clamp(light * 1.6)) {
+      const length = 1 + hash(wx, line >> 3, 143) * (1.5 + patch * 2.5) * clamp(light * 1.7, 0.3, 1);
+      strand(canvas, relief, { x, y: y - 1, length, seed: wx * 0.3, ramp: TURF, bright: 1.1, leaf: 0 });
+    } else if (chance > 0.991) {
+      paintShell(canvas, x, y, LIME, (color) => sink(color, x, y, relief));
+    } else if (chance > 0.95 && light > 0.35) {
+      for (let i = 0; i < 3; i++) {
+        const height = 3 + i * 2;
+        for (let h = 0; h < height; h++) {
+          canvas.set(x + i * 2, y - h, sink(pick(CORAL, 0.35 + (0.5 * h) / height, x, y), x, y, relief));
         }
-      }
-      if (!relief.isSolid(x, y + 1) && hash(wx, y >> 4, 144) < 0.16) {
-        const length = 2 + hash(wx, y, 145) * 9;
-        for (let i = 1; i < length; i++) {
-          const px = x + Math.round(Math.sin(i / 4 + wx));
-          if (relief.isSolid(px, y + i)) break;
-          canvas.set(px, y + i, sink(pick(ALGAE, 0.12 + light * 0.5, px, y), px, y, relief, 0.1));
-        }
+        canvas.set(x + i * 2, y - height, sink(INK, x, y, relief, 0.1));
       }
     }
   }
+  if (!relief.isSolid(x, y + 1) && hash(wx, line >> 4, 144) < 0.16) {
+    const length = 2 + hash(wx, line, 145) * 9;
+    for (let i = 1; i < length; i++) {
+      const px = x + Math.round(Math.sin(i / 4 + wx));
+      if (relief.isSolid(px, y + i)) break;
+      canvas.set(px, y + i, sink(pick(ALGAE, 0.12 + light * 0.5, px, y), px, y, relief, 0.1));
+    }
+  }
+}
+
+function paintTurf(canvas: Canvas, relief: Relief): void {
+  eachEdge(canvas, relief, (x, y) => {
+    if (y > relief.seaLevel) turfAt(canvas, relief, x, y);
+  });
 }
 
 export function paintShell(canvas: Canvas, x: number, y: number, ramp: Ramp, tint: (color: Color) => Color): void {
@@ -157,19 +175,17 @@ export function paintShell(canvas: Canvas, x: number, y: number, ramp: Ramp, tin
 }
 
 /** Trockenes Gras auf dem Fels über Wasser, gebleicht vom Salz. */
-export function paintDryGrass(canvas: Canvas, relief: Relief, ramp: Ramp = LIME): void {
-  for (let x = 0; x < canvas.width; x++) {
-    const wx = x + relief.frame.left;
-    const patch = noise(wx / 9, 0, 161);
-    if (patch < 0.5 || hash(wx, 0, 162) > 0.62) continue;
-    for (let y = 40; y < relief.shoreLine - 8; y++) {
-      if (!relief.isSolid(x, y) || relief.isSolid(x, y - 1)) continue;
-      if (relief.tileAt(x, y + 5) !== "rock") break;
-      const length = 2 + hash(wx, 1, 162) * 9 * (patch - 0.25);
-      for (let i = 1; i <= length; i++) canvas.set(x + Math.round((i / 5) ** 1.6), y - i, pick(ramp, 0.35 + (0.5 * i) / length, x, y));
-      break;
-    }
-  }
+export function grassAt(canvas: Canvas, relief: Ground, x: number, y: number, ramp: Ramp = LIME): void {
+  const wx = x + relief.frame.left;
+  const patch = noise(wx / 9, 0, 161);
+  if (patch < 0.5 || hash(wx, 0, 162) > 0.62 || y >= relief.shoreLine - 8) return;
+  if (relief.isSolid(x, y - 1) || relief.tileAt(x, y + 5) !== "rock") return;
+  const length = 2 + hash(wx, 1, 162) * 9 * (patch - 0.25);
+  for (let i = 1; i <= length; i++) canvas.set(x + Math.round((i / 5) ** 1.6), y - i, pick(ramp, 0.35 + (0.5 * i) / length, x, y));
+}
+
+export function paintDryGrass(canvas: Canvas, relief: Ground, ramp: Ramp = LIME): void {
+  eachEdge(canvas, relief, (x, y) => grassAt(canvas, relief, x, y, ramp));
 }
 
 export function paintGrowth(canvas: Canvas, relief: Relief): void {
@@ -186,28 +202,32 @@ export const JELLYFISH = [[44.2, 21.7, 3], [51.6, 21.2, 9], [53.4, 21.9, 4], [50
 export function paintJellyfish(canvas: Canvas, relief: Relief): void {
   for (const [column, row, size] of JELLYFISH) {
     const x = Math.round(column * TILE_SIZE - relief.frame.left);
-    const y = Math.round(row * TILE_SIZE - relief.frame.top);
-    const radius = size * 5;
-    for (let dy = -radius; dy <= radius; dy++) {
-      for (let dx = -radius; dx <= radius; dx++) {
-        const near = 1 - Math.hypot(dx, dy) / radius;
-        if (near > 0) canvas.wash(x + dx, y + dy, 0x4fc3b0, near * near * (relief.isSolid(x + dx, y + dy) ? 0.3 : 0.55));
-      }
+    jellyfishAt(canvas, x, Math.round(row * TILE_SIZE - relief.frame.top), size, column * 10, 0, (px, py) => relief.isSolid(px, py));
+  }
+}
+
+/** `phase` läuft einmal im Kreis und bewegt Saum und Fäden. */
+export function jellyfishAt(canvas: Canvas, x: number, y: number, size: number, seed: number, phase: number, isSolid: (x: number, y: number) => boolean): void {
+  const radius = size * 5;
+  for (let dy = -radius; dy <= radius; dy++) {
+    for (let dx = -radius; dx <= radius; dx++) {
+      const near = 1 - Math.hypot(dx, dy) / radius;
+      if (near > 0) canvas.wash(x + dx, y + dy, 0x4fc3b0, near * near * (isSolid(x + dx, y + dy) ? 0.3 : 0.55));
     }
-    for (let dx = -size + 1; dx < size; dx += 2) {
-      const length = size * 1.3 + hash(column * 10, dx, 151) * size;
-      for (let i = 1; i < length; i++) canvas.wash(x + dx + Math.round(Math.sin(i / 2.5 + dx)), y + i, 0xa6ecd2, 0.9 - i / length);
-    }
-    const crown = 1 - size;
-    for (let dy = crown; dy <= 1; dy++) {
-      const half = Math.max(Math.ceil(size * 0.45), Math.round(Math.sqrt(size * size - dy * dy) * 1.05));
-      for (let dx = -half; dx <= half; dx++) {
-        // Der Saum schlägt Wellen.
-        if (dy === 1 && (dx + 40) % 4 < 2) continue;
-        const isRim = dy === crown || Math.abs(dx) === half;
-        const isShine = size > 4 && dy < crown / 2 && dx < 0 && dx > -half * 0.7;
-        canvas.set(x + dx, y + dy, isRim ? 0xc9f6df : isShine ? 0xa6ecd2 : 0x62cdb8);
-      }
+  }
+  for (let dx = -size + 1; dx < size; dx += 2) {
+    const length = size * 1.3 + hash(seed, dx, 151) * size;
+    for (let i = 1; i < length; i++) canvas.wash(x + dx + Math.round(Math.sin(i / 2.5 + dx - phase * 2 * Math.PI)), y + i, 0xa6ecd2, 0.9 - i / length);
+  }
+  const crown = 1 - size;
+  for (let dy = crown; dy <= 1; dy++) {
+    const half = Math.max(Math.ceil(size * 0.45), Math.round(Math.sqrt(size * size - dy * dy) * 1.05));
+    for (let dx = -half; dx <= half; dx++) {
+      // Der Saum schlägt Wellen.
+      if (dy === 1 && (dx + 40 + Math.round(phase * 4)) % 4 < 2) continue;
+      const isRim = dy === crown || Math.abs(dx) === half;
+      const isShine = size > 4 && dy < crown / 2 && dx < 0 && dx > -half * 0.7;
+      canvas.set(x + dx, y + dy, isRim ? 0xc9f6df : isShine ? 0xa6ecd2 : 0x62cdb8);
     }
   }
 }
