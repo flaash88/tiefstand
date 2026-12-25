@@ -1,48 +1,69 @@
-import type { InputSource } from "../contracts";
+import type { Vec2 } from "../contracts";
+import type { Action, ActionPresses } from "./actions";
+import type { BagTab } from "./bag";
 
-const KEYS = {
+const MOVE = {
   left: ["ArrowLeft", "KeyA"],
   right: ["ArrowRight", "KeyD"],
   up: ["ArrowUp", "KeyW"],
   down: ["ArrowDown", "KeyS"],
-  jump: ["Space"],
-  mine: ["KeyJ"],
-  build: ["KeyK"],
-  interact: ["KeyE"],
 } as const;
 
-const USED = new Set<string>(Object.values(KEYS).flat());
+const ACTIONS: Readonly<Record<string, Action>> = { Space: "jump", KeyJ: "mine", KeyK: "build", KeyE: "interact" };
+const TABS: Readonly<Record<string, BagTab>> = { KeyI: "carried", KeyC: "craft", KeyB: "build" };
 
-export function createKeyboardInput(target: Window): InputSource & { destroy(): void } {
+const MOVE_KEYS = new Set<string>(Object.values(MOVE).flat());
+
+export interface KeyboardOptions {
+  readonly presses: ActionPresses;
+  toggleBag(tab: BagTab): void;
+  closeBag(): void;
+  /** Jemand spielt mit der Tastatur. */
+  onUse(): void;
+}
+
+export interface Keyboard {
+  direction(): Vec2;
+  release(): void;
+  destroy(): void;
+}
+
+export function createKeyboard(target: Window, { presses, toggleBag, closeBag, onUse }: KeyboardOptions): Keyboard {
   const held = new Set<string>();
   const isHeld = (codes: readonly string[]) => codes.some((code) => held.has(code));
 
   const down = (event: KeyboardEvent) => {
-    if (!USED.has(event.code) || event.ctrlKey || event.metaKey || event.altKey) return;
+    const { code } = event;
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    const action = ACTIONS[code];
+    const tab = TABS[code];
+    if (!MOVE_KEYS.has(code) && !action && !tab && code !== "Escape") return;
     event.preventDefault();
-    held.add(event.code);
+    // Beim Halten schickt der Browser den Druck immer wieder. Es zählt nur der erste.
+    if (event.repeat) return;
+    if (action) presses.press(action, code);
+    else if (tab) toggleBag(tab);
+    else if (code === "Escape") closeBag();
+    else held.add(code);
+    onUse();
   };
-  const up = (event: KeyboardEvent) => held.delete(event.code);
-  // Beim Fensterwechsel kommt kein keyup an, sonst liefe die Figur von allein weiter.
-  const release = () => held.clear();
+  const up = ({ code }: KeyboardEvent) => {
+    held.delete(code);
+    presses.lift(code);
+  };
 
   target.addEventListener("keydown", down);
   target.addEventListener("keyup", up);
-  target.addEventListener("blur", release);
 
   return {
-    read: () => ({
-      moveX: Number(isHeld(KEYS.right)) - Number(isHeld(KEYS.left)),
-      moveY: Number(isHeld(KEYS.down)) - Number(isHeld(KEYS.up)),
-      jump: isHeld(KEYS.jump),
-      mine: isHeld(KEYS.mine),
-      build: isHeld(KEYS.build),
-      interact: isHeld(KEYS.interact),
+    direction: () => ({
+      x: Number(isHeld(MOVE.right)) - Number(isHeld(MOVE.left)),
+      y: Number(isHeld(MOVE.down)) - Number(isHeld(MOVE.up)),
     }),
+    release: () => held.clear(),
     destroy() {
       target.removeEventListener("keydown", down);
       target.removeEventListener("keyup", up);
-      target.removeEventListener("blur", release);
     },
   };
 }
