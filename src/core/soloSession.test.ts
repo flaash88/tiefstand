@@ -70,4 +70,48 @@ describe("Allein spielen", () => {
     run(1, { jump: true });
     expect(tick).toBe(1);
   });
+
+  it("setzt einen geladenen Stand genau dort fort, wo er aufgehört hat", () => {
+    const { session, run } = setup();
+    run(30, { moveX: 1 });
+    const next = createSoloSession(session.content, { seed: 99, saved: session.state });
+    expect(next.state).toBe(session.state);
+    run(10, { moveX: 1 });
+    for (let i = 0; i < 10; i++) next.step({ ...IDLE_INPUT, moveX: 1 });
+    expect(next.state).toEqual(session.state);
+  });
+
+  it("steht still, solange niemand da ist, und meldet es wie eine Pause", () => {
+    const { session, heard, run } = setup();
+    session.setSuspended(true);
+    session.setSuspended(true);
+    run(10, { moveX: 1 });
+    expect(session.paused).toBe(true);
+    expect(session.state.tick).toBe(0);
+    session.setSuspended(false);
+    run(1);
+    expect(session.state.tick).toBe(1);
+    expect(heard).toEqual(["pause", "weiter"]);
+  });
+
+  it("bleibt nach der Rückkehr in der Pause, die jemand selbst eingelegt hat", () => {
+    const { session, heard } = setup();
+    session.setPaused(true);
+    session.setSuspended(true);
+    session.setSuspended(false);
+    expect(session.paused).toBe(true);
+    session.setPaused(false);
+    expect(session.paused).toBe(false);
+    expect(heard).toEqual(["pause", "weiter"]);
+  });
+
+  it("läuft nicht unbeobachtet weiter, wenn die eigene Pause endet, während niemand da ist", () => {
+    const { session, heard } = setup();
+    session.setPaused(true);
+    session.setSuspended(true);
+    session.setPaused(false);
+    expect(session.paused).toBe(true);
+    session.setSuspended(false);
+    expect(heard).toEqual(["pause", "weiter"]);
+  });
 });

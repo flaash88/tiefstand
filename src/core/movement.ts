@@ -31,6 +31,16 @@ export const isSwimming = (player: PlayerState, world: World, tuning: PlayerTuni
 export const isHeadUnderWater = (player: PlayerState, world: World, tuning: PlayerTuning) =>
   wetAt(player, BREATH_LINE, world, tuning);
 
+/** Steckt eine Figur mit den Füßen an diesem Punkt in etwas Festem? Bloßes Berühren zählt nicht. */
+export function overlapsSolid({ x, y }: PlayerState["position"], world: World, { width, height }: PlayerTuning): boolean {
+  for (let ty = firstTile(y - height); ty <= lastTile(y); ty++) {
+    for (let tx = firstTile(x - width / 2); tx <= lastTile(x + width / 2); tx++) {
+      if (world.isSolid(tx, ty)) return true;
+    }
+  }
+  return false;
+}
+
 /** Bewegt die Figur um einen Schritt: an Land, auf der Leiter oder im Wasser. */
 export function movePlayer(
   player: PlayerState,
@@ -41,14 +51,7 @@ export function movePlayer(
 ): MovementResult {
   const { control } = player;
   const halfWidth = tuning.width / 2;
-  const blocked = (atX: number, atY: number) => {
-    for (let ty = firstTile(atY - tuning.height); ty <= lastTile(atY); ty++) {
-      for (let tx = firstTile(atX - halfWidth); tx <= lastTile(atX + halfWidth); tx++) {
-        if (world.isSolid(tx, ty)) return true;
-      }
-    }
-    return false;
-  };
+  const blocked = (atX: number, atY: number) => overlapsSolid({ x: atX, y: atY }, world, tuning);
 
   let { x, y } = player.position;
   let { x: vx, y: vy } = player.velocity;
