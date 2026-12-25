@@ -58,7 +58,7 @@ export type CommandFailure =
   | "alreadyDone"
   /** Vorbedingung fehlt, zum Beispiel Schleuse noch nicht repariert. */
   | "notReady"
-  /** Abwesende Spieler können nur zurückkommen. */
+  /** Abwesende Spieler können nur zurückkommen, Ohnmächtige nur aufwachen. */
   | "away"
   | "unknownId"
   /** Vertrag steht, Spiellogik dafür fehlt noch. */

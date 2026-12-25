@@ -17,6 +17,7 @@ import { isHeadUnderWater } from "../core/movement";
 import type { GameSession } from "../core/soloSession";
 import { drynessOf } from "../core/water";
 import { createWorld } from "../core/world";
+import { BundleLayer } from "./BundleLayer";
 import { DEPTH } from "./depth";
 import { farLayers, Landscape } from "./landscape/Landscape";
 import type { Painter } from "./landscape/painter";
@@ -60,6 +61,7 @@ export class WorldScene extends Phaser.Scene {
   private stage!: Stage;
   private tiles!: TileLayer;
   private objects!: ObjectLayer;
+  private bundles!: BundleLayer;
   private water!: WaterLayer;
   private target!: TargetMarker;
   private landscape: Landscape | null = null;
@@ -92,6 +94,7 @@ export class WorldScene extends Phaser.Scene {
     }
     this.tiles = new TileLayer(this, this.stage, this.landscape);
     this.objects = new ObjectLayer(this, this.stage, this.art, content.map.objects, (object) => this.landscape?.depthOf(object) ?? DEPTH.objects);
+    this.bundles = new BundleLayer(this, this.stage, this.session, this.art.drawBundle?.(), (value) => this.snap(value));
     this.water = new WaterLayer(this, DEPTH.water, (value) => this.snap(value));
     this.target = new TargetMarker(this, DEPTH.target);
     this.createFigures();
@@ -115,6 +118,7 @@ export class WorldScene extends Phaser.Scene {
     const layers = this.landscape?.update({ area, rect, seconds, world, state, moment, colors, mouths: this.mouths() });
     this.tiles.update(area, world, state);
     this.objects.update(area, state);
+    this.bundles.update(seconds, deltaMs / 1000);
     this.stage.draw(rect, this.cameras.main.zoom, this.snap(state.water.surfaceY * TILE_SIZE), layers ?? [], colors);
     this.water.update(area, world, state, colors);
     this.target.update(this.session.focusOf(this.session.localPlayer));

@@ -1,19 +1,24 @@
 import {
   MINUTES_PER_DAY,
   SAVE_VERSION,
+  type Blackout,
+  type BundleState,
   type GameContent,
   type GameState,
+  type InventoryState,
+  type ItemStack,
   type PlayerState,
   type SaveGame,
   type SaveProblem,
 } from "../contracts";
+import { fitBundles } from "./bundles";
 import { overlapsSolid } from "./movement";
 import { spawnPoint } from "./objects";
 import { createSimulation } from "./simulation";
 import { SOLO_PLAYER } from "./soloSession";
 import type { World } from "./world";
 
-export type LoadResult = { readonly state: GameState } | { readonly problem: SaveProblem };
+export type LoadResult = { readonly state: GameState; readonly savedAt: string } | { readonly problem: SaveProblem };
 
 /** `savedAt` als ISO-8601-Text, denn src/core kennt keine Uhr. */
 export function writeSave(state: GameState, savedAt: string): string {
@@ -28,7 +33,7 @@ export function readSave(text: string, content: GameContent): LoadResult {
   try {
     const save: unknown = JSON.parse(text);
     if (!isRecord(save) || save.game !== "tiefstand" || !isCount(save.version)) return { problem: "damaged" };
-    // Hier stehen später die Umwandlungen, wenn SAVE_VERSION steigt.
+    // Version 1 kannte keine Ohnmacht und keine Bündel. Ihre Felder dürfen fehlen, darum ist nichts umzuwandeln.
     if (save.version > SAVE_VERSION) return { problem: "newer" };
     if (!isGameState(save.state) || save.state.mapId !== content.map.id) return { problem: "damaged" };
 
@@ -37,7 +42,7 @@ export function readSave(text: string, content: GameContent): LoadResult {
     // Was trotz allem nicht spielbar ist, soll hier auffallen und nicht mitten im Spiel.
     simulation.step(state, { inputs: [], commands: [] });
     simulation.focusOf(state, SOLO_PLAYER);
-    return { state };
+    return { state, savedAt: typeof save.savedAt === "string" ? save.savedAt : "" };
   } catch {
     return { problem: "damaged" };
   }
@@ -53,12 +58,16 @@ function fitToContent(state: GameState, content: GameContent, worldOf: (state: G
   const tileChanges = state.tileChanges.filter(({ x, y, tile }) => isInside(x, y) && (tile === null || tiles.has(tile)));
   const world = worldOf({ ...state, tileChanges });
 
+  const fitItems = ({ counts }: InventoryState): InventoryState => ({
+    counts: Object.fromEntries(Object.entries(counts).filter(([item]) => items.has(item))),
+  });
   const fitPlayer = (player: PlayerState): PlayerState => {
     const isStuck = overlapsSolid(player.position, world, content.tuning.player);
     return {
       ...player,
       ...(isStuck && { position: spawnPoint(content.map), velocity: { x: 0, y: 0 } }),
-      inventory: { counts: Object.fromEntries(Object.entries(player.inventory.counts).filter(([item]) => items.has(item))) },
+      inventory: fitItems(player.inventory),
+      ...(player.gathered && { gathered: fitItems(player.gathered) }),
       selectedPlaceable: player.selectedPlaceable !== null && items.has(player.selectedPlaceable) ? player.selectedPlaceable : null,
     };
   };
@@ -66,6 +75,7 @@ function fitToContent(state: GameState, content: GameContent, worldOf: (state: G
   return {
     ...state,
     tileChanges,
+    ...(state.bundles && { bundles: fitBundles(state.bundles, world, content) }),
     players: state.players.map(fitPlayer),
     water: {
       ...state.water,
@@ -134,6 +144,8 @@ const isInput = shape<Control["lastInput"]>({
   aim: orMissing(isPoint),
 });
 
+const isInventory = shape<InventoryState>({ counts: recordOf(isCount) });
+
 const isPlayer = shape<PlayerState>({
   id: oneOf(SOLO_PLAYER),
   presence: oneOf("here"),
@@ -143,7 +155,13 @@ const isPlayer = shape<PlayerState>({
   pose: oneOf("idle", "run", "jump", "fall", "climb", "swim"),
   airSeconds: isNumber,
   maxAirSeconds: isNumber,
-  inventory: shape<PlayerState["inventory"]>({ counts: recordOf(isCount) }),
+  inventory: isInventory,
+  gathered: orMissing(isInventory),
+  blackout: orMissing(
+    orNull(
+      shape<Blackout>({ cause: oneOf("air"), elapsedSeconds: isPositiveOrZero, durationSeconds: (value) => isNumber(value) && value > 0 }),
+    ),
+  ),
   selectedPlaceable: orNull(isText),
   control: shape<Control>({
     lastInput: isInput,
@@ -194,6 +212,16 @@ const checkState = shape<GameState>({
   players: (value) => Array.isArray(value) && value.length === 1 && value.every(isPlayer),
   water: isWater,
   tileChanges: listOf(shape<ElementOf<GameState["tileChanges"]>>({ ...tilePos, tile: orNull(isText) })),
+  bundles: orMissing(
+    listOf(
+      shape<BundleState>({
+        id: isText,
+        owner: isText,
+        position: isPoint,
+        items: listOf(shape<ItemStack>({ item: isText, count: isCount })),
+      }),
+    ),
+  ),
   dialogs: listOf(
     shape<ElementOf<GameState["dialogs"]>>({ dialog: isText, node: isText, startedBy: isText, votes: recordOf(isText) }),
   ),

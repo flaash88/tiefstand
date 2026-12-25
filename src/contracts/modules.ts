@@ -11,6 +11,17 @@ export interface MountedUi {
   destroy(): void;
 }
 
+/** Stand unmittelbar vor dem Öffnen einer Schleuse. */
+export interface SaveBackup {
+  readonly id: string;
+  /** Zeitpunkt als ISO-8601-Text. */
+  readonly savedAt: string;
+  /** Die wievielte Schleuse danach geöffnet wurde, ab 1. */
+  readonly stage: number;
+  /** Tag im Spiel, siehe `ClockState.day`. */
+  readonly day: number;
+}
+
 /**
  * Spielstand mitnehmen und neu anfangen. Gespeichert wird von selbst, dafür braucht es keinen Knopf.
  * Laden und neu anfangen ersetzen das laufende Spiel unwiderruflich, die UI fragt vorher nach.
@@ -23,6 +34,10 @@ export interface SaveControls {
    * Sonst der Grund, und das laufende Spiel bleibt, wie es ist. `notStored`: Der Browser kann nichts speichern.
    */
   importSave(file: Blob): Promise<SaveProblem | "notStored" | null>;
+  /** „Bevor das Meer sank“, neueste zuerst. Sie werden nie überschrieben und bleiben auch nach `startOver`. */
+  backups?(): readonly SaveBackup[];
+  /** Kehrt zu einer Sicherung zurück. Ersetzt das laufende Spiel und antwortet wie `importSave`. */
+  loadBackup?(id: SaveBackup["id"]): SaveProblem | "notStored" | null;
   /** Vergisst den Spielstand und lädt die Seite neu. */
   startOver(): void;
 }
