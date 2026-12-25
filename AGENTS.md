@@ -1,6 +1,6 @@
 # Tiefstand: Regeln für alle Entwickler
 
-Browserspiel, gebaut von drei KI-Instanzen in diesem Repo. Lies vor jeder Aufgabe diese Datei, `KONZEPT.md`, `STORY.md` und `AUFGABEN.md`.
+Browserspiel, gebaut von drei KI-Instanzen in diesem Repo. Lies vor jeder Aufgabe diese Datei, `KONZEPT.md`, `STORY.md` und `AUFGABEN.md`. Dazu aus `SPIELBUCH.md` und `SPIELBUCH-GEHEIM.md` die Abschnitte zu deiner Aufgabe. **Das Spielbuch ist verbindlich:** Weichst du ab, ändere es im selben PR und nenne den Grund.
 
 ## Wer bist du?
 
@@ -26,9 +26,9 @@ Dein Startauftrag nennt deinen Namen. Fehlt er, frag Daniel, bevor du etwas änd
 5. Nimm nur Aufgaben aus `AUFGABEN.md`, die deinen Namen tragen und deren Voraussetzungen in `main` sind.
 6. Kodo prüft PRs von Ferdl und Mira. Ferdl prüft PRs von Kodo. Das Review kommt als Kommentar und beginnt mit `Review von <Name>:`.
 7. **Der Prüfer merged selbst**, wenn das CI grün ist, sein Review keine offenen Punkte hat und der Branch auf dem Stand von `main` ist. Niemand merged seinen eigenen PR. Kommen nach dem Review neue Commits dazu, wird neu geprüft. Fehlt dem Prüfer das Recht zu mergen, schreibt er das in den PR.
-   **Daniel entscheidet vor dem Merge** bei: Miras Stilprobe (M2), Änderungen an `KONZEPT.md`, `STORY.md` oder diesen Regeln, neuen laufenden Kosten oder Diensten. Prototyp und Koop gibt er nach dem Testen frei. Solche PRs beginnen mit „Daniel entscheidet:“ und einer klaren Frage.
+   **Daniel entscheidet vor dem Merge** bei: Miras Stilprobe (M2), Änderungen an `KONZEPT.md`, `STORY.md` oder diesen Regeln, größere Änderungen am Spielbuch (Zahlen abstimmen darf Kodo selbst), neuen laufenden Kosten oder Diensten. Prototyp und Koop gibt er nach dem Testen frei. Solche PRs beginnen mit „Daniel entscheidet:“ und einer klaren Frage.
 8. Beginne jede PR-Beschreibung mit deinem Namen und der Aufgabennummer. Schreib auf Deutsch, was sich ändert und wie Daniel es am PC testet. Er hat nicht immer einen zur Hand, darum steht auch dabei, was sich am Handy ansehen lässt.
-9. **Keine Spoiler für Daniel.** Er will das Spiel selbst erleben. Was ab „Die Wahrheit“ in `STORY.md` steht, kommt in PRs, Issues und Commits nur unter einer eingeklappten Überschrift „Spoiler“ vor.
+9. **Keine Spoiler für Daniel.** Er will das Spiel selbst erleben. Was ab „Die Wahrheit“ in `STORY.md` oder in `SPIELBUCH-GEHEIM.md` steht, kommt in PRs, Issues und Commits nur unter einer eingeklappten Überschrift „Spoiler“ vor.
 
 Die Instanzen kennen die Chats der anderen nicht. Was nicht im Repo, in einem Issue oder einem PR steht, wissen die anderen nicht.
 
@@ -82,4 +82,4 @@ Die Instanzen kennen die Chats der anderen nicht. Was nicht im Repo, in einem Is
 
 ## Grenze
 
-Reihenfolge: Prototyp allein, Daniels Freigabe, **Ideenrunde mit Daniel** zu Geschichte und Nebenaktivitäten, Koop im selben Riff, Daniels Freigabe, erst dann Stufe 2. Niemand arbeitet vor.
+Die Reihenfolge steht in `SPIELBUCH.md`, Abschnitt 22: Prototyp, Kampf im Riff, Koop, Leben im Hafen, dann Stufe 2 bis 5. Nach jedem Schritt gibt Daniel frei. Niemand arbeitet vor.
