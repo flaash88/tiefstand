@@ -36,22 +36,26 @@ export function createWorld(
     });
   });
 
-  // Nur ein Zwischenspeicher: Aus derselben Änderungsliste entsteht immer dasselbe Raster.
-  const grids = new WeakMap<readonly TileChange[], readonly (TileId | null)[]>();
-  const gridFor = (changes: readonly TileChange[]) => {
-    const known = grids.get(changes);
+  // Nur ein Zwischenspeicher: Aus derselben Liste entsteht immer dasselbe Verzeichnis. Die Karte selbst wird nie kopiert,
+  // damit ein abgebautes Feld in einer großen Welt nicht mehr kostet als in einer kleinen.
+  const lookups = new WeakMap<readonly TileChange[], ReadonlyMap<number, TileId | null>>();
+  const changedTiles = (changes: readonly TileChange[]) => {
+    const known = lookups.get(changes);
     if (known) return known;
-    const grid = [...original];
-    for (const { x, y, tile } of changes) grid[y * width + x] = tile;
-    grids.set(changes, grid);
-    return grid;
+    const lookup = new Map(changes.map(({ x, y, tile }) => [y * width + x, tile]));
+    lookups.set(changes, lookup);
+    return lookup;
   };
 
   const isInside = (x: number, y: number) => x >= 0 && y >= 0 && x < width && y < height;
 
   return ({ water, tileChanges }) => {
-    const grid = gridFor(tileChanges);
-    const tileAt = (x: number, y: number) => (isInside(x, y) ? (grid[y * width + x] ?? null) : null);
+    const changed = changedTiles(tileChanges);
+    const originalAt = (x: number, y: number) => (isInside(x, y) ? (original[y * width + x] ?? null) : null);
+    const tileAt = (x: number, y: number) => {
+      const change = isInside(x, y) ? changed.get(y * width + x) : undefined;
+      return change === undefined ? originalAt(x, y) : change;
+    };
     const defAt = (x: number, y: number) => {
       const id = tileAt(x, y);
       return id === null ? undefined : defs.get(id);
@@ -68,7 +72,7 @@ export function createWorld(
       isClimbable: (x, y) => defAt(x, y)?.climbable === true,
       // Vorläufig: Verbindung zum Meer und Restseen kommen mit F3.
       isWet: (x, y) => y >= water.surfaceY && !isSolid(x, y),
-      originalAt: (x, y) => (isInside(x, y) ? (original[y * width + x] ?? null) : null),
+      originalAt,
     };
   };
 }

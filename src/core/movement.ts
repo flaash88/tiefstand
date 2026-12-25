@@ -9,6 +9,10 @@ const CONTACT = 2 * EPSILON;
 const SWIM_LINE = 0.4;
 /** Liegt dieser Punkt im Wasser, geht die Luft aus. An der Oberfläche schauen Kopf und Schultern heraus. */
 const BREATH_LINE = 0.65;
+/** Dieser Punkt liegt knapp über dem Kopf. Ist dort schon Luft, trägt das Wasser einen das letzte Stück hinauf. */
+const BUOYANCY_LINE = 1.2;
+/** So viel stärker bremst das Wasser beim Hineinfallen. Sonst taucht man nach jedem Sprung tief ein. */
+const DRAG = 3;
 
 type PlayerTuning = TuningFile["player"];
 
@@ -110,7 +114,8 @@ export function movePlayer(
     y += vy * dt;
   } else if (swimming) {
     const before = vy;
-    vy = approach(vy, swimTarget(), tuning.gravity * dt);
+    const drag = vy > tuning.swimSpeed ? DRAG : 1;
+    vy = approach(vy, swimTarget(), tuning.gravity * drag * dt);
     grounded = grounded && vy >= 0;
     y += grounded ? 0 : ((before + vy) / 2) * dt;
   } else if (grounded) {
@@ -159,7 +164,13 @@ export function movePlayer(
     if (breathing) return 0;
     if (input.jump) return -tuning.swimSpeed;
     if (vertical === -1) return stickY * tuning.swimSpeed;
-    return tuning.swimSpeed * tuning.waterGravityFactor;
+    const drift = tuning.swimSpeed * tuning.waterGravityFactor;
+    return isJustBelowSurface() ? -drift : drift;
+  }
+
+  function isJustBelowSurface(): boolean {
+    const row = Math.floor(y - tuning.height * BUOYANCY_LINE);
+    return !world.isWet(Math.floor(x), row) && !world.isSolid(Math.floor(x), row);
   }
 
   function poseNow(): PlayerPose {

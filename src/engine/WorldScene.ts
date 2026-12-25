@@ -13,6 +13,7 @@ import {
 import type { GameSession } from "../core/soloSession";
 import { ObjectLayer } from "./ObjectLayer";
 import { addTexture, addTileTexture } from "./textures";
+import { TargetMarker } from "./TargetMarker";
 import { TileLayer, type TileArea } from "./TileLayer";
 
 /** So viele Felder sollen ungefähr übereinander ins Bild passen. */
@@ -23,7 +24,6 @@ const ANIMATION_FPS = 8;
 /** Bewegt sich eine Figur in einem Schritt weiter, wurde sie versetzt und gleitet nicht dorthin. */
 const TELEPORT_DISTANCE = 2;
 const DEPTH = { tiles: 0, objects: 1, figures: 2, water: 3, target: 4 } as const;
-const TARGET_COLOR = 0xffffff;
 const playerKey = (slot: number, pose: PlayerPose, frame: number) => `player-${slot}-${pose}-${frame}`;
 const POSES: readonly PlayerPose[] = ["idle", "run", "jump", "fall", "climb", "swim"];
 
@@ -40,7 +40,7 @@ export class WorldScene extends Phaser.Scene {
   private previousPlayers: readonly PlayerState[] = [];
   private tiles!: TileLayer;
   private objects!: ObjectLayer;
-  private target!: Phaser.GameObjects.Graphics;
+  private target!: TargetMarker;
 
   constructor(
     private readonly session: GameSession,
@@ -60,7 +60,7 @@ export class WorldScene extends Phaser.Scene {
     addTileTexture(this.textures, content.tiles, this.art);
     this.tiles = new TileLayer(this, DEPTH.tiles);
     this.objects = new ObjectLayer(this, this.art, content.map.objects, DEPTH.objects);
-    this.target = this.add.graphics().setDepth(DEPTH.target);
+    this.target = new TargetMarker(this, DEPTH.target);
     this.createFigures();
 
     const surface = state.water.surfaceY * TILE_SIZE;
@@ -85,9 +85,10 @@ export class WorldScene extends Phaser.Scene {
     }
     this.placeFigures(this.pendingSeconds / STEP_SECONDS);
     const { world, state } = this.session;
-    this.tiles.update(this.moveCamera(), world, state);
-    this.objects.update(state);
-    this.drawTarget();
+    const area = this.moveCamera();
+    this.tiles.update(area, world, state);
+    this.objects.update(area, state);
+    this.target.update(this.session.focusOf(this.session.localPlayer));
   }
 
   /** Folgt der eigenen Figur bis zum Kartenrand und liefert die Felder im Bild. */
@@ -116,18 +117,6 @@ export class WorldScene extends Phaser.Scene {
   private snap(value: number): number {
     const { zoom } = this.cameras.main;
     return Math.round(value * zoom) / zoom;
-  }
-
-  /** Rahmen um das Feld, das Abbauen oder Bauen treffen würde. Beim Abbauen füllt er sich. */
-  private drawTarget(): void {
-    const { targetTile, miningProgress } = this.session.focusOf(this.session.localPlayer);
-    this.target.clear();
-    if (!targetTile) return;
-    const x = targetTile.x * TILE_SIZE;
-    const y = targetTile.y * TILE_SIZE;
-    const filled = TILE_SIZE * miningProgress;
-    this.target.fillStyle(TARGET_COLOR, 0.35).fillRect(x, y + TILE_SIZE - filled, TILE_SIZE, filled);
-    this.target.lineStyle(1, TARGET_COLOR, 0.6).strokeRect(x + 0.5, y + 0.5, TILE_SIZE - 1, TILE_SIZE - 1);
   }
 
   /** Zeichnet zwischen den letzten beiden Rechenschritten, damit es auf jedem Bildschirm gleichmäßig läuft. */

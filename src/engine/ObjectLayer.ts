@@ -2,8 +2,12 @@ import type * as Phaser from "phaser";
 import { TILE_SIZE, type ArtProvider, type GameState, type MapObject, type ObjectCondition } from "../contracts";
 import { isPresent } from "../core/objects";
 import { addTexture } from "./textures";
+import type { TileArea } from "./TileLayer";
 
-/** Zeigt die Objekte der Karte, solange sie da sind, und in ihrem aktuellen Zustand. */
+/** Bilder dürfen größer sein als ihr Feld. So weit neben dem Bildrand werden sie noch gezeichnet. */
+const MARGIN = 4;
+
+/** Zeigt die Objekte im Bild, solange sie da sind, und in ihrem aktuellen Zustand. */
 export class ObjectLayer {
   private readonly images = new Map<MapObject, Phaser.GameObjects.Image>();
   private readonly keys = new Map<string, string | null>();
@@ -15,9 +19,9 @@ export class ObjectLayer {
     private readonly depth: number,
   ) {}
 
-  update(state: GameState): void {
+  update(area: TileArea, state: GameState): void {
     for (const object of this.objects) {
-      if (!isPresent(state, object)) {
+      if (!isNear(area, object) || !isPresent(state, object)) {
         this.images.get(object)?.setVisible(false);
         continue;
       }
@@ -46,6 +50,9 @@ export class ObjectLayer {
     return pixels && key;
   }
 }
+
+const isNear = ({ left, right, top, bottom }: TileArea, { x, y }: MapObject) =>
+  x >= left - MARGIN && x <= right + MARGIN && y >= top - MARGIN && y <= bottom + MARGIN;
 
 function conditionOf({ progress }: GameState, { id }: MapObject): ObjectCondition {
   if (progress.openedSluices.includes(id)) return "opened";

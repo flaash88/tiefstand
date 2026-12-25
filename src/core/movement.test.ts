@@ -172,6 +172,25 @@ describe("Tauchen", () => {
     expect(g.player().velocity.y).toBeGreaterThan(speed / 2);
   });
 
+  it("treibt nach einem Sprung aus dem Wasser von selbst wieder oben", () => {
+    const g = diver(5);
+    g.run(2, { a: { moveY: -1 } });
+    g.run(0.3, { a: { jump: true } });
+    expect(g.heard("playerJumped")).toHaveLength(1);
+    g.run(4);
+    expect(g.player().pose).toBe("swim");
+    expect(g.player().airSeconds).toBe(30);
+  });
+
+  it("sinkt weiter, wer wirklich hinuntergetaucht ist", () => {
+    const g = diver(5);
+    g.run(2, { a: { moveY: -1 } });
+    g.run(1, { a: { moveY: 1 } });
+    const { y } = g.player().position;
+    g.run(1);
+    expect(g.player().position.y).toBeGreaterThan(y);
+  });
+
   it("treibt an der Oberfläche mit dem Kopf über Wasser, ohne zu hüpfen", () => {
     const g = diver(5);
     g.run(2, { a: { moveY: -1 } });
