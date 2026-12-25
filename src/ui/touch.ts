@@ -54,7 +54,7 @@ export function createStick(): Stick {
   node.addEventListener("pointermove", (event) => {
     if (event.pointerId === finger) move(event);
   });
-  for (const end of ["pointerup", "pointercancel"] as const) {
+  for (const end of ["pointerup", "pointercancel", "lostpointercapture"] as const) {
     node.addEventListener(end, (event) => {
       if (event.pointerId === finger) release();
     });

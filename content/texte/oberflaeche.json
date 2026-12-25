@@ -31,6 +31,10 @@
     "take": "Nehmen",
     "putAway": "Weglegen"
   },
+  "dialog": {
+    "next": "Weiter",
+    "nextKey": "E"
+  },
   "notes": {
     "missingItems": "Dafür fehlt dir etwas.",
     "wrongPlace": "Nicht hier.",

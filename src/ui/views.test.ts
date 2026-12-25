@@ -2,12 +2,11 @@ import { describe, expect, it } from "vitest";
 import type { GameContent, PlayerFocus, PlayerState } from "../contracts";
 import { createSoloSession } from "../core/soloSession";
 import { testContent, testMap, testTuning } from "../core/testContent";
-import { airView, levelView, miningView, ownPlayer, recipeView } from "./views";
+import { airView, dialogView, levelView, miningView, ownPlayer, recipeView } from "./views";
 
-const map = testMap(["....", "....", "####", "####"], { x: 1, y: 1 }, 1);
-const content: GameContent = {
-  ...testContent(map),
-  tiles: [{ id: "rock", solid: true, climbable: false, mining: { seconds: 1, power: 1, drops: [] } }, { id: "ladder", solid: false, climbable: true }],
+/** Oben Erz, für das es Werkzeug braucht, darunter Fels. */
+const map = testMap(["....", "....", "oooo", "####"], { x: 1, y: 1 }, 1);
+const content: GameContent = testContent(map, {
   items: [
     { id: "holz", kind: "material" },
     { id: "hacke", kind: "tool", miningPower: 1 },
@@ -19,7 +18,7 @@ const content: GameContent = {
     { id: "hacke", station: "harbor", cost: [{ item: "holz", count: 1 }], result: { item: "hacke", count: 1 } },
     { id: "gute-hacke", station: "anywhere", cost: [{ item: "hacke", count: 1 }], result: { item: "gute-hacke", count: 1 } },
   ],
-};
+});
 const session = createSoloSession(content, { seed: 1 });
 const player = (change: Partial<PlayerState> = {}): PlayerState => ({ ...ownPlayer(session), ...change });
 const carrying = (counts: Record<string, number>) => player({ inventory: { counts } });
@@ -79,6 +78,7 @@ describe("Abbauen", () => {
   it("unterscheidet nichts, zu hart und bereit", () => {
     expect(miningView(content, session.world, at(null), player())).toBe("nothing");
     expect(miningView(content, session.world, at({ x: 0, y: 0 }), player())).toBe("nothing");
+    expect(miningView(content, session.world, at({ x: 0, y: 3 }), player())).toBe("nothing");
     expect(miningView(content, session.world, at({ x: 0, y: 2 }), player())).toBe("tooHard");
     expect(miningView(content, session.world, at({ x: 0, y: 2 }), carrying({ hacke: 1 }))).toBe("ready");
   });
@@ -99,8 +99,62 @@ describe("Rezepte", () => {
     expect(recipeView(content, recipe("hacke"), carrying({ holz: 1 }), true).status).toBe("ready");
   });
 
-  it("verhindern ein nutzloses zweites Werkzeug, aber kein Zwischenprodukt", () => {
+  it("verhindern ein zweites gleiches Werkzeug, wie die Spiellogik", () => {
     expect(recipeView(content, recipe("gute-hacke"), carrying({ hacke: 1, "gute-hacke": 1 }), true).status).toBe("owned");
-    expect(recipeView(content, recipe("hacke"), carrying({ holz: 1, hacke: 1 }), true).status).toBe("ready");
+    expect(recipeView(content, recipe("hacke"), carrying({ holz: 1, hacke: 1 }), true).status).toBe("owned");
+    expect(recipeView(content, recipe("leiter"), carrying({ holz: 2, leiter: 1 }), true).status).toBe("ready");
+  });
+});
+
+describe("Gespräche", () => {
+  const talking = testContent(map, {
+    texts: {
+      ...content.texts,
+      voices: [{ id: "rufer", unknownName: "Jemand", name: "Veit" }],
+      dialogs: [
+        {
+          id: "brett",
+          nodes: [
+            {
+              id: "frage",
+              speaker: "rufer",
+              lines: ["Ziehst du?"],
+              choices: [
+                { id: "ja", text: "Ja", next: "antwort" },
+                { id: "geheim", text: "Geheim", when: [{ is: "decided", decision: "nie" }] },
+              ],
+            },
+            { id: "antwort", speaker: null, lines: ["Gut."] },
+          ],
+        },
+        { id: "abstimmung", nodes: [{ id: "alle", speaker: null, lines: ["Alle?"], needsAll: true, choices: [{ id: "ja", text: "Ja" }] }] },
+      ],
+    },
+  });
+  const { state } = createSoloSession(talking, { seed: 1 });
+  const during = (dialogs: readonly { dialog: string; node: string; startedBy: string }[], foundVoices: readonly string[] = []) =>
+    dialogView({
+      content: talking,
+      localPlayer: "ich",
+      state: { ...state, dialogs: dialogs.map((dialog) => ({ ...dialog, votes: {} })), progress: { ...state.progress, foundVoices } },
+    });
+
+  it("zeigen Text und nur die Antworten, die gerade gelten", () => {
+    const view = during([{ dialog: "brett", node: "frage", startedBy: "ich" }]);
+    expect(view).toMatchObject({ speaker: "Jemand", lines: ["Ziehst du?"] });
+    expect(view?.choices.map(({ id }) => id)).toEqual(["ja"]);
+    expect(during([{ dialog: "brett", node: "antwort", startedBy: "ich" }])).toMatchObject({ speaker: null, choices: [] });
+  });
+
+  it("nennen den Namen erst, wenn man die Stimme gefunden hat", () => {
+    expect(during([{ dialog: "brett", node: "frage", startedBy: "ich" }], ["rufer"])?.speaker).toBe("Veit");
+  });
+
+  it("halten niemanden auf, der nicht redet, außer die Entscheidung braucht alle", () => {
+    expect(during([])).toBeNull();
+    expect(during([{ dialog: "brett", node: "frage", startedBy: "schwester" }])).toBeNull();
+    const vote = { dialog: "abstimmung", node: "alle", startedBy: "schwester" };
+    expect(during([vote])?.running.dialog).toBe("abstimmung");
+    expect(during([vote, { dialog: "brett", node: "frage", startedBy: "ich" }])?.running.dialog).toBe("brett");
   });
 });

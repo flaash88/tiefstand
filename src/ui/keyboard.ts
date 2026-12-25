@@ -16,6 +16,8 @@ const MOVE_KEYS = new Set<string>(Object.values(MOVE).flat());
 
 export interface KeyboardOptions {
   readonly presses: ActionPresses;
+  /** Ein Gespräch läuft und nimmt die Taste. Dann bewegt sie nichts und öffnet nichts. */
+  talk(event: KeyboardEvent): boolean;
   toggleBag(tab: BagTab): void;
   closeBag(): void;
   /** Jemand spielt mit der Tastatur. */
@@ -28,13 +30,18 @@ export interface Keyboard {
   destroy(): void;
 }
 
-export function createKeyboard(target: Window, { presses, toggleBag, closeBag, onUse }: KeyboardOptions): Keyboard {
+export function createKeyboard(target: Window, { presses, talk, toggleBag, closeBag, onUse }: KeyboardOptions): Keyboard {
   const held = new Set<string>();
   const isHeld = (codes: readonly string[]) => codes.some((code) => held.has(code));
 
   const down = (event: KeyboardEvent) => {
     const { code } = event;
     if (event.ctrlKey || event.metaKey || event.altKey) return;
+    if (talk(event)) {
+      event.preventDefault();
+      onUse();
+      return;
+    }
     const action = ACTIONS[code];
     const tab = TABS[code];
     if (!MOVE_KEYS.has(code) && !action && !tab && code !== "Escape") return;

@@ -28,14 +28,15 @@ const TAP_SLACK = 10;
  * Tipp auf einen Knopf. `click` reicht nicht: Steuert der andere Daumen gerade, schickt der Browser für den
  * zweiten Finger keines. Wer woanders aufkommt und hier loslässt, löst nichts aus.
  */
-export function onTap(node: HTMLButtonElement, handler: () => void): void {
+export function onTap(node: HTMLElement, handler: () => void): void {
   let finger: number | null = null;
+  const isDisabled = () => node instanceof HTMLButtonElement && node.disabled;
   const end = () => {
     finger = null;
     node.classList.remove("down");
   };
   node.addEventListener("pointerdown", ({ pointerId, button: mouseButton }) => {
-    if (node.disabled || mouseButton !== 0) return;
+    if (isDisabled() || mouseButton !== 0) return;
     finger = pointerId;
     node.classList.add("down");
   });
@@ -45,7 +46,7 @@ export function onTap(node: HTMLButtonElement, handler: () => void): void {
     const { left, right, top, bottom } = node.getBoundingClientRect();
     const isInside =
       clientX > left - TAP_SLACK && clientX < right + TAP_SLACK && clientY > top - TAP_SLACK && clientY < bottom + TAP_SLACK;
-    if (isInside && !node.disabled) handler();
+    if (isInside && !isDisabled()) handler();
   });
   // Kommt auch, wenn aus dem Tippen ein Scrollen wird.
   node.addEventListener("pointercancel", end);

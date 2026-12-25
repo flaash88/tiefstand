@@ -1,16 +1,17 @@
-import type { InputSource, MapObject, MapObjectKind, PlayerState } from "../contracts";
+import { IDLE_INPUT, type InputSource, type MapObject, type MapObjectKind, type PlayerState } from "../contracts";
 import type { MountUi } from "../contracts/modules";
 import { drawGlyph, drawItem } from "../art/icons";
 import texts from "../../content/texte/oberflaeche.json";
 import { createActionPresses, type Action } from "./actions";
 import { createBag } from "./bag";
+import { createDialog } from "./dialog";
 import { button, el, onTap, pixelArt, setText, setVar } from "./dom";
 import { createHud } from "./hud";
 import { createKeyboard } from "./keyboard";
 import { createRotateHint } from "./rotate";
 import { createActionPad, createStick } from "./touch";
 import styles from "./ui.css?inline";
-import { countOf, itemDef, miningView, ownPlayer } from "./views";
+import { countOf, dialogView, itemDef, miningView, ownPlayer } from "./views";
 
 /** Daumenstick, Knöpfe und Tastatur liefern dieselbe Eingabe. Anzeige und Tasche lesen nur, was im Zustand steht. */
 export const mountUi: MountUi = (root, game) => {
@@ -29,11 +30,19 @@ export const mountUi: MountUi = (root, game) => {
   const bagButton = button("square bag-button", texts.hud.bag, pixelArt(drawGlyph("bag"), 3));
   onTap(bagButton, () => bag.open());
 
+  const dialog = createDialog(game, (isOpen) => {
+    root.classList.toggle("talking", isOpen);
+    // Beides Mal: Der Druck, der ein Gespräch öffnet oder beendet, soll danach nichts mehr benutzen.
+    presses.releaseAll();
+    if (isOpen) bag.close();
+  });
+
   const useTouch = (isTouch: boolean) => {
     root.dataset.controls = isTouch ? "touch" : "keys";
   };
   const keyboard = createKeyboard(window, {
     presses,
+    talk: dialog.handleKey,
     toggleBag: bag.toggle,
     closeBag: bag.close,
     onUse: () => useTouch(false),
@@ -47,7 +56,7 @@ export const mountUi: MountUi = (root, game) => {
   };
   const rotate = createRotateHint(game, releaseAll);
 
-  root.append(el("style", "", styles), ...hud.nodes, stick.node, pad.node, bagButton, bag.node, rotate.node);
+  root.append(el("style", "", styles), ...hud.nodes, stick.node, pad.node, bagButton, bag.node, dialog.node, rotate.node);
 
   window.addEventListener("pointerdown", ({ pointerType }) => pointerType !== "mouse" && useTouch(true), { signal, capture: true });
   // Beim App-Wechsel kommt kein Loslassen an, sonst liefe die Figur von allein weiter.
@@ -101,6 +110,7 @@ export const mountUi: MountUi = (root, game) => {
   let frame = 0;
   const update = () => {
     frame = requestAnimationFrame(update);
+    dialog.update();
     const player = ownPlayer(game);
     hud.update(player);
     bag.update(player, updatePad(player).inHarbor);
@@ -109,6 +119,8 @@ export const mountUi: MountUi = (root, game) => {
 
   const input: InputSource = {
     read() {
+      // Wer redet, steht still. Direkt aus dem Zustand, das Fenster folgt erst mit dem nächsten Bild.
+      if (dialogView(game)) return IDLE_INPUT;
       const thumb = stick.direction();
       const keys = keyboard.direction();
       return {

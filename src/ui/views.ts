@@ -1,5 +1,7 @@
 /** Was die Anzeige zeigt, berechnet aus Zustand und Inhalten. Ohne Browser, damit es sich testen lässt. */
 import type {
+  DialogChoice,
+  DialogState,
   GameContent,
   GameHandle,
   InventoryState,
@@ -11,6 +13,7 @@ import type {
   TuningFile,
   WorldView,
 } from "../contracts";
+import { visibleChoices } from "../core/dialogs";
 
 export function ownPlayer({ state, localPlayer }: Pick<GameHandle, "state" | "localPlayer">): PlayerState {
   const player = state.players.find(({ id }) => id === localPlayer);
@@ -98,13 +101,37 @@ export function recipeView(content: GameContent, recipe: RecipeDef, player: Play
   return { cost, status };
 }
 
-/** Werkzeug wirkt durch Besitz, ein zweites verschwendet nur Material. Außer ein Rezept verbraucht es. */
-function isSpareTool({ items, recipes }: GameContent, item: ItemId, inventory: InventoryState): boolean {
-  return (
-    countOf(inventory, item) > 0 &&
-    items.some(({ id, kind }) => id === item && kind === "tool") &&
-    !recipes.some(({ cost }) => cost.some((part) => part.item === item))
-  );
+/** Werkzeug wirkt durch Besitz. Ein zweites gleiches lehnt die Spiellogik ab. */
+const isSpareTool = ({ items }: GameContent, item: ItemId, inventory: InventoryState) =>
+  countOf(inventory, item) > 0 && items.some(({ id, kind }) => id === item && kind === "tool");
+
+export interface DialogView {
+  readonly running: DialogState;
+  /** `null` ist die erzählende Stimme. */
+  readonly speaker: string | null;
+  readonly lines: readonly string[];
+  /** Leer: Es geht ohne Auswahl weiter. */
+  readonly choices: readonly DialogChoice[];
+}
+
+/** Das Gespräch, das dieses Gerät zeigt: das eigene, sonst eines, das auf alle wartet. */
+export function dialogView({ content, state, localPlayer }: Pick<GameHandle, "content" | "state" | "localPlayer">): DialogView | null {
+  let shown: DialogView | null = null;
+  for (const running of state.dialogs) {
+    const node = content.texts.dialogs.find(({ id }) => id === running.dialog)?.nodes.find(({ id }) => id === running.node);
+    const isOwn = running.startedBy === localPlayer;
+    if (!node || (!isOwn && (!node.needsAll || shown))) continue;
+    const voice = content.texts.voices.find(({ id }) => id === node.speaker);
+    const isFound = voice !== undefined && state.progress.foundVoices.includes(voice.id);
+    shown = {
+      running,
+      speaker: (isFound ? voice.name : voice?.unknownName) ?? null,
+      lines: node.lines,
+      choices: visibleChoices(content, state, running),
+    };
+    if (isOwn) break;
+  }
+  return shown;
 }
 
 export function itemDef(content: GameContent, id: ItemId): ItemDef {

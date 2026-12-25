@@ -4,10 +4,12 @@ import { createKeyboard } from "./keyboard";
 
 function setup() {
   const heard: string[] = [];
+  let talking = false;
   const target = new EventTarget();
   const presses = createActionPresses(() => 0, (action) => heard.push(action));
   const keyboard = createKeyboard(target as Window, {
     presses,
+    talk: ({ code }) => talking && heard.push(`gespräch ${code}`) > 0,
     toggleBag: (tab) => heard.push(`tasche ${tab}`),
     closeBag: () => heard.push("zu"),
     onUse: () => {},
@@ -17,7 +19,7 @@ function setup() {
     target.dispatchEvent(event);
     return event;
   };
-  return { heard, presses, keyboard, send };
+  return { heard, presses, keyboard, send, talk: (on: boolean) => (talking = on) };
 }
 
 describe("Tastatur", () => {
@@ -48,6 +50,17 @@ describe("Tastatur", () => {
     keyboard.release();
     send("keydown", "KeyD", { repeat: true });
     expect(keyboard.direction()).toEqual({ x: 0, y: 0 });
+  });
+
+  it("gibt im Gespräch keine Taste an Figur oder Tasche weiter", () => {
+    const { heard, presses, keyboard, send, talk } = setup();
+    talk(true);
+    expect(send("keydown", "KeyE").defaultPrevented).toBe(true);
+    send("keydown", "ArrowRight");
+    send("keydown", "KeyC");
+    expect(presses.isDown("interact")).toBe(false);
+    expect(keyboard.direction()).toEqual({ x: 0, y: 0 });
+    expect(heard).toEqual(["gespräch KeyE", "gespräch ArrowRight", "gespräch KeyC"]);
   });
 
   it("lässt dem Browser seine eigenen Tasten", () => {
