@@ -1,5 +1,6 @@
 import type { GameContent, GameState } from "../contracts";
-import { readSave, writeSave, type SaveProblem } from "../core/saves";
+import type { SaveControls } from "../contracts/modules";
+import { readSave, writeSave } from "../core/saves";
 import type { GameSession } from "../core/soloSession";
 
 const KEY = "tiefstand.spielstand";
@@ -8,7 +9,7 @@ const UNREADABLE_KEY = "tiefstand.unlesbar";
 /** Weit über jedem echten Spielstand. Ein versehentlich gewähltes Video soll das Handy nicht lahmlegen. */
 const MAX_FILE_BYTES = 10_000_000;
 
-export type SaveStorage = Pick<Storage, "getItem" | "setItem">;
+export type SaveStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
 interface Options {
   readonly content: GameContent;
@@ -19,7 +20,7 @@ interface Options {
   readonly reload: () => void;
 }
 
-export interface Saves {
+export interface Saves extends SaveControls {
   /** Der Stand vom letzten Mal, falls es einen gibt. */
   readonly initial: GameState | undefined;
   attach(session: GameSession): void;
@@ -27,10 +28,6 @@ export interface Saves {
   save(): void;
   /** Wurde inzwischen in einem anderen Reiter gespielt, wird dessen Stand übernommen. Meldet, ob das nötig war. */
   catchUp(): boolean;
-  /** Der laufende Stand als Datei, zum Herunterladen oder Teilen. */
-  exportSave(): File;
-  /** Ersetzt das laufende Spiel durch die Datei. Liefert den Grund, wenn das nicht geht, dann bleibt alles beim Alten. */
-  importSave(file: Blob): Promise<SaveProblem | "notStored" | null>;
 }
 
 /** Hält den Spielstand im Speicher des Browsers. */
@@ -114,6 +111,15 @@ export function createSaves({ content, storage, now, reload }: Options): Saves {
       if (!write(KEY, writeSave(result.state, now().toISOString()))) return "notStored";
       restart();
       return null;
+    },
+    startOver() {
+      try {
+        storage().removeItem(KEY);
+      } catch (error) {
+        // Dann ist dort auch nichts gespeichert.
+        console.warn("Kein Zugriff auf gespeicherte Spielstände.", error);
+      }
+      restart();
     },
   };
 }

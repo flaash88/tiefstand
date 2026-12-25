@@ -1,12 +1,18 @@
-import { MINUTES_PER_DAY, SAVE_VERSION, type GameContent, type GameState, type PlayerState, type SaveGame } from "../contracts";
+import {
+  MINUTES_PER_DAY,
+  SAVE_VERSION,
+  type GameContent,
+  type GameState,
+  type PlayerState,
+  type SaveGame,
+  type SaveProblem,
+} from "../contracts";
 import { overlapsSolid } from "./movement";
 import { spawnPoint } from "./objects";
 import { createSimulation } from "./simulation";
 import { SOLO_PLAYER } from "./soloSession";
 import type { World } from "./world";
 
-/** `newer`: Die Datei stammt aus einer neueren Fassung des Spiels. `damaged`: Sie ist beschädigt oder gar kein Spielstand. */
-export type SaveProblem = "damaged" | "newer";
 export type LoadResult = { readonly state: GameState } | { readonly problem: SaveProblem };
 
 /** `savedAt` als ISO-8601-Text, denn src/core kennt keine Uhr. */

@@ -14,6 +14,7 @@ function storageOf(entries: Record<string, string> = {}) {
     data,
     getItem: (key: string) => data.get(key) ?? null,
     setItem: (key: string, value: string) => void data.set(key, value),
+    removeItem: (key: string) => void data.delete(key),
   };
 }
 
@@ -74,7 +75,7 @@ describe("Automatisch speichern", () => {
     const denied = () => {
       throw new Error("verboten");
     };
-    const { saves, session, walk, saved } = openTab({ getItem: denied, setItem: denied });
+    const { saves, session, walk, saved } = openTab({ getItem: denied, setItem: denied, removeItem: denied });
     walk(3);
     saves.save();
     saves.save();
@@ -87,7 +88,7 @@ describe("Automatisch speichern", () => {
     const storage = storageOf();
     let full = true;
     const tab = openTab({
-      getItem: storage.getItem,
+      ...storage,
       setItem(key, value) {
         if (full) throw new Error("voll");
         storage.setItem(key, value);
@@ -195,12 +196,35 @@ describe("Spielstand mitnehmen", () => {
   it("sagt es, wenn der Browser den geladenen Stand nicht behalten kann", async () => {
     const storage = storageOf();
     const { saves, reload } = openTab({
-      getItem: storage.getItem,
+      ...storage,
       setItem() {
         throw new Error("voll");
       },
     });
     expect(await saves.importSave(new Blob([writeSave(other, NOW)]))).toBe("notStored");
     expect(reload).not.toHaveBeenCalled();
+  });
+});
+
+describe("Neu anfangen", () => {
+  it("vergisst den alten Stand, auch wenn das Verlassen der Seite sonst speichert", () => {
+    const storage = storageOf();
+    const { saves, walk, reload } = openTab(storage);
+    walk(5);
+    saves.save();
+    walk(5);
+    saves.startOver();
+    expect(reload).toHaveBeenCalledTimes(1);
+    saves.save();
+    expect(openTab(storage).session.state.tick).toBe(0);
+  });
+
+  it("geht auch, wenn der Browser den Speicher sperrt", () => {
+    const denied = () => {
+      throw new Error("verboten");
+    };
+    const { saves, reload } = openTab({ getItem: denied, setItem: denied, removeItem: denied });
+    saves.startOver();
+    expect(reload).toHaveBeenCalledTimes(1);
   });
 });

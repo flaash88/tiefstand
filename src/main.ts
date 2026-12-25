@@ -39,7 +39,7 @@ session.setSuspended(!isPresent);
 window.addEventListener("storage", () => isPresent && saves.catchUp());
 window.setInterval(saves.save, SAVE_EVERY_MS);
 
-const ui = mountUi(element("ui"), session);
+const ui = mountUi(element("ui"), session, saves);
 mountAudio(session);
 // Nur in der Entwicklung: Zustand ansehen, Befehle geben und Spielstände laden, solange Fenster dafür fehlen.
 if (import.meta.env.DEV) Object.assign(window, { session, saves });

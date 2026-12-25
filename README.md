@@ -71,8 +71,8 @@ step(Zustand, { Eingaben und Befehle mit Spieler-ID }) → { neuer Zustand, Erei
   Solange niemand am Spiel sitzt, steht es. Eine selbst eingelegte Pause (`setPaused`) bleibt davon unberührt.
 - **Wo:** im `localStorage` des Browsers unter `tiefstand.spielstand`. Ein Stand, der sich nicht laden lässt, wandert nach
   `tiefstand.unlesbar`, und das Spiel beginnt neu.
-- **Export und Import:** `exportSave` und `importSave` in `src/engine/saves.ts`. In der Entwicklung liegt beides als
-  `saves` in der Konsole.
+- **Sichern, laden, neu anfangen:** Die UI bekommt dafür `SaveControls` (`contracts/modules.ts`). In der Entwicklung liegt
+  dasselbe als `saves` in der Konsole.
 - **Inhalte ändern:** Alte Stände laden weiter. Was es nicht mehr gibt, fällt weg, und wer im Fels stecken würde, steht
   wieder im Hafen (`src/core/saves.ts`). Verschieben sich Felder der Karte, etwa weil links Spalten dazukommen, braucht es
   eine Umwandlung alter Stände.
