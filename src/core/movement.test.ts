@@ -264,6 +264,19 @@ describe("Luft", () => {
     expect(g.counts()).toEqual({ chalk: 3 });
   });
 
+  it("weckt einen nie in etwas Gebautem auf", () => {
+    const g = game(["......", "......", "###...", "###...", "######"], { x: 1, y: 1 }, 2);
+    g.give("a", { block: 2 });
+    g.command("a", { type: "selectPlaceable", item: "block" });
+    // Von links auf das Startfeld bauen, dann im Becken die Luft ausgehen lassen.
+    g.patchPlayer("a", { position: { x: 0.5, y: 2 }, facing: "right" });
+    for (let i = 0; i < 2; i++) g.press("a", { build: true });
+    g.patchPlayer("a", { position: { x: 4.5, y: 4 }, airSeconds: 0.5 });
+    g.runUntil(() => g.heard("airDepleted").length > 0);
+    expect(g.player().position.x).toBe(1.5);
+    expect([g.world().tileAt(1, 0), g.world().tileAt(1, 1)]).toEqual([null, null]);
+  });
+
   it("wird durch das beste Gerät mehr, nicht durch die Summe", () => {
     const g = game(["....", "....", "####"], { x: 1, y: 1 });
     g.give("a", { bottle: 1, tank: 1 });

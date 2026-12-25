@@ -11,7 +11,8 @@ import {
 } from "../contracts";
 import { EPSILON, firstTile, lastTile, stickDirection } from "./geometry";
 import { addItems, bestTool, payItems } from "./inventory";
-import { occupiesTile } from "./objects";
+import { occupiesTile, spawnPoint } from "./objects";
+import { canReachTo } from "./sight";
 import { emit, findPlayer, updatePlayer, type Step } from "./step";
 import type { World } from "./world";
 
@@ -82,10 +83,11 @@ export function buildTarget(content: GameContent, state: GameState, world: World
   const { column, headRow, footRow, forward, vertical, lean, reach } = aimOf(content, player);
   const { width, height } = content.tuning.player;
 
-  const overlapsPlayer = ({ x, y }: TilePos) =>
-    state.players.some(
-      ({ presence, position }) =>
-        presence !== "gone" &&
+  // Auch der Rückkehrpunkt bleibt frei, sonst wacht jemand mitten in einer Planke auf.
+  const keepFree = [spawnPoint(content.map), ...state.players.filter(({ presence }) => presence !== "gone").map(({ position }) => position)];
+  const isKeptFree = ({ x, y }: TilePos) =>
+    keepFree.some(
+      (position) =>
         x + 1 > position.x - width / 2 + EPSILON &&
         x < position.x + width / 2 - EPSILON &&
         y + 1 > position.y - height + EPSILON &&
@@ -96,7 +98,8 @@ export function buildTarget(content: GameContent, state: GameState, world: World
     world.tileAt(at.x, at.y) === null &&
     [[0, 1], [-1, 0], [1, 0], [0, -1]].some(([dx = 0, dy = 0]) => world.tileAt(at.x + dx, at.y + dy) !== null) &&
     !content.map.objects.some((object) => object.x === at.x && object.y === at.y && occupiesTile(state, object)) &&
-    !(tile.solid && overlapsPlayer(at));
+    !(tile.solid && isKeptFree(at)) &&
+    canReachTo(world, player, at, content.tuning.player);
 
   // Festes braucht Platz neben der Figur, Leitern dürfen direkt daneben oder am eigenen Platz stehen.
   const edge = player.position.x + (forward * width) / 2;

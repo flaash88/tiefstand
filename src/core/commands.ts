@@ -67,7 +67,7 @@ function repairSluice(step: Step, player: PlayerState, id: ObjectId): CommandFai
   if (!sluice) return "unknownId";
   const { repairedSluices } = step.state.progress;
   if (repairedSluices.includes(id)) return "alreadyDone";
-  if (!isInReach(step.content, player, sluice)) return "wrongPlace";
+  if (!isInReach(step.content, step.worldOf(step.state), player, sluice)) return "wrongPlace";
   const inventory = payItems(player.inventory, sluice.repairCost);
   if (!inventory) return "missingItems";
   updatePlayer(step, player.id, { inventory });
@@ -82,7 +82,7 @@ function changeConsent(step: Step, player: PlayerState, id: ObjectId, consent: b
   const { openedSluices, repairedSluices } = step.state.progress;
   if (openedSluices.includes(id)) return "alreadyDone";
   if (!repairedSluices.includes(id)) return "notReady";
-  if (consent && !isInReach(step.content, player, sluice)) return "wrongPlace";
+  if (consent && !isInReach(step.content, step.worldOf(step.state), player, sluice)) return "wrongPlace";
   setConsent(step, id, player.id, consent);
   openIfAllAgree(step, id);
   return null;

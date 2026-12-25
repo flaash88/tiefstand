@@ -1,5 +1,17 @@
 import type { GameContent, GameState, MapObject, PlayerState, TuningFile } from "../contracts";
 import { allHold } from "./conditions";
+import { canReachTo } from "./sight";
+import type { World } from "./world";
+
+/** Hier beginnt jeder, und hier wacht man auf, wenn die Luft ausgeht. */
+export function spawnPoint(map: GameContent["map"]): PlayerState["position"] {
+  const spawns = map.objects.filter((object) => object.kind === "spawn");
+  const [spawn] = spawns;
+  if (spawn === undefined || spawns.length > 1) {
+    throw new Error(`Karte ${map.id}: genau ein Objekt "spawn" nötig, gefunden: ${spawns.length}`);
+  }
+  return { x: spawn.x + 0.5, y: spawn.y + 1 };
+}
 
 /** Ist das Objekt gerade da? Aufgehobenes ist weg, alles andere richtet sich nach `when`. */
 export function isPresent(state: GameState, object: MapObject): boolean {
@@ -23,15 +35,16 @@ function gapTo({ position: { x, y } }: PlayerState, object: MapObject, { width, 
   return Math.hypot(dx, dy);
 }
 
-export const isInReach = (content: GameContent, player: PlayerState, object: MapObject) =>
-  gapTo(player, object, content.tuning.player) <= content.tuning.player.reach;
+/** Nah genug, und kein Fels dazwischen. */
+export const isInReach = ({ tuning }: GameContent, world: World, player: PlayerState, object: MapObject) =>
+  gapTo(player, object, tuning.player) <= tuning.player.reach && canReachTo(world, player, object, tuning.player);
 
-export function nearbyObject(content: GameContent, state: GameState, player: PlayerState): MapObject | null {
+export function nearbyObject(content: GameContent, state: GameState, world: World, player: PlayerState): MapObject | null {
   const middle = player.position.y - content.tuning.player.height / 2;
   let nearest: MapObject | null = null;
   let best = Infinity;
   for (const object of content.map.objects) {
-    if (!isUsable(object) || !isInReach(content, player, object) || !isPresent(state, object)) continue;
+    if (!isUsable(object) || !isInReach(content, world, player, object) || !isPresent(state, object)) continue;
     const distance = Math.hypot(object.x + 0.5 - player.position.x, object.y + 0.5 - middle);
     if (distance < best) {
       best = distance;

@@ -152,6 +152,28 @@ describe("Bauen", () => {
     expect(jumping.focus().targetTile).toBeNull();
   });
 
+  it("baut nicht durch die Decke, durch den Boden oder um eine geschlossene Ecke", () => {
+    const g = builder(["......", "######", "......", "......", "####..", "......", "######"], { x: 2, y: 3 }, "ladder");
+    g.press("a", { build: true, moveY: 1 });
+    expect(g.state().tileChanges).toEqual([]);
+    const cave = builder(["......", "......", "######", "...#..", "...#..", "###...", "######"], { x: 2, y: 4 }, "block");
+    cave.press("a", { build: true });
+    cave.press("a", { build: true, moveY: -1 });
+    expect(cave.state().tileChanges).toEqual([]);
+  });
+
+  it("hält den Rückkehrpunkt für alles Feste frei, auch wenn dort gerade niemand steht", () => {
+    const g = builder(FLAT, { x: 2, y: 2 }, "block");
+    g.patchPlayer("a", { position: { x: 1.5, y: 3 }, facing: "right" });
+    for (let i = 0; i < 3; i++) g.press("a", { build: true });
+    expect([g.world().tileAt(2, 1), g.world().tileAt(2, 2)]).toEqual([null, null]);
+    // Eine Leiter stört dort niemanden.
+    g.give("a", { ladder: 1 });
+    g.command("a", select("ladder"));
+    g.press("a", { build: true });
+    expect(g.world().tileAt(2, 2)).toBe("ladder");
+  });
+
   it("zeigt beim Abbauen das Abbauziel, auch mit einem Bauteil in der Hand", () => {
     const g = builder(["......", "...k..", "......", "######"], { x: 2, y: 2 }, "block");
     expect(g.focus().targetTile).toEqual({ x: 3, y: 2 });

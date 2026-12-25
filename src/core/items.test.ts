@@ -44,6 +44,60 @@ describe("Benutzen", () => {
   });
 });
 
+describe("Fels dazwischen", () => {
+  const sluice: MapObject = { id: "tor", kind: "sluice", x: 4, y: 2, repairCost: [{ item: "chalk", count: 1 }], lowersToY: 5 };
+  /** Figur bei x = 2, Objekt bei x = 4, dazwischen die Spalte `wall` von oben nach unten. */
+  const behind = (wall: string, object: MapObject) => {
+    const rows = [...wall].map((tile) => `...${tile}..`);
+    const g = testGame(testContent(testMap([...rows, "######"], { x: 2, y: 2 }, 100, [object])));
+    g.step();
+    return g;
+  };
+
+  it("versperrt den Griff zu einer Kiste hinter der Wand", () => {
+    const g = behind("###", { ...chest, x: 4 });
+    expect(g.focus().nearbyObject).toBeNull();
+    g.press("a", { interact: true });
+    expect(g.counts()).toEqual({});
+    expect(g.heard("objectUsed")).toEqual([]);
+  });
+
+  it("versperrt Reparatur und Zustimmung an der Schleuse", () => {
+    const g = behind("###", sluice);
+    g.give("a", { chalk: 1 });
+    g.command("a", { type: "repairSluice", sluice: "tor" });
+    expect(g.state().progress.repairedSluices).toEqual([]);
+    expect(g.counts()).toEqual({ chalk: 1 });
+    g.patch({ progress: { ...g.state().progress, repairedSluices: ["tor"] } });
+    g.command("a", { type: "setSluiceConsent", sluice: "tor", consent: true });
+    expect(g.state().progress.openedSluices).toEqual([]);
+    expect(g.rejections()).toEqual(["wrongPlace", "wrongPlace"]);
+  });
+
+  it("gilt auch für Boden und für Ecken, die sich nur schräg berühren", () => {
+    const below = testMap(["......", "......", "......", "######", "......", "######"], { x: 2, y: 2 }, 100, [{ ...chest, x: 2, y: 4 }]);
+    const corner = testMap(["......", "...#..", "...#..", "###...", "######"], { x: 2, y: 2 }, 100, [{ ...chest, x: 3, y: 3 }]);
+    for (const map of [below, corner]) {
+      const g = testGame(testContent(map));
+      g.step();
+      expect(g.focus().nearbyObject).toBeNull();
+    }
+  });
+
+  it("lässt über eine halbhohe Mauer, auf einen Absatz und durch Leitern greifen", () => {
+    expect(behind("..#", { ...chest, x: 4 }).focus().nearbyObject).toBe("kiste");
+    expect(behind(".##", { ...chest, x: 3, y: 0 }).focus().nearbyObject).toBe("kiste");
+    expect(behind("HHH", { ...chest, x: 4 }).focus().nearbyObject).toBe("kiste");
+  });
+
+  it("gibt den Griff frei, sobald die Wand abgebaut ist", () => {
+    const g = behind("kkk", { ...chest, x: 4 });
+    expect(g.focus().nearbyObject).toBeNull();
+    g.run(1.2, { a: { mine: true } });
+    expect(g.focus().nearbyObject).toBe("kiste");
+  });
+});
+
 describe("Aufheben", () => {
   it("gibt den Inhalt einmal, danach ist das Objekt weg", () => {
     const g = game([chest]);

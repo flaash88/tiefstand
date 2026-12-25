@@ -12,8 +12,8 @@ import {
 } from "../contracts";
 import { runCommand } from "./commands";
 import { currentTarget, miningProgress } from "./digging";
-import { isInHarbor, nearbyObject } from "./objects";
-import { createPlayer, spawnPoint, stepPlayer } from "./players";
+import { isInHarbor, nearbyObject, spawnPoint } from "./objects";
+import { createPlayer, stepPlayer } from "./players";
 import { findPlayer, type Step } from "./step";
 import { advanceStory } from "./story";
 import { createWorld } from "./world";
@@ -60,7 +60,7 @@ export function createSimulation(content: GameContent): Simulation {
       return {
         targetTile: currentTarget(content, state, world, player),
         miningProgress: miningProgress(world, player),
-        nearbyObject: nearbyObject(content, state, player)?.id ?? null,
+        nearbyObject: nearbyObject(content, state, world, player)?.id ?? null,
         inHarbor: isInHarbor(content, state, player),
       };
     },

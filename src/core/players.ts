@@ -2,7 +2,7 @@ import { IDLE_INPUT, STEP_SECONDS, type GameContent, type InputFrame, type Playe
 import { build, mine } from "./digging";
 import { addItems, bestTool } from "./inventory";
 import { isHeadUnderWater, isSwimming, movePlayer } from "./movement";
-import { nearbyObject } from "./objects";
+import { nearbyObject, spawnPoint } from "./objects";
 import { emit, findPlayer, updatePlayer, updateProgress, type Step } from "./step";
 
 export function createPlayer({ map, tuning }: GameContent, id: PlayerId): PlayerState {
@@ -19,15 +19,6 @@ export function createPlayer({ map, tuning }: GameContent, id: PlayerId): Player
     selectedPlaceable: null,
     control: { lastInput: IDLE_INPUT, airborneSeconds: 0, jumpBufferSeconds: 0, mining: null },
   };
-}
-
-export function spawnPoint(map: GameContent["map"]): PlayerState["position"] {
-  const spawns = map.objects.filter((object) => object.kind === "spawn");
-  const [spawn] = spawns;
-  if (spawn === undefined || spawns.length > 1) {
-    throw new Error(`Karte ${map.id}: genau ein Objekt "spawn" nötig, gefunden: ${spawns.length}`);
-  }
-  return { x: spawn.x + 0.5, y: spawn.y + 1 };
 }
 
 /** Alles, was ein Spieler in einem Schritt mit seiner Eingabe tut. Spieler sind nacheinander dran, so bekommt jedes Ding nur einer. */
@@ -90,7 +81,7 @@ function interact(step: Step, id: PlayerId): void {
   const player = findPlayer(step.state, id);
   // Wer gerade ein Gespräch führt, tippt sich durch den Text und will nichts anderes auslösen.
   if (!player || step.state.dialogs.some(({ startedBy }) => startedBy === id)) return;
-  const object = nearbyObject(step.content, step.state, player);
+  const object = nearbyObject(step.content, step.state, step.worldOf(step.state), player);
   if (!object) return;
   emit(step, "objectUsed", { player: id, object: object.id });
 
