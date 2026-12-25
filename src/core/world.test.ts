@@ -3,7 +3,7 @@ import { testMap, testTiles } from "./testContent";
 import { createWorld } from "./world";
 
 const spawn = { x: 0, y: 0 };
-const world = (rows: string[], surfaceY = 100) => createWorld(testMap(rows, spawn, surfaceY), testTiles)(surfaceY);
+const world = (rows: string[], surfaceY = 100) => createWorld(testMap(rows, spawn, surfaceY), testTiles)({ water: { surfaceY, lowering: null, pools: [] }, tileChanges: [] });
 
 describe("Welt", () => {
   it("übersetzt Zeichen über die Legende in Kacheln", () => {

@@ -52,7 +52,7 @@ describe("Allein spielen", () => {
     expect(heard).toEqual(["pause"]);
     session.setPaused(false);
     run(3);
-    expect(heard).toEqual(["pause", "weiter", "notImplemented"]);
+    expect(heard).toEqual(["pause", "weiter", "unknownId"]);
   });
 
   it("verliert keinen Befehl, den ein Zuhörer mitten im Schritt gibt", () => {
@@ -60,7 +60,7 @@ describe("Allein spielen", () => {
     session.events.on("playerJumped", () => session.dispatch({ type: "craft", recipe: "x" }));
     run(1, { jump: true });
     run(1, { jump: true });
-    expect(heard).toEqual([`sprung ${session.localPlayer}`, "notImplemented"]);
+    expect(heard).toEqual([`sprung ${session.localPlayer}`, "unknownId"]);
   });
 
   it("zeigt Zuhörern schon den neuen Zustand", () => {

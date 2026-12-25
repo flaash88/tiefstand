@@ -1,54 +1,19 @@
 import { describe, expect, it } from "vitest";
 import {
   IDLE_INPUT,
-  STEP_SECONDS,
-  type GameCommand,
   type GameEvent,
-  type GameEventMap,
-  type GameEventName,
   type GameState,
-  type InputFrame,
   type MapFile,
   type PlayerCommand,
   type PlayerInput,
 } from "../contracts";
 import { createSimulation } from "./simulation";
 import { testContent, testMap, testTuning } from "./testContent";
+import { testGame } from "./testGame";
 
 const HALL = ["............", "............", "............", "............", "............", "############"];
 
-/** Hält Zustand und Ereignisse fest, damit Tests in Sekunden und Eingaben je Spieler denken können. */
-function setup(map: MapFile = testMap(HALL, { x: 2, y: 4 }), players: string[] = ["a"]) {
-  const simulation = createSimulation(testContent(map));
-  let state = simulation.start({ seed: 1, players });
-  const events: GameEvent[] = [];
-
-  const step = (inputs: Record<string, Partial<InputFrame>> = {}, commands: PlayerCommand[] = []) => {
-    const list = Object.entries(inputs).map(([player, input]): PlayerInput => ({ player, input: { ...IDLE_INPUT, ...input } }));
-    const result = simulation.step(state, { inputs: list, commands });
-    state = result.state;
-    events.push(...result.events);
-  };
-  return {
-    simulation,
-    step,
-    run(seconds: number, inputs: Record<string, Partial<InputFrame>> = {}) {
-      for (let i = 0; i < Math.round(seconds / STEP_SECONDS); i++) step(inputs);
-    },
-    command: (player: string, command: GameCommand) => step({}, [{ player, command }]),
-    state: () => state,
-    patch(change: Partial<GameState>) {
-      state = { ...state, ...change };
-    },
-    player(id = "a") {
-      const found = state.players.find((player) => player.id === id);
-      if (!found) throw new Error(`Spieler ${id} fehlt`);
-      return found;
-    },
-    heard: <K extends GameEventName>(name: K) =>
-      events.filter((event) => event.name === name).map((event) => event.payload as GameEventMap[K]),
-  };
-}
+const setup = (map: MapFile = testMap(HALL, { x: 2, y: 4 }), players?: string[]) => testGame(testContent(map), players);
 
 describe("Spielfigur", () => {
   it("beginnt mittig im Startfeld und bleibt auf dem Boden stehen", () => {
@@ -114,7 +79,7 @@ describe("Spielfigur", () => {
 
   it("springt nicht mitten in der Luft", () => {
     const { run, heard } = setup(testMap(HALL, { x: 2, y: 1 }));
-    run(0.05);
+    run(0.2);
     run(0.05, { a: { jump: true } });
     expect(heard("playerJumped")).toEqual([]);
   });
@@ -174,22 +139,75 @@ describe("Zwei Spieler in einer Welt", () => {
   });
 });
 
-/** Ein festes, aber abwechslungsreiches Drehbuch für beide Spieler. */
+/** Ein festes, aber abwechslungsreiches Drehbuch: laufen, springen, tauchen, klettern, graben, bauen, benutzen. */
 const script = (tick: number): PlayerInput[] => [
-  { player: "a", input: { ...IDLE_INPUT, moveX: Math.floor(tick / 37) % 3 - 1, jump: tick % 50 < 4 } },
-  { player: "b", input: { ...IDLE_INPUT, moveX: (Math.floor(tick / 23) % 5) / 2 - 1, jump: tick % 97 < 70 } },
+  {
+    player: "a",
+    input: {
+      ...IDLE_INPUT,
+      moveX: (Math.floor(tick / 37) % 3) - 1,
+      moveY: (Math.floor(tick / 61) % 3) - 1,
+      jump: tick % 50 < 4,
+      mine: tick % 120 < 70,
+      build: tick % 40 === 0,
+    },
+  },
+  {
+    player: "b",
+    input: {
+      ...IDLE_INPUT,
+      moveX: (Math.floor(tick / 23) % 5) / 2 - 1,
+      jump: tick % 97 < 70,
+      mine: tick % 90 > 40,
+      interact: tick % 30 < 10,
+    },
+  },
 ];
+const BUSY_COMMANDS: Readonly<Record<number, PlayerCommand>> = {
+  240: { player: "b", command: { type: "craft", recipe: "ladder" } },
+  241: { player: "a", command: { type: "selectPlaceable", item: "ladder" } },
+  150: { player: "a", command: { type: "chooseInDialog", dialog: "plausch", node: "n", choice: "ja" } },
+  300: { player: "b", command: { type: "setAway", away: true } },
+  400: { player: "b", command: { type: "setAway", away: false } },
+};
+const BUSY_MAP = testMap(
+  ["............", "............", "......##....", "..#....H....", "..kk...H#...", "kkkkk.kkkkkk", "kk......kkkk", "kk......kkkk", "############"],
+  { x: 4, y: 3 },
+  6,
+  [{ id: "kiste", kind: "pickup", x: 4, y: 4, contents: { item: "chalk", count: 5 } }],
+);
+const BUSY_CONTENT = testContent(BUSY_MAP, {
+  quests: [
+    {
+      id: "graben",
+      start: { on: { on: "gameStart" } },
+      steps: [{ id: "s", done: { when: [{ is: "hasItems", item: "chalk", count: 3 }] } }],
+      onDone: [{ do: "giveItems", item: "ladder", count: 1 }, { do: "startDialog", dialog: "plausch" }],
+    },
+  ],
+  texts: {
+    items: {},
+    quests: {},
+    voices: [],
+    dialogs: [{ id: "plausch", nodes: [{ id: "n", speaker: null, lines: ["?"], choices: [{ id: "ja", text: "Ja" }] }] }],
+    messages: [
+      { id: "spaeter", voice: "v", start: { on: { on: "gameStart" } }, delaySeconds: 4, noise: 0, lines: ["…"] },
+    ],
+  },
+});
 
 describe("Gleicher Anfang und gleiche Eingaben", () => {
-  const map = testMap(["............", "............", "......##....", "..#.........", "..##....#...", "############"], { x: 5, y: 1 });
   const play = (from: number, to: number, start?: GameState, reverse = false) => {
-    const simulation = createSimulation(testContent(map));
+    const simulation = createSimulation(BUSY_CONTENT);
     let state = start ?? simulation.start({ seed: 7, players: ["a", "b"] });
     const events: GameEvent[] = [];
     for (let tick = from; tick < to; tick++) {
       const inputs = script(tick);
-      const commands: PlayerCommand[] = tick === 300 ? [{ player: "b", command: { type: "setAway", away: true } }] : [];
-      const result = simulation.step(state, { inputs: reverse ? inputs.toReversed() : inputs, commands });
+      const command = BUSY_COMMANDS[tick];
+      const result = simulation.step(state, {
+        inputs: reverse ? inputs.toReversed() : inputs,
+        commands: command ? [command] : [],
+      });
       state = result.state;
       events.push(...result.events);
     }
@@ -199,7 +217,11 @@ describe("Gleicher Anfang und gleiche Eingaben", () => {
   it("ergeben denselben Endzustand und dieselben Ereignisse", () => {
     const first = play(0, 600);
     expect(play(0, 600)).toEqual(first);
-    expect(first.events.length).toBeGreaterThan(10);
+    // Das Drehbuch taugt nur etwas, wenn darin auch alles vorkommt.
+    const names = new Set(first.events.map(({ name }) => name));
+    for (const name of ["playerJumped", "playerEnteredWater", "tileMined", "tileBuilt", "itemCrafted", "questEnded", "dialogEnded", "radioMessageReceived"] as const) {
+      expect(names).toContain(name);
+    }
   });
 
   it("auch wenn der Zustand an beliebiger Stelle als JSON gespeichert und in einer neuen Simulation geladen wird", () => {
@@ -336,14 +358,6 @@ describe("Simulation", () => {
     const { run, state } = setup();
     run(1);
     expect(state().tick).toBe(60);
-  });
-
-  it("sagt bei Befehlen ohne Spiellogik ehrlich, dass sie fehlen", () => {
-    const { command, heard } = setup();
-    command("a", { type: "craft", recipe: "x" });
-    expect(heard("commandRejected")).toEqual([
-      { player: "a", command: { type: "craft", recipe: "x" }, reason: "notImplemented" },
-    ]);
   });
 
   it("lehnt Karten ohne eindeutigen Startpunkt ab", () => {
