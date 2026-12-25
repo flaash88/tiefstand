@@ -2,7 +2,7 @@ import type { LayerDef } from "../contracts";
 import type { LayerPlace, Rect } from "./landscape/backdrop";
 
 /** So viele Bilder kann jede Grafikkarte zugleich lesen. Eines davon ist die Welt selbst. */
-export const MAX_LAYERS = 7;
+const MAX_LAYERS = 7;
 
 /** Lage des kleinen Bilds unter dem großen. Ein Bildpunkt darin ist ein Bildpunkt der Welt. */
 export interface SmallPicture {
@@ -73,14 +73,14 @@ const blendLayer = (i: number) => `
         color += (1.0 - color.a) * uAlpha${i} * texture2D(uLayer${i}, vec2(fract(from.x), from.y));
       }`;
 
+/** Passen so viele Ebenen in den Shader? Sonst entsteht alles in voller Größe. */
+export const fitsShader = (layers: readonly unknown[]) => layers.length <= MAX_LAYERS;
+
 /**
  * Vergrößert die Welt und mischt die Ebenen dahinter in einem einzigen Durchgang. Von vorn nach hinten: Wo Fels steht,
  * wird keine Ebene mehr gelesen. Läuft für jeden Bildpunkt des Bildschirms, darum ist alles andere vorher ausgerechnet.
  */
 export function enlargeShader(layers: readonly LayerDef["visible"][]): string {
-  if (layers.length > MAX_LAYERS) {
-    throw new Error(`Hinter dem Gelände haben höchstens ${MAX_LAYERS} Ebenen Platz, es sind ${layers.length}`);
-  }
   const uniforms = layers.map((_, i) => `uniform sampler2D uLayer${i};\nuniform vec4 uMap${i};\nuniform vec2 uRows${i};\nuniform float uAlpha${i};\n`);
   const without = (hidden: LayerDef["visible"]) => layers.map((visible, i) => (visible === hidden ? "" : blendLayer(i))).toReversed().join("");
   return `

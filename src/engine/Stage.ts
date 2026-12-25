@@ -1,7 +1,7 @@
 import * as Phaser from "phaser";
 import type { Atmosphere, LayerDef } from "../contracts";
 import { DEPTH } from "./depth";
-import { enlargeShader, layerWindow, mappingOf, smallPictureOf } from "./enlarge";
+import { enlargeShader, fitsShader, layerWindow, mappingOf, smallPictureOf } from "./enlarge";
 import type { LayerPlace, Rect } from "./landscape/backdrop";
 
 const WORLD_TEXTURE = "small-world";
@@ -27,8 +27,10 @@ export class Stage {
     private readonly scene: Phaser.Scene,
     layers: readonly LayerDef[],
   ) {
-    // Ohne WebGL gibt es keinen Shader. Dann entsteht alles gleich in voller Größe.
-    this.small = scene.game.renderer instanceof Phaser.Renderer.WebGL.WebGLRenderer ? createSmall(scene, scene.game.renderer, layers) : null;
+    const { renderer } = scene.game;
+    // Ohne WebGL gibt es keinen Shader, und zu viele Ebenen fasst er nicht. Dann entsteht alles gleich in voller Größe.
+    const canEnlarge = renderer instanceof Phaser.Renderer.WebGL.WebGLRenderer && fitsShader(layers);
+    this.small = canEnlarge ? createSmall(scene, renderer, layers) : null;
   }
 
   /** Mischt die Bühne die Ebenen selbst? Sonst muss sie jemand als Bilder hinter das Gelände stellen. */
