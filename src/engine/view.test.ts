@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { TILE_SIZE } from "../contracts";
-import { viewOf } from "./view";
+import { aimAt, viewOf } from "./view";
 
 /** Fenstergröße in CSS-Bildpunkten und Pixeldichte des Geräts. */
 const seen = (width: number, height: number, density = 1) => {
@@ -57,5 +57,23 @@ describe("Bildausschnitt", () => {
 
   it("kommt mit einem leeren Fenster zurecht", () => {
     expect(viewOf(0, 0, 1)).toMatchObject({ width: 1, height: 1 });
+  });
+});
+
+describe("Zielpunkt", () => {
+  // Laptop mit 125 % Skalierung, das Bild beginnt nicht ganz links oben, die Kamera steht mitten in der Welt.
+  const canvas = { left: 10, top: 20, right: 1546, bottom: 884 };
+  const corner = { x: 160, y: 80 };
+  const aim = (x: number, y: number) => aimAt({ x, y }, canvas, viewOf(1536, 864, 1.25), corner);
+
+  it("rechnet den Mauszeiger in Felder der Welt um", () => {
+    expect(aim(10, 20)).toEqual({ x: 10, y: 5 });
+    const tile = viewOf(1536, 864, 1.25).zoom * TILE_SIZE * 0.8;
+    expect(aim(10 + 2.5 * tile, 20 + 3.5 * tile)).toEqual({ x: expect.closeTo(12.5), y: expect.closeTo(8.5) });
+  });
+
+  it("gibt es nur im Bild, sonst zielt das Spiel wieder von selbst", () => {
+    for (const [x, y] of [[9, 100], [100, 19], [1546, 100], [100, 884], [-50, -50]] as const) expect(aim(x, y)).toBeNull();
+    expect(aim(1545, 883)).not.toBeNull();
   });
 });

@@ -17,7 +17,7 @@ import { ObjectLayer } from "./ObjectLayer";
 import { addTexture, addTileTexture } from "./textures";
 import { TargetMarker } from "./TargetMarker";
 import { TileLayer, type TileArea } from "./TileLayer";
-import type { View } from "./view";
+import { aimAt, type View } from "./view";
 import { WaterLayer } from "./WaterLayer";
 
 /** Nach einem Ruckler höchstens so viel Zeit nachholen, sonst springt die Figur. */
@@ -93,11 +93,8 @@ export class WorldScene extends Phaser.Scene {
   private readInput(): InputFrame {
     const input = this.inputSource.read();
     const pointer = this.inputSource.pointer?.();
-    if (!pointer) return input;
-    const { left, top } = this.game.canvas.getBoundingClientRect();
-    const scale = this.currentView().cssPixel * this.cameras.main.zoom;
-    const along = (at: number, edge: number, corner: number) => (corner + (at - edge) / scale) / TILE_SIZE;
-    return { ...input, aim: { x: along(pointer.x, left, this.corner.x), y: along(pointer.y, top, this.corner.y) } };
+    const aim = pointer && aimAt(pointer, this.game.canvas.getBoundingClientRect(), this.currentView(), this.corner);
+    return aim ? { ...input, aim } : input;
   }
 
   private currentMoment(): Moment {

@@ -1,4 +1,4 @@
-import { TILE_SIZE } from "../contracts";
+import { TILE_SIZE, type Vec2 } from "../contracts";
 
 /** Mehr Welt soll auch der größte Bildschirm nicht auf einmal verraten. */
 const MAX_ROWS = 24;
@@ -33,4 +33,20 @@ export function viewOf(cssWidth: number, cssHeight: number, density: number): Vi
     Math.ceil(MIN_TILE / cssPixel / TILE_SIZE),
   );
   return { width, height, cssPixel, zoom };
+}
+
+/**
+ * Zielpunkt in der Welt, in Feldern. `null`, wenn der Zeiger neben dem Bild steht, dann zielt das Spiel wieder von selbst.
+ * `corner`: linke obere Ecke des Bilds in Bildpunkten der Welt.
+ */
+export function aimAt(
+  pointer: Vec2,
+  canvas: { readonly left: number; readonly top: number; readonly right: number; readonly bottom: number },
+  { cssPixel, zoom }: View,
+  corner: Vec2,
+): Vec2 | null {
+  const { left, top, right, bottom } = canvas;
+  if (pointer.x < left || pointer.x >= right || pointer.y < top || pointer.y >= bottom) return null;
+  const scale = cssPixel * zoom;
+  return { x: (corner.x + (pointer.x - left) / scale) / TILE_SIZE, y: (corner.y + (pointer.y - top) / scale) / TILE_SIZE };
 }
