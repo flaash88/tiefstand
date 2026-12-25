@@ -65,16 +65,7 @@ export const mountUi: MountUi = (root, game) => {
   const desk = createDesk(game, tooltip, (isOpen) => sideToggled(isOpen ? desk : null));
   const sluice = createSluice(game, hud, (isOpen) => sideToggled(isOpen ? sluice : null));
   const radio = createRadio(game);
-  const radioWindow = createRadioWindow(
-    game,
-    radio,
-    hud.note,
-    () => {
-      presses.press("interact", "radio-again");
-      presses.lift("radio-again");
-    },
-    (isOpen) => sideToggled(isOpen ? radioWindow : null),
-  );
+  const radioWindow = createRadioWindow(game, radio, hud.note, (isOpen) => sideToggled(isOpen ? radioWindow : null));
   function closeSide(): void {
     for (const window of sideWindows()) window.close();
   }
@@ -244,6 +235,8 @@ export const mountUi: MountUi = (root, game) => {
     read() {
       // Wer redet, steht still. Direkt aus dem Zustand, das Fenster folgt erst mit dem nächsten Bild.
       if (dialogView(game)) return IDLE_INPUT;
+      const recall = radioWindow.input();
+      if (recall) return recall;
       const thumb = stick.direction();
       const keys = keyboard.direction();
       return {
@@ -255,7 +248,7 @@ export const mountUi: MountUi = (root, game) => {
         interact: presses.isDown("interact"),
       };
     },
-    pointer: () => (isTouch() ? null : mouse.pointer()),
+    pointer: () => (isTouch() || radioWindow.input() ? null : mouse.pointer()),
   };
 
   return {

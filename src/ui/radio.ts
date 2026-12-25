@@ -1,8 +1,9 @@
-import type { GameHandle, MapObject, RadioMessage, RadioMessageId } from "../contracts";
+import type { GameHandle, InputFrame, MapObject, RadioMessage, RadioMessageId } from "../contracts";
 import { drawGlyph } from "../art/icons";
 import texts from "../../content/texte/oberflaeche.json";
 import { button, dropFocus, el, keepConfirmKeys, onTap, pixelArt, setText } from "./dom";
 import { noisyText, typingMs } from "./noise";
+import { createRecall } from "./recall";
 import { dialogView, isBeside, ownPlayer, radioLog, voiceName } from "./views";
 
 /** Pause zwischen zwei Zeilen und Zeit zum Fertiglesen am Schluss. */
@@ -124,6 +125,8 @@ export function createRadio(game: GameHandle): Radio {
 
 export interface RadioWindow {
   readonly node: HTMLElement;
+  /** Eingabe, solange „Noch einmal funken“ läuft. Sie geht Tasten und Maus vor. */
+  input(): InputFrame | null;
   close(): void;
   isOpen(): boolean;
   update(): void;
@@ -135,8 +138,6 @@ export function createRadioWindow(
   game: GameHandle,
   live: Radio,
   note: (text: string) => void,
-  /** Drückt „Benutzen“. Das trifft, was der Figur am nächsten ist, nicht unbedingt das Funkgerät. */
-  use: () => void,
   onToggle: (isOpen: boolean) => void,
 ): RadioWindow {
   /** Ein wiederholter Spruch bleibt stehen, während er noch einmal läuft. */
@@ -149,11 +150,10 @@ export function createRadioWindow(
   const list = el("div", "log");
   // Am Handy liegen die Knöpfe unter dem Fenster. Weiterfunken geht darum auch von hier.
   const again = button("choice main", texts.radio.again, el("span", "", texts.radio.again), el("kbd", "", texts.prompt.key));
-  /** Rechenschritt, in dem der Knopf gedrückt wurde. Erst danach steht fest, was Benutzen jetzt trifft. */
-  let askedAt: number | null = null;
+  const recall = createRecall(game);
   onTap(again, () => {
     dropFocus();
-    askedAt = game.state.tick;
+    if (usedAt) recall.call(usedAt.id);
   });
   const node = el(
     "section",
@@ -168,7 +168,7 @@ export function createRadioWindow(
   function close(): void {
     if (!usedAt) return;
     usedAt = null;
-    askedAt = null;
+    recall.cancel();
     node.classList.add("hidden");
     dropFocus();
     onToggle(false);
@@ -191,6 +191,7 @@ export function createRadioWindow(
     node,
     close,
     isOpen: () => usedAt !== null,
+    input: recall.input,
     update() {
       const unheard = live.unheard();
       for (const id of game.state.progress.receivedMessages) if (!unheard.includes(id)) heard.add(id);
@@ -201,12 +202,8 @@ export function createRadioWindow(
         return;
       }
       // Steht etwas anderes näher, etwa das Schachbrett, würde Benutzen dort landen.
-      const wouldCall = game.focusOf(game.localPlayer).nearbyObject === usedAt.id;
-      again.disabled = !wouldCall;
-      if (askedAt !== null && game.state.tick > askedAt) {
-        askedAt = null;
-        if (wouldCall) use();
-      }
+      again.disabled = recall.input() === null && game.focusOf(game.localPlayer).nearbyObject !== usedAt.id;
+      recall.update();
       const log = radioLog(game).filter(({ id }) => heard.has(id));
       const now = JSON.stringify(log.map(({ id, speaker }) => [id, speaker]));
       if (now === seen) return;
