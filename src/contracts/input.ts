@@ -1,7 +1,7 @@
-import type { PlayerId } from "./world";
+import type { PlayerId, Vec2 } from "./world";
 
 /**
- * Alle Eingabearten (Daumenstick, Tasten, Tastatur) liefern dasselbe Bild.
+ * Alle Eingabearten (Maus, Tastatur, Daumenstick, Tasten) liefern dasselbe Bild.
  * Schalter melden „ist gedrückt“. Ob das ein neuer Druck ist, erkennt die Spiellogik.
  */
 export interface InputFrame {
@@ -12,10 +12,16 @@ export interface InputFrame {
   readonly jump: boolean;
   /** Halten baut das Zielfeld ab. */
   readonly mine: boolean;
-  /** Setzt das gewählte Bauteil auf das Zielfeld. */
+  /** Setzt das gewählte Bauteil auf das Zielfeld. Mit `aim` setzt Halten weitere, sobald der Zielpunkt auf neue freie Felder kommt. */
   readonly build: boolean;
   /** Benutzt das Objekt in Reichweite. */
   readonly interact: boolean;
+  /**
+   * Freier Zielpunkt in der Welt, in Feldern. Abbauen und Bauen treffen dann genau das Feld darunter oder nichts, und die
+   * Figur dreht sich dabei zu ihm. Fehlt er, sucht die Spiellogik das Ziel selbst nach Blickrichtung und `moveY`.
+   * Die Oberfläche lässt ihn weg und liefert `InputSource.pointer`.
+   */
+  readonly aim?: Vec2;
 }
 
 export const IDLE_INPUT: InputFrame = {
@@ -36,4 +42,9 @@ export interface PlayerInput {
 /** Liefert die Eingaben des eigenen Spielers. Wird einmal pro gezeichnetem Bild gelesen und darf nichts verändern. */
 export interface InputSource {
   read(): InputFrame;
+  /**
+   * Wo der Mauszeiger steht, in CSS-Bildpunkten wie `PointerEvent.clientX` und `clientY`. Die Engine kennt die Kamera und
+   * macht daraus `InputFrame.aim`. `null` oder weggelassen: automatisch zielen, etwa bei Berührung oder nur mit Tastatur.
+   */
+  pointer?(): Vec2 | null;
 }

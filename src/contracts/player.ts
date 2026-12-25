@@ -54,12 +54,20 @@ export interface PlayerControl {
 
 /** Je Spieler aus dem Zustand abgeleitete Angaben für die Anzeige. Werden nicht gespeichert. */
 export interface PlayerFocus {
-  /** Feld, das Abbauen oder Bauen gerade treffen würde. Die Logik wählt es, niemand muss genau tippen. */
+  /**
+   * Feld, das Abbauen oder Bauen gerade treffen würde. Ohne `InputFrame.aim` wählt es die Logik, niemand muss genau tippen.
+   * Steht dort eine Kachel, wird abgebaut, sonst gebaut.
+   */
   readonly targetTile: TilePos | null;
   /** Fortschritt des laufenden Abbaus, 0 bis 1. */
   readonly miningProgress: number;
   /** Objekt in Reichweite, mit dem `interact` etwas auslöst. */
   readonly nearbyObject: ObjectId | null;
+  /**
+   * Benutzbares Objekt in Reichweite unter `InputFrame.aim`. Dann ist es auch `nearbyObject`. So weiß die Oberfläche,
+   * ob ein Klick benutzen oder bauen soll.
+   */
+  readonly aimedObject?: ObjectId | null;
   /** Steht die Figur im Hafen? Dann gehen auch Rezepte mit `station: "harbor"`. */
   readonly inHarbor: boolean;
 }
