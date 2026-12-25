@@ -13,7 +13,7 @@ interface Stone {
 }
 
 /** Zerlegt Fels in unregelmäßige Brocken. */
-function stoneAt(x: number, y: number, width: number, height: number, seed: number): Stone {
+export function stoneAt(x: number, y: number, width: number, height: number, seed: number): Stone {
   const column = Math.floor(x / width);
   const row = Math.floor(y / height);
   let nearest = { distance: 9, tone: 0, slant: 0 };
@@ -42,11 +42,8 @@ export function sink(color: Color, x: number, y: number, relief: Relief, extra =
   return mix(color, WATER[clamp(Math.round(1 + light * 5 - down / 90), 0, 6)] ?? 0, step);
 }
 
-const MATERIALS: Readonly<Record<string, { readonly ramp: Ramp; readonly width: number; readonly height: number }>> = {
-  rock: { ramp: ROCK, width: 17, height: 10 },
-  limestone: { ramp: LIME, width: 9, height: 7 },
-  coral: { ramp: CORAL, width: 6, height: 6 },
-};
+/** Größe der Brocken je Gestein. */
+const BLOCKS = { rock: { width: 17, height: 10 }, limestone: { width: 9, height: 7 }, coral: { width: 6, height: 6 } };
 
 /** Ein versteinerter Ammonit tief im Fels. Mitte in Feldern, Radius in Bildpunkten. */
 const AMMONITE = { column: 51.5, row: 14.6, radius: 40 };
@@ -70,43 +67,66 @@ function isFossil(wx: number, wy: number): boolean {
 const isPlank = (relief: Relief, x: number, y: number) =>
   [[0, 4], [4, 0], [-4, 0]].some(([dx = 0, dy = 0]) => relief.tileAt(x + dx, y + dy) === "planks");
 
+/** Farbtreppen der drei Gesteine. Nass und trocken unterscheiden sich nur darin und in dem, was darauf liegt. */
+export type Stones = Readonly<Record<"rock" | "limestone" | "coral", Ramp>>;
+
+export interface Surface {
+  readonly color: Color;
+  readonly id: string;
+  readonly depth: number;
+  /** Wie sehr die Oberfläche zum Licht zeigt, 0 bis 1. */
+  readonly facing: number;
+  readonly sun: number;
+}
+
+/** Gewachsener Fels an einem Bildpunkt, ohne Wasser und Salz. null, wo keiner ist. */
+export function stoneSurface(relief: Relief, x: number, y: number, stones: Stones): Surface | null {
+  if (!relief.isSolid(x, y) || (relief.tileAt(x, y) === null && isPlank(relief, x, y))) return null;
+  const { frame, seaLevel } = relief;
+  const wx = x + frame.left;
+  const wy = y + frame.top;
+  // Ausgefranste Grenzen, damit man die Felder ahnt, aber nicht sieht.
+  const fray = (seed: number) => (noise(wx / 10, wy / 10, seed) - 0.5) * 18 + (noise(wx / 4, wy / 4, seed + 20) - 0.5) * 6;
+  let id = relief.tileAt(x + fray(71), y + fray(72)) ?? relief.tileAt(x, y + 3) ?? "rock";
+  if (id === "coral" && relief.depth(x, y) > 8 + noise(wx / 5, wy / 5, 70) * 8) id = "limestone";
+  const kind = id === "limestone" || id === "coral" ? id : "rock";
+  const { width, height } = BLOCKS[kind];
+  const depth = relief.depth(x, y);
+  const normal = relief.normal(x, y);
+  const [ox, oy] = [x + normal.x * (depth + 4), y + normal.y * (depth + 4)];
+  const facing = clamp(-normal.x * 0.55 - normal.y * 0.85);
+  const sun = relief.sunAt(ox, oy) * (y < seaLevel ? 1 : Math.exp(-(y - seaLevel) / 210));
+  const open = relief.lightAt(ox, oy);
+  const stone = stoneAt(wx + noise(wx / 9, wy / 9, 73) * 6, wy + noise(wx / 9, wy / 9, 74) * 5, width, height, 75);
+  const surface = Math.exp(-depth / (id === "rock" ? 8 : 12));
+
+  let level = 0.13 + surface * (0.1 + 0.2 * open + 0.52 * facing * sun);
+  level += stone.tone * (0.09 * (1 - smooth(16, 26, depth)) + 0.24 * surface) - stone.slant * 0.1 * surface;
+  if (stone.seam < 1.1) level -= 0.05 * (1 - smooth(16, 30, depth)) + 0.14 * surface;
+  if (depth < 1.6) level += facing > 0.35 ? 0.16 * (0.35 + sun) : -0.05;
+  if (id === "rock" && depth > 14) {
+    // Schichten: ruhige, gewellte Bänder, dazwischen feine helle Adern.
+    const bend = wy + noise(wx / 46, 0, 76) * 22 + noise(wx / 13, 1, 76) * 4;
+    const inner = smooth(14, 24, depth);
+    level += (hash(Math.floor(bend / 28), 0, 77) - 0.35) * 0.26 * inner;
+    if (bend % 28 < 1.2) level += 0.1 * inner * (noise(wx / 17, wy / 17, 80) > 0.42 ? 1 : 0);
+    if (isFossil(wx, wy)) level += 0.24 * inner;
+  }
+  if (id === "coral") level += 0.08 + 0.16 * surface * Math.sin(noise(wx / 7, wy / 7, 78) * 22);
+  const color = pick(stones[kind], level, x, y, depth > 12 ? 0.08 : 0.32);
+  return { color, id, depth, facing, sun };
+}
+
 export function paintTerrain(canvas: Canvas, relief: Relief): void {
   const { frame, seaLevel } = relief;
   canvas.each((x, y) => {
-    if (!relief.isSolid(x, y) || (relief.tileAt(x, y) === null && isPlank(relief, x, y))) return;
+    const surface = stoneSurface(relief, x, y, { rock: ROCK, limestone: LIME, coral: CORAL });
+    if (!surface) return;
+    const { id, depth, facing, sun } = surface;
+    let color = surface.color;
     const wx = x + frame.left;
     const wy = y + frame.top;
-    // Ausgefranste Grenzen, damit man die Felder ahnt, aber nicht sieht.
-    const fray = (seed: number) => (noise(wx / 10, wy / 10, seed) - 0.5) * 18 + (noise(wx / 4, wy / 4, seed + 20) - 0.5) * 6;
-    let id = relief.tileAt(x + fray(71), y + fray(72)) ?? relief.tileAt(x, y + 3) ?? "rock";
-    if (id === "coral" && relief.depth(x, y) > 8 + noise(wx / 5, wy / 5, 70) * 8) id = "limestone";
-    const { ramp, width, height } = MATERIALS[id] ?? { ramp: ROCK, width: 17, height: 10 };
-    const depth = relief.depth(x, y);
-    const normal = relief.normal(x, y);
-    const [ox, oy] = [x + normal.x * (depth + 4), y + normal.y * (depth + 4)];
-    const isDry = y < seaLevel;
-    const facing = clamp(-normal.x * 0.55 - normal.y * 0.85);
-    const sun = relief.sunAt(ox, oy) * (isDry ? 1 : Math.exp(-(y - seaLevel) / 210));
-    const open = relief.lightAt(ox, oy);
-    const stone = stoneAt(wx + noise(wx / 9, wy / 9, 73) * 6, wy + noise(wx / 9, wy / 9, 74) * 5, width, height, 75);
-    const surface = Math.exp(-depth / (id === "rock" ? 8 : 12));
-
-    let level = 0.13 + surface * (0.1 + 0.2 * open + 0.52 * facing * sun);
-    level += stone.tone * (0.09 * (1 - smooth(16, 26, depth)) + 0.24 * surface) - stone.slant * 0.1 * surface;
-    if (stone.seam < 1.1) level -= 0.05 * (1 - smooth(16, 30, depth)) + 0.14 * surface;
-    if (depth < 1.6) level += facing > 0.35 ? 0.16 * (0.35 + sun) : -0.05;
-    if (id === "rock" && depth > 14) {
-      // Schichten: ruhige, gewellte Bänder, dazwischen feine helle Adern.
-      const bend = wy + noise(wx / 46, 0, 76) * 22 + noise(wx / 13, 1, 76) * 4;
-      const inner = smooth(14, 24, depth);
-      level += (hash(Math.floor(bend / 28), 0, 77) - 0.35) * 0.26 * inner;
-      if (bend % 28 < 1.2) level += 0.1 * inner * (noise(wx / 17, wy / 17, 80) > 0.42 ? 1 : 0);
-      if (isFossil(wx, wy)) level += 0.24 * inner;
-    }
-    if (id === "coral") level += 0.08 + 0.16 * surface * Math.sin(noise(wx / 7, wy / 7, 78) * 22);
-    let color = pick(ramp, level, x, y, depth > 12 ? 0.08 : 0.32);
-
-    if (isDry) {
+    if (y < seaLevel) {
       // Salz: Wo das Wasser gestanden ist, bleibt eine weiße Kante.
       const above = seaLevel - y + (noise(wx / 5, 0, 79) - 0.5) * 3;
       const crust = noise(wx / 6, wy / 1.5, 83);
@@ -123,8 +143,8 @@ export function paintTerrain(canvas: Canvas, relief: Relief): void {
 }
 
 /** Zapfen und Buckel an der Rückwand. Heller als fester Fels, damit niemand sie für Hindernisse hält. */
-function isDripstone(relief: Relief, x: number, y: number): boolean {
-  if (relief.lightAt(x, y) > 0.4) return false;
+export function isDripstone(relief: Relief, x: number, y: number, brightest = 0.4): boolean {
+  if (relief.lightAt(x, y) > brightest) return false;
   const wx = x + relief.frame.left;
   const hanging = Math.max(0, noise(wx / 9, 0, 95) - 0.52) * 46;
   const standing = Math.max(0, noise(wx / 15, 0, 96) - 0.55) * 30;
