@@ -2,7 +2,7 @@ import type { ObjectId } from "../contracts";
 import texts from "../../content/texte/oberflaeche.json";
 import band from "../../content/texte/skala.json";
 import { button, el, setText } from "./dom";
-import { GRAB, grab, hear, STATION_WIDTH, type Station } from "./tuning";
+import { GRAB, grab, hear, noiseAt, STATION_WIDTH, type Station } from "./tuning";
 
 const { dial: words } = texts.radio;
 const { home, from, to, scraps } = band;
@@ -30,8 +30,8 @@ export interface Dial {
   goHome(): void;
   /** Sofort zurück, für das nächste Einschalten. */
   reset(): void;
-  /** `isBusy`: Es kommt gerade ein Funkspruch. Dann wartet der Sender. */
-  update(radio: ObjectId, stations: readonly Station[], isBusy: boolean): void;
+  /** `isBusy`: Es kommt gerade ein Funkspruch. Dann wartet der Sender. Zurück kommt das Rauschen, auf Eddas Frequenz keines. */
+  update(radio: ObjectId, stations: readonly Station[], isBusy: boolean): number | null;
 }
 
 /** Die Frequenzskala am Funkgerät. `onTuned` kommt einmal, sobald der Zeiger auf einem Sender ruht. */
@@ -184,6 +184,7 @@ export function createDial(onTuned: (radio: ObjectId, frequency: number) => void
       else if (station && tuned !== null) line = isBusy ? words.tuned : words.between;
       setText(sound, line);
       node.classList.toggle("clear", at === home || station !== undefined);
+      return at === home ? null : noiseAt(at, stations);
     },
   };
 }

@@ -26,6 +26,8 @@ export interface Radio {
   update(): void;
   /** Sprüche, die noch laufen oder warten. Das Funkgerät verrät sie nicht vorab. */
   unheard(): readonly RadioMessageId[];
+  /** Rauschen der Frequenzskala, 0 bis 1. Zu hören, solange kein Spruch läuft. */
+  tune(noise: number | null): void;
   destroy(): void;
 }
 
@@ -56,6 +58,7 @@ export function createRadio(game: GameHandle, sound?: SoundControls): Radio {
   let last = performance.now();
   /** Nur melden, was sich ändert. Sonst schaltet dieser stille Kanal am Anfang des Spiels den des Pegeldienstes ab. */
   let heardNoise: number | null = null;
+  let tunedNoise: number | null = null;
   const hear = (noise: number | null) => {
     if (noise === heardNoise) return;
     heardNoise = noise;
@@ -102,7 +105,7 @@ export function createRadio(game: GameHandle, sound?: SoundControls): Radio {
       last = now;
       const isTalking = dialogView(game) !== null;
       node.classList.toggle("hidden", isTalking || !playing);
-      if (isTalking || !playing) hear(null);
+      if (isTalking || !playing) hear(isTalking ? null : tunedNoise);
       if (game.paused || isTalking) return;
       if (!playing) {
         silentFor += delta;
@@ -122,7 +125,7 @@ export function createRadio(game: GameHandle, sound?: SoundControls): Radio {
       }
       node.classList.toggle("receiving", isReceiving);
       // Zwischen den Zeilen bleibt der Kanal offen, erst nach der letzten ist er still.
-      hear(elapsed < playing.typedAt - LINE_GAP_MS ? (isReceiving ? message.noise : 0) : null);
+      hear(elapsed < playing.typedAt - LINE_GAP_MS ? (isReceiving ? message.noise : 0) : tunedNoise);
       if (elapsed < playing.endsAt) return;
       playing = null;
       silentFor = 0;
@@ -130,6 +133,9 @@ export function createRadio(game: GameHandle, sound?: SoundControls): Radio {
       setText(spoken, "");
     },
     unheard: () => [...(playing ? [playing.message.id] : []), ...waiting.map(({ id }) => id)],
+    tune(noise) {
+      tunedNoise = noise;
+    },
     destroy() {
       for (const stop of stopListening) stop();
     },
@@ -188,6 +194,7 @@ export function createRadioWindow(
     usedAt = null;
     recall.cancel();
     dial.reset();
+    live.tune(null);
     node.classList.add("hidden");
     dropFocus();
     onToggle(false);
@@ -227,7 +234,7 @@ export function createRadioWindow(
       // Steht etwas anderes näher, etwa das Schachbrett, würde Benutzen dort landen.
       again.disabled = recall.input() === null && game.focusOf(game.localPlayer).nearbyObject !== usedAt.id;
       recall.update();
-      dial.update(usedAt.id, stationsOf(game.content.texts.messages, usedAt.id), unheard.length > 0);
+      live.tune(dial.update(usedAt.id, stationsOf(game.content.texts.messages, usedAt.id), unheard.length > 0));
       const log = radioLog(game).filter(({ id }) => heard.has(id));
       const now = JSON.stringify(log.map(({ id, speaker }) => [id, speaker]));
       if (now === seen) return;
