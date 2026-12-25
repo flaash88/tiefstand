@@ -1,0 +1,214 @@
+import type { PixelImage, PlayerLook, PlayerPose, SwimHeading, Vec2 } from "../../contracts";
+import { INK } from "../stilprobe/palette";
+import { Canvas, mix } from "../stilprobe/pixels";
+import { Silhouette } from "../stilprobe/life";
+
+/** Licht auf der Kante, damit man die Figur vor dunklem Fels sieht. Links und rechts gleich, weil die Engine spiegelt. */
+const RIM = 0xf1e6c6;
+const WET_RIM = 0x86cdbb;
+/** Ein Farbakzent je Spielerplatz. Der Schal ist der Farbfleck, an dem man sich selbst immer findet. */
+const ACCENTS = [0xffb347, 0x7fd6c2, 0xe07a8b, 0xc7b8ff] as const;
+const TURN = 2 * Math.PI;
+
+const scarfOf = ({ slot }: PlayerLook) => {
+  const main = ACCENTS[slot % ACCENTS.length] ?? ACCENTS[0];
+  return { light: mix(main, 0xfff3c8, 0.45), main, dark: mix(main, 0x7a3520, 0.42) };
+};
+type Scarf = ReturnType<typeof scarfOf>;
+
+/** Der Schal: vom Nacken weg nach hinten, die Welle läuft mit `phase` hindurch. Hängt er, schwingt er seitlich. */
+function paintScarf(canvas: Canvas, { light, main, dark }: Scarf, neck: Vec2, reach: Vec2, length: number, phase: number, swing: number): void {
+  const hang = Math.min(1, Math.abs(reach.y) / Math.hypot(reach.x, reach.y));
+  for (let i = 0; i < length; i++) {
+    const along = i / length;
+    const wave = Math.sin(i / 3 - phase * TURN) * swing * along;
+    const x = Math.round(neck.x + reach.x * along + wave * hang);
+    const y = Math.round(neck.y + reach.y * along + wave * (1 - hang));
+    const width = i > length - 3 ? 1 + (i % 2) * 2 : 3;
+    for (let w = 0; w < width; w++) canvas.set(x, y + w, w === 0 ? light : w === width - 1 ? dark : main);
+  }
+}
+
+const HEAD = ["..iiii..", ".iiiiiii", "iiiiiiii", "iiiiiiii", "iiiiiiii", "iiiiiiii", ".iiiiii.", "..iiii.."];
+/** Mit Tornister. Blick nach rechts. */
+const TORSO = ["...iiiiii.", ".iiiiiiiii", "iiiiiiiiii", "iiiiiiiiii", "iiiiiiiiii", "iiiiiiiii.", "iii.iiiii.", ".i.iiiiii."];
+
+interface Stance {
+  /** Um so viel sinkt der Körper ein. */
+  readonly bob?: number;
+  /** Beugt den Oberkörper nach vorn. */
+  readonly lean?: number;
+  /** Knie und Fuß je Bein, von der Hüfte aus gemessen. */
+  readonly legs: readonly (readonly [Vec2, Vec2])[];
+  /** Ellbogen und Hand je Arm, von der Schulter aus. */
+  readonly arms: readonly (readonly [Vec2, Vec2])[];
+  readonly scarf: Vec2;
+  readonly phase: number;
+}
+
+const at = (x: number, y: number): Vec2 => ({ x, y });
+const WIDTH = 48;
+const HEIGHT = 34;
+
+/** Füße mittig auf der Unterkante, Trefferfläche 12 × 28 Bildpunkte. Der Schal darf darüber hinauswehen. */
+function drawStanding({ bob = 0, lean = 0, legs, arms, scarf, phase }: Stance, look: PlayerLook, rim: number): PixelImage {
+  const canvas = new Canvas(WIDTH, HEIGHT, -WIDTH / 2, -HEIGHT);
+  const top = -28 + bob;
+  const hip = at(0, top + 18);
+  const shoulder = at(lean, top + 11);
+  const figure = new Silhouette();
+  for (const [knee, foot] of legs) {
+    const [k, f] = [at(hip.x + knee.x, hip.y + knee.y), at(hip.x + foot.x, hip.y + foot.y)];
+    figure.limb(hip, k, 2, 1.6);
+    figure.limb(k, f, 1.6, 1.1);
+    figure.limb(f, at(f.x + 1.6, f.y), 1, 0.9);
+  }
+  figure.stamp(-4 + Math.round(lean * 1.3), top, HEAD);
+  for (const [i, row] of TORSO.entries()) figure.stamp(-6 + Math.round(lean * (1 - i / TORSO.length)), top + 9 + i, [row]);
+  figure.stamp(-3 + Math.round(lean), top + 8, ["iiiiii"]);
+  figure.limb(at(-0.5, top + 14), hip, 3.4, 2.8);
+  figure.drawLit(canvas, INK, rim, rim, Math.round(hip.y) + 1);
+  // Arme liegen vor dem Körper. Ohne eigene Kante gingen sie darin verloren.
+  for (const [elbow, hand] of arms) {
+    const arm = new Silhouette();
+    const [e, h] = [at(shoulder.x + elbow.x, shoulder.y + elbow.y), at(shoulder.x + hand.x, shoulder.y + hand.y)];
+    arm.limb(shoulder, e, 1.4, 1.2);
+    arm.limb(e, h, 1.2, 0.9);
+    arm.draw(canvas, INK, mix(INK, rim, 0.55));
+  }
+  const colors = scarfOf(look);
+  const neck = at(Math.round(lean) - 3, top + 7);
+  paintScarf(canvas, colors, neck, scarf, Math.ceil(Math.hypot(scarf.x, scarf.y)) + 1, phase, 2.2);
+  canvas.sprite(neck.x, neck.y, [".hhhhhh.", "aaaaaaaa", ".rrrrrr."], { h: colors.light, a: colors.main, r: colors.dark });
+  // Die Maske sitzt auf der Stirn.
+  canvas.sprite(Math.round(lean * 1.3), top + 1, [".sss", "sghs", ".gg."], { g: 0x82c9b5, h: 0xe8fbe4, s: 0x2f4c55 });
+  return canvas.toImage();
+}
+
+const swing = (phase: number, offset = 0) => Math.sin((phase + offset) * TURN);
+const cycle = (frames: number, paint: (phase: number) => PixelImage) => Array.from({ length: frames }, (_, i) => paint(i / frames));
+
+/** Ein Bein im Lauf: hinten abgestoßen, vorn gebeugt durchgezogen. */
+function runningLeg(phase: number): readonly [Vec2, Vec2] {
+  const forward = Math.cos(phase * TURN);
+  const lift = Math.max(0, swing(phase, 0.5));
+  return [at(forward * 3.6 + lift * 2, 4.6 - lift * 0.8), at(forward * 6.5 - lift * 2.5, 9 - lift * 4.5)];
+}
+
+export function drawFigure(pose: PlayerPose, look: PlayerLook): readonly PixelImage[] {
+  switch (pose) {
+    case "idle":
+      // Zwei Sekunden für einen Atemzug, der Schal weht dabei zweimal durch.
+      return cycle(16, (phase) =>
+        drawStanding(
+          {
+            bob: swing(phase) > 0.3 ? 1 : 0,
+            legs: [[at(-2, 4), at(-3, 9)], [at(2, 4), at(2, 9)]],
+            arms: [[at(1, 4), at(3, 7)]],
+            scarf: at(-7, 11),
+            phase: phase * 2,
+          },
+          look,
+          RIM,
+        ),
+      );
+    case "run":
+      return cycle(4, (phase) =>
+        drawStanding(
+          {
+            bob: phase % 0.5 === 0 ? 1 : 0,
+            lean: 2,
+            legs: [runningLeg(phase), runningLeg(phase + 0.5)],
+            arms: [[at(-Math.cos(phase * TURN) * 3, 3.5), at(-Math.cos(phase * TURN) * 4 + 3, 5)]],
+            scarf: at(-17, -1),
+            phase,
+          },
+          look,
+          RIM,
+        ),
+      );
+    case "jump":
+      return cycle(4, (phase) =>
+        drawStanding(
+          { lean: 1, legs: [[at(-1, 5), at(-4, 9)], [at(4, 3), at(2, 7)]], arms: [[at(3, -2), at(6, -5)]], scarf: at(-11, 9), phase },
+          look,
+          RIM,
+        ),
+      );
+    case "fall":
+      return cycle(4, (phase) =>
+        drawStanding(
+          { legs: [[at(-3, 4), at(-5, 8)], [at(3, 4), at(4, 9)]], arms: [[at(4, -1), at(7, -4)], [at(-4, -1), at(-7, -4)]], scarf: at(-9, -10), phase },
+          look,
+          RIM,
+        ),
+      );
+    case "climb":
+      return cycle(4, (phase) => {
+        const reach = swing(phase) * 3;
+        return drawStanding(
+          {
+            legs: [[at(3, 3 - reach * 0.6), at(3, 8 - reach)], [at(3, 3 + reach * 0.6), at(2, 8 + Math.min(1, reach))]],
+            arms: [[at(4, -1 + reach * 0.5), at(6, -4 + reach)], [at(4, -1 - reach * 0.5), at(6, -4 - reach)]],
+            scarf: at(-7, 10),
+            phase,
+          },
+          look,
+          RIM,
+        );
+      });
+    case "swim":
+      return cycle(8, (phase) => {
+        const tread = swing(phase) * 3;
+        return drawStanding(
+          {
+            legs: [[at(2 + tread * 0.4, 4), at(tread, 9)], [at(1 - tread * 0.4, 4), at(-tread, 9)]],
+            arms: [[at(4, 1), at(7, -tread * 0.7)], [at(-4, 2), at(-7, tread * 0.7)]],
+            scarf: at(-10, -6),
+            phase,
+          },
+          look,
+          WET_RIM,
+        );
+      });
+  }
+}
+
+const TILT: Readonly<Record<SwimHeading, number>> = { level: 0.06, up: -1.05, down: 1.05 };
+const SWIM_SIZE = 64;
+
+/** Die liegende Figur aus der Stilprobe. Bildmitte ist die Mitte der Trefferfläche. */
+export function drawSwimmer(heading: SwimHeading, look: PlayerLook): readonly PixelImage[] {
+  const angle = TILT[heading];
+  const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
+  /** Längs der Schwimmrichtung und quer dazu, Bauch nach unten. */
+  const turned = (along: number, across: number): Vec2 => at(along * cos - across * sin, along * sin + across * cos);
+  return cycle(8, (phase) => {
+    const canvas = new Canvas(SWIM_SIZE, SWIM_SIZE, -SWIM_SIZE / 2, -SWIM_SIZE / 2);
+    const figure = new Silhouette();
+    // Die Beine schlagen gegengleich, die Flossen folgen einen Moment später.
+    for (const offset of [0, 0.5]) {
+      const [kick, late] = [swing(phase, offset), swing(phase, offset - 0.18)];
+      figure.limb(turned(-4, 0.5), turned(-11, kick * 2.4), 2.4, 1.7);
+      figure.limb(turned(-11, kick * 2.4), turned(-17, late * 3.6), 1.6, 1.1);
+      figure.limb(turned(-17, late * 3.6), turned(-22, late * 5.4), 1.3, 0.8);
+    }
+    figure.limb(turned(6, 0), turned(-5, 0.5), 3.6, 2.9);
+    figure.limb(turned(4, -3.4), turned(-3, -3), 1.9, 1.7);
+    const pull = swing(phase, 0.25);
+    figure.limb(turned(6, 1), turned(12, 4 + pull), 1.5, 1.1);
+    figure.limb(turned(12, 4 + pull), turned(18, 3 + pull * 1.6), 1.1, 0.9);
+    figure.limb(turned(12, -0.8), turned(12.5, -0.8), 3.7, 3.7);
+    figure.draw(canvas, INK, WET_RIM);
+
+    const colors = scarfOf(look);
+    const neck = turned(8, -2.5);
+    const end = turned(-15, -8);
+    paintScarf(canvas, colors, at(Math.round(neck.x), Math.round(neck.y) - 1), at(end.x - neck.x, end.y - neck.y), 24, phase, 2.6);
+    const [upper, lower] = [turned(8.5, -3.5), turned(8.5, 3)];
+    canvas.line(Math.round(upper.x), Math.round(upper.y), Math.round(lower.x), Math.round(lower.y), colors.main, 2);
+    const eye = turned(14.5, -0.5);
+    canvas.sprite(Math.round(eye.x) - 2, Math.round(eye.y) - 2, ["iiii", "ighi", "iggi", "iiii"], { g: 0x82c9b5, h: 0xe8fbe4, i: 0x16303a });
+    return canvas.toImage();
+  });
+}

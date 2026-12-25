@@ -1,7 +1,7 @@
 import { TILE_SIZE, type Vec2 } from "../../contracts";
 import { AMBER, FOAM, GLOW, HOT, INK, IRON, RUST, TURF, WOOD } from "./palette";
-import { type Canvas, type Color, clamp, clouds, hash, mix, noise, pick, type Ramp } from "./pixels";
-import type { Relief } from "./relief";
+import { type Canvas, type Color, clamp, clouds, hash, mix, noise, pick, type Ramp, smooth } from "./pixels";
+import type { Ground, Relief, Site } from "./relief";
 import { isWood, sink } from "./terrain";
 
 /** Felder des Pegelhauses: über dem Deck, zwischen den beiden Leitern. */
@@ -10,9 +10,22 @@ const WALL = 45;
 const ROOF = 24;
 const DOOR = { width: 6, height: 32 };
 
-export function paintPlanks(canvas: Canvas, relief: Relief): void {
+/**
+ * Selbst gebauter Steg: Jedes Feld hat sein eigenes Gestell mit Strebe. Nur unter dem festen Deck läuft ein Balken durch.
+ * So sieht man, was sich wieder abbauen lässt.
+ */
+function strutAt(dx: number, dy: number): number {
+  if (dx < 2 || dx > 13) return dx === 0 || dx === 13 ? 0.62 : 0.4;
+  if (dy > 13) return dy === 14 ? 0.55 : 0.3;
+  const across = dx - 2 - (dy - 5) * 1.3;
+  return across >= 0 && across < 2.4 ? 0.58 : 0.06;
+}
+
+export function paintPlanks(canvas: Canvas, relief: Ground): void {
   for (const { id, x, y, column } of relief.tiles()) {
     if (!isWood(id)) continue;
+    // In der Höhle ist auch Holz dunkel.
+    const shade = 0.45 + 0.55 * smooth(0, 0.5, relief.lightAt(x + 8, y - 4));
     for (let dy = 0; dy < TILE_SIZE; dy++) {
       for (let dx = 0; dx < TILE_SIZE; dx++) {
         const [px, py] = [x + dx, y + dy];
@@ -25,31 +38,32 @@ export function paintPlanks(canvas: Canvas, relief: Relief): void {
         else if (dy === 4) level = 0.08;
         else if (dy > 4 && dy < 11) level = 0.34 + grain - (dy === 10 ? 0.16 : 0) + (dy === 5 ? 0.08 : 0);
         else if (dy >= 11) level = 0.1 + (wx % 32 < 6 ? 0.28 : 0) + grain * 0.4;
-        canvas.set(px, py, pick(WOOD, level, px, py, 0.14));
+        if (id === "planks" && dy > 4) level = strutAt(dx, dy) + grain;
+        canvas.set(px, py, sink(pick(WOOD, level * shade, px, py, 0.14), px, py, relief));
       }
     }
   }
 }
 
 /** Nach dem Absenken: ein Salzring, wo das Meer stand, darunter ausgebleicht. */
-function stainPost(canvas: Canvas, relief: Relief, x: number, width: number, y: number): void {
+function stainPost(canvas: Canvas, relief: Ground, x: number, width: number, y: number): void {
   const below = y - relief.shoreLine;
-  if (relief.seaLevel <= relief.shoreLine || below < -1) return;
+  if (relief.submerged(x, y) >= 0 || below < -1) return;
   for (let dx = 0; dx < width; dx++) {
     if (below < 1) canvas.set(x + dx, y, 0xf6efda);
-    else canvas.wash(x + dx, y, 0xd9cbb0, 0.4 * Math.exp(-below / 60) + (below < 26 * hash(x + dx, 0, 264) ? 0.3 : 0));
+    else canvas.wash(x + dx, y, 0xd9cbb0, 0.4 * Math.exp(-below / 60) + (below < 26 * hash(x + dx + relief.frame.left, 0, 264) ? 0.3 : 0));
   }
 }
 
-export function paintLadders(canvas: Canvas, relief: Relief): void {
+export function paintLadders(canvas: Canvas, relief: Ground): void {
   for (const { id, x, y, column, row } of relief.tiles()) {
     if (id !== "ladder") continue;
     // Ragt eine Leiter über den Boden hinaus, zu dem sie führt, sind dort nur Holme zum Festhalten.
-    const isHandle = row < relief.seaRow && relief.tile(column, row - 1) === null && relief.tile(column + 1, row + 1) === null;
+    const isHandle = y < relief.shoreLine && relief.tile(column, row - 1) === null && relief.tile(column + 1, row + 1) === null;
     for (let dy = 0; dy < TILE_SIZE; dy++) {
       const py = y + dy;
       const light = 0.35 + 0.55 * relief.lightAt(x + 8, py);
-      const extra = py > relief.seaLevel + 40 ? 0.16 : 0;
+      const extra = relief.submerged(x + 8, py) > 40 ? 0.16 : 0;
       for (const [dx, tone] of [[3, 0.1], [4, -0.1], [11, 0.1], [12, -0.12]] as const) {
         canvas.set(x + dx, py, sink(pick(WOOD, light + tone, x + dx, py), x + dx, py, relief, extra));
       }
@@ -72,7 +86,7 @@ function glow(canvas: Canvas, x: number, y: number, radius: number, amount: numb
 }
 
 /** Das Pegelhaus, vorne offen: Man steht darin und sieht alles. */
-export function paintHouse(canvas: Canvas, relief: Relief, notch = 0): void {
+export function paintHouse(canvas: Canvas, relief: Site, notch = 0): void {
   const left = relief.place(HOUSE.first, HOUSE.floorRow).x;
   const right = relief.place(HOUSE.last + 1, HOUSE.floorRow).x - 1;
   const floor = relief.place(HOUSE.first, HOUSE.floorRow).y;
@@ -175,7 +189,12 @@ function furnish(canvas: Canvas, left: number, right: number, floor: number, cei
 
 /** Schachtisch mit zwei Tassen und das Funkgerät. Stehen auf den Feldern aus der Karte. */
 export function paintHarborObjects(canvas: Canvas, relief: Relief): void {
-  const chess = relief.placeOf("schachbrett");
+  paintChess(canvas, relief.placeOf("schachbrett"));
+  paintRadio(canvas, relief.placeOf("funkgeraet"));
+}
+
+/** `hasReply`: Veit hat geantwortet, je ein Bauer steht vorgerückt. */
+export function paintChess(canvas: Canvas, chess: Vec2, hasReply = false): void {
   const board = { x: chess.x - 3, y: chess.y };
   canvas.rect(board.x, board.y - 11, 23, 2, WOOD[4] ?? 0);
   canvas.rect(board.x, board.y - 9, 23, 1, WOOD[1] ?? 0);
@@ -185,8 +204,12 @@ export function paintHarborObjects(canvas: Canvas, relief: Relief): void {
   for (let i = 0; i < 6; i++) canvas.set(board.x + 6 + i * 2, board.y - 12, WOOD[1] ?? 0);
   canvas.sprite(board.x + 5, board.y - 17, ["............i", "l.....l...i.i", "l.l.l.l.i.i.i", "l.l.l.l.i.i.i", "l.l.l.l.i.i.i"], { l: 0xf0e7c2, i: INK });
   for (const x of [1, 20]) canvas.sprite(board.x + x - 1, board.y - 14, ["ww.", "www", "ww."], { w: 0xe9e3c6 });
+  if (!hasReply) return;
+  // Zwei Figuren stehen sich in der Mitte gegenüber.
+  canvas.sprite(board.x + 10, board.y - 15, ["l.i", "l.i", "l.i"], { l: 0xf0e7c2, i: INK });
+}
 
-  const radio = relief.placeOf("funkgeraet");
+export function paintRadio(canvas: Canvas, radio: Vec2): void {
   canvas.rect(radio.x - 3, radio.y - 9, 22, 2, WOOD[4] ?? 0);
   for (const x of [-1, 15]) canvas.rect(radio.x + x, radio.y - 7, 2, 7, WOOD[4] ?? 0);
   canvas.sprite(
@@ -212,7 +235,7 @@ export function paintHarborObjects(canvas: Canvas, relief: Relief): void {
 }
 
 /** Pegellatte am Fels, wie sie an echten Häfen steht. */
-export function paintGauge(canvas: Canvas, relief: Relief): void {
+export function paintGauge(canvas: Canvas, relief: Ground & Site): void {
   const x = relief.place(46, 10).x + 4;
   const top = relief.shoreLine - 62;
   for (let y = top; y < relief.shoreLine + 15; y++) {
@@ -230,18 +253,18 @@ export function paintGauge(canvas: Canvas, relief: Relief): void {
 }
 
 /** Der Schwimmer an der Latte. Er liegt auf dem Wasser oder, wenn keines mehr da ist, auf dem Fels. */
-export function paintFloat(canvas: Canvas, relief: Relief, y = relief.seaLevel - 7): void {
+export function paintFloat(canvas: Canvas, relief: Site, y: number): void {
   const x = relief.place(46, 10).x + 4;
   canvas.sprite(x - 3, y, ["..iiiiiiii..", ".aaaaaaaaaa.", "ahhhaaaaaaaa", "ahaaaaaaaaar", "aaaaaaaaarrr", ".arrrrrrrrr."], { i: INK, a: AMBER, h: HOT, r: RUST[3] ?? 0 });
 }
 
-const lamppostTop = (relief: Relief): Vec2 => {
+const lamppostTop = (relief: Site): Vec2 => {
   const at = relief.place(49, 8);
   return { x: at.x + 9, y: at.y - 46 };
 };
 
 /** Laterne an der westlichen Leiter: Dort steigt man wieder aus dem Wasser. */
-export function paintLantern(canvas: Canvas, relief: Relief): void {
+export function paintLantern(canvas: Canvas, relief: Site): void {
   const { x, y: top } = lamppostTop(relief);
   canvas.rect(x - 1, top, 2, 48, IRON[1] ?? 0);
   canvas.line(x - 7, top + 1, x - 1, top + 7, IRON[1] ?? 0);
@@ -309,8 +332,7 @@ export function paintSluice(canvas: Canvas, relief: Relief, lift = 0): void {
   for (const y of [18, 40]) {
     const [px, py] = [left + SLUICE_WIDTH - 8, top + y];
     const colors = { o: INK, d: lift > 0 ? (WOOD[4] ?? 0) : (IRON[1] ?? 0), l: RUST[5] ?? 0 };
-    const tinted = Object.fromEntries(Object.entries(colors).map(([sign, color]) => [sign, sink(color, px, py, relief, -0.14)]));
-    canvas.sprite(px, py, ["llllllll", "oooooooo", "oddddddo", "ododdodo", "oddddddo", "ododdodo", "oddddddo", "oooooooo"], tinted);
+    canvas.sprite(px, py, ["llllllll", "oooooooo", "oddddddo", "ododdodo", "oddddddo", "ododdodo", "oddddddo", "oooooooo"], tinted(colors, (color) => sink(color, px, py, relief, -0.14)));
   }
   const [cx, cy] = [left + wheel.x, top + wheel.y];
   const steel = (level: number, x: number, y: number) => sink(pick(RUST, level, x, y, 0.3), x, y, relief, -0.16);
@@ -361,19 +383,10 @@ function paintGateway(canvas: Canvas, left: number, top: number, lift: number): 
 
 /** Ein Wrackblech und anderes Fundgut: klein, aber mit heller Kante, damit man es im Vorbeischwimmen sieht. */
 export function paintFinds(canvas: Canvas, relief: Relief, stalks: Ramp = TURF): void {
-  const tint = (x: number, y: number, colors: Readonly<Record<string, number>>) =>
-    Object.fromEntries(Object.entries(colors).map(([sign, color]) => [sign, sink(color, x, y, relief, -0.1)]));
   const crate = relief.placeOf("kiste");
-  canvas.sprite(crate.x + 1, crate.y - 11, ["oooooooooooooo", "ollllllllllllo", "omddddddddddmo", "olllllllllllmo", "omddddddddddmo", "oooooooooooooo", "olllllllllllmo", "omddddddddddmo", "olllllllllllmo", "omddddddddddmo", "oooooooooooooo"], tint(crate.x, crate.y, { o: WOOD[0] ?? 0, l: WOOD[5] ?? 0, m: WOOD[3] ?? 0, d: WOOD[3] ?? 0 }));
   const sheet = relief.placeOf("wrackblech-west");
-  canvas.sprite(sheet.x, sheet.y - 10, ["..........ll..", "........lllro.", "......lllrrro.", "....llrrrroro.", "..llrrorrrrro.", ".lrrrrrrrorro.", "lrrorrrrrrrro.", "orrrrrrorrrroo", ".oorrrrrrroo..", "...ooooooo...."], tint(sheet.x, sheet.y, { l: RUST[5] ?? 0, r: RUST[3] ?? 0, o: RUST[1] ?? 0 }));
   const cloth = relief.placeOf("segel-west");
-  canvas.sprite(
-    cloth.x - 1,
-    cloth.y - 13,
-    ["...........ll..", "..........lmml.", "..........lmdm.", ".........lmmd..", "...lll..lmmd...", ".lllmmllmmd....", "llmmmdlmmmdll..", "lmommddmmddmmll", "mmmmddmmmdmmmml", "dmmddmmmddmmdmd", ".dddddddddddddd"],
-    tint(cloth.x, cloth.y, { l: 0xf0e7c2, m: 0xbdb894, d: 0x6b7a6c, o: 0x31474c }),
-  );
+  for (const [at, paint] of [[crate, paintCrate], [sheet, paintSheet], [cloth, paintCloth]] as const) paint(canvas, at, (color) => sink(color, at.x, at.y, relief, -0.1));
   // Ein paar Halme davor, sonst liegen die Sachen da wie eben hingestellt.
   for (const [{ x, y }, ramp] of [[crate, stalks], [sheet, stalks], [cloth, TURF]] as const) {
     for (let i = 0; i < 5; i++) {
@@ -381,4 +394,24 @@ export function paintFinds(canvas: Canvas, relief: Relief, stalks: Ramp = TURF):
       for (let up = 0; up < height; up++) canvas.set(x + 1 + i * 3, y - up, sink(ramp[2 + (up >> 1)] ?? 0, x, y, relief));
     }
   }
+}
+
+type Tint = (color: Color) => Color;
+const tinted = (colors: Readonly<Record<string, Color>>, tint: Tint) => Object.fromEntries(Object.entries(colors).map(([sign, color]) => [sign, tint(color)]));
+
+export function paintCrate(canvas: Canvas, { x, y }: Vec2, tint: Tint): void {
+  canvas.sprite(x + 1, y - 11, ["oooooooooooooo", "ollllllllllllo", "omddddddddddmo", "olllllllllllmo", "omddddddddddmo", "oooooooooooooo", "olllllllllllmo", "omddddddddddmo", "olllllllllllmo", "omddddddddddmo", "oooooooooooooo"], tinted({ o: WOOD[0] ?? 0, l: WOOD[5] ?? 0, m: WOOD[3] ?? 0, d: WOOD[3] ?? 0 }, tint));
+}
+
+export function paintSheet(canvas: Canvas, { x, y }: Vec2, tint: Tint): void {
+  canvas.sprite(x, y - 10, ["..........ll..", "........lllro.", "......lllrrro.", "....llrrrroro.", "..llrrorrrrro.", ".lrrrrrrrorro.", "lrrorrrrrrrro.", "orrrrrrorrrroo", ".oorrrrrrroo..", "...ooooooo...."], tinted({ l: RUST[5] ?? 0, r: RUST[3] ?? 0, o: RUST[1] ?? 0 }, tint));
+}
+
+export function paintCloth(canvas: Canvas, { x, y }: Vec2, tint: Tint): void {
+  canvas.sprite(
+    x - 1,
+    y - 13,
+    ["...........ll..", "..........lmml.", "..........lmdm.", ".........lmmd..", "...lll..lmmd...", ".lllmmllmmd....", "llmmmdlmmmdll..", "lmommddmmddmmll", "mmmmddmmmdmmmml", "dmmddmmmddmmdmd", ".dddddddddddddd"],
+    tinted({ l: 0xf0e7c2, m: 0xbdb894, d: 0x6b7a6c, o: 0x31474c }, tint),
+  );
 }

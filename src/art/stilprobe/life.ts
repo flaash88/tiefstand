@@ -5,7 +5,7 @@ import { type Canvas, clouds, hash, mix, noise, smooth } from "./pixels";
 import type { Relief } from "./relief";
 
 /** Umriss einer Figur aus runden Strichen. Danach bekommt er eine Lichtkante. */
-class Silhouette {
+export class Silhouette {
   private readonly filled = new Set<number>();
 
   limb(from: Vec2, to: Vec2, start: number, end: number): void {
