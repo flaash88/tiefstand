@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { IDLE_INPUT, TICKS_PER_SECOND, type MapObject, type PlayerState } from "../contracts";
+import { IDLE_INPUT, TICKS_PER_SECOND, type DialogDef, type MapObject, type PlayerState } from "../contracts";
 import { testContent, testMap } from "./testContent";
 import { testGame } from "./testGame";
 
@@ -66,6 +66,76 @@ describe("Ohnmacht", () => {
     expect(g.heard("playerWokeUp")).toHaveLength(1);
     expect(g.heard("objectUsed")).toEqual([]);
     expect(g.player().position.y).toBe(3);
+  });
+});
+
+describe("Ohnmacht im Gespräch", () => {
+  const talk = (id: string, needsAll = false): DialogDef => ({
+    id,
+    start: { on: { on: "objectUsed", object: id } },
+    nodes: [
+      { id: "hallo", speaker: null, lines: ["Er starrt dich an."], next: "frage" },
+      { id: "frage", speaker: null, lines: ["Und?"], needsAll, choices: [{ id: "ja", text: "Ja" }, { id: "nein", text: "Nein" }] },
+    ],
+  });
+  const partner = (id: string, x: number): MapObject => ({ id, kind: "prop", x, y: 7, look: "octopus", usable: true });
+  const near = (x: number): Partial<PlayerState> => ({ position: { x: x + 0.5, y: 8 }, velocity: { x: 0, y: 0 } });
+
+  /** Alle stehen am Grund, jeder vor seinem Gegenüber, und haben den ersten Satz schon gehört. */
+  function talking(ids: readonly string[], needsAll = false) {
+    const names = ids.map((id) => `krake-${id}`);
+    const map = testMap(ROWS, { x: 1, y: 2 }, SEA, names.map((name, i) => partner(name, 4 + 3 * i)));
+    const dialogs = names.map((name) => talk(name, needsAll));
+    const g = testGame(testContent(map, { texts: { items: {}, quests: {}, voices: [], dialogs, messages: [] } }), ids);
+    ids.forEach((id, i) => {
+      g.patchPlayer(id, near(4 + 3 * i));
+      g.press(id, { interact: true });
+      g.command(id, { type: "advanceDialog", dialog: `krake-${id}`, node: "hallo" });
+    });
+    expect(g.state().dialogs.map(({ dialog, node }) => [dialog, node])).toEqual(names.map((name) => [name, "frage"]));
+    return g;
+  }
+  const faint = (g: Game, id: string) => {
+    g.patchPlayer(id, { airSeconds: 0.05 });
+    g.runUntil(() => g.heard("playerBlackedOut").length > 0);
+  };
+
+  it("bricht es sofort ab, und beim Aufwachen ist es zu", () => {
+    const g = talking(["a"]);
+    faint(g, "a");
+    expect(g.state().dialogs).toEqual([]);
+    g.runUntil(() => g.heard("playerWokeUp").length > 0);
+    expect(g.state().dialogs).toEqual([]);
+  });
+
+  it("zählt nicht als geführt, man kann es von vorn beginnen", () => {
+    const g = talking(["a"]);
+    passOut(g);
+    expect(g.state().progress.endedDialogs).toEqual([]);
+    expect(g.heard("dialogEnded")).toEqual([]);
+    g.patchPlayer("a", near(4));
+    g.press("a", { interact: true });
+    expect(g.state().dialogs).toEqual([{ dialog: "krake-a", node: "hallo", startedBy: "a", votes: {} }]);
+  });
+
+  it("lässt das Gespräch des anderen weiterlaufen", () => {
+    const g = talking(["a", "b"]);
+    const [, other] = g.state().dialogs;
+    faint(g, "a");
+    expect(g.state().dialogs).toEqual([other]);
+    g.command("b", { type: "chooseInDialog", dialog: "krake-b", node: "frage", choice: "ja" });
+    expect(g.heard("dialogEnded")).toEqual([{ player: "b", dialog: "krake-b" }]);
+  });
+
+  it("beendet eine gemeinsame Entscheidung nur, wenn der ohnmächtig wird, der sie angefangen hat", () => {
+    const g = talking(["a", "b"], true);
+    faint(g, "a");
+    g.command("b", { type: "chooseInDialog", dialog: "krake-b", node: "frage", choice: "ja" });
+    expect(g.state().dialogs).toMatchObject([{ dialog: "krake-b", votes: { b: "ja" } }]);
+    g.runUntil(() => g.heard("playerWokeUp").length > 0);
+    g.command("a", { type: "chooseInDialog", dialog: "krake-b", node: "frage", choice: "ja" });
+    expect(g.heard("dialogEnded")).toEqual([{ player: "b", dialog: "krake-b" }]);
+    expect(g.rejections()).toEqual([]);
   });
 });
 
