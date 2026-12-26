@@ -1,65 +1,16 @@
-import riff from "../../../content/karten/riff.json";
 import { TILE_SIZE } from "../../contracts";
 import { halfWidth, type Needle } from "../stilprobe/backdrop";
 import { JELLYFISH } from "../stilprobe/growth";
 import { HOUSE, lamppostTop } from "../stilprobe/harbor";
 import { AMBER, DAWN, DUSK, FOAM, FOG, GLOW, HOT, LIGHT, MOON, NIGHT_SEA, NIGHT_SKY } from "../stilprobe/palette";
 import { Canvas, clamp, clouds, hash, mix, noise, pick, smooth } from "../stilprobe/pixels";
+import { COLUMNS, ground, isOpen, LOOSE, ROWS, sampler, skylight } from "./map";
 import { LOW_SHORE, SHORE, world } from "./props";
 
-const COLUMNS = riff.rows[0]?.length ?? 0;
-const ROWS = riff.rows.length;
 const WIDTH = COLUMNS * TILE_SIZE;
-
 
 /** Oberkante der Karte, von der alten Wasserlinie aus. Alles vor der Welt ist in ihren Bildpunkten gemalt. */
 export const NIGHT_TOP = -SHORE;
-
-const OPEN = new Set([".", "H", "a"]);
-const isOpen = (column: number, row: number) => row < 0 || (column >= 0 && column < COLUMNS && row < ROWS && OPEN.has(riff.rows[row]?.[column] ?? ""));
-
-/** Liest ein grobes Raster weich gemischt an jedem Bildpunkt. */
-function sampler(values: Float32Array, columns: number, cell: number): (x: number, y: number) => number {
-  const rows = values.length / columns;
-  return (x, y) => {
-    const [u, v] = [clamp(x / cell - 0.5, 0, columns - 1), clamp(y / cell - 0.5, 0, rows - 1)];
-    const [left, top] = [Math.floor(u), Math.floor(v)];
-    const [right, bottom] = [Math.min(left + 1, columns - 1), Math.min(top + 1, rows - 1)];
-    const across = u - left;
-    const upper = (values[top * columns + left] ?? 0) * (1 - across) + (values[top * columns + right] ?? 0) * across;
-    const lower = (values[bottom * columns + left] ?? 0) * (1 - across) + (values[bottom * columns + right] ?? 0) * across;
-    return upper + (lower - upper) * (v - top);
-  };
-}
-
-const LOOSE = 0.35;
-const DIGGABLE = new Set(["K", "C"]);
-
-/**
- * Wie fest es an einer Stelle ist, 0 bis 1. `loose`: was abbaubarer Boden zählt. Dieses Bild ändert sich nicht, wenn man
- * abbaut, darum darf Farbe dort nur schwach liegen, sonst bleibt sie als Umriss in der Luft stehen.
- */
-function ground(loose = 1): (x: number, y: number) => number {
-  const firmness = (column: number, row: number) => (isOpen(column, row) ? 0 : DIGGABLE.has(riff.rows[row]?.[column] ?? "") ? loose : 1);
-  return sampler(Float32Array.from({ length: COLUMNS * ROWS }, (_, i) => firmness(i % COLUMNS, Math.floor(i / COLUMNS))), COLUMNS, TILE_SIZE);
-}
-
-/** Wie viel Himmel ein Feld abbekommt, 0 bis 1. Fällt in Höhlen und in den Fels hinein ab. */
-function skylight(): (x: number, y: number) => number {
-  const light = Float32Array.from({ length: COLUMNS * ROWS }, () => 0);
-  for (let column = 0; column < COLUMNS; column++) for (let row = 0; row < ROWS && isOpen(column, row); row++) light[row * COLUMNS + column] = 1;
-  const at = (column: number, row: number) => (row < 0 ? 1 : (light[Math.min(row, ROWS - 1) * COLUMNS + clamp(column, 0, COLUMNS - 1)] ?? 0));
-  for (let pass = 0; pass < 12; pass++) {
-    for (let row = 0; row < ROWS; row++) {
-      for (let column = 0; column < COLUMNS; column++) {
-        const near = Math.max(at(column - 1, row), at(column + 1, row), at(column, row - 1), at(column, row + 1));
-        const own = row * COLUMNS + column;
-        light[own] = Math.max(light[own] ?? 0, near - (isOpen(column, row) ? 0.1 : 0.34));
-      }
-    }
-  }
-  return sampler(light, COLUMNS, TILE_SIZE);
-}
 
 interface Lamp {
   readonly x: number;

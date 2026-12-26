@@ -28,6 +28,15 @@
 #ui[data-controls="keys"] .radio p { font-size: 17px; }
 #ui[data-controls="keys"].side-open .radio { left: calc(50vw - 180px); }
 
+/* ---- Das Meer sinkt ---- */
+
+/* Nur blasser, nie weg: Wer etwas braucht, sieht es noch. Unter der Maus und mit Tab ist es gleich wieder da. */
+#ui :is(.hotbar, .materials, .quests, .bag-button, .menu-button) { transition: opacity 1.4s ease-out; }
+#ui.sea-sinks:not(.side-open) :is(.hotbar, .materials, .bag-button, .menu-button):not(:hover, :focus-visible, :focus-within) { opacity: 0.28; }
+#ui.sea-sinks :is(.hotbar, .materials, .bag-button, .menu-button):is(:hover, :focus-visible, :focus-within) { transition-duration: 0.15s; }
+/* Aufgaben stehen am PC danach noch da. Am Handy sieht man sie nur kurz, wenn es etwas Neues gibt, also dann ganz. */
+#ui[data-controls="keys"].sea-sinks:not(.side-open) .quests { opacity: 0.28; }
+
 /* ---- Funkgerät ---- */
 
 .radio-log { bottom: auto; max-height: calc(100vh - var(--top) - var(--bottom) - 4px); }

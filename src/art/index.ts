@@ -18,6 +18,8 @@ const TILE_COLORS: Readonly<Record<string, { readonly wet: number; readonly dry:
   planks: { wet: 0x5f4a3e, dry: 0x7a5541 },
   ladder: { wet: 0x846a4e, dry: 0xa27a55 },
 };
+/** Aufgewirbelter Kalk im Wasser. */
+const SILT = 0x5b9486;
 const UNKNOWN = { wet: 0xff00ff, dry: 0xff00ff };
 
 const OBJECT_COLORS: Readonly<Partial<Record<MapObjectKind, number>>> = {
@@ -90,7 +92,10 @@ export const art: ArtProvider = {
   atmosphere: ({ dryness, minuteOfDay }) => {
     const { night, dawn, dusk } = daylightAt(minuteOfDay);
     const sky = mix(mix(mix(SKY[5] ?? 0, DAWN_SKY, dawn), DUSK_SKY, dusk), NIGHT_SKY[2] ?? 0, night);
-    return { sky, water: mix(WATER[4] ?? 0, NIGHT_SEA, night), waterAlpha: 0.1 * (1 - dryness) };
+    // Sinkt das Meer, wühlt es den Grund auf. Danach klärt es sich wieder.
+    const silt = 4 * dryness * (1 - dryness);
+    const water = mix(mix(WATER[4] ?? 0, SILT, 0.7 * silt), NIGHT_SEA, night);
+    return { sky, water, waterAlpha: 0.1 * (1 - dryness) + 0.14 * silt * (1 - 0.5 * night) };
   },
 
   landscape,
