@@ -93,7 +93,7 @@ export function createSluice(game: GameHandle, hud: Pick<Hud, "note" | "previewL
     );
   };
 
-  const contents = (sluice: SluiceObject, view: SluiceView): HTMLElement[] => {
+  const contents = (sluice: SluiceObject, view: SluiceView, changes: readonly LoweringChange[]): HTMLElement[] => {
     const agree = (consent: boolean) => game.dispatch({ type: "setSluiceConsent", sluice: sluice.id, consent });
     const main = (label: string, act: () => void) => choice("KeyE", texts.sluice.key, label, act, "main");
     if (view.status === "broken") {
@@ -115,7 +115,7 @@ export function createSluice(game: GameHandle, hud: Pick<Hud, "note" | "previewL
       el("p", "warning", texts.sluice.confirmTitle),
       el("p", "", texts.sluice.confirm),
       fall(view),
-      el("ul", "", ...loweringChanges(game, sluice).map(changed)),
+      el("ul", "", ...changes.map(changed)),
       el(
         "div",
         "choices",
@@ -158,12 +158,14 @@ export function createSluice(game: GameHandle, hud: Pick<Hud, "note" | "previewL
       }
       const view = sluiceView(game, shown);
       if (view.status !== "repaired") isAsking = false;
-      const now = JSON.stringify([shown.id, view, isAsking]);
+      // Das Fenster hält niemanden auf: Wer daneben noch eine Alge holt, soll es hier sehen.
+      const changes = isAsking ? loweringChanges(game, shown) : [];
+      const now = JSON.stringify([shown.id, view, isAsking, changes]);
       if (now === seen) return;
       seen = now;
       shownSince = performance.now();
       shortcuts = new Map();
-      page.replaceChildren(...contents(shown, view));
+      page.replaceChildren(...contents(shown, view, changes));
       hud.previewLevel(view.status === "broken" ? null : shown.lowersToY);
     },
     handleKey({ code, repeat }) {

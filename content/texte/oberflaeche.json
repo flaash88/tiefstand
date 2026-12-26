@@ -187,10 +187,10 @@
     "level": "Pegel",
     "open": "Hebel umlegen",
     "confirmTitle": "Das Meer kommt nicht zurück.",
-    "confirm": "Alles über dem neuen Pegel liegt dann trocken. Was herumliegt, bleibt liegen.",
+    "confirm": "Hier wird es trocken, nur Mulden halten Wasser. Was herumliegt, bleibt.",
     "after": {
-      "algae-fiber": "Die Algen vertrocknen.",
-      "coral-fragment": "Die Korallen sterben ab. Die Spitzhacke bricht sie dann."
+      "algae-fiber": "Algen vertrocknen ohne Wasser.",
+      "coral-fragment": "Korallen sterben ohne Wasser. Die Spitzhacke bricht sie dann."
     },
     "neededFor": "Fehlt noch für:",
     "enoughFor": "Reicht für:",

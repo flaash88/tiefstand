@@ -421,14 +421,20 @@ describe("Was sich beim Absenken ändert", () => {
     expect(changes({}, harvested).map(({ item }) => item)).toEqual(["coral-fragment"]);
   });
 
-  it("stimmt mit dem überein, was das Meer wirklich tut", () => {
+  it("schweigt von Algen, denen eine Mulde ihr Wasser lässt", () => {
+    // Alle anderen Algen sind geholt, die letzte bekommt ringsum Bretter.
+    const harvested = reef.map.rows.flatMap((row, y) => [...row].flatMap((char, x) => (reef.map.legend[char] === "algae" && !(x === 35 && y === 18) ? [{ x, y, tile: null }] : [])));
+    expect(changes({}, harvested).map(({ item }) => item)).toContain("algae-fiber");
+    const planks = [[34, 18], [36, 18], [35, 19]].map(([x = 0, y = 0]) => ({ x, y, tile: "planks" }));
+    expect(changes({}, [...harvested, ...planks]).map(({ item }) => item)).not.toContain("algae-fiber");
+  });
+
+  it("verspricht kein trockenes Riff, wo Restseen bleiben", () => {
     if (!gate) throw new Error("keine Schleuse");
     const game = createSoloSession(reef, { seed: 1, saved: openedAt(gate) });
     for (let step = 0; step < 60 * 60 && !(game.state.water.surfaceY === gate.lowersToY && game.state.water.lowering === null); step++) game.step(IDLE_INPUT);
-    expect(game.state.water.surfaceY).toBe(gate.lowersToY);
-    const left = (id: string) => reef.map.rows.flatMap((row, y) => [...row].map((_, x) => game.world.tileAt(x, y))).filter((tile) => tile === id).length;
-    expect(left("algae")).toBe(0);
-    expect(left("dead-coral")).toBeGreaterThan(0);
+    expect(game.state.water.pools.length).toBeGreaterThan(0);
+    expect(texts.sluice.confirm).toMatch(/Mulden/);
   });
 
   it("hat zu jeder Änderung im Riff einen Satz", () => {

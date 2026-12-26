@@ -4,6 +4,7 @@ import type {
   DialogState,
   GameContent,
   GameHandle,
+  GameState,
   InventoryState,
   ItemDef,
   ItemId,
@@ -24,6 +25,8 @@ import type {
 import { dangerOf } from "../audio/heartbeat";
 import { visibleChoices } from "../core/dialogs";
 import { bestTool } from "../core/inventory";
+import { afterLowering } from "../core/water";
+import { createWorld } from "../core/world";
 import labels from "../../content/texte/oberflaeche.json";
 import { BUBBLES, shellOf, type Shell } from "./bubbles";
 
@@ -250,30 +253,40 @@ export function sluiceView(game: Pick<GameHandle, "content" | "state" | "world" 
 /** Was sich beim Absenken an einem Material ändert. */
 export interface LoweringChange {
   readonly item: ItemId;
-  /** `gone`: Danach gibt es dort nichts mehr davon. `new`: Danach lässt es sich abbauen. */
+  /** `gone`: Es vertrocknet, wo kein Wasser stehen bleibt. `new`: Danach lässt es sich abbauen. */
   readonly change: "gone" | "new";
   /** Ein Werkzeug, das noch fehlt und dieses Material braucht. */
   readonly tool: { readonly item: ItemId; readonly need: number; readonly have: number } | null;
 }
 
-/**
- * Was verschwindet und was dazukommt, wenn das Meer bis `lowersToY` sinkt. Gelesen aus der Welt, wie sie gerade ist: Wer
- * alle Algen schon geholt hat, verliert keine mehr.
- */
-export function loweringChanges(game: Pick<GameHandle, "content" | "state" | "world" | "localPlayer">, { lowersToY }: Pick<SluiceObject, "lowersToY">): LoweringChange[] {
-  const { content, world } = game;
-  const { inventory } = ownPlayer(game);
-  const defOf = (id: TileId | null | undefined) => content.tiles.find((tile) => tile.id === id);
+/** Eine Vorschau gilt, bis jemand die Welt umbaut. Dann ist die Liste der Änderungen eine neue. */
+const forecasts = new WeakMap<GameState["tileChanges"], { readonly content: GameContent; readonly surfaceY: number; readonly toY: number; readonly found: ReadonlyMap<ItemId, LoweringChange["change"]> }>();
+
+/** Rechnet das Absenken mit der Spiellogik zu Ende. Nur sie weiß, in welchen Mulden Wasser stehen bleibt. */
+function forecast(content: GameContent, state: GameState, { id, lowersToY: toY }: Pick<SluiceObject, "id" | "lowersToY">): ReadonlyMap<ItemId, LoweringChange["change"]> {
+  const { surfaceY } = state.water;
+  const known = forecasts.get(state.tileChanges);
+  if (known?.content === content && known.surfaceY === surfaceY && known.toY === toY) return known.found;
+  const worldOf = createWorld(content.map, content.tiles);
+  const lowering = { sluice: id, fromY: surfaceY, toY, elapsedSeconds: 0, durationSeconds: content.tuning.water.loweringSeconds };
+  const [before, after] = [worldOf(state), worldOf(afterLowering(content, worldOf, { ...state, water: { ...state.water, lowering } }))];
   const found = new Map<ItemId, LoweringChange["change"]>();
-  for (let y = 0; y < lowersToY; y++) {
-    for (let x = 0; x < world.width; x++) {
-      const wet = defOf(world.tileAt(x, y));
-      if (!wet?.whenDry) continue;
-      const [before, after] = [wet, defOf(wet.whenDry)].map((tile) => tile?.mining?.drops.map(({ item }) => item) ?? []);
-      for (const item of before ?? []) if (!after?.includes(item)) found.set(item, "gone");
-      for (const item of after ?? []) if (!before?.includes(item)) found.set(item, "new");
+  for (let y = 0; y < before.height; y++) {
+    for (let x = 0; x < before.width; x++) {
+      if (before.tileAt(x, y) === after.tileAt(x, y)) continue;
+      const [wet, dry] = [before, after].map((world) => world.defAt(x, y)?.mining?.drops.map(({ item }) => item) ?? []);
+      for (const item of wet ?? []) if (!dry?.includes(item)) found.set(item, "gone");
+      for (const item of dry ?? []) if (!wet?.includes(item)) found.set(item, "new");
     }
   }
+  forecasts.set(state.tileChanges, { content, surfaceY, toY, found });
+  return found;
+}
+
+/** Was vertrocknet und was dazukommt, wenn diese Schleuse aufgeht, und ob das Material für ein Werkzeug noch fehlt. */
+export function loweringChanges(game: Pick<GameHandle, "content" | "state" | "localPlayer">, sluice: Pick<SluiceObject, "id" | "lowersToY">): LoweringChange[] {
+  const { content, state } = game;
+  const { inventory } = ownPlayer(game);
   const toolFor = (item: ItemId): LoweringChange["tool"] => {
     for (const { result, cost } of content.recipes) {
       const need = cost.find((part) => part.item === item)?.count;
@@ -283,7 +296,7 @@ export function loweringChanges(game: Pick<GameHandle, "content" | "state" | "wo
     return null;
   };
   // Zuerst, was man verliert.
-  return [...found].toSorted(([, a], [, b]) => a.localeCompare(b)).map(([item, change]) => ({ item, change, tool: change === "gone" ? toolFor(item) : null }));
+  return [...forecast(content, state, sluice)].toSorted(([, a], [, b]) => a.localeCompare(b)).map(([item, change]) => ({ item, change, tool: change === "gone" ? toolFor(item) : null }));
 }
 
 /** Steht die Figur noch bei dem Ding? Nur für die Anzeige. Ob etwas wirklich geht, entscheidet die Spiellogik. */
