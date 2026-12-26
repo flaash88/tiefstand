@@ -44,6 +44,8 @@ interface Layer {
 
 /** Ebenen hinter dem Gelände, von hinten nach vorn. */
 export const farLayers = ({ layers }: LandscapeArt) => layers.filter(({ inFront }) => !inFront);
+/** Ebenen vor der Welt, von hinten nach vorn. */
+export const frontLayers = ({ layers }: LandscapeArt) => layers.filter(({ inFront }) => inFront);
 
 /** Was sich mit jedem Bild ändert. */
 export interface LandscapeView {
@@ -235,7 +237,7 @@ export class Landscape {
     }
   }
 
-  private placeOf({ def, height }: Layer, { rect, seconds }: LandscapeView, seaY: number, alpha: number): LayerPlace | null {
+  private placeOf({ def, height }: Layer, { rect, seconds }: Pick<LandscapeView, "rect" | "seconds">, seaY: number, alpha: number): LayerPlace | null {
     return alpha > 0 ? placeLayer(def, height, rect, seaY, this.startSurfaceY * TILE_SIZE, seconds) : null;
   }
 
@@ -248,21 +250,26 @@ export class Landscape {
 
   /** Ebenen, die nicht die Bühne mischt: alles vor den Figuren, ohne WebGL auch der Hintergrund. */
   private showLayers(view: LandscapeView, seaY: number): void {
-    const { rect, moment, colors } = view;
+    const { rect, moment, colors, seconds } = view;
+    // Im Schleier zählen nur ganze Bildpunkte der Welt, dort passt jede Ebene genau.
+    const { hasVeil } = this.stage;
+    const whole = { rect: wholePixels(rect), seconds };
     for (const layer of this.layers.values()) {
       const { def, sprite } = layer;
       if (!sprite) continue;
       const alpha = this.art.layerAlpha(def.id, moment);
-      const place = this.placeOf(layer, view, seaY, alpha);
+      const isWhole = def.inFront && hasVeil;
+      const snap = isWhole ? Math.round : this.snap;
+      const place = isWhole ? this.placeOf(layer, whole, Math.round(seaY), alpha) : this.placeOf(layer, view, seaY, alpha);
       sprite.setVisible(place !== null);
       if (!place) continue;
       // Das Bild beginnt auf einem ganzen Bildpunkt, sonst flimmern die Pixel.
-      const y = this.snap(place.y);
+      const y = snap(place.y);
       sprite
         .setAlpha(alpha)
         .setPosition(place.x, y)
-        .setSize(place.width, Math.max(0, this.snap(place.y + place.height) - y))
-        .setTilePosition(this.snap(place.tileX), this.snap(place.tileY));
+        .setSize(place.width, Math.max(0, snap(place.y + place.height) - y))
+        .setTilePosition(snap(place.tileX), snap(place.tileY));
     }
     if (this.stage.blendsLayers) return;
     const y = Math.max(seaY, rect.y);
@@ -278,7 +285,7 @@ export class Landscape {
       const key = `surface-${Math.floor(seconds * framesPerSecond) % frames.length}`;
       let sprite = this.surfaceSprites[i];
       if (!sprite) {
-        sprite = this.scene.add.tileSprite(0, 0, 1, frames[0]?.height ?? 1, key).setOrigin(0, 0).setDepth(DEPTH.surface);
+        sprite = this.stage.put(this.scene.add.tileSprite(0, 0, 1, frames[0]?.height ?? 1, key).setOrigin(0, 0), DEPTH.surface);
         this.surfaceSprites.push(sprite);
       }
       sprite
@@ -311,7 +318,7 @@ export class Landscape {
       const key = `particle-${def.id}-${Math.floor(shape * (this.particleShapes.get(def.id) ?? 1))}`;
       let image = this.particleImages[i];
       if (!image) {
-        image = this.scene.add.image(0, 0, key).setDepth(DEPTH.particles);
+        image = this.stage.put(this.scene.add.image(0, 0, key), DEPTH.particles);
         this.particleImages.push(image);
       }
       if (image.texture.key !== key) image.setTexture(key);
@@ -329,11 +336,8 @@ export class Landscape {
       const { width, height } = cut.image;
       const sprite = this.far.includes(def)
         ? null
-        : add
-            .tileSprite(0, 0, 1, 1, `layer-${def.id}`)
-            .setOrigin(0, 0)
-            .setVisible(false)
-            .setDepth((def.inFront ? DEPTH.layersInFront : DEPTH.layers) + order / this.art.layers.length);
+        : add.tileSprite(0, 0, 1, 1, `layer-${def.id}`).setOrigin(0, 0).setVisible(false);
+      if (sprite) this.stage.put(sprite, (def.inFront ? DEPTH.layersInFront : DEPTH.layers) + order / this.art.layers.length);
       this.layers.set(def.id, { def: { ...def, offsetY: def.offsetY + cut.y }, sprite, width, height });
     });
     const sceneries = this.art.scenery(map).map(async (def, order, all) => {
@@ -355,6 +359,14 @@ export class Landscape {
     );
   }
 }
+
+/** Der kleinste Ausschnitt in ganzen Bildpunkten, der diesen enthält. */
+const wholePixels = ({ x, y, width, height }: Rect): Rect => ({
+  x: Math.floor(x),
+  y: Math.floor(y),
+  width: Math.ceil(width) + 1,
+  height: Math.ceil(height) + 1,
+});
 
 const blockOf = (tile: number) => Math.floor(tile / BLOCK_TILES);
 const blockIndex = (column: number, row: number, world: World) => row * Math.ceil(world.width / BLOCK_TILES) + column;
