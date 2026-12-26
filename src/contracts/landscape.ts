@@ -141,6 +141,27 @@ export interface LandscapeArt {
    * länger sein als diese: Ist zu wenig Platz, zeigt die Engine die aufrechte Haltung aus `drawPlayer("swim")`.
    */
   drawSwimmer(heading: SwimHeading, look: PlayerLook): readonly PixelImage[];
+  /**
+   * Freiwillig: Zwischenbilder von der liegenden zur aufrechten Haltung. Fehlt es, springt die Figur von einer in die andere.
+   * Rückwärts abgespielt legt sie sich wieder hin.
+   *
+   * `heading` ist die Richtung, in der sie zuletzt lag oder gleich liegen wird. Beim Aufsetzen also nicht die aus der
+   * Geschwindigkeit: Die ist am Boden schon 0. Unterwegs kann sie weiter nach vorn reichen als liegend. Ist dort Fels, darf
+   * die Engine Bilder überspringen.
+   */
+  drawSwimTurn?(heading: SwimHeading, look: PlayerLook): SwimTurn;
+}
+
+export interface SwimTurn {
+  /**
+   * So groß wie die Bilder aus `drawSwimmer` und wie dort mit der Bildmitte auf der Mitte der Trefferfläche. Das liegende und
+   * das aufrechte Bild an den Enden gehören nicht dazu. Danach passen `swim`, `idle` und `run`.
+   *
+   * Anzahl und Tempo sind für alle Richtungen und auch bei knapper Luft gleich, dasselbe Bild ist überall gleich weit. So kann
+   * die Engine mittendrin umkehren oder in eine andere Reihe wechseln.
+   */
+  readonly frames: readonly PixelImage[];
+  readonly framesPerSecond: number;
 }
 
 export interface SurfaceArt {
