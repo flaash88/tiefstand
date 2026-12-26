@@ -51,7 +51,6 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate) => 
   const pad = createActionPad(presses);
   const tooltip = createTooltip();
   const isTouch = () => root.dataset.controls === "touch";
-  const breath = createBreath(game, isTouch, locate);
   const hud = createHud(game, tooltip);
   const hotbar = createHotbar(game, tooltip, hud.note);
   const prompt = createPrompt(game, locate);
@@ -76,6 +75,7 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate) => 
   const desk = createDesk(game, tooltip, (isOpen) => sideToggled(isOpen ? desk : null));
   const sluice = createSluice(game, hud, (isOpen) => sideToggled(isOpen ? sluice : null));
   const radio = createRadio(game, sound);
+  const breath = createBreath(game, isTouch, radio.node, locate);
   const radioWindow = createRadioWindow(game, radio, hud.note, (isOpen) => sideToggled(isOpen ? radioWindow : null));
   function closeSide(): void {
     for (const window of sideWindows()) window.close();

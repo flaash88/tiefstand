@@ -69,6 +69,7 @@ kbd {
   font-size: 17px;
   text-shadow: 0 1px 0 var(--ink), 0 0 6px var(--ink), 0 0 14px var(--ink);
 }
+#ui .first-dive.below { bottom: auto; top: 85%; }
 #ui .first-dive.told { animation: told 6s ease-out both; }
 
 /* Zieht sich um die Figur zusammen, je weniger Luft bleibt. Doppelt so groß wie das Bild, damit er auch dann alles deckt, wenn sie am Rand steht. */

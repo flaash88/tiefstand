@@ -21,6 +21,8 @@ const FADE_MS = 250;
 const MAX_FRAME_MS = 100;
 /** So viel Abstand hält der Satz zum Bildrand, in CSS-Bildpunkten. Am Handy stehen dort Messlatte und Knöpfe. */
 const LINE_MARGIN = 80;
+/** So hoch steht der Satz im Bild der Blasen, als Anteil. Dieselbe Zahl steht bei `.first-dive` in ui.css. */
+const LINE_ABOVE = 0.85;
 /** Erst wenn der Kopf wirklich unten ist, nicht schon beim Wippen an der Oberfläche. */
 const FIRST_DIVE_SECONDS = 0.7;
 /** So lange steht der Satz da, siehe `told` in ui.css. */
@@ -34,8 +36,11 @@ export interface Breath {
   update(player: PlayerState): void;
 }
 
-/** Luft an der Figur: zehn Blasen im Bogen hinter ihr, und der Bildrand, der sich schließt, wenn sie ausgeht. */
-export function createBreath(game: GameHandle, isTouch: () => boolean, locate?: LocateWorld): Breath {
+/**
+ * Luft an der Figur: zehn Blasen im Bogen hinter ihr, und der Bildrand, der sich schließt, wenn sie ausgeht.
+ * `radio` ist das Fenster oben in der Mitte. Reicht es am Handy bis zum Satz, steht der unter der Figur.
+ */
+export function createBreath(game: GameHandle, isTouch: () => boolean, radio: HTMLElement, locate?: LocateWorld): Breath {
   const { tuning } = game.content;
   const canvas = el("canvas", "pixels");
   canvas.width = canvas.height = BUBBLES_SIZE;
@@ -60,6 +65,8 @@ export function createBreath(game: GameHandle, isTouch: () => boolean, locate?: 
   let shownDanger = -1;
   let lineWidth = 0;
 
+  const isTelling = () => performance.now() - toldAt < TOLD_MS;
+
   const follow = (player: PlayerState, delta: number) => {
     const { x, y, tile } = figureOnScreen(locate, player, tuning.player.height);
     const share = 1 - 0.5 ** (delta / FOLLOW_MS);
@@ -73,13 +80,17 @@ export function createBreath(game: GameHandle, isTouch: () => boolean, locate?: 
     // Am Kartenrand steht die Figur am Bildrand. Der Satz soll dort ganz zu lesen sein.
     const reach = lineWidth / 2 + LINE_MARGIN;
     setVar(line, "--shift", `${Math.round(Math.max(reach, Math.min(window.innerWidth - reach, at.x)) - at.x)}px`);
+    if (isTelling()) {
+      const top = at.y - size / 2 + size * (1 - LINE_ABOVE) - line.offsetHeight;
+      line.classList.toggle("below", top < radio.getBoundingClientRect().bottom);
+    }
     const side = player.facing === "right" ? 1 : -1;
     facing = calm.matches ? side : side + (facing - side) * 0.5 ** (delta / TURN_MS);
   };
 
   return {
     nodes: [vignette, node],
-    isTelling: () => performance.now() - toldAt < TOLD_MS,
+    isTelling,
     update(player) {
       const now = performance.now();
       const delta = Math.min(MAX_FRAME_MS, now - last);
