@@ -3,7 +3,7 @@ import { drawGlyph, drawItem } from "../art/icons";
 import texts from "../../content/texte/oberflaeche.json";
 import { button, dropFocus, el, keepConfirmKeys, onTap, pixelArt, replay } from "./dom";
 import type { Hud } from "./hud";
-import { isBeside, itemDef, itemName, metersText, sluiceView, type SluicePartView, type SluiceView } from "./views";
+import { isBeside, itemDef, itemName, loweringChanges, metersText, sluiceView, type LoweringChange, type SluicePartView, type SluiceView } from "./views";
 
 /** So lange nach jedem neuen Inhalt zählt noch kein Druck. Zweimal schnell E soll nicht mehr tun, als man gelesen hat. */
 const SETTLE_MS = 350;
@@ -64,11 +64,11 @@ export function createSluice(game: GameHandle, hud: Pick<Hud, "note" | "previewL
     return answer;
   };
 
+  const found: Readonly<Record<string, string>> = texts.sluice.found;
   const part = ({ item, need, have, madeAt }: SluicePartView) => {
     const about = el("div", "about", el("strong", "", itemName(content, item)));
-    if (have < need && madeAt) {
-      about.append(el("p", "hint", madeAt === "harbor" ? texts.sluice.madeInHarbor : texts.sluice.madeAnywhere));
-    }
+    const origin = madeAt === null ? found[item] : madeAt === "harbor" ? texts.sluice.madeInHarbor : texts.sluice.madeAnywhere;
+    if (have < need && origin) about.append(el("p", "hint", origin));
     return el(
       "li",
       have < need ? "short" : "",
@@ -78,7 +78,26 @@ export function createSluice(game: GameHandle, hud: Pick<Hud, "note" | "previewL
     );
   };
 
-  const contents = (sluice: SluiceObject, view: SluiceView): HTMLElement[] => {
+  const afterwards: Readonly<Record<string, string>> = texts.sluice.after;
+  /** Was das Absenken nimmt und was es bringt. Rot ist nur, was danach fehlen würde. */
+  const changed = ({ item, tool }: LoweringChange) => {
+    const isShort = tool !== null && tool.have < tool.need;
+    const about = el("div", "about", el("strong", "", itemName(content, item)), el("p", "hint", afterwards[item] ?? ""));
+    // Nur von diesem Material ist die Rede. Was das Werkzeug sonst noch braucht, verschwindet mit dem Meer nicht.
+    if (tool) {
+      const sentence = isShort ? texts.sluice.neededFor : texts.sluice.enoughFor;
+      about.append(el("p", "hint", sentence.replace("{tool}", itemName(content, tool.item))));
+    }
+    return el(
+      "li",
+      isShort ? "short" : "",
+      pixelArt(drawItem(itemDef(content, item)), 3),
+      about,
+      tool ? el("span", "amount", `${tool.have}/${tool.need}`) : "",
+    );
+  };
+
+  const contents = (sluice: SluiceObject, view: SluiceView, changes: readonly LoweringChange[]): HTMLElement[] => {
     const agree = (consent: boolean) => game.dispatch({ type: "setSluiceConsent", sluice: sluice.id, consent });
     const main = (label: string, act: () => void) => choice("KeyE", texts.sluice.key, label, act, "main");
     if (view.status === "broken") {
@@ -100,6 +119,7 @@ export function createSluice(game: GameHandle, hud: Pick<Hud, "note" | "previewL
       el("p", "warning", texts.sluice.confirmTitle),
       el("p", "", texts.sluice.confirm),
       fall(view),
+      el("ul", "", ...changes.map(changed)),
       el(
         "div",
         "choices",
@@ -142,12 +162,14 @@ export function createSluice(game: GameHandle, hud: Pick<Hud, "note" | "previewL
       }
       const view = sluiceView(game, shown);
       if (view.status !== "repaired") isAsking = false;
-      const now = JSON.stringify([shown.id, view, isAsking]);
+      // Das Fenster hält niemanden auf: Wer daneben noch eine Alge holt, soll es hier sehen.
+      const changes = isAsking ? loweringChanges(game, shown) : [];
+      const now = JSON.stringify([shown.id, view, isAsking, changes]);
       if (now === seen) return;
       seen = now;
       shownSince = performance.now();
       shortcuts = new Map();
-      page.replaceChildren(...contents(shown, view));
+      page.replaceChildren(...contents(shown, view, changes));
       hud.previewLevel(view.status === "broken" ? null : shown.lowersToY);
     },
     handleKey({ code, repeat }) {

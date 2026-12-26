@@ -5,6 +5,7 @@ import texts from "../../content/texte/oberflaeche.json";
 import { pulseAt } from "../audio/heartbeat";
 import { BUBBLES_SIZE, drawBubbles, POP_SECONDS } from "./bubbles";
 import { el, replay, setVar } from "./dom";
+import { figureOnScreen, snap } from "./place";
 import { airView } from "./views";
 
 const TOUCH_SCALE = 1.5;
@@ -20,17 +21,26 @@ const FADE_MS = 250;
 const MAX_FRAME_MS = 100;
 /** So viel Abstand hält der Satz zum Bildrand, in CSS-Bildpunkten. Am Handy stehen dort Messlatte und Knöpfe. */
 const LINE_MARGIN = 80;
+/** So hoch steht der Satz im Bild der Blasen, als Anteil. Dieselbe Zahl steht bei `.first-dive` in ui.css. */
+const LINE_ABOVE = 0.85;
 /** Erst wenn der Kopf wirklich unten ist, nicht schon beim Wippen an der Oberfläche. */
 const FIRST_DIVE_SECONDS = 0.7;
+/** So lange steht der Satz da, siehe `told` in ui.css. */
+const TOLD_MS = 6000;
 const SEEN_KEY = "tiefstand.getaucht";
 
 export interface Breath {
   readonly nodes: readonly HTMLElement[];
+  /** Gerade steht der Satz zur Luft da. Dann soll nichts anderes dazwischenreden. */
+  isTelling(): boolean;
   update(player: PlayerState): void;
 }
 
-/** Luft an der Figur: zehn Blasen im Bogen hinter ihr, und der Bildrand, der sich schließt, wenn sie ausgeht. */
-export function createBreath(game: GameHandle, isTouch: () => boolean, locate?: LocateWorld): Breath {
+/**
+ * Luft an der Figur: zehn Blasen im Bogen hinter ihr, und der Bildrand, der sich schließt, wenn sie ausgeht.
+ * `radio` ist das Fenster oben in der Mitte. Reicht es am Handy bis zum Satz, steht der unter der Figur.
+ */
+export function createBreath(game: GameHandle, isTouch: () => boolean, radio: HTMLElement, locate?: LocateWorld): Breath {
   const { tuning } = game.content;
   const canvas = el("canvas", "pixels");
   canvas.width = canvas.height = BUBBLES_SIZE;
@@ -45,6 +55,7 @@ export function createBreath(game: GameHandle, isTouch: () => boolean, locate?: 
 
   const firstDive = rememberDive(game.state.tick === 0);
   let at: { x: number; y: number } | null = null;
+  let toldAt = -Infinity;
   let facing = 1;
   let filled = 0;
   let pops: { readonly index: number; readonly since: number }[] = [];
@@ -54,17 +65,10 @@ export function createBreath(game: GameHandle, isTouch: () => boolean, locate?: 
   let shownDanger = -1;
   let lineWidth = 0;
 
-  /** Mitte der Figur am Bildschirm und die Größe eines Felds, beides in CSS-Bildpunkten. */
-  const figure = ({ position }: PlayerState) => {
-    const place = locate?.();
-    // Ohne Auskunft der Engine: Die Kamera hält die eigene Figur in der Mitte.
-    if (!place) return { x: window.innerWidth / 2, y: window.innerHeight / 2, tile: 3 * TILE_SIZE };
-    const { left, top, tile } = place;
-    return { x: left + position.x * tile, y: top + (position.y - tuning.player.height / 2) * tile, tile };
-  };
+  const isTelling = () => performance.now() - toldAt < TOLD_MS;
 
   const follow = (player: PlayerState, delta: number) => {
-    const { x, y, tile } = figure(player);
+    const { x, y, tile } = figureOnScreen(locate, player, tuning.player.height);
     const share = 1 - 0.5 ** (delta / FOLLOW_MS);
     if (!at || Math.hypot(x - at.x, y - at.y) > TELEPORT * tile) at = { x, y };
     else at = { x: at.x + (x - at.x) * share, y: at.y + (y - at.y) * share };
@@ -76,12 +80,17 @@ export function createBreath(game: GameHandle, isTouch: () => boolean, locate?: 
     // Am Kartenrand steht die Figur am Bildrand. Der Satz soll dort ganz zu lesen sein.
     const reach = lineWidth / 2 + LINE_MARGIN;
     setVar(line, "--shift", `${Math.round(Math.max(reach, Math.min(window.innerWidth - reach, at.x)) - at.x)}px`);
+    if (isTelling()) {
+      const top = at.y - size / 2 + size * (1 - LINE_ABOVE) - line.offsetHeight;
+      line.classList.toggle("below", top < radio.getBoundingClientRect().bottom);
+    }
     const side = player.facing === "right" ? 1 : -1;
     facing = calm.matches ? side : side + (facing - side) * 0.5 ** (delta / TURN_MS);
   };
 
   return {
     nodes: [vignette, node],
+    isTelling,
     update(player) {
       const now = performance.now();
       const delta = Math.min(MAX_FRAME_MS, now - last);
@@ -117,6 +126,7 @@ export function createBreath(game: GameHandle, isTouch: () => boolean, locate?: 
         line.textContent = texts.hud.firstDive;
         lineWidth = line.offsetWidth;
         replay(line, "told");
+        toldAt = now;
       }
 
       if (now - drawnAt < REDRAW_MS) return;
@@ -135,9 +145,6 @@ export function createBreath(game: GameHandle, isTouch: () => boolean, locate?: 
     },
   };
 }
-
-/** Auf ganze Bildpunkte des Geräts, sonst verschwimmen die Pixel. */
-const snap = (value: number) => Math.round(value * window.devicePixelRatio) / window.devicePixelRatio;
 
 /** Den Satz beim ersten Tauchgang gibt es einmal je Spiel. Ein neues Spiel fängt auch hier von vorn an. */
 function rememberDive(isNewGame: boolean) {

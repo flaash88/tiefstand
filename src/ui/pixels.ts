@@ -80,6 +80,25 @@ const MENU = draw([
 ]);
 export const drawMenu = () => MENU;
 
+const MOUSE = [
+  "...ooooo...",
+  ".oollorroo.",
+  "ollllorrrro",
+  "ollllorrrro",
+  "ollllorrrro",
+  "ooooooooooo",
+  "oxxxxxxxxxo",
+  "oxxxxxxxxxo",
+  "oxxxxxxxxxo",
+  "oxxxxxxxxxo",
+  ".oxxxxxxxo.",
+  "..ooxxxoo..",
+  "....ooo....",
+];
+/** Eine Maus, bei der eine Taste in Messing leuchtet. */
+export const drawMouse = (pressed: "left" | "right") =>
+  draw(MOUSE.map((row) => row.replaceAll("l", pressed === "left" ? "b" : "x").replaceAll("r", pressed === "right" ? "b" : "x")));
+
 /** Vergrößerung, damit ein Zeiger so grob wirkt wie die Welt. */
 const SCALE = 2;
 

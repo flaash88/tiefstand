@@ -124,11 +124,6 @@
   position: absolute;
   inset: var(--tide) 0 0;
   box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  padding-top: clamp(14px, 4vh, 44px);
   border-top: 4px solid #d8f6f5;
   background: linear-gradient(rgb(28 111 134 / 0.86), #0b2b38 60vh);
   transition: top 1.6s cubic-bezier(0.45, 0, 0.3, 1);
@@ -142,7 +137,6 @@
   background: repeating-linear-gradient(90deg, #d8f6f5 0 24px, transparent 24px 64px, #d8f6f5 64px 76px, transparent 76px 148px);
   animation: swell 9s steps(37) infinite linear;
 }
-.intro.on-title .intro-sea { padding-top: clamp(40px, 13vh, 150px); }
 .intro.on-title .intro-text { bottom: calc(100% - var(--tide) - clamp(14px, 4.2vh, 46px)); width: auto; }
 .intro-text {
   position: absolute;
@@ -161,14 +155,11 @@
 .intro h1 canvas { width: calc(var(--signs) * var(--pixel)); height: calc(24 * var(--pixel)); image-rendering: pixelated; }
 #ui .intro p { font-size: clamp(16px, 3vh, 34px); line-height: 1.55; text-wrap: balance; animation: rise 0.8s ease-out both; }
 #ui .intro .intro-radio { color: var(--brass); font-weight: 700; animation: none; }
-#ui .intro .choice { flex: none; min-width: 190px; font-size: clamp(15px, 1.9vh, 21px); }
-#ui .intro .skip { min-height: 48px; padding: 0 16px; grid-auto-flow: column; gap: 8px; color: #b9d5d8; }
+/* Das Meer sinkt, die Knöpfe bleiben, wo sie sind. Sonst liegt beim zweiten Klick „Überspringen“ unter der Maus. */
+#ui .intro :is(.choice, .skip) { position: absolute; bottom: clamp(12px, 6vh, 64px); }
+#ui .intro .choice { left: calc(50% - 95px); width: 190px; font-size: clamp(15px, 1.9vh, 21px); }
+#ui .intro .skip { right: clamp(12px, 3vw, 56px); min-height: 48px; padding: 0 16px; grid-auto-flow: column; gap: 8px; color: #b9d5d8; }
 
 @keyframes swell { to { background-position-x: 148px; } }
 @keyframes signal { to { height: 14px; } }
 @keyframes news { 0%, 40% { background: #7a4a1d; } }
-
-@media (max-height: 340px) {
-  /* Unter dem Hauptknopf ist kein Platz für ein zweites Ziel in Fingergröße. */
-  #ui .intro .skip { position: absolute; right: 12px; }
-}

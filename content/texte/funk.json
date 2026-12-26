@@ -146,6 +146,38 @@
       ]
     },
     {
+      "id": "veit-schleuse",
+      "voice": "veit",
+      "start": {
+        "on": {
+          "on": "messageReceived",
+          "message": "veit-erster-ruf"
+        },
+        "when": [
+          {
+            "is": "not",
+            "condition": {
+              "is": "sluiceOpened",
+              "sluice": "riffschleuse"
+            }
+          },
+          {
+            "is": "not",
+            "condition": {
+              "is": "sluiceRepaired",
+              "sluice": "riffschleuse"
+            }
+          }
+        ]
+      },
+      "delaySeconds": 1,
+      "noise": 0.3,
+      "lines": [
+        "Links unter dir im Riff steht die alte Schleuse. Die kann das Meer kleiner machen, wenn sie einer repariert.",
+        "Mir wär geholfen. Ich hab hier mehr Meer, als ich brauche."
+      ]
+    },
+    {
       "id": "veit-keine-moewe",
       "voice": "veit",
       "start": {
@@ -229,7 +261,8 @@
       "delaySeconds": 1,
       "noise": 0.4,
       "lines": [
-        "Ja, ich bin noch da. Wo soll ich hin."
+        "Ja, ich bin noch da. Wo soll ich hin.",
+        "Die Schleuse ist auch noch da. Links unten, wo es rostig wird."
       ]
     },
     {
@@ -245,7 +278,7 @@
       "noise": 0.35,
       "lines": [
         "Da hat etwas geknirscht. Das war nicht mein Knie, das kenn ich.",
-        "Ist das die alte Schleuse? Von mir aus gern. Ich würde wieder einmal stehen."
+        "Ist das die alte Schleuse? Dann nur zu. Ich würde wieder einmal stehen."
       ]
     },
     {

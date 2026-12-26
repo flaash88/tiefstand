@@ -75,6 +75,8 @@ export function createQueue(sea: ReadonlySet<RadioMessageId>): Queue {
   let silentFor = SILENCE_MS;
   return {
     receive(message) {
+      // Wer aus Ungeduld dreimal funkt, bekommt denselben Satz nicht dreimal.
+      if (playing?.message === message || waiting.includes(message)) return;
       if (cutsIn(message)) {
         // Was dieselbe Stimme vorher sagen wollte, ist überholt. Alle anderen kommen danach dran.
         waiting = waiting.filter(({ voice }) => voice !== message.voice);

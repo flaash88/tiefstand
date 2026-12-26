@@ -31,6 +31,8 @@ export interface KeyboardOptions {
   onUse(): void;
   /** Jemand arbeitet nur mit Tasten: Das Spiel soll selbst zielen. */
   onAutoAim(): void;
+  /** Jemand steuert mit diesen Tasten. */
+  onSteer?(hand: "letters" | "arrows"): void;
 }
 
 export interface Keyboard {
@@ -40,7 +42,7 @@ export interface Keyboard {
 }
 
 export function createKeyboard(target: Window, options: KeyboardOptions): Keyboard {
-  const { presses, talk, toggleBag, close, pickSlot, toggleFullscreen, onUse, onAutoAim } = options;
+  const { presses, talk, toggleBag, close, pickSlot, toggleFullscreen, onUse, onAutoAim, onSteer } = options;
   const held = new Set<string>();
   const isHeld = (codes: readonly string[]) => codes.some((code) => held.has(code));
 
@@ -66,6 +68,7 @@ export function createKeyboard(target: Window, options: KeyboardOptions): Keyboa
     else if (tab) toggleBag(tab);
     else if (code === "Escape") close();
     else held.add(code);
+    if (MOVE_KEYS.has(code)) onSteer?.(code.startsWith("Arrow") ? "arrows" : "letters");
     onUse();
   };
   const up = ({ code }: KeyboardEvent) => {

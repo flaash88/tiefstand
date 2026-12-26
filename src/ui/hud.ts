@@ -14,8 +14,6 @@ export interface Hud {
   note(text: string): void;
   /** Zeigt auf der Messlatte, wohin das Meer sinken würde. `null` blendet es aus. */
   previewLevel(surfaceY: number | null): void;
-  /** Was die Taste gerade benutzen würde, `null` für nichts. Am Handy steht es auf dem Knopf. */
-  prompt(use: { readonly key: string; readonly label: string } | null): void;
   destroy(): void;
 }
 
@@ -27,12 +25,9 @@ export function createHud(game: GameHandle, tooltip: Tooltip): Hud {
   const noteNode = el("p", "note framed");
   noteNode.setAttribute("role", "status");
   let noteTimer = 0;
-  const promptKey = el("kbd");
-  const promptLabel = el("span");
-  const promptNode = el("p", "prompt framed hidden", promptKey, promptLabel);
 
   return {
-    nodes: [level.node, materials.node, el("div", "messages", noteNode, promptNode)],
+    nodes: [level.node, materials.node, el("div", "messages", noteNode)],
     update(player) {
       level.update(player);
       materials.update(player);
@@ -42,12 +37,6 @@ export function createHud(game: GameHandle, tooltip: Tooltip): Hud {
       replay(noteNode, "shown");
       window.clearTimeout(noteTimer);
       noteTimer = window.setTimeout(() => noteNode.classList.remove("shown"), NOTE_MS);
-    },
-    prompt(use) {
-      promptNode.classList.toggle("hidden", !use);
-      if (!use) return;
-      setText(promptKey, use.key);
-      setText(promptLabel, use.label);
     },
     previewLevel: level.preview,
     destroy() {

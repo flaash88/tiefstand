@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
-import type { GameContent, PlayerFocus, PlayerState, ProgressState, SluiceObject } from "../contracts";
+import { IDLE_INPUT, type GameContent, type GameState, type InputFrame, type PlayerFocus, type PlayerState, type ProgressState, type SluiceObject, type Vec2 } from "../contracts";
 import { createSoloSession } from "../core/soloSession";
+import { loadContent } from "../engine/content";
 import { testContent, testMap, testTuning } from "../core/testContent";
-import { airView, clockText, dialogView, hotbarView, isBeside, levelView, miningView, nextPlaceable, ownPlayer, questViews, radioLog, recipeView, sluiceView, timesCraftable } from "./views";
+import texts from "../../content/texte/oberflaeche.json";
+import { airView, callingRadio, clockText, dialogView, hotbarView, isBeside, levelView, loweringChanges, miningRefusal, miningView, nextPlaceable, ownPlayer, questViews, radioLog, recipeView, sluiceView, timesCraftable } from "./views";
 
 /** Oben Erz, für das es Werkzeug braucht, darunter Fels. */
 const map = testMap(["....", "....", "oooo", "####"], { x: 1, y: 1 }, 1);
@@ -308,4 +310,159 @@ describe("Funk und Quests", () => {
     expect(questViews(during({ quests: [{ quest: "fisch", status: "done", step: null }] }))[0]?.hint).toBe("Erledigt.");
     expect(questViews(during({ quests: [{ quest: "ohne-text", status: "active", step: "x" }] }))).toEqual([]);
   });
+});
+
+describe("Funkgerät, das ruft", () => {
+  const radios = testContent(testMap(["....", "####"], { x: 0, y: 0 }, 100, [{ id: "funk", kind: "radio", x: 2, y: 0 }]), {
+    texts: {
+      ...content.texts,
+      messages: [
+        { id: "abends", voice: "stimme", start: { on: { on: "hour", hour: 19 } }, delaySeconds: 0, noise: 0, lines: ["Guten Abend."] },
+        { id: "antwort", voice: "stimme", start: { on: { on: "objectUsed", object: "funk" } }, delaySeconds: 0, noise: 0, lines: ["Hallo?"] },
+      ],
+    },
+  });
+  const calling = (receivedMessages: readonly string[]) => {
+    const { state } = createSoloSession(radios, { seed: 1 });
+    return callingRadio({ content: radios, state: { ...state, progress: { ...state.progress, receivedMessages } } })?.id ?? null;
+  };
+
+  it("ist still, bis jemand gefunkt hat, und wieder still, sobald man dort war", () => {
+    expect(calling([])).toBeNull();
+    expect(calling(["abends"])).toBe("funk");
+    expect(calling(["abends", "antwort"])).toBeNull();
+  });
+});
+
+/** Mit der echten Karte und einem echten Rechenschritt: Das Spiel zielt nur auf Felder, die es abbauen kann. */
+describe("Warum sich nichts abbauen lässt", () => {
+  const reef = loadContent();
+  const press = (position: Vec2, aim: Vec2 | null, change: Partial<PlayerState> = {}, input: Partial<InputFrame> = {}) => {
+    const { state } = createSoloSession(reef, { seed: 1 });
+    const saved: GameState = { ...state, players: state.players.map((own) => ({ ...own, position, ...change })) };
+    const game = createSoloSession(reef, { seed: 1, saved });
+    game.step({ ...IDLE_INPUT, mine: true, ...(aim ? { aim } : {}), ...input });
+    return miningRefusal(game, game.focusOf(game.localPlayer), ownPlayer(game));
+  };
+  const tileOf = (id: string, x: number, y: number) => {
+    expect(createSoloSession(reef, { seed: 1 }).world.tileAt(x, y)).toBe(id);
+    return { x: x + 0.5, y: y + 0.5 };
+  };
+
+  it("liegt bei lebender Koralle am Wasser, mit Maus und mit Taste", () => {
+    expect(press({ x: 37.5, y: 18 }, tileOf("coral", 38, 18))).toBe("alive");
+    // Ohne Maus zählt, was vor der Figur steht. Rundherum ist hier nichts anderes zu holen.
+    tileOf("coral", 25, 24);
+    expect(press({ x: 24.5, y: 24 }, null, { facing: "right" })).toBe("alive");
+  });
+
+  it("liegt am Fels oder am Weg, und nie am Weg, wenn man danebensteht", () => {
+    const start = ownPlayer(createSoloSession(reef, { seed: 1 })).position;
+    expect(press(start, { x: start.x, y: start.y + 0.5 })).toBe("bedrock");
+    expect(press(start, tileOf("coral", 38, 18))).toBe("tooFar");
+  });
+
+  it("schweigt, wenn ohne Maus der Boden drankommt", () => {
+    tileOf("limestone", 68, 12);
+    expect(press({ x: 68.4, y: 12 }, null, { facing: "right" })).toBeNull();
+  });
+
+  it("sagt bei Leitern aus der Karte, dass sie bleiben, und lässt eigene in Ruhe", () => {
+    const fixed = tileOf("ladder", 67, 11);
+    expect(press({ x: 66.5, y: 12 }, fixed)).toBe("fixed");
+    // Mit der Taste genauso, wenn man davorsteht und hinsieht.
+    expect(press({ x: 66.4, y: 10 }, null, { facing: "right" })).toBe("fixed");
+    expect(press({ x: 65.4, y: 10 }, null, { facing: "left" })).toBe("nothingThere");
+    const built = { x: 66, y: 11 };
+    const { state } = createSoloSession(reef, { seed: 1 });
+    const saved: GameState = { ...state, tileChanges: [{ ...built, tile: "ladder" }], players: state.players.map((own) => ({ ...own, position: { x: 65.5, y: 12 } })) };
+    const game = createSoloSession(reef, { seed: 1, saved });
+    game.step({ ...IDLE_INPUT, mine: true, aim: { x: built.x + 0.5, y: built.y + 0.5 } });
+    expect(miningRefusal(game, game.focusOf(game.localPlayer), ownPlayer(game))).toBeNull();
+    expect(ownPlayer(game).control.mining?.tile).toEqual(built);
+  });
+
+  it("behauptet kein Hindernis, wo nur nichts zu holen ist", () => {
+    const field = testMap(["....", "..d.", "####"], { x: 1, y: 1 }, 9);
+    const base = testContent({ ...field, legend: { ...field.legend, d: "dry" } });
+    const dry = { ...base, tiles: [...base.tiles, { id: "dry", solid: false, climbable: false }] };
+    const game = createSoloSession(dry, { seed: 1 });
+    game.step({ ...IDLE_INPUT, mine: true, aim: { x: 2.5, y: 1.5 } });
+    expect(miningRefusal(game, game.focusOf(game.localPlayer), ownPlayer(game))).toBe("nothingThere");
+  });
+
+  it("hält sich in der Ohnmacht zurück", () => {
+    const coral = tileOf("coral", 38, 18);
+    const { state } = createSoloSession(reef, { seed: 1 });
+    const fainted = { ...ownPlayer(createSoloSession(reef, { seed: 1, saved: state })), blackout: { cause: "air", elapsedSeconds: 0, durationSeconds: 1 } } as const;
+    const asked = { ...fainted, position: { x: 37.5, y: 18 }, control: { ...fainted.control, lastInput: { ...IDLE_INPUT, mine: true, aim: coral } } };
+    expect(miningRefusal(createSoloSession(reef, { seed: 1 }), at(null), asked)).toBeNull();
+    expect(miningRefusal(createSoloSession(reef, { seed: 1 }), at(null), { ...asked, blackout: null })).toBe("alive");
+  });
+
+  it("bleibt still bei Klicks ins Leere und wenn der Abbau beginnt", () => {
+    const start = ownPlayer(createSoloSession(reef, { seed: 1 })).position;
+    expect(press(start, { x: start.x + 1, y: start.y - 1 })).toBeNull();
+    // Mit einer Leiter in der Hand zielt das Spiel bis zum Druck auf das Baufeld.
+    expect(press({ x: 68.4, y: 12 }, null, { inventory: { counts: { ladder: 2 } }, selectedPlaceable: "ladder" })).toBeNull();
+  });
+});
+
+describe("Was sich beim Absenken ändert", () => {
+  const reef = loadContent();
+  const gate = reef.map.objects.find((object): object is SluiceObject => object.kind === "sluice");
+  const changes = (counts: Record<string, number> = {}, tileChanges: GameState["tileChanges"] = []) => {
+    if (!gate) throw new Error("keine Schleuse");
+    const { state } = createSoloSession(reef, { seed: 1 });
+    const saved: GameState = { ...state, tileChanges, players: state.players.map((own) => ({ ...own, inventory: { counts } })) };
+    return loweringChanges(createSoloSession(reef, { seed: 1, saved }), gate);
+  };
+
+  it("nennt zuerst, was verloren geht, und wofür es noch fehlt", () => {
+    expect(changes()).toEqual([
+      { item: "algae-fiber", change: "gone", tool: { item: "air-pouch", need: 2, have: 0 } },
+      { item: "coral-fragment", change: "new", tool: null },
+    ]);
+    expect(changes({ "algae-fiber": 3 })[0]?.tool?.have).toBe(3);
+  });
+
+  it("fragt nicht nach Material für ein Werkzeug, das man schon hat", () => {
+    expect(changes({ "air-pouch": 1 })[0]).toEqual({ item: "algae-fiber", change: "gone", tool: null });
+  });
+
+  it("verschweigt, was schon abgeerntet ist", () => {
+    const harvested = reef.map.rows.flatMap((row, y) => [...row].flatMap((char, x) => (reef.map.legend[char] === "algae" ? [{ x, y, tile: null }] : [])));
+    expect(changes({}, harvested).map(({ item }) => item)).toEqual(["coral-fragment"]);
+  });
+
+  it("schweigt von Algen, denen eine Mulde ihr Wasser lässt", () => {
+    // Alle anderen Algen sind geholt, die letzte bekommt ringsum Bretter.
+    const harvested = reef.map.rows.flatMap((row, y) => [...row].flatMap((char, x) => (reef.map.legend[char] === "algae" && !(x === 35 && y === 18) ? [{ x, y, tile: null }] : [])));
+    expect(changes({}, harvested).map(({ item }) => item)).toContain("algae-fiber");
+    const planks = [[34, 18], [36, 18], [35, 19]].map(([x = 0, y = 0]) => ({ x, y, tile: "planks" }));
+    expect(changes({}, [...harvested, ...planks]).map(({ item }) => item)).not.toContain("algae-fiber");
+  });
+
+  it("verspricht kein trockenes Riff, wo Restseen bleiben", () => {
+    if (!gate) throw new Error("keine Schleuse");
+    const game = createSoloSession(reef, { seed: 1, saved: openedAt(gate) });
+    for (let step = 0; step < 60 * 60 && !(game.state.water.surfaceY === gate.lowersToY && game.state.water.lowering === null); step++) game.step(IDLE_INPUT);
+    expect(game.state.water.pools.length).toBeGreaterThan(0);
+    expect(texts.sluice.confirm).toMatch(/Mulden/);
+  });
+
+  it("spricht nur vom Material, nicht vom fertigen Werkzeug, denn das kann noch mehr brauchen", () => {
+    const pouch = reef.recipes.find(({ result }) => result.item === "air-pouch");
+    expect(pouch?.cost.length).toBeGreaterThan(1);
+    for (const sentence of [texts.sluice.neededFor, texts.sluice.enoughFor]) expect(sentence).toMatch(/davon.*\{tool\}/);
+  });
+
+  it("hat zu jeder Änderung im Riff einen Satz", () => {
+    for (const { item } of changes()) expect(texts.sluice.after).toHaveProperty(item);
+  });
+
+  function openedAt(sluice: SluiceObject): GameState {
+    const { state } = createSoloSession(reef, { seed: 1 });
+    return { ...state, progress: { ...state.progress, repairedSluices: [sluice.id], openedSluices: [sluice.id] } };
+  }
 });

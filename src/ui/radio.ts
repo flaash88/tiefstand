@@ -1,4 +1,4 @@
-import type { GameHandle, InputFrame, MapObject, RadioMessage, RadioMessageId } from "../contracts";
+import { STEP_SECONDS, type GameHandle, type InputFrame, type MapObject, type RadioMessage, type RadioMessageId } from "../contracts";
 import type { SoundControls } from "../contracts/modules";
 import { drawGlyph } from "../art/icons";
 import texts from "../../content/texte/oberflaeche.json";
@@ -10,6 +10,8 @@ import { createRecall } from "./recall";
 import { stationsOf } from "./tuning";
 import { dialogView, isBeside, ownPlayer, radioLog, voiceName } from "./views";
 
+/** So lange darf eine Antwort auf sich warten lassen, in Sekunden der Spielzeit. */
+const ANSWER_SECONDS = 2.5;
 /** Nach einem Ruckler oder einem Wechsel des Reiters nicht alles auf einmal nachholen. */
 const MAX_FRAME_MS = 100;
 
@@ -139,8 +141,11 @@ export function createRadioWindow(
 ): RadioWindow {
   /** Ein wiederholter Spruch bleibt stehen, während er noch einmal läuft. */
   const heard = new Set<RadioMessageId>(game.state.progress.receivedMessages);
+  const answers = new Set(game.content.texts.messages.filter(({ start }) => start?.on?.on === "objectUsed").map(({ id }) => id));
   let usedAt: MapObject | null = null;
   let seen = "";
+  /** Kommt bis zu diesem Rechenschritt nichts, war es nur Rauschen. */
+  let silentUntil: number | null = null;
 
   const closeButton = button("square", texts.bag.close, pixelArt(drawGlyph("close"), 2));
   onTap(closeButton, close);
@@ -179,11 +184,13 @@ export function createRadioWindow(
   const stopListening = game.events.on("objectUsed", ({ player, object: id }) => {
     const radio = player === game.localPlayer && game.content.map.objects.find((object) => object.id === id);
     if (!radio || radio.kind !== "radio") return;
+    const wasAnswered = [...heard].some((message) => answers.has(message));
     // Wer funkt, will mit denen reden, die auf Eddas Frequenz sind.
     dial.goHome();
     if (usedAt) return;
-    if (heard.size === 0) {
-      if (live.unheard().length === 0) note(texts.radio.silence);
+    // Beim ersten Mal gibt es nichts nachzulesen, da soll nur die Stimme kommen.
+    if (!wasAnswered) {
+      silentUntil = game.state.tick + ANSWER_SECONDS / STEP_SECONDS;
       return;
     }
     usedAt = radio;
@@ -201,6 +208,11 @@ export function createRadioWindow(
     update() {
       const unheard = live.unheard();
       for (const id of game.state.progress.receivedMessages) if (!unheard.includes(id)) heard.add(id);
+      if (unheard.length > 0) silentUntil = null;
+      if (silentUntil !== null && game.state.tick >= silentUntil) {
+        silentUntil = null;
+        note(texts.radio.silence);
+      }
       if (!usedAt) return;
       // Wer weggeht, hört auf zu lesen.
       if (!isBeside(ownPlayer(game), usedAt, game.content.tuning.player)) {

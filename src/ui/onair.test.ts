@@ -101,6 +101,19 @@ describe("Reihenfolge im Funk", () => {
     for (const [, at] of service) expect(at < 0 || at > quietFrom).toBe(true);
   });
 
+  it("sagt niemandem denselben Satz zweimal hintereinander, nur weil er ungeduldig funkt", () => {
+    const queue = createQueue(sea);
+    for (const id of ["veit-wartet", "veit-wartet", "veit-leiter", "veit-leiter"]) queue.receive(byId(id));
+    expect(queue.unheard()).toEqual(["veit-wartet", "veit-leiter"]);
+    queue.advance(1000, false);
+    queue.receive(byId("veit-wartet"));
+    expect(queue.unheard()).toEqual(["veit-wartet", "veit-leiter"]);
+    // Ist er vorbei, darf er wiederkommen.
+    while (!queue.finish()) queue.hurry();
+    queue.receive(byId("veit-wartet"));
+    expect(queue.unheard()).toEqual(["veit-leiter", "veit-wartet"]);
+  });
+
   it("weiterfunken zeigt erst den ganzen Spruch, dann den nächsten", () => {
     const queue = createQueue(sea);
     queue.receive(byId("veit-stiefel"));

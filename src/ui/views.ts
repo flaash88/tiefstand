@@ -4,14 +4,17 @@ import type {
   DialogState,
   GameContent,
   GameHandle,
+  GameState,
   InventoryState,
   ItemDef,
   ItemId,
   MapObject,
+  ObjectId,
   PlayerFocus,
   PlayerState,
   QuestId,
   QuestStatus,
+  TileId,
   RadioMessageId,
   RecipeDef,
   SluiceObject,
@@ -22,6 +25,8 @@ import type {
 import { dangerOf } from "../audio/heartbeat";
 import { visibleChoices } from "../core/dialogs";
 import { bestTool } from "../core/inventory";
+import { afterLowering } from "../core/water";
+import { createWorld } from "../core/world";
 import labels from "../../content/texte/oberflaeche.json";
 import { BUBBLES, shellOf, type Shell } from "./bubbles";
 
@@ -104,6 +109,55 @@ export function miningView(content: GameContent, world: WorldView, focus: Player
     0,
   );
   return power >= mining.power ? "ready" : "tooHard";
+}
+
+/** Warum gerade nichts abgebaut wird. `alive`: Erst, wenn es trocken liegt. `bedrock`: Nie. `fixed`: Leitern aus der Karte. */
+export type MiningRefusal = "tooHard" | "alive" | "bedrock" | "tooFar" | "blocked" | "fixed" | "nothingThere";
+
+/**
+ * Was jemand erfahren soll, der „Abbauen“ gedrückt hat, ohne dass etwas geschieht. Erst nach dem Rechenschritt fragen,
+ * der den Druck gesehen hat: Vorher weiß das Spiel nicht, worauf er zielt. `null`: Es geht, oder es gibt nichts zu sagen.
+ */
+export function miningRefusal({ content, state, world }: Pick<GameHandle, "content" | "state" | "world">, focus: PlayerFocus, player: PlayerState): MiningRefusal | null {
+  const { lastInput, mining } = player.control;
+  if (mining || !lastInput.mine || player.blackout) return null;
+  if (miningView(content, world, focus, player) === "tooHard") return "tooHard";
+  const { position, facing } = player;
+  const { height } = content.tuning.player;
+  const reach = Math.floor(content.tuning.player.reach);
+  const column = Math.floor(position.x);
+  const [head, foot] = [Math.floor(position.y - height + 0.01), Math.floor(position.y - 0.01)];
+
+  if (lastInput.aim) {
+    // Ein Klick auf ein Ding oder auf ein Feld, das eben erst abgebaut wurde, braucht keine Antwort.
+    if (focus.aimedObject || focus.targetTile) return null;
+    const [x, y] = [Math.floor(lastInput.aim.x), Math.floor(lastInput.aim.y)];
+    const id = world.tileAt(x, y);
+    if (id === null) return null;
+    if (Math.abs(x - column) > reach || y < head - reach || y > foot + reach) return "tooFar";
+    if (isFixedLadder(content, state, x, y, id)) return "fixed";
+    return stubbornness(content, id) ?? (canGive(content, id) ? "blocked" : "nothingThere");
+  }
+  if (focus.targetTile) return null;
+  // Ohne Zielpunkt zählt, was vor der Figur und schräg unter ihr in Reichweite steht. Korallen wachsen meist am Boden.
+  const forward = facing === "right" ? 1 : -1;
+  const near = Array.from({ length: reach + 1 }, (_, step) => Array.from({ length: foot - head + 2 }, (__, row) => ({ x: column + forward * step, y: head + row }))).flat();
+  const reasons = near.map(({ x, y }) => stubbornness(content, world.tileAt(x, y)));
+  if (reasons.includes("alive")) return "alive";
+  const isAtFixedLadder = [column, column + forward].some((x) => [head, foot].some((y) => isFixedLadder(content, state, x, y, world.tileAt(x, y))));
+  return isAtFixedLadder ? "fixed" : "nothingThere";
+}
+
+/** Leitern, die schon auf der Karte stehen, bleiben. Sonst wäre mancher Ort nicht mehr zu erreichen. */
+const isFixedLadder = ({ tiles }: GameContent, { tileChanges }: GameState, x: number, y: number, id: TileId | null) =>
+  tiles.some((tile) => tile.id === id && tile.climbable) && !tileChanges.some((change) => change.x === x && change.y === y);
+
+const canGive = ({ tiles }: GameContent, id: TileId | null) => tiles.some((tile) => tile.id === id && tile.mining);
+
+function stubbornness({ tiles }: GameContent, id: TileId | null): "alive" | "bedrock" | null {
+  const tile = tiles.find((candidate) => candidate.id === id);
+  if (!tile?.solid || tile.mining) return null;
+  return tiles.some((dry) => dry.id === tile.whenDry && dry.mining) ? "alive" : "bedrock";
 }
 
 export interface CostView {
@@ -200,6 +254,55 @@ export function sluiceView(game: Pick<GameHandle, "content" | "state" | "world" 
   };
 }
 
+/** Was sich beim Absenken an einem Material ändert. */
+export interface LoweringChange {
+  readonly item: ItemId;
+  /** `gone`: Es vertrocknet, wo kein Wasser stehen bleibt. `new`: Danach lässt es sich abbauen. */
+  readonly change: "gone" | "new";
+  /** Ein Werkzeug, das noch fehlt und dieses Material braucht. */
+  readonly tool: { readonly item: ItemId; readonly need: number; readonly have: number } | null;
+}
+
+/** Eine Vorschau gilt, bis jemand die Welt umbaut. Dann ist die Liste der Änderungen eine neue. */
+const forecasts = new WeakMap<GameState["tileChanges"], { readonly content: GameContent; readonly surfaceY: number; readonly toY: number; readonly found: ReadonlyMap<ItemId, LoweringChange["change"]> }>();
+
+/** Rechnet das Absenken mit der Spiellogik zu Ende. Nur sie weiß, in welchen Mulden Wasser stehen bleibt. */
+function forecast(content: GameContent, state: GameState, { id, lowersToY: toY }: Pick<SluiceObject, "id" | "lowersToY">): ReadonlyMap<ItemId, LoweringChange["change"]> {
+  const { surfaceY } = state.water;
+  const known = forecasts.get(state.tileChanges);
+  if (known?.content === content && known.surfaceY === surfaceY && known.toY === toY) return known.found;
+  const worldOf = createWorld(content.map, content.tiles);
+  const lowering = { sluice: id, fromY: surfaceY, toY, elapsedSeconds: 0, durationSeconds: content.tuning.water.loweringSeconds };
+  const [before, after] = [worldOf(state), worldOf(afterLowering(content, worldOf, { ...state, water: { ...state.water, lowering } }))];
+  const found = new Map<ItemId, LoweringChange["change"]>();
+  for (let y = 0; y < before.height; y++) {
+    for (let x = 0; x < before.width; x++) {
+      if (before.tileAt(x, y) === after.tileAt(x, y)) continue;
+      const [wet, dry] = [before, after].map((world) => world.defAt(x, y)?.mining?.drops.map(({ item }) => item) ?? []);
+      for (const item of wet ?? []) if (!dry?.includes(item)) found.set(item, "gone");
+      for (const item of dry ?? []) if (!wet?.includes(item)) found.set(item, "new");
+    }
+  }
+  forecasts.set(state.tileChanges, { content, surfaceY, toY, found });
+  return found;
+}
+
+/** Was vertrocknet und was dazukommt, wenn diese Schleuse aufgeht, und ob das Material für ein Werkzeug noch fehlt. */
+export function loweringChanges(game: Pick<GameHandle, "content" | "state" | "localPlayer">, sluice: Pick<SluiceObject, "id" | "lowersToY">): LoweringChange[] {
+  const { content, state } = game;
+  const { inventory } = ownPlayer(game);
+  const toolFor = (item: ItemId): LoweringChange["tool"] => {
+    for (const { result, cost } of content.recipes) {
+      const need = cost.find((part) => part.item === item)?.count;
+      const isTool = content.items.some(({ id, kind }) => id === result.item && kind === "tool");
+      if (need && isTool && countOf(inventory, result.item) === 0) return { item: result.item, need, have: countOf(inventory, item) };
+    }
+    return null;
+  };
+  // Zuerst, was man verliert.
+  return [...forecast(content, state, sluice)].toSorted(([, a], [, b]) => a.localeCompare(b)).map(([item, change]) => ({ item, change, tool: change === "gone" ? toolFor(item) : null }));
+}
+
 /** Steht die Figur noch bei dem Ding? Nur für die Anzeige. Ob etwas wirklich geht, entscheidet die Spiellogik. */
 export function isBeside({ position }: PlayerState, { x, y }: MapObject, { width, height, reach }: TuningFile["player"]): boolean {
   const dx = Math.max(0, Math.abs(position.x - (x + 0.5)) - (width + 1) / 2);
@@ -225,6 +328,18 @@ export function radioLog(game: Pick<GameHandle, "content" | "state">): readonly 
     .flatMap((id) => game.content.texts.messages.filter((message) => message.id === id))
     .map(({ id, voice, lines }) => ({ id, speaker: voiceName(game, voice), lines }))
     .toReversed();
+}
+
+/** Hat an diesem Funkgerät schon jemand geantwortet? Wer sich meldet, ohne dass man etwas tut, zählt nicht. */
+export function hasAnswered({ content, state }: Pick<GameHandle, "content" | "state">, radio: ObjectId): boolean {
+  const { receivedMessages } = state.progress;
+  return content.texts.messages.some(({ id, start }) => start?.on?.on === "objectUsed" && start.on.object === radio && receivedMessages.includes(id));
+}
+
+/** Das Funkgerät, an dem jemand gerufen hat und noch auf Antwort wartet. */
+export function callingRadio(game: Pick<GameHandle, "content" | "state">): MapObject | null {
+  if (game.state.progress.receivedMessages.length === 0) return null;
+  return game.content.map.objects.find(({ id, kind }) => kind === "radio" && !hasAnswered(game, id)) ?? null;
 }
 
 export interface QuestView {
