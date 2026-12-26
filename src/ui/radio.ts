@@ -163,6 +163,7 @@ export function createRadioWindow(
 ): RadioWindow {
   /** Ein wiederholter Spruch bleibt stehen, während er noch einmal läuft. */
   const heard = new Set<RadioMessageId>(game.state.progress.receivedMessages);
+  const answers = new Set(game.content.texts.messages.filter(({ start }) => start?.on?.on === "objectUsed").map(({ id }) => id));
   let usedAt: MapObject | null = null;
   let seen = "";
 
@@ -203,10 +204,12 @@ export function createRadioWindow(
   const stopListening = game.events.on("objectUsed", ({ player, object: id }) => {
     const radio = player === game.localPlayer && game.content.map.objects.find((object) => object.id === id);
     if (!radio || radio.kind !== "radio") return;
+    const wasAnswered = [...heard].some((message) => answers.has(message));
     // Wer funkt, will mit denen reden, die auf Eddas Frequenz sind.
     dial.goHome();
     if (usedAt) return;
-    if (heard.size === 0) {
+    // Beim ersten Mal gibt es nichts nachzulesen, da soll nur die Stimme kommen.
+    if (!wasAnswered) {
       if (live.unheard().length === 0) note(texts.radio.silence);
       return;
     }

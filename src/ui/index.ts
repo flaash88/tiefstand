@@ -9,6 +9,7 @@ import { createBreath } from "./breath";
 import { createDesk } from "./desk";
 import { createDialog } from "./dialog";
 import { button, el, onTap, pixelArt, setText, setVar } from "./dom";
+import { createHints, type Hand } from "./hints";
 import { createHotbar } from "./hotbar";
 import { createHud } from "./hud";
 import { createIntro } from "./intro";
@@ -17,6 +18,7 @@ import { createMouse } from "./mouse";
 import { createPauseMenu, toggleFullscreen } from "./pause";
 import pcStyles from "./pc.css?inline";
 import { defineCursors, drawMenu, type CursorName } from "./pixels";
+import { createPrompt } from "./prompt";
 import { createQuestList } from "./quests";
 import { createRadio, createRadioWindow } from "./radio";
 import { createRotateHint } from "./rotate";
@@ -49,6 +51,7 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate) => 
   const breath = createBreath(game, isTouch, locate);
   const hud = createHud(game, tooltip);
   const hotbar = createHotbar(game, tooltip, hud.note);
+  const prompt = createPrompt(game, locate);
 
   const useTouch = (next: boolean) => {
     if (isTouch() === next && root.dataset.controls) return;
@@ -101,6 +104,16 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate) => 
   const menuButton = button("square menu-button", texts.pause.menu, pixelArt(drawMenu(), 2), el("kbd", "", "Esc"));
   onTap(menuButton, pause.open);
 
+  let steeredWith: Exclude<Hand, "touch"> = "letters";
+  const hints = createHints(
+    game,
+    () => (isTouch() ? "touch" : steeredWith),
+    { stick: stick.show, jump: pad.buttons.jump.node, mine: pad.buttons.mine.node, build: pad.buttons.build.node },
+    bagButton,
+    hotbar.node,
+    locate,
+  );
+
   const mouse = createMouse(window, {
     now: () => performance.now(),
     presses,
@@ -124,6 +137,9 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate) => 
     toggleFullscreen,
     onUse: () => useTouch(false),
     onAutoAim: mouse.rest,
+    onSteer: (hand) => {
+      steeredWith = hand;
+    },
   });
   useTouch(window.matchMedia("(pointer: coarse)").matches);
 
@@ -140,6 +156,8 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate) => 
   root.append(
     el("style", "", styles, pcStyles, storyStyles),
     ...breath.nodes,
+    ...prompt.nodes,
+    hints.node,
     ...hud.nodes,
     quests.node,
     radio.node,
@@ -196,7 +214,7 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate) => 
       setText(interact.label, label);
       interact.node.setAttribute("aria-label", label);
     }
-    hud.prompt(label === null || isSideOpen() ? null : { key: focus.aimedObject ? texts.prompt.mouse : texts.prompt.key, label });
+    prompt.update(!nearby || label === null || isSideOpen() ? null : { object: nearby, key: focus.aimedObject ? texts.prompt.mouse : texts.prompt.key, label });
   };
 
   const updatePad = (player: PlayerState, focus: PlayerFocus) => {
@@ -224,29 +242,6 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate) => 
     if (page.dataset.cursor !== cursor) page.dataset.cursor = cursor;
   };
 
-  let frame = 0;
-  const update = () => {
-    frame = requestAnimationFrame(update);
-    dialog.update();
-    mouse.update();
-    const player = ownPlayer(game);
-    const focus = game.focusOf(player.id);
-    breath.update(player);
-    blackout.update(player);
-    hud.update(player);
-    hotbar.update(player);
-    updateUse(focus);
-    updatePad(player, focus);
-    updateCursor(focus);
-    sluice.update(player);
-    radio.update();
-    radioWindow.update();
-    quests.update(dialogView(game) !== null || !radio.node.classList.contains("hidden"));
-    bag.update(player, focus.inHarbor);
-    desk.update(player, focus.inHarbor);
-  };
-  update();
-
   const input: InputSource = {
     read() {
       // Wer redet, steht still. Direkt aus dem Zustand, das Fenster folgt erst mit dem nächsten Bild.
@@ -266,6 +261,30 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate) => 
     },
     pointer: () => (isTouch() || radioWindow.input() ? null : mouse.pointer()),
   };
+
+  let frame = 0;
+  const update = () => {
+    frame = requestAnimationFrame(update);
+    dialog.update();
+    mouse.update();
+    const player = ownPlayer(game);
+    const focus = game.focusOf(player.id);
+    breath.update(player);
+    blackout.update(player);
+    hud.update(player);
+    hotbar.update(player);
+    updateUse(focus);
+    updatePad(player, focus);
+    updateCursor(focus);
+    hints.update(player, focus, input.read(), isSideOpen() || dialogView(game) !== null);
+    sluice.update(player);
+    radio.update();
+    radioWindow.update();
+    quests.update(dialogView(game) !== null || !radio.node.classList.contains("hidden"));
+    bag.update(player, focus.inHarbor);
+    desk.update(player, focus.inHarbor);
+  };
+  update();
 
   return {
     input,
@@ -287,6 +306,7 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate) => 
       pause.destroy();
       savePanel?.destroy();
       blackout.destroy();
+      hints.destroy();
       hud.destroy();
       rotate.destroy();
       delete page.dataset.cursor;

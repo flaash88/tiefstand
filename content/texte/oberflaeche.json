@@ -106,6 +106,10 @@
     "pickFirst": "Such dir erst ein Bauteil aus: Mausrad oder 1 bis 9.",
     "makeFirst": "Zum Bauen brauchst du ein Bauteil. C öffnet die Tasche."
   },
+  "hints": {
+    "letters": { "left": "A", "right": "D", "up": "W", "down": "S" },
+    "arrows": { "left": "←", "right": "→", "up": "↑", "down": "↓" }
+  },
   "prompt": {
     "key": "E",
     "mouse": "Rechtsklick"

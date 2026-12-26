@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { GameContent, PlayerFocus, PlayerState, ProgressState, SluiceObject } from "../contracts";
 import { createSoloSession } from "../core/soloSession";
 import { testContent, testMap, testTuning } from "../core/testContent";
-import { airView, clockText, dialogView, hotbarView, isBeside, levelView, miningView, nextPlaceable, ownPlayer, questViews, radioLog, recipeView, sluiceView, timesCraftable } from "./views";
+import { airView, callingRadio, clockText, dialogView, hotbarView, isBeside, levelView, miningView, nextPlaceable, ownPlayer, questViews, radioLog, recipeView, sluiceView, timesCraftable } from "./views";
 
 /** Oben Erz, für das es Werkzeug braucht, darunter Fels. */
 const map = testMap(["....", "....", "oooo", "####"], { x: 1, y: 1 }, 1);
@@ -307,5 +307,27 @@ describe("Funk und Quests", () => {
     ]);
     expect(questViews(during({ quests: [{ quest: "fisch", status: "done", step: null }] }))[0]?.hint).toBe("Erledigt.");
     expect(questViews(during({ quests: [{ quest: "ohne-text", status: "active", step: "x" }] }))).toEqual([]);
+  });
+});
+
+describe("Funkgerät, das ruft", () => {
+  const radios = testContent(testMap(["....", "####"], { x: 0, y: 0 }, 100, [{ id: "funk", kind: "radio", x: 2, y: 0 }]), {
+    texts: {
+      ...content.texts,
+      messages: [
+        { id: "abends", voice: "stimme", start: { on: { on: "hour", hour: 19 } }, delaySeconds: 0, noise: 0, lines: ["Guten Abend."] },
+        { id: "antwort", voice: "stimme", start: { on: { on: "objectUsed", object: "funk" } }, delaySeconds: 0, noise: 0, lines: ["Hallo?"] },
+      ],
+    },
+  });
+  const calling = (receivedMessages: readonly string[]) => {
+    const { state } = createSoloSession(radios, { seed: 1 });
+    return callingRadio({ content: radios, state: { ...state, progress: { ...state.progress, receivedMessages } } })?.id ?? null;
+  };
+
+  it("ist still, bis jemand gefunkt hat, und wieder still, sobald man dort war", () => {
+    expect(calling([])).toBeNull();
+    expect(calling(["abends"])).toBe("funk");
+    expect(calling(["abends", "antwort"])).toBeNull();
   });
 });

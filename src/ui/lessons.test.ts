@@ -1,0 +1,140 @@
+import { describe, expect, it } from "vitest";
+import { IDLE_INPUT, STEP_SECONDS, type GameState, type InputFrame } from "../contracts";
+import { createSoloSession } from "../core/soloSession";
+import { testContent, testMap } from "../core/testContent";
+import { createLessons, LESSONS, situations, type Lesson } from "./lessons";
+import { ownPlayer } from "./views";
+
+interface Setup {
+  readonly at: { readonly x: number; readonly y: number };
+  readonly surface?: number;
+  readonly known?: readonly Lesson[];
+  readonly counts?: Record<string, number>;
+  readonly holds?: string;
+}
+
+/** Echte Simulation, damit die Hinweise zu dem passen, was die Figur wirklich kann. */
+function play(rows: readonly string[], { at, surface = 100, known = [], counts = {}, holds }: Setup) {
+  const content = testContent(testMap(rows, at, surface));
+  const fresh = createSoloSession(content, { seed: 1 });
+  const saved: GameState = { ...fresh.state, players: fresh.state.players.map((player) => ({ ...player, inventory: { counts }, selectedPlaceable: holds ?? null })) };
+  const session = createSoloSession(content, { seed: 1, saved });
+  let learned: readonly Lesson[] = known;
+  const lessons = createLessons(session, known, STEP_SECONDS, (now) => {
+    learned = [...now];
+  });
+  const focus = () => session.focusOf(session.localPlayer);
+  return {
+    lessons,
+    learned: () => learned,
+    player: () => ownPlayer(session),
+    offers: (moveX: InputFrame["moveX"] = 0) => situations(session, ownPlayer(session), focus(), { moveX }),
+    run(seconds: number, input: Partial<InputFrame> = {}, isBusy = false) {
+      const held = { ...IDLE_INPUT, ...input };
+      let shown = lessons.update(ownPlayer(session), focus(), held, isBusy);
+      for (let i = 0; i < Math.round(seconds / STEP_SECONDS); i++) {
+        session.step(held);
+        shown = lessons.update(ownPlayer(session), focus(), held, isBusy);
+      }
+      return shown;
+    },
+  };
+}
+
+const FLAT = [...Array.from({ length: 5 }, () => ".".repeat(12)), "#".repeat(12)];
+const SHAFT = ["......", "......", "##H###", "##H###", "##H###", "##H###", "######"];
+const SEA = [...Array.from({ length: 12 }, () => ".".repeat(8)), "#".repeat(8)];
+const lessonOf = (shown: { readonly lesson: Lesson } | null) => shown?.lesson ?? null;
+
+describe("Handgriffe am Anfang", () => {
+  it("zeigt die Lauftasten erst, wenn jemand zögert", () => {
+    const g = play(FLAT, { at: { x: 5, y: 4 } });
+    expect(g.run(1)).toBeNull();
+    expect(g.run(2)).toEqual({ lesson: "move", ways: ["left", "right"], tile: null });
+  });
+
+  it("verschwindet, sobald man es getan hat, und kommt nie wieder", () => {
+    const g = play(FLAT, { at: { x: 3, y: 4 } });
+    g.run(3);
+    g.run(0.6, { moveX: 1 });
+    expect(g.learned()).toEqual(["move"]);
+    expect(g.run(6)).toBeNull();
+  });
+
+  it("bleibt aus bei allen, die es von selbst tun", () => {
+    const g = play(FLAT, { at: { x: 3, y: 4 } });
+    g.run(0.6, { moveX: 1 });
+    expect(g.learned()).toEqual(["move"]);
+  });
+
+  it("zählt weder im Gespräch noch bei offenem Fenster", () => {
+    const g = play(FLAT, { at: { x: 5, y: 4 } });
+    expect(g.run(6, {}, true)).toBeNull();
+    expect(g.run(1)).toBeNull();
+  });
+
+  it("zeigt an der Leiter nur Richtungen, in die sie führt", () => {
+    const top = play(SHAFT, { at: { x: 2, y: 1 }, known: ["move"] });
+    expect(top.run(1.5)).toEqual({ lesson: "climb", ways: ["down"], tile: null });
+    top.run(1, { moveY: 1 });
+    expect(top.learned()).toContain("climb");
+    const bottom = play(SHAFT, { at: { x: 2, y: 5 }, known: ["move"] });
+    expect(bottom.run(1.5)?.ways).toEqual(["up"]);
+  });
+
+  it("zeigt den Sprung nur vor Stufen, die man schafft", () => {
+    const wall = (height: number) => [...Array.from({ length: 6 }, (_, y) => (y >= 6 - height ? ".....#######" : "............")), "############"];
+    expect(lessonOf(play(wall(1), { at: { x: 3, y: 5 } }).run(1.5, { moveX: 1 }))).toBe("jump");
+    expect(lessonOf(play(wall(2), { at: { x: 3, y: 5 } }).run(1.5, { moveX: 1 }))).toBe("jump");
+    expect(lessonOf(play(wall(4), { at: { x: 3, y: 5 } }).run(1.5, { moveX: 1 }))).toBeNull();
+  });
+
+  it("zeigt an der Oberfläche hinunter und bei halber Luft wieder hinauf", () => {
+    const g = play(SEA, { at: { x: 4, y: 3 }, surface: 3 });
+    expect(g.run(4)).toMatchObject({ lesson: "dive", ways: ["down"] });
+    g.run(1.5, { moveY: 1 });
+    expect(g.learned()).toContain("dive");
+    expect(g.run(13, { moveY: 1 })).toMatchObject({ lesson: "surface", ways: ["up"] });
+    g.run(6, { moveY: -1 });
+    expect(g.learned()).toContain("surface");
+  });
+
+  it("zeigt im flachen Wasser kein Tauchen", () => {
+    const g = play(["......", "......", "......", "......", "######"], { at: { x: 3, y: 3 }, surface: 3 });
+    expect(g.offers().map(({ lesson }) => lesson)).not.toContain("dive");
+  });
+
+  it("zeigt Craften, sobald etwas geht, und gibt nach einer Weile Ruhe", () => {
+    const poor = play(FLAT, { at: { x: 5, y: 4 }, known: ["move"], counts: { chalk: 1 } });
+    // Im Hafen ginge die Spitzhacke, unterwegs nur die Leiter, und die kostet zwei.
+    expect(poor.run(3)).toBeNull();
+    const rich = play(FLAT, { at: { x: 5, y: 4 }, known: ["move"], counts: { chalk: 2 } });
+    expect(lessonOf(rich.run(1.5))).toBe("craft");
+    expect(rich.run(20)).toBeNull();
+    rich.lessons.learn("craft");
+    expect(rich.learned()).toContain("craft");
+  });
+
+  it("zeigt Bauen, wenn etwas dafür in der Tasche ist, erst die Leiste, dann das Feld", () => {
+    const known: Lesson[] = ["move", "craft"];
+    const loose = play(FLAT, { at: { x: 5, y: 4 }, known, counts: { ladder: 3 } });
+    expect(loose.run(2)).toEqual({ lesson: "build", ways: [], tile: null });
+    const ready = play(FLAT, { at: { x: 5, y: 4 }, known, counts: { ladder: 3 }, holds: "ladder" });
+    expect(ready.run(2)).toMatchObject({ lesson: "build", tile: { x: expect.any(Number), y: expect.any(Number) } });
+  });
+
+  it("zeigt Abbauen nur, wo es mit bloßen Händen geht, und nie an eben Gebautem", () => {
+    const lessonsAt = (sign: string, counts = {}) => {
+      const g = play(["......", "......", `...${sign}..`, `...${sign}..`, "######"], { at: { x: 2, y: 3 }, counts });
+      return g.offers().map(({ lesson }) => lesson);
+    };
+    expect(lessonsAt("a")).toContain("mine");
+    expect(lessonsAt("o")).not.toContain("mine");
+    expect(lessonsAt("o", { pickaxe: 1 })).toContain("mine");
+    expect(lessonsAt("H")).not.toContain("mine");
+  });
+
+  it("sagt nichts mehr, wenn alles gelernt ist", () => {
+    expect(play(FLAT, { at: { x: 5, y: 4 }, known: LESSONS }).run(5)).toBeNull();
+  });
+});

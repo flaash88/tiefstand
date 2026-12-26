@@ -13,6 +13,8 @@ export interface Stick {
   readonly node: HTMLElement;
   direction(): Vec2;
   release(): void;
+  /** Der ruhende Knopf zeigt vor, wohin man ihn ziehen kann. */
+  show(way: "sideways" | "left" | "right" | "up" | "down" | null): void;
 }
 
 /** Entsteht dort, wo der Daumen aufkommt. Im Ruhezustand zeigt er nur, wo man hingreifen kann. */
@@ -60,7 +62,15 @@ export function createStick(): Stick {
     });
   }
 
-  return { node, direction: () => direction, release };
+  return {
+    node,
+    direction: () => direction,
+    release,
+    show(way) {
+      if (way === null) delete node.dataset.show;
+      else if (node.dataset.show !== way) node.dataset.show = way;
+    },
+  };
 }
 
 export interface ActionButton {

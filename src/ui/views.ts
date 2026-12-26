@@ -8,6 +8,7 @@ import type {
   ItemDef,
   ItemId,
   MapObject,
+  ObjectId,
   PlayerFocus,
   PlayerState,
   QuestId,
@@ -225,6 +226,18 @@ export function radioLog(game: Pick<GameHandle, "content" | "state">): readonly 
     .flatMap((id) => game.content.texts.messages.filter((message) => message.id === id))
     .map(({ id, voice, lines }) => ({ id, speaker: voiceName(game, voice), lines }))
     .toReversed();
+}
+
+/** Hat an diesem Funkgerät schon jemand geantwortet? Wer sich meldet, ohne dass man etwas tut, zählt nicht. */
+export function hasAnswered({ content, state }: Pick<GameHandle, "content" | "state">, radio: ObjectId): boolean {
+  const { receivedMessages } = state.progress;
+  return content.texts.messages.some(({ id, start }) => start?.on?.on === "objectUsed" && start.on.object === radio && receivedMessages.includes(id));
+}
+
+/** Das Funkgerät, an dem jemand gerufen hat und noch auf Antwort wartet. */
+export function callingRadio(game: Pick<GameHandle, "content" | "state">): MapObject | null {
+  if (game.state.progress.receivedMessages.length === 0) return null;
+  return game.content.map.objects.find(({ id, kind }) => kind === "radio" && !hasAnswered(game, id)) ?? null;
 }
 
 export interface QuestView {

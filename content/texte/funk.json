@@ -146,6 +146,31 @@
       ]
     },
     {
+      "id": "veit-schleuse",
+      "voice": "veit",
+      "start": {
+        "on": {
+          "on": "messageReceived",
+          "message": "veit-erster-ruf"
+        },
+        "when": [
+          {
+            "is": "not",
+            "condition": {
+              "is": "sluiceOpened",
+              "sluice": "riffschleuse"
+            }
+          }
+        ]
+      },
+      "delaySeconds": 8,
+      "noise": 0.3,
+      "lines": [
+        "Falls du keine bist: Links unten im Riff steht die alte Schleuse. Die kann das Meer kleiner machen.",
+        "Mir wär geholfen. Ich hab hier mehr Meer, als ich brauche."
+      ]
+    },
+    {
       "id": "veit-keine-moewe",
       "voice": "veit",
       "start": {
@@ -229,7 +254,8 @@
       "delaySeconds": 1,
       "noise": 0.4,
       "lines": [
-        "Ja, ich bin noch da. Wo soll ich hin."
+        "Ja, ich bin noch da. Wo soll ich hin.",
+        "Die Schleuse ist auch noch da. Links unten, wo es rostig wird."
       ]
     },
     {

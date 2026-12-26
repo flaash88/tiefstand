@@ -5,6 +5,7 @@ import texts from "../../content/texte/oberflaeche.json";
 import { pulseAt } from "../audio/heartbeat";
 import { BUBBLES_SIZE, drawBubbles, POP_SECONDS } from "./bubbles";
 import { el, replay, setVar } from "./dom";
+import { figureOnScreen, snap } from "./place";
 import { airView } from "./views";
 
 const TOUCH_SCALE = 1.5;
@@ -54,17 +55,8 @@ export function createBreath(game: GameHandle, isTouch: () => boolean, locate?: 
   let shownDanger = -1;
   let lineWidth = 0;
 
-  /** Mitte der Figur am Bildschirm und die Größe eines Felds, beides in CSS-Bildpunkten. */
-  const figure = ({ position }: PlayerState) => {
-    const place = locate?.();
-    // Ohne Auskunft der Engine: Die Kamera hält die eigene Figur in der Mitte.
-    if (!place) return { x: window.innerWidth / 2, y: window.innerHeight / 2, tile: 3 * TILE_SIZE };
-    const { left, top, tile } = place;
-    return { x: left + position.x * tile, y: top + (position.y - tuning.player.height / 2) * tile, tile };
-  };
-
   const follow = (player: PlayerState, delta: number) => {
-    const { x, y, tile } = figure(player);
+    const { x, y, tile } = figureOnScreen(locate, player, tuning.player.height);
     const share = 1 - 0.5 ** (delta / FOLLOW_MS);
     if (!at || Math.hypot(x - at.x, y - at.y) > TELEPORT * tile) at = { x, y };
     else at = { x: at.x + (x - at.x) * share, y: at.y + (y - at.y) * share };
@@ -135,9 +127,6 @@ export function createBreath(game: GameHandle, isTouch: () => boolean, locate?: 
     },
   };
 }
-
-/** Auf ganze Bildpunkte des Geräts, sonst verschwimmen die Pixel. */
-const snap = (value: number) => Math.round(value * window.devicePixelRatio) / window.devicePixelRatio;
 
 /** Den Satz beim ersten Tauchgang gibt es einmal je Spiel. Ein neues Spiel fängt auch hier von vorn an. */
 function rememberDive(isNewGame: boolean) {

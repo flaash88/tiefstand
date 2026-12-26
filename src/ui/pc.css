@@ -59,8 +59,10 @@ html[data-cursor="none"] { cursor: none; }
 
 #ui[data-controls="keys"] .messages { bottom: calc(var(--bottom) + 84px); left: 50%; max-width: 420px; }
 .prompt { display: flex; align-items: center; gap: 8px; padding: 6px 12px !important; font-weight: 700; }
-.prompt.hidden { display: none; }
 .prompt kbd { font-size: 13px; }
+
+/* Das Bauteil liegt bereit, jetzt gehört es in die Hand. */
+#ui .hotbar.wanted .slot:not(.none) { animation: beckon 1.1s ease-in-out infinite; }
 
 /* ---- Tasche am PC ---- */
 
