@@ -18,6 +18,8 @@ const TELEPORT = 3;
 /** So lange verblassen sie nach dem Auftauchen, siehe `.breath` im Stylesheet. */
 const FADE_MS = 250;
 const MAX_FRAME_MS = 100;
+/** So viel Abstand hält der Satz zum Bildrand, in CSS-Bildpunkten. Am Handy stehen dort Messlatte und Knöpfe. */
+const LINE_MARGIN = 80;
 /** Erst wenn der Kopf wirklich unten ist, nicht schon beim Wippen an der Oberfläche. */
 const FIRST_DIVE_SECONDS = 0.7;
 const SEEN_KEY = "tiefstand.getaucht";
@@ -50,6 +52,7 @@ export function createBreath(game: GameHandle, isTouch: () => boolean, locate?: 
   let drawnAt = -Infinity;
   let visibleAt = -Infinity;
   let shownDanger = -1;
+  let lineWidth = 0;
 
   /** Mitte der Figur am Bildschirm und die Größe eines Felds, beides in CSS-Bildpunkten. */
   const figure = ({ position }: PlayerState) => {
@@ -70,6 +73,9 @@ export function createBreath(game: GameHandle, isTouch: () => boolean, locate?: 
     setVar(node, "--size", `${size}px`);
     setVar(vignette, "--x", `${Math.round(at.x - window.innerWidth / 2)}px`);
     setVar(vignette, "--y", `${Math.round(at.y - window.innerHeight / 2)}px`);
+    // Am Kartenrand steht die Figur am Bildrand. Der Satz soll dort ganz zu lesen sein.
+    const reach = lineWidth / 2 + LINE_MARGIN;
+    setVar(line, "--shift", `${Math.round(Math.max(reach, Math.min(window.innerWidth - reach, at.x)) - at.x)}px`);
     const side = player.facing === "right" ? 1 : -1;
     facing = calm.matches ? side : side + (facing - side) * 0.5 ** (delta / TURN_MS);
   };
@@ -109,6 +115,7 @@ export function createBreath(game: GameHandle, isTouch: () => boolean, locate?: 
       if (firstDive.isPending() && player.maxAirSeconds - player.airSeconds > FIRST_DIVE_SECONDS) {
         firstDive.done();
         line.textContent = texts.hud.firstDive;
+        lineWidth = line.offsetWidth;
         replay(line, "told");
       }
 
