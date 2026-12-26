@@ -1,7 +1,5 @@
 import { art } from "./art";
 import { mountAudio } from "./audio";
-import { TILE_SIZE } from "./contracts";
-import type { LocateWorld } from "./contracts/modules";
 import { createSoloSession } from "./core/soloSession";
 import { loadContent } from "./engine/content";
 import { withDayLength } from "./engine/dayLength";
@@ -47,15 +45,7 @@ window.setInterval(saves.save, SAVE_EVERY_MS);
 const stage = element("game");
 const display = createDisplay(stage);
 let engine: ReturnType<typeof startEngine> | null = null;
-/** Fragt die Kamera selbst, damit die Oberfläche ihre Regeln nicht kennen muss. */
-const locateWorld: LocateWorld = () => {
-  const camera = engine?.scene.getScene("world")?.cameras?.main;
-  if (!engine || !camera) return null;
-  const pixel = camera.zoom * engine.scale.zoom;
-  const corner = camera.getWorldPoint(0, 0);
-  return { left: -corner.x * pixel, top: -corner.y * pixel, tile: TILE_SIZE * pixel };
-};
-const ui = mountUi(element("ui"), session, saves, display, mountAudio(session).sound, locateWorld);
+const ui = mountUi(element("ui"), session, saves, display, mountAudio(session).sound, () => engine?.locate() ?? null);
 // Nur in der Entwicklung: Zustand ansehen, Befehle geben und Spielstände laden, solange Fenster dafür fehlen.
 if (import.meta.env.DEV) Object.assign(window, { session, saves });
 
