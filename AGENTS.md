@@ -73,7 +73,7 @@ Die Instanzen kennen die Chats der anderen nicht. Was nicht im Repo, in einem Is
 
 ## Grafik und Sound
 
-- Nur selbst erzeugt, durch Code im Repo. Keine fremden Assets, keine Assets oder Namen aus anderen Spielen.
+- Nur selbst erzeugt, durch Code im Repo. Keine fremden Assets, keine Assets oder Namen aus anderen Spielen. **Einzige Ausnahme:** Sprachaufnahmen mit KI-Stimmen nach `SPIELBUCH.md`, Abschnitt 19. Dienst, Kosten und Stimmen entscheidet Daniel, vorher nimmt niemand etwas auf.
 - Starbound ist Geschmacksrichtung, keine Vorlage zum Kopieren.
 
 ## Fertig heißt
