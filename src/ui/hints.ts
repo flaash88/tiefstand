@@ -99,12 +99,15 @@ export function createHints(game: GameHandle, hand: () => Hand, touch: TouchTarg
         const isShown = Boolean(at) && !isTouch;
         const asKey = now === "arrows";
         mouse[kind].classList.toggle("hidden", !isShown || asKey);
-        if (!at || !isShown) continue;
-        if (!asKey) put(mouse[kind], at.x, at.y - at.tile * 1.2);
+        if (!tile || !at || !isShown) continue;
+        // Beim Boden unter den Füßen steht über dem Feld die Figur. Die soll keine Taste verdecken.
+        const isUnderfoot = tile.y >= Math.floor(player.position.y) && Math.abs(tile.x + 0.5 - player.position.x) < 1;
+        const over = isUnderfoot ? -at.tile : at.tile;
+        if (!asKey) put(mouse[kind], at.x, at.y - over * 1.2);
         else {
           isWorkShown = true;
           setText(work, texts.actions[kind].key);
-          put(work, at.x, at.y - at.tile * 1.1);
+          put(work, at.x, at.y - over * 1.1);
         }
       }
       work.classList.toggle("hidden", !isWorkShown);

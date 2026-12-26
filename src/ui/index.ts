@@ -195,7 +195,7 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate) => 
   const answerMining = (player: PlayerState, focus: PlayerFocus) => {
     if (minedAt === null || game.state.tick === minedAt) return;
     minedAt = null;
-    const refusal = miningRefusal(content, game.world, focus, player);
+    const refusal = miningRefusal(game, focus, player);
     if (refusal) hud.note(texts.notes[refusal]);
   };
   function pressed(action: Action): void {

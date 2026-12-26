@@ -192,8 +192,8 @@
       "algae-fiber": "Algen vertrocknen ohne Wasser.",
       "coral-fragment": "Korallen sterben ohne Wasser. Die Spitzhacke bricht sie dann."
     },
-    "neededFor": "Fehlt noch für:",
-    "enoughFor": "Reicht für:",
+    "neededFor": "Zu wenig davon für: {tool}",
+    "enoughFor": "Genug davon für: {tool}",
     "notYet": "Noch nicht",
     "lower": "Meer absenken",
     "waiting": "Du hast die Hand am Hebel. Er bewegt sich erst, wenn alle anfassen.",
@@ -218,7 +218,7 @@
     "bedrock": "Das bleibt, wo es ist.",
     "tooFar": "Zu weit weg.",
     "blocked": "Da ist etwas im Weg.",
-    "below": "Unter dir ginge es. Halt nach unten.",
+    "fixed": "Die Leiter sitzt fest. Gut so.",
     "nothingThere": "Hier ist nichts abzubauen.",
     "usedUp": "Aufgebraucht."
   },

@@ -132,13 +132,26 @@ describe("Handgriffe am Anfang", () => {
     expect(lessonOf(g.run(1, { moveX: 1 }))).toBe("jump");
   });
 
-  it("zeigt den Sprung auch im Wasser vor der Uferkante und an der Leiter lieber das Klettern", () => {
-    const shore = (edge: string) => [...Array.from({ length: 4 }, () => "........"), ...Array.from({ length: 6 }, () => edge)];
-    const swimmer = play(shore(".....###"), { at: { x: 3, y: 4 }, surface: 4, known: ["dive"] });
-    expect(lessonOf(swimmer.run(3, { moveX: 1 }))).toBe("jump");
+  it("zeigt am Ufer keinen Sprung, weil man dort von selbst hinaufsteigt", () => {
+    const shore = [...Array.from({ length: 4 }, () => "........"), ...Array.from({ length: 6 }, () => ".....###")];
+    const g = play(shore, { at: { x: 3, y: 4 }, surface: 4, known: ["dive"] });
+    const seen = new Set<Lesson | null>();
+    for (let i = 0; i < 60; i++) seen.add(lessonOf(g.run(0.05, { moveX: 1 })));
+    expect(seen).not.toContain("jump");
+    expect(g.player().position.x).toBeGreaterThan(5);
+  });
+
+  it("zeigt an der Leiter im Wasser das Klettern", () => {
     const ladder = ["........", "........", "....H...", "....H...", ...Array.from({ length: 6 }, () => "....H###")];
     const climber = play(ladder, { at: { x: 4, y: 4 }, surface: 4, known: ["dive", "jump"] });
     expect(climber.run(3)).toMatchObject({ lesson: "climb", ways: ["up"] });
+  });
+
+  it("bietet den Boden zum Abbauen erst an, wenn jemand stehen bleibt", () => {
+    const rows = [...Array.from({ length: 5 }, () => ".".repeat(40)), "o".repeat(40), "#".repeat(40)];
+    const walker = play(rows, { at: { x: 3, y: 4 }, known: ["move"], counts: { pickaxe: 1 } });
+    expect(walker.run(3, { moveX: 1 })).toBeNull();
+    expect(walker.run(2)).toMatchObject({ lesson: "mine", tile: { y: 5 } });
   });
 
   it("zeigt im flachen Wasser kein Tauchen", () => {

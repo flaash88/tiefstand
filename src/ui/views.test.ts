@@ -342,7 +342,7 @@ describe("Warum sich nichts abbauen lässt", () => {
     const saved: GameState = { ...state, players: state.players.map((own) => ({ ...own, position, ...change })) };
     const game = createSoloSession(reef, { seed: 1, saved });
     game.step({ ...IDLE_INPUT, mine: true, ...(aim ? { aim } : {}), ...input });
-    return miningRefusal(reef, game.world, game.focusOf(game.localPlayer), ownPlayer(game));
+    return miningRefusal(game, game.focusOf(game.localPlayer), ownPlayer(game));
   };
   const tileOf = (id: string, x: number, y: number) => {
     expect(createSoloSession(reef, { seed: 1 }).world.tileAt(x, y)).toBe(id);
@@ -362,10 +362,21 @@ describe("Warum sich nichts abbauen lässt", () => {
     expect(press(start, tileOf("coral", 38, 18))).toBe("tooFar");
   });
 
-  it("liegt unter den Füßen, wenn man geradeaus zielt", () => {
+  it("schweigt, wenn ohne Maus der Boden drankommt", () => {
     tileOf("limestone", 68, 12);
-    expect(press({ x: 68.4, y: 12 }, null, { facing: "right" })).toBe("below");
-    expect(press({ x: 68.4, y: 12 }, null, { facing: "right" }, { moveY: 1 })).toBeNull();
+    expect(press({ x: 68.4, y: 12 }, null, { facing: "right" })).toBeNull();
+  });
+
+  it("sagt bei Leitern aus der Karte, dass sie bleiben, und lässt eigene in Ruhe", () => {
+    const fixed = tileOf("ladder", 67, 11);
+    expect(press({ x: 66.5, y: 12 }, fixed)).toBe("fixed");
+    const built = { x: 66, y: 11 };
+    const { state } = createSoloSession(reef, { seed: 1 });
+    const saved: GameState = { ...state, tileChanges: [{ ...built, tile: "ladder" }], players: state.players.map((own) => ({ ...own, position: { x: 65.5, y: 12 } })) };
+    const game = createSoloSession(reef, { seed: 1, saved });
+    game.step({ ...IDLE_INPUT, mine: true, aim: { x: built.x + 0.5, y: built.y + 0.5 } });
+    expect(miningRefusal(game, game.focusOf(game.localPlayer), ownPlayer(game))).toBeNull();
+    expect(ownPlayer(game).control.mining?.tile).toEqual(built);
   });
 
   it("behauptet kein Hindernis, wo nur nichts zu holen ist", () => {
@@ -374,7 +385,7 @@ describe("Warum sich nichts abbauen lässt", () => {
     const dry = { ...base, tiles: [...base.tiles, { id: "dry", solid: false, climbable: false }] };
     const game = createSoloSession(dry, { seed: 1 });
     game.step({ ...IDLE_INPUT, mine: true, aim: { x: 2.5, y: 1.5 } });
-    expect(miningRefusal(dry, game.world, game.focusOf(game.localPlayer), ownPlayer(game))).toBe("nothingThere");
+    expect(miningRefusal(game, game.focusOf(game.localPlayer), ownPlayer(game))).toBe("nothingThere");
   });
 
   it("hält sich in der Ohnmacht zurück", () => {
@@ -382,15 +393,15 @@ describe("Warum sich nichts abbauen lässt", () => {
     const { state } = createSoloSession(reef, { seed: 1 });
     const fainted = { ...ownPlayer(createSoloSession(reef, { seed: 1, saved: state })), blackout: { cause: "air", elapsedSeconds: 0, durationSeconds: 1 } } as const;
     const asked = { ...fainted, position: { x: 37.5, y: 18 }, control: { ...fainted.control, lastInput: { ...IDLE_INPUT, mine: true, aim: coral } } };
-    expect(miningRefusal(reef, createSoloSession(reef, { seed: 1 }).world, at(null), asked)).toBeNull();
-    expect(miningRefusal(reef, createSoloSession(reef, { seed: 1 }).world, at(null), { ...asked, blackout: null })).toBe("alive");
+    expect(miningRefusal(createSoloSession(reef, { seed: 1 }), at(null), asked)).toBeNull();
+    expect(miningRefusal(createSoloSession(reef, { seed: 1 }), at(null), { ...asked, blackout: null })).toBe("alive");
   });
 
   it("bleibt still bei Klicks ins Leere und wenn der Abbau beginnt", () => {
     const start = ownPlayer(createSoloSession(reef, { seed: 1 })).position;
     expect(press(start, { x: start.x + 1, y: start.y - 1 })).toBeNull();
     // Mit einer Leiter in der Hand zielt das Spiel bis zum Druck auf das Baufeld.
-    expect(press({ x: 67.5, y: 12 }, null, { inventory: { counts: { ladder: 2 } }, selectedPlaceable: "ladder" })).toBeNull();
+    expect(press({ x: 68.4, y: 12 }, null, { inventory: { counts: { ladder: 2 } }, selectedPlaceable: "ladder" })).toBeNull();
   });
 });
 
@@ -435,6 +446,12 @@ describe("Was sich beim Absenken ändert", () => {
     for (let step = 0; step < 60 * 60 && !(game.state.water.surfaceY === gate.lowersToY && game.state.water.lowering === null); step++) game.step(IDLE_INPUT);
     expect(game.state.water.pools.length).toBeGreaterThan(0);
     expect(texts.sluice.confirm).toMatch(/Mulden/);
+  });
+
+  it("spricht nur vom Material, nicht vom fertigen Werkzeug, denn das kann noch mehr brauchen", () => {
+    const pouch = reef.recipes.find(({ result }) => result.item === "air-pouch");
+    expect(pouch?.cost.length).toBeGreaterThan(1);
+    for (const sentence of [texts.sluice.neededFor, texts.sluice.enoughFor]) expect(sentence).toMatch(/davon.*\{tool\}/);
   });
 
   it("hat zu jeder Änderung im Riff einen Satz", () => {

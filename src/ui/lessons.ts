@@ -63,9 +63,9 @@ export function situations({ content, world }: Omit<Game, "state">, player: Play
   if (isShortOfAir) found.push(at("surface", ["up"]));
   else if (!isSwimming || isAtSurface) {
     if (canClimbUp || canClimbDown) found.push(at("climb", [...(canClimbUp ? ["up" as const] : []), ...(canClimbDown ? ["down" as const] : [])]));
-    // Unter Wasser trägt die Leertaste nur nach oben, da gibt es keinen Sprung. Es zählt auch, wer schon wieder losgelassen hat und überlegt.
+    // Aus dem Wasser steigt man von selbst ans Ufer. An Land zählt auch, wer schon wieder losgelassen hat und überlegt.
     const side = Math.sign(inputs.moveX) || (player.facing === "right" ? 1 : -1);
-    if (player.airSeconds === player.maxAirSeconds && isStep(world, player, side, height)) found.push(at("jump", ["up"]));
+    if (!isSwimming && player.airSeconds === player.maxAirSeconds && isStep(world, player, side, height)) found.push(at("jump", ["up"]));
     // Es zählt nur, wo es auch hinuntergeht.
     if (isAtSurface && [1, 2].every((down) => isOpenWater(world, column, Math.floor(y) + down))) found.push(at("dive", ["down"]));
     if (inputs.moveX === 0 && (player.pose === "idle" || player.pose === "run")) found.push(at("move", ["left", "right"]));
@@ -76,7 +76,9 @@ export function situations({ content, world }: Omit<Game, "state">, player: Play
   if (targetTile && target !== null) {
     // Was man gerade erst hingestellt hat, soll niemand gleich wieder abreißen.
     const isGrown = !content.items.some((item) => item.kind === "placeable" && item.places === target);
-    if (isGrown && miningView(content, world, focus, player) === "ready") found.push(at("mine", [], targetTile));
+    // Ohne Maus ist der Boden fast immer in Reichweite. Wer nur darüberläuft, will ihn nicht abbauen.
+    const isPassedBy = targetTile.y > feet && player.velocity.x !== 0;
+    if (isGrown && !isPassedBy && miningView(content, world, focus, player) === "ready") found.push(at("mine", [], targetTile));
   }
   const holds = player.selectedPlaceable;
   if (holds !== null && countOf(player.inventory, holds) > 0) {

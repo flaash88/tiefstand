@@ -83,7 +83,11 @@ export function createSluice(game: GameHandle, hud: Pick<Hud, "note" | "previewL
   const changed = ({ item, tool }: LoweringChange) => {
     const isShort = tool !== null && tool.have < tool.need;
     const about = el("div", "about", el("strong", "", itemName(content, item)), el("p", "hint", afterwards[item] ?? ""));
-    if (tool) about.append(el("p", "hint", `${isShort ? texts.sluice.neededFor : texts.sluice.enoughFor} ${itemName(content, tool.item)}`));
+    // Nur von diesem Material ist die Rede. Was das Werkzeug sonst noch braucht, verschwindet mit dem Meer nicht.
+    if (tool) {
+      const sentence = isShort ? texts.sluice.neededFor : texts.sluice.enoughFor;
+      about.append(el("p", "hint", sentence.replace("{tool}", itemName(content, tool.item))));
+    }
     return el(
       "li",
       isShort ? "short" : "",

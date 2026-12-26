@@ -111,14 +111,14 @@ export function miningView(content: GameContent, world: WorldView, focus: Player
   return power >= mining.power ? "ready" : "tooHard";
 }
 
-/** Warum gerade nichts abgebaut wird. `alive`: Erst, wenn es trocken liegt. `bedrock`: Nie. `below`: Nur mit Stick oder Taste nach unten. */
-export type MiningRefusal = "tooHard" | "alive" | "bedrock" | "tooFar" | "blocked" | "below" | "nothingThere";
+/** Warum gerade nichts abgebaut wird. `alive`: Erst, wenn es trocken liegt. `bedrock`: Nie. `fixed`: Leitern aus der Karte. */
+export type MiningRefusal = "tooHard" | "alive" | "bedrock" | "tooFar" | "blocked" | "fixed" | "nothingThere";
 
 /**
  * Was jemand erfahren soll, der „Abbauen“ gedrückt hat, ohne dass etwas geschieht. Erst nach dem Rechenschritt fragen,
  * der den Druck gesehen hat: Vorher weiß das Spiel nicht, worauf er zielt. `null`: Es geht, oder es gibt nichts zu sagen.
  */
-export function miningRefusal(content: GameContent, world: WorldView, focus: PlayerFocus, player: PlayerState): MiningRefusal | null {
+export function miningRefusal({ content, state, world }: Pick<GameHandle, "content" | "state" | "world">, focus: PlayerFocus, player: PlayerState): MiningRefusal | null {
   const { lastInput, mining } = player.control;
   if (mining || !lastInput.mine || player.blackout) return null;
   if (miningView(content, world, focus, player) === "tooHard") return "tooHard";
@@ -135,6 +135,7 @@ export function miningRefusal(content: GameContent, world: WorldView, focus: Pla
     const id = world.tileAt(x, y);
     if (id === null) return null;
     if (Math.abs(x - column) > reach || y < head - reach || y > foot + reach) return "tooFar";
+    if (isFixedLadder(content, state, x, y, id)) return "fixed";
     return stubbornness(content, id) ?? (canGive(content, id) ? "blocked" : "nothingThere");
   }
   if (focus.targetTile) return null;
@@ -143,10 +144,13 @@ export function miningRefusal(content: GameContent, world: WorldView, focus: Pla
   const near = Array.from({ length: reach + 1 }, (_, step) => Array.from({ length: foot - head + 2 }, (__, row) => ({ x: column + forward * step, y: head + row }))).flat();
   const reasons = near.map(({ x, y }) => stubbornness(content, world.tileAt(x, y)));
   if (reasons.includes("alive")) return "alive";
-  // Geradeaus gezielt geht der Schlag über den Boden hinweg. Worauf ein Ding steht, bleibt liegen.
-  const holdsUp = content.map.objects.some(({ x, y }) => x === column && y === foot);
-  return lastInput.moveY <= 0 && !holdsUp && canGive(content, world.tileAt(column, foot + 1)) ? "below" : "nothingThere";
+  const touchesFixedLadder = [head, foot].some((y) => isFixedLadder(content, state, column, y, world.tileAt(column, y)));
+  return touchesFixedLadder ? "fixed" : "nothingThere";
 }
+
+/** Leitern, die schon auf der Karte stehen, bleiben. Sonst wäre mancher Ort nicht mehr zu erreichen. */
+const isFixedLadder = ({ tiles }: GameContent, { tileChanges }: GameState, x: number, y: number, id: TileId | null) =>
+  tiles.some((tile) => tile.id === id && tile.climbable) && !tileChanges.some((change) => change.x === x && change.y === y);
 
 const canGive = ({ tiles }: GameContent, id: TileId | null) => tiles.some((tile) => tile.id === id && tile.mining);
 
