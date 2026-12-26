@@ -4,27 +4,32 @@ import { Canvas, mix } from "../stilprobe/pixels";
 import { Silhouette } from "../stilprobe/life";
 
 /** Licht auf der Kante, damit man die Figur vor dunklem Fels sieht. Links und rechts gleich, weil die Engine spiegelt. */
-const RIM = 0xf1e6c6;
-const WET_RIM = 0x86cdbb;
+export const RIM = 0xf1e6c6;
+export const WET_RIM = 0x86cdbb;
 /** Ein Farbakzent je Spielerplatz. Der Schal ist der Farbfleck, an dem man sich selbst immer findet. */
 const ACCENTS = [0xffb347, 0x7fd6c2, 0xe07a8b, 0xc7b8ff] as const;
 const TURN = 2 * Math.PI;
 
-const scarfOf = ({ slot }: PlayerLook) => {
+export const scarfOf = ({ slot }: PlayerLook) => {
   const main = ACCENTS[slot % ACCENTS.length] ?? ACCENTS[0];
   return { light: mix(main, 0xfff3c8, 0.45), main, dark: mix(main, 0x7a3520, 0.42) };
 };
 type Scarf = ReturnType<typeof scarfOf>;
 
-/** Der Schal: vom Nacken weg nach hinten, die Welle läuft mit `phase` hindurch. Hängt er, schwingt er seitlich. */
-function paintScarf(canvas: Canvas, { light, main, dark }: Scarf, neck: Vec2, reach: Vec2, length: number, phase: number, swing: number): void {
+/**
+ * Der Schal: vom Nacken weg nach hinten, die Welle läuft mit `phase` hindurch. Hängt er, schwingt er seitlich. `bend` biegt
+ * ihn in der Mitte aus der Geraden.
+ */
+export function paintScarf(canvas: Canvas, { light, main, dark }: Scarf, neck: Vec2, reach: Vec2, length: number, phase: number, swing: number, bend?: Vec2): void {
   const hang = Math.min(1, Math.abs(reach.y) / Math.hypot(reach.x, reach.y));
-  for (let i = 0; i < length; i++) {
+  // Gebogen liegen die Punkte weiter auseinander. Halbe Schritte lassen keine Lücke.
+  for (let i = 0; i < length; i += bend ? 0.5 : 1) {
     const along = i / length;
     const wave = Math.sin(i / 3 - phase * TURN) * swing * along;
-    const x = Math.round(neck.x + reach.x * along + wave * hang);
-    const y = Math.round(neck.y + reach.y * along + wave * (1 - hang));
-    const width = i > length - 3 ? 1 + (i % 2) * 2 : 3;
+    const bow = 4 * along * (1 - along);
+    const x = Math.round(neck.x + reach.x * along + wave * hang + (bend?.x ?? 0) * bow);
+    const y = Math.round(neck.y + reach.y * along + wave * (1 - hang) + (bend?.y ?? 0) * bow);
+    const width = i > length - 3 ? 1 + (Math.floor(i) % 2) * 2 : 3;
     for (let w = 0; w < width; w++) canvas.set(x, y + w, w === 0 ? light : w === width - 1 ? dark : main);
   }
 }
@@ -180,8 +185,8 @@ export function drawFigure(pose: PlayerPose, look: PlayerLook): readonly PixelIm
   }
 }
 
-const TILT: Readonly<Record<SwimHeading, number>> = { level: 0.06, up: -1.05, down: 1.05 };
-const SWIM_SIZE = 64;
+export const TILT: Readonly<Record<SwimHeading, number>> = { level: 0.06, up: -1.05, down: 1.05 };
+export const SWIM_SIZE = 64;
 
 /** Die liegende Figur aus der Stilprobe. Bildmitte ist die Mitte der Trefferfläche. */
 export function drawSwimmer(heading: SwimHeading, look: PlayerLook): readonly PixelImage[] {

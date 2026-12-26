@@ -26,15 +26,20 @@ export class Silhouette {
     for (const [y, row] of rows.entries()) for (const [x, sign] of [...row].entries()) if (sign === "i") this.filled.add(this.key(left + x, top + y));
   }
 
-  /** `light` liegt auf jeder Kante zum Licht, `bounce` schwach auf der Seite im Schatten. So geht die Figur nirgends verloren. */
-  drawLit(canvas: Canvas, body: number, light: number, bounce: number, hip: number): void {
-    // Beine sind zu schmal für Kanten auf beiden Seiten: Ab der Hüfte nur ganz außen.
+  /** Der äußerste Punkt links und rechts in jeder Zeile. Beine sind zu schmal für Kanten auf beiden Seiten, sie bekommen nur diese. */
+  private outline(): ReadonlyMap<number, { readonly left: number; readonly right: number }> {
     const outer = new Map<number, { left: number; right: number }>();
     for (const key of this.filled) {
       const [x, y] = [key % 4096, Math.floor(key / 4096)];
       const span = outer.get(y) ?? { left: x, right: x };
       outer.set(y, { left: Math.min(span.left, x), right: Math.max(span.right, x) });
     }
+    return outer;
+  }
+
+  /** `light` liegt auf jeder Kante zum Licht, `bounce` schwach auf der Seite im Schatten. So geht die Figur nirgends verloren. */
+  drawLit(canvas: Canvas, body: number, light: number, bounce: number, hip: number): void {
+    const outer = this.outline();
     for (const key of this.filled) {
       const x = (key % 4096) - 512;
       const y = Math.floor(key / 4096) - 512;
@@ -48,12 +53,17 @@ export class Silhouette {
     }
   }
 
-  draw(canvas: Canvas, body: number, edge: number): void {
+  /** Licht von oben. `sides`: wie hell auch die senkrechten Kanten sind, 0 bis 1, ab `hip` nur ganz außen. Damit nähert es sich `drawLit`. */
+  draw(canvas: Canvas, body: number, edge: number, sides = 0, hip = 0): void {
+    const outer = this.outline();
     for (const key of this.filled) {
       const x = (key % 4096) - 512;
       const y = Math.floor(key / 4096) - 512;
       const isFree = (dx: number, dy: number) => !this.filled.has(this.key(x + dx, y + dy));
-      canvas.set(x, y, isFree(0, -1) ? edge : isFree(-1, 0) && isFree(-1, -1) ? mix(body, edge, 0.4) : body);
+      const span = outer.get(y + 512);
+      const isSide = y < hip ? isFree(-1, 0) || isFree(1, 0) : x + 512 === span?.left || x + 512 === span?.right;
+      const side = isSide ? sides : 0;
+      canvas.set(x, y, isFree(0, -1) ? edge : mix(body, edge, isFree(-1, 0) && isFree(-1, -1) ? Math.max(0.4, side) : side));
     }
   }
 }
