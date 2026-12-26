@@ -4,6 +4,7 @@ import { LOW_SUN, paintDrySky, paintTowers } from "../stilprobe/dry";
 import { FOG, LIGHT, SUN, WATER } from "../stilprobe/palette";
 import { Canvas, mix, noise, pick, smooth } from "../stilprobe/pixels";
 import { daylightAt } from "./daylight";
+import { DRAINING, drainingAlpha, paintDraining } from "./draining";
 import { loopClouds, loopNoise } from "./loops";
 import { JELLY_TOP, NIGHT_TOP, paintDawn, paintDusk, paintFinds, paintGlints, paintJellies, paintLowGlints, paintMist, paintNight, paintNightSky } from "./night";
 import { LOW_SHORE, SHORE } from "./props";
@@ -49,6 +50,8 @@ export const LAYERS: readonly LayerDef[] = [
   // Nebel über dem Wasser und Lichtbahnen darunter liegen nie übereinander und passen darum auf ein Bild.
   { id: "light", inFront: false, anchor: "sea", visible: "everywhere", offsetY: -64, followX: 0.6, followY: 1, driftX: 2 },
   // Vor der Welt, jedes nur zu seiner Zeit: Bei Deckkraft 0 zeichnet die Engine nichts, tagsüber kostet das also nichts.
+  // Zuerst, was das sinkende Meer hinterlässt: Nacht und Abendrot legen sich auch darüber.
+  ...DRAINING.map(({ id, offsetY }): LayerDef => ({ id, inFront: true, anchor: "start", visible: "aboveSea", offsetY, followX: 1, followY: 1 })),
   { id: "night", inFront: true, anchor: "start", visible: "everywhere", offsetY: NIGHT_TOP, followX: 1, followY: 1 },
   { id: "finds", inFront: true, anchor: "start", visible: "aboveSea", offsetY: NIGHT_TOP, followX: 1, followY: 1 },
   { id: "glints", inFront: true, anchor: "start", visible: "belowSea", offsetY: 0, followX: 1, followY: 1 },
@@ -102,7 +105,8 @@ export function layerAlpha(id: string, { dryness, minuteOfDay }: Moment): number
     case "jellies":
       return night * (1 - smooth(0.4, 0.55, dryness));
     default:
-      return 1;
+      // Der Mond macht weniger Licht im Dunst als die Sonne.
+      return (drainingAlpha(id, dryness) ?? 1) * (id.startsWith("draining-") ? 1 - 0.55 * night : 1);
   }
 }
 
@@ -146,6 +150,7 @@ const PAINTERS: Readonly<Record<string, () => Canvas>> = {
   "mist-dry": () => paintMist(LOW_SHORE),
   dusk: () => paintDusk("high"),
   "dusk-deep": () => paintDusk("deep"),
+  ...Object.fromEntries(DRAINING.map(({ id }) => [id, () => paintDraining(id)])),
 };
 
 export function drawLayer(id: string): PixelImage {

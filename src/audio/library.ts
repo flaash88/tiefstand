@@ -1,4 +1,4 @@
-import { renderSound, SOUND_NAMES, TAKES, type SoundName } from "./sounds";
+import { renderSound, SOUND_NAMES, TAKES, takesOf, type SoundName } from "./sounds";
 import { caveEcho, noiseLoop, staticLoop, type Samples } from "./synth";
 
 /** Werte pro Sekunde für alle Klänge und das Tongerät. Auf manchen Rechnern wären es sonst 192.000 und vierfache Arbeit. */
@@ -35,6 +35,6 @@ export function* renderLibrary(): Generator<Rendered> {
     },
   };
   for (let take = 0; take < TAKES; take++) {
-    for (const name of SOUND_NAMES) yield { kind: "take", name, samples: renderSound(name, take, RATE) };
+    for (const name of SOUND_NAMES) if (take < takesOf(name)) yield { kind: "take", name, samples: renderSound(name, take, RATE) };
   }
 }

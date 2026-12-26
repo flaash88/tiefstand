@@ -28,6 +28,11 @@ export type SoundName =
   | "faint"
   | "wake"
   | "drip"
+  | "gate"
+  | "boom"
+  | "groan"
+  | "gurgle"
+  | "gull"
   | "found"
   | "gift"
   | "radio-on"
@@ -35,6 +40,8 @@ export type SoundName =
 
 interface Recipe {
   readonly seconds: number;
+  /** Wie viele Fassungen es gibt, sonst `TAKES`. Was man selten hört, braucht weniger und ist beim Start schneller fertig. */
+  readonly takes?: number;
   /** Lautstärke im Spiel, 1 ist volle Aussteuerung. */
   readonly level: number;
   readonly paint: (track: Track) => void;
@@ -302,12 +309,86 @@ const RECIPES: Readonly<Record<SoundName, Recipe>> = {
       track.hiss({ at: 0.07, from: 1400, decay: 0.014, gain: 1, sharpness: 2 });
     },
   },
+
+  // Das Schott: Der Riegel springt, das Eisen schreit sich nach oben, dann schlägt es an.
+  gate: {
+    seconds: 3.2,
+    takes: 1,
+    level: 0.75,
+    paint: (track) => {
+      strike(track, [310, 742, 1230, 2110], 0.24, 0.9);
+      track.tone({ from: 120, to: 60, decay: 0.3, gain: 0.8 });
+      for (const [index, tone] of [196, 294, 447, 688].entries()) {
+        track.tone({ at: 0.35, from: tone * track.vary(1, 0.03), to: tone * 1.32, decay: 2, attack: 0.4, gain: 0.3 / (1 + index * 0.4) });
+      }
+      track.hiss({ at: 0.35, from: 900, to: 1700, decay: 1.9, attack: 0.35, gain: 0.35, sharpness: 4 });
+      // Kettenglieder laufen über die Rolle.
+      for (let index = 0; index < 13; index++) strike(track, [track.vary(1450, 0.1), track.vary(2320, 0.1)], 0.07, 0.3, 0.42 + index * 0.115 + track.random() * 0.03);
+      strike(track, [98, 187, 342, 590], 0.7, 1.3, 1.95);
+      track.grains({ at: 2, over: 0.5, count: 16, low: 500, high: 2400, decay: 0.04, gain: 0.35 });
+    },
+  },
+  // Ein Schlag durch den ganzen Fels. Die Obertöne sind für kleine Lautsprecher, die den Rest verschlucken.
+  boom: {
+    seconds: 3,
+    takes: 2,
+    level: 0.8,
+    paint: (track) => {
+      track.tone({ from: 74, to: 31, decay: 2.4, attack: 0.012, gain: 1 });
+      track.tone({ from: track.vary(148, 0.04), to: 62, decay: 1.4, attack: 0.01, gain: 0.5 });
+      track.hiss({ from: 420, to: 90, decay: 1.8, attack: 0.02, gain: 0.55, sharpness: 0.7 });
+      track.grains({ at: 0.15, over: 1.5, count: 22, low: 180, high: 1100, decay: 0.06, gain: 0.3 });
+    },
+  },
+  // Der Fels trägt plötzlich sein eigenes Gewicht.
+  groan: {
+    seconds: 2.6,
+    takes: 3,
+    level: 0.5,
+    paint: (track) => {
+      const from = track.vary(92, 0.12);
+      for (const [index, part] of [1, 1.49, 2.02, 2.96].entries()) {
+        track.tone({ at: index * 0.03, from: from * part, to: from * part * track.vary(0.72, 0.1), decay: 2.2 - index * 0.25, attack: 0.45, gain: 0.8 / (1 + index * 0.5) });
+      }
+      track.hiss({ from: 260, to: 150, decay: 2, attack: 0.5, gain: 0.4, sharpness: 2.5 });
+      track.grains({ at: 0.5, over: 1.4, count: 18, low: 320, high: 1900, decay: 0.035, gain: 0.4 });
+    },
+  },
+  // Der letzte Rest geht durch ein Loch, das zu klein dafür ist.
+  gurgle: {
+    seconds: 1.6,
+    takes: 4,
+    level: 0.4,
+    paint: (track) => {
+      for (let at = 0; at < 1.15; at += 0.045 + track.random() * 0.06) {
+        const from = 190 + 260 * at + track.random() * 160;
+        track.tone({ at, from, to: from * 1.5, decay: track.vary(0.1, 0.3), attack: 0.012, gain: 0.45 + 0.5 * track.random() });
+      }
+      track.hiss({ from: 380, to: 900, decay: 1.4, attack: 0.3, gain: 0.35, sharpness: 1.6 });
+    },
+  },
+  // Eine Möwe, weit weg. Sie hat etwas dazu zu sagen.
+  gull: {
+    seconds: 1.5,
+    takes: 2,
+    level: 0.2,
+    paint: (track) => {
+      for (const [at, gain, length] of [[0, 1, 0.34], [0.38, 0.8, 0.24], [0.66, 0.65, 0.22], [0.92, 0.45, 0.2]] as const) {
+        const from = track.vary(1240, 0.05);
+        for (const [part, share] of [[1, 1], [2.01, 0.7], [3.02, 0.3]] as const) {
+          track.tone({ at, from: from * part, to: from * part * 0.76, decay: length, attack: 0.035, gain: gain * share });
+        }
+        track.hiss({ at, from: from * 2, to: from * 1.5, decay: length * 0.8, attack: 0.03, gain: gain * 0.16, sharpness: 5 });
+      }
+    },
+  },
 };
 
 export const SOUND_NAMES = Object.keys(RECIPES) as SoundName[];
 /** So viele Fassungen gibt es von jedem Klang. Zwei gleiche Schritte hintereinander klingen nach Maschine. */
 export const TAKES = 5;
 
+export const takesOf = (name: SoundName) => RECIPES[name].takes ?? TAKES;
 export const levelOf = (name: SoundName) => RECIPES[name].level;
 
 export function renderSound(name: SoundName, take: number, rate: number): Samples {

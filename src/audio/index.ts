@@ -1,8 +1,9 @@
-import type { PlayerId, PlayerState } from "../contracts";
+import { TICKS_PER_SECOND, type PlayerId, type PlayerState, type RadioMessageId } from "../contracts";
 import type { MountAudio, SoundControls } from "../contracts/modules";
 import { watchPresence } from "../engine/presence";
 import { beatsAt, dangerOf } from "./heartbeat";
 import { RATE, type Loops, type Rendered } from "./library";
+import { backgroundOf, cuesBetween, isDay, mixAt, type LoweringTime } from "./lowering";
 import { createMotion, groundOf, hasWetFeet, type Motion } from "./motion";
 import { materialOf, type SoundName } from "./sounds";
 import { createStage, type Placement, type Stage } from "./stage";
@@ -36,6 +37,8 @@ const SCALE = [0, 2, 4, 7, 9, 12];
 const STREAK_MS = 1600;
 /** Der erste Schlag ist nur zu ahnen, die letzten hört man in den Ohren. */
 const QUIET_HEART = 0.4;
+/** Solange der Funk spricht, tritt das tosende Meer zurück. */
+const LISTENING = 0.5;
 /** Nach einer Ohnmacht ist es erst kurz still. */
 const WAKE_DELAY = 0.35;
 const FADE_OUT_MS = 180;
@@ -74,6 +77,11 @@ export const mountAudio: MountAudio = (game) => {
   let lastAir = Infinity;
   let hasGasped = false;
   let sleep = 0;
+  let speaking: RadioMessageId | undefined;
+  let nextBehind = 0;
+  /** Rechenschritt, in dem das Meer zur Ruhe kam. */
+  let settledAt = -Infinity;
+  let heardLowering: LoweringTime | null = null;
 
   const feet = new Map<PlayerId, Feet>();
   const feetOf = (id: PlayerId) => {
@@ -184,6 +192,15 @@ export const mountAudio: MountAudio = (game) => {
     events.on("itemCollected", ({ player, source }) => player === game.localPlayer && collected(source)),
     // Alles auf einmal wieder da, das klingt wie ein Geschenk.
     events.on("bundleCollected", ({ player }) => player === game.localPlayer && collected("gift")),
+    events.on("waterLoweringStarted", ({ sluice }) => {
+      const gate = game.content.map.objects.find(({ id }) => id === sluice);
+      if (gate) playAt("gate", { x: gate.x + 0.5, y: gate.y });
+      // Den Schlag spürt man im ganzen Riff, auch zu zweit und auch, wer gerade am anderen Ende taucht.
+      play("boom", { direct: "world" });
+    }),
+    events.on("waterLoweringFinished", () => {
+      settledAt = game.state.tick;
+    }),
     events.on("playerBlackedOut", ({ player }) => player === game.localPlayer && play("faint", { direct: "world" })),
     events.on("playerWokeUp", ({ player }) => {
       // Im Hafen ist niemand aufgetaucht, dort platscht nichts.
@@ -226,9 +243,10 @@ export const mountAudio: MountAudio = (game) => {
     const own = playerOf(game.localPlayer);
     if (!own || !around) return;
     if (now > nextDrip) {
-      nextDrip = now + 900 + random() * 3200;
+      const { dripping } = mixAt(loweringTime());
+      nextDrip = now + (900 + random() * 3200) * (1 - 0.88 * dripping);
       const aside = (random() * 2 - 1) * 9;
-      if (around.enclosed > 0.5) playAt("drip", { x: own.position.x + aside, y: own.position.y - 3 }, { gain: 1.4 });
+      if (around.enclosed > 0.5 || (dripping > 0 && !around.isSubmerged)) playAt("drip", { x: own.position.x + aside, y: own.position.y - 3 }, { gain: 1.4 });
     }
     if (now > nextBubbles) {
       nextBubbles = now + 1300 + random() * 2200;
@@ -253,16 +271,32 @@ export const mountAudio: MountAudio = (game) => {
     lastAir = own.airSeconds;
   };
 
-  /** Das Meer zieht erst zögernd ab, dann mit Macht, und kommt langsam zur Ruhe. */
-  const flow = () => {
-    const { lowering } = game.state.water;
-    return lowering ? Math.sqrt(Math.sin(Math.PI * Math.min(1, lowering.elapsedSeconds / lowering.durationSeconds))) : 0;
+  const loweringTime = (): LoweringTime => {
+    const { water, tick } = game.state;
+    const { lowering } = water;
+    return { share: lowering && lowering.elapsedSeconds / lowering.durationSeconds, since: (tick - settledAt) / TICKS_PER_SECOND };
+  };
+
+  /** Was beim Absenken zu seiner Zeit kommt, und was hinter der Stimme im Funk zu hören ist. */
+  const stageLowering = (now: number) => {
+    const time = loweringTime();
+    for (const { sound, side, gain, pitch, onlyByDay } of cuesBetween(heardLowering, time)) {
+      if (!onlyByDay || isDay(game.state.clock.minuteOfDay)) play(sound, { side, gain, pitch });
+    }
+    heardLowering = time;
+    const behind = radioNoise === null ? null : backgroundOf(speaking);
+    if (!behind || now < nextBehind) return;
+    nextBehind = now + behind.everySeconds * 1000 * (0.7 + random() * 0.6);
+    play(behind.sound, { gain: behind.gain, pitch: behind.pitch, onAir: true });
   };
 
   let frame = 0;
   const update = () => {
     frame = requestAnimationFrame(update);
-    if (!stage || context?.state !== "running") return;
+    if (!stage || context?.state !== "running") {
+      heardLowering = null;
+      return;
+    }
     const now = performance.now();
     // Vor dem ersten Rechenschritt läuft der Anfang der Geschichte. Der gehört mit zum Spiel und klingt voll.
     const isResting = game.paused && game.state.tick > 0;
@@ -270,14 +304,16 @@ export const mountAudio: MountAudio = (game) => {
       listenedAt = now;
       const own = playerOf(game.localPlayer);
       if (own) around = listen(game.world, earOf(own), game.state.water.surfaceY);
-      if (around) stage.surround(around, flow());
-      stage.hush(isResting ? PAUSED : own?.blackout ? FAINT : 1);
+      if (around) stage.surround(around, mixAt(loweringTime()));
+      const isListening = radioNoise !== null && game.state.water.lowering !== null;
+      stage.hush(isResting ? PAUSED : own?.blackout ? FAINT : isListening ? LISTENING : 1);
     }
     stage.radio(radioNoise === null || isResting ? 0 : 0.3 + 0.7 * radioNoise);
     if (game.paused) return;
     move();
     murmur(now);
     strain();
+    stageLowering(now);
   };
   update();
 
@@ -291,9 +327,10 @@ export const mountAudio: MountAudio = (game) => {
       if (channel === "radio") stage?.play("radio-on", { direct: "radio" });
       else stage?.play("found", { direct: "world" });
     },
-    radio(noise) {
+    radio(noise, message) {
       if ((noise === null) !== (radioNoise === null)) play(noise === null ? "radio-off" : "radio-on", { direct: "radio" });
       radioNoise = noise;
+      speaking = message;
     },
   };
 
