@@ -65,6 +65,18 @@ export interface SoundControls {
   radio(noise: number | null): void;
 }
 
+/** Wo die Welt gerade am Bildschirm liegt, in CSS-Bildpunkten. */
+export interface WorldPlace {
+  /** Hier liegt der Nullpunkt der Welt, meist weit außerhalb des Bilds. */
+  readonly left: number;
+  readonly top: number;
+  /** Kantenlänge eines Felds. */
+  readonly tile: number;
+}
+
+/** Damit die Oberfläche etwas neben eine Figur stellen kann. `null`, solange noch nichts gezeichnet ist. */
+export type LocateWorld = () => WorldPlace | null;
+
 /**
  * src/ui/index.ts. `root` liegt bildschirmfüllend über dem Spielbild und lässt Berührungen durch, bis ein Kind
  * `pointer-events: auto` setzt. `saves` fehlt im Koop, dort liegt die Welt auf dem Server.
@@ -75,6 +87,7 @@ export type MountUi = (
   saves?: SaveControls,
   display?: DisplayControls,
   sound?: SoundControls,
+  locate?: LocateWorld,
 ) => MountedUi;
 
 export interface MountedAudio {

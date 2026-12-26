@@ -1,4 +1,5 @@
 import { TILE_SIZE, type Vec2 } from "../contracts";
+import type { WorldPlace } from "../contracts/modules";
 
 /** Mehr Welt soll auch der größte Bildschirm nicht auf einmal verraten. */
 const MAX_ROWS = 25;
@@ -54,4 +55,10 @@ export function aimAt(
   if (pointer.x < left || pointer.x >= right || pointer.y < top || pointer.y >= bottom) return null;
   const scale = cssPixel * zoom;
   return { x: (corner.x + (pointer.x - left) / scale) / TILE_SIZE, y: (corner.y + (pointer.y - top) / scale) / TILE_SIZE };
+}
+
+/** Umgekehrt: wo die Welt am Bildschirm liegt, damit die Oberfläche etwas neben eine Figur stellen kann. */
+export function placeOf(canvas: { readonly left: number; readonly top: number }, { cssPixel, zoom }: View, corner: Vec2): WorldPlace {
+  const scale = cssPixel * zoom;
+  return { left: canvas.left - corner.x * scale, top: canvas.top - corner.y * scale, tile: TILE_SIZE * scale };
 }

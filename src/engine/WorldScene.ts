@@ -13,6 +13,7 @@ import {
   type SwimHeading,
   type Vec2,
 } from "../contracts";
+import type { LocateWorld } from "../contracts/modules";
 import { isHeadUnderWater } from "../core/movement";
 import type { GameSession } from "../core/soloSession";
 import { drynessOf } from "../core/water";
@@ -27,7 +28,7 @@ import { Stage } from "./Stage";
 import { TargetMarker } from "./TargetMarker";
 import { addTexture, addTileTexture } from "./textures";
 import { TileLayer, type TileArea } from "./TileLayer";
-import { aimAt, type View } from "./view";
+import { aimAt, placeOf, type View } from "./view";
 import { WaterLayer } from "./WaterLayer";
 
 /** Nach einem Ruckler höchstens so viel Zeit nachholen, sonst springt die Figur. */
@@ -38,8 +39,8 @@ const TELEPORT_DISTANCE = 2;
 /** Länger wartet niemand auf das fertige Bild, dann beginnt das Spiel mit dem, was da ist. */
 const MAX_LOADING_MS = 6000;
 const REVEAL_MS = 400;
-const playerKey = (slot: number, pose: PlayerPose, frame: number) => `player-${slot}-${pose}-${frame}`;
-const swimmerKey = (slot: number, heading: SwimHeading, frame: number) => `swimmer-${slot}-${heading}-${frame}`;
+const playerKey = (slot: number, breathless: boolean, pose: PlayerPose, frame: number) => `player-${slot}-${breathless}-${pose}-${frame}`;
+const swimmerKey = (slot: number, breathless: boolean, heading: SwimHeading, frame: number) => `swimmer-${slot}-${breathless}-${heading}-${frame}`;
 const POSES: readonly PlayerPose[] = ["idle", "run", "jump", "fall", "climb", "swim"];
 const HEADINGS: readonly SwimHeading[] = ["level", "up", "down"];
 
@@ -101,6 +102,8 @@ export class WorldScene extends Phaser.Scene {
 
     this.cameras.main.setRoundPixels(true);
     this.fitCamera();
+    // `locate` soll schon vor dem ersten Bild stimmen.
+    this.moveCamera();
     this.scale.on(Phaser.Scale.Events.RESIZE, this.fitCamera, this);
   }
 
@@ -153,6 +156,10 @@ export class WorldScene extends Phaser.Scene {
     this.curtain.destroy();
     this.curtain = null;
   }
+
+  /** Wo die Welt am Bildschirm liegt. `null`, solange noch nichts gezeichnet ist. */
+  readonly locate: LocateWorld = () =>
+    this.stage ? placeOf(this.game.canvas.getBoundingClientRect(), this.currentView(), this.corner) : null;
 
   /** Der Mauszeiger steht auf dem Bildschirm, gezielt wird in der Welt. Nur hier ist bekannt, was dazwischen liegt. */
   private readInput(): InputFrame {
@@ -212,6 +219,7 @@ export class WorldScene extends Phaser.Scene {
       if (!figure) continue;
       const { sprite, slot, frameCounts } = figure;
       const feet = this.feetOf(player, blend);
+      const breathless = player.airSeconds < this.session.content.tuning.air.warningSeconds;
       const heading = this.headingOfLying(player, figure, feet, seconds);
       sprite.setVisible(player.presence !== "gone").setFlipX(player.facing === "left");
       if (heading) {
@@ -219,12 +227,12 @@ export class WorldScene extends Phaser.Scene {
         sprite
           .setOrigin(0.5, 0.5)
           .setPosition(this.snap(feet.x * TILE_SIZE), this.snap(y * TILE_SIZE))
-          .setTexture(swimmerKey(slot, heading, animation % (figure.swimmer?.get(heading)?.frames ?? 1)));
+          .setTexture(swimmerKey(slot, breathless, heading, animation % (figure.swimmer?.get(heading)?.frames ?? 1)));
       } else {
         sprite
           .setOrigin(0.5, 1)
           .setPosition(this.snap(feet.x * TILE_SIZE), this.snap(feet.y * TILE_SIZE))
-          .setTexture(playerKey(slot, player.pose, animation % (frameCounts.get(player.pose) ?? 1)));
+          .setTexture(playerKey(slot, breathless, player.pose, animation % (frameCounts.get(player.pose) ?? 1)));
       }
     }
   }
@@ -267,7 +275,9 @@ export class WorldScene extends Phaser.Scene {
       for (const pose of POSES) {
         const frames = this.art.drawPlayer(pose, { slot, local: id === localPlayer });
         frameCounts.set(pose, frames.length);
-        frames.forEach((image, frame) => addTexture(this.textures, playerKey(slot, pose, frame), image));
+        frames.forEach((image, frame) => addTexture(this.textures, playerKey(slot, false, pose, frame), image));
+        const breathless = this.art.drawPlayer(pose, { slot, local: id === localPlayer, breathless: true });
+        breathless.forEach((image, frame) => addTexture(this.textures, playerKey(slot, true, pose, frame), image));
       }
       const { landscape } = this.art;
       const swimmer =
@@ -275,11 +285,13 @@ export class WorldScene extends Phaser.Scene {
         new Map(
           HEADINGS.map((heading) => {
             const frames = landscape.drawSwimmer(heading, { slot, local: id === localPlayer });
-            frames.forEach((image, frame) => addTexture(this.textures, swimmerKey(slot, heading, frame), image));
+            frames.forEach((image, frame) => addTexture(this.textures, swimmerKey(slot, false, heading, frame), image));
+            const breathless = landscape.drawSwimmer(heading, { slot, local: id === localPlayer, breathless: true });
+            breathless.forEach((image, frame) => addTexture(this.textures, swimmerKey(slot, true, heading, frame), image));
             return [heading, { frames: frames.length, extent: extentOf(frames) }] as const;
           }),
         );
-      const sprite = this.add.image(0, 0, playerKey(slot, "idle", 0)).setOrigin(0.5, 1).setDepth(DEPTH.figures);
+      const sprite = this.add.image(0, 0, playerKey(slot, false, "idle", 0)).setOrigin(0.5, 1).setDepth(DEPTH.figures);
       this.figures.set(id, { sprite, slot, frameCounts, swimmer: swimmer ?? null });
     });
     this.placeFigures(1, 0);

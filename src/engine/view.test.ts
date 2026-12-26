@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { TILE_SIZE } from "../contracts";
-import { aimAt, viewOf } from "./view";
+import { aimAt, placeOf, viewOf } from "./view";
 
 /** Fenstergröße in CSS-Bildpunkten und Pixeldichte des Geräts. */
 const seen = (width: number, height: number, density = 1) => {
@@ -92,6 +92,15 @@ describe("Zielpunkt", () => {
     expect(aim(10, 20)).toEqual({ x: 10, y: 5 });
     const tile = viewOf(1536, 864, 1.25).zoom * TILE_SIZE * 0.8;
     expect(aim(10 + 2.5 * tile, 20 + 3.5 * tile)).toEqual({ x: expect.closeTo(12.5), y: expect.closeTo(8.5) });
+  });
+
+  it("liegt am Bildschirm wieder genau dort, wo der Zeiger steht", () => {
+    const { left, top, tile } = placeOf(canvas, viewOf(1536, 864, 1.25), corner);
+    for (const [x, y] of [[10, 20], [777, 400], [1545, 883]] as const) {
+      const world = aim(x, y);
+      expect(left + (world?.x ?? 0) * tile).toBeCloseTo(x);
+      expect(top + (world?.y ?? 0) * tile).toBeCloseTo(y);
+    }
   });
 
   it("gibt es nur im Bild, sonst zielt das Spiel wieder von selbst", () => {
