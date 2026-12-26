@@ -1,5 +1,6 @@
 import * as Phaser from "phaser";
 import type { ArtProvider, InputSource } from "../contracts";
+import type { LocateWorld } from "../contracts/modules";
 import type { GameSession } from "../core/soloSession";
 import type { Painter } from "./landscape/painter";
 import { viewOf } from "./view";
@@ -15,7 +16,7 @@ export interface EngineOptions {
   readonly frameDrawn: (now: number) => void;
 }
 
-export function startEngine(parent: HTMLElement, { session, input, art, painter, frameDrawn }: EngineOptions): Phaser.Game {
+export function startEngine(parent: HTMLElement, { session, input, art, painter, frameDrawn }: EngineOptions): { readonly locate: LocateWorld } {
   const currentView = () => viewOf(parent.clientWidth, parent.clientHeight, window.devicePixelRatio);
   const { width, height, cssPixel } = currentView();
   const scene = new WorldScene(session, input, art, currentView, painter, frameDrawn);
@@ -42,7 +43,7 @@ export function startEngine(parent: HTMLElement, { session, input, art, painter,
     new ResizeObserver(fit).observe(parent);
     onDensityChange(fit);
   });
-  return game;
+  return { locate: scene.locate };
 }
 
 /** Zieht jemand das Fenster auf einen anderen Bildschirm, ändert sich nur die Pixeldichte, nicht die Fenstergröße. */
