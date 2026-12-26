@@ -94,7 +94,7 @@ class Game:
         self.cdp.send("Input.dispatchTouchEvent", {"type": event, "touchPoints": list(self.fingers.values())})
 
     @contextmanager
-    def hold(self, x=0, y=0, action=None):
+    def hold(self, x=0, y=0, action=None, tilt=58):
         keys = []
         if not self.mobile:
             movement = {-1: ("a", "w"), 1: ("d", "s")}
@@ -111,7 +111,7 @@ class Game:
                 if x or y:
                     anchor = (110, 285)
                     self.touch("touchStart", 1, anchor)
-                    self.touch("touchMove", 1, (anchor[0] + 58*x, anchor[1] + 58*y))
+                    self.touch("touchMove", 1, (anchor[0] + tilt*x, anchor[1] + tilt*y))
                 if action:
                     locator = self.button(f".action-{action}")
                     expect(locator).to_be_visible()
@@ -149,6 +149,21 @@ class Game:
         direction = 1 if target > x else -1
         comparison = ">=" if direction > 0 else "<="
         self.move(direction, 0, f"p.position.x{comparison}{target}", timeout=40000)
+
+    def line_up(self, target):
+        for _ in range(8):
+            current = self.state()["position"]["x"]
+            if abs(current-target) <= 0.28:
+                return
+            direction = 1 if target > current else -1
+            if abs(current-target) > 2:
+                self.walk(target-direction*1.25)
+            else:
+                edge=target-direction*0.16
+                with self.hold(direction,tilt=22):
+                    self.wait(f"(p.position.x-{edge})*{direction}>=0", 12000)
+            self.page.wait_for_timeout(170)
+        raise AssertionError(f"Zielspalte {target}: {self.state()}")
 
     def aim(self, x, y):
         point = self.page.evaluate("""([x,y])=>{
@@ -354,11 +369,11 @@ class Game:
             self.move(0,1,f"p.position.y>{y-0.1}",timeout=6500)
 
     def down_shaft(self):
-        self.walk(61.3)
+        self.line_up(61.5)
         self.move(0,1,"p.position.y>=22.95")
 
     def up_shaft(self):
-        self.walk(61.3)
+        self.line_up(61.5)
         self.move(0,-1,"p.position.y<=8.03")
 
     def lower(self):
@@ -399,29 +414,37 @@ class Game:
         raise AssertionError(f"Stufen bei {target}: {self.state()}")
 
     def director_and_dry_reef(self):
-        if self.state()["position"]["x"] > 14.3:
-            self.walk_steps(13.75)
-        if self.state()["focus"]["nearbyObject"] != "direktor-riffbecken":
-            self.walk(13.55)
-            self.move(0,1,"f.nearbyObject==='direktor-riffbecken'",timeout=9000)
-        for _ in range(2):
-            self.use("direktor-riffbecken")
+        director_done = self.page.evaluate(
+            "session.state.progress.quests.some(q=>q.quest==='herr-direktor' && q.status==='done')"
+        )
+        if not director_done:
+            rescued = self.page.evaluate("session.state.progress.decisions['direktor-geborgen']==='ja'")
+            if not rescued:
+                if self.state()["position"]["x"] > 14.3:
+                    self.walk_steps(13.75)
+                if self.state()["focus"]["nearbyObject"] != "direktor-riffbecken":
+                    self.line_up(13.55)
+                    self.move(0,1,"f.nearbyObject==='direktor-riffbecken'",timeout=9000)
+                for _ in range(2):
+                    self.use("direktor-riffbecken")
+                    if self.button(".dialog").is_visible():
+                        self.dialogue()
+                    if self.page.evaluate("session.state.progress.decisions['direktor-geborgen']==='ja'"):
+                        break
+                self.wait("s.progress.quests.some(q=>q.quest==='herr-direktor' && q.step==='umsetzen')")
+                self.walk_steps(27.5)
+            if self.state()["position"]["y"] > 8.15:
+                self.up_shaft()
+            if self.state()["focus"]["nearbyObject"] != "direktor-hafenbecken":
+                self.move(1,0,"f.nearbyObject==='direktor-hafenbecken'","jump")
+            self.use("direktor-hafenbecken")
             if self.button(".dialog").is_visible():
                 self.dialogue()
-            if self.page.evaluate("session.state.progress.decisions['direktor-geborgen']==='ja'"):
-                break
-        self.wait("s.progress.quests.some(q=>q.quest==='herr-direktor' && q.step==='umsetzen')")
-        self.walk_steps(27.5)
-        self.up_shaft()
-        if self.state()["focus"]["nearbyObject"]!="direktor-hafenbecken":
-            self.move(1,0,"f.nearbyObject==='direktor-hafenbecken'","jump")
-        self.use("direktor-hafenbecken")
-        if self.button(".dialog").is_visible():
-            self.dialogue()
-        self.wait("s.progress.quests.some(q=>q.quest==='herr-direktor' && q.status==='done')")
+            self.wait("s.progress.quests.some(q=>q.quest==='herr-direktor' && q.status==='done')")
         self.wait("s.progress.quests.some(q=>q.quest==='ein-zug-pro-tag' && q.status==='done')",180000)
         self.report("Beide Nebenquests im Prototyp abgeschlossen.")
-        self.walk_steps(92.35)
+        self.walk_steps(92.25)
+        self.line_up(92.5)
         self.move(0,1,"p.position.y>26.9")
         self.walk_steps(87.55)
         self.use("fundort-veit")
