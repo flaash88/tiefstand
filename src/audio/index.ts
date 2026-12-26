@@ -20,6 +20,8 @@ const HALF_AS_LOUD = 7;
 const FULLY_ASIDE = 18;
 /** In der Pause rauscht die Welt leise weiter. So hört man am Regler gleich, was man einstellt. */
 const PAUSED = 0.3;
+/** Wem schwarz vor Augen wird, dem geht auch die Welt weg. */
+const FAINT = 0.35;
 /** Wer an der Oberfläche treibt, wippt über die Grenze. Dann platscht es nicht jedes Mal. */
 const SPLASH_GAP_MS = 600;
 const FASTEST_DIVE = 11;
@@ -34,6 +36,8 @@ const SCALE = [0, 2, 4, 7, 9, 12];
 const STREAK_MS = 1600;
 /** Der erste Schlag ist nur zu ahnen, die letzten hört man in den Ohren. */
 const QUIET_HEART = 0.4;
+/** Nach einer Ohnmacht ist es erst kurz still. */
+const WAKE_DELAY = 0.35;
 const FADE_OUT_MS = 180;
 /** Erst danach darf ein Klang los. `keydown` und `pointerup` zählen in jedem Browser. */
 const GESTURES = ["pointerdown", "pointerup", "keydown"] as const;
@@ -178,6 +182,14 @@ export const mountAudio: MountAudio = (game) => {
     events.on("tileMined", ({ x, y, tile }) => playAt(`break-${materialOf(tile)}`, { x: x + 0.5, y: y + 0.5 })),
     events.on("tileBuilt", ({ x, y, tile }) => playAt(`hit-${materialOf(tile)}`, { x: x + 0.5, y: y + 0.5 }, { pitch: 0.8, gain: 1.1 })),
     events.on("itemCollected", ({ player, source }) => player === game.localPlayer && collected(source)),
+    // Alles auf einmal wieder da, das klingt wie ein Geschenk.
+    events.on("bundleCollected", ({ player }) => player === game.localPlayer && collected("gift")),
+    events.on("playerBlackedOut", ({ player }) => player === game.localPlayer && play("faint", { direct: "world" })),
+    events.on("playerWokeUp", ({ player }) => {
+      // Im Hafen ist niemand aufgetaucht, dort platscht nichts.
+      feetOf(player).splashedAt = performance.now();
+      if (player === game.localPlayer) play("wake", { direct: "world", delay: WAKE_DELAY });
+    }),
   ];
 
   /** Schritte, Züge und Schläge aller Spieler. */
@@ -259,7 +271,7 @@ export const mountAudio: MountAudio = (game) => {
       const own = playerOf(game.localPlayer);
       if (own) around = listen(game.world, earOf(own), game.state.water.surfaceY);
       if (around) stage.surround(around, flow());
-      stage.hush(isResting ? PAUSED : 1);
+      stage.hush(isResting ? PAUSED : own?.blackout ? FAINT : 1);
     }
     stage.radio(radioNoise === null || isResting ? 0 : 0.3 + 0.7 * radioNoise);
     if (game.paused) return;

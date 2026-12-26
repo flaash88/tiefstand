@@ -1,0 +1,40 @@
+import { describe, expect, it } from "vitest";
+import texts from "../../content/texte/oberflaeche.json";
+import { wakingLine, type Waking } from "./waking";
+
+const { always, bundle, night } = texts.waking.air;
+const DAY: Waking = { cause: "air", hasBundle: false, minuteOfDay: 12 * 60 };
+
+/** So oft hintereinander ohnmächtig, gemerkt wird wie im Spiel. */
+function wakeUp(waking: Waking, times: number): string[] {
+  let told: string[] = [];
+  return Array.from({ length: times }, (_, index) => {
+    const line = wakingLine(waking, told, index * 37);
+    told = [...told.filter((other) => other !== line), line];
+    return line;
+  });
+}
+
+describe("Aufwachen nach der Ohnmacht", () => {
+  it("kennt rund 20 verschiedene, kurze Sätze", () => {
+    const all = [...always, ...bundle, ...night];
+    expect(new Set(all).size).toBe(20);
+    expect(all.filter((line) => line.length > 70)).toEqual([]);
+  });
+
+  it("sagt beim ersten Verlust am klarsten, dass die Funde noch unten liegen", () => {
+    expect(wakingLine({ ...DAY, hasBundle: true }, always, 5)).toBe(bundle[0]);
+  });
+
+  it("spricht nur von Funden, wenn welche liegen geblieben sind, und nur nachts von der Nacht", () => {
+    expect(new Set(wakeUp(DAY, always.length))).toEqual(new Set(always));
+    expect(wakeUp(DAY, 40).every((line) => always.includes(line))).toBe(true);
+    for (const minuteOfDay of [23 * 60, 2 * 60]) expect(night).toContain(wakingLine({ ...DAY, minuteOfDay }, [], 3));
+  });
+
+  it("wiederholt keinen, bevor alle passenden dran waren, und nie einen zweimal hintereinander", () => {
+    const heard = wakeUp({ cause: "air", hasBundle: true, minuteOfDay: 0 }, 60);
+    expect(new Set(heard.slice(0, 20)).size).toBe(20);
+    expect(heard.some((line, index) => line === heard[index - 1])).toBe(false);
+  });
+});

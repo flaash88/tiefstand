@@ -1,4 +1,5 @@
 import { TILE_SIZE, type ArtProvider, type MapObjectKind, type PixelImage } from "../contracts";
+import { drawBundle } from "./bundle";
 import { landscape } from "./landscape";
 import { daylightAt } from "./landscape/daylight";
 import { drawFigure } from "./landscape/figure";
@@ -82,6 +83,8 @@ export const art: ArtProvider = {
     if (color === undefined) return null;
     return image(14, 14, (x, y) => (x === 0 || y === 0 || x === 13 || y === 13 ? shade(color, 0.6) : color));
   },
+
+  drawBundle,
 
   // Vor der Welt liegt nur ein Hauch Wasser, alles andere ist schon nass gemalt. Nach dem Absenken färbte er sonst tiefen Fels.
   atmosphere: ({ dryness, minuteOfDay }) => {

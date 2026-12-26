@@ -67,10 +67,11 @@ function createLevel(game: GameHandle) {
   const saltLine = el("div", "salt-line");
   const goal = el("div", "goal hidden");
   const marker = el("div", "marker");
+  const bundles = el("div", "bundles");
   const node = el(
     "div",
     "level",
-    el("div", "staff", sea, saltLine, goal, marker),
+    el("div", "staff", sea, saltLine, goal, bundles, marker),
     el("div", "reading", el("span", "", texts.hud.level), meters, clock),
   );
 
@@ -87,6 +88,9 @@ function createLevel(game: GameHandle) {
       setVar(node, "--sea-y", percent(view.surface));
       setVar(node, "--salt-y", percent(view.highestSurface));
       setVar(node, "--me-y", percent(view.player));
+      while (bundles.childElementCount > view.bundles.length) bundles.lastElementChild?.remove();
+      while (bundles.childElementCount < view.bundles.length) bundles.append(el("i"));
+      for (const [index, mark] of [...bundles.children].entries()) setVar(mark as HTMLElement, "--y", percent(view.bundles[index] ?? 0));
       node.classList.toggle("sunk", view.surface > view.highestSurface);
       node.classList.toggle("sinking", view.sinking);
     },
@@ -132,6 +136,9 @@ function createMaterials(game: GameHandle, tooltip: Tooltip) {
     }),
     game.events.on("itemCrafted", ({ player, result }) => {
       if (player === game.localPlayer) gained(result.item, result.count);
+    }),
+    game.events.on("bundleCollected", ({ player, items }) => {
+      if (player === game.localPlayer) for (const { item, count } of items) gained(item, count);
     }),
   ];
 

@@ -1,15 +1,15 @@
 import type { GameHandle } from "../contracts";
-import type { SaveControls } from "../contracts/modules";
+import type { SaveBackup, SaveControls } from "../contracts/modules";
 import texts from "../../content/texte/oberflaeche.json";
 import { button, el, onTap } from "./dom";
 import { savedAtOf } from "./savefile";
 
 export interface SavePanel {
-  /** Abschnitt im Pausenmenü. */
+  /** Abschnitt im Pausenmenü, darunter die Stände, bevor das Meer sank. */
   readonly node: HTMLElement;
   /** Steht im Spiel, solange das Speichern nicht klappt. Ein Tipp führt ins Pausenmenü. */
   readonly warning: HTMLButtonElement;
-  /** Vergisst eine offene Frage. */
+  /** Beim Öffnen des Menüs: vergisst eine offene Frage und sieht nach, welche Sicherungen es gibt. */
   reset(): void;
   /** Liefert, ob eine Frage offen war. Esc verneint sie. */
   dismiss(): boolean;
@@ -31,11 +31,14 @@ export function createSavePanel(game: GameHandle, saves: SaveControls, isTouch: 
   /** Jede neue Ansicht macht Antworten auf die alte ungültig, etwa eine Datei, die noch gelesen wird. */
   let view = 0;
   let isAsking = false;
+  let askedFrom: HTMLElement | null = null;
 
   const status = el("p", "status");
   status.setAttribute("role", "status");
   const row = el("div", "choices");
-  const node = el("div", "saves", el("h2", "", words.title), status, row);
+  const backupList = el("div", "choices");
+  const older = el("div", "older hidden", el("h2", "", words.backups), backupList);
+  const node = el("div", "saves", el("h2", "", words.title), status, row, older);
 
   const warning = button("choice save-warning hidden", words.failed, words.failedShort);
   onTap(warning, onWarning);
@@ -52,10 +55,11 @@ export function createSavePanel(game: GameHandle, saves: SaveControls, isTouch: 
 
   function show(message: string, choices: readonly HTMLElement[], tone: "calm" | "alert"): void {
     view++;
-    const hadFocus = row.contains(document.activeElement);
+    const hadFocus = node.contains(document.activeElement);
     status.textContent = message;
     status.classList.toggle("alert", tone === "alert");
     row.replaceChildren(...choices);
+    older.classList.toggle("hidden", isAsking || backupList.childElementCount === 0);
     // Wer mit der Tastatur hier ist, soll nicht wieder ganz oben anfangen.
     if (hadFocus) choices[0]?.focus();
   }
@@ -73,8 +77,31 @@ export function createSavePanel(game: GameHandle, saves: SaveControls, isTouch: 
     );
   }
 
-  function ask(question: string, label: string, act: () => void): void {
+  /** Jede Öffnung einer Schleuse hat ihren eigenen Stand. Das Nachsehen liest sie alle, darum nur beim Öffnen des Menüs. */
+  function listBackups(): void {
+    const backups = saves.backups?.() ?? [];
+    backupList.replaceChildren(
+      ...backups.map(({ id, savedAt, stage, day }) => {
+        const label = `${words.stage} ${stage}, ${words.day} ${day}`;
+        const at = new Date(savedAt);
+        // Ein verlorenes Datum darf nicht das ganze Menü kosten.
+        const when = Number.isNaN(at.getTime()) ? words.noDate : WHEN.format(at);
+        const entry = button("choice", `${label}, ${when}`, el("span", "", label), el("small", "", when));
+        onTap(entry, () => ask(`${words.askBackup} ${label}. ${words.askBackupLoss}`, words.goBack, () => goBack(id), entry));
+        return entry;
+      }),
+    );
+  }
+
+  function goBack(id: SaveBackup["id"]): void {
+    const problem = saves.loadBackup?.(id) ?? null;
+    if (problem !== null) rest(problem === "notStored" ? words.problems.notStored : words.backupLost, "alert");
+  }
+
+  /** `from`: Knopf, zu dem ein Nein zurückführt. So bleibt man in einer langen Liste an derselben Stelle. */
+  function ask(question: string, label: string, act: () => void, from: HTMLElement | null = null): void {
     isAsking = true;
+    askedFrom = from;
     const agree = choice(
       label,
       () => {
@@ -83,7 +110,16 @@ export function createSavePanel(game: GameHandle, saves: SaveControls, isTouch: 
       },
       "main",
     );
-    show(question, [choice(words.cancel, () => rest()), agree], "calm");
+    show(question, [choice(words.cancel, decline), agree], "calm");
+    // Am Handy kann der Knopf dazu weit unter der Frage gestanden sein.
+    status.scrollIntoView({ block: "nearest" });
+  }
+
+  function decline(): void {
+    const hadFocus = node.contains(document.activeElement);
+    rest();
+    askedFrom?.scrollIntoView({ block: "nearest" });
+    if (hadFocus) askedFrom?.focus();
   }
 
   async function offer(file: File): Promise<void> {
@@ -136,10 +172,13 @@ export function createSavePanel(game: GameHandle, saves: SaveControls, isTouch: 
   return {
     node,
     warning,
-    reset: () => rest(),
+    reset() {
+      listBackups();
+      rest();
+    },
     dismiss() {
       if (!isAsking) return false;
-      rest();
+      decline();
       return true;
     },
     destroy() {

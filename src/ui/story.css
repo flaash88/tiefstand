@@ -80,6 +80,9 @@
 .saves .status { color: var(--salt-dim); text-wrap: pretty; }
 .saves .status.alert { color: var(--brass); }
 .saves .choices { margin-top: 10px; }
+.older { margin-top: 16px; }
+#ui .older .choice { grid-auto-flow: row; justify-items: center; gap: 1px; flex: 1 1 230px; }
+.older small { font-size: 12px; font-weight: 500; color: var(--salt-dim); }
 #ui .save-warning { position: absolute; top: calc(var(--top) + 64px); right: calc(var(--right) + 66px); --frame: var(--brass); color: var(--brass); background: rgb(11 30 42 / 0.94); pointer-events: auto; }
 #ui[data-controls="keys"] .save-warning { top: calc(var(--top) + 72px); right: calc(var(--right) + 2px); }
 #ui:is(.talking, .side-open) .save-warning { display: none; }

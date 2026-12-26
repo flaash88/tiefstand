@@ -73,10 +73,16 @@ describe("Luft", () => {
 
 describe("Pegel", () => {
   it("zählt Meter über dem Grund, sinkt also mit dem Meer", () => {
-    expect(levelView(session, player())).toEqual({ meters: 3, surface: 0.25, highestSurface: 0.25, player: 0.5, sinking: false, clock: "17:00" });
+    expect(levelView(session, player())).toEqual({ meters: 3, surface: 0.25, highestSurface: 0.25, player: 0.5, bundles: [], sinking: false, clock: "17:00" });
     const lowering = { sluice: "s", fromY: 1, toY: 3, elapsedSeconds: 1, durationSeconds: 2 };
     const sunk = { ...session, world: session.world, state: { ...session.state, water: { surfaceY: 2, lowering, pools: [] } } };
     expect(levelView(sunk, player())).toMatchObject({ meters: 2, surface: 0.5, highestSurface: 0.25, sinking: true });
+  });
+
+  it("zeigt, wie tief die eigenen Bündel liegen, fremde nicht", () => {
+    const bundle = (owner: string, y: number) => ({ id: `${owner}-${y}`, owner, position: { x: 1, y }, items: [] });
+    const state = { ...session.state, bundles: [bundle(player().id, 3), bundle("jemand", 1), bundle(player().id, 2)] };
+    expect(levelView({ ...session, world: session.world, state }, player()).bundles).toEqual([0.75, 0.5]);
   });
 });
 

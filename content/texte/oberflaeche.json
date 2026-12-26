@@ -1,4 +1,34 @@
 {
+  "waking": {
+    "air": {
+      "always": [
+        "Hier oben liegt die Luft einfach herum.",
+        "Von oben hat es seichter ausgesehen.",
+        "Im linken Ohr ist noch Meer.",
+        "Das Brett hat zwei Astlöcher. Dein Rücken kennt beide.",
+        "Für jemanden ohne Kiemen war das ganz ordentlich.",
+        "Nur noch schnell um die Ecke. Es war eine lange Ecke.",
+        "Dem Meer ist noch nicht aufgefallen, dass du weg bist.",
+        "Du wolltest ohnehin gerade hinauf.",
+        "Deine Ärmel haben mehr getrunken als du.",
+        "Luft führt das Meer nicht. Du hast überall gefragt.",
+        "Das Pegelhaus steht. Du liegst einstweilen."
+      ],
+      "bundle": [
+        "Deine Funde liegen noch unten. Sie haben Licht gemacht.",
+        "Einiges ist unten geblieben. Es hat mehr Geduld als du Luft.",
+        "Du bist zu leicht. Der Grund dafür schimmert unten.",
+        "Das Meer passt auf deine Sachen auf. Begeistert ist es nicht.",
+        "Was unten leuchtet, gehört dir. Nasser wird es nicht mehr.",
+        "Oben bist du schon. Dein Gepäck kommt nicht von allein nach."
+      ],
+      "night": [
+        "Es ist dunkel geworden. Diesmal liegt es nicht an dir.",
+        "Deine Zähne klappern. Sonst ist die Nacht ruhig.",
+        "Gute Nacht sagt das Meer nicht. Es rauscht nur etwas leiser."
+      ]
+    }
+  },
   "hud": {
     "air": "Luft",
     "firstDive": "Das ist alles, was du dabeihast.",
@@ -123,6 +153,14 @@
     "askImport": "Gesichert am",
     "askImportLoss": "Was du gerade spielst, ist dann weg.",
     "askStartOver": "Ganz von vorn? Dein Stand geht unter und taucht nicht wieder auf.",
+    "backups": "Bevor das Meer sank",
+    "stage": "Stufe",
+    "day": "Tag",
+    "noDate": "Wann, weiß keiner mehr",
+    "goBack": "Zurückkehren",
+    "askBackup": "Zurück zu",
+    "askBackupLoss": "Das Meer steht dann wieder so hoch wie damals. Was du seither getan hast, weißt nur noch du.",
+    "backupLost": "Dieser Stand geht nicht mehr auf. Es bleibt alles, wie es ist.",
     "cancel": "Doch nicht",
     "failed": "Dein Fortschritt wird gerade nicht gespeichert. Sichere ihn als Datei, bevor du gehst.",
     "failedShort": "Speichern klappt nicht",

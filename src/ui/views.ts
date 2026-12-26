@@ -70,6 +70,8 @@ export interface LevelView {
   readonly surface: number;
   readonly highestSurface: number;
   readonly player: number;
+  /** Wie tief die eigenen Bündel liegen. */
+  readonly bundles: readonly number[];
   readonly sinking: boolean;
   /** Uhrzeit in der Spielwelt, auf zehn Minuten genau. */
   readonly clock: string;
@@ -82,6 +84,7 @@ export function levelView({ state, content, world }: GameHandle, player: PlayerS
     surface: onStaff(state.water.surfaceY),
     highestSurface: onStaff(content.map.startSurfaceY),
     player: onStaff(player.position.y),
+    bundles: (state.bundles ?? []).filter(({ owner }) => owner === player.id).map(({ position }) => onStaff(position.y)),
     sinking: state.water.lowering !== null,
     clock: clockText(state.clock.minuteOfDay),
   };

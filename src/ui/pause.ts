@@ -74,7 +74,7 @@ export function createPauseMenu(
     const isOpen = isWanted || game.paused;
     if (isOpen === isShown) return;
     isShown = isOpen;
-    saves?.reset();
+    if (isOpen) saves?.reset();
     node.classList.toggle("hidden", !isOpen);
     dropFocus();
     onToggle(isOpen);

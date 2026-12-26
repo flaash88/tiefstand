@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { TILE_VARIANTS } from "../contracts";
 import { loadContent } from "../engine/content";
+import { drawBundle } from "./bundle";
 import { art } from "./index";
 
 const DECK = { id: "harbor-deck", solid: true, climbable: false };
@@ -27,5 +28,16 @@ describe("Kacheln", () => {
     const [first, second] = [art.drawTile(DECK, false, 0), art.drawTile(DECK, false, 1)];
     expect(first.data.every((value, index) => index % 4 !== 3 || value === 255)).toBe(true);
     expect(second.data).not.toEqual(first.data);
+  });
+});
+
+describe("Das Bündel", () => {
+  it("steht unten auf, hat ganze Pixel und leuchtet bernsteinfarben", () => {
+    const { width, height, data } = drawBundle();
+    const alphas = Array.from({ length: width * height }, (_, index) => data[index * 4 + 3]);
+    expect(new Set(alphas)).toEqual(new Set([0, 255]));
+    expect(alphas.slice(-width).some((alpha) => alpha === 255)).toBe(true);
+    const amber = alphas.filter((_, index) => data[index * 4] === 0xff && data[index * 4 + 1] === 0xb3 && data[index * 4 + 2] === 0x47);
+    expect(amber.length).toBeGreaterThan(3);
   });
 });

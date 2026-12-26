@@ -25,6 +25,8 @@ export type SoundName =
   | "bubbles"
   | "heart"
   | "gasp"
+  | "faint"
+  | "wake"
   | "drip"
   | "found"
   | "gift"
@@ -235,6 +237,34 @@ const RECIPES: Readonly<Record<SoundName, Recipe>> = {
       track.hiss({ from: track.vary(900), to: 2100, decay: 0.42, attack: 0.2, gain: 1, sharpness: 1.1 });
       track.hiss({ at: 0.02, from: track.vary(2600), to: 3600, decay: 0.3, attack: 0.16, gain: 0.4, sharpness: 1.6 });
       track.hiss({ at: 0.62, from: track.vary(1300), to: 620, decay: 0.6, attack: 0.1, gain: 0.5, sharpness: 0.9 });
+    },
+  },
+  // Die letzte Luft geht hinaus, und alles wird tief und fern.
+  faint: {
+    seconds: 1.5,
+    level: 0.42,
+    paint: (track) => {
+      track.tone({ from: track.vary(150, 0.04), to: 38, decay: 1.4, attack: 0.05, gain: 1 });
+      track.hiss({ from: 700, to: 130, decay: 1.2, attack: 0.08, gain: 0.5 });
+      for (let index = 0; index < 7; index++) {
+        const from = track.vary(420 + index * 45, 0.2);
+        track.tone({ at: 0.08 + index * 0.09 * track.vary(1, 0.3), from, to: from * 1.7, decay: 0.07, attack: 0.01, gain: 0.34 - index * 0.035 });
+      }
+    },
+  },
+  // Zweimal husten, dann knarrt das Brett darunter.
+  wake: {
+    seconds: 1.7,
+    level: 0.24,
+    paint: (track) => {
+      for (const [at, gain] of [[0.02, 1], [0.34, 0.7]] as const) {
+        track.hiss({ at, from: track.vary(1150), to: 480, decay: 0.2, attack: 0.012, gain, sharpness: 1.2 });
+        track.tone({ at, from: track.vary(210), to: 120, decay: 0.12, attack: 0.012, gain: gain * 0.45 });
+      }
+      track.hiss({ at: 0.62, from: track.vary(850), to: 1700, decay: 0.4, attack: 0.18, gain: 0.32, sharpness: 1.1 });
+      for (let index = 0; index < 6; index++) {
+        track.tone({ at: 0.95 + index * 0.055, from: track.vary(230 + index * 16, 0.05), to: 190, decay: 0.05, gain: 0.3 - index * 0.03 });
+      }
     },
   },
   drip: {
