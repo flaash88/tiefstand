@@ -31,6 +31,7 @@ export function createSavePanel(game: GameHandle, saves: SaveControls, isTouch: 
   /** Jede neue Ansicht macht Antworten auf die alte ungültig, etwa eine Datei, die noch gelesen wird. */
   let view = 0;
   let isAsking = false;
+  let askedFrom: HTMLElement | null = null;
 
   const status = el("p", "status");
   status.setAttribute("role", "status");
@@ -86,7 +87,7 @@ export function createSavePanel(game: GameHandle, saves: SaveControls, isTouch: 
         // Ein verlorenes Datum darf nicht das ganze Menü kosten.
         const when = Number.isNaN(at.getTime()) ? words.noDate : WHEN.format(at);
         const entry = button("choice", `${label}, ${when}`, el("span", "", label), el("small", "", when));
-        onTap(entry, () => ask(`${words.askBackup} ${label}. ${words.askBackupLoss}`, words.goBack, () => goBack(id)));
+        onTap(entry, () => ask(`${words.askBackup} ${label}. ${words.askBackupLoss}`, words.goBack, () => goBack(id), entry));
         return entry;
       }),
     );
@@ -97,8 +98,10 @@ export function createSavePanel(game: GameHandle, saves: SaveControls, isTouch: 
     if (problem !== null) rest(problem === "notStored" ? words.problems.notStored : words.backupLost, "alert");
   }
 
-  function ask(question: string, label: string, act: () => void): void {
+  /** `from`: Knopf, zu dem ein Nein zurückführt. So bleibt man in einer langen Liste an derselben Stelle. */
+  function ask(question: string, label: string, act: () => void, from: HTMLElement | null = null): void {
     isAsking = true;
+    askedFrom = from;
     const agree = choice(
       label,
       () => {
@@ -107,9 +110,16 @@ export function createSavePanel(game: GameHandle, saves: SaveControls, isTouch: 
       },
       "main",
     );
-    show(question, [choice(words.cancel, () => rest()), agree], "calm");
+    show(question, [choice(words.cancel, decline), agree], "calm");
     // Am Handy kann der Knopf dazu weit unter der Frage gestanden sein.
     status.scrollIntoView({ block: "nearest" });
+  }
+
+  function decline(): void {
+    const hadFocus = node.contains(document.activeElement);
+    rest();
+    askedFrom?.scrollIntoView({ block: "nearest" });
+    if (hadFocus) askedFrom?.focus();
   }
 
   async function offer(file: File): Promise<void> {
@@ -168,7 +178,7 @@ export function createSavePanel(game: GameHandle, saves: SaveControls, isTouch: 
     },
     dismiss() {
       if (!isAsking) return false;
-      rest();
+      decline();
       return true;
     },
     destroy() {
