@@ -1,13 +1,13 @@
-import type { GameContent, GameHandle, InputFrame, PlayerFocus, PlayerState, TileId, TilePos, WorldView } from "../contracts";
-import { countOf, recipeView } from "./views";
+import type { GameHandle, InputFrame, PlayerFocus, PlayerState, TileId, TilePos, WorldView } from "../contracts";
+import { countOf, miningView, recipeView } from "./views";
 
 /**
  * Handgriffe, die man am Anfang nicht wissen kann. Gezeigt wird nur eine Taste, nie ein Satz, und nur, wenn jemand zögert.
  * Wer es von selbst tut, sieht davon nichts. Einmal getan, kommt sie nie wieder.
  */
-export type Lesson = "surface" | "dive" | "climb" | "jump" | "move" | "mine" | "build" | "craft";
+export type Lesson = "surface" | "jump" | "dive" | "climb" | "move" | "mine" | "build" | "craft";
 /** Was wichtiger ist, steht vorn. Mehr als eines gleichzeitig wäre schon eine Anleitung. */
-export const LESSONS: readonly Lesson[] = ["surface", "dive", "climb", "jump", "move", "mine", "build", "craft"];
+export const LESSONS: readonly Lesson[] = ["surface", "jump", "dive", "climb", "move", "mine", "build", "craft"];
 
 /** So lange darf man zögern, in Sekunden der Spielzeit. Pausen und Gespräche zählen nicht. */
 const PATIENCE: Readonly<Record<Lesson, number>> = {
@@ -54,27 +54,27 @@ export function situations({ content, world }: Omit<Game, "state">, player: Play
   const found: Situation[] = [];
 
   const isShortOfAir = player.airSeconds < player.maxAirSeconds * HALF_EMPTY;
+  const isSwimming = player.pose === "swim";
+  const isAtSurface = isSwimming && player.airSeconds === player.maxAirSeconds;
+  const feet = Math.floor(y - 0.01);
+  const canClimbUp = isClimbable(world.tileAt(column, feet)) && isClimbable(world.tileAt(column, feet - 1));
+  const canClimbDown = !isSwimming && isClimbable(world.tileAt(column, feet + 1));
   // Auch wer am Grund steht, muss hinauf.
   if (isShortOfAir) found.push(at("surface", ["up"]));
-  else if (player.pose === "swim") {
-    // Es zählt nur, wo es auch hinuntergeht.
-    if (player.airSeconds === player.maxAirSeconds && [1, 2].every((down) => isOpenWater(world, column, Math.floor(y) + down))) found.push(at("dive", ["down"]));
-  } else {
-    const feet = Math.floor(y - 0.01);
-    const canClimbUp = isClimbable(world.tileAt(column, feet)) && isClimbable(world.tileAt(column, feet - 1));
-    const canClimbDown = isClimbable(world.tileAt(column, feet + 1));
+  else if (!isSwimming || isAtSurface) {
     if (canClimbUp || canClimbDown) found.push(at("climb", [...(canClimbUp ? ["up" as const] : []), ...(canClimbDown ? ["down" as const] : [])]));
-    if (inputs.moveX !== 0 && isStep(world, player, Math.sign(inputs.moveX), height)) found.push(at("jump", ["up"]));
-    else if (inputs.moveX === 0 && (player.pose === "idle" || player.pose === "run")) found.push(at("move", ["left", "right"]));
+    else if (inputs.moveX !== 0 && isStep(world, player, Math.sign(inputs.moveX), height)) found.push(at("jump", ["up"]));
+    // Es zählt nur, wo es auch hinuntergeht.
+    if (isAtSurface && [1, 2].every((down) => isOpenWater(world, column, Math.floor(y) + down))) found.push(at("dive", ["down"]));
+    if (inputs.moveX === 0 && (player.pose === "idle" || player.pose === "run")) found.push(at("move", ["left", "right"]));
   }
 
   const { targetTile } = focus;
   const target = targetTile && world.tileAt(targetTile.x, targetTile.y);
   if (targetTile && target !== null) {
-    const mining = content.tiles.find(({ id }) => id === target)?.mining;
     // Was man gerade erst hingestellt hat, soll niemand gleich wieder abreißen.
     const isGrown = !content.items.some((item) => item.kind === "placeable" && item.places === target);
-    if (mining && isGrown && canMine(content, player, mining.power)) found.push(at("mine", [], targetTile));
+    if (isGrown && miningView(content, world, focus, player) === "ready") found.push(at("mine", [], targetTile));
   }
   const holds = player.selectedPlaceable;
   if (holds !== null && countOf(player.inventory, holds) > 0) {
@@ -87,9 +87,6 @@ export function situations({ content, world }: Omit<Game, "state">, player: Play
 }
 
 const isOpenWater = (world: WorldView, x: number, y: number) => world.isWet(x, y) && !world.isSolid(x, y);
-
-const canMine = ({ items }: GameContent, { inventory }: PlayerState, power: number) =>
-  power === 0 || items.some((item) => item.kind === "tool" && (item.miningPower ?? 0) >= power && countOf(inventory, item.id) > 0);
 
 /** Steht vor der Figur eine Stufe, auf die ein Sprung reicht? Vor einer hohen Wand hilft keiner. */
 function isStep(world: WorldView, { position: { x, y }, velocity }: PlayerState, side: number, height: number): boolean {

@@ -210,7 +210,9 @@ kbd {
 #ui .hints .hidden { display: none; }
 /* Zwei Tasten drücken sich abwechselnd, nicht gemeinsam. */
 #ui .cap:nth-child(2n) { animation-delay: -0.65s; }
-.hints .pixels { animation: tap 1.3s steps(1) infinite; }
+/* Abbauen heißt halten: Die Taste bleibt lange unten. Bauen ist ein kurzer Druck. */
+.hints .hold { animation: hold 1.6s steps(1) infinite; }
+.hints .tap { animation: tap 1.3s steps(1) infinite; }
 
 /* ---- Stick ---- */
 
@@ -263,7 +265,7 @@ kbd {
   -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 7px), #000 calc(100% - 6px));
   mask: radial-gradient(closest-side, transparent calc(100% - 7px), #000 calc(100% - 6px));
 }
-.action-mine[data-mining="nothing"], .action-mine[data-mining="tooHard"] { opacity: 0.6; }
+.action-mine:not([data-mining="ready"]) { opacity: 0.6; }
 .side-open .pad, #ui.side-open .bag-button, #ui.side-open .menu-button, .side-open .materials { display: none; }
 
 /* ---- Tasche ---- */
@@ -414,6 +416,7 @@ kbd {
 
 @keyframes bob { to { transform: translateY(4px); } }
 @keyframes press { 0%, 45%, 100% { translate: 0 0; } 55%, 85% { translate: 0 4px; filter: brightness(0.86); } }
+@keyframes hold { 0%, 100% { translate: 0 0; } 12%, 84% { translate: 0 6px; } }
 @keyframes tap { 0%, 100% { translate: 0 0; } 50% { translate: 0 4px; } }
 @keyframes beckon { 50% { transform: scale(1.12); filter: brightness(1.4) drop-shadow(0 0 8px var(--brass)); } }
 @keyframes sway { 0%, 50%, 100% { translate: 0 0; } 20% { translate: 34px 0; } 75% { translate: -34px 0; } }

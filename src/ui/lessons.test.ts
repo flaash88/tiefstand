@@ -99,6 +99,15 @@ describe("Handgriffe am Anfang", () => {
     expect(g.learned()).toContain("surface");
   });
 
+  it("zeigt den Sprung auch im Wasser vor der Uferkante und an der Leiter lieber das Klettern", () => {
+    const shore = (edge: string) => [...Array.from({ length: 4 }, () => "........"), ...Array.from({ length: 6 }, () => edge)];
+    const swimmer = play(shore(".....###"), { at: { x: 3, y: 4 }, surface: 4, known: ["dive"] });
+    expect(lessonOf(swimmer.run(3, { moveX: 1 }))).toBe("jump");
+    const ladder = ["........", "........", "....H...", "....H...", ...Array.from({ length: 6 }, () => "....H###")];
+    const climber = play(ladder, { at: { x: 4, y: 4 }, surface: 4, known: ["dive", "jump"] });
+    expect(climber.run(3)).toMatchObject({ lesson: "climb", ways: ["up"] });
+  });
+
   it("zeigt im flachen Wasser kein Tauchen", () => {
     const g = play(["......", "......", "......", "......", "######"], { at: { x: 3, y: 3 }, surface: 3 });
     expect(g.offers().map(({ lesson }) => lesson)).not.toContain("dive");

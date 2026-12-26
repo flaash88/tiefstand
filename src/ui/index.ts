@@ -188,8 +188,13 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate) => 
 
   function pressed(action: Action): void {
     const player = ownPlayer(game);
-    if (action === "mine" && miningView(content, game.world, game.focusOf(player.id), player) === "tooHard") {
-      hud.note(texts.notes.tooHard);
+    if (action === "mine") {
+      const focus = game.focusOf(player.id);
+      const view = miningView(content, game.world, focus, player);
+      if (view !== "nothing" && view !== "ready") hud.note(texts.notes[view]);
+      // Mit der Maus klickt man auch einmal ins Leere, ohne etwas zu wollen.
+      else if (view === "nothing" && !mouse.pointer()) hud.note(texts.notes.nothingThere);
+      else if (!focus.targetTile && !focus.aimedObject) hud.note(texts.notes.tooFar);
     }
     if (action !== "build") return;
     if (player.selectedPlaceable !== null) {
@@ -280,7 +285,7 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate) => 
     sluice.update(player);
     radio.update();
     radioWindow.update();
-    quests.update(dialogView(game) !== null || !radio.node.classList.contains("hidden"));
+    quests.update(dialogView(game) !== null || breath.isTelling() || !radio.node.classList.contains("hidden"));
     bag.update(player, focus.inHarbor);
     desk.update(player, focus.inHarbor);
   };

@@ -90,7 +90,7 @@
     "nothingToBuild": "Noch nichts zum Hinstellen. Unter „Craften“ ändert sich das.",
     "make": "Craften",
     "owned": "Hast du",
-    "harborOnly": "Nur im Hafen",
+    "harborOnly": "Nur im Haus",
     "take": "Nehmen",
     "putAway": "Weglegen"
   },
@@ -98,7 +98,7 @@
     "tool": "Wirkt von selbst, solange du es hast.",
     "placeable": "Klick: in die Hand. Rechtsklick: gleich losbauen.",
     "recipe": "Klick: eines craften. Rechtsklick: mehrere.",
-    "harborRecipe": "Entsteht nur im Hafen. Klick: eines craften. Rechtsklick: mehrere."
+    "harborRecipe": "Entsteht nur im Haus. Klick: eines craften. Rechtsklick: mehrere."
   },
   "hotbar": {
     "none": "Hast du gerade nicht.",
@@ -178,7 +178,7 @@
     "title": "Die Schleuse",
     "key": "E",
     "broken": "Verrostet, verbogen und beleidigt. Mit den richtigen Teilen verzeiht sie alles.",
-    "madeInHarbor": "Entsteht im Hafen.",
+    "madeInHarbor": "Entsteht oben im Haus.",
     "madeAnywhere": "Lässt sich craften.",
     "repair": "Reparieren",
     "repaired": "Der Hebel bewegt sich wieder. Er wartet auf dich, nicht umgekehrt.",
@@ -206,6 +206,10 @@
     "unknownId": "Das kennt hier niemand.",
     "notImplemented": "Das kann hier noch niemand.",
     "tooHard": "Der Stein ist stur. Es braucht besseres Werkzeug.",
+    "alive": "Die Koralle lebt noch. Im Wasser gibt sie nichts her.",
+    "bedrock": "Der Fels bleibt, wo er ist.",
+    "tooFar": "Zu weit weg.",
+    "nothingThere": "Hier ist nichts abzubauen.",
     "usedUp": "Aufgebraucht."
   },
   "rotate": {

@@ -45,7 +45,7 @@ export function createHints(game: GameHandle, hand: () => Hand, touch: TouchTarg
   const memory = remember(game.state.tick === 0);
   const lessons = createLessons(game, memory.known, STEP_SECONDS, memory.save);
   const caps = Object.fromEntries((["left", "right", "up", "down"] as const).map((way) => [way, el("kbd", "cap hidden")])) as Record<Way, HTMLElement>;
-  const mouse = { mine: pixelArt(drawMouse("left"), 3, "hidden"), build: pixelArt(drawMouse("right"), 3, "hidden") };
+  const mouse = { mine: pixelArt(drawMouse("left"), 3, "hold hidden"), build: pixelArt(drawMouse("right"), 3, "tap hidden") };
   const node = el("div", "hints", ...Object.values(caps), mouse.mine, mouse.build);
   node.setAttribute("aria-hidden", "true");
 

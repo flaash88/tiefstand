@@ -163,10 +163,10 @@
           }
         ]
       },
-      "delaySeconds": 8,
+      "delaySeconds": 1,
       "noise": 0.3,
       "lines": [
-        "Falls du keine bist: Links unten im Riff steht die alte Schleuse. Die kann das Meer kleiner machen.",
+        "Links unter dir im Riff steht die alte Schleuse. Die kann das Meer kleiner machen, wenn sie einer repariert.",
         "Mir wär geholfen. Ich hab hier mehr Meer, als ich brauche."
       ]
     },

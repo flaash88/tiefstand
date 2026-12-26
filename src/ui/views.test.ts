@@ -90,9 +90,16 @@ describe("Abbauen", () => {
   it("unterscheidet nichts, zu hart und bereit", () => {
     expect(miningView(content, session.world, at(null), player())).toBe("nothing");
     expect(miningView(content, session.world, at({ x: 0, y: 0 }), player())).toBe("nothing");
-    expect(miningView(content, session.world, at({ x: 0, y: 3 }), player())).toBe("nothing");
+    expect(miningView(content, session.world, at({ x: 0, y: 3 }), player())).toBe("bedrock");
     expect(miningView(content, session.world, at({ x: 0, y: 2 }), player())).toBe("tooHard");
     expect(miningView(content, session.world, at({ x: 0, y: 2 }), carrying({ hacke: 1 }))).toBe("ready");
+  });
+
+  it("sagt, wenn etwas erst trocken nachgibt", () => {
+    const tiles = content.tiles.map((tile) => (tile.id === "dead-coral" ? { ...tile, mining: { seconds: 1, power: 0, drops: [] } } : tile));
+    const reef = testContent(testMap(["....", "cccc"], { x: 1, y: 0 }, 0), { tiles });
+    const { world } = createSoloSession(reef, { seed: 1 });
+    expect(miningView(reef, world, at({ x: 0, y: 1 }), player())).toBe("alive");
   });
 });
 

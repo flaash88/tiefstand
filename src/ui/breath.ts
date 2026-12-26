@@ -23,10 +23,14 @@ const MAX_FRAME_MS = 100;
 const LINE_MARGIN = 80;
 /** Erst wenn der Kopf wirklich unten ist, nicht schon beim Wippen an der Oberfläche. */
 const FIRST_DIVE_SECONDS = 0.7;
+/** So lange steht der Satz da, siehe `told` in ui.css. */
+const TOLD_MS = 6000;
 const SEEN_KEY = "tiefstand.getaucht";
 
 export interface Breath {
   readonly nodes: readonly HTMLElement[];
+  /** Gerade steht der Satz zur Luft da. Dann soll nichts anderes dazwischenreden. */
+  isTelling(): boolean;
   update(player: PlayerState): void;
 }
 
@@ -46,6 +50,7 @@ export function createBreath(game: GameHandle, isTouch: () => boolean, locate?: 
 
   const firstDive = rememberDive(game.state.tick === 0);
   let at: { x: number; y: number } | null = null;
+  let toldAt = -Infinity;
   let facing = 1;
   let filled = 0;
   let pops: { readonly index: number; readonly since: number }[] = [];
@@ -74,6 +79,7 @@ export function createBreath(game: GameHandle, isTouch: () => boolean, locate?: 
 
   return {
     nodes: [vignette, node],
+    isTelling: () => performance.now() - toldAt < TOLD_MS,
     update(player) {
       const now = performance.now();
       const delta = Math.min(MAX_FRAME_MS, now - last);
@@ -109,6 +115,7 @@ export function createBreath(game: GameHandle, isTouch: () => boolean, locate?: 
         line.textContent = texts.hud.firstDive;
         lineWidth = line.offsetWidth;
         replay(line, "told");
+        toldAt = now;
       }
 
       if (now - drawnAt < REDRAW_MS) return;

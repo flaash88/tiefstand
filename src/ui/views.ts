@@ -91,14 +91,21 @@ export function levelView({ state, content, world }: GameHandle, player: PlayerS
   };
 }
 
-/** Was ein Druck auf „Abbauen“ gerade bewirkt. `tooHard`: Mit besserem Werkzeug ginge es. */
-export type MiningView = "nothing" | "tooHard" | "ready";
+/**
+ * Was ein Druck auf „Abbauen“ gerade bewirkt. `tooHard`: Mit besserem Werkzeug ginge es. `alive`: Erst, wenn es trocken liegt.
+ * `bedrock`: Nie.
+ */
+export type MiningView = "nothing" | "bedrock" | "alive" | "tooHard" | "ready";
 
 export function miningView(content: GameContent, world: WorldView, focus: PlayerFocus, player: PlayerState): MiningView {
   if (!focus.targetTile) return "nothing";
   const id = world.tileAt(focus.targetTile.x, focus.targetTile.y);
-  const mining = content.tiles.find((tile) => tile.id === id)?.mining;
-  if (!mining) return "nothing";
+  const tile = content.tiles.find((candidate) => candidate.id === id);
+  if (!tile?.mining) {
+    if (!tile?.solid) return "nothing";
+    return content.tiles.some((dry) => dry.id === tile.whenDry && dry.mining) ? "alive" : "bedrock";
+  }
+  const { mining } = tile;
   const power = content.items.reduce(
     (best, item) =>
       item.kind === "tool" && countOf(player.inventory, item.id) > 0 ? Math.max(best, item.miningPower ?? 0) : best,
