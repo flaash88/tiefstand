@@ -71,6 +71,11 @@ function replaceDialog(step: Step, { dialog }: DialogState, next: DialogState | 
   step.state = { ...step.state, dialogs };
 }
 
+/** Zählt nicht als geführt und hat darum kein `dialogEnded` zur Folge. Man kann es wieder von vorn beginnen. */
+export function breakOffDialog(step: Step, player: PlayerId): void {
+  step.state = { ...step.state, dialogs: step.state.dialogs.filter(({ startedBy }) => startedBy !== player) };
+}
+
 export function withdrawVotes(step: Step, player: PlayerId): void {
   for (const running of step.state.dialogs) {
     if (running.votes[player] === undefined) continue;
