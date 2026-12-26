@@ -209,6 +209,7 @@
     "alive": "Die Koralle lebt noch. Im Wasser gibt sie nichts her.",
     "bedrock": "Der Fels bleibt, wo er ist.",
     "tooFar": "Zu weit weg.",
+    "blocked": "Da ist etwas im Weg.",
     "nothingThere": "Hier ist nichts abzubauen.",
     "usedUp": "Aufgebraucht."
   },

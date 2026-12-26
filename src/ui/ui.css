@@ -188,6 +188,8 @@ kbd {
 /* Hängt über dem, was „Benutzen“ gerade meint, siehe prompt.ts. */
 .above { position: absolute; left: 0; top: 0; display: grid; justify-items: center; gap: 6px; width: max-content; }
 .pointer { width: 0; height: 0; border: 7px solid transparent; border-top-color: var(--brass); border-bottom-width: 0; filter: drop-shadow(0 0 0 var(--ink)) drop-shadow(0 2px 0 var(--ink)); animation: bob 0.9s steps(2) infinite alternate; }
+.person .pointer { display: none; }
+.talking .above { display: none; }
 .calling { padding: 5px 7px; background: rgb(11 30 42 / 0.82); }
 .calling .signal { position: static; }
 .calling .signal i { width: 4px; }
@@ -237,7 +239,8 @@ kbd {
 
 /* ---- Knöpfe ---- */
 
-#ui :is(.action, .square).wanted { opacity: 1; animation: beckon 1.1s ease-in-out infinite; }
+/* Der Schein bleibt auch ohne Bewegung stehen. */
+#ui :is(.action, .square).wanted { opacity: 1; filter: drop-shadow(0 0 5px var(--brass)) drop-shadow(0 0 2px var(--brass)); animation: beckon 1.1s ease-in-out infinite; }
 #ui .square.wanted { --frame: var(--brass); }
 
 .pad { position: absolute; right: 0; bottom: 0; width: 45%; height: 78%; pointer-events: auto; touch-action: none; }
@@ -265,7 +268,7 @@ kbd {
   -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 7px), #000 calc(100% - 6px));
   mask: radial-gradient(closest-side, transparent calc(100% - 7px), #000 calc(100% - 6px));
 }
-.action-mine:not([data-mining="ready"]) { opacity: 0.6; }
+.action-mine[data-mining="nothing"], .action-mine[data-mining="tooHard"] { opacity: 0.6; }
 .side-open .pad, #ui.side-open .bag-button, #ui.side-open .menu-button, .side-open .materials { display: none; }
 
 /* ---- Tasche ---- */
@@ -437,6 +440,9 @@ kbd {
   /* Das ist zum Lesen da, nicht zur Zierde. */
   #ui .first-dive.told { animation-duration: 6s !important; }
   #ui .waking.told { animation-duration: 5.6s !important; }
+  /* Ohne Bewegung zeigt der Stick, wohin, statt es vorzumachen. */
+  .stick[data-show]:not(.active) .stick-knob { translate: var(--x, 0) var(--y, 0); }
+  .stick[data-show="sideways"]:not(.active) .stick-knob { --x: 34px; }
   /* Weich hell werden ist ruhiger als ein Blitz. */
   #ui .dark.lifting { animation-duration: 2.6s !important; }
 }

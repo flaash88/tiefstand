@@ -29,7 +29,7 @@ import { createActionPad, createStick } from "./touch";
 import storyStyles from "./story.css?inline";
 import styles from "./ui.css?inline";
 import { createVolumePanel } from "./volume";
-import { countOf, dialogView, hotbarView, itemDef, miningView, ownPlayer } from "./views";
+import { countOf, dialogView, hotbarView, itemDef, miningRefusal, miningView, ownPlayer } from "./views";
 
 /** Alles, was einen Klick selbst nimmt. Stick und Knopffläche sind am PC unsichtbar, dort geht die Maus in die Welt. */
 const WINDOWS = "button, .framed, .dialog, .pause, .rotate, .intro, .chip";
@@ -186,16 +186,18 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate) => 
   // Rechtsklick gehört dem Spiel, auch auf dem Spielbild selbst.
   window.addEventListener("contextmenu", (event) => event.preventDefault(), { signal });
 
+  /** Jemand hat eben „Abbauen“ gedrückt und noch keine Antwort bekommen. */
+  let minedAt: number | null = null;
+  const answerMining = (player: PlayerState, focus: PlayerFocus) => {
+    if (minedAt === null || game.state.tick === minedAt) return;
+    minedAt = null;
+    const refusal = miningRefusal(content, game.world, focus, player);
+    if (refusal) hud.note(texts.notes[refusal]);
+  };
   function pressed(action: Action): void {
     const player = ownPlayer(game);
-    if (action === "mine") {
-      const focus = game.focusOf(player.id);
-      const view = miningView(content, game.world, focus, player);
-      if (view !== "nothing" && view !== "ready") hud.note(texts.notes[view]);
-      // Mit der Maus klickt man auch einmal ins Leere, ohne etwas zu wollen.
-      else if (view === "nothing" && !mouse.pointer()) hud.note(texts.notes.nothingThere);
-      else if (!focus.targetTile && !focus.aimedObject) hud.note(texts.notes.tooFar);
-    }
+    // Worauf der Druck zielt, weiß das Spiel erst mit dem nächsten Rechenschritt.
+    if (action === "mine") minedAt = game.state.tick;
     if (action !== "build") return;
     if (player.selectedPlaceable !== null) {
       if (countOf(player.inventory, player.selectedPlaceable) === 0) hud.note(texts.notes.usedUp);
@@ -219,7 +221,7 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate) => 
       setText(interact.label, label);
       interact.node.setAttribute("aria-label", label);
     }
-    prompt.update(!nearby || label === null || isSideOpen() ? null : { object: nearby, key: focus.aimedObject ? texts.prompt.mouse : texts.prompt.key, label });
+    prompt.update(!nearby || label === null || isSideOpen() || dialogView(game) ? null : { object: nearby, key: focus.aimedObject ? texts.prompt.mouse : texts.prompt.key, label });
   };
 
   const updatePad = (player: PlayerState, focus: PlayerFocus) => {
@@ -278,6 +280,7 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate) => 
     blackout.update(player);
     hud.update(player);
     hotbar.update(player);
+    answerMining(player, focus);
     updateUse(focus);
     updatePad(player, focus);
     updateCursor(focus);

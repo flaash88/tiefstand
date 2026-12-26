@@ -13,6 +13,7 @@ import type {
   PlayerState,
   QuestId,
   QuestStatus,
+  TileId,
   RadioMessageId,
   RecipeDef,
   SluiceObject,
@@ -91,27 +92,60 @@ export function levelView({ state, content, world }: GameHandle, player: PlayerS
   };
 }
 
-/**
- * Was ein Druck auf „Abbauen“ gerade bewirkt. `tooHard`: Mit besserem Werkzeug ginge es. `alive`: Erst, wenn es trocken liegt.
- * `bedrock`: Nie.
- */
-export type MiningView = "nothing" | "bedrock" | "alive" | "tooHard" | "ready";
+/** Was ein Druck auf „Abbauen“ gerade bewirkt. `tooHard`: Mit besserem Werkzeug ginge es. */
+export type MiningView = "nothing" | "tooHard" | "ready";
 
 export function miningView(content: GameContent, world: WorldView, focus: PlayerFocus, player: PlayerState): MiningView {
   if (!focus.targetTile) return "nothing";
   const id = world.tileAt(focus.targetTile.x, focus.targetTile.y);
-  const tile = content.tiles.find((candidate) => candidate.id === id);
-  if (!tile?.mining) {
-    if (!tile?.solid) return "nothing";
-    return content.tiles.some((dry) => dry.id === tile.whenDry && dry.mining) ? "alive" : "bedrock";
-  }
-  const { mining } = tile;
+  const mining = content.tiles.find((tile) => tile.id === id)?.mining;
+  if (!mining) return "nothing";
   const power = content.items.reduce(
     (best, item) =>
       item.kind === "tool" && countOf(player.inventory, item.id) > 0 ? Math.max(best, item.miningPower ?? 0) : best,
     0,
   );
   return power >= mining.power ? "ready" : "tooHard";
+}
+
+/** Warum gerade nichts abgebaut wird. `alive`: Erst, wenn es trocken liegt. `bedrock`: Nie. */
+export type MiningRefusal = "tooHard" | "alive" | "bedrock" | "tooFar" | "blocked" | "nothingThere";
+
+/**
+ * Was jemand erfahren soll, der „Abbauen“ gedrückt hat, ohne dass etwas geschieht. Erst nach dem Rechenschritt fragen,
+ * der den Druck gesehen hat: Vorher weiß das Spiel nicht, worauf er zielt. `null`: Es geht, oder es gibt nichts zu sagen.
+ */
+export function miningRefusal(content: GameContent, world: WorldView, focus: PlayerFocus, player: PlayerState): MiningRefusal | null {
+  const { lastInput, mining } = player.control;
+  if (mining || !lastInput.mine) return null;
+  if (miningView(content, world, focus, player) === "tooHard") return "tooHard";
+  const { position, facing } = player;
+  const { height } = content.tuning.player;
+  const reach = Math.floor(content.tuning.player.reach);
+  const column = Math.floor(position.x);
+  const [head, foot] = [Math.floor(position.y - height + 0.01), Math.floor(position.y - 0.01)];
+
+  if (lastInput.aim) {
+    // Ein Klick auf ein Ding oder auf ein Feld, das eben erst abgebaut wurde, braucht keine Antwort.
+    if (focus.aimedObject || focus.targetTile) return null;
+    const [x, y] = [Math.floor(lastInput.aim.x), Math.floor(lastInput.aim.y)];
+    const id = world.tileAt(x, y);
+    if (id === null) return null;
+    if (Math.abs(x - column) > reach || y < head - reach || y > foot + reach) return "tooFar";
+    return stubbornness(content, id) ?? "blocked";
+  }
+  if (focus.targetTile) return null;
+  // Ohne Zielpunkt zählt, was vor der Figur und schräg unter ihr in Reichweite steht. Korallen wachsen meist am Boden.
+  const forward = facing === "right" ? 1 : -1;
+  const near = Array.from({ length: reach + 1 }, (_, step) => Array.from({ length: foot - head + 2 }, (__, row) => ({ x: column + forward * step, y: head + row }))).flat();
+  const reasons = near.map(({ x, y }) => stubbornness(content, world.tileAt(x, y)));
+  return reasons.includes("alive") ? "alive" : "nothingThere";
+}
+
+function stubbornness({ tiles }: GameContent, id: TileId | null): "alive" | "bedrock" | null {
+  const tile = tiles.find((candidate) => candidate.id === id);
+  if (!tile?.solid || tile.mining) return null;
+  return tiles.some((dry) => dry.id === tile.whenDry && dry.mining) ? "alive" : "bedrock";
 }
 
 export interface CostView {

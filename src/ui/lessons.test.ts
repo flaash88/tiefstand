@@ -11,13 +11,15 @@ interface Setup {
   readonly known?: readonly Lesson[];
   readonly counts?: Record<string, number>;
   readonly holds?: string;
+  /** Restliche Luft in Sekunden, sonst voll. */
+  readonly air?: number;
 }
 
 /** Echte Simulation, damit die Hinweise zu dem passen, was die Figur wirklich kann. */
-function play(rows: readonly string[], { at, surface = 100, known = [], counts = {}, holds }: Setup) {
+function play(rows: readonly string[], { at, surface = 100, known = [], counts = {}, holds, air }: Setup) {
   const content = testContent(testMap(rows, at, surface));
   const fresh = createSoloSession(content, { seed: 1 });
-  const saved: GameState = { ...fresh.state, players: fresh.state.players.map((player) => ({ ...player, inventory: { counts }, selectedPlaceable: holds ?? null })) };
+  const saved: GameState = { ...fresh.state, players: fresh.state.players.map((player) => ({ ...player, inventory: { counts }, selectedPlaceable: holds ?? null, airSeconds: air ?? player.airSeconds })) };
   const session = createSoloSession(content, { seed: 1, saved });
   let learned: readonly Lesson[] = known;
   const lessons = createLessons(session, known, STEP_SECONDS, (now) => {
@@ -122,6 +124,19 @@ describe("Handgriffe am Anfang", () => {
     expect(rich.run(20)).toBeNull();
     rich.lessons.learn("craft");
     expect(rich.learned()).toContain("craft");
+  });
+
+  it("zählt die Zeit nicht mit, in der etwas Wichtigeres zu sehen war", () => {
+    const g = play(SEA, { at: { x: 4, y: 8 }, surface: 3, known: ["dive", "move", "mine"], counts: { chalk: 2 }, air: 17 });
+    expect(lessonOf(g.run(15, { moveY: 1 }))).toBe("surface");
+    // Hinauf und durchatmen: Craften war bisher verdeckt und ist jetzt an der Reihe.
+    expect(lessonOf(g.run(6, { moveY: -1 }))).toBe("craft");
+  });
+
+  it("zeigt am Meeresgrund keinen Sprung, dort gibt es keinen", () => {
+    const rows = [...Array.from({ length: 9 }, () => "........"), ".....###", "########"];
+    const g = play(rows, { at: { x: 3, y: 9 }, surface: 2, known: ["dive"] });
+    expect(lessonOf(g.run(2, { moveX: 1 }))).not.toBe("jump");
   });
 
   it("zeigt Bauen, wenn etwas dafür in der Tasche ist, erst die Leiste, dann das Feld", () => {

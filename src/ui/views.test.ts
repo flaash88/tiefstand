@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
-import type { GameContent, PlayerFocus, PlayerState, ProgressState, SluiceObject } from "../contracts";
+import { IDLE_INPUT, type GameContent, type GameState, type PlayerFocus, type PlayerState, type ProgressState, type SluiceObject, type Vec2 } from "../contracts";
 import { createSoloSession } from "../core/soloSession";
+import { loadContent } from "../engine/content";
 import { testContent, testMap, testTuning } from "../core/testContent";
-import { airView, callingRadio, clockText, dialogView, hotbarView, isBeside, levelView, miningView, nextPlaceable, ownPlayer, questViews, radioLog, recipeView, sluiceView, timesCraftable } from "./views";
+import { airView, callingRadio, clockText, dialogView, hotbarView, isBeside, levelView, miningRefusal, miningView, nextPlaceable, ownPlayer, questViews, radioLog, recipeView, sluiceView, timesCraftable } from "./views";
 
 /** Oben Erz, für das es Werkzeug braucht, darunter Fels. */
 const map = testMap(["....", "....", "oooo", "####"], { x: 1, y: 1 }, 1);
@@ -90,16 +91,9 @@ describe("Abbauen", () => {
   it("unterscheidet nichts, zu hart und bereit", () => {
     expect(miningView(content, session.world, at(null), player())).toBe("nothing");
     expect(miningView(content, session.world, at({ x: 0, y: 0 }), player())).toBe("nothing");
-    expect(miningView(content, session.world, at({ x: 0, y: 3 }), player())).toBe("bedrock");
+    expect(miningView(content, session.world, at({ x: 0, y: 3 }), player())).toBe("nothing");
     expect(miningView(content, session.world, at({ x: 0, y: 2 }), player())).toBe("tooHard");
     expect(miningView(content, session.world, at({ x: 0, y: 2 }), carrying({ hacke: 1 }))).toBe("ready");
-  });
-
-  it("sagt, wenn etwas erst trocken nachgibt", () => {
-    const tiles = content.tiles.map((tile) => (tile.id === "dead-coral" ? { ...tile, mining: { seconds: 1, power: 0, drops: [] } } : tile));
-    const reef = testContent(testMap(["....", "cccc"], { x: 1, y: 0 }, 0), { tiles });
-    const { world } = createSoloSession(reef, { seed: 1 });
-    expect(miningView(reef, world, at({ x: 0, y: 1 }), player())).toBe("alive");
   });
 });
 
@@ -336,5 +330,41 @@ describe("Funkgerät, das ruft", () => {
     expect(calling([])).toBeNull();
     expect(calling(["abends"])).toBe("funk");
     expect(calling(["abends", "antwort"])).toBeNull();
+  });
+});
+
+/** Mit der echten Karte und einem echten Rechenschritt: Das Spiel zielt nur auf Felder, die es abbauen kann. */
+describe("Warum sich nichts abbauen lässt", () => {
+  const reef = loadContent();
+  const press = (position: Vec2, aim: Vec2 | null, change: Partial<PlayerState> = {}) => {
+    const { state } = createSoloSession(reef, { seed: 1 });
+    const saved: GameState = { ...state, players: state.players.map((own) => ({ ...own, position, ...change })) };
+    const game = createSoloSession(reef, { seed: 1, saved });
+    game.step({ ...IDLE_INPUT, mine: true, ...(aim ? { aim } : {}) });
+    return miningRefusal(reef, game.world, game.focusOf(game.localPlayer), ownPlayer(game));
+  };
+  const tileOf = (id: string, x: number, y: number) => {
+    expect(createSoloSession(reef, { seed: 1 }).world.tileAt(x, y)).toBe(id);
+    return { x: x + 0.5, y: y + 0.5 };
+  };
+
+  it("liegt bei lebender Koralle am Wasser, mit Maus und mit Taste", () => {
+    expect(press({ x: 37.5, y: 18 }, tileOf("coral", 38, 18))).toBe("alive");
+    // Ohne Maus zählt, was vor der Figur steht. Rundherum ist hier nichts anderes zu holen.
+    tileOf("coral", 25, 24);
+    expect(press({ x: 24.5, y: 24 }, null, { facing: "right" })).toBe("alive");
+  });
+
+  it("liegt am Fels oder am Weg, und nie am Weg, wenn man danebensteht", () => {
+    const start = ownPlayer(createSoloSession(reef, { seed: 1 })).position;
+    expect(press(start, { x: start.x, y: start.y + 0.5 })).toBe("bedrock");
+    expect(press(start, tileOf("coral", 38, 18))).toBe("tooFar");
+  });
+
+  it("bleibt still bei Klicks ins Leere und wenn der Abbau beginnt", () => {
+    const start = ownPlayer(createSoloSession(reef, { seed: 1 })).position;
+    expect(press(start, { x: start.x + 1, y: start.y - 1 })).toBeNull();
+    // Mit einer Leiter in der Hand zielt das Spiel bis zum Druck auf das Baufeld.
+    expect(press({ x: 67.5, y: 12 }, null, { inventory: { counts: { ladder: 2 } }, selectedPlaceable: "ladder" })).toBeNull();
   });
 });

@@ -63,7 +63,8 @@ export function situations({ content, world }: Omit<Game, "state">, player: Play
   if (isShortOfAir) found.push(at("surface", ["up"]));
   else if (!isSwimming || isAtSurface) {
     if (canClimbUp || canClimbDown) found.push(at("climb", [...(canClimbUp ? ["up" as const] : []), ...(canClimbDown ? ["down" as const] : [])]));
-    else if (inputs.moveX !== 0 && isStep(world, player, Math.sign(inputs.moveX), height)) found.push(at("jump", ["up"]));
+    // Unter Wasser trägt die Leertaste nur nach oben, da gibt es keinen Sprung.
+    else if (player.airSeconds === player.maxAirSeconds && inputs.moveX !== 0 && isStep(world, player, Math.sign(inputs.moveX), height)) found.push(at("jump", ["up"]));
     // Es zählt nur, wo es auch hinuntergeht.
     if (isAtSurface && [1, 2].every((down) => isOpenWater(world, column, Math.floor(y) + down))) found.push(at("dive", ["down"]));
     if (inputs.moveX === 0 && (player.pose === "idle" || player.pose === "run")) found.push(at("move", ["left", "right"]));
@@ -111,6 +112,8 @@ export interface Lessons {
 export function createLessons(game: Game, known: Iterable<Lesson>, stepSeconds: number, onLearn: (known: ReadonlySet<Lesson>) => void): Lessons {
   const learned = new Set(known);
   const waited = new Map<Lesson, number>();
+  /** Wie lange die Taste in dieser Lage schon zu sehen war. Von Wichtigerem verdeckt zählt nicht. */
+  const shown = new Map<Lesson, number>();
   let tick = game.state.tick;
   let from: PlayerState["position"] | null = null;
   let walked = 0;
@@ -152,11 +155,14 @@ export function createLessons(game: Game, known: Iterable<Lesson>, stepSeconds: 
       for (const lesson of LESSONS) {
         const isOpen = open.some((situation) => situation.lesson === lesson);
         waited.set(lesson, isOpen ? (waited.get(lesson) ?? 0) + passed : 0);
+        if (!isOpen) shown.delete(lesson);
       }
       for (const lesson of LESSONS) {
         const situation = open.find((candidate) => candidate.lesson === lesson);
-        const since = (waited.get(lesson) ?? 0) - PATIENCE[lesson];
-        if (situation && since >= 0 && since < (ENOUGH[lesson] ?? Infinity)) return situation;
+        const soFar = shown.get(lesson) ?? 0;
+        if (!situation || (waited.get(lesson) ?? 0) < PATIENCE[lesson] || soFar >= (ENOUGH[lesson] ?? Infinity)) continue;
+        shown.set(lesson, soFar + passed);
+        return situation;
       }
       return null;
     },

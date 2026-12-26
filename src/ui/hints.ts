@@ -7,6 +7,8 @@ import { drawMouse } from "./pixels";
 import { figureOnScreen, snap, toScreen } from "./place";
 
 const KNOWN_KEY = "tiefstand.gelernt";
+/** Die ersten zehn Minuten, siehe Spielbuch, Abschnitt 20. Wer danach lädt, braucht keine Tasten mehr. */
+const BEGINNING_SECONDS = 600;
 /** Abstand der Tasten zur Mitte der Figur, in Feldern. Beim Schwimmen liegt sie, das passt in beide Richtungen. */
 const BESIDE = 1.45;
 const OVER = 1.75;
@@ -42,11 +44,13 @@ const put = (target: HTMLElement, x: number, y: number) => {
 /** Kleine Tasten an der Figur, die sich selbst drücken. Was wann erscheint, entscheidet `lessons.ts`. */
 export function createHints(game: GameHandle, hand: () => Hand, touch: TouchTargets, bagButton: HTMLElement, hotbar: HTMLElement, locate?: LocateWorld): Hints {
   const { height } = game.content.tuning.player;
-  const memory = remember(game.state.tick === 0);
+  const memory = remember(game.state.tick);
   const lessons = createLessons(game, memory.known, STEP_SECONDS, memory.save);
   const caps = Object.fromEntries((["left", "right", "up", "down"] as const).map((way) => [way, el("kbd", "cap hidden")])) as Record<Way, HTMLElement>;
   const mouse = { mine: pixelArt(drawMouse("left"), 3, "hold hidden"), build: pixelArt(drawMouse("right"), 3, "tap hidden") };
-  const node = el("div", "hints", ...Object.values(caps), mouse.mine, mouse.build);
+  /** Abbauen und Bauen für alle, die nur mit Tasten spielen. */
+  const work = el("kbd", "cap hidden");
+  const node = el("div", "hints", ...Object.values(caps), mouse.mine, mouse.build, work);
   node.setAttribute("aria-hidden", "true");
 
   const stopListening = [
@@ -75,6 +79,7 @@ export function createHints(game: GameHandle, hand: () => Hand, touch: TouchTarg
         const dy = lesson === "surface" ? -OVER_BUBBLES : side;
         put(cap, middle.x + dx * middle.tile, middle.y + dy * middle.tile);
       }
+      let isWorkShown = false;
       for (const kind of ["mine", "build"] as const) {
         const tile = lesson === kind ? shown?.tile : null;
         const at = tile && toScreen(locate, { x: tile.x + 0.5, y: tile.y + 0.5 });
@@ -84,11 +89,12 @@ export function createHints(game: GameHandle, hand: () => Hand, touch: TouchTarg
         if (!at || !isShown) continue;
         if (!asKey) put(mouse[kind], at.x, at.y - at.tile * 1.2);
         else {
-          caps.up.classList.remove("hidden");
-          setText(caps.up, texts.actions[kind].key);
-          put(caps.up, at.x, at.y - at.tile * 1.1);
+          isWorkShown = true;
+          setText(work, texts.actions[kind].key);
+          put(work, at.x, at.y - at.tile * 1.1);
         }
       }
+      work.classList.toggle("hidden", !isWorkShown);
       touch.stick(!isTouch || !shown ? null : lesson === "move" ? "sideways" : lesson === "jump" ? null : (shown.ways.find((way) => way !== "up") ?? shown.ways[0] ?? null));
       touch.jump.classList.toggle("wanted", isTouch && lesson === "jump");
       touch.mine.classList.toggle("wanted", isTouch && lesson === "mine");
@@ -103,10 +109,12 @@ export function createHints(game: GameHandle, hand: () => Hand, touch: TouchTarg
 }
 
 /**
- * Was jemand schon kann, merkt sich das Gerät. Ein neues Spiel fängt von vorn an. Ein Spielstand aus der Zeit davor
- * gehört jemandem, der längst alles kann.
+ * Was jemand schon kann, merkt sich das Gerät. Ein neues Spiel fängt von vorn an. Wer einen älteren Stand lädt oder von
+ * einem anderen Gerät mitbringt, kann längst alles.
  */
-function remember(isNewGame: boolean) {
+function remember(tick: number) {
+  const isNewGame = tick === 0;
+  if (tick * STEP_SECONDS > BEGINNING_SECONDS) return { known: LESSONS, save: () => {} };
   let known: readonly Lesson[] = isNewGame ? [] : LESSONS;
   try {
     if (isNewGame) localStorage.removeItem(KNOWN_KEY);

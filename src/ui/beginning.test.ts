@@ -29,6 +29,21 @@ describe("Anfang", () => {
     expect(heard.join(" ")).toMatch(/links.*Schleuse/i);
   });
 
+  it("bittet niemanden um eine Reparatur, die schon geschehen ist", () => {
+    const { state } = createSoloSession(content, { seed: 1 });
+    const saved: GameState = {
+      ...state,
+      progress: { ...state.progress, repairedSluices: content.map.objects.filter(({ kind }) => kind === "sluice").map(({ id }) => id) },
+      players: state.players.map((player) => ({ ...player, position: { x: radio.x + 0.5, y: radio.y + 1 } })),
+    };
+    const game = createSoloSession(content, { seed: 1, saved });
+    for (let i = 0; i < 30; i++) game.step(IDLE_INPUT);
+    game.step({ ...IDLE_INPUT, interact: true });
+    for (let i = 0; i < 300; i++) game.step(IDLE_INPUT);
+    expect(game.state.progress.receivedMessages).toContain("veit-erster-ruf");
+    expect(game.state.progress.receivedMessages).not.toContain("veit-schleuse");
+  });
+
   it("lässt das Funkgerät nach dem ersten Abendspruch rufen, bis jemand hingeht", () => {
     const { game, run } = atRadio();
     expect(callingRadio(game)).toBeNull();

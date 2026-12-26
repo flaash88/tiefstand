@@ -160,6 +160,13 @@
               "is": "sluiceOpened",
               "sluice": "riffschleuse"
             }
+          },
+          {
+            "is": "not",
+            "condition": {
+              "is": "sluiceRepaired",
+              "sluice": "riffschleuse"
+            }
           }
         ]
       },
@@ -271,7 +278,7 @@
       "noise": 0.35,
       "lines": [
         "Da hat etwas geknirscht. Das war nicht mein Knie, das kenn ich.",
-        "Ist das die alte Schleuse? Von mir aus gern. Ich würde wieder einmal stehen."
+        "Ist das die alte Schleuse? Dann nur zu. Ich würde wieder einmal stehen."
       ]
     },
     {

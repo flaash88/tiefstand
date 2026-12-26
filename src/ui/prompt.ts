@@ -26,13 +26,27 @@ export function createPrompt(game: GameHandle, locate?: LocateWorld): Prompt {
   /** Jemand hat gefunkt, und niemand hat je geantwortet: Das Gerät blinkt, bis man hingeht. */
   const calling = el("div", "above calling receiving hidden", el("div", "signal", el("i"), el("i"), el("i"), el("i")));
 
+  /** Messen kostet jedes Mal ein neues Layout, darum nur, wenn sich der Inhalt ändert. */
+  const sizes = new Map<HTMLElement, { readonly content: string; readonly half: number; readonly height: number }>();
+  const sizeOf = (target: HTMLElement) => {
+    const content = target.textContent ?? "";
+    const known = sizes.get(target);
+    if (known?.content === content && known.height > 0) return known;
+    const size = { content, half: target.offsetWidth / 2 + MARGIN, height: target.offsetHeight + MARGIN };
+    sizes.set(target, size);
+    return size;
+  };
+
   const put = (target: HTMLElement, { x, y }: MapObject, above: number) => {
     const at = toScreen(locate, { x: x + 0.5, y: y + 1 - above });
-    target.classList.toggle("hidden", !at);
-    if (!at) return;
-    const half = target.offsetWidth / 2 + MARGIN;
-    const left = at.x < 0 || at.x > window.innerWidth ? at.x : Math.max(half, Math.min(window.innerWidth - half, at.x));
-    target.style.transform = `translate(${snap(left)}px, ${snap(Math.max(target.offsetHeight + MARGIN, at.y))}px) translate(-50%, -100%)`;
+    const { innerWidth, innerHeight } = window;
+    // Ein Zeichen am Rand, unter dem nichts ist, würde nur verwirren.
+    const isInView = at !== null && at.x > 0 && at.x < innerWidth && at.y > 0 && at.y < innerHeight;
+    target.classList.toggle("hidden", !isInView);
+    if (!isInView) return;
+    const { half, height } = sizeOf(target);
+    const left = Math.max(half, Math.min(innerWidth - half, at.x));
+    target.style.transform = `translate(${snap(left)}px, ${snap(Math.max(height, at.y))}px) translate(-50%, -100%)`;
   };
 
   return {
@@ -41,7 +55,8 @@ export function createPrompt(game: GameHandle, locate?: LocateWorld): Prompt {
       if (use) {
         setText(key, use.key);
         setText(label, use.label);
-        node.dataset.object = use.object.id;
+        // Über Köpfen hängt kein Pfeil, siehe Spielbuch, Abschnitt 13. Wer dort steht, ist nicht zu verwechseln.
+        node.classList.toggle("person", use.object.kind === "voice");
         put(node, use.object, ABOVE);
       } else node.classList.add("hidden");
       const radio = callingRadio(game);
