@@ -25,7 +25,7 @@ import type { Painter } from "./painter";
 import { createParticles } from "./particles";
 import { createPhases, type Phases } from "./phases";
 import { isSceneryShown, placeScenery } from "./scenery";
-import { type BlockVersions, coversRow, sliceBlock } from "./split";
+import { type BlockVersions, coversRow, dryLine, sliceBlock } from "./split";
 import { patchAt, readTerrain, type Terrain } from "./terrain";
 
 const BLOCK_SIZE = BLOCK_TILES * TILE_SIZE;
@@ -82,7 +82,8 @@ export class Landscape {
   private decorLeft = 1;
   private lastSeconds = 0;
   private wanted = "";
-  private surfaceY = 0;
+  /** Bis zu dieser Reihe zeigt das Gelände die trockene Fassung. */
+  private dryY = 0;
   private isSinking = false;
 
   constructor(
@@ -133,7 +134,7 @@ export class Landscape {
 
   /** Hat dieses Feld ganz gewachsenes Gelände? Sonst müssen es einzelne Kacheln tun. Gilt ab dem letzten `update`. */
   covers(x: number, y: number, world: World): boolean {
-    return coversRow(this.versionsOf(blockIndex(blockOf(x), blockOf(y), world)), y, this.surfaceY);
+    return coversRow(this.versionsOf(blockIndex(blockOf(x), blockOf(y), world)), y, this.dryY);
   }
 
   depthOf(object: MapObject): number {
@@ -151,9 +152,9 @@ export class Landscape {
     const phases = this.phasesOf(state);
     this.wantBlocks(area, world, phases);
     const seaY = this.snap(state.water.surfaceY * TILE_SIZE);
-    this.surfaceY = state.water.surfaceY;
+    this.dryY = dryLine(state.water, world.height);
     this.isSinking = phases.after !== null;
-    this.showBlocks(area, world, seaY);
+    this.showBlocks(area, world, this.snap(this.dryY * TILE_SIZE));
     const far = this.far.map((def) => this.farLayer(def, view, seaY));
     this.showLayers(view, seaY);
     this.showSurface(view);
@@ -206,11 +207,11 @@ export class Landscape {
     return { now: this.blocks.shown(index, "now"), after: this.blocks.shown(index, "after"), isSinking: this.isSinking };
   }
 
-  private showBlocks(area: TileArea, world: World, seaY: number): void {
+  private showBlocks(area: TileArea, world: World, dryLineY: number): void {
     const visible = new Set<string>();
     for (const { index, column, row } of blocksIn(area, world, 0)) {
       const top = row * BLOCK_SIZE;
-      for (const { phase, picture, from, to } of sliceBlock(this.versionsOf(index), seaY - top, BLOCK_SIZE)) {
+      for (const { phase, picture, from, to } of sliceBlock(this.versionsOf(index), dryLineY - top, BLOCK_SIZE)) {
         for (const side of SIDES) {
           const part = picture[side];
           if (!part) continue;
