@@ -5,6 +5,7 @@
 import type { GameHandle } from "./game";
 import type { InputSource } from "./input";
 import type { SaveProblem } from "./save";
+import type { RadioMessageId } from "./world";
 
 export interface MountedUi {
   readonly input: InputSource;
@@ -61,8 +62,9 @@ export interface SoundControls {
   /**
    * Es kommt gerade ein Funkspruch an, `noise` wie bei `RadioMessage`. `null`: Der Kanal ist wieder still. Darf jedes Bild
    * kommen. Nur die Oberfläche weiß, wann welche Zeile läuft, darum sagt sie es dem Klang.
+   * `message`: welcher Spruch es ist. Fehlt es, rauscht nur der Kanal, etwa beim Drehen an der Frequenz.
    */
-  radio(noise: number | null): void;
+  radio(noise: number | null, message?: RadioMessageId): void;
 }
 
 /** Wo die Welt gerade am Bildschirm liegt, in CSS-Bildpunkten. */

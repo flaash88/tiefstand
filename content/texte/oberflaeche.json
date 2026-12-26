@@ -187,7 +187,13 @@
     "level": "Pegel",
     "open": "Hebel umlegen",
     "confirmTitle": "Das Meer kommt nicht zurück.",
-    "confirm": "Was es nur unter Wasser gibt, gibt es danach nicht mehr. Fehlt dir noch etwas davon?",
+    "confirm": "Alles über dem neuen Pegel liegt dann trocken. Was herumliegt, bleibt liegen.",
+    "after": {
+      "algae-fiber": "Die Algen vertrocknen.",
+      "coral-fragment": "Die Korallen sterben ab. Mit der Spitzhacke kannst du sie dann abbauen."
+    },
+    "neededFor": "Fehlt noch für:",
+    "enoughFor": "Reicht für:",
     "notYet": "Noch nicht",
     "lower": "Meer absenken",
     "waiting": "Du hast die Hand am Hebel. Er bewegt sich erst, wenn alle anfassen.",

@@ -154,7 +154,9 @@ export function createLessons(game: Game, known: Iterable<Lesson>, stepSeconds: 
       const passed = Math.max(0, game.state.tick - tick) * stepSeconds;
       tick = game.state.tick;
       watch(player);
-      const open = isBusy ? [] : situations(game, player, focus, input).filter(({ lesson }) => !learned.has(lesson));
+      // Sinkt das Meer, gehört der Blick ihm. Nur wem die Luft ausgeht, dem hilft der Hinweis trotzdem.
+      const isSinking = game.state.water.lowering !== null;
+      const open = isBusy ? [] : situations(game, player, focus, input).filter(({ lesson }) => !learned.has(lesson) && (!isSinking || lesson === "surface"));
       for (const lesson of LESSONS) {
         const isOpen = open.some((situation) => situation.lesson === lesson);
         const soFar = waited.get(lesson) ?? 0;

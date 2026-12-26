@@ -247,6 +247,45 @@ export function sluiceView(game: Pick<GameHandle, "content" | "state" | "world" 
   };
 }
 
+/** Was sich beim Absenken an einem Material ändert. */
+export interface LoweringChange {
+  readonly item: ItemId;
+  /** `gone`: Danach gibt es dort nichts mehr davon. `new`: Danach lässt es sich abbauen. */
+  readonly change: "gone" | "new";
+  /** Ein Werkzeug, das noch fehlt und dieses Material braucht. */
+  readonly tool: { readonly item: ItemId; readonly need: number; readonly have: number } | null;
+}
+
+/**
+ * Was verschwindet und was dazukommt, wenn das Meer bis `lowersToY` sinkt. Gelesen aus der Welt, wie sie gerade ist: Wer
+ * alle Algen schon geholt hat, verliert keine mehr.
+ */
+export function loweringChanges(game: Pick<GameHandle, "content" | "state" | "world" | "localPlayer">, { lowersToY }: Pick<SluiceObject, "lowersToY">): LoweringChange[] {
+  const { content, world } = game;
+  const { inventory } = ownPlayer(game);
+  const defOf = (id: TileId | null | undefined) => content.tiles.find((tile) => tile.id === id);
+  const found = new Map<ItemId, LoweringChange["change"]>();
+  for (let y = 0; y < lowersToY; y++) {
+    for (let x = 0; x < world.width; x++) {
+      const wet = defOf(world.tileAt(x, y));
+      if (!wet?.whenDry) continue;
+      const [before, after] = [wet, defOf(wet.whenDry)].map((tile) => tile?.mining?.drops.map(({ item }) => item) ?? []);
+      for (const item of before ?? []) if (!after?.includes(item)) found.set(item, "gone");
+      for (const item of after ?? []) if (!before?.includes(item)) found.set(item, "new");
+    }
+  }
+  const toolFor = (item: ItemId): LoweringChange["tool"] => {
+    for (const { result, cost } of content.recipes) {
+      const need = cost.find((part) => part.item === item)?.count;
+      const isTool = content.items.some(({ id, kind }) => id === result.item && kind === "tool");
+      if (need && isTool && countOf(inventory, result.item) === 0) return { item: result.item, need, have: countOf(inventory, item) };
+    }
+    return null;
+  };
+  // Zuerst, was man verliert.
+  return [...found].toSorted(([, a], [, b]) => a.localeCompare(b)).map(([item, change]) => ({ item, change, tool: change === "gone" ? toolFor(item) : null }));
+}
+
 /** Steht die Figur noch bei dem Ding? Nur für die Anzeige. Ob etwas wirklich geht, entscheidet die Spiellogik. */
 export function isBeside({ position }: PlayerState, { x, y }: MapObject, { width, height, reach }: TuningFile["player"]): boolean {
   const dx = Math.max(0, Math.abs(position.x - (x + 0.5)) - (width + 1) / 2);

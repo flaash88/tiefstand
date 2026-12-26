@@ -3,7 +3,8 @@ import { IDLE_INPUT, type GameContent, type GameState, type InputFrame, type Pla
 import { createSoloSession } from "../core/soloSession";
 import { loadContent } from "../engine/content";
 import { testContent, testMap, testTuning } from "../core/testContent";
-import { airView, callingRadio, clockText, dialogView, hotbarView, isBeside, levelView, miningRefusal, miningView, nextPlaceable, ownPlayer, questViews, radioLog, recipeView, sluiceView, timesCraftable } from "./views";
+import texts from "../../content/texte/oberflaeche.json";
+import { airView, callingRadio, clockText, dialogView, hotbarView, isBeside, levelView, loweringChanges, miningRefusal, miningView, nextPlaceable, ownPlayer, questViews, radioLog, recipeView, sluiceView, timesCraftable } from "./views";
 
 /** Oben Erz, für das es Werkzeug braucht, darunter Fels. */
 const map = testMap(["....", "....", "oooo", "####"], { x: 1, y: 1 }, 1);
@@ -391,4 +392,51 @@ describe("Warum sich nichts abbauen lässt", () => {
     // Mit einer Leiter in der Hand zielt das Spiel bis zum Druck auf das Baufeld.
     expect(press({ x: 67.5, y: 12 }, null, { inventory: { counts: { ladder: 2 } }, selectedPlaceable: "ladder" })).toBeNull();
   });
+});
+
+describe("Was sich beim Absenken ändert", () => {
+  const reef = loadContent();
+  const gate = reef.map.objects.find((object): object is SluiceObject => object.kind === "sluice");
+  const changes = (counts: Record<string, number> = {}, tileChanges: GameState["tileChanges"] = []) => {
+    if (!gate) throw new Error("keine Schleuse");
+    const { state } = createSoloSession(reef, { seed: 1 });
+    const saved: GameState = { ...state, tileChanges, players: state.players.map((own) => ({ ...own, inventory: { counts } })) };
+    return loweringChanges(createSoloSession(reef, { seed: 1, saved }), gate);
+  };
+
+  it("nennt zuerst, was verloren geht, und wofür es noch fehlt", () => {
+    expect(changes()).toEqual([
+      { item: "algae-fiber", change: "gone", tool: { item: "air-pouch", need: 2, have: 0 } },
+      { item: "coral-fragment", change: "new", tool: null },
+    ]);
+    expect(changes({ "algae-fiber": 3 })[0]?.tool?.have).toBe(3);
+  });
+
+  it("fragt nicht nach Material für ein Werkzeug, das man schon hat", () => {
+    expect(changes({ "air-pouch": 1 })[0]).toEqual({ item: "algae-fiber", change: "gone", tool: null });
+  });
+
+  it("verschweigt, was schon abgeerntet ist", () => {
+    const harvested = reef.map.rows.flatMap((row, y) => [...row].flatMap((char, x) => (reef.map.legend[char] === "algae" ? [{ x, y, tile: null }] : [])));
+    expect(changes({}, harvested).map(({ item }) => item)).toEqual(["coral-fragment"]);
+  });
+
+  it("stimmt mit dem überein, was das Meer wirklich tut", () => {
+    if (!gate) throw new Error("keine Schleuse");
+    const game = createSoloSession(reef, { seed: 1, saved: openedAt(gate) });
+    for (let step = 0; step < 60 * 60 && !(game.state.water.surfaceY === gate.lowersToY && game.state.water.lowering === null); step++) game.step(IDLE_INPUT);
+    expect(game.state.water.surfaceY).toBe(gate.lowersToY);
+    const left = (id: string) => reef.map.rows.flatMap((row, y) => [...row].map((_, x) => game.world.tileAt(x, y))).filter((tile) => tile === id).length;
+    expect(left("algae")).toBe(0);
+    expect(left("dead-coral")).toBeGreaterThan(0);
+  });
+
+  it("hat zu jeder Änderung im Riff einen Satz", () => {
+    for (const { item } of changes()) expect(texts.sluice.after).toHaveProperty(item);
+  });
+
+  function openedAt(sluice: SluiceObject): GameState {
+    const { state } = createSoloSession(reef, { seed: 1 });
+    return { ...state, progress: { ...state.progress, repairedSluices: [sluice.id], openedSluices: [sluice.id] } };
+  }
 });

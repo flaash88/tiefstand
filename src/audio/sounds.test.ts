@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import tiles from "../../content/kacheln.json";
-import { levelOf, materialOf, renderSound, SOUND_NAMES, TAKES } from "./sounds";
+import { levelOf, materialOf, renderSound, SOUND_NAMES, takesOf } from "./sounds";
 import { createBand, noiseLoop, staticLoop, toLoop, type Samples } from "./synth";
 
 const RATE = 44_100;
@@ -16,7 +16,7 @@ function share(samples: Samples, frequency: number): number {
 
 describe("Klänge", () => {
   it.each(SOUND_NAMES)("%s ist ausgesteuert, sauber und klingt aus", (name) => {
-    for (let take = 0; take < TAKES; take++) {
+    for (let take = 0; take < takesOf(name); take++) {
       const samples = renderSound(name, take, RATE);
       expect(samples.every(Number.isFinite)).toBe(true);
       expect(samples.reduce((peak, value) => Math.max(peak, Math.abs(value)), 0)).toBeCloseTo(1, 5);

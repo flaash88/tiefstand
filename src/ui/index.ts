@@ -253,6 +253,12 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate) => 
     if (page.dataset.cursor !== cursor) page.dataset.cursor = cursor;
   };
 
+  /** Während das Meer sinkt, tritt alles zurück, was man dafür nicht braucht. Der Blick gehört dem Meer. */
+  const giveWay = () => {
+    const isSinking = game.state.water.lowering !== null;
+    if (root.classList.contains("sea-sinks") !== isSinking) root.classList.toggle("sea-sinks", isSinking);
+  };
+
   const input: InputSource = {
     read() {
       // Wer redet, steht still. Direkt aus dem Zustand, das Fenster folgt erst mit dem nächsten Bild.
@@ -288,6 +294,7 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate) => 
     updateUse(player, focus);
     updatePad(player, focus);
     updateCursor(focus);
+    giveWay();
     hints.update(player, focus, input.read(), isSideOpen() || dialogView(game) !== null);
     sluice.update(player);
     radio.update();
@@ -321,6 +328,7 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate) => 
       hints.destroy();
       hud.destroy();
       rotate.destroy();
+      root.classList.remove("sea-sinks");
       delete page.dataset.cursor;
       root.replaceChildren();
     },

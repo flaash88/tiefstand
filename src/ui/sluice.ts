@@ -3,7 +3,7 @@ import { drawGlyph, drawItem } from "../art/icons";
 import texts from "../../content/texte/oberflaeche.json";
 import { button, dropFocus, el, keepConfirmKeys, onTap, pixelArt, replay } from "./dom";
 import type { Hud } from "./hud";
-import { isBeside, itemDef, itemName, metersText, sluiceView, type SluicePartView, type SluiceView } from "./views";
+import { isBeside, itemDef, itemName, loweringChanges, metersText, sluiceView, type LoweringChange, type SluicePartView, type SluiceView } from "./views";
 
 /** So lange nach jedem neuen Inhalt zählt noch kein Druck. Zweimal schnell E soll nicht mehr tun, als man gelesen hat. */
 const SETTLE_MS = 350;
@@ -78,6 +78,21 @@ export function createSluice(game: GameHandle, hud: Pick<Hud, "note" | "previewL
     );
   };
 
+  const afterwards: Readonly<Record<string, string>> = texts.sluice.after;
+  /** Was das Absenken nimmt und was es bringt. Rot ist nur, was danach fehlen würde. */
+  const changed = ({ item, tool }: LoweringChange) => {
+    const isShort = tool !== null && tool.have < tool.need;
+    const about = el("div", "about", el("strong", "", itemName(content, item)), el("p", "hint", afterwards[item] ?? ""));
+    if (tool) about.append(el("p", "hint", `${isShort ? texts.sluice.neededFor : texts.sluice.enoughFor} ${itemName(content, tool.item)}`));
+    return el(
+      "li",
+      isShort ? "short" : "",
+      pixelArt(drawItem(itemDef(content, item)), 3),
+      about,
+      tool ? el("span", "amount", `${tool.have}/${tool.need}`) : "",
+    );
+  };
+
   const contents = (sluice: SluiceObject, view: SluiceView): HTMLElement[] => {
     const agree = (consent: boolean) => game.dispatch({ type: "setSluiceConsent", sluice: sluice.id, consent });
     const main = (label: string, act: () => void) => choice("KeyE", texts.sluice.key, label, act, "main");
@@ -100,6 +115,7 @@ export function createSluice(game: GameHandle, hud: Pick<Hud, "note" | "previewL
       el("p", "warning", texts.sluice.confirmTitle),
       el("p", "", texts.sluice.confirm),
       fall(view),
+      el("ul", "", ...loweringChanges(game, sluice).map(changed)),
       el(
         "div",
         "choices",

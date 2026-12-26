@@ -18,10 +18,10 @@ import { drynessOf } from "../core/water";
 import { createWorld } from "../core/world";
 import { BundleLayer } from "./BundleLayer";
 import { DEPTH } from "./depth";
-import { createFigureLook, type FigureLook, type LyingPictures } from "./figureLook";
+import { createFigureLook, type FigureLook } from "./figureLook";
 import { farLayers, frontLayers, Landscape } from "./landscape/Landscape";
 import type { Painter } from "./landscape/painter";
-import { createSwimming, headingOf } from "./landscape/swimming";
+import { createPostures, middleOf, situationOf } from "./landscape/posture";
 import { ObjectLayer } from "./ObjectLayer";
 import { Stage } from "./Stage";
 import { TargetMarker } from "./TargetMarker";
@@ -42,6 +42,8 @@ const REVEAL_MS = 400;
 interface Figure {
   readonly sprite: Phaser.GameObjects.Image;
   readonly look: FigureLook;
+  /** Mitte der Trefferfläche in Bildpunkten der Welt, zuletzt gezeichnet. */
+  middle: Vec2 | null;
 }
 
 /** Zeichnet die laufende Welt und treibt die Rechenschritte an. */
@@ -58,7 +60,7 @@ export class WorldScene extends Phaser.Scene {
   private water!: WaterLayer;
   private target!: TargetMarker;
   private landscape: Landscape | null = null;
-  private readonly swimming = createSwimming();
+  private readonly postures = createPostures();
   /** Verdeckt die Welt, bis sie fertig gemalt ist. */
   private curtain: Phaser.GameObjects.Rectangle | null = null;
   private loadingMs = 0;
@@ -167,11 +169,14 @@ export class WorldScene extends Phaser.Scene {
     return { dryness: drynessOf(content.map, state.water.surfaceY), minuteOfDay: state.clock.minuteOfDay };
   }
 
-  /** Folgt der eigenen Figur bis zum Kartenrand und liefert die Felder im Bild. */
+  /**
+   * Folgt der eigenen Figur bis zum Kartenrand und liefert die Felder im Bild. Es zählt die Mitte der Trefferfläche. Mit der
+   * Lage des Bilds spränge die Welt, wenn sich die Figur hinlegt oder aufsteht.
+   */
   private moveCamera(): TileArea {
     const { world, localPlayer } = this.session;
     const camera = this.cameras.main;
-    const own = this.figures.get(localPlayer)?.sprite;
+    const own = this.figures.get(localPlayer)?.middle;
     const along = (target: number, screen: number, tiles: number) => {
       const view = screen / camera.zoom;
       const start = this.snap(Math.max(0, Math.min(tiles * TILE_SIZE - view, target - view / 2)));
@@ -213,20 +218,26 @@ export class WorldScene extends Phaser.Scene {
       const { sprite, look } = figure;
       const feet = this.feetOf(player, blend);
       const breathless = player.airSeconds < this.session.content.tuning.air.warningSeconds;
-      const lying = this.lyingPictures(player, look, breathless, feet, seconds);
+      const tuning = this.session.content.tuning.player;
+      const { x, y } = middleOf(feet, tuning);
+      const middle = { x: this.snap(x * TILE_SIZE), y: this.snap(y * TILE_SIZE) };
+      const { middle: last } = figure;
+      if (last && Math.hypot(middle.x - last.x, middle.y - last.y) > TELEPORT_DISTANCE * TILE_SIZE) this.postures.forget(player.id);
+      figure.middle = middle;
+      const posture = this.postures.of(player.id, situationOf(player, feet, look, breathless, this.session.world, tuning), seconds);
       sprite.setVisible(player.presence !== "gone").setFlipX(player.facing === "left");
-      if (lying) {
-        const y = feet.y - this.session.content.tuning.player.height / 2;
-        sprite
-          .setOrigin(0.5, 0.5)
-          .setPosition(this.snap(feet.x * TILE_SIZE), this.snap(y * TILE_SIZE))
-          .setTexture(lying.textureAt(animation));
-      } else {
+      if (posture.kind === "standing") {
         sprite
           .setOrigin(0.5, 1)
           .setPosition(this.snap(feet.x * TILE_SIZE), this.snap(feet.y * TILE_SIZE))
-          .setTexture(look.standing(player.pose, breathless).textureAt(animation));
+          .setTexture(look.standing(posture.pose, breathless).textureAt(animation));
+        continue;
       }
+      const texture =
+        posture.kind === "lying"
+          ? look.lying(posture.heading, breathless)?.textureAt(animation)
+          : look.turning(posture.heading, breathless, posture.progress);
+      sprite.setOrigin(0.5, 0.5).setPosition(middle.x, middle.y).setTexture(texture ?? "");
     }
   }
 
@@ -234,20 +245,6 @@ export class WorldScene extends Phaser.Scene {
     const before = this.previousPlayers.find((player) => player.id === id)?.position ?? to;
     const from = Math.hypot(to.x - before.x, to.y - before.y) > TELEPORT_DISTANCE ? to : before;
     return { x: Phaser.Math.Linear(from.x, to.x, blend), y: Phaser.Math.Linear(from.y, to.y, blend) };
-  }
-
-  /** Bilder der liegenden Figur, oder null, wenn sie aufrecht ist. Platz braucht sie für die Haltung, die zu sehen ist. */
-  private lyingPictures(player: PlayerState, look: FigureLook, breathless: boolean, feet: Vec2, seconds: number): LyingPictures | null {
-    if (player.pose !== "swim") return null;
-    const pictures = look.lying(headingOf(player.velocity), breathless);
-    if (!pictures) return null;
-    const { world, content } = this.session;
-    const { height } = content.tuning.player;
-    const middle = { x: feet.x, y: feet.y - height / 2 };
-    const isMoving = Math.hypot(player.velocity.x, player.velocity.y) > 0.5;
-    const isHeadOut = !isHeadUnderWater(player, world, content.tuning.player);
-    const swimming = { middle, extent: pictures.extent, flipped: player.facing === "left", isMoving, isHeadOut };
-    return this.swimming.liesDown(player.id, swimming, world.isSolid, seconds) ? pictures : null;
   }
 
   /** Wer den Kopf unter Wasser hat, macht Blasen. */
@@ -265,7 +262,7 @@ export class WorldScene extends Phaser.Scene {
     state.players.forEach(({ id }, slot) => {
       const look = createFigureLook(this.art, { slot, local: id === localPlayer }, (key, image) => addTexture(this.textures, key, image));
       const sprite = this.stage.put(this.add.image(0, 0, look.standing("idle", false).textureAt(0)).setOrigin(0.5, 1), DEPTH.figures);
-      this.figures.set(id, { sprite, look });
+      this.figures.set(id, { sprite, look, middle: null });
     });
     this.placeFigures(1, 0);
   }

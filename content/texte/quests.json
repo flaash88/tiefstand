@@ -1,5 +1,11 @@
 {
   "quests": {
+    "riffschleuse-reparieren": {
+      "title": "Die Schleuse reparieren",
+      "steps": {
+        "reparieren": "Tauch links vom Hafen zur Schleuse. Am Schott siehst du, was für die Reparatur fehlt."
+      }
+    },
     "herr-direktor": {
       "title": "Herr Direktor",
       "steps": {

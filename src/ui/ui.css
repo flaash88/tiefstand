@@ -330,7 +330,8 @@ kbd {
 .sluice .fall { display: flex; align-items: baseline; gap: 12px; margin: 12px 0; font-size: 24px; font-weight: 700; }
 .sluice .fall span { font-size: 13px; color: var(--salt-dim); font-weight: 500; }
 .sluice .fall em { font-style: normal; color: var(--brass); }
-.sluice .choices { margin: 12px 3px 3px; }
+/* Muss man scrollen, bleiben die Knöpfe trotzdem im Bild. */
+.sluice .choices { position: sticky; bottom: 0; margin: 12px 0 0; padding: 3px; background: var(--ink); }
 #ui .choice:disabled { --frame: var(--ink-soft); background: transparent; color: var(--salt-dim); cursor: default; transform: none; }
 #ui .choice.main { --frame: var(--brass); background: #7a4a1d; }
 #ui .choice.main:disabled { --frame: var(--ink-soft); background: transparent; }
@@ -404,6 +405,14 @@ kbd {
   .page li { grid-template-columns: 36px 1fr auto; gap: 7px; }
 }
 
+@media (max-height: 430px) {
+  .sluice .page { padding-bottom: 8px; }
+  .sluice .page > p { margin: 3px 0; font-size: 14px; }
+  .sluice .warning { margin-top: 0 !important; font-size: 17px !important; }
+  .sluice .page li { padding: 6px 0; }
+  .sluice .fall { margin: 4px 0; font-size: 20px; }
+  .sluice .choices { margin-top: 4px; }
+}
 @media (max-height: 340px) {
   .sluice .page > p { margin: 2px 0; font-size: 13px; }
   .sluice .page li { padding: 5px 0; }

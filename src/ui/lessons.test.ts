@@ -13,16 +13,26 @@ interface Setup {
   readonly holds?: string;
   /** Restliche Luft in Sekunden, sonst voll. */
   readonly air?: number;
+  /** Das Meer sinkt gerade. */
+  readonly sinks?: boolean;
 }
 
 /** Echte Simulation, damit die Hinweise zu dem passen, was die Figur wirklich kann. */
-function play(rows: readonly string[], { at, surface = 100, known = [], counts = {}, holds, air }: Setup) {
+function play(rows: readonly string[], { at, surface = 100, known = [], counts = {}, holds, air, sinks = false }: Setup) {
   const content = testContent(testMap(rows, at, surface));
   const fresh = createSoloSession(content, { seed: 1 });
   const saved: GameState = { ...fresh.state, players: fresh.state.players.map((player) => ({ ...player, inventory: { counts }, selectedPlaceable: holds ?? null, airSeconds: air ?? player.airSeconds })) };
   const session = createSoloSession(content, { seed: 1, saved });
   let learned: readonly Lesson[] = known;
-  const lessons = createLessons(session, known, STEP_SECONDS, (now) => {
+  const lowering = { sluice: "tor", fromY: 1, toY: 2, elapsedSeconds: 1, durationSeconds: 20 };
+  const game = {
+    content,
+    world: session.world,
+    get state() {
+      return sinks ? { ...session.state, water: { ...session.state.water, lowering } } : session.state;
+    },
+  };
+  const lessons = createLessons(game, known, STEP_SECONDS, (now) => {
     learned = [...now];
   });
   const focus = () => session.focusOf(session.localPlayer);
@@ -53,6 +63,12 @@ describe("Handgriffe am Anfang", () => {
     const g = play(FLAT, { at: { x: 5, y: 4 } });
     expect(g.run(1)).toBeNull();
     expect(g.run(2)).toEqual({ lesson: "move", ways: ["left", "right"], tile: null });
+  });
+
+  it("überlässt den Blick dem sinkenden Meer, warnt aber weiter bei knapper Luft", () => {
+    expect(play(FLAT, { at: { x: 5, y: 4 }, sinks: true }).run(6)).toBeNull();
+    const diver = play(SEA, { at: { x: 4, y: 8 }, surface: 3, known: ["dive"], air: 12, sinks: true });
+    expect(lessonOf(diver.run(0.5))).toBe("surface");
   });
 
   it("verschwindet, sobald man es getan hat, und kommt nie wieder", () => {
