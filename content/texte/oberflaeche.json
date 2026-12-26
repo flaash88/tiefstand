@@ -119,7 +119,7 @@
     "fullscreen": "Vollbild",
     "window": "Zurück ins Fenster",
     "sound": "Ton",
-    "volumes": { "all": "Alles", "world": "Welt", "radio": "Funk" },
+    "volumes": { "all": "Gesamt", "world": "Geräusche", "radio": "Funk" },
     "muted": "stumm",
     "controls": [
       {
