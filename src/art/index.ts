@@ -1,14 +1,12 @@
 import { TILE_SIZE, type ArtProvider, type MapObjectKind, type PixelImage } from "../contracts";
 import { landscape } from "./landscape";
+import { daylightAt } from "./landscape/daylight";
 import { drawFigure } from "./landscape/figure";
-import { drawHarborObject } from "./landscape/objects";
-import { SKY, WATER, WOOD } from "./stilprobe/palette";
-import { hash, noise, pick } from "./stilprobe/pixels";
+import { drawMapObject, isScenic } from "./landscape/objects";
+import { DAWN_SKY, DUSK_SKY, NIGHT_SEA, NIGHT_SKY, SKY, WATER, WOOD } from "./stilprobe/palette";
+import { hash, mix, noise, pick } from "./stilprobe/pixels";
 
-/**
- * Einzelne Kacheln aus F1: einfarbige Flächen mit etwas Körnung. Man sieht sie nur noch, wo `landscape` kein Gelände malt.
- * Ihre Farben kommen aus derselben Palette, damit der Übergang nicht hart ausfällt.
- */
+/** Einzelne Kacheln aus F1: einfarbige Flächen mit etwas Körnung. Das Riff malt `landscape`, diese bleiben für alles ohne eigenes Gelände. */
 const TILE_COLORS: Readonly<Record<string, { readonly wet: number; readonly dry: number }>> = {
   rock: { wet: 0x1b3440, dry: 0x3f3336 },
   limestone: { wet: 0x5c7a70, dry: 0xa49680 },
@@ -77,7 +75,8 @@ export const art: ArtProvider = {
   drawPlayer: drawFigure,
 
   drawObject(object) {
-    const drawn = drawHarborObject(object);
+    if (isScenic(object)) return null;
+    const drawn = drawMapObject(object);
     if (drawn) return drawn;
     const color = OBJECT_COLORS[object.kind];
     if (color === undefined) return null;
@@ -85,7 +84,11 @@ export const art: ArtProvider = {
   },
 
   // Vor der Welt liegt nur ein Hauch Wasser, alles andere ist schon nass gemalt. Nach dem Absenken färbte er sonst tiefen Fels.
-  atmosphere: ({ dryness }) => ({ sky: SKY[5] ?? 0, water: WATER[4] ?? 0, waterAlpha: 0.1 * (1 - dryness) }),
+  atmosphere: ({ dryness, minuteOfDay }) => {
+    const { night, dawn, dusk } = daylightAt(minuteOfDay);
+    const sky = mix(mix(mix(SKY[5] ?? 0, DAWN_SKY, dawn), DUSK_SKY, dusk), NIGHT_SKY[2] ?? 0, night);
+    return { sky, water: mix(WATER[4] ?? 0, NIGHT_SEA, night), waterAlpha: 0.1 * (1 - dryness) };
+  },
 
   landscape,
 };

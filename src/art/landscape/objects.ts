@@ -34,8 +34,12 @@ const PROPS: Readonly<Record<string, Picture>> = {
 };
 const RADIO = picture(48, 32, (canvas) => paintRadio(canvas, FIELD));
 
+/** Diese Objekte bewegen sich oder sehen nass und trocken verschieden aus. Darum malt sie `places.ts` als Kulisse. */
+const SCENIC: ReadonlySet<string> = new Set(["reef-basin", "wreck-keel", "salt-window", "warm-stone"]);
+export const isScenic = (object: MapObject) => object.kind === "sluice" || object.kind === "voice" || (object.kind === "prop" && SCENIC.has(object.look));
+
 /** `null`: Dafür gibt es noch kein eigenes Bild. */
-export function drawHarborObject(object: MapObject): PixelImage | null {
+export function drawMapObject(object: MapObject): PixelImage | null {
   const found = object.kind === "radio" ? RADIO : object.kind === "pickup" ? PICKUPS[object.contents.item] : object.kind === "prop" ? PROPS[object.look] : undefined;
   if (!found) return null;
   const { width, height, paint } = found;

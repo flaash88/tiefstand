@@ -41,13 +41,19 @@ function paintBehind(canvas: Canvas, ground: PatchGround): void {
       caveWallAt(canvas, ground, x, y);
       return;
     }
-    const isSlope = slope.paintAt(x, y);
+    const isShaft = ground.isShaft(x, y);
+    const isSlope = !isShaft && slope.paintAt(x, y);
     if (down >= 0) {
       caveWallAt(canvas, ground, x, y);
       return;
     }
+    if (isShaft) {
+      dryCaveWallAt(canvas, ground, x, y, smooth(0, 44, y - ground.shoreLine));
+      return;
+    }
     // Dunst am Höhleneingang. Ohne ihn scheinen ferne Türme durch die Rückwand wie durch Glas.
-    if (!isSlope) canvas.wash(x, y, HAZE, Math.max(smooth(0, 0.22, insideDryCave(ground, x, y)), smooth(0.2, 0.8, ground.roofAt(x, y))));
+    const roof = smooth(0.2, 0.8, ground.roofAt(x, y));
+    canvas.wash(x, y, HAZE, isSlope ? roof : Math.max(smooth(0, 0.22, insideDryCave(ground, x, y)), roof));
     dryCaveWallAt(canvas, ground, x, y);
   });
 }

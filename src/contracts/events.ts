@@ -48,7 +48,10 @@ export interface GameEventMap {
   playerLeftWater: ByPlayer;
   /** Einmal pro Tauchgang, sobald die Warnschwelle aus content/spielwerte.json unterschritten ist. */
   airLow: ByPlayer & { airSeconds: number };
-  /** Die Figur wird ohnmächtig und liegt noch am Unglücksort. Wie lange, steht in `PlayerState.blackout`. */
+  /**
+   * Die Figur wird ohnmächtig und liegt noch am Unglücksort. Wie lange, steht in `PlayerState.blackout`.
+   * Ein Gespräch, das sie angefangen hat, ist damit abgebrochen. Dafür kommt kein `dialogEnded`.
+   */
   playerBlackedOut: ByPlayer & Pick<Blackout, "cause">;
   /** Die Luft war zu Ende, die Figur ist wieder im Hafen. Kommt zusammen mit `playerWokeUp`. */
   airDepleted: ByPlayer;

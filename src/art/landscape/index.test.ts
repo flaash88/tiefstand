@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { BLOCK_TILES, TILE_SIZE, type GameState, type PixelImage, type PlayerPose, type TerrainPatch } from "../../contracts";
 import { testGame } from "../../core/testGame";
 import { createWorld } from "../../core/world";
@@ -11,6 +11,9 @@ import { SUN } from "../stilprobe/palette";
 import { FAR_FOLLOW, FAR_WIDTH } from "./layers";
 import { loopClouds } from "./loops";
 import { landscape } from "./index";
+
+// Hier wird das ganze Riff gemalt. Auf einem langsamen Rechner reichen fünf Sekunden je Test dafür nicht.
+vi.setConfig({ testTimeout: 30_000 });
 
 const SIZE = BLOCK_TILES * TILE_SIZE;
 const content = loadContent();
@@ -29,9 +32,9 @@ function terrains(): Readonly<Record<"nass" | "trocken", Terrain>> {
 }
 
 const terrain = terrains();
-/** Blöcke im Ausschnitt am Hafen, in Blöcken gezählt. */
-const COLUMNS = [4, 5, 6, 7, 8, 9];
-const ROWS = [0, 1, 2, 3];
+/** Das ganze Riff, in Blöcken gezählt. */
+const COLUMNS = Array.from({ length: Math.ceil((map.rows[0]?.length ?? 0) / BLOCK_TILES) }, (_, column) => column);
+const ROWS = Array.from({ length: Math.ceil(map.rows.length / BLOCK_TILES) }, (_, row) => row);
 
 function paint(patch: TerrainPatch): { readonly back: PixelImage; readonly front: PixelImage } {
   const block = landscape.drawBlock(patch);
@@ -42,7 +45,7 @@ const alphaAt = ({ data, width }: PixelImage, x: number, y: number) => data[(y *
 const area = ({ data, width }: PixelImage, left: number, top: number, columns: number, rows: number) =>
   Array.from({ length: rows }, (_, y) => data.slice(((top + y) * width + left) * 4, ((top + y) * width + left + columns) * 4));
 
-describe.each(["nass", "trocken"] as const)("Gelände am Hafen, %s", (state) => {
+describe.each(["nass", "trocken"] as const)("Gelände im ganzen Riff, %s", (state) => {
   const patch = (column: number, row: number) => patchAt(terrain[state], column, row);
 
   it.each(ROWS)("Blockreihe %i passt ohne Naht zusammen", (row) => {
@@ -50,8 +53,6 @@ describe.each(["nass", "trocken"] as const)("Gelände am Hafen, %s", (state) => 
     for (const column of COLUMNS) {
       const block = paint(patch(column, row));
       for (const [dx, dy] of [[0.5, 0], [0, 0.5]] as const) {
-        // Außerhalb des Ausschnitts gibt es kein Bild zum Vergleichen.
-        if (column + dx > 9) continue;
         const moved = paint(patch(column + dx, row + dy));
         for (const side of ["back", "front"] as const) {
           const [columns, rows] = [dx > 0 ? half : SIZE, dy > 0 ? half : SIZE];
@@ -63,8 +64,7 @@ describe.each(["nass", "trocken"] as const)("Gelände am Hafen, %s", (state) => 
 
   it("jedes feste Feld ist zu sehen, jede Leiter auch", () => {
     const missing: string[] = [];
-    for (const column of COLUMNS) {
-      const ground = patch(column, 1);
+    for (const ground of COLUMNS.flatMap((column) => ROWS.map((row) => patch(column, row)))) {
       const { front } = paint(ground);
       for (let y = 0; y < BLOCK_TILES; y++) {
         for (let x = 0; x < BLOCK_TILES; x++) {
@@ -82,10 +82,6 @@ describe.each(["nass", "trocken"] as const)("Gelände am Hafen, %s", (state) => 
 });
 
 describe("Gelände", () => {
-  it("ist nur am Hafen gemalt", () => {
-    for (const column of [0, 3, 10, 12]) expect(landscape.drawBlock(patchAt(terrain.nass, column, 2))).toBe(null);
-  });
-
   it("sieht über dem alten Meer in beiden Fassungen gleich aus, damit beim Absenken nichts umspringt", () => {
     const top = (map.startSurfaceY - BLOCK_TILES) * TILE_SIZE;
     const [wet, dry] = [paint(patchAt(terrain.nass, 6, 1)), paint(patchAt(terrain.trocken, 6, 1))];
@@ -134,6 +130,14 @@ describe("Gebautes", () => {
     for (const y of [11.5, 12.5, 14.5]) expect(alphaAt(back, (62 - patch.column) * TILE_SIZE + 8, (y - patch.row) * TILE_SIZE)).toBe(255);
   });
 
+  it("zwischen zwei gebauten Riffblöcken steht keine Rückwand vor dem Himmel", () => {
+    const { back } = paint(built("trocken", 10, 2, [[80, 16], [84, 16]], "dead-coral"));
+    let covered = 0;
+    for (let y = 0; y < TILE_SIZE; y++) for (let x = 2 * TILE_SIZE; x < 3 * TILE_SIZE; x++) if (alphaAt(back, x, y) > 200) covered++;
+    // Unten ragt der ferne Hang ein Stück ins Feld.
+    expect(covered / TILE_SIZE ** 2).toBeLessThan(0.4);
+  });
+
   it("Stroh verschwindet mit dem Boden darunter", () => {
     const straw = patchAt(terrain.trocken, 5, 1);
     expect(straw.tiles[(15 - straw.row + 6) * 20 + 40 - straw.column + 6]).toBe("dry-algae");
@@ -180,7 +184,81 @@ describe("Ebenen", () => {
   });
 });
 
-describe("Hafen", () => {
+describe("Tag und Nacht", () => {
+  const NOON = 12 * 60;
+  const NIGHT = 23 * 60;
+  const width = (map.rows[0]?.length ?? 0) * TILE_SIZE;
+  const top = -map.startSurfaceY * TILE_SIZE;
+  const isRock = (x: number, y: number) => map.rows[Math.floor(y / TILE_SIZE)]?.[Math.floor(x / TILE_SIZE)] === "#";
+  const alphaIn = ({ data, width: columns }: PixelImage, x: number, y: number) => data[(Math.round(y) * columns + Math.round(x)) * 4 + 3] ?? 0;
+
+  it("hinter dem Gelände liegen höchstens sieben Ebenen, sonst malt die Engine den langsamen Weg", () => {
+    expect(landscape.layers.filter(({ inFront }) => !inFront).length).toBeLessThanOrEqual(7);
+  });
+
+  it("das Abendrot bleibt beim Absenken gleich stark", () => {
+    for (const minuteOfDay of [6 * 60, 19 * 60]) {
+      const glow = (dryness: number) => (1 - landscape.layerAlpha("far-dry", { dryness, minuteOfDay })) * (1 - landscape.layerAlpha("far-wet", { dryness, minuteOfDay }));
+      for (const dryness of [0.01, 0.25, 0.5, 1]) expect(glow(dryness)).toBeCloseTo(glow(0), 5);
+    }
+  });
+
+  it("die Sterne am tiefen Wasser verraten vorher nichts", () => {
+    const alpha = (id: string, dryness: number) => landscape.layerAlpha(id, { dryness, minuteOfDay: NIGHT });
+    expect([alpha("glints-dry", 0), alpha("glints", 1), alpha("jellies", 1)]).toEqual([0, 0, 0]);
+    expect(Math.min(alpha("glints-dry", 1), alpha("glints", 0), alpha("jellies", 0))).toBeGreaterThan(0.4);
+  });
+
+  it("Morgennebel bleibt draußen über dem Meer, im Riffbecken ist keiner", () => {
+    const mist = landscape.drawLayer("mist-dry");
+    const offset = 31 * TILE_SIZE - mist.height;
+    const inBasin = area(mist, 12 * TILE_SIZE, 26 * TILE_SIZE - offset, 7 * TILE_SIZE, 2 * TILE_SIZE);
+    expect(inBasin.every((line) => line.every((value, i) => i % 4 !== 3 || value === 0))).toBe(true);
+  });
+
+  it("tagsüber liegt nichts vor der Welt", () => {
+    for (const { id } of landscape.layers.filter(({ inFront }) => inFront)) {
+      for (const dryness of [0, 0.5, 1]) expect([id, landscape.layerAlpha(id, { dryness, minuteOfDay: NOON })]).toEqual([id, 0]);
+    }
+  });
+
+  it("nachts verdeckt der Nachthimmel den Tag vollständig, eine Sonne gibt es nicht", () => {
+    const alpha = (id: string, dryness: number) => landscape.layerAlpha(id, { dryness, minuteOfDay: NIGHT });
+    for (const dryness of [0, 0.5, 1]) expect([alpha("night-sky", dryness), alpha("sun", dryness)]).toEqual([1, 0]);
+  });
+
+  it("was vor der Welt liegt, ist so breit wie die Karte und hängt an ihr", () => {
+    for (const layer of landscape.layers.filter(({ inFront }) => inFront)) {
+      expect(landscape.drawLayer(layer.id).width).toBe(width);
+      expect([layer.anchor, layer.followX, layer.followY]).toEqual(["start", 1, 1]);
+    }
+  });
+
+  it("Lampen und Quallen halten die Nacht offen", () => {
+    const night = landscape.drawLayer("night");
+    const [rock, room, lamp, jelly] = [alphaIn(night, 20 * TILE_SIZE, 36 * TILE_SIZE), alphaIn(night, 55.5 * TILE_SIZE, 7 * TILE_SIZE), alphaIn(night, 49 * TILE_SIZE, 5.8 * TILE_SIZE), alphaIn(night, 51.6 * TILE_SIZE, 21.2 * TILE_SIZE)];
+    expect(rock).toBeGreaterThan(130);
+    for (const light of [room, lamp, jelly]) expect(light).toBeLessThan(rock * 0.7);
+  });
+
+  it("Sterne im Wasser und Morgennebel liegen nie auf dem Fels", () => {
+    for (const { id, offsetY } of landscape.layers.filter((layer) => /^(glints|mist)/.test(layer.id))) {
+      const image = landscape.drawLayer(id);
+      const onRock: string[] = [];
+      for (let y = 0; y < image.height; y++) {
+        for (let x = 0; x < image.width; x++) {
+          const world = y + offsetY - top;
+          // Am Rand ist der gemalte Fels gerundet, dort darf Nebel ein Stück hineinreichen.
+          const isDeep = [-8, 0, 8].every((step) => isRock(x + step, world) && isRock(x, world + step));
+          if (isDeep && alphaIn(image, x, y) > 0) onRock.push(`${id} ${x},${world}`);
+        }
+      }
+      expect(onRock.slice(0, 3)).toEqual([]);
+    }
+  });
+});
+
+describe("Kulissen", () => {
   it("jede Kulisse ist gemalt, ihre Einzelbilder sind gleich groß", () => {
     const sceneries = landscape.scenery(map);
     expect(new Set(sceneries.map(({ id }) => id)).size).toBe(sceneries.length);
@@ -197,17 +275,82 @@ describe("Hafen", () => {
       return landscape.scenery(map).filter((def) => def.only === state && !isSceneryShown(def, surfaceY, world)).map(({ id }) => id);
     };
     expect([hidden(map.startSurfaceY, "wet"), hidden(31, "dry")]).toEqual([[], []]);
+    // Umgekehrt steht am Anfang nichts Trockenes im Meer.
+    const sunken = landscape.scenery(map).filter(({ only, y }) => only === "dry" && y > map.startSurfaceY);
+    expect(hidden(map.startSurfaceY, "dry")).toEqual(sunken.map(({ id }) => id));
   });
 
   it("Kulissen dieser Karte tauchen auf keiner anderen auf", () => {
     expect(landscape.scenery({ ...map, id: "woanders" })).toEqual([]);
   });
 
-  it("alles, was man am Hafen benutzen oder aufheben kann, hat ein eigenes Bild", () => {
-    const objects = map.objects.filter(({ x }) => x >= 32 && x < 80);
-    expect(objects.length).toBeGreaterThan(5);
-    // Der Platzhalter misst 14 × 14.
-    for (const object of objects) expect(art.drawObject(object, "default")?.width).not.toBe(14);
+  it("alles, was man benutzen oder aufheben kann, hat ein eigenes Bild oder eine Kulisse an seiner Stelle", () => {
+    const sceneries = landscape.scenery(map);
+    for (const object of map.objects) {
+      const image = art.drawObject(object, "default");
+      // Der Platzhalter misst 14 × 14.
+      expect([object.id, image?.width]).not.toEqual([object.id, 14]);
+      if (image) continue;
+      const [x, y] = [object.x + 0.5, object.y + 0.5];
+      const covering = sceneries.filter((def) => {
+        const [frame] = landscape.drawScenery(def.id);
+        return frame && Math.abs(def.x - x) < frame.width / 2 / TILE_SIZE && y < def.y && y > def.y - frame.height / TILE_SIZE;
+      });
+      expect([object.id, covering.length > 0]).toEqual([object.id, true]);
+    }
+  });
+
+  const start = createWorld(map, content.tiles)({ tileChanges: [], water: { surfaceY: map.startSurfaceY, lowering: null, pools: [] } });
+  const isSolid = (x: number, y: number) => start.isSolid(Math.floor(x), Math.floor(y));
+
+  it("Tang, Krebse, Blasen und Pfützen stehen auf festem Boden", () => {
+    const standing = landscape.scenery(map).filter(({ id }) => /^(tang|krebs|blasen|tropfen|pfuetze)-/.test(id));
+    expect(standing.length).toBeGreaterThan(15);
+    expect(standing.filter(({ x, y }) => !isSolid(x, y) || isSolid(x, y - 1)).map(({ id }) => id)).toEqual([]);
+  });
+
+  it("steht nichts auf Boden und hängt nichts an Decken, die man abbauen kann", () => {
+    const isRock = (x: number, y: number) => map.rows[Math.floor(y)]?.[Math.floor(x)] === "#";
+    // In der Ostgrotte gibt es keinen anderen Boden. Blasen und Tropfen fallen dort über einem Loch kaum auf.
+    const things = landscape.scenery(map).filter(({ id }) => /^(tang|krebs|blasen|tropfen|pfuetze|faeden)-/.test(id) && !id.endsWith("-grotte"));
+    const loose = things.filter(({ id, x, y }) => {
+      const height = (landscape.drawScenery(id)[0]?.height ?? 0) / TILE_SIZE;
+      return !(id.startsWith("faeden") ? isRock(x, y - height + 0.1) : isRock(x, y));
+    });
+    const gulls = landscape.scenery(map).filter(({ id, y }) => id.startsWith("moewe-") && Number.isInteger(y));
+    expect([...loose, ...gulls.filter(({ x, y }) => !isRock(x, y))].map(({ id }) => id)).toEqual([]);
+  });
+
+  it("Fische und Blasen hängen nie über dem sinkenden Meer", () => {
+    const wetOnly = landscape.scenery(map).filter(({ id, only }) => /^(schwarm|blasen)-/.test(id) && only === "wet");
+    expect(wetOnly.length).toBeGreaterThan(3);
+    for (const { when } of wetOnly) expect(when).toEqual([{ is: "not", condition: { is: "sluiceOpened", sluice: "riffschleuse" } }]);
+  });
+
+  it("die Möwen am Schott warten, bis es unter ihren Füßen trocken ist", () => {
+    const worldAt = (surfaceY: number) => createWorld(map, content.tiles)({ tileChanges: [], water: { surfaceY, lowering: null, pools: [] } });
+    const pair = landscape.scenery(map).filter(({ id }) => id.startsWith("moewe-schott"));
+    expect(pair.map((def) => [17.5, 18.1].map((level) => isSceneryShown(def, level, worldAt(level))))).toEqual([[false, true], [false, true]]);
+  });
+
+  it("Möwen sitzen nie unter Wasser, auch nicht, während es noch sinkt", () => {
+    const gulls = landscape.scenery(map).filter(({ id }) => id.startsWith("moewe-"));
+    expect(gulls.filter(({ only, y }) => only !== "dry" && y > map.startSurfaceY).map(({ id }) => id)).toEqual([]);
+  });
+
+  it.each([["nass", map.startSurfaceY], ["trocken", 31]] as const)("wohin man auch kommt, mindestens drei Dinge bewegen sich von selbst, %s", (_, surfaceY) => {
+    const worldThen = createWorld(map, content.tiles)({ tileChanges: [], water: { surfaceY, lowering: null, pools: [] } });
+    const moving = landscape.scenery(map).filter((def) => (def.framesPerSecond || def.sway) && isSceneryShown(def, surfaceY, worldThen));
+    const lonely: string[] = [];
+    for (let y = 2; y < map.rows.length; y++) {
+      for (let x = 0; x < (map.rows[0]?.length ?? 0); x++) {
+        if (isSolid(x, y) || !isSolid(x, y + 1)) continue;
+        // Halbes Bild am Laptop, in Feldern: 1366 × 768 bei dreifacher Vergrößerung.
+        const seen = moving.filter((def) => Math.abs(def.x - x) < 14 && Math.abs(def.y - y) < 8);
+        if (seen.length < 3) lonely.push(`${x},${y}: ${seen.map(({ id }) => id).join(" ")}`);
+      }
+    }
+    expect(lonely).toEqual([]);
   });
 });
 

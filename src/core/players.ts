@@ -1,5 +1,6 @@
 import { IDLE_INPUT, STEP_SECONDS, type GameContent, type InputFrame, type PlayerId, type PlayerState } from "../contracts";
 import { dropBundle, gather, secure } from "./bundles";
+import { breakOffDialog } from "./dialogs";
 import { build, mine } from "./digging";
 import { bestTool } from "./inventory";
 import { EPSILON } from "./geometry";
@@ -97,6 +98,7 @@ function breathe(step: Step, id: PlayerId): void {
     blackout: { cause: "air", elapsedSeconds: 0, durationSeconds: BLACKOUT_SECONDS },
     control: { ...player.control, jumpBufferSeconds: 0, mining: null },
   });
+  breakOffDialog(step, id);
   emit(step, "playerBlackedOut", { player: id, cause: "air" });
 }
 
