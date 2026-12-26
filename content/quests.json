@@ -1,6 +1,20 @@
 {
   "quests": [
     {
+      "id": "riffschleuse-reparieren",
+      "start": {
+        "when": [{"is": "not", "condition": {"is": "sluiceRepaired", "sluice": "riffschleuse"}}]
+      },
+      "steps": [
+        {
+          "id": "reparieren",
+          "done": {
+            "when": [{"is": "sluiceRepaired", "sluice": "riffschleuse"}]
+          }
+        }
+      ]
+    },
+    {
       "id": "herr-direktor",
       "start": {
         "on": {"on": "objectUsed", "object": "direktor-riffbecken"}
