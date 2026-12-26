@@ -33,6 +33,24 @@ export function placeLayer(
   return { x: view.x, y: from, width: view.width, height: to - from, tileX: view.x * followX - driftX * seconds, tileY: from - top };
 }
 
+/**
+ * Lage und Größe einer Ebene, auf Bildpunkte gerundet. `null`: Davon bleibt keine Zeile übrig.
+ * `isWhole`: Ohne Grafikkarte entsteht die Ebene auf einer eigenen Leinwand, und die kennt nur ganze Bildpunkte. Aus einer
+ * Höhe von 0,33 macht der Browser 0, und das Zeichnen einer leeren Leinwand bricht ab.
+ */
+export function sizeOnScreen(
+  { y, width, height }: LayerPlace,
+  snap: (value: number) => number,
+  isWhole: boolean,
+): { readonly y: number; readonly width: number; readonly height: number } | null {
+  const top = snap(y);
+  const rows = snap(y + height) - top;
+  if (rows <= 0 || width <= 0) return null;
+  // Der kleine Abzug fängt Rundungsfehler ab, sonst käme manchmal eine Zeile zu viel heraus.
+  const fit = (length: number) => (isWhole ? Math.max(1, Math.ceil(length - 1e-6)) : length);
+  return { y: top, width: fit(width), height: fit(rows) };
+}
+
 /** Stück Wasserkante in Feldern. `right` gehört nicht mehr dazu. */
 export interface SurfaceRun {
   readonly left: number;
