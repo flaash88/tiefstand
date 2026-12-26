@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { RadioMessage, Trigger } from "../contracts";
-import { grab, hear, stationsOf, type Station } from "./tuning";
+import { grab, hear, noiseAt, stationsOf, type Station } from "./tuning";
 
 const stations: Station[] = [{ frequency: 1200, text: "Hier spricht die Uhr." }];
 const scraps: Station[] = [{ frequency: 800, text: "zwei Eier und" }];
@@ -40,6 +40,16 @@ describe("Drehen am Funkgerät", () => {
 
   it("bleibt nicht stumm, wenn die Anzeige schon stimmt", () => {
     expect([1199.6, 1200.4].map((frequency) => grab(frequency, [1200], 1200))).toEqual([1200, 1200]);
+  });
+});
+
+describe("Rauschen zum Hören", () => {
+  it("wird leiser, je näher ein Sender ist, und schweigt genau auf ihm", () => {
+    const both = [900, 1200].map((frequency) => ({ frequency, text: "" }));
+    expect(noiseAt(1050, both)).toBe(1);
+    expect(noiseAt(1190, both)).toBeLessThan(noiseAt(1180, both));
+    expect(noiseAt(1200, both)).toBe(0);
+    expect(noiseAt(600, [])).toBe(1);
   });
 });
 

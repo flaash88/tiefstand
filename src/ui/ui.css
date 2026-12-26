@@ -296,7 +296,7 @@ kbd {
 .volumes { margin-top: 18px; }
 #ui .volumes h2 { margin-bottom: 0; }
 .volume { display: flex; align-items: center; gap: 14px; min-height: 48px; }
-.volume label { min-width: 3em; font-weight: 700; }
+.volume label { min-width: 5.4em; font-weight: 700; }
 .volume span { min-width: 3.4em; text-align: right; color: var(--salt-dim); }
 /* Der Griff nimmt 48 px weit Berührungen an, zu sehen ist nur die Mitte. Safari am iPhone achtet auf nichts anderes. */
 #ui .volume input {
