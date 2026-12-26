@@ -184,6 +184,80 @@ describe("Ebenen", () => {
   });
 });
 
+describe("Tag und Nacht", () => {
+  const NOON = 12 * 60;
+  const NIGHT = 23 * 60;
+  const width = (map.rows[0]?.length ?? 0) * TILE_SIZE;
+  const top = -map.startSurfaceY * TILE_SIZE;
+  const isRock = (x: number, y: number) => map.rows[Math.floor(y / TILE_SIZE)]?.[Math.floor(x / TILE_SIZE)] === "#";
+  const alphaIn = ({ data, width: columns }: PixelImage, x: number, y: number) => data[(Math.round(y) * columns + Math.round(x)) * 4 + 3] ?? 0;
+
+  it("hinter dem Gelände liegen höchstens sieben Ebenen, sonst malt die Engine den langsamen Weg", () => {
+    expect(landscape.layers.filter(({ inFront }) => !inFront).length).toBeLessThanOrEqual(7);
+  });
+
+  it("das Abendrot bleibt beim Absenken gleich stark", () => {
+    for (const minuteOfDay of [6 * 60, 19 * 60]) {
+      const glow = (dryness: number) => (1 - landscape.layerAlpha("far-dry", { dryness, minuteOfDay })) * (1 - landscape.layerAlpha("far-wet", { dryness, minuteOfDay }));
+      for (const dryness of [0.01, 0.25, 0.5, 1]) expect(glow(dryness)).toBeCloseTo(glow(0), 5);
+    }
+  });
+
+  it("die Sterne am tiefen Wasser verraten vorher nichts", () => {
+    const alpha = (id: string, dryness: number) => landscape.layerAlpha(id, { dryness, minuteOfDay: NIGHT });
+    expect([alpha("glints-dry", 0), alpha("glints", 1), alpha("jellies", 1)]).toEqual([0, 0, 0]);
+    expect(Math.min(alpha("glints-dry", 1), alpha("glints", 0), alpha("jellies", 0))).toBeGreaterThan(0.4);
+  });
+
+  it("Morgennebel bleibt draußen über dem Meer, im Riffbecken ist keiner", () => {
+    const mist = landscape.drawLayer("mist-dry");
+    const offset = 31 * TILE_SIZE - mist.height;
+    const inBasin = area(mist, 12 * TILE_SIZE, 26 * TILE_SIZE - offset, 7 * TILE_SIZE, 2 * TILE_SIZE);
+    expect(inBasin.every((line) => line.every((value, i) => i % 4 !== 3 || value === 0))).toBe(true);
+  });
+
+  it("tagsüber liegt nichts vor der Welt", () => {
+    for (const { id } of landscape.layers.filter(({ inFront }) => inFront)) {
+      for (const dryness of [0, 0.5, 1]) expect([id, landscape.layerAlpha(id, { dryness, minuteOfDay: NOON })]).toEqual([id, 0]);
+    }
+  });
+
+  it("nachts verdeckt der Nachthimmel den Tag vollständig, eine Sonne gibt es nicht", () => {
+    const alpha = (id: string, dryness: number) => landscape.layerAlpha(id, { dryness, minuteOfDay: NIGHT });
+    for (const dryness of [0, 0.5, 1]) expect([alpha("night-sky", dryness), alpha("sun", dryness)]).toEqual([1, 0]);
+  });
+
+  it("was vor der Welt liegt, ist so breit wie die Karte und hängt an ihr", () => {
+    for (const layer of landscape.layers.filter(({ inFront }) => inFront)) {
+      expect(landscape.drawLayer(layer.id).width).toBe(width);
+      expect([layer.anchor, layer.followX, layer.followY]).toEqual(["start", 1, 1]);
+    }
+  });
+
+  it("Lampen und Quallen halten die Nacht offen", () => {
+    const night = landscape.drawLayer("night");
+    const [rock, room, lamp, jelly] = [alphaIn(night, 20 * TILE_SIZE, 36 * TILE_SIZE), alphaIn(night, 55.5 * TILE_SIZE, 7 * TILE_SIZE), alphaIn(night, 49 * TILE_SIZE, 5.8 * TILE_SIZE), alphaIn(night, 51.6 * TILE_SIZE, 21.2 * TILE_SIZE)];
+    expect(rock).toBeGreaterThan(130);
+    for (const light of [room, lamp, jelly]) expect(light).toBeLessThan(rock * 0.7);
+  });
+
+  it("Sterne im Wasser und Morgennebel liegen nie auf dem Fels", () => {
+    for (const { id, offsetY } of landscape.layers.filter((layer) => /^(glints|mist)/.test(layer.id))) {
+      const image = landscape.drawLayer(id);
+      const onRock: string[] = [];
+      for (let y = 0; y < image.height; y++) {
+        for (let x = 0; x < image.width; x++) {
+          const world = y + offsetY - top;
+          // Am Rand ist der gemalte Fels gerundet, dort darf Nebel ein Stück hineinreichen.
+          const isDeep = [-8, 0, 8].every((step) => isRock(x + step, world) && isRock(x, world + step));
+          if (isDeep && alphaIn(image, x, y) > 0) onRock.push(`${id} ${x},${world}`);
+        }
+      }
+      expect(onRock.slice(0, 3)).toEqual([]);
+    }
+  });
+});
+
 describe("Kulissen", () => {
   it("jede Kulisse ist gemalt, ihre Einzelbilder sind gleich groß", () => {
     const sceneries = landscape.scenery(map);
