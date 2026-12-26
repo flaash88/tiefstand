@@ -277,12 +277,11 @@ const SLUICE_WIDTH = 46;
 const SLUICE_HEIGHT = 58;
 
 /** Mauerreste hinter dem Schott. Reine Kulisse und darum dunkler als alles, worauf man stehen kann. */
-export function paintRuin(canvas: Canvas, relief: Relief, haze: Color | null = null): void {
-  const at = relief.placeOf("riffschleuse");
+export function paintRuin(canvas: Canvas, relief: Ground, at: Vec2, haze: Color | null = null): void {
   const cx = at.x + TILE_SIZE / 2;
   for (let x = cx - 62; x < cx + 40; x++) {
     const top = at.y - 74 - Math.round(noise(Math.floor(x / 12), 0, 261) * 26) + Math.round(Math.abs(x - cx) * 0.35);
-    for (let y = top; y < canvas.height; y++) {
+    for (let y = top; y < canvas.top + canvas.height; y++) {
       if (relief.isSolid(x, y)) continue;
       const row = Math.floor(y / 11);
       const u = x + (row % 2) * 11;
@@ -304,8 +303,7 @@ export function paintRuin(canvas: Canvas, relief: Relief, haze: Color | null = n
  * Die alte Schleuse: ein Schott mit Handrad in einem Rahmen aus Eisen, größer als ein Mensch.
  * `lift` hebt das Schott samt Rad um so viele Bildpunkte aus dem Rahmen.
  */
-export function paintSluice(canvas: Canvas, relief: Relief, lift = 0): void {
-  const at = relief.placeOf("riffschleuse");
+export function paintSluice(canvas: Canvas, relief: Ground, at: Vec2, lift = 0, isRepaired = lift > 0): void {
   const left = at.x + TILE_SIZE / 2 - SLUICE_WIDTH / 2;
   const top = at.y - SLUICE_HEIGHT;
   const wheel = { x: SLUICE_WIDTH / 2 - 0.5, y: 30 - lift, radius: 13 };
@@ -331,7 +329,7 @@ export function paintSluice(canvas: Canvas, relief: Relief, lift = 0): void {
   // Zwei Halterungen. Leer sind sie dunkel, nach der Reparatur sitzt Messing darin.
   for (const y of [18, 40]) {
     const [px, py] = [left + SLUICE_WIDTH - 8, top + y];
-    const colors = { o: INK, d: lift > 0 ? (WOOD[4] ?? 0) : (IRON[1] ?? 0), l: RUST[5] ?? 0 };
+    const colors = { o: INK, d: isRepaired ? (WOOD[4] ?? 0) : (IRON[1] ?? 0), l: RUST[5] ?? 0 };
     canvas.sprite(px, py, ["llllllll", "oooooooo", "oddddddo", "ododdodo", "oddddddo", "ododdodo", "oddddddo", "oooooooo"], tinted(colors, (color) => sink(color, px, py, relief, -0.14)));
   }
   const [cx, cy] = [left + wheel.x, top + wheel.y];

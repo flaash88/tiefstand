@@ -10,6 +10,8 @@ import type { PatchGround } from "./patchGround";
 const SIGHT = 40;
 /** Der Hang folgt den Stufen, die so weit rechts von ihm liegen. */
 const [NEAR, FAR] = [22, 78];
+/** So viele Felder tief zählt ein Überhang noch zum Berg. */
+const ROOF = 3;
 
 /** Der Hang hinter den Stufen. Er gehört zur Kulisse: Man läuft und schwimmt vor ihm. */
 export class Slope {
@@ -37,13 +39,19 @@ export class Slope {
 
   private floorAt(column: number, wy: number): number {
     const row = Math.floor(wy / TILE_SIZE);
-    const step = this.ground.isGrown(column, row) ? -1 : 1;
+    const step = this.isHill(column, row) ? -1 : 1;
     for (let i = 1; i <= 3; i++) {
-      if (this.ground.isGrown(column, row + step * i) === step < 0) continue;
+      if (this.isHill(column, row + step * i) === step < 0) continue;
       const edge = step < 0 ? (row - i + 1) * TILE_SIZE : (row + i) * TILE_SIZE;
       return clamp(edge - wy, -SIGHT, SIGHT);
     }
     return SIGHT * step;
+  }
+
+  /** Unter einem Überhang geht der Berg weiter. Sonst endete der Hang daneben in der Luft. */
+  private isHill(column: number, row: number): boolean {
+    for (let up = 0; up <= ROOF; up++) if (this.ground.isGrown(column, row - up)) return true;
+    return false;
   }
 
   /** Bildpunkte unter dem Kamm des Hangs, 0 darüber. */
