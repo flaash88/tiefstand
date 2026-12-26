@@ -51,13 +51,22 @@ export function sink(color: Color, x: number, y: number, relief: Ground, extra =
 /** Größe der Brocken je Gestein. */
 const BLOCKS = { rock: { width: 17, height: 10 }, limestone: { width: 9, height: 7 }, coral: { width: 6, height: 6 } };
 
-/** Ein versteinerter Ammonit tief im Fels. Mitte in Feldern, Radius in Bildpunkten. */
-const AMMONITE = { column: 51.5, row: 14.6, radius: 40 };
+/** Versteinerte Ammoniten tief im Fels. Mitte in Feldern, Radius in Bildpunkten. */
+const AMMONITES = [
+  { column: 51.5, row: 14.6, radius: 40 },
+  { column: 22.5, row: 29.5, radius: 26 },
+  { column: 69.4, row: 27.2, radius: 17 },
+  { column: 88.2, row: 33.6, radius: 30 },
+];
+/** Etwas Großes, das hier schon schwamm, als noch niemand Pegel gemessen hat. Schnauze links, in Feldern. */
+const SKELETON = { column: 37, row: 30.4 };
 
 function isFossil(wx: number, wy: number): boolean {
-  const { column, row, radius } = AMMONITE;
-  const dx = wx - column * TILE_SIZE;
-  const dy = wy - row * TILE_SIZE;
+  return AMMONITES.some((shell) => isShell(wx - shell.column * TILE_SIZE, wy - shell.row * TILE_SIZE, shell.radius)) || isBone(wx - SKELETON.column * TILE_SIZE, wy - SKELETON.row * TILE_SIZE);
+}
+
+function isShell(dx: number, dy: number, radius: number): boolean {
+  if (Math.abs(dx) > radius || Math.abs(dy) > radius) return false;
   const distance = Math.hypot(dx, dy);
   if (distance > radius) return false;
   const turn = Math.atan2(dy, dx);
@@ -68,6 +77,30 @@ function isFossil(wx: number, wy: number): boolean {
   const rib = Math.abs(((turn * 13 + winding * 2.2) / Math.PI) % 1);
   const width = distance * 0.56 * (1 - winding);
   return width < 2 || (distance > 9 && winding > 0.2 && winding < 0.8 && rib < 0.34);
+}
+
+/** Schädel mit langer Schnauze, Wirbel, Rippen, Flossen und eine halbe Schwanzflosse. */
+function isBone(dx: number, dy: number): boolean {
+  if (dx < 0 || dx > 200 || Math.abs(dy) > 42) return false;
+  const spine = -14 * Math.sin((dx / 200) * Math.PI) + 5;
+  const off = dy - spine;
+  if (dx < 46) {
+    const jaw = dx < 24 ? 1 + dx * 0.12 : 4 + 9 * Math.sin(((dx - 24) / 22) * Math.PI * 0.8);
+    const eye = Math.hypot(dx - 33, off + 2);
+    if (eye < 5) return eye > 3.2;
+    return Math.abs(off) < jaw && (Math.abs(off) > jaw - 1.6 || (Math.abs(off) < 0.8 && dx < 27) || (dx < 24 && Math.abs(off) < 2 && dx % 3 < 1));
+  }
+  if (Math.abs(off) < 2.4) return dx % 5 < 3.6;
+  const belly = (dx - 50) / 82;
+  if (belly > 0 && belly < 1 && off > 0) {
+    const reach = 6 + 20 * Math.sin(Math.min(1, belly * 1.25) * Math.PI) ** 0.7;
+    return off < reach && (((dx - off * 0.32) % 6) + 6) % 6 < 1.5;
+  }
+  for (const [at, from, size] of [[70, 25, 20], [139, 3, 17]] as const) {
+    const [u, v] = [dx - at - (off - from) * 0.7, off - from];
+    if (v > 0 && v < size && Math.abs(u) < 5 - v * 0.14) return v % 4 < 2.8 && Math.abs(u % 3) < 2;
+  }
+  return dx > 176 && Math.abs(Math.abs(off) - (dx - 176) * 1.1) < 1.6;
 }
 
 /** Das feste Deck und selbst gebaute Planken sind aus demselben Holz. */
