@@ -102,6 +102,8 @@ interface Fall {
   readonly side: -1 | 1;
   readonly from: number;
   readonly to: number;
+  /** Unten liegt ein Feld, das man abbauen kann. Dahinter geht es ein Feld weiter, bis auf den Fels. */
+  readonly isLoose?: boolean;
 }
 
 const POUR_FRAMES = 8;
@@ -131,14 +133,14 @@ function spray(canvas: Canvas, x: number, floor: number, side: number, phase: nu
 }
 
 /** Ein Feld hohe Stücke, jedes erst da, wenn sein Feld trocken liegt: So wächst der Fall mit dem sinkenden Meer. */
-const pouring = (name: string, { x, side, from, to }: Fall, width: number): Props =>
-  Array.from({ length: to - from }, (_, step): readonly [string, Prop] => {
+const pouring = (name: string, { x, side, from, to, isLoose = false }: Fall, width: number): Props =>
+  Array.from({ length: to - from + (isLoose ? 1 : 0) }, (_, step): readonly [string, Prop] => {
     const [edge, top] = [x * TILE_SIZE, (from + step) * TILE_SIZE];
-    const reach = Math.ceil(width * 1.2) + 14;
+    const reach = Math.ceil(width * 1.2) + 14 + (isLoose ? 2 * TILE_SIZE : 0);
     return [
       `sturz-${name}-${step}`,
       {
-        def: { place: "beforeFigures", only: "dry", when: isPouring, framesPerSecond: 12 },
+        def: { place: from + step < to ? "beforeFigures" : "behindTerrain", only: "dry", when: isPouring, framesPerSecond: 12 },
         left: side < 0 ? edge - reach : edge - 14,
         right: side < 0 ? edge + 14 : edge + reach,
         top,
@@ -153,15 +155,16 @@ const pouring = (name: string, { x, side, from, to }: Fall, width: number): Prop
   });
 
 /** Was davon bleibt: ein Rinnsal am Fels. */
-const running = (name: string, { x, side, from, to }: Fall): readonly [string, Prop] => {
-  const [edge, top, bottom] = [x * TILE_SIZE, from * TILE_SIZE, to * TILE_SIZE];
+const running = (name: string, { x, side, from, to, isLoose = false }: Fall): readonly [string, Prop] => {
+  const [edge, top, bottom] = [x * TILE_SIZE, from * TILE_SIZE, (to + (isLoose ? 1 : 0)) * TILE_SIZE];
+  // Die Mitte liegt neben der Kante und neben dem losen Feld: Im Fels gölte es immer als trocken.
+  const reach = 10 + (isLoose ? 2 * TILE_SIZE : 0);
   return [
     `rinnsal-${name}`,
     {
-      def: { place: "behindFigures", only: "dry", when: hasPoured, framesPerSecond: 10 },
-      // Die Mitte liegt neben der Kante: Im Fels gölte es immer als trocken.
-      left: edge - (side < 0 ? 10 : 6),
-      right: edge + (side < 0 ? 6 : 10),
+      def: { place: isLoose ? "behindTerrain" : "behindFigures", only: "dry", when: hasPoured, framesPerSecond: 10 },
+      left: edge - (side < 0 ? reach : 6),
+      right: edge + (side < 0 ? 6 : reach),
       top,
       bottom,
       frames: 12,
@@ -204,11 +207,11 @@ const raining = (name: string, left: number, right: number, y: number, floor: nu
   ];
 };
 
-/** Nur an Kanten aus Fels, den man nicht abbauen kann. Sonst stürzte es aus der Luft. */
+/** Nur an Kanten aus Fels, den man nicht abbauen kann. Sonst stürzte es aus der Luft oder endete darin. */
 const FALLS: readonly (readonly [string, Fall, number])[] = [
   ["damm", { x: 10, side: -1, from: 23, to: 29 }, 13],
   ["stufe", { x: 31, side: -1, from: 20, to: 23 }, 9],
-  ["osthang", { x: 92, side: 1, from: 20, to: 28 }, 13],
+  ["osthang", { x: 92, side: 1, from: 20, to: 28, isLoose: true }, 13],
 ];
 
 export const RUNOFF: Props = [

@@ -75,7 +75,8 @@ export const CUES: readonly Cue[] = [
   { at: { share: 0.92 }, sound: "gurgle", side: 0.1, gain: 1, pitch: 0.8 },
   { at: { since: 0 }, sound: "boom", side: 0, gain: 0.5, pitch: 0.8 },
   { at: { since: 3.1 }, sound: "gull", side: -0.8, gain: 0.55, pitch: 1, onlyByDay: true },
-  { at: { since: 14 }, sound: "gull", side: 0.7, gain: 0.35, pitch: 1.12, onlyByDay: true },
+  // Erst, wenn der letzte Spruch gelesen ist.
+  { at: { since: 25 }, sound: "gull", side: 0.7, gain: 0.35, pitch: 1.12, onlyByDay: true },
 ];
 
 const isPassed = (cue: Cue, { share, since }: LoweringTime) =>

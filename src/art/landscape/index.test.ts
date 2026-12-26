@@ -262,6 +262,7 @@ describe("Tag und Nacht", () => {
 });
 
 describe("Was das sinkende Meer hinterlässt", () => {
+  const isRock = (x: number, y: number) => map.rows[Math.floor(y / TILE_SIZE)]?.[Math.floor(x / TILE_SIZE)] === "#";
   const layers = landscape.layers.filter(({ id }) => id.startsWith("draining-"));
   const alphas = (dryness: number) => layers.map(({ id }) => landscape.layerAlpha(id, { dryness, minuteOfDay: 720 }));
 
@@ -288,7 +289,26 @@ describe("Was das sinkende Meer hinterlässt", () => {
     }
   });
 
-  it("liegt nie über einem Restsee und nie auf Fels, der nicht nass war", () => {
+  it("liegt nie auf Fels, der nicht nass war", () => {
+    const start = map.startSurfaceY * TILE_SIZE;
+    const wrong: string[] = [];
+    let looked = 0;
+    for (const { id, offsetY } of layers) {
+      const image = landscape.drawLayer(id);
+      for (let y = 0; y < image.height && y + offsetY < 0; y++) {
+        for (let x = 0; x < image.width; x++) {
+          const world = start + offsetY + y;
+          if (![-8, 0, 8].every((step) => isRock(x + step, world) && isRock(x, world + step))) continue;
+          looked++;
+          if ((image.data[(y * image.width + x) * 4 + 3] ?? 0) > 0) wrong.push(`${id} ${x},${world}`);
+        }
+      }
+    }
+    expect(looked).toBeGreaterThan(1000);
+    expect(wrong.slice(0, 3)).toEqual([]);
+  });
+
+  it("liegt nie über einem Restsee", () => {
     const after = createWorld(map, content.tiles)({ tileChanges: [], water: { surfaceY: map.startSurfaceY, lowering: null, pools: [] } });
     const wrong: string[] = [];
     // Das Riffbecken und die Schleusenmulde bleiben voll.
@@ -320,9 +340,17 @@ describe("Was das sinkende Meer hinterlässt", () => {
     for (const name of names) {
       const trickle = all.find(({ id }) => id === `rinnsal-${name}`);
       const top = Math.min(...falls.filter(({ id }) => id.startsWith(`sturz-${name}-`)).map(({ y }) => y)) - 1;
-      const edge = Math.round(trickle?.x ?? 0);
-      const isRock = (x: number) => map.rows[top]?.[x] === "#";
-      expect([name, isRock(edge) !== isRock(edge - 1)]).toEqual([name, true]);
+      const isHard = (x: number) => map.rows[top]?.[x] === "#";
+      const near = Math.round(trickle?.x ?? 0);
+      const edge = [near, near - 1, near + 1].find((x) => isHard(x) !== isHard(x - 1)) ?? Number.NaN;
+      expect(edge).not.toBeNaN();
+      // Es endet auf Fels, der bleibt. Liegt darauf etwas zum Abbauen, geht es dahinter weiter.
+      const under = isHard(edge) ? edge - 1 : edge;
+      const pieces = falls.filter(({ id }) => id.startsWith(`sturz-${name}-`));
+      const floor = Math.max(...pieces.map(({ y }) => y));
+      expect([name, map.rows[floor]?.[under], trickle?.y]).toEqual([name, "#", floor]);
+      const covered = [...pieces, ...(trickle ? [trickle] : [])].filter(({ y }) => !".H".includes(map.rows[y - 1]?.[under] ?? ""));
+      expect(covered.filter(({ place }) => place !== "behindTerrain").map(({ id }) => id)).toEqual([]);
       for (const messages of [[], ["veit-meer-sinkt"], ["veit-meer-sinkt", "veit-weg"]]) {
         const g = testGame(content);
         g.patch({ progress: { ...g.state().progress, openedSluices: ["riffschleuse"], receivedMessages: messages } });

@@ -5,16 +5,11 @@ import texts from "../../content/texte/oberflaeche.json";
 import { createDial } from "./dial";
 import { button, dropFocus, el, keepConfirmKeys, onTap, pixelArt, setText } from "./dom";
 import { noisyText, typingMs } from "./noise";
+import { createQueue, LINE_GAP_MS, type OnAir } from "./onair";
 import { createRecall } from "./recall";
 import { stationsOf } from "./tuning";
 import { dialogView, isBeside, ownPlayer, radioLog, voiceName } from "./views";
 
-/** Pause zwischen zwei Zeilen und Zeit zum Fertiglesen am Schluss. */
-const LINE_GAP_MS = 550;
-const HOLD_MS = 2200;
-const READ_MS_PER_SIGN = 32;
-/** Kurze Stille, bevor der nächste Spruch kommt. */
-const SILENCE_MS = 700;
 /** Nach einem Ruckler oder einem Wechsel des Reiters nicht alles auf einmal nachholen. */
 const MAX_FRAME_MS = 100;
 
@@ -31,15 +26,6 @@ export interface Radio {
   destroy(): void;
 }
 
-interface Playing {
-  readonly message: RadioMessage;
-  readonly lines: readonly { readonly text: string; readonly from: number; readonly node: HTMLElement }[];
-  /** Ab hier steht alles da. */
-  readonly typedAt: number;
-  readonly endsAt: number;
-  elapsed: number;
-}
-
 /** Spielt eingegangene Funksprüche nacheinander ab. Während einer Pause oder eines Gesprächs wartet auch der Funk. */
 export function createRadio(game: GameHandle, sound?: SoundControls): Radio {
   const speaker = el("strong", "speaker");
@@ -52,9 +38,9 @@ export function createRadio(game: GameHandle, sound?: SoundControls): Radio {
   const node = el("div", "radio framed hidden", signal, speaker, lines, spoken);
   const isCalm = window.matchMedia("(prefers-reduced-motion: reduce)");
 
-  const waiting: RadioMessage[] = [];
-  let playing: Playing | null = null;
-  let silentFor = SILENCE_MS;
+  const queue = createQueue();
+  /** Der Spruch, für den die Zeilen im Bild stehen, und seine Zeilen. */
+  let shown: { readonly message: RadioMessage; readonly nodes: readonly HTMLElement[] } | null = null;
   let last = performance.now();
   /** Nur melden, was sich ändert. Sonst schaltet dieser stille Kanal am Anfang des Spiels den des Pegeldienstes ab. */
   let heard: { readonly noise: number | null; readonly message?: RadioMessageId } = { noise: null };
@@ -68,33 +54,24 @@ export function createRadio(game: GameHandle, sound?: SoundControls): Radio {
   const stopListening = [
     game.events.on("radioMessageReceived", ({ message: id }) => {
       const message = game.content.texts.messages.find((candidate) => candidate.id === id);
-      if (message) waiting.push(message);
+      if (message) queue.receive(message);
     }),
     // Wer weiterfunkt, will weiterhören: erst steht der Spruch ganz da, dann kommt der nächste.
     game.events.on("objectUsed", ({ player, object }) => {
-      if (player !== game.localPlayer || !playing || !isRadio(game, object)) return;
-      playing.elapsed = playing.elapsed < playing.typedAt ? playing.typedAt : playing.endsAt;
+      if (player === game.localPlayer && isRadio(game, object)) queue.hurry();
     }),
     // Wer jemandem gegenübersteht, muss nicht mehr hören, was vorhin über Funk kam. Nachlesen geht am Funkgerät.
-    game.events.on("voiceFound", ({ voice }) => {
-      const others = waiting.filter((message) => message.voice !== voice);
-      waiting.splice(0, waiting.length, ...others);
-    }),
+    game.events.on("voiceFound", ({ voice }) => queue.keepOnly((message) => message.voice !== voice)),
   ];
 
-  const start = (message: RadioMessage): Playing => {
-    let from = 0;
-    const shown = message.lines.map((text) => {
-      const line = { text, from, node: el("p") };
-      from += typingMs(text, message.noise) + LINE_GAP_MS;
-      return line;
-    });
-    const signs = message.lines.reduce((sum, { length }) => sum + length, 0);
+  const show = ({ message, lines: planned }: OnAir) => {
+    const nodes = planned.map(() => el("p"));
     node.style.setProperty("--noise", String(message.noise));
-    lines.replaceChildren(...shown.map((line) => line.node));
+    lines.replaceChildren(...nodes);
     setText(spoken, `${voiceName(game, message.voice)}: ${message.lines.join(" ")}`);
     node.classList.remove("hidden");
-    return { message, lines: shown, typedAt: from, endsAt: from + HOLD_MS + signs * READ_MS_PER_SIGN, elapsed: 0 };
+    shown = { message, nodes };
+    return nodes;
   };
 
   return {
@@ -104,36 +81,32 @@ export function createRadio(game: GameHandle, sound?: SoundControls): Radio {
       const delta = Math.min(MAX_FRAME_MS, now - last);
       last = now;
       const isTalking = dialogView(game) !== null;
-      node.classList.toggle("hidden", isTalking || !playing);
-      if (isTalking || !playing) hear(isTalking ? null : tunedNoise);
+      const isSilent = queue.current() === null;
+      node.classList.toggle("hidden", isTalking || isSilent);
+      if (isTalking || isSilent) hear(isTalking ? null : tunedNoise);
       if (game.paused || isTalking) return;
-      if (!playing) {
-        silentFor += delta;
-        if (silentFor < SILENCE_MS) return;
-        const next = waiting.shift();
-        if (!next) return;
-        playing = start(next);
-      }
-      playing.elapsed += delta;
+      const playing = queue.advance(delta);
+      if (!playing) return;
       const { message, elapsed } = playing;
+      const nodes = shown?.message === message ? shown.nodes : show(playing);
       setText(speaker, voiceName(game, message.voice));
       let isReceiving = false;
-      for (const { text, from, node: line } of playing.lines) {
+      for (const [index, { text, from }] of playing.lines.entries()) {
         const since = elapsed - from;
         if (since > 0 && since < typingMs(text, message.noise)) isReceiving = true;
-        setText(line, since <= 0 ? "" : isCalm.matches ? text : noisyText(text, message.noise, since));
+        const line = nodes[index];
+        if (line) setText(line, since <= 0 ? "" : isCalm.matches ? text : noisyText(text, message.noise, since));
       }
       node.classList.toggle("receiving", isReceiving);
       // Zwischen den Zeilen bleibt der Kanal offen, erst nach der letzten ist er still.
       if (elapsed < playing.typedAt - LINE_GAP_MS) hear(isReceiving ? message.noise : 0, message.id);
       else hear(tunedNoise);
-      if (elapsed < playing.endsAt) return;
-      playing = null;
-      silentFor = 0;
+      if (!queue.finish()) return;
+      shown = null;
       node.classList.add("hidden");
       setText(spoken, "");
     },
-    unheard: () => [...(playing ? [playing.message.id] : []), ...waiting.map(({ id }) => id)],
+    unheard: queue.unheard,
     tune(noise) {
       tunedNoise = noise;
     },

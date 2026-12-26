@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { planOf } from "../ui/onair";
+import type { RadioMessage } from "../contracts";
 import funk from "../../content/texte/funk.json";
 import spielwerte from "../../content/spielwerte.json";
 import { backgroundOf, CUES, cuesBetween, isDay, type LoweringTime, mixAt } from "./lowering";
@@ -39,7 +41,10 @@ describe("Absenken als Partitur", () => {
     expect(now.calm).toBeLessThan(0.3);
     // Und keine Möwe redet dazwischen.
     const calls = CUES.flatMap(({ at }) => ("since" in at && at.since > 0 ? [at.since] : []));
-    expect(calls.filter((at) => Math.abs(at - delayOf("veit-weg") - 3) < 3)).toEqual([]);
+    const last = (funk.messages as readonly RadioMessage[]).find(({ id }) => id === "veit-weg");
+    const until = delayOf("veit-weg") + (last ? planOf(last).endsAt : Number.NaN) / 1000;
+    expect(until).toBeGreaterThan(20);
+    expect(calls.filter((at) => at > delayOf("veit-weg") - 2 && at < until)).toEqual([]);
   });
 
   it("spielt jeden Klang genau einmal und in der richtigen Reihenfolge", () => {
