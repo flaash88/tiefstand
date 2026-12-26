@@ -15,6 +15,7 @@ import { createHud } from "./hud";
 import { createIntro } from "./intro";
 import { createKeyboard } from "./keyboard";
 import { createMouse } from "./mouse";
+import { createLoading } from "./loading";
 import { createPauseMenu, toggleFullscreen } from "./pause";
 import pcStyles from "./pc.css?inline";
 import { defineCursors, drawMenu, type CursorName } from "./pixels";
@@ -32,7 +33,7 @@ import { createVolumePanel } from "./volume";
 import { countOf, dialogView, hotbarView, itemDef, miningRefusal, miningView, ownPlayer } from "./views";
 
 /** Alles, was einen Klick selbst nimmt. Stick und Knopffläche sind am PC unsichtbar, dort geht die Maus in die Welt. */
-const WINDOWS = "button, .framed, .dialog, .pause, .rotate, .intro, .chip";
+const WINDOWS = "button, .framed, .dialog, .pause, .rotate, .intro, .loading, .chip";
 
 const isWorld = (target: EventTarget | null) => !(target instanceof Element) || target.closest(WINDOWS) === null;
 
@@ -40,7 +41,7 @@ const isWorld = (target: EventTarget | null) => !(target instanceof Element) || 
 const UNDER_SECONDS = 0.5;
 
 /** Maus, Tastatur, Daumenstick und Knöpfe liefern dieselbe Eingabe. Anzeige und Fenster lesen nur, was im Zustand steht. */
-export const mountUi: MountUi = (root, game, saves, _display, sound, locate) => {
+export const mountUi: MountUi = (root, game, saves, _display, sound, locate, worldShown) => {
   const { content } = game;
   const page = document.documentElement;
   const listeners = new AbortController();
@@ -130,7 +131,7 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate) => 
   const keyboard = createKeyboard(window, {
     presses,
     talk: (event) => {
-      if (intro?.handleKey(event) || pause.handleKey(event) || dialog.handleKey(event) || sluice.handleKey(event)) return true;
+      if (intro?.handleKey(event) || loading.handleKey(event) || pause.handleKey(event) || dialog.handleKey(event) || sluice.handleKey(event)) return true;
       if (event.code !== "Tab" || !isSideOpen() || document.activeElement !== document.body) return false;
       (radioWindow.isOpen() ? radioWindow : ownBag()).focus();
       return true;
@@ -155,6 +156,7 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate) => 
   }
   const intro = createIntro(game, releaseAll, sound);
   const rotate = createRotateHint(game, releaseAll);
+  const loading = createLoading(root, worldShown, signal, () => refresh());
 
   defineCursors(page);
   root.append(
@@ -179,6 +181,7 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate) => 
     tooltip.node,
     blackout.node,
     pause.node,
+    loading.node,
     ...(intro ? [intro.node] : []),
     rotate.node,
   );
@@ -282,6 +285,10 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate) => 
   let frame = 0;
   const update = () => {
     frame = requestAnimationFrame(update);
+    // Solange niemand etwas davon sieht, gehört die Rechenzeit der Welt.
+    if (!loading.isOpen()) refresh();
+  };
+  function refresh(): void {
     dialog.update();
     mouse.update();
     const player = ownPlayer(game);
@@ -302,7 +309,7 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate) => 
     quests.update(dialogView(game) !== null || breath.isTelling() || !radio.node.classList.contains("hidden"));
     bag.update(player, focus.inHarbor);
     desk.update(player, focus.inHarbor);
-  };
+  }
   update();
 
   return {
@@ -328,7 +335,7 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate) => 
       hints.destroy();
       hud.destroy();
       rotate.destroy();
-      root.classList.remove("sea-sinks");
+      root.classList.remove("sea-sinks", "no-world", "arriving");
       delete page.dataset.cursor;
       root.replaceChildren();
     },

@@ -454,6 +454,8 @@ kbd {
   /* Ohne Bewegung zeigt der Stick, wohin, statt es vorzumachen. */
   .stick[data-show]:not(.active) .stick-knob { translate: var(--x, 0) var(--y, 0); }
   .stick[data-show="sideways"]:not(.active) .stick-knob { --x: 34px; }
+  /* Beim Laden steigt nichts auf. Die Blasen leuchten der Reihe nach, damit man sieht, dass es weitergeht. */
+  #ui .loading .rising { bottom: var(--rest); animation: glimmer var(--seconds) var(--ahead) ease-in-out infinite alternate !important; animation-duration: var(--seconds) !important; animation-iteration-count: infinite !important; }
   /* Weich hell werden ist ruhiger als ein Blitz. */
   #ui .dark.lifting { animation-duration: 2.6s !important; }
 }
