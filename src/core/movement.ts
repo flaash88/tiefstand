@@ -13,6 +13,10 @@ const BREATH_LINE = 0.65;
 const BUOYANCY_LINE = 1.2;
 /** So viel stärker bremst das Wasser beim Hineinfallen. Sonst taucht man nach jedem Sprung tief ein. */
 const DRAG = 3;
+/** Fehlt der Leiter oben nur eine Stufe, kommt man trotzdem hinauf. */
+const LADDER_STEP = 1;
+/** So weit über die Kante hebt es einen, der ans Ufer steigt. */
+const CLEARANCE = 0.2;
 
 type PlayerTuning = TuningFile["player"];
 
@@ -72,10 +76,10 @@ export function movePlayer(
   let jumpBuffer = jumpPressed ? tuning.jumpBufferSeconds : Math.max(0, control.jumpBufferSeconds - dt);
   const wantsJump = jumpPressed || jumpBuffer > 0;
   let jumped = false;
-  const jump = () => {
+  const jump = (height = tuning.jumpHeight) => {
     jumped = true;
     jumpBuffer = 0;
-    vy = -Math.sqrt(2 * tuning.gravity * tuning.jumpHeight);
+    vy = -Math.sqrt(2 * tuning.gravity * height);
   };
 
   // Wer gerade abgesprungen ist, greift mit gehaltenem Stick erst wieder zu, wenn es abwärts geht.
@@ -98,7 +102,8 @@ export function movePlayer(
     vx = stickX * tuning.runSpeed;
   }
   x += vx * dt;
-  if (blocked(x, y)) {
+  const pushesWall = blocked(x, y);
+  if (pushesWall) {
     x = vx > 0 ? lastTile(x + halfWidth) - halfWidth : firstTile(x - halfWidth) + 1 + halfWidth;
     vx = 0;
   }
@@ -107,6 +112,7 @@ export function movePlayer(
   let grounded = !climbing && vy >= 0 && isSupported();
   const canJump = swimming ? breathing : grounded || control.airborneSeconds <= tuning.jumpGraceSeconds;
   if (!climbing && !jumped && wantsJump && canJump) jump();
+  if (!jumped && pushesWall && vertical !== 1 && vy >= 0) climbOut();
   if (jumped) grounded = false;
 
   const fromY = y;
@@ -160,6 +166,26 @@ export function movePlayer(
     jumped,
     landingSpeed,
   };
+
+  /** Wer an der Oberfläche oder oben auf der Leiter gegen eine Kante drängt, will hinauf. */
+  function climbOut(): void {
+    const isOnLadderStep = climbing || (grounded && !blocked(x, y + CONTACT));
+    const reach = swimming && breathing ? tuning.jumpHeight : isOnLadderStep ? LADDER_STEP : 0;
+    const rise = riseToLedge(Math.sign(stickX), reach);
+    if (rise === null) return;
+    climbing = false;
+    jump(rise + CLEARANCE);
+  }
+
+  /** Höhe bis zur nächsten Kante auf dieser Seite, auf der man stehen kann. */
+  function riseToLedge(side: number, reach: number): number | null {
+    const ahead = x + side * CLEARANCE;
+    for (let top = lastTile(y); y - top <= reach + EPSILON; top--) {
+      if (blocked(x, top)) return null;
+      if (!blocked(ahead, top) && blocked(ahead, top + CONTACT)) return y - top;
+    }
+    return null;
+  }
 
   function swimTarget(): number {
     if (vertical === 1) return stickY * tuning.swimSpeed;
