@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { LayerDef } from "../../contracts";
-import { placeLayer, surfaceRuns } from "./backdrop";
+import { type LayerPlace, placeLayer, sizeOnScreen, surfaceRuns } from "./backdrop";
 import { createWorld } from "../../core/world";
 import { testTiles } from "../../core/testContent";
 
@@ -81,5 +81,43 @@ describe("Wasserkante", () => {
   it("gibt auch Restseen eine", () => {
     const pools = [{ surfaceY: 1, cells: [{ x: 1, y: 1 }, { x: 2, y: 1 }, { x: 1, y: 2 }] }];
     expect(runs(["    ", "#  #", "# ##", "####"], 9, pools)).toEqual([{ left: 1, right: 3, y: 1 }]);
+  });
+});
+
+describe("Ebene auf Bildpunkten", () => {
+  const place = (y: number, height: number, width = 455 + 1 / 3): LayerPlace => ({ x: 0, y, width, height, tileX: 0, tileY: 0 });
+  const thirds = (value: number) => Math.round(value * 3) / 3;
+
+  it("zeigt nichts, wenn nach dem Runden keine Zeile übrig bleibt", () => {
+    for (const isWhole of [false, true]) expect(sizeOnScreen(place(10, 0.1), thirds, isWhole)).toBeNull();
+  });
+
+  it("behält mit Grafikkarte die feinen Schritte", () => {
+    expect(sizeOnScreen(place(10, 20.4), thirds, false)).toEqual({ y: 10, width: 455 + 1 / 3, height: expect.closeTo(20 + 1 / 3) });
+  });
+
+  it("braucht ohne Grafikkarte ganze Bildpunkte, denn eine Leinwand mit einer Höhe von 0,33 ist leer", () => {
+    expect(sizeOnScreen(place(10, 1 / 3), thirds, true)).toEqual({ y: 10, width: 456, height: 1 });
+    // Rundungsfehler ergeben keine zusätzliche Zeile.
+    expect(sizeOnScreen(place(1000 + 1 / 3, 20), thirds, true)?.height).toBe(20);
+  });
+
+  it("ergibt beim Auftauchen und Sinken nie eine leere Leinwand", () => {
+    const deep: LayerDef = { id: "e", inFront: false, visible: "belowSea", offsetY: -40, followX: 0.3, followY: 1 };
+    let shown = 0;
+    for (const zoom of [1, 2, 3, 4]) {
+      const snap = (value: number) => Math.round(value * zoom) / zoom;
+      for (let step = 0; step < 4000; step++) {
+        const shot = { x: 0, y: step * 0.093, width: 844 / zoom, height: 390 / zoom };
+        const at = placeLayer(deep, 90, shot, snap(176), 176, 0);
+        const size = at && sizeOnScreen(at, snap, true);
+        if (!size) continue;
+        shown++;
+        expect(Math.trunc(size.height)).toBe(size.height);
+        expect(size.height).toBeGreaterThanOrEqual(1);
+        expect(size.width).toBeGreaterThanOrEqual(1);
+      }
+    }
+    expect(shown).toBeGreaterThan(1000);
   });
 });

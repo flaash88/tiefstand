@@ -80,6 +80,12 @@ export interface WorldPlace {
 export type LocateWorld = () => WorldPlace | null;
 
 /**
+ * Erfüllt sich einmal, sobald die Welt zu sehen ist, also mit dem ersten Bild, in dem der Vorhang aufgeht. Bis dahin zeigt
+ * das Spielbild nur eine Farbe, und die Zeit im Spiel steht. Danach ist nichts mehr zu melden, auch nicht beim Pausieren.
+ */
+export type WorldShown = Promise<void>;
+
+/**
  * src/ui/index.ts. `root` liegt bildschirmfüllend über dem Spielbild und lässt Berührungen durch, bis ein Kind
  * `pointer-events: auto` setzt. `saves` fehlt im Koop, dort liegt die Welt auf dem Server.
  */
@@ -90,6 +96,7 @@ export type MountUi = (
   display?: DisplayControls,
   sound?: SoundControls,
   locate?: LocateWorld,
+  worldShown?: WorldShown,
 ) => MountedUi;
 
 export interface MountedAudio {

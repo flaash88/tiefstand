@@ -25,6 +25,8 @@ export interface FarLayer {
 export class Stage {
   private readonly small: ReturnType<typeof createSmall> | null;
   private readonly veil: Veil | null;
+  /** Zeichnet WebGL? Sonst ist es der Canvas-Fallback. */
+  readonly usesWebGL: boolean;
 
   /** `layers`: Ebenen hinter dem Gelände. `front`: Ebenen vor der Welt. */
   constructor(
@@ -34,7 +36,9 @@ export class Stage {
   ) {
     const { renderer } = scene.game;
     // Ohne WebGL gibt es keinen Shader, und zu viele Ebenen fasst er nicht. Dann entsteht alles gleich in voller Größe.
-    const canEnlarge = renderer instanceof Phaser.Renderer.WebGL.WebGLRenderer && fitsShader(layers);
+    const isWebGL = renderer instanceof Phaser.Renderer.WebGL.WebGLRenderer;
+    this.usesWebGL = isWebGL;
+    const canEnlarge = isWebGL && fitsShader(layers);
     const hasVeil = canEnlarge && front.length > 0 && front.every(sticksToWorld);
     this.veil = hasVeil ? new Veil(scene, renderer) : null;
     this.small = canEnlarge ? createSmall(scene, renderer, layers) : null;

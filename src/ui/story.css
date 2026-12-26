@@ -106,6 +106,39 @@
 
 .reading .clock { margin-top: 4px; letter-spacing: 0; }
 
+/* ---- Laden ---- */
+
+/* Ohne Welt gibt es nichts zu bedienen. Anfang und Drehhinweis gehen vor. */
+#ui.no-world > :not(.loading, .intro, .rotate, .stick) { display: none !important; }
+/* Wer den Daumen schon auflegt, läuft los, sobald die Welt da ist. Zu sehen ist der Stick noch nicht. */
+#ui.no-world > .stick { opacity: 0; }
+html:has(> body > #ui.no-world) { cursor: var(--cursor-arrow); }
+.loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 14px;
+  padding-bottom: 5vh;
+  text-shadow: 0 2px 0 var(--ink), 0 0 5px rgb(11 30 42 / 0.55);
+  /* Wer schnell geladen hat, sieht davon nichts. */
+  animation: appear 0.4s var(--wait) ease-out backwards;
+}
+#ui .loading p { font-size: clamp(17px, 2.6vh, 27px); font-weight: 600; }
+.stream { position: relative; width: 156px; height: 132px; overflow: hidden; }
+/* Nur ganze Vergrößerungen, wie beim Titel. */
+@media (min-height: 900px) and (min-width: 1500px) { .stream { zoom: 2; } }
+#ui .rising {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  margin-left: var(--x);
+  will-change: transform, opacity;
+  /* 33 Schritte zu je einem Grafikpixel, damit auch die Bewegung grob bleibt. */
+  animation: ascend var(--seconds) var(--ahead) steps(33) infinite, surface var(--seconds) var(--ahead) linear infinite;
+}
+
 /* ---- Anfang ---- */
 
 .intro {
@@ -160,6 +193,8 @@
 #ui .intro .choice { left: calc(50% - 95px); width: 190px; font-size: clamp(15px, 1.9vh, 21px); }
 #ui .intro .skip { right: clamp(12px, 3vw, 56px); min-height: 48px; padding: 0 16px; grid-auto-flow: column; gap: 8px; color: #b9d5d8; }
 
+@keyframes ascend { to { transform: translateY(-99px); } }
+@keyframes surface { 0%, 100% { opacity: 0; } 14%, 78% { opacity: 1; } }
 @keyframes swell { to { background-position-x: 148px; } }
 @keyframes signal { to { height: 14px; } }
 @keyframes news { 0%, 40% { background: #7a4a1d; } }

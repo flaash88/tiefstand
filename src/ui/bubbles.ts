@@ -91,6 +91,14 @@ export function drawBubbles(view: BubblesView): PixelImage {
   return canvas.toImage();
 }
 
+/** Eine einzelne Blase, zum Beispiel beim Laden. */
+export function drawBubble(radius: number): PixelImage {
+  const reach = Math.ceil(radius) + 1;
+  const canvas = new Canvas(2 * reach + 1, 2 * reach + 1, -reach, -reach);
+  paintBubble(canvas, { x: 0, y: 0 }, radius, SHELLS.skin, "skin");
+  return canvas.toImage();
+}
+
 function disc(x: number, y: number, radius: number, paint: (x: number, y: number, distance: number) => void): void {
   const [cx, cy] = [Math.round(x), Math.round(y)];
   const reach = Math.ceil(radius);
