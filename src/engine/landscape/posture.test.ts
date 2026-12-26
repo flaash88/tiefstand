@@ -164,10 +164,17 @@ describe("Haltung am Meeresboden", () => {
   const look = createFigureLook(art, { slot: 0, local: true }, () => {});
   type Part = readonly [seconds: number, input: Partial<InputFrame>];
 
-  /** Spielt mit echter Karte, Bewegung und Grafik. `every`: So viele Rechenschritte liegen zwischen zwei Bildern. */
-  function swim(x: number, y: number, parts: readonly Part[], every = 1, breathless = false) {
+  interface Conditions {
+    readonly facing: "left" | "right";
+    readonly breathless: boolean;
+    /** So viele Rechenschritte liegen zwischen zwei Bildern. */
+    readonly every: number;
+  }
+
+  /** Spielt mit echter Karte, Bewegung und Grafik. */
+  function swim(x: number, y: number, parts: readonly Part[], { facing, breathless, every }: Conditions) {
     const game = testGame(content);
-    game.patchPlayer("a", { position: { x, y } });
+    game.patchPlayer("a", { position: { x, y }, facing });
     const postures = createPostures();
     const log = createLog();
     let step = 0;
@@ -187,51 +194,57 @@ describe("Haltung am Meeresboden", () => {
   const WAIT: Part = [0.7, {}];
   /** Daniels Stelle: heller Meeresboden mit Platz ringsum. */
   const [X, Y] = [77, 18];
+  const cases = ([1, 2] as const).flatMap((every) =>
+    (["right", "left"] as const).flatMap((facing) => [false, true].map((breathless): Conditions => ({ facing, breathless, every }))),
+  );
 
-  for (const every of [1, 2]) {
-    describe(`bei ${60 / every} Bildern pro Sekunde`, () => {
-      it("stößt sich ab: aufrecht, Zwischenbilder, liegend", () => {
-        const { names, shown } = swim(X, Y, [WAIT, [1, { moveY: -1 }]], every);
-        expect(names()).toEqual(["idle", "swim", "turning", "lying-up"]);
-        expect(tooShort(shown)).toEqual([]);
-      });
+  describe.each(cases)("Blick $facing, knappe Luft $breathless, jeder $every. Schritt ein Bild", (conditions) => {
+    const forward = conditions.facing === "right" ? 1 : -1;
 
-      it("landet: liegend, Zwischenbilder, stehend, ohne aufrechtes Schwimmen dazwischen", () => {
-        const { names } = swim(X, 14, [[1.5, { moveY: 1 }], WAIT], every);
-        expect(names().slice(-3)).toEqual(["lying-down", "turning", "idle"]);
-        expect(swim(X, 16, [[4, {}]], every).names()).toEqual(["lying-level", "turning", "idle"]);
-      });
+    it("stößt sich ab: aufrecht, Zwischenbilder, liegend", () => {
+      const { names, shown } = swim(X, Y, [WAIT, [1, { moveY: -1 }]], conditions);
+      expect(names()).toEqual(["idle", "swim", "turning", "lying-up"]);
+      expect(tooShort(shown)).toEqual([]);
+    });
 
-      it.each([
-        ["hinunter", 72, [[0.5, {}], [2.5, { moveX: 1, moveY: 1 }], WAIT]],
-        ["zurück", 82, [[0.5, {}], [2.5, { moveX: -1, moveY: 1 }], WAIT]],
-        ["hinauf und wieder hinunter", 73, [[0.5, {}], [1, { moveX: 1, moveY: -0.5 }], [1, { moveX: 1, moveY: 1 }], WAIT]],
-        ["flach", 73, [[0.5, {}], [0.4, { moveX: 1, moveY: -0.3 }], [1.5, { moveX: 1 }], WAIT]],
-      ] satisfies [string, number, Part[]][])("schwimmt schräg am Boden entlang: %s", (_, x, parts) => {
-        const { names, shown } = swim(x, Y, parts, every);
-        expect(tooShort(shown)).toEqual([]);
-        expect(leaps(names())).toEqual([]);
-      });
+    it("landet: liegend, Zwischenbilder, stehend, ohne aufrechtes Schwimmen dazwischen", () => {
+      const { names } = swim(X, 14, [[1.5, { moveY: 1 }], WAIT], conditions);
+      expect(names().slice(-3)).toEqual(["lying-down", "turning", "idle"]);
+      expect(swim(X, 16, [[4, {}]], conditions).names()).toEqual(["lying-level", "turning", "idle"]);
+    });
 
-      it("hüpft kurz", () => {
-        for (let ticks = 1; ticks <= 30; ticks++) {
-          for (const pause of [0.05, 0.2, 0.7]) {
-            const hop: Part[] = [[ticks * STEP_SECONDS, { jump: true }], [pause, {}]];
-            const { names, shown } = swim(X, Y, [WAIT, ...hop, ...hop, ...hop, WAIT], every);
-            expect(tooShort(shown), `${ticks} Schritte, Pause ${pause}`).toEqual([]);
+    it.each([
+      ["hinunter", [[2.5, { moveX: forward, moveY: 1 }]]],
+      ["hinauf und wieder hinunter", [[1, { moveX: forward, moveY: -0.5 }], [1, { moveX: forward, moveY: 1 }]]],
+      ["flach", [[0.4, { moveX: forward, moveY: -0.3 }], [1.5, { moveX: forward }]]],
+      ["mit Umkehren", [[0.8, { moveX: forward, moveY: -0.7 }], [0.8, { moveX: -forward, moveY: 0.7 }]]],
+    ] satisfies [string, Part[]][])("schwimmt schräg am Boden entlang: %s", (_, parts) => {
+      const { names, shown } = swim(forward > 0 ? 73 : 82, Y, [WAIT, ...parts, WAIT], conditions);
+      expect(names().length).toBeGreaterThan(2);
+      expect(tooShort(shown)).toEqual([]);
+      expect(leaps(names())).toEqual([]);
+    });
+
+    it("hüpft kurz", () => {
+      for (let ticks = 1; ticks <= 30; ticks++) {
+        for (const pause of [0.05, 0.2, 0.7]) {
+          for (const moveX of [0, forward]) {
+            const hop: Part[] = [[ticks * STEP_SECONDS, { jump: true, moveX }], [pause, {}]];
+            const { names, shown } = swim(X, Y, [WAIT, ...hop, ...hop, ...hop, WAIT], conditions);
+            expect(tooShort(shown), `${ticks} Schritte, Pause ${pause}, seitlich ${moveX}`).toEqual([]);
             expect(leaps(names())).toEqual([]);
           }
         }
-      });
+      }
     });
-  }
+  });
 
   it("flackert auch bei wildem Schwimmen nicht, mit und ohne Luft", () => {
     let random = 1;
     const next = () => (random = (random * 48271) % 2147483647) / 2147483647;
     for (const [i, [x, y]] of [[77, 18], [37.4, 15.2], [68, 24], [80, 24.4]].entries()) {
       const parts = Array.from({ length: 200 }, (): Part => [0.02 + next() * 0.4, { moveX: Math.round(next() * 2 - 1), moveY: Math.round(next() * 2 - 0.7), jump: next() > 0.8 }]);
-      const { names, shown } = swim(x ?? X, y ?? Y, parts, 1, i % 2 === 1);
+      const { names, shown } = swim(x ?? X, y ?? Y, parts, { facing: "right", breathless: i % 2 === 1, every: 1 });
       expect(shown.length).toBeGreaterThan(30);
       expect(tooShort(shown)).toEqual([]);
       expect(leaps(names())).toEqual([]);
