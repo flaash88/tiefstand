@@ -42,7 +42,7 @@ describe("Abbauen", () => {
 
   it("zielt mit dem Stick nach unten und oben, schräg vor die Füße", () => {
     const g = game(["kkkkkk", "......", "......", "kkkkkk", "######"], { x: 2, y: 2 });
-    expect(g.focus().targetTile).toBeNull();
+    expect(g.focus().targetTile).toEqual({ x: 2, y: 3 });
     g.step({ a: { moveY: 1 } });
     expect(g.focus().targetTile).toEqual({ x: 2, y: 3 });
     g.step({ a: { moveY: -1 } });
@@ -110,6 +110,84 @@ describe("Abbauen", () => {
     g.run(0.52, { a: { mine: true }, b: { mine: true } });
     expect(g.heard("tileMined")).toHaveLength(1);
     expect((g.counts("a")["chalk"] ?? 0) + (g.counts("b")["chalk"] ?? 0)).toBe(1);
+  });
+});
+
+describe("Leitern beim Abbauen", () => {
+  /** Stellt selbst gebaute Leitern auf. Die aus der Karte sind fest. */
+  const withLadders = (rows: string[], spawn: { x: number; y: number }, ladders: readonly (readonly [number, number])[]) => {
+    const g = game(rows, spawn);
+    g.patch({ tileChanges: ladders.map(([x, y]) => ({ x, y, tile: "ladder" })) });
+    g.step();
+    return g;
+  };
+  const at = (x: number, y: number) => ({ x: x + 0.5, y: y + 0.5 });
+  const ROOM = ["......", "......", "......", "######"];
+
+  it("lässt die festen Leitern der Karte stehen", () => {
+    const g = game(["......", "...H..", "...H..", "######"], { x: 2, y: 2 });
+    expect(g.focus().targetTile).toBeNull();
+    g.run(1, { a: { mine: true } });
+    g.step();
+    g.run(1, { a: { mine: true, aim: at(3, 1) } });
+    expect(g.heard("tileMined")).toEqual([]);
+  });
+
+  it("nimmt eine eigene Leiter, wenn sonst nichts da ist, eine Sprosse je Druck", () => {
+    const g = withLadders(ROOM, { x: 2, y: 2 }, [[3, 1], [3, 2]]);
+    expect(g.focus().targetTile).toEqual({ x: 3, y: 1 });
+    g.run(1, { a: { mine: true } });
+    expect(g.counts()).toEqual({ ladder: 1 });
+    g.step();
+    g.run(1, { a: { mine: true } });
+    expect(g.counts()).toEqual({ ladder: 2 });
+  });
+
+  it("greift an der Leiter vorbei zum Gestein dahinter", () => {
+    const g = withLadders(["......", "....k.", "....k.", "######"], { x: 2, y: 2 }, [[3, 1], [3, 2]]);
+    expect(g.focus().targetTile).toEqual({ x: 4, y: 1 });
+    g.run(3, { a: { mine: true } });
+    expect(g.counts()).toEqual({ chalk: 2 });
+  });
+
+  it("nimmt mit der Maus keine Leiter mit, wenn man über sie hinwegfährt, erst mit einem neuen Druck", () => {
+    const g = withLadders(["......", "......", "...k..", "######"], { x: 2, y: 2 }, [[3, 1]]);
+    g.run(0.6, { a: { mine: true, aim: at(3, 2) } });
+    g.run(1, { a: { mine: true, aim: at(3, 1) } });
+    expect(g.counts()).toEqual({ chalk: 1 });
+    g.step();
+    g.run(0.3, { a: { mine: true, aim: at(3, 1) } });
+    expect(g.counts()).toEqual({ chalk: 1, ladder: 1 });
+  });
+});
+
+describe("Abbauen unter den Füßen ohne Zielpunkt", () => {
+  it("trifft den Boden, wenn vorne nichts ist, und je Druck nur ein Feld", () => {
+    const g = game(["......", "......", "......", "##k###", "##k###", "######"], { x: 2, y: 2 });
+    expect(g.focus().targetTile).toEqual({ x: 2, y: 3 });
+    g.run(2, { a: { mine: true } });
+    expect(g.heard("tileMined").map(({ x, y }) => [x, y])).toEqual([[2, 3]]);
+    // Der Stick nach unten gräbt wie bisher in einem Zug weiter.
+    g.run(1, { a: { mine: true, moveY: 1 } });
+    expect(g.heard("tileMined").map(({ x, y }) => [x, y])).toEqual([[2, 3], [2, 4]]);
+  });
+
+  it("nimmt an der Kante das Feld, das einen trägt", () => {
+    const g = game(["......", "......", "......", "...kkk", "######"], { x: 3, y: 2 });
+    g.patchPlayer("a", { position: { x: 2.8, y: 3 } });
+    g.step();
+    expect(g.focus().targetTile).toEqual({ x: 3, y: 3 });
+  });
+
+  it("gräbt sich nicht nach unten, wer vorne fertig ist und weiter hält", () => {
+    const g = game(["......", "...k..", "...k..", "kkkkkk", "######"], { x: 2, y: 2 });
+    g.run(3, { a: { mine: true } });
+    expect(g.heard("tileMined").map(({ x, y }) => [x, y])).toEqual([[3, 1], [3, 2]]);
+  });
+
+  it("lässt Boden in Ruhe, auf dem etwas steht", () => {
+    const g = game(["......", "......", "......", "kkkkkk", "######"], { x: 2, y: 2 }, [{ id: "funk", kind: "radio", x: 2, y: 2 }]);
+    expect(g.focus().targetTile).toBeNull();
   });
 });
 

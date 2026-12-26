@@ -139,6 +139,8 @@ describe("Zwei Spieler in einer Welt", () => {
   });
 });
 
+const isDigging = (tick: number) => tick >= 100 && tick < 180;
+
 /** Ein festes, aber abwechslungsreiches Drehbuch: laufen, springen, tauchen, klettern, graben, bauen, benutzen. */
 const script = (tick: number): PlayerInput[] => [
   {
@@ -157,8 +159,9 @@ const script = (tick: number): PlayerInput[] => [
     player: "b",
     input: {
       ...IDLE_INPUT,
-      moveX: (Math.floor(tick / 23) % 5) / 2 - 1,
-      jump: tick % 97 < 70,
+      // Dazwischen bleibt b kurz stehen und gräbt.
+      moveX: isDigging(tick) ? 0 : (Math.floor(tick / 23) % 5) / 2 - 1,
+      jump: tick % 97 < 70 && !isDigging(tick),
       mine: tick % 90 > 40,
       interact: tick % 30 < 10,
     },

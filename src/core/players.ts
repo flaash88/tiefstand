@@ -57,7 +57,7 @@ export function stepPlayer(step: Step, before: PlayerState, input: InputFrame): 
   if (isOut || swimsNow?.blackout) return;
   const { lastInput } = before.control;
   if (input.interact && !lastInput.interact) interact(step, id);
-  mine(step, id, input);
+  mine(step, id, input, !lastInput.mine);
   // Mit freiem Zielpunkt zieht man beim Halten ganze Reihen. Ohne ihn wüsste niemand, wo die nächste Planke landet.
   if (input.build && (!lastInput.build || input.aim)) build(step, id);
 }

@@ -221,6 +221,98 @@ describe("Tauchen", () => {
   });
 });
 
+describe("An Land kommen", () => {
+  /** Wasser ab Zeile 4, rechts Ufer mit der Oberkante in Zeile `top`. */
+  const shore = (top: number, roof = -1) => [
+    ...Array.from({ length: 9 }, (_, y) => (y === roof ? "...#####" : y < top ? "........" : "....####")),
+    "########",
+  ];
+  const floating = (rows: string[]) => {
+    const g = game(rows, { x: 1, y: 6 }, 4);
+    g.run(2, { a: { moveY: -1 } });
+    g.run(0.3);
+    expect(g.player().airSeconds).toBe(30);
+    return g;
+  };
+
+  it.each([
+    ["nur zur Seite", { moveX: 1 }],
+    ["zur Seite und nach oben", { moveX: 1, moveY: -1 }],
+    ["mit schrägem Daumen", { moveX: 0.8, moveY: -0.5 }],
+    ["mit gehaltener Sprungtaste", { moveX: 1, jump: true }],
+  ])("steigt ans Ufer, wer dagegenschwimmt: %s", (_, input) => {
+    for (const top of [3, 4]) {
+      const g = floating(shore(top));
+      g.run(2, { a: { jump: "jump" in input } });
+      g.run(1.5, { a: input });
+      expect(g.player().position.y, `Ufer in Zeile ${top}`).toBe(top);
+      expect(g.player().position.x).toBeGreaterThan(4);
+    }
+  });
+
+  it("springt dabei nur so hoch wie nötig und nur einmal", () => {
+    const g = floating(shore(3));
+    let highest = 99;
+    for (let i = 0; i < 90; i++) {
+      g.step({ a: { moveX: 1 } });
+      highest = Math.min(highest, g.player().position.y);
+    }
+    expect(highest).toBeLessThan(3);
+    expect(highest).toBeGreaterThan(2.6);
+    expect(g.heard("playerJumped")).toHaveLength(1);
+  });
+
+  it("bleibt ruhig im Wasser, wenn das Ufer zu hoch ist oder oben kein Platz ist", () => {
+    for (const rows of [shore(2), shore(3, 1)]) {
+      const g = floating(rows);
+      const { y } = g.player().position;
+      g.run(2, { a: { moveX: 1 } });
+      expect(g.player().position.y).toBeCloseTo(y);
+      expect(g.heard("playerJumped")).toEqual([]);
+    }
+  });
+
+  it("holt niemanden heraus, der hinuntertaucht oder nur danebentreibt", () => {
+    const down = floating(shore(3));
+    down.run(1.5, { a: { moveX: 1, moveY: 1 } });
+    expect(down.player().position.y).toBeGreaterThan(6);
+    const idle = floating(shore(3));
+    idle.run(0.4, { a: { moveX: 1, moveY: 1 } });
+    idle.run(3);
+    expect(idle.heard("playerJumped")).toEqual([]);
+  });
+
+  /** Leiter in Spalte 2, daneben ein Sims, zu dem oben `missing` Sprossen fehlen. */
+  const shortLadder = (missing: number) => {
+    const g = game(Array.from({ length: 9 }, (_, y) => (y === 8 ? "######" : `..${y < 3 + missing ? "." : "H"}${y < 3 ? "..." : "###"}`)), { x: 2, y: 7 });
+    g.run(3, { a: { moveY: -1 } });
+    return g;
+  };
+
+  it("schafft von der Leiter auch die eine Stufe, die ihr fehlt", () => {
+    for (const input of [{ moveX: 1 }, { moveX: 1, moveY: -1 }, { moveX: 0.8, moveY: -0.5 }]) {
+      const g = shortLadder(1);
+      expect(g.player().position.y).toBe(4);
+      g.run(0.6, { a: input });
+      expect(g.player().position.y).toBe(3);
+      expect(g.player().position.x).toBeGreaterThan(3);
+    }
+  });
+
+  it("hebt niemanden über mehr als eine Stufe, dafür gibt es den Sprung", () => {
+    const g = shortLadder(2);
+    g.run(1, { a: { moveX: 1 } });
+    expect(g.player().position.y).toBe(5);
+    expect(g.heard("playerJumped")).toEqual([]);
+  });
+
+  it("springt an Land nicht von selbst vor einer Stufe", () => {
+    const g = game(["......", "......", "......", "...###", "######"], { x: 1, y: 3 });
+    g.run(1, { a: { moveX: 1 } });
+    expect(g.player().position.y).toBe(4);
+  });
+});
+
 describe("Luft", () => {
   const POOL = ["....", "....", "....", "....", "....", "####"];
   const diver = () => {

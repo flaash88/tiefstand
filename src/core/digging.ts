@@ -60,14 +60,23 @@ function aimedTile(content: GameContent, world: World, player: PlayerState): Til
   return isNear && world.isInside(at.x, at.y) && canReachTo(world, player, at, content.tuning.player) ? at : null;
 }
 
+interface MineTarget {
+  readonly at: TilePos;
+  /** Das nimmt man nur mit einem neuen Druck, nie im Vorbeiarbeiten. */
+  readonly needsPress: boolean;
+}
+
 /** Das nächste abbaubare Feld in Zielrichtung. Fels dazwischen versperrt den Weg. */
-export function mineTarget(content: GameContent, state: GameState, world: World, player: PlayerState): TilePos | null {
+function mineTarget(content: GameContent, state: GameState, world: World, player: PlayerState): MineTarget | null {
   const { column, headRow, footRow, forward, vertical, lean, reach } = aimOf(content, player);
   const carriesObject = ({ x, y }: TilePos) =>
     content.map.objects.some((object) => object.x === x && object.y === y - 1 && occupiesTile(state, object));
-  const isMineable = (at: TilePos) => world.defAt(at.x, at.y)?.mining !== undefined && !carriesObject(at);
+  const isLadder = ({ x, y }: TilePos) => world.isClimbable(x, y);
+  // Leitern aus der Karte sind fest. Ohne sie wäre mancher Ort nicht mehr zu erreichen.
+  const isFixed = (at: TilePos) => isLadder(at) && world.originalAt(at.x, at.y) === world.tileAt(at.x, at.y);
+  const isMineable = (at: TilePos) => world.defAt(at.x, at.y)?.mining !== undefined && !carriesObject(at) && !isFixed(at);
   const aimed = aimedTile(content, world, player);
-  if (aimed !== undefined) return aimed && isMineable(aimed) ? aimed : null;
+  if (aimed !== undefined) return aimed && isMineable(aimed) ? { at: aimed, needsPress: isLadder(aimed) } : null;
 
   // Jeder Strahl ist eine Reihe von Feldern, die nächsten zuerst.
   const distances = rowsBetween(1, reach);
@@ -76,17 +85,26 @@ export function mineTarget(content: GameContent, state: GameState, world: World,
       ? rowsBetween(headRow, footRow).map((y) => distances.map((d) => ({ x: column + forward * d, y })))
       : [distances.map((d) => ({ x: column + lean, y: vertical < 0 ? headRow - d : footRow + d }))];
 
+  const reached: TilePos[] = [];
   const closed = new Set<number>();
   for (let d = 0; d < reach; d++) {
     for (const [index, ray] of rays.entries()) {
       const at = ray[d];
       if (!at || closed.has(index)) continue;
-      if (isMineable(at)) return at;
+      if (isMineable(at)) reached.push(at);
       if (world.isSolid(at.x, at.y)) closed.add(index);
     }
   }
-  // Zuletzt, was man selbst berührt, sonst baut man versehentlich die eigene Leiter ab.
-  return rowsBetween(headRow, footRow).map((y) => ({ x: column, y })).find(isMineable) ?? null;
+  const own = rowsBetween(headRow, footRow).map((y) => ({ x: column, y })).filter(isMineable);
+  const work = [...reached, ...own].find((at) => !isLadder(at));
+  if (work) return { at: work, needsPress: false };
+
+  // Vorne ist nichts: dann der Boden, zuerst der unter der Mitte. Leitern zuletzt, die eigene ganz am Schluss.
+  const { x } = player.position;
+  const halfWidth = content.tuning.player.width / 2;
+  const ground = vertical === 0 ? [column, firstTile(x - halfWidth), lastTile(x + halfWidth)].map((at) => ({ x: at, y: footRow + 1 })) : [];
+  const rest = [...ground.filter((at) => isMineable(at) && !isLadder(at)), ...reached, ...own][0];
+  return rest ? { at: rest, needsPress: true } : null;
 }
 
 /** Wo das gewählte Bauteil landen würde. */
@@ -138,7 +156,7 @@ export function currentTarget(content: GameContent, state: GameState, world: Wor
   const { aim, mine: isMining } = player.control.lastInput;
   // Unter einem freien Zielpunkt entscheidet, was dort ist. Sonst zeigt das Ziel, was man in der Hand hat.
   const building = aim ? world.tileAt(Math.floor(aim.x), Math.floor(aim.y)) === null : player.selectedPlaceable !== null && !isMining;
-  return (building ? buildTarget : mineTarget)(content, state, world, player);
+  return building ? buildTarget(content, state, world, player) : (mineTarget(content, state, world, player)?.at ?? null);
 }
 
 export function miningProgress(world: World, player: PlayerState): number {
@@ -147,24 +165,25 @@ export function miningProgress(world: World, player: PlayerState): number {
   return mining && seconds ? Math.min(1, mining.seconds / seconds) : 0;
 }
 
-/** Halten baut ab. Loslassen oder ein anderes Ziel beginnt von vorn. */
-export function mine(step: Step, id: PlayerId, input: InputFrame): void {
+/** Halten baut ab. Loslassen oder ein anderes Ziel beginnt von vorn. `isNewPress`: Eben erst gedrückt. */
+export function mine(step: Step, id: PlayerId, input: InputFrame, isNewPress: boolean): void {
   const player = findPlayer(step.state, id);
   if (!player || (!input.mine && player.control.mining === null)) return;
   const setMining = (mining: PlayerState["control"]["mining"]) =>
     updatePlayer(step, id, { control: { ...player.control, mining } });
 
   const world = step.worldOf(step.state);
-  const target = input.mine ? mineTarget(step.content, step.state, world, player) : null;
+  const found = input.mine ? mineTarget(step.content, step.state, world, player) : null;
+  const before = player.control.mining;
+  const same = found !== null && before?.tile.x === found.at.x && before.tile.y === found.at.y;
+  const target = found && (same || isNewPress || !found.needsPress) ? found.at : null;
   const tile = target && world.defAt(target.x, target.y);
   if (!target || !tile?.mining || bestTool(step.content, player.inventory, "miningPower") < tile.mining.power) {
     setMining(null);
     return;
   }
 
-  const before = player.control.mining;
-  const same = before !== null && before.tile.x === target.x && before.tile.y === target.y;
-  const seconds = (same ? before.seconds : 0) + STEP_SECONDS;
+  const seconds = (same ? (before?.seconds ?? 0) : 0) + STEP_SECONDS;
   if (seconds + EPSILON < tile.mining.seconds) {
     setMining({ tile: target, seconds });
     return;
