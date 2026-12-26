@@ -1,8 +1,9 @@
 import * as Phaser from "phaser";
 import type { Atmosphere, LayerDef } from "../contracts";
 import { DEPTH } from "./depth";
-import { enlargeShader, fitsShader, layerWindow, mappingOf, smallPictureOf } from "./enlarge";
+import { enlargeShader, fitsShader, layerWindow, mappingOf, smallPictureOf, sticksToWorld } from "./enlarge";
 import type { LayerPlace, Rect } from "./landscape/backdrop";
+import { Veil } from "./Veil";
 
 const WORLD_TEXTURE = "small-world";
 
@@ -18,18 +19,24 @@ export interface FarLayer {
 /**
  * Was sich nicht selbst bewegt, also alles bis zum Gelände, wird in seiner eigenen kleinen Größe gezeichnet und erst
  * zum Schluss vergrößert. Bei dreifacher Vergrößerung ist das ein Neuntel der Arbeit. Figuren, Tiere und Wasserkante
- * kommen danach einzeln darüber, damit sie weiter in feinen Schritten gleiten.
+ * kommen danach einzeln darüber, damit sie weiter in feinen Schritten gleiten. Was vor ihnen liegt, etwa Wasser und
+ * Nacht, ist der Schleier und wird ebenfalls klein gezeichnet.
  */
 export class Stage {
   private readonly small: ReturnType<typeof createSmall> | null;
+  private readonly veil: Veil | null;
 
+  /** `layers`: Ebenen hinter dem Gelände. `front`: Ebenen vor der Welt. */
   constructor(
     private readonly scene: Phaser.Scene,
     layers: readonly LayerDef[],
+    front: readonly LayerDef[],
   ) {
     const { renderer } = scene.game;
     // Ohne WebGL gibt es keinen Shader, und zu viele Ebenen fasst er nicht. Dann entsteht alles gleich in voller Größe.
     const canEnlarge = renderer instanceof Phaser.Renderer.WebGL.WebGLRenderer && fitsShader(layers);
+    const hasVeil = canEnlarge && front.length > 0 && front.every(sticksToWorld);
+    this.veil = hasVeil ? new Veil(scene, renderer) : null;
     this.small = canEnlarge ? createSmall(scene, renderer, layers) : null;
   }
 
@@ -38,10 +45,19 @@ export class Stage {
     return this.small !== null;
   }
 
+  /** Liegt vor der Welt der Schleier? Dann gehören das Wasser und die vorderen Ebenen auf ganze Bildpunkte der Welt. */
+  get hasVeil(): boolean {
+    return this.veil !== null;
+  }
+
   /** Stellt etwas auf seinen Platz von hinten nach vorn. */
   put<T extends Phaser.GameObjects.Image | Phaser.GameObjects.TileSprite | Phaser.GameObjects.Rectangle>(object: T, depth: number): T {
     object.setDepth(depth);
     if (depth < DEPTH.scenery) this.small?.things.add(object);
+    else if (depth < DEPTH.water) this.veil?.coverThing(object);
+    else if (depth < DEPTH.surface) this.veil?.addWater(object);
+    else if (object instanceof Phaser.GameObjects.TileSprite && depth < DEPTH.layersInFront) this.veil?.coverSurface(object);
+    else if (depth < DEPTH.target) this.veil?.addLayer(object);
     return object;
   }
 
@@ -55,7 +71,11 @@ export class Stage {
     const small = smallPictureOf({ width, height }, view, zoom);
     if (texture.width !== small.width || texture.height !== small.height) texture.setSize(small.width, small.height, false);
     texture.camera.setScroll(small.x, small.y);
-    texture.clear().draw(things).render();
+    const veil = this.veil?.draw(small, height, zoom);
+    texture.clear().draw(things);
+    // Halb durchsichtig bleibt er es auch hier: Die Ebenen dahinter scheinen danach genauso stark durch.
+    if (veil) texture.draw(veil);
+    texture.render();
 
     picture
       .setPosition(view.x, view.y)

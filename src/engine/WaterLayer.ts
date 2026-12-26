@@ -1,6 +1,8 @@
 import type * as Phaser from "phaser";
 import { TILE_SIZE, type Atmosphere, type GameState } from "../contracts";
 import type { World } from "../core/world";
+import { DEPTH } from "./depth";
+import type { Stage } from "./Stage";
 import type { TileArea } from "./TileLayer";
 
 /** Färbt das Wasser im Bild: Meer, Restseen und den Fels unter dem Meeresspiegel. Trockene Höhlen bleiben frei. */
@@ -10,7 +12,7 @@ export class WaterLayer {
 
   constructor(
     private readonly scene: Phaser.Scene,
-    private readonly depth: number,
+    private readonly stage: Stage,
     private readonly snap: (value: number) => number,
   ) {}
 
@@ -41,11 +43,11 @@ export class WaterLayer {
   private addStrip(left: number, right: number, top: number, bottom: number, { water, waterAlpha }: Atmosphere): void {
     let strip = this.strips[this.used];
     if (!strip) {
-      strip = this.scene.add.rectangle(0, 0, 1, 1).setOrigin(0, 0).setDepth(this.depth);
+      strip = this.stage.put(this.scene.add.rectangle(0, 0, 1, 1).setOrigin(0, 0), DEPTH.water);
       this.strips.push(strip);
     }
     this.used++;
-    const y = this.snap(top * TILE_SIZE);
+    const y = this.stage.hasVeil ? Math.round(top * TILE_SIZE) : this.snap(top * TILE_SIZE);
     strip
       .setVisible(true)
       .setFillStyle(water, waterAlpha)

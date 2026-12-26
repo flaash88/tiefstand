@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { enlargeShader, fitsShader, layerWindow, mappingOf, smallPictureOf } from "./enlarge";
+import { art } from "../art";
+import { enlargeShader, fitsShader, layerWindow, mappingOf, rowsOf, smallPictureOf, sticksToWorld } from "./enlarge";
 
 const SCREEN = { width: 1920, height: 1080 };
 
@@ -68,5 +69,37 @@ describe("Ebenen dahinter", () => {
   it("nehmen den Shader nur, solange jede Grafikkarte so viele Bilder lesen kann", () => {
     const fits = (count: number) => fitsShader(Array.from({ length: count }));
     expect([fits(0), fits(7), fits(8)]).toEqual([true, true, false]);
+  });
+});
+
+describe("Schleier vor der Welt", () => {
+  it("braucht für die Wasserkante nur ein paar Zeilen und trifft trotzdem dieselben Bildpunkte", () => {
+    const small = smallPictureOf(SCREEN, { x: 32 + 2 / 3, y: 16 + 1 / 3 }, 3);
+    const strip = rowsOf(small, 3, { top: 126.4, bottom: 141.2 });
+    expect(strip).toMatchObject({ x: 32, y: 126, width: 641, height: 16 });
+    const [whole, part] = [mappingOf(small, small.shift, SCREEN.height, 3), mappingOf(strip, strip.shift, SCREEN.height, 3)];
+    for (const row of [331, 350, 374]) {
+      const [a, b] = [pixelAt(whole, small, 700, row), pixelAt(part, strip, 700, row)];
+      expect([strip.x + b.x, strip.y + b.y]).toEqual([small.x + a.x, small.y + a.y]);
+    }
+  });
+
+  it("lässt eine Wasserkante außerhalb des Bilds weg", () => {
+    const small = smallPictureOf(SCREEN, { x: 0, y: 200 }, 3);
+    expect(rowsOf(small, 3, { top: 126, bottom: 141 }).height).toBe(0);
+    expect(rowsOf(small, 3, { top: 195, bottom: 210 })).toMatchObject({ y: 200, height: 10 });
+  });
+
+  const layer = { id: "nacht", inFront: true, visible: "everywhere", offsetY: 0, followX: 1, followY: 1 } as const;
+
+  it("fasst nur zusammen, was fest an der Welt klebt, sonst würde es beim Laufen ruckeln", () => {
+    expect(sticksToWorld(layer)).toBe(true);
+    expect([{ followX: 0.6 }, { followY: 0.9 }, { driftX: 2 }].map((change) => sticksToWorld({ ...layer, ...change }))).toEqual([false, false, false]);
+  });
+
+  it("reicht für alles, was die Grafik vor die Welt legt", () => {
+    const front = art.landscape?.layers.filter(({ inFront }) => inFront) ?? [];
+    expect(front.length).toBeGreaterThan(0);
+    expect(front.filter((def) => !sticksToWorld(def)).map(({ id }) => id)).toEqual([]);
   });
 });
