@@ -25,14 +25,13 @@ import { createPostures, middleOf, situationOf } from "./landscape/posture";
 import { createLoweringCamera } from "./loweringCamera";
 import { ObjectLayer } from "./ObjectLayer";
 import { Stage } from "./Stage";
+import { createStepClock } from "./stepClock";
 import { TargetMarker } from "./TargetMarker";
 import { addTexture, addTileTexture } from "./textures";
 import { TileLayer, type TileArea } from "./TileLayer";
 import { aimAt, placeOf, type View } from "./view";
 import { WaterLayer } from "./WaterLayer";
 
-/** Nach einem Ruckler höchstens so viel Zeit nachholen, sonst springt die Figur. */
-const MAX_CATCH_UP_SECONDS = 0.1;
 const ANIMATION_FPS = 8;
 /** Bewegt sich eine Figur in einem Schritt weiter, wurde sie versetzt und gleitet nicht dorthin. */
 const TELEPORT_DISTANCE = 2;
@@ -53,7 +52,7 @@ const inside = (start: number, view: number, tiles: number) => Math.max(0, Math.
 /** Zeichnet die laufende Welt und treibt die Rechenschritte an. */
 export class WorldScene extends Phaser.Scene {
   private readonly figures = new Map<PlayerId, Figure>();
-  private pendingSeconds = 0;
+  private readonly clock = createStepClock();
   /** Linke obere Ecke des Bilds in Bildpunkten der Welt. */
   private corner = { x: 0, y: 0 };
   private previousPlayers: readonly PlayerState[] = [];
@@ -110,7 +109,7 @@ export class WorldScene extends Phaser.Scene {
   override update(now: number, deltaMs: number): void {
     this.frameDrawn(now);
     if (!this.isWaiting) this.advance(deltaMs);
-    const blend = this.pendingSeconds / STEP_SECONDS;
+    const blend = this.clock.pendingSeconds / STEP_SECONDS;
     this.placeFigures(blend, deltaMs / 1000);
     const { world, state } = this.session;
     const area = this.moveCamera();
@@ -131,7 +130,7 @@ export class WorldScene extends Phaser.Scene {
 
   /** Zeit der Simulation, auch zwischen zwei Rechenschritten. */
   private get seconds(): number {
-    return this.session.state.tick * STEP_SECONDS + this.pendingSeconds;
+    return this.session.state.tick * STEP_SECONDS + this.clock.pendingSeconds;
   }
 
   /** Solange nur der Vorhang zu sehen ist, soll niemand Luft verlieren. */
@@ -140,13 +139,11 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private advance(deltaMs: number): void {
-    this.pendingSeconds = Math.min(this.pendingSeconds + deltaMs / 1000, MAX_CATCH_UP_SECONDS);
     const input = this.readInput();
-    while (this.pendingSeconds >= STEP_SECONDS) {
+    this.clock.advance(deltaMs / 1000, this.session.paused, () => {
       this.previousPlayers = this.session.state.players;
       this.session.step(input);
-      this.pendingSeconds -= STEP_SECONDS;
-    }
+    });
   }
 
   private moveCurtain(area: TileArea, deltaMs: number): void {
