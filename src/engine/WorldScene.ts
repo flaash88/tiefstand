@@ -114,8 +114,9 @@ export class WorldScene extends Phaser.Scene {
     this.tiles.update(area, world, state);
     this.objects.update(area, state);
     this.bundles.update(seconds, deltaMs / 1000);
-    this.stage.draw(rect, this.cameras.main.zoom, this.snap(state.water.surfaceY * TILE_SIZE), layers ?? [], colors);
     this.water.update(area, world, state, colors);
+    // Malt sofort. Was klein gezeichnet wird, muss darum schon am Platz sein, sonst hinkt es ein Bild hinterher.
+    this.stage.draw(rect, this.cameras.main.zoom, this.snap(state.water.surfaceY * TILE_SIZE), layers ?? [], colors);
     this.target.update(this.session.focusOf(this.session.localPlayer));
     this.moveCurtain(area, deltaMs);
   }
