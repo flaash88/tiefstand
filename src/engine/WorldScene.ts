@@ -8,9 +8,7 @@ import {
   type InputSource,
   type Moment,
   type PlayerId,
-  type PlayerPose,
   type PlayerState,
-  type SwimHeading,
   type Vec2,
 } from "../contracts";
 import type { LocateWorld } from "../contracts/modules";
@@ -20,9 +18,10 @@ import { drynessOf } from "../core/water";
 import { createWorld } from "../core/world";
 import { BundleLayer } from "./BundleLayer";
 import { DEPTH } from "./depth";
+import { createFigureLook, type FigureLook, type LyingPictures } from "./figureLook";
 import { farLayers, Landscape } from "./landscape/Landscape";
 import type { Painter } from "./landscape/painter";
-import { createSwimming, type Extent, extentOf, headingOf } from "./landscape/swimming";
+import { createSwimming, headingOf } from "./landscape/swimming";
 import { ObjectLayer } from "./ObjectLayer";
 import { Stage } from "./Stage";
 import { TargetMarker } from "./TargetMarker";
@@ -39,17 +38,10 @@ const TELEPORT_DISTANCE = 2;
 /** Länger wartet niemand auf das fertige Bild, dann beginnt das Spiel mit dem, was da ist. */
 const MAX_LOADING_MS = 6000;
 const REVEAL_MS = 400;
-const playerKey = (slot: number, breathless: boolean, pose: PlayerPose, frame: number) => `player-${slot}-${breathless}-${pose}-${frame}`;
-const swimmerKey = (slot: number, breathless: boolean, heading: SwimHeading, frame: number) => `swimmer-${slot}-${breathless}-${heading}-${frame}`;
-const POSES: readonly PlayerPose[] = ["idle", "run", "jump", "fall", "climb", "swim"];
-const HEADINGS: readonly SwimHeading[] = ["level", "up", "down"];
 
 interface Figure {
   readonly sprite: Phaser.GameObjects.Image;
-  readonly slot: number;
-  readonly frameCounts: ReadonlyMap<PlayerPose, number>;
-  /** Fehlt, solange es keine liegende Figur gibt. */
-  readonly swimmer: ReadonlyMap<SwimHeading, { readonly frames: number; readonly extent: Extent }> | null;
+  readonly look: FigureLook;
 }
 
 /** Zeichnet die laufende Welt und treibt die Rechenschritte an. */
@@ -217,22 +209,22 @@ export class WorldScene extends Phaser.Scene {
     for (const player of players) {
       const figure = this.figures.get(player.id);
       if (!figure) continue;
-      const { sprite, slot, frameCounts } = figure;
+      const { sprite, look } = figure;
       const feet = this.feetOf(player, blend);
       const breathless = player.airSeconds < this.session.content.tuning.air.warningSeconds;
-      const heading = this.headingOfLying(player, figure, feet, seconds);
+      const lying = this.lyingPictures(player, look, breathless, feet, seconds);
       sprite.setVisible(player.presence !== "gone").setFlipX(player.facing === "left");
-      if (heading) {
+      if (lying) {
         const y = feet.y - this.session.content.tuning.player.height / 2;
         sprite
           .setOrigin(0.5, 0.5)
           .setPosition(this.snap(feet.x * TILE_SIZE), this.snap(y * TILE_SIZE))
-          .setTexture(swimmerKey(slot, breathless, heading, animation % (figure.swimmer?.get(heading)?.frames ?? 1)));
+          .setTexture(lying.textureAt(animation));
       } else {
         sprite
           .setOrigin(0.5, 1)
           .setPosition(this.snap(feet.x * TILE_SIZE), this.snap(feet.y * TILE_SIZE))
-          .setTexture(playerKey(slot, breathless, player.pose, animation % (frameCounts.get(player.pose) ?? 1)));
+          .setTexture(look.standing(player.pose, breathless).textureAt(animation));
       }
     }
   }
@@ -243,19 +235,18 @@ export class WorldScene extends Phaser.Scene {
     return { x: Phaser.Math.Linear(from.x, to.x, blend), y: Phaser.Math.Linear(from.y, to.y, blend) };
   }
 
-  /** Wohin die Figur liegend schwimmt, oder null, wenn sie aufrecht ist. */
-  private headingOfLying(player: PlayerState, { swimmer }: Figure, feet: Vec2, seconds: number): SwimHeading | null {
-    if (!swimmer || player.pose !== "swim") return null;
+  /** Bilder der liegenden Figur, oder null, wenn sie aufrecht ist. Platz braucht sie für die Haltung, die zu sehen ist. */
+  private lyingPictures(player: PlayerState, look: FigureLook, breathless: boolean, feet: Vec2, seconds: number): LyingPictures | null {
+    if (player.pose !== "swim") return null;
+    const pictures = look.lying(headingOf(player.velocity), breathless);
+    if (!pictures) return null;
     const { world, content } = this.session;
     const { height } = content.tuning.player;
-    const heading = headingOf(player.velocity);
-    const look = swimmer.get(heading);
-    if (!look) return null;
     const middle = { x: feet.x, y: feet.y - height / 2 };
     const isMoving = Math.hypot(player.velocity.x, player.velocity.y) > 0.5;
     const isHeadOut = !isHeadUnderWater(player, world, content.tuning.player);
-    const swimming = { middle, extent: look.extent, flipped: player.facing === "left", isMoving, isHeadOut };
-    return this.swimming.liesDown(player.id, swimming, world.isSolid, seconds) ? heading : null;
+    const swimming = { middle, extent: pictures.extent, flipped: player.facing === "left", isMoving, isHeadOut };
+    return this.swimming.liesDown(player.id, swimming, world.isSolid, seconds) ? pictures : null;
   }
 
   /** Wer den Kopf unter Wasser hat, macht Blasen. */
@@ -271,28 +262,9 @@ export class WorldScene extends Phaser.Scene {
   private createFigures(): void {
     const { state, localPlayer } = this.session;
     state.players.forEach(({ id }, slot) => {
-      const frameCounts = new Map<PlayerPose, number>();
-      for (const pose of POSES) {
-        const frames = this.art.drawPlayer(pose, { slot, local: id === localPlayer });
-        frameCounts.set(pose, frames.length);
-        frames.forEach((image, frame) => addTexture(this.textures, playerKey(slot, false, pose, frame), image));
-        const breathless = this.art.drawPlayer(pose, { slot, local: id === localPlayer, breathless: true });
-        breathless.forEach((image, frame) => addTexture(this.textures, playerKey(slot, true, pose, frame), image));
-      }
-      const { landscape } = this.art;
-      const swimmer =
-        landscape &&
-        new Map(
-          HEADINGS.map((heading) => {
-            const frames = landscape.drawSwimmer(heading, { slot, local: id === localPlayer });
-            frames.forEach((image, frame) => addTexture(this.textures, swimmerKey(slot, false, heading, frame), image));
-            const breathless = landscape.drawSwimmer(heading, { slot, local: id === localPlayer, breathless: true });
-            breathless.forEach((image, frame) => addTexture(this.textures, swimmerKey(slot, true, heading, frame), image));
-            return [heading, { frames: frames.length, extent: extentOf(frames) }] as const;
-          }),
-        );
-      const sprite = this.add.image(0, 0, playerKey(slot, false, "idle", 0)).setOrigin(0.5, 1).setDepth(DEPTH.figures);
-      this.figures.set(id, { sprite, slot, frameCounts, swimmer: swimmer ?? null });
+      const look = createFigureLook(this.art, { slot, local: id === localPlayer }, (key, image) => addTexture(this.textures, key, image));
+      const sprite = this.add.image(0, 0, look.standing("idle", false).textureAt(0)).setOrigin(0.5, 1).setDepth(DEPTH.figures);
+      this.figures.set(id, { sprite, look });
     });
     this.placeFigures(1, 0);
   }
