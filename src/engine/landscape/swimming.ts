@@ -1,11 +1,9 @@
-import { TILE_SIZE, type PixelImage, type PlayerId, type SwimHeading, type Vec2 } from "../../contracts";
+import { TILE_SIZE, type PixelImage, type SwimHeading, type Vec2 } from "../../contracts";
 
 /** Darunter treibt die Figur nur, in Feldern pro Sekunde. */
 const DRIFTING = 1;
 /** So viel steiler als waagrecht muss es gehen, damit die Figur auf- oder abtaucht. */
 const STEEP = 1.3;
-/** So lange muss Platz sein, bevor sich die Figur wieder hinlegt. */
-const SETTLE_SECONDS = 0.25;
 /** Fingerspitzen dürfen den Fels streifen, in Feldern. */
 const TOLERANCE = 0.2;
 
@@ -43,28 +41,10 @@ export interface Swimmer {
   readonly middle: Vec2;
   readonly extent: Extent;
   readonly flipped: boolean;
-  readonly isMoving: boolean;
-  readonly isHeadOut: boolean;
 }
 
-/** Entscheidet je Figur, ob sie liegt oder aufrecht schwimmt. Nur Anschein: Die Trefferfläche bleibt immer dieselbe. */
-export function createSwimming() {
-  const upright = new Map<PlayerId, number>();
-  return {
-    liesDown(id: PlayerId, swimmer: Swimmer, isSolid: (x: number, y: number) => boolean, seconds: number): boolean {
-      const { isMoving, isHeadOut } = swimmer;
-      if ((isHeadOut && !isMoving) || !hasRoom(swimmer, isSolid)) {
-        upright.set(id, 0);
-        return false;
-      }
-      const waited = (upright.get(id) ?? SETTLE_SECONDS) + seconds;
-      upright.set(id, waited);
-      return waited >= SETTLE_SECONDS;
-    },
-  };
-}
-
-function hasRoom({ middle, extent, flipped }: Swimmer, isSolid: (x: number, y: number) => boolean): boolean {
+/** Passt die liegende Figur hierher? */
+export function hasRoom({ middle, extent, flipped }: Swimmer, isSolid: (x: number, y: number) => boolean): boolean {
   const [left, right] = flipped ? [-extent.right, -extent.left] : [extent.left, extent.right];
   for (let y = Math.floor(middle.y + extent.top + TOLERANCE); y < middle.y + extent.bottom - TOLERANCE; y++) {
     for (let x = Math.floor(middle.x + left + TOLERANCE); x < middle.x + right - TOLERANCE; x++) if (isSolid(x, y)) return false;

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { art } from "../art";
 import type { PixelImage, PlayerLook } from "../contracts";
 import { createFigureLook } from "./figureLook";
-import { createSwimming, extentOf } from "./landscape/swimming";
+import { extentOf, hasRoom } from "./landscape/swimming";
 
 /** Ein liegender Balken, von der Bildmitte aus so weit nach unten wie angegeben. */
 function bar(bottom: number): PixelImage {
@@ -39,13 +39,12 @@ describe("Bilder einer Figur", () => {
   it("messen den Platz an der Haltung, die zu sehen ist", () => {
     const { look } = lookOf({ drawPlayer: draw, landscape: { drawSwimmer: draw } });
     // Fels ab y = 6. Der Bauch passt gerade noch darüber, der Arm nicht.
-    const liesDown = (breathless: boolean) => {
+    const fits = (breathless: boolean) => {
       const extent = look.lying("level", breathless)?.extent ?? extentOf([]);
-      const swimmer = { middle: { x: 5, y: 5.5 }, extent, flipped: false, isMoving: true, isHeadOut: false };
-      return createSwimming().liesDown("a", swimmer, (_, y) => y >= 6, 1);
+      return hasRoom({ middle: { x: 5, y: 5.5 }, extent, flipped: false }, (_, y) => y >= 6);
     };
-    expect(liesDown(false)).toBe(true);
-    expect(liesDown(true)).toBe(false);
+    expect(fits(false)).toBe(true);
+    expect(fits(true)).toBe(false);
   });
 
   it("passen auch bei der echten Grafik zusammen", () => {
@@ -56,6 +55,21 @@ describe("Bilder einer Figur", () => {
         expect(look.lying(heading, breathless)?.extent).toEqual(extentOf(frames));
       }
     }
+  });
+
+  it("laufen zwischen liegend und aufrecht vor und zurück, für jede Richtung und Luft eigene", () => {
+    const { look, textures } = lookOf(art);
+    expect(look.turnSeconds).toBeCloseTo(0.15, 2);
+    const rows = (["level", "up", "down"] as const).flatMap((heading) =>
+      [false, true].map((breathless) => [0, 0.21, 0.5, 0.79, 0.99, 1].map((progress) => look.turning(heading, breathless, progress))),
+    );
+    for (const [first, second, third, fourth, fifth, last] of rows) {
+      expect(new Set([first, second, third, fourth, fifth]).size).toBe(5);
+      expect(last).toBe(fifth);
+    }
+    expect(new Set(rows.flat()).size).toBe(30);
+    for (const key of rows.flat()) expect(textures.has(key)).toBe(true);
+    expect(lookOf({ drawPlayer: draw, landscape: { drawSwimmer: draw } }).look.turnSeconds).toBe(0);
   });
 
   it("kommen ohne liegende Figur aus", () => {
