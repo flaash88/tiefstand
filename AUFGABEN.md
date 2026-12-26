@@ -8,7 +8,7 @@ Ziel: ein Riff, eine Schleuse, eine Stimme. Zuerst allein, dann zu zweit. Regeln
 2. **Alle parallel:** F2 bis F3, M1 bis M3, K1 bis K2
 3. **Zusammenführen:** F4, M4, K3
 4. **Daniel testet am PC**, zwischendurch am Handy, und gibt frei oder schickt Feedback
-5. **Kampf im Riff:** wird nach der Freigabe aus `SPIELBUCH.md`, Abschnitt 11, in Aufgaben zerlegt. Daniel testet.
+5. **Klang:** M7. Danach **Kampf im Riff:** wird nach der Freigabe aus `SPIELBUCH.md`, Abschnitt 11, in Aufgaben zerlegt. Daniel testet.
 6. **Koop:** F5, dann M6, M5 und K4
 7. **Daniel testet zu zweit** und gibt frei. Danach geht es nach `SPIELBUCH.md`, Abschnitt 22, weiter.
 
@@ -191,6 +191,14 @@ Voraussetzung: F5. Gehört zum Schritt Koop, nicht zum Prototyp. Regeln in `SPIE
 - Spiegelbild im Boot und Spiegel im Pegelhaus, dieselbe Auswahl: Name, zwölf Köpfe, acht Jacken, Schal mit Farbe, Muster und Art zu wehen
 - „So bleiben“ und „Überrasch mich“
 - Bilder im PR: alle Köpfe und Jacken nebeneinander in Spielgröße, dazu zwei Figuren zusammen, nass, trocken und nachts. Mit „Daniel entscheidet:“.
+
+### M7: Titelmelodie und Stimmprobe
+Voraussetzung: Daniel hat den Prototyp freigegeben. Regeln in `SPIELBUCH.md`, Abschnitt 19.
+
+- Drei Entwürfe für die Titelmelodie, aus Code, zum Anhören in einer Datei. Daniel wählt.
+- Die gewählte Melodie in Bruchstücken im Riff
+- Für jede Stimme des Prototyps eine Beschreibung in drei Sätzen: Alter, Klang, Eigenheit. Dazu drei Zeilen aus dem Prototyp als Probe, ohne Spoiler.
+- Aufgenommen wird noch nichts. Mit „Daniel entscheidet:“.
 
 ## Kodo
 

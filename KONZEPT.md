@@ -55,7 +55,7 @@ Tiefstand soll neben guten aktuellen Indie-Spielen bestehen können. Gemessen wi
 - **Wann abgesenkt wird, entscheidet der Spieler.** Niemand drängt, nichts läuft ab.
 - **Neugier zahlt sich aus:** Pro Stufe gibt es mehr Orte, als die Hauptgeschichte braucht. Kein Pfeil zeigt darauf, aber man sieht oder hört etwas.
 - **Fest und veränderlich:** Wichtige Orte sind von Hand gebaut. Höhlen, Vorkommen und Kleinigkeiten dazwischen kommen aus dem Startwert der Welt und sind in jedem neuen Spiel anders.
-- **Bauen, wo man will**, nicht nur im Hafen.
+- **Bauen, wo man will**, nicht nur im Hafen. Auch unter Wasser: Räume lassen sich leerpumpen und bewohnen. Sinkt das Meer, steht die Basis an Land.
 
 ## Nebenaktivitäten
 
@@ -105,7 +105,7 @@ Der Hauptweg dauert rund 7,5 Stunden, mit allen Nebenquests rund 10. Die Rechnun
 - Licht, das durchs Wasser bricht, Nebel, mehrere Hintergrundebenen, Partikel
 - Musik, die sich an Tiefe, Tageszeit und Pegel anpasst
 - Eine enge Palette pro Stufe: nass blaugrün, trocken Salz und Rost
-- Klang im Browser erzeugt: Wasser, Wind, Rauschen. Stimmen sind Text mit Funkgeräusch.
+- Klang im Browser erzeugt: Wasser, Wind, Rauschen. Funk und Schlüsselszenen sprechen KI-Stimmen, der Text steht immer dabei. Im Prototyp sind Stimmen noch Text mit Funkgeräusch.
 
 ## Der Prototyp
 

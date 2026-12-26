@@ -53,6 +53,15 @@ Du lebst auf einer Felsnadel im Meer und senkst es Stufe für Stufe ab. Was eben
 - **Luft unterwegs:** Luftglocken unter Felsen, aufsteigende Blasen aus Spalten, später eine eigene Tauchglocke.
 - **Kein Kampf unter Wasser.** Dort weicht man aus: Quallen, Strömungen, Muränen in Löchern. Berührung kostet Luft statt Leben.
 
+### Die Tiefe
+
+**Je tiefer, desto dunkler, stiller und fremder.** Oben ist das Meer hell und voller Leben. Unten bleiben der eigene Atem, das eigene Licht und Geräusche, die man nicht zuordnen kann.
+
+- **Etwas Großes:** Ab Stufe 2 lebt in jeder Stufe ein sehr großes Tier. Man hört es lange, bevor man es sieht, dann einen Schatten, dann erst das Tier. Es gehört nicht zu den Bossen, lässt sich nicht bekämpfen und tötet nicht. Wer ihm zu nahe kommt, verliert Luft und wird abgedrängt. Welches Tier es ist, steht vor dem Bau der Stufe in `SPIELBUCH-GEHEIM.md`.
+- **Der Punkt ohne Umkehr:** Mindestens drei Orte je Stufe sind so gebaut, dass man bei halber Luft noch etwas glitzern sieht. Umkehren ist immer möglich, und niemand wird ohne Vorwarnung eingesperrt. Die Entscheidung gehört dem Spieler.
+- **Halbe Luft hört man:** Der Atem ändert einmal leise den Klang. Kein Text, keine Warnung.
+- **Tiere mit Eigenleben:** Jede Art hat ein eigenes Verhalten: ausweichen, neugierig folgen, Licht suchen, Licht meiden, im Schwarm ziehen oder ein Revier verteidigen. In jeder Stufe reagieren mindestens zwei Arten auf Licht.
+
 ## 4. Leben, Ohnmacht und das Bündel
 
 - **Leben:** 100, dargestellt als Kerze neben der Messlatte. Nur sichtbar, wenn nicht voll oder ein Gegner nahe ist.
@@ -138,6 +147,22 @@ Bewohner richten sich danach selbst weiter ein: Wäsche, Töpfe, Bilder, Gerümp
 
 **Der Hafen wächst in fünf Zuständen:** verlassen, bewohnt, belebt, Dorf, Zuhause. Jeder ändert Licht, Geräusche und Musik.
 
+### Die Unterwasserbasis
+
+**Man kann unter Wasser wohnen.** Ein geschlossener Raum unter Wasser lässt sich leerpumpen. Danach ist er trocken, und man atmet darin.
+
+- **Raum:** rundum geschlossen, mindestens 4 × 3 Felder. Die **Pumpe** leert ihn sichtbar und hörbar in einigen Sekunden.
+- **Luke:** sitzt im Boden und bleibt offen, ohne dass Wasser eindringt. So kommt man hinein und hinaus. Drinnen füllt sich die Luft wie an der Oberfläche.
+- **Fenster** zeigen das echte Riff davor. Licht im Raum lockt nachts Tiere an, und manche schauen herein.
+- **Ein Loch in der Wand** lässt Wasser einlaufen. Nichts geht dabei kaputt oder verloren. Abdichten, neu pumpen, fertig.
+- **Tiefe:** Je tiefer, desto festere Wände braucht es. Zu schwache Wände knarren, und der Raum lässt sich nicht leerpumpen. Die Anzeige an der Pumpe sagt, warum.
+- **Einrichten** geht wie im Hafen. Ein Lager zählt auch hier beim Craften mit. Mit Bett und Rastplatz kann man hier aufwachen und hierher reisen.
+- **Sinkt das Meer, steht die Basis an Land.** Sie bleibt ganz und nutzbar, mit Salzrand, Muscheln und tropfenden Wänden. Aus dem Haus im Wasser wird ein Haus auf dem Trockenen, und Bewohner sagen etwas dazu.
+- **Zu zweit** gehört sie beiden.
+- **Nie Pflicht:** Keine Quest und keine Schleuse verlangt eine Basis.
+
+**Technik zuerst:** Ferdl zeigt vorab eine kleine Probe mit einem Raum im Riff, weil Wasser bisher nur eine Oberfläche und einzelne Becken kennt.
+
 ## 8. Material
 
 | Stufe | Nur nass | Immer | Nur trocken |
@@ -158,6 +183,12 @@ Jedes Pflichtmaterial, das nur nass vorkommt, gibt es später auch im Tausch. Ni
 
 **Werkplätze:** Hand (überall), Werkbank, Esse, Küche, Nähtisch, Werkstatt. Jeder steht im Hafen und wird schöner, wenn die passende Person einzieht. Rezepte lernt man durch Finden des Materials, von Bewohnern oder aus Notizen. Was man fast craften kann, steht oben.
 
+### Funde und Baupläne
+
+- **Seltene Vorkommen:** mindestens vier je Stufe, an Stellen, die mehr als die halbe Luft kosten. Man sieht sie von Weitem schimmern. Sie geben besondere Stücke zum Bauen und Einrichten und sind nie für den Hauptweg nötig.
+- **Baupläne in der Welt:** Rund 15 Dinge an Wracks und besonderen Orten bringen ein Rezept, sobald man sie ins Skizzenbuch zeichnet.
+- **Jeder Fund klingt.** Je seltener, desto länger klingt er nach. Jedes fertige Stück hat einen kurzen eigenen Ton.
+
 ### Werkzeug
 
 | Ding | Platz | Kosten | Wirkung |
@@ -176,7 +207,7 @@ Jedes Pflichtmaterial, das nur nass vorkommt, gibt es später auch im Tausch. Ni
 
 ### Bauteile
 
-Leiter, Steg, Riffblock, Kalkwand, Holzwand, Ziegelwand, Fenster, Tür, Treppe, Geländer, Dachstück, Laterne, Rastplatz, Schleusentor (hält Wasser), Pumpe (leert kleine Becken), Seilrutsche.
+Leiter, Steg, Riffblock, Kalkwand, Holzwand, Ziegelwand, Fenster, Tür, Treppe, Geländer, Dachstück, Laterne, Rastplatz, Schleusentor (hält Wasser), Pumpe (leert Räume und kleine Becken), Luke (Einstieg für Räume unter Wasser), Seilrutsche.
 
 ### Einrichtung
 
@@ -389,10 +420,8 @@ Freiwillig, ohne Prozentanzeige. **Sie kommen nach und nach dazu**, nie zwei am 
 | **Schnapsen** | Stufe 1 | Das Kartenspiel zu zweit, echte Regeln, kurze Runden bis sieben. Jeder spielt anders, Veit schummelt. | Pegelmarken, Gerede |
 | **Garten** | Stufe 2 | Beete im Hafen, acht Pflanzen. Wächst in echten Spieltagen, verdorrt nie. | Kochzutaten |
 | **Kochen** | Stufe 2 | Zutaten in den Topf, Neues ausprobieren. Rosa kommentiert. | Vorteile, Geschenke |
-| **Tauchrekorde** | Stufe 2 | Strecken gegen die eigene Zeit und gegen Veits angebliche | Aushang im Hafen |
 | **Hafen einrichten** | Stufe 1 | Möbel, Lichter, Trophäen, Girlanden | Bewohner reagieren |
 | **Musik** | Stufe 3 | Klavier spielen, Platten sammeln, abends hören zu | Stimmung, Lieder mit Wirkung |
-| **Museum** | Stufe 4 | Fundstücke mit eigenen Schildern ausstellen | Besucher vom Rand |
 | **Der Kirtag** | einmal je Stufe | Ein Fest nach dem Boss: Musik, Krapfen, Wettangeln, alle Bewohner | Der schönste Abend der Stufe |
 
 ## 15. Fortschritt
@@ -483,6 +512,21 @@ Jederzeit umstellbar, ohne Kommentar des Spiels. Dazu: Schriftgröße in drei St
 - **Musik** hält sich zurück und reagiert auf Stufe, Tageszeit, Pegel und Gefahr. Jede Hauptfigur hat ein Motiv aus fünf Tönen. Kommen im Hafen neue Leute dazu, kommen Instrumente dazu.
 - **Bosse hört man, bevor man sie sieht.**
 - **19 Uhr:** Die Musik schweigt, bevor der Funk kommt.
+- **Titelmelodie:** eine eigene Melodie, die man nachsummen kann. Anfangs hört man nur Bruchstücke: am Funk, im Wind, von Veit gepfiffen. Ganz erklingt sie erst spät.
+- **Jede Tiefe klingt anders:** oben hell und lebendig, unten fast still.
+
+### Stimmen
+
+**Die Figuren sprechen, mit KI-Stimmen.** Das hat Daniel am 26.12.2026 entschieden.
+
+- **Vertont** werden alle Funksprüche, der Pegeldienst, die versteckten Sender und die Schlüsselszenen. Alltagsgespräche bleiben Text, dazu kommen kurze Laute der jeweiligen Stimme: ein Brummen, ein Lachen, ein Seufzen.
+- **Jede Figur hat ihre eigene Stimme,** mit leichter österreichischer Färbung. Keine Stimme ahmt einen echten Menschen nach.
+- **Der Text steht immer dabei.** Ohne Ton fehlt nichts. Lautstärke über den Regler „Funk“.
+- **Selbst gewählte Namen werden nie gesprochen.** Zeilen mit Anrede oder für Geschwister gibt es in jeder nötigen Fassung.
+- **Fertig aufgenommen, nie live erzeugt:** Das Spiel fragt keinen Dienst und schickt nichts weg. Aufnahmen laden erst, wenn sie bald gebraucht werden. Fehlt eine, läuft wie bisher das Funkgeräusch.
+- **Aufgenommen wird, wenn der Text feststeht.** Eine Prüfung in `tools/` meldet Zeilen, deren Text nicht mehr zur Aufnahme passt.
+- **Vor der ersten Aufnahme** entscheidet Daniel nach einer Probe über Dienst, Kosten und Stimmen. Vorher ist geklärt, ob die Dateien im öffentlichen Repo liegen dürfen. Zugangsdaten kommen nie ins Repo.
+- **Keine Spoiler in Proben:** Daniel hört nur Zeilen aus dem Prototyp.
 
 ## 20. Anfang
 
@@ -502,10 +546,10 @@ Hunger und Durst, Haltbarkeit von Werkzeug, Taschenplatz-Rätsel, Zufallsbeute m
 
 1. **Prototyp fertig:** Riff im Stil, Luft und Bündel, Tag und Nacht, Klang, das große Absenken. Daniel testet.
    *Aus den Ergänzungen nur drei Kleinigkeiten:* zehn Blasen, die Sicherung vor der Schleuse und die einstellbare Tageslänge zum Testen.
-2. **Kampf im trockenen Riff:** Ausweichen, Bootshaken, Harpune, Salzhammer, drei Gegner, der Kalkrücken. Wasser gegen Hammer abstimmen. Daniel testet.
+2. **Davor, als kleiner eigener Schritt:** Titelmelodie und Stimmprobe (Abschnitt 19). Dann **Kampf im trockenen Riff:** Ausweichen, Bootshaken, Harpune, Salzhammer, drei Gegner, der Kalkrücken. Wasser gegen Hammer abstimmen. Daniel testet.
 3. **Koop im selben Riff:** alles aus Abschnitt 16, außer Klavier und Porträt. Dazu die eigene Figur in der ersten Fassung (Abschnitt 26). Daniel testet zu zweit.
-4. **Leben im Hafen:** Einzug, Tagesablauf, Veit und die erste Funkwahl, Angeln, Schnapsen. Dazu das **Weltgedächtnis** (Abschnitt 23), Kommentare zu Bauten, Tonband, Erinnerungswand, Skizzenbuch mit Vorher und Nachher, Wasserstände auf der Karte, die ersten zwei seltenen Ereignisse und die volle Auswahl für die eigene Figur. Daniel testet.
-5. **Stufe 2, 3, 4, 5** nacheinander. Jede bringt ihre eigenen Nachwirkungen aus früheren Stufen, ihre Wiedersehen und je ein seltenes Ereignis mit. Nach jeder testet Daniel.
+4. **Leben im Hafen:** Einzug, Tagesablauf, Veit und die erste Funkwahl, Angeln, Schnapsen. Dazu das **Weltgedächtnis** (Abschnitt 23), Kommentare zu Bauten, Tonband, Erinnerungswand, Skizzenbuch mit Vorher und Nachher, Wasserstände auf der Karte, die ersten zwei seltenen Ereignisse und die volle Auswahl für die eigene Figur. Außerdem die **Unterwasserbasis** in der ersten Fassung (Raum, Luke, Pumpe, Fenster, Licht), Baupläne und Tiere mit Eigenleben. Daniel testet.
+5. **Stufe 2, 3, 4, 5** nacheinander. Jede bringt ihre eigenen Nachwirkungen aus früheren Stufen, ihre Wiedersehen und je ein seltenes Ereignis mit, dazu ihr großes Tier, die Orte ohne Umkehr und Wände für tiefere Räume (Abschnitte 3 und 7). Nach jeder testet Daniel.
 6. **Nach dem Ende:** Weiterleben im Hafen
 7. **Feinschliff:** Balancing, Tempo, Texte, Zugänglichkeit
 
@@ -581,12 +625,12 @@ Nach dem ersten Mal gibt es zu jedem Ereignis Gespräche, einen Ton und einen Pl
 
 **Wenn die Zeit knapp wird, kürzen wir in dieser Reihenfolge,** nie an Details, Folgen, Klang oder dem Ende:
 
-1. Museum
-2. Tauchrekorde
-3. Garten auf vier Pflanzen
-4. Waffen von neun auf sechs
-5. Ein Gegner je Stufe
-6. Kurze Quests der Gerufenen
+1. Garten auf vier Pflanzen
+2. Waffen von neun auf sechs
+3. Ein Gegner je Stufe
+4. Kurze Quests der Gerufenen
+
+Museum und Tauchrekorde sind schon gestrichen, zugunsten der Unterwasserbasis.
 
 ## 26. Die eigene Figur
 
