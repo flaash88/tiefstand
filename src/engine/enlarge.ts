@@ -39,6 +39,13 @@ export function smallPictureOf(screen: Size, corner: { readonly x: number; reado
   };
 }
 
+/** Nur diese Zeilen des kleinen Bilds, in Bildpunkten der Welt. Höhe 0, wenn sie außerhalb liegen. */
+export function rowsOf({ x, y, width, height, shift }: SmallPicture, zoom: number, rows: { readonly top: number; readonly bottom: number }): SmallPicture {
+  const top = Math.max(y, Math.floor(rows.top));
+  const bottom = Math.min(y + height, Math.ceil(rows.bottom));
+  return { x, y: top, width, height: Math.max(0, bottom - top), shift: { x: shift.x, y: shift.y - (top - y) * zoom } };
+}
+
 /** Rechnet Bildpunkte der Grafikkarte, die unten links beginnen, in Stellen eines Bilds um: `at * [0, 1] + [2, 3]`. */
 export type Mapping = readonly [scaleX: number, scaleY: number, offsetX: number, offsetY: number];
 
@@ -75,6 +82,12 @@ const blendLayer = (i: number) => `
 
 /** Passen so viele Ebenen in den Shader? Sonst entsteht alles in voller Größe. */
 export const fitsShader = (layers: readonly unknown[]) => layers.length <= MAX_LAYERS;
+
+/**
+ * Klebt diese Ebene fest an der Welt? Dann passt sie Bildpunkt auf Bildpunkt in das kleine Bild. Alles andere wandert in
+ * feineren Schritten und muss in voller Größe gezeichnet werden.
+ */
+export const sticksToWorld = ({ followX, followY, driftX = 0 }: LayerDef) => followX === 1 && followY === 1 && driftX === 0;
 
 /**
  * Vergrößert die Welt und mischt die Ebenen dahinter in einem einzigen Durchgang. Von vorn nach hinten: Wo Fels steht,
