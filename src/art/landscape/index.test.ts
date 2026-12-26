@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { BLOCK_TILES, TILE_SIZE, type GameState, type PixelImage, type PlayerPose, type TerrainPatch } from "../../contracts";
+import { BLOCK_TILES, TILE_SIZE, type GameState, type PixelImage, type PlayerPose, type SwimHeading, type TerrainPatch } from "../../contracts";
 import { testGame } from "../../core/testGame";
 import { createWorld } from "../../core/world";
 import { loadContent } from "../../engine/content";
@@ -390,6 +390,95 @@ describe("Figur", () => {
       expect(breathless.map(({ width, height }) => [width, height])).toEqual(calm.map(({ width, height }) => [width, height]));
       for (const [i, frame] of breathless.entries()) expect(String(frame.data)).not.toBe(String(calm[i]?.data));
     }
+  });
+
+  describe("zwischen liegend und aufrecht", () => {
+    const headings = ["level", "up", "down"] as const;
+    const cases = headings.flatMap((heading) => [false, true].map((breathless) => [heading, breathless] as const));
+    const turnOf = (heading: SwimHeading, breathless = false, slot = 0) => landscape.drawSwimTurn?.(heading, { slot, local: true, breathless }) ?? { frames: [], framesPerSecond: 1 };
+    /** Alle gefüllten Bildpunkte, gemessen von der Mitte der Trefferfläche. */
+    const dots = ({ width, height, data }: PixelImage, centerY = height / 2) =>
+      Array.from({ length: width * height }, (_, i) => i)
+        .filter((i) => (data[i * 4 + 3] ?? 0) > 0)
+        .map((i) => ({ x: (i % width) - width / 2, y: Math.floor(i / width) - centerY }));
+    type Dots = ReturnType<typeof dots>;
+    /** So weit ist es höchstens von einem Bildpunkt des einen Bilds zum nächsten gefüllten des anderen. */
+    const leap = (a: Dots, b: Dots) => {
+      const farthest = (from: Dots, to: Dots) => Math.max(...from.map((p) => Math.min(...to.map((q) => Math.hypot(p.x - q.x, p.y - q.y)))));
+      return Math.max(farthest(a, b), farthest(b, a));
+    };
+    const standing = (pose: PlayerPose, breathless: boolean) => {
+      const [frame] = art.drawPlayer(pose, { ...look, breathless });
+      return frame ? dots(frame, frame.height - 14) : [];
+    };
+
+    it("dauert es rund 0,15 Sekunden, in Bildern so groß wie die liegenden", () => {
+      for (const [heading, breathless] of cases) {
+        const { frames, framesPerSecond } = turnOf(heading, breathless);
+        const [lying] = landscape.drawSwimmer(heading, { ...look, breathless });
+        expect(frames.length / framesPerSecond).toBeCloseTo(0.15, 2);
+        // So kann die Engine mittendrin die Reihe wechseln.
+        expect([frames.length, framesPerSecond]).toEqual([turnOf("level").frames.length, turnOf("level").framesPerSecond]);
+        for (const { width, height } of frames) expect([width, height]).toEqual([lying?.width, lying?.height]);
+      }
+    });
+
+    it.each(cases)("springt nichts, auch nicht an den Enden: %s, knappe Luft %s", (heading, breathless) => {
+      const turn = turnOf(heading, breathless).frames.map((frame) => dots(frame));
+      const lying = landscape.drawSwimmer(heading, { ...look, breathless }).map((frame) => dots(frame));
+      const [first = [], last = []] = [turn[0], turn.at(-1)];
+      const steps = turn.slice(1).map((frame, i) => leap(turn[i] ?? [], frame));
+      const ends = [...lying.map((frame) => leap(frame, first)), ...(["swim", "idle", "run"] as const).map((pose) => leap(last, standing(pose, breathless)))];
+      const direct = Math.min(...(["swim", "idle"] as const).map((pose) => leap(lying[0] ?? [], standing(pose, breathless))));
+      expect(Math.max(...steps)).toBeLessThanOrEqual(8);
+      expect(Math.max(...ends)).toBeLessThan(direct);
+    });
+
+    it("stecken die Füße nie tiefer im Boden als an den Enden", () => {
+      const FLOOR = 14;
+      for (const [heading, breathless] of cases) {
+        const bottom = (frame: PixelImage) => Math.max(...dots(frame).map(({ y }) => y)) + 1;
+        const lying = Math.max(...landscape.drawSwimmer(heading, { ...look, breathless }).map(bottom));
+        const turn = turnOf(heading, breathless).frames.map(bottom);
+        expect(Math.max(...turn)).toBeLessThanOrEqual(Math.max(lying, FLOOR));
+        expect(Math.max(...turn.slice(2))).toBeLessThanOrEqual(FLOOR);
+        // Zum Schluss setzt sie auf, statt über dem Boden zu schweben.
+        expect(turn.at(-1)).toBeGreaterThanOrEqual(FLOOR - 1);
+      }
+    });
+
+    it("hängt der Schal in einem Stück am Nacken", () => {
+      const isScarf = ({ width, data }: PixelImage, x: number, y: number) => {
+        const [red = 0, green = 0, blue = 0, alpha = 0] = data.subarray((y * width + x) * 4, (y * width + x) * 4 + 4);
+        return alpha > 0 && red > 150 && red > green * 1.1 && green > blue * 1.2;
+      };
+      for (const heading of headings) {
+        for (const frame of turnOf(heading).frames) {
+          const scarf = dots(frame).filter(({ x, y }) => isScarf(frame, x + frame.width / 2, y + frame.height / 2));
+          const connected = scarf.slice(0, 1);
+          for (const dot of connected) for (const other of scarf) if (!connected.includes(other) && Math.abs(other.x - dot.x) <= 1 && Math.abs(other.y - dot.y) <= 1) connected.push(other);
+          expect(scarf.length).toBeGreaterThan(20);
+          expect(connected).toHaveLength(scarf.length);
+        }
+      }
+    });
+
+    it("greift sie sich bei knapper Luft an den Hals", () => {
+      for (const heading of headings) {
+        const calm = turnOf(heading).frames;
+        for (const [i, frame] of turnOf(heading, true).frames.entries()) {
+          const before = calm[i];
+          expect(dots(frame).some(({ x, y }) => before && alphaAt(before, x + frame.width / 2, y + frame.height / 2) === 0)).toBe(true);
+        }
+      }
+    });
+
+    it("bleibt jeder an der Schalfarbe zu erkennen", () => {
+      for (const heading of headings) {
+        const bySlot = [0, 1, 2, 3].map((slot) => turnOf(heading, false, slot).frames.map(({ data }) => String(data)));
+        for (const i of bySlot[0]?.keys() ?? []) expect(new Set(bySlot.map((pictures) => pictures[i])).size).toBe(4);
+      }
+    });
   });
 
   it("ist für jeden Platz an der Schalfarbe zu erkennen", () => {
