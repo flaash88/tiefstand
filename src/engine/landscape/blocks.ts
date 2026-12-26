@@ -18,7 +18,7 @@ export interface Blocks<Picture> {
   forget(phase: Phase): void;
   /** Bestes fertiges Bild, auch wenn schon ein neueres in Arbeit ist. `undefined`: noch keines da. */
   shown(block: number, phase: Phase): Picture | null | undefined;
-  /** Vergibt freie Plätze an die Blöcke mit dem kleinsten Rang. */
+  /** Vergibt freie Plätze an die Blöcke mit dem kleinsten Rang, jetzt und immer, wenn einer frei wird. */
   work(rank: (block: number, phase: Phase) => number): void;
   /** Zählt hoch, sobald andere Bilder zu zeigen sind als bisher. */
   readonly changes: number;
@@ -39,6 +39,7 @@ export function createBlocks<Picture>({ parallel, paint, drop }: BlockTools<Pict
   const slots: Record<Phase, Map<number, Slot<Picture>>> = { now: new Map(), after: new Map() };
   let busy = 0;
   let changes = 0;
+  let rank: ((block: number, phase: Phase) => number) | null = null;
 
   const isUsed = (block: number, version: Version<Picture>) =>
     [slots.now.get(block), slots.after.get(block)].some((slot) => slot?.wanted === version || slot?.shown === version);
@@ -68,6 +69,32 @@ export function createBlocks<Picture>({ parallel, paint, drop }: BlockTools<Pict
       replace(block, slot, version);
     }
     if (!isWanted) release(block, version);
+    work();
+  };
+
+  /** Vergibt gleich nach, sobald ein Block fertig ist. Bis zum nächsten Bild kann es auf langsamen Rechnern dauern. */
+  const work = () => {
+    if (!rank || busy >= parallel) return;
+    const rankOf = rank;
+    const waiting = (["now", "after"] as const).flatMap((phase) =>
+      [...slots[phase]].flatMap(([block, { wanted }]) =>
+        wanted.state === "waiting" ? [{ block, version: wanted, rank: rankOf(block, phase) }] : [],
+      ),
+    );
+    waiting.sort((a, b) => a.rank - b.rank);
+    for (const { block, version } of waiting) {
+      if (busy >= parallel) return;
+      if (version.state !== "waiting") continue;
+      version.state = "painting";
+      busy++;
+      paint(version.patch).then(
+        (picture) => finish(block, version, picture),
+        (error: unknown) => {
+          console.error("Ein Stück Gelände ließ sich nicht malen", error);
+          finish(block, version, null);
+        },
+      );
+    }
   };
 
   return {
@@ -96,27 +123,9 @@ export function createBlocks<Picture>({ parallel, paint, drop }: BlockTools<Pict
       const version = slots[phase].get(block)?.shown;
       return version && version.picture;
     },
-    work(rank) {
-      if (busy >= parallel) return;
-      const waiting = (["now", "after"] as const).flatMap((phase) =>
-        [...slots[phase]].flatMap(([block, { wanted }]) =>
-          wanted.state === "waiting" ? [{ block, version: wanted, rank: rank(block, phase) }] : [],
-        ),
-      );
-      waiting.sort((a, b) => a.rank - b.rank);
-      for (const { block, version } of waiting) {
-        if (busy >= parallel) return;
-        if (version.state !== "waiting") continue;
-        version.state = "painting";
-        busy++;
-        paint(version.patch).then(
-          (picture) => finish(block, version, picture),
-          (error: unknown) => {
-            console.error("Ein Stück Gelände ließ sich nicht malen", error);
-            finish(block, version, null);
-          },
-        );
-      }
+    work(next) {
+      rank = next;
+      work();
     },
   };
 }

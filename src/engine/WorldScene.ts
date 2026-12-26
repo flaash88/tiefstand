@@ -17,6 +17,7 @@ import type { GameSession } from "../core/soloSession";
 import { drynessOf } from "../core/water";
 import { createWorld } from "../core/world";
 import { BundleLayer } from "./BundleLayer";
+import { createCurtain } from "./curtain";
 import { DEPTH } from "./depth";
 import { createFigureLook, type FigureLook } from "./figureLook";
 import { farLayers, frontLayers, Landscape } from "./landscape/Landscape";
@@ -35,9 +36,6 @@ import { WaterLayer } from "./WaterLayer";
 const ANIMATION_FPS = 8;
 /** Bewegt sich eine Figur in einem Schritt weiter, wurde sie versetzt und gleitet nicht dorthin. */
 const TELEPORT_DISTANCE = 2;
-/** Länger wartet niemand auf das fertige Bild, dann beginnt das Spiel mit dem, was da ist. */
-const MAX_LOADING_MS = 6000;
-const REVEAL_MS = 400;
 
 interface Figure {
   readonly sprite: Phaser.GameObjects.Image;
@@ -48,6 +46,10 @@ interface Figure {
 
 /** Hält einen Bildrand innerhalb der Karte. */
 const inside = (start: number, view: number, tiles: number) => Math.max(0, Math.min(tiles * TILE_SIZE - view, start));
+
+export function momentOf({ content, state }: Pick<GameSession, "content" | "state">): Moment {
+  return { dryness: drynessOf(content.map, state.water.surfaceY), minuteOfDay: state.clock.minuteOfDay };
+}
 
 /** Zeichnet die laufende Welt und treibt die Rechenschritte an. */
 export class WorldScene extends Phaser.Scene {
@@ -66,9 +68,10 @@ export class WorldScene extends Phaser.Scene {
   private readonly postures = createPostures();
   private readonly lessMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   private readonly lowering = createLoweringCamera(() => this.lessMotion.matches);
-  /** Verdeckt die Welt, bis sie fertig gemalt ist. */
+  /** Verdeckt die Welt, bis gemalt ist, was man sieht. `null`: ganz offen. */
   private curtain: Phaser.GameObjects.Rectangle | null = null;
-  private loadingMs = 0;
+  private readonly opening = createCurtain();
+  private isShown = false;
 
   constructor(
     private readonly session: GameSession,
@@ -78,6 +81,7 @@ export class WorldScene extends Phaser.Scene {
     /** Fehlt, wenn die Grafik nur einzelne Kacheln kennt. */
     private readonly painter: Painter | null,
     private readonly frameDrawn: (now: number) => void,
+    private readonly worldShown: () => void,
   ) {
     super("world");
   }
@@ -90,7 +94,9 @@ export class WorldScene extends Phaser.Scene {
     if (landscape && this.painter) {
       const worldOf = createWorld(content.map, content.tiles);
       this.landscape = new Landscape(this, this.stage, landscape, this.painter, content, worldOf, (value) => this.snap(value));
-      this.curtain = this.add.rectangle(0, 0, 1, 1, this.art.atmosphere(this.currentMoment()).water).setOrigin(0, 0).setDepth(DEPTH.curtain);
+      this.curtain = this.add.rectangle(0, 0, 1, 1, this.game.config.backgroundColor.color).setOrigin(0, 0).setDepth(DEPTH.curtain);
+      // Bis der Vorhang aufgeht, bleibt nur die Hintergrundfarbe. Die Welt dahinter zu zeichnen, nähme den Malern die Zeit.
+      this.sys.setVisible(false);
     }
     this.tiles = new TileLayer(this, this.stage, this.landscape);
     this.objects = new ObjectLayer(this, this.stage, this.art, content.map.objects, (object) => this.landscape?.depthOf(object) ?? DEPTH.objects);
@@ -113,7 +119,7 @@ export class WorldScene extends Phaser.Scene {
     this.placeFigures(blend, deltaMs / 1000);
     const { world, state } = this.session;
     const area = this.moveCamera();
-    const moment = this.currentMoment();
+    const moment = momentOf(this.session);
     const colors = this.art.atmosphere(moment);
     const { seconds } = this;
     const rect = this.shownRect();
@@ -122,10 +128,14 @@ export class WorldScene extends Phaser.Scene {
     this.objects.update(area, state);
     this.bundles.update(seconds, deltaMs / 1000);
     this.water.update(area, world, state, colors);
+    this.moveCurtain(now, area);
+    if (this.isWaiting) return;
     // Malt sofort. Was klein gezeichnet wird, muss darum schon am Platz sein, sonst hinkt es ein Bild hinterher.
     this.stage.draw(rect, this.cameras.main.zoom, this.snap(state.water.surfaceY * TILE_SIZE), layers ?? [], colors);
     this.showTarget();
-    this.moveCurtain(area, deltaMs);
+    if (this.isShown) return;
+    this.isShown = true;
+    this.worldShown();
   }
 
   /** Zeit der Simulation, auch zwischen zwei Rechenschritten. */
@@ -135,7 +145,7 @@ export class WorldScene extends Phaser.Scene {
 
   /** Solange nur der Vorhang zu sehen ist, soll niemand Luft verlieren. */
   private get isWaiting(): boolean {
-    return this.curtain?.alpha === 1;
+    return this.curtain !== null && this.opening.isClosed;
   }
 
   private advance(deltaMs: number): void {
@@ -146,16 +156,14 @@ export class WorldScene extends Phaser.Scene {
     });
   }
 
-  private moveCurtain(area: TileArea, deltaMs: number): void {
+  private moveCurtain(now: number, area: TileArea): void {
     if (!this.curtain) return;
+    this.opening.update(now, this.landscape?.isReady(area, this.session.world) ?? true);
+    if (this.opening.isClosed) return;
+    this.sys.setVisible(true);
     const { x, y, width, height } = this.shownRect();
-    this.curtain.setPosition(x, y).setDisplaySize(width, height);
-    this.loadingMs += deltaMs;
-    const isReady = this.landscape?.isReady(area, this.session.world) || this.loadingMs > MAX_LOADING_MS;
-    if (this.isWaiting && !isReady) return;
-    // Das erste Bild nach dem Laden dauert oft lang. Der Vorhang soll trotzdem langsam aufgehen.
-    this.curtain.alpha -= Math.min(deltaMs, 50) / REVEAL_MS;
-    if (this.curtain.alpha > 0) return;
+    this.curtain.setPosition(x, y).setDisplaySize(width, height).setAlpha(this.opening.alpha);
+    if (this.opening.alpha > 0) return;
     this.curtain.destroy();
     this.curtain = null;
   }
@@ -170,11 +178,6 @@ export class WorldScene extends Phaser.Scene {
     const pointer = this.inputSource.pointer?.();
     const aim = pointer && aimAt(pointer, this.game.canvas.getBoundingClientRect(), this.currentView(), this.corner);
     return aim ? { ...input, aim } : input;
-  }
-
-  private currentMoment(): Moment {
-    const { content, state } = this.session;
-    return { dryness: drynessOf(content.map, state.water.surfaceY), minuteOfDay: state.clock.minuteOfDay };
   }
 
   /**
