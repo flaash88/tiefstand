@@ -5,7 +5,7 @@ import texts from "../../content/texte/oberflaeche.json";
 import { createDial } from "./dial";
 import { button, dropFocus, el, keepConfirmKeys, onTap, pixelArt, setText } from "./dom";
 import { noisyText, typingMs } from "./noise";
-import { createQueue, LINE_GAP_MS, type OnAir } from "./onair";
+import { createQueue, isSeaOnAir, isStillTrue, LINE_GAP_MS, type OnAir, seaMessagesOf } from "./onair";
 import { createRecall } from "./recall";
 import { stationsOf } from "./tuning";
 import { dialogView, isBeside, ownPlayer, radioLog, voiceName } from "./views";
@@ -38,7 +38,8 @@ export function createRadio(game: GameHandle, sound?: SoundControls): Radio {
   const node = el("div", "radio framed hidden", signal, speaker, lines, spoken);
   const isCalm = window.matchMedia("(prefers-reduced-motion: reduce)");
 
-  const queue = createQueue();
+  const sea = seaMessagesOf(game.content.texts.messages);
+  const queue = createQueue(sea);
   /** Der Spruch, für den die Zeilen im Bild stehen, und seine Zeilen. */
   let shown: { readonly message: RadioMessage; readonly nodes: readonly HTMLElement[] } | null = null;
   let last = performance.now();
@@ -56,6 +57,7 @@ export function createRadio(game: GameHandle, sound?: SoundControls): Radio {
       const message = game.content.texts.messages.find((candidate) => candidate.id === id);
       if (message) queue.receive(message);
     }),
+    game.events.on("waterLoweringStarted", () => queue.keepOnly((message) => isStillTrue(game.state, message))),
     // Wer weiterfunkt, will weiterhören: erst steht der Spruch ganz da, dann kommt der nächste.
     game.events.on("objectUsed", ({ player, object }) => {
       if (player === game.localPlayer && isRadio(game, object)) queue.hurry();
@@ -85,7 +87,7 @@ export function createRadio(game: GameHandle, sound?: SoundControls): Radio {
       node.classList.toggle("hidden", isTalking || isSilent);
       if (isTalking || isSilent) hear(isTalking ? null : tunedNoise);
       if (game.paused || isTalking) return;
-      const playing = queue.advance(delta);
+      const playing = queue.advance(delta, isSeaOnAir(game.state, sea));
       if (!playing) return;
       const { message, elapsed } = playing;
       const nodes = shown?.message === message ? shown.nodes : show(playing);

@@ -1,4 +1,5 @@
-import type { RadioMessage, RadioMessageId } from "../contracts";
+import type { GameState, RadioMessage, RadioMessageId } from "../contracts";
+import { allHold } from "../core/conditions";
 import { typingMs } from "./noise";
 
 /** Pause zwischen zwei Zeilen und Zeit zum Fertiglesen am Schluss. */
@@ -29,8 +30,28 @@ export function planOf(message: RadioMessage): Pick<OnAir, "lines" | "typedAt" |
   return { lines, typedAt: from, endsAt: from + HOLD_MS + signs * READ_MS_PER_SIGN };
 }
 
-/** Wenn das Meer geht, ist alles andere unwichtig. Käme der Spruch später, redete die Stimme am Geschehen vorbei. */
+/** Der erste Spruch zum sinkenden Meer fällt jedem ins Wort. Käme er später, redete die Stimme am Geschehen vorbei. */
 const cutsIn = ({ start }: RadioMessage) => start?.on?.on === "waterLoweringStarted";
+
+/** Alle Sprüche, die zum Absenken gehören: was an Anfang oder Ende hängt, und was darauf folgt. */
+export function seaMessagesOf(messages: readonly RadioMessage[]): ReadonlySet<RadioMessageId> {
+  const found = new Set<RadioMessageId>();
+  for (let before = -1; before < found.size; ) {
+    before = found.size;
+    for (const { id, start } of messages) {
+      const on = start?.on;
+      if (on?.on === "waterLoweringStarted" || on?.on === "waterLoweringFinished" || (on?.on === "messageReceived" && found.has(on.message))) found.add(id);
+    }
+  }
+  return found;
+}
+
+/** Sinkt das Meer noch, oder kommt gleich noch ein Spruch dazu? Solange gehört der Funk ihm. */
+export const isSeaOnAir = ({ water, progress }: Pick<GameState, "water" | "progress">, sea: ReadonlySet<RadioMessageId>) =>
+  water.lowering !== null || progress.pendingMessages.some(({ message }) => sea.has(message));
+
+/** Was noch wartet, wenn das Meer zu sinken beginnt, kann überholt sein: Den alten Pegel sagt dann niemand mehr durch. */
+export const isStillTrue = (state: GameState, { start }: RadioMessage) => allHold(state, start?.when, null);
 
 export interface Queue {
   receive(message: RadioMessage): void;
@@ -38,8 +59,8 @@ export interface Queue {
   keepOnly(keep: (message: RadioMessage) => boolean): void;
   /** Erst steht der Spruch ganz da, beim zweiten Mal ist er vorbei. */
   hurry(): void;
-  /** Lässt Zeit vergehen und sagt, was gerade zu hören ist. */
-  advance(deltaMs: number): OnAir | null;
+  /** Lässt Zeit vergehen und sagt, was gerade zu hören ist. `isReserved`: Alles, was nicht zum Meer gehört, wartet. */
+  advance(deltaMs: number, isReserved: boolean): OnAir | null;
   /** Beendet den laufenden Spruch, wenn seine Zeit um ist. */
   finish(): boolean;
   current(): OnAir | null;
@@ -47,15 +68,16 @@ export interface Queue {
   unheard(): readonly RadioMessageId[];
 }
 
-/** Die Sprüche nacheinander. Was dabei ausfällt, lässt sich am Funkgerät nachlesen. */
-export function createQueue(): Queue {
+/** Die Sprüche nacheinander, `sea` zuerst. Was dabei ausfällt, lässt sich am Funkgerät nachlesen. */
+export function createQueue(sea: ReadonlySet<RadioMessageId>): Queue {
   let waiting: readonly RadioMessage[] = [];
   let playing: OnAir | null = null;
   let silentFor = SILENCE_MS;
   return {
     receive(message) {
       if (cutsIn(message)) {
-        waiting = [];
+        // Was dieselbe Stimme vorher sagen wollte, ist überholt. Alle anderen kommen danach dran.
+        waiting = waiting.filter(({ voice }) => voice !== message.voice);
         if (playing) playing = { ...playing, elapsed: playing.endsAt };
       }
       waiting = [...waiting, message];
@@ -66,12 +88,12 @@ export function createQueue(): Queue {
     hurry() {
       if (playing) playing = { ...playing, elapsed: playing.elapsed < playing.typedAt ? playing.typedAt : playing.endsAt };
     },
-    advance(deltaMs) {
+    advance(deltaMs, isReserved) {
       if (!playing) {
         silentFor += deltaMs;
-        const [next, ...others] = waiting;
+        const next = waiting.find(({ id }) => sea.has(id)) ?? (isReserved ? undefined : waiting[0]);
         if (silentFor < SILENCE_MS || !next) return null;
-        waiting = others;
+        waiting = waiting.filter((message) => message !== next);
         playing = { message: next, ...planOf(next), elapsed: 0 };
       }
       playing = { ...playing, elapsed: playing.elapsed + deltaMs };
