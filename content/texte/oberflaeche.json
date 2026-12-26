@@ -190,7 +190,7 @@
     "confirm": "Alles über dem neuen Pegel liegt dann trocken. Was herumliegt, bleibt liegen.",
     "after": {
       "algae-fiber": "Die Algen vertrocknen.",
-      "coral-fragment": "Die Korallen sterben ab. Mit der Spitzhacke kannst du sie dann abbauen."
+      "coral-fragment": "Die Korallen sterben ab. Die Spitzhacke bricht sie dann."
     },
     "neededFor": "Fehlt noch für:",
     "enoughFor": "Reicht für:",
