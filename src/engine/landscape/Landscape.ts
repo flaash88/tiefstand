@@ -21,7 +21,8 @@ import { addTexture } from "../textures";
 import type { TileArea } from "../TileLayer";
 import { type LayerPlace, placeLayer, type Rect, surfaceRuns } from "./backdrop";
 import { createBlocks, type Phase } from "./blocks";
-import type { Painter } from "./painter";
+import { distanceTo, isLayerInView } from "./decor";
+import type { Painter, Urgency } from "./painter";
 import { createParticles } from "./particles";
 import { createPhases, type Phases } from "./phases";
 import { isSceneryShown, placeScenery } from "./scenery";
@@ -29,6 +30,8 @@ import { type BlockVersions, coversRow, dryLine, sliceBlock } from "./split";
 import { patchAt, readTerrain, type Terrain } from "./terrain";
 
 const BLOCK_SIZE = BLOCK_TILES * TILE_SIZE;
+/** Weiter weg als alles, was im Bild sein kann, in Feldern. */
+const OUT_OF_VIEW = 1000;
 const SIDES = ["back", "front"] as const;
 type Side = (typeof SIDES)[number];
 /** Texturen eines Blocks und wo darin sie beginnen. */
@@ -79,7 +82,8 @@ export class Landscape {
   private readonly startSurfaceY: number;
   private readonly deepSea: Phaser.GameObjects.Rectangle;
   private pictures = 0;
-  private decorLeft = 1;
+  /** So viele Ebenen und Kulissen fehlen noch, die schon im ersten Bild zu sehen sind. `null`: noch nichts bestellt. */
+  private decorLeft: number | null = null;
   private lastSeconds = 0;
   private wanted = "";
   /** Bis zu dieser Reihe zeigt das Gelände die trockene Fassung. */
@@ -91,7 +95,7 @@ export class Landscape {
     private readonly stage: Stage,
     private readonly art: LandscapeArt,
     private readonly painter: Painter,
-    content: GameContent,
+    private readonly content: GameContent,
     private readonly worldOf: (ground: Pick<GameState, "water" | "tileChanges">) => World,
     private readonly snap: (value: number) => number,
   ) {
@@ -99,7 +103,8 @@ export class Landscape {
     this.startSurfaceY = content.map.startSurfaceY;
     this.phasesOf = createPhases(content, worldOf);
     this.blocks = createBlocks<Picture>({
-      parallel: painter.parallel,
+      // Bei jedem Maler liegt schon der nächste bereit, sonst rutscht Unwichtiges dazwischen.
+      parallel: painter.parallel * 2,
       paint: async (patch) => {
         const block = await painter.block(patch);
         if (!block) return null;
@@ -124,7 +129,6 @@ export class Landscape {
       shapes.forEach((image, i) => addTexture(scene.textures, `particle-${id}-${i}`, image));
     }
     this.deepSea = scene.add.rectangle(0, 0, 1, 1).setOrigin(0, 0).setDepth(DEPTH.deepSea).setVisible(false);
-    void this.loadDecor(content);
   }
 
   /** Zählt hoch, sobald andere Felder als bisher ein Bild haben. */
@@ -149,6 +153,7 @@ export class Landscape {
   /** Liefert die Ebenen, die die Bühne selbst hinter das Gelände mischt. */
   update(view: LandscapeView): readonly FarLayer[] {
     const { area, rect, seconds, world, state } = view;
+    if (this.decorLeft === null) this.loadDecor(view);
     const phases = this.phasesOf(state);
     this.wantBlocks(area, world, phases);
     const seaY = this.snap(state.water.surfaceY * TILE_SIZE);
@@ -185,13 +190,14 @@ export class Landscape {
         else for (const { index, column, row } of near) this.blocks.want(index, phase, patchAt(terrain, column, row));
       }
     }
-    // Von der Bildmitte nach außen: Dort steht die Figur, dort wird abgebaut.
+    // Zuerst, was im Bild ist, von der Mitte nach außen: Dort steht die Figur, dort wird abgebaut.
+    const inView = new Set(Array.from(blocksIn(area, world, 0), ({ index }) => index));
     const middle = { x: (area.left + area.right + 1) / 2, y: (area.top + area.bottom + 1) / 2 };
     const columns = Math.ceil(world.width / BLOCK_TILES);
     this.blocks.work((index) => {
       const x = ((index % columns) + 0.5) * BLOCK_TILES;
       const y = (Math.floor(index / columns) + 0.5) * BLOCK_TILES;
-      return Math.hypot(x - middle.x, y - middle.y);
+      return Math.hypot(x - middle.x, y - middle.y) + (inView.has(index) ? 0 : OUT_OF_VIEW);
     });
   }
 
@@ -328,38 +334,55 @@ export class Landscape {
     for (let i = shown.length; i < this.particleImages.length; i++) this.particleImages[i]?.setVisible(false);
   }
 
-  private async loadDecor({ map }: GameContent): Promise<void> {
-    const { textures, add } = this.scene;
-    const layers = this.art.layers.map(async (def, order) => {
-      const cut = await this.painter.layer(def.id);
-      if (!cut) return;
-      addTexture(textures, `layer-${def.id}`, cut.image);
-      const { width, height } = cut.image;
-      const sprite = this.far.includes(def)
-        ? null
-        : add.tileSprite(0, 0, 1, 1, `layer-${def.id}`).setOrigin(0, 0).setVisible(false);
-      if (sprite) this.stage.put(sprite, (def.inFront ? DEPTH.layersInFront : DEPTH.layers) + order / this.art.layers.length);
-      this.layers.set(def.id, { def: { ...def, offsetY: def.offsetY + cut.y }, sprite, width, height });
-    });
-    const sceneries = this.art.scenery(map).map(async (def, order, all) => {
-      const frames = await this.painter.scenery(def.id);
-      frames.forEach((image, i) => addTexture(textures, `scenery-${def.id}-${i}`, image));
-      const image = add.image(0, 0, `scenery-${def.id}-0`).setOrigin(0.5, 1).setVisible(false);
-      this.stage.put(image, depthOf(def.place).scenery + order / all.length);
-      this.sceneries.push({ def, image, frames: frames.length });
-    });
-    const surface = this.painter.surface().then((art) => {
-      art.frames.forEach((image, i) => addTexture(textures, `surface-${i}`, image));
-      this.surface = art;
-    });
-    const jobs = [...layers, ...sceneries, surface];
-    this.decorLeft = jobs.length;
-    // Fehlt eine Kulisse, ist das kein Grund, nicht zu spielen.
-    await Promise.all(
-      jobs.map((job) => job.catch((error: unknown) => console.error("Ein Teil der Landschaft fehlt", error)).finally(() => this.decorLeft--)),
-    );
+  /** Bestellt alle Ebenen und Kulissen: zuerst, was im ersten Bild zu sehen ist, dann den Rest, Nahes vor Fernem. */
+  private loadDecor({ area, rect, world, state, moment }: LandscapeView): void {
+    const { surfaceY } = state.water;
+    const jobs: { readonly distance: number; readonly load: (urgency: Urgency) => Promise<void> }[] = [
+      { distance: 0, load: () => this.loadSurface() },
+      ...this.art.layers.map((def, order) => ({
+        distance: isLayerInView(def, this.art.layerAlpha(def.id, moment), rect, surfaceY * TILE_SIZE) ? 0 : Infinity,
+        load: (urgency: Urgency) => this.loadLayer(def, order, urgency),
+      })),
+      ...this.art.scenery(this.content.map).map((def, order, all) => ({
+        distance: Math.max(distanceTo(def, area, surfaceY), allHold(state, def.when, null) && isSceneryShown(def, surfaceY, world) ? 0 : 1),
+        load: (urgency: Urgency) => this.loadScenery(def, order / all.length, urgency),
+      })),
+    ];
+    const first = jobs.filter(({ distance }) => distance === 0);
+    const rest = jobs.filter(({ distance }) => distance > 0).toSorted((a, b) => a.distance - b.distance);
+    this.decorLeft = first.length;
+    for (const { load } of first) void load("now").catch(reportMissing).finally(() => (this.decorLeft = (this.decorLeft ?? 0) - 1));
+    for (const { load } of rest) void load("later").catch(reportMissing);
+  }
+
+  private async loadLayer(def: LayerDef, order: number, urgency: Urgency): Promise<void> {
+    const cut = await this.painter.layer(def.id, urgency);
+    if (!cut) return;
+    const key = `layer-${def.id}`;
+    addTexture(this.scene.textures, key, cut.image);
+    const { width, height } = cut.image;
+    const sprite = this.far.includes(def) ? null : this.scene.add.tileSprite(0, 0, 1, 1, key).setOrigin(0, 0).setVisible(false);
+    if (sprite) this.stage.put(sprite, (def.inFront ? DEPTH.layersInFront : DEPTH.layers) + order / this.art.layers.length);
+    this.layers.set(def.id, { def: { ...def, offsetY: def.offsetY + cut.y }, sprite, width, height });
+  }
+
+  private async loadScenery(def: SceneryDef, order: number, urgency: Urgency): Promise<void> {
+    const frames = await this.painter.scenery(def.id, urgency);
+    frames.forEach((image, i) => addTexture(this.scene.textures, `scenery-${def.id}-${i}`, image));
+    const image = this.scene.add.image(0, 0, `scenery-${def.id}-0`).setOrigin(0.5, 1).setVisible(false);
+    this.stage.put(image, depthOf(def.place).scenery + order);
+    this.sceneries.push({ def, image, frames: frames.length });
+  }
+
+  private async loadSurface(): Promise<void> {
+    const surface = await this.painter.surface();
+    surface.frames.forEach((image, i) => addTexture(this.scene.textures, `surface-${i}`, image));
+    this.surface = surface;
   }
 }
+
+/** Fehlt eine Kulisse, ist das kein Grund, nicht zu spielen. */
+const reportMissing = (error: unknown) => console.error("Ein Teil der Landschaft fehlt", error);
 
 /** Der kleinste Ausschnitt in ganzen Bildpunkten, der diesen enthält. */
 const wholePixels = ({ x, y, width, height }: Rect): Rect => ({

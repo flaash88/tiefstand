@@ -1,5 +1,6 @@
 import { art } from "./art";
 import { mountAudio } from "./audio";
+import type { WorldShown } from "./contracts/modules";
 import { createSoloSession } from "./core/soloSession";
 import { loadContent } from "./engine/content";
 import { withDayLength } from "./engine/dayLength";
@@ -18,6 +19,17 @@ function element(id: string): HTMLElement {
   if (!found) throw new Error(`Element #${id} fehlt in index.html`);
   return found;
 }
+
+// Ganz am Anfang: Bis die Maler bereit sind, dauert es, und auf ihr erstes Bild wartet alles.
+/** Einer reicht oft, aber nach dem Abbauen sollen mehrere Blöcke zugleich fertig werden. Ein Kern bleibt fürs Spiel frei. */
+const painters = Math.min(3, Math.max(1, navigator.hardwareConcurrency - 1));
+const { landscape } = art;
+const painter =
+  landscape &&
+  createPainter(
+    landscape,
+    Array.from({ length: painters }, () => new Worker(new URL("./painter.worker.ts", import.meta.url), { type: "module" })),
+  );
 
 const content = withDayLength(loadContent(), window.location.search);
 const saves = createSaves({
@@ -45,17 +57,10 @@ window.setInterval(saves.save, SAVE_EVERY_MS);
 const stage = element("game");
 const display = createDisplay(stage);
 let engine: ReturnType<typeof startEngine> | null = null;
-const ui = mountUi(element("ui"), session, saves, display, mountAudio(session).sound, () => engine?.locate() ?? null);
+let markShown = () => {};
+const worldShown: WorldShown = new Promise((resolve) => (markShown = resolve));
+const ui = mountUi(element("ui"), session, saves, display, mountAudio(session).sound, () => engine?.locate() ?? null, worldShown);
 // Nur in der Entwicklung: Zustand ansehen, Befehle geben und Spielstände laden, solange Fenster dafür fehlen.
 if (import.meta.env.DEV) Object.assign(window, { session, saves });
 
-/** Einer reicht oft, aber nach dem Abbauen sollen mehrere Blöcke zugleich fertig werden. Ein Kern bleibt fürs Spiel frei. */
-const painters = Math.min(3, Math.max(1, navigator.hardwareConcurrency - 1));
-const { landscape } = art;
-const painter =
-  landscape &&
-  createPainter(
-    landscape,
-    Array.from({ length: painters }, () => new Worker(new URL("./painter.worker.ts", import.meta.url), { type: "module" })),
-  );
-engine = startEngine(stage, { session, input: ui.input, art, painter: painter ?? null, frameDrawn: display.frameDrawn });
+engine = startEngine(stage, { session, input: ui.input, art, painter: painter ?? null, frameDrawn: display.frameDrawn, worldShown: markShown });
