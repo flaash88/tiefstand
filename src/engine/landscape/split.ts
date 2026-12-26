@@ -1,3 +1,4 @@
+import type { WaterState } from "../../contracts";
 import type { Phase } from "./blocks";
 
 /** Ein Block in beiden Fassungen. `null`: Dafür gibt es kein Bild. `undefined`: Es ist noch in Arbeit. */
@@ -15,10 +16,23 @@ export interface Slice<Picture> {
   readonly to: number;
 }
 
+/** Ab diesem Anteil des Absenkens läuft die trockene Fassung dem Meer davon. */
+const AHEAD_FROM = 0.75;
+
+/**
+ * Bis zu dieser Reihe ist die trockene Fassung zu sehen. Das ist die Wasserlinie, nur zum Schluss läuft sie bis unter die
+ * Karte voraus. Sonst spränge am Ende alles auf einmal um, was unter der neuen Oberfläche liegt.
+ */
+export function dryLine({ surfaceY, lowering }: WaterState, height: number): number {
+  if (!lowering) return surfaceY;
+  const t = Math.max(0, (lowering.elapsedSeconds / lowering.durationSeconds - AHEAD_FROM) / (1 - AHEAD_FROM));
+  return surfaceY + (height - lowering.toY) * t * t * (3 - 2 * t);
+}
+
 /** Solange die trockene Fassung noch gemalt wird, bleibt über der Wasserlinie die nasse stehen. */
 const phaseAbove = ({ after, isSinking }: BlockVersions<unknown>): Phase => (isSinking && after !== undefined ? "after" : "now");
 
-/** Über der Wasserlinie `line` die trockene Fassung, darunter die nasse. Wo ein Bild fehlt, fehlt der Streifen. */
+/** Über der Linie `line` die trockene Fassung, darunter die nasse. Wo ein Bild fehlt, fehlt der Streifen. */
 export function sliceBlock<Picture>(block: BlockVersions<Picture>, line: number, size: number): readonly Slice<Picture>[] {
   const above = phaseAbove(block);
   const middle = above === "now" ? 0 : Math.max(0, Math.min(size, line));
@@ -28,7 +42,7 @@ export function sliceBlock<Picture>(block: BlockVersions<Picture>, line: number,
   });
 }
 
-/** Bedecken die Bilder diese Reihe ganz? Durch die Reihe an der Wasserlinie gehen beide Fassungen. */
-export function coversRow(block: BlockVersions<unknown>, row: number, surfaceY: number): boolean {
-  return (row >= surfaceY || Boolean(block[phaseAbove(block)])) && (row + 1 <= surfaceY || Boolean(block.now));
+/** Bedecken die Bilder diese Reihe ganz? Durch die Reihe an der Linie gehen beide Fassungen. */
+export function coversRow(block: BlockVersions<unknown>, row: number, line: number): boolean {
+  return (row >= line || Boolean(block[phaseAbove(block)])) && (row + 1 <= line || Boolean(block.now));
 }

@@ -22,6 +22,7 @@ import { createFigureLook, type FigureLook } from "./figureLook";
 import { farLayers, frontLayers, Landscape } from "./landscape/Landscape";
 import type { Painter } from "./landscape/painter";
 import { createPostures, middleOf, situationOf } from "./landscape/posture";
+import { createLoweringCamera } from "./loweringCamera";
 import { ObjectLayer } from "./ObjectLayer";
 import { Stage } from "./Stage";
 import { TargetMarker } from "./TargetMarker";
@@ -46,6 +47,9 @@ interface Figure {
   middle: Vec2 | null;
 }
 
+/** Hält einen Bildrand innerhalb der Karte. */
+const inside = (start: number, view: number, tiles: number) => Math.max(0, Math.min(tiles * TILE_SIZE - view, start));
+
 /** Zeichnet die laufende Welt und treibt die Rechenschritte an. */
 export class WorldScene extends Phaser.Scene {
   private readonly figures = new Map<PlayerId, Figure>();
@@ -61,6 +65,8 @@ export class WorldScene extends Phaser.Scene {
   private target!: TargetMarker;
   private landscape: Landscape | null = null;
   private readonly postures = createPostures();
+  private readonly lessMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  private readonly lowering = createLoweringCamera(() => this.lessMotion.matches);
   /** Verdeckt die Welt, bis sie fertig gemalt ist. */
   private curtain: Phaser.GameObjects.Rectangle | null = null;
   private loadingMs = 0;
@@ -110,7 +116,7 @@ export class WorldScene extends Phaser.Scene {
     const area = this.moveCamera();
     const moment = this.currentMoment();
     const colors = this.art.atmosphere(moment);
-    const seconds = (state.tick + blend) * STEP_SECONDS;
+    const { seconds } = this;
     const rect = this.shownRect();
     const layers = this.landscape?.update({ area, rect, seconds, world, state, moment, colors, mouths: this.mouths() });
     this.tiles.update(area, world, state);
@@ -121,6 +127,11 @@ export class WorldScene extends Phaser.Scene {
     this.stage.draw(rect, this.cameras.main.zoom, this.snap(state.water.surfaceY * TILE_SIZE), layers ?? [], colors);
     this.target.update(this.session.focusOf(this.session.localPlayer));
     this.moveCurtain(area, deltaMs);
+  }
+
+  /** Zeit der Simulation, auch zwischen zwei Rechenschritten. */
+  private get seconds(): number {
+    return this.session.state.tick * STEP_SECONDS + this.pendingSeconds;
   }
 
   /** Solange nur der Vorhang zu sehen ist, soll niemand Luft verlieren. */
@@ -171,15 +182,18 @@ export class WorldScene extends Phaser.Scene {
 
   /**
    * Folgt der eigenen Figur bis zum Kartenrand und liefert die Felder im Bild. Es zählt die Mitte der Trefferfläche. Mit der
-   * Lage des Bilds spränge die Welt, wenn sich die Figur hinlegt oder aufsteht.
+   * Lage des Bilds spränge die Welt, wenn sich die Figur hinlegt oder aufsteht. Sinkt das Meer, führt die Wasserlinie mit.
    */
   private moveCamera(): TileArea {
-    const { world, localPlayer } = this.session;
+    const { world, localPlayer, state } = this.session;
     const camera = this.cameras.main;
-    const own = this.figures.get(localPlayer)?.middle;
-    const along = (target: number, screen: number, tiles: number) => {
-      const view = screen / camera.zoom;
-      const start = this.snap(Math.max(0, Math.min(tiles * TILE_SIZE - view, target - view / 2)));
+    const { x: middleX, y: middleY } = this.figures.get(localPlayer)?.middle ?? { x: 0, y: 0 };
+    const [width, height] = [camera.width / camera.zoom, camera.height / camera.zoom];
+
+    const followed = inside(middleY - height / 2, height, world.height);
+    const { top, shake } = this.lowering.look(followed / TILE_SIZE, middleY / TILE_SIZE, height / TILE_SIZE, state.water, this.seconds);
+    const along = (wanted: number, trembling: number, screen: number, view: number, tiles: number) => {
+      const start = this.snap(inside(inside(wanted, view, tiles) + trembling, view, tiles));
       // Phaser zoomt um die Bildmitte, bei roundPixels abgerundet auf einen ganzen Bildpunkt.
       const origin = Math.floor(screen / 2);
       return {
@@ -189,8 +203,8 @@ export class WorldScene extends Phaser.Scene {
         last: Math.min(tiles - 1, Math.floor((start + view) / TILE_SIZE)),
       };
     };
-    const x = along(own?.x ?? 0, camera.width, world.width);
-    const y = along(own?.y ?? 0, camera.height, world.height);
+    const x = along(middleX - width / 2, shake.x, camera.width, width, world.width);
+    const y = along(top * TILE_SIZE, shake.y, camera.height, height, world.height);
     camera.setScroll(x.scroll, y.scroll);
     this.corner = { x: x.start, y: y.start };
     return { left: x.first, right: x.last, top: y.first, bottom: y.last };
