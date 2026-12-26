@@ -76,4 +76,54 @@ describe("Malen nebenher", () => {
     expect(warn).toHaveBeenCalledOnce();
     warn.mockRestore();
   });
+
+  /** Ein Worker, der erst malt, wenn der Test es sagt. */
+  function slowWorker() {
+    const outside = new EventTarget();
+    const waiting: { readonly ticket: number; readonly job: { readonly id?: string } }[] = [];
+    const answer = async () => {
+      const next = waiting.shift();
+      if (next) outside.dispatchEvent(new MessageEvent("message", { data: { ticket: next.ticket, result: null } }));
+      await Promise.resolve();
+      return next?.job.id;
+    };
+    const worker: PaintWorker = Object.assign(outside, { postMessage: (data: unknown) => void waiting.push(data as (typeof waiting)[number]), terminate: () => {} });
+    return { worker, waiting, answer };
+  }
+
+  it("zieht Dringendes allem vor, was Zeit hat", async () => {
+    const { worker, waiting, answer } = slowWorker();
+    const painter = createPainter(art, [worker]);
+    for (const id of ["nacht", "nebel"]) void painter.layer(id, "later");
+    for (const id of ["himmel", "riff", "meer"]) void painter.layer(id);
+    const order: unknown[] = [];
+    while (waiting.length > 0) order.push(await answer());
+    // Was schon läuft, läuft zu Ende.
+    expect(order).toEqual(["nacht", "himmel", "riff", "meer", "nebel"]);
+  });
+
+  it("legt einem Worker Dringendes schon bereit, aber nichts, was Zeit hat", () => {
+    const [first, second] = [slowWorker(), slowWorker()];
+    const painter = createPainter(art, [first.worker, second.worker]);
+    for (const id of ["a", "b", "c", "d"]) void painter.layer(id, "later");
+    expect([first.waiting.length, second.waiting.length]).toEqual([1, 1]);
+    for (const id of ["e", "f", "g"]) void painter.layer(id);
+    expect([first.waiting.length, second.waiting.length]).toEqual([2, 2]);
+  });
+
+  it("hält auch ohne Worker die Reihenfolge ein und behält Aufträge eines ausgefallenen", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { worker } = slowWorker();
+    const painter = createPainter(art, [worker]);
+    const order: string[] = [];
+    const jobs = [
+      ...["spaet-1", "spaet-2"].map((id) => painter.layer(id, "later").then(() => order.push(id))),
+      ...["gleich-1", "gleich-2"].map((id) => painter.layer(id).then(() => order.push(id))),
+    ];
+    worker.dispatchEvent(new Event("error"));
+    await Promise.all(jobs);
+    expect(order.toSorted()).toEqual(["gleich-1", "gleich-2", "spaet-1", "spaet-2"]);
+    expect(order.at(-1)).toBe("spaet-2");
+    warn.mockRestore();
+  });
 });
