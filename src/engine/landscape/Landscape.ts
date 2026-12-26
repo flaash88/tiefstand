@@ -19,7 +19,7 @@ import { DEPTH, depthOf } from "../depth";
 import type { FarLayer, Stage } from "../Stage";
 import { addTexture } from "../textures";
 import type { TileArea } from "../TileLayer";
-import { type LayerPlace, placeLayer, type Rect, surfaceRuns } from "./backdrop";
+import { type LayerPlace, placeLayer, type Rect, sizeOnScreen, surfaceRuns } from "./backdrop";
 import { createBlocks, type Phase } from "./blocks";
 import type { Painter } from "./painter";
 import { createParticles } from "./particles";
@@ -262,14 +262,14 @@ export class Landscape {
       const isWhole = def.inFront && hasVeil;
       const snap = isWhole ? Math.round : this.snap;
       const place = isWhole ? this.placeOf(layer, whole, Math.round(seaY), alpha) : this.placeOf(layer, view, seaY, alpha);
-      sprite.setVisible(place !== null);
-      if (!place) continue;
       // Das Bild beginnt auf einem ganzen Bildpunkt, sonst flimmern die Pixel.
-      const y = snap(place.y);
+      const size = place && sizeOnScreen(place, snap, !this.stage.usesWebGL);
+      sprite.setVisible(size !== null);
+      if (!size) continue;
       sprite
         .setAlpha(alpha)
-        .setPosition(place.x, y)
-        .setSize(place.width, Math.max(0, snap(place.y + place.height) - y))
+        .setPosition(place.x, size.y)
+        .setSize(size.width, size.height)
         .setTilePosition(snap(place.tileX), snap(place.tileY));
     }
     if (this.stage.blendsLayers) return;
