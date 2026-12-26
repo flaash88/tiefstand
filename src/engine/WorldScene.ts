@@ -19,7 +19,7 @@ import { drynessOf } from "../core/water";
 import { createWorld } from "../core/world";
 import { BundleLayer } from "./BundleLayer";
 import { DEPTH } from "./depth";
-import { farLayers, Landscape } from "./landscape/Landscape";
+import { farLayers, frontLayers, Landscape } from "./landscape/Landscape";
 import type { Painter } from "./landscape/painter";
 import { createSwimming, type Extent, extentOf, headingOf } from "./landscape/swimming";
 import { ObjectLayer } from "./ObjectLayer";
@@ -86,7 +86,7 @@ export class WorldScene extends Phaser.Scene {
     const { content } = this.session;
     addTileTexture(this.textures, content.tiles, this.art);
     const { landscape } = this.art;
-    this.stage = new Stage(this, this.painter && landscape ? farLayers(landscape) : []);
+    this.stage = new Stage(this, this.painter && landscape ? farLayers(landscape) : [], landscape ? frontLayers(landscape) : []);
     if (landscape && this.painter) {
       const worldOf = createWorld(content.map, content.tiles);
       this.landscape = new Landscape(this, this.stage, landscape, this.painter, content, worldOf, (value) => this.snap(value));
@@ -95,7 +95,7 @@ export class WorldScene extends Phaser.Scene {
     this.tiles = new TileLayer(this, this.stage, this.landscape);
     this.objects = new ObjectLayer(this, this.stage, this.art, content.map.objects, (object) => this.landscape?.depthOf(object) ?? DEPTH.objects);
     this.bundles = new BundleLayer(this, this.stage, this.session, this.art.drawBundle?.(), (value) => this.snap(value));
-    this.water = new WaterLayer(this, DEPTH.water, (value) => this.snap(value));
+    this.water = new WaterLayer(this, this.stage, (value) => this.snap(value));
     this.target = new TargetMarker(this, DEPTH.target);
     this.createFigures();
 
@@ -279,7 +279,7 @@ export class WorldScene extends Phaser.Scene {
             return [heading, { frames: frames.length, extent: extentOf(frames) }] as const;
           }),
         );
-      const sprite = this.add.image(0, 0, playerKey(slot, "idle", 0)).setOrigin(0.5, 1).setDepth(DEPTH.figures);
+      const sprite = this.stage.put(this.add.image(0, 0, playerKey(slot, "idle", 0)).setOrigin(0.5, 1), DEPTH.figures);
       this.figures.set(id, { sprite, slot, frameCounts, swimmer: swimmer ?? null });
     });
     this.placeFigures(1, 0);
