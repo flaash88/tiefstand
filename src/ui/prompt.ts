@@ -44,7 +44,7 @@ export function createPrompt(game: GameHandle, locate?: LocateWorld): Prompt {
   const sizeOf = (target: HTMLElement) => {
     const content = `${target.textContent} ${target.className} ${mouse.className}`;
     const known = sizes.get(target);
-    if (known?.content === content && known.height > 0) return known;
+    if (known?.content === content && known.height > MARGIN) return known;
     const size = { content, half: target.offsetWidth / 2 + MARGIN, height: target.offsetHeight + MARGIN };
     sizes.set(target, size);
     return size;

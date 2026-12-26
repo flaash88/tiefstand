@@ -209,9 +209,10 @@
     "notImplemented": "Das kann hier noch niemand.",
     "tooHard": "Der Stein ist stur. Es braucht besseres Werkzeug.",
     "alive": "Die Koralle lebt noch. Im Wasser gibt sie nichts her.",
-    "bedrock": "Der Fels bleibt, wo er ist.",
+    "bedrock": "Das bleibt, wo es ist.",
     "tooFar": "Zu weit weg.",
     "blocked": "Da ist etwas im Weg.",
+    "below": "Unter dir ginge es. Halt nach unten.",
     "nothingThere": "Hier ist nichts abzubauen.",
     "usedUp": "Aufgebraucht."
   },

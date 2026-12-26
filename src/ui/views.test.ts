@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { IDLE_INPUT, type GameContent, type GameState, type PlayerFocus, type PlayerState, type ProgressState, type SluiceObject, type Vec2 } from "../contracts";
+import { IDLE_INPUT, type GameContent, type GameState, type InputFrame, type PlayerFocus, type PlayerState, type ProgressState, type SluiceObject, type Vec2 } from "../contracts";
 import { createSoloSession } from "../core/soloSession";
 import { loadContent } from "../engine/content";
 import { testContent, testMap, testTuning } from "../core/testContent";
@@ -336,11 +336,11 @@ describe("Funkgerät, das ruft", () => {
 /** Mit der echten Karte und einem echten Rechenschritt: Das Spiel zielt nur auf Felder, die es abbauen kann. */
 describe("Warum sich nichts abbauen lässt", () => {
   const reef = loadContent();
-  const press = (position: Vec2, aim: Vec2 | null, change: Partial<PlayerState> = {}) => {
+  const press = (position: Vec2, aim: Vec2 | null, change: Partial<PlayerState> = {}, input: Partial<InputFrame> = {}) => {
     const { state } = createSoloSession(reef, { seed: 1 });
     const saved: GameState = { ...state, players: state.players.map((own) => ({ ...own, position, ...change })) };
     const game = createSoloSession(reef, { seed: 1, saved });
-    game.step({ ...IDLE_INPUT, mine: true, ...(aim ? { aim } : {}) });
+    game.step({ ...IDLE_INPUT, mine: true, ...(aim ? { aim } : {}), ...input });
     return miningRefusal(reef, game.world, game.focusOf(game.localPlayer), ownPlayer(game));
   };
   const tileOf = (id: string, x: number, y: number) => {
@@ -359,6 +359,30 @@ describe("Warum sich nichts abbauen lässt", () => {
     const start = ownPlayer(createSoloSession(reef, { seed: 1 })).position;
     expect(press(start, { x: start.x, y: start.y + 0.5 })).toBe("bedrock");
     expect(press(start, tileOf("coral", 38, 18))).toBe("tooFar");
+  });
+
+  it("liegt unter den Füßen, wenn man geradeaus zielt", () => {
+    tileOf("limestone", 68, 12);
+    expect(press({ x: 68.4, y: 12 }, null, { facing: "right" })).toBe("below");
+    expect(press({ x: 68.4, y: 12 }, null, { facing: "right" }, { moveY: 1 })).toBeNull();
+  });
+
+  it("behauptet kein Hindernis, wo nur nichts zu holen ist", () => {
+    const field = testMap(["....", "..d.", "####"], { x: 1, y: 1 }, 9);
+    const base = testContent({ ...field, legend: { ...field.legend, d: "dry" } });
+    const dry = { ...base, tiles: [...base.tiles, { id: "dry", solid: false, climbable: false }] };
+    const game = createSoloSession(dry, { seed: 1 });
+    game.step({ ...IDLE_INPUT, mine: true, aim: { x: 2.5, y: 1.5 } });
+    expect(miningRefusal(dry, game.world, game.focusOf(game.localPlayer), ownPlayer(game))).toBe("nothingThere");
+  });
+
+  it("hält sich in der Ohnmacht zurück", () => {
+    const coral = tileOf("coral", 38, 18);
+    const { state } = createSoloSession(reef, { seed: 1 });
+    const fainted = { ...ownPlayer(createSoloSession(reef, { seed: 1, saved: state })), blackout: { cause: "air", elapsedSeconds: 0, durationSeconds: 1 } } as const;
+    const asked = { ...fainted, position: { x: 37.5, y: 18 }, control: { ...fainted.control, lastInput: { ...IDLE_INPUT, mine: true, aim: coral } } };
+    expect(miningRefusal(reef, createSoloSession(reef, { seed: 1 }).world, at(null), asked)).toBeNull();
+    expect(miningRefusal(reef, createSoloSession(reef, { seed: 1 }).world, at(null), { ...asked, blackout: null })).toBe("alive");
   });
 
   it("bleibt still bei Klicks ins Leere und wenn der Abbau beginnt", () => {

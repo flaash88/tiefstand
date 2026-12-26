@@ -75,7 +75,7 @@ export function createHints(game: GameHandle, hand: () => Hand, touch: TouchTarg
       else if (isTrying) {
         isTrying = false;
         // Losgelassen, bevor es nachgab: Ein Klick reicht nicht.
-        if (!player.control.lastInput.mine) note(texts.hints.hold);
+        if (!player.control.lastInput.mine && !player.blackout) note(texts.hints.hold);
       }
       const lesson: Lesson | null = shown?.lesson ?? null;
       const now = hand();
