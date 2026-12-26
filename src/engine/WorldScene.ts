@@ -119,7 +119,7 @@ export class WorldScene extends Phaser.Scene {
     this.water.update(area, world, state, colors);
     // Malt sofort. Was klein gezeichnet wird, muss darum schon am Platz sein, sonst hinkt es ein Bild hinterher.
     this.stage.draw(rect, this.cameras.main.zoom, this.snap(state.water.surfaceY * TILE_SIZE), layers ?? [], colors);
-    this.target.update(this.session.focusOf(this.session.localPlayer));
+    this.showTarget();
     this.moveCurtain(area, deltaMs);
   }
 
@@ -254,6 +254,17 @@ export class WorldScene extends Phaser.Scene {
     return state.players
       .filter((player) => player.presence !== "gone" && isHeadUnderWater(player, world, content.tuning.player))
       .map(({ position: { x, y }, facing }) => ({ x: x + (facing === "left" ? -0.5 : 0.5), y: y - height * 0.7 }));
+  }
+
+  private showTarget(): void {
+    const { content, localPlayer, state, world } = this.session;
+    const focus = this.session.focusOf(localPlayer);
+    const at = focus.targetTile;
+    const held = state.players.find(({ id }) => id === localPlayer)?.selectedPlaceable;
+    const item = content.items.find(({ id }) => id === held);
+    // Auf freiem Feld wird gebaut, sonst abgebaut.
+    const isBuilding = at !== null && world.tileAt(at.x, at.y) === null && item?.kind === "placeable";
+    this.target.update(focus, isBuilding ? { tile: item.places, isWet: world.isWet(at.x, at.y) } : null);
   }
 
   /** Später dazukommende Mitspieler kommen mit F5. */
