@@ -46,6 +46,15 @@ describe("Vorrat an Geländeblöcken", () => {
     expect(tiles()).toEqual(["nah", "mittel", "fern"]);
   });
 
+  it("vergibt den nächsten Block, sobald einer fertig ist, und wartet nicht auf das nächste Bild", async () => {
+    const { blocks, asked, tiles } = setup();
+    for (const [block, tile] of ["a", "b", "c"].entries()) blocks.want(block, "now", patch(tile));
+    blocks.work((block) => -block);
+    await asked[0]?.finish("c");
+    await asked[1]?.fail();
+    expect(tiles()).toEqual(["c", "b", "a"]);
+  });
+
   it("zeigt das alte Bild, bis das neue fertig ist, und gibt es dann frei", async () => {
     const { blocks, asked, dropped } = setup();
     expect(blocks.shown(1, "now")).toBe(undefined);

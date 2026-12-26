@@ -1,14 +1,17 @@
 import type { LandscapeArt, PixelImage, SurfaceArt, TerrainPatch } from "../../contracts";
 import { cutBlock, type CutBlock, cutRows, type Cutout } from "./cutout";
 
+/** `later`: Davon ist noch nichts zu sehen, alles andere geht vor. */
+export type Urgency = "now" | "later";
+
 /** Malt, ohne das Spiel aufzuhalten. */
 export interface Painter {
   /** So viele Aufträge laufen wirklich gleichzeitig. */
   readonly parallel: number;
   block(patch: TerrainPatch): Promise<CutBlock | null>;
   /** `null`: Auf der Ebene ist nichts zu sehen. */
-  layer(id: string): Promise<Cutout | null>;
-  scenery(id: string): Promise<readonly PixelImage[]>;
+  layer(id: string, urgency?: Urgency): Promise<Cutout | null>;
+  scenery(id: string, urgency?: Urgency): Promise<readonly PixelImage[]>;
   surface(): Promise<SurfaceArt>;
 }
 
@@ -64,36 +67,69 @@ export function servePainter(scope: PaintScope, art: Brush): void {
   });
 }
 
+interface Order {
+  readonly job: Job;
+  readonly urgency: Urgency;
+  readonly resolve: (result: unknown) => void;
+  readonly reject: (error: unknown) => void;
+}
+
 interface Desk {
   readonly worker: PaintWorker;
-  readonly open: Map<number, { readonly job: Job; readonly resolve: (result: unknown) => void; readonly reject: (error: Error) => void }>;
+  readonly open: Map<number, Order>;
 }
+
+/**
+ * So viele Aufträge liegen höchstens bei einem Worker. Der zweite wartet dort schon, damit nach dem ersten keine Pause
+ * entsteht. Was Zeit hat, bekommt nur, wer sonst nichts tut: Einmal abgeschickt, lässt sich nichts mehr vorziehen.
+ */
+const AT_DESK: Readonly<Record<Urgency, number>> = { now: 2, later: 1 };
 
 export function createPainter(art: Brush, workers: readonly PaintWorker[]): Painter {
   const desks = new Set<Desk>();
   let tickets = 0;
 
-  /** Notfalls hier, aber in einem eigenen Durchlauf, damit dazwischen Bilder erscheinen. */
-  const paintHere = (job: Job) =>
-    new Promise<unknown>((resolve, reject) => {
-      setTimeout(() => {
-        try {
-          resolve(perform(art, job));
-        } catch (error) {
-          reject(error);
-        }
-      });
-    });
+  const waiting: Record<Urgency, Order[]> = { now: [], later: [] };
+  let isPaintingHere = false;
 
-  const paint = (job: Job): Promise<unknown> => {
-    const desk = [...desks].toSorted((a, b) => a.open.size - b.open.size)[0];
-    if (!desk) return paintHere(job);
-    const ticket = tickets++;
-    return new Promise((resolve, reject) => {
-      desk.open.set(ticket, { job, resolve, reject });
-      desk.worker.postMessage({ ticket, job } satisfies Request, []);
+  /** Notfalls hier, aber jedes in einem eigenen Durchlauf, damit dazwischen Bilder erscheinen. */
+  const paintHere = () => {
+    if (isPaintingHere) return;
+    isPaintingHere = true;
+    setTimeout(() => {
+      isPaintingHere = false;
+      const order = waiting.now.shift() ?? waiting.later.shift();
+      if (!order) return;
+      try {
+        order.resolve(perform(art, order.job));
+      } catch (error) {
+        order.reject(error);
+      }
+      handOut();
     });
   };
+
+  /** Verteilt, was wartet, an die Worker mit der wenigsten Arbeit. */
+  const handOut = () => {
+    for (const urgency of ["now", "later"] as const) {
+      while (waiting[urgency].length > 0) {
+        const desk = [...desks].toSorted((a, b) => a.open.size - b.open.size)[0];
+        if (!desk) return paintHere();
+        if (desk.open.size >= AT_DESK[urgency]) break;
+        const order = waiting[urgency].shift();
+        if (!order) break;
+        const ticket = tickets++;
+        desk.open.set(ticket, order);
+        desk.worker.postMessage({ ticket, job: order.job } satisfies Request, []);
+      }
+    }
+  };
+
+  const paint = (job: Job, urgency: Urgency = "now") =>
+    new Promise<unknown>((resolve, reject) => {
+      waiting[urgency].push({ job, urgency, resolve, reject });
+      handOut();
+    });
 
   for (const worker of workers) {
     const desk: Desk = { worker, open: new Map() };
@@ -104,12 +140,14 @@ export function createPainter(art: Brush, workers: readonly PaintWorker[]): Pain
       desk.open.delete(data.ticket);
       if ("error" in data) order?.reject(new Error(data.error));
       else order?.resolve(data.result);
+      handOut();
     });
     worker.addEventListener("error", (event) => {
       if (!desks.delete(desk)) return;
       console.warn("Ein Maler im Hintergrund ist ausgefallen, die anderen übernehmen", (event as ErrorEvent).message);
       worker.terminate();
-      for (const { job, resolve, reject } of desk.open.values()) paint(job).then(resolve, reject);
+      for (const order of [...desk.open.values()].toReversed()) waiting[order.urgency].unshift(order);
+      handOut();
     });
   }
 
@@ -119,8 +157,8 @@ export function createPainter(art: Brush, workers: readonly PaintWorker[]): Pain
     },
     // Die Antwort passt zum Auftrag, das weiß nur der Worker.
     block: (patch) => paint({ kind: "block", patch }) as Promise<CutBlock | null>,
-    layer: (id) => paint({ kind: "layer", id }) as Promise<Cutout | null>,
-    scenery: (id) => paint({ kind: "scenery", id }) as Promise<readonly PixelImage[]>,
+    layer: (id, urgency) => paint({ kind: "layer", id }, urgency) as Promise<Cutout | null>,
+    scenery: (id, urgency) => paint({ kind: "scenery", id }, urgency) as Promise<readonly PixelImage[]>,
     surface: () => paint({ kind: "surface" }) as Promise<SurfaceArt>,
   };
 }
