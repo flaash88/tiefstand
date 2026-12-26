@@ -1,9 +1,10 @@
 import { TILE_SIZE, type ArtProvider, type MapObjectKind, type PixelImage } from "../contracts";
 import { landscape } from "./landscape";
+import { daylightAt } from "./landscape/daylight";
 import { drawFigure } from "./landscape/figure";
 import { drawMapObject, isScenic } from "./landscape/objects";
-import { SKY, WATER, WOOD } from "./stilprobe/palette";
-import { hash, noise, pick } from "./stilprobe/pixels";
+import { DAWN_SKY, DUSK_SKY, NIGHT_SEA, NIGHT_SKY, SKY, WATER, WOOD } from "./stilprobe/palette";
+import { hash, mix, noise, pick } from "./stilprobe/pixels";
 
 /** Einzelne Kacheln aus F1: einfarbige Flächen mit etwas Körnung. Das Riff malt `landscape`, diese bleiben für alles ohne eigenes Gelände. */
 const TILE_COLORS: Readonly<Record<string, { readonly wet: number; readonly dry: number }>> = {
@@ -83,7 +84,11 @@ export const art: ArtProvider = {
   },
 
   // Vor der Welt liegt nur ein Hauch Wasser, alles andere ist schon nass gemalt. Nach dem Absenken färbte er sonst tiefen Fels.
-  atmosphere: ({ dryness }) => ({ sky: SKY[5] ?? 0, water: WATER[4] ?? 0, waterAlpha: 0.1 * (1 - dryness) }),
+  atmosphere: ({ dryness, minuteOfDay }) => {
+    const { night, dawn, dusk } = daylightAt(minuteOfDay);
+    const sky = mix(mix(mix(SKY[5] ?? 0, DAWN_SKY, dawn), DUSK_SKY, dusk), NIGHT_SKY[2] ?? 0, night);
+    return { sky, water: mix(WATER[4] ?? 0, NIGHT_SEA, night), waterAlpha: 0.1 * (1 - dryness) };
+  },
 
   landscape,
 };

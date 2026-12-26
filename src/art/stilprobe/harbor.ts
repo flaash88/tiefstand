@@ -5,7 +5,7 @@ import type { Ground, Relief, Site } from "./relief";
 import { isWood, sink } from "./terrain";
 
 /** Felder des Pegelhauses: über dem Deck, zwischen den beiden Leitern. */
-const HOUSE = { first: 52, last: 59, floorRow: 7 };
+export const HOUSE = { first: 52, last: 59, floorRow: 7 };
 const WALL = 45;
 const ROOF = 24;
 const DOOR = { width: 6, height: 32 };
@@ -258,7 +258,7 @@ export function paintFloat(canvas: Canvas, relief: Site, y: number): void {
   canvas.sprite(x - 3, y, ["..iiiiiiii..", ".aaaaaaaaaa.", "ahhhaaaaaaaa", "ahaaaaaaaaar", "aaaaaaaaarrr", ".arrrrrrrrr."], { i: INK, a: AMBER, h: HOT, r: RUST[3] ?? 0 });
 }
 
-const lamppostTop = (relief: Site): Vec2 => {
+export const lamppostTop = (relief: Site): Vec2 => {
   const at = relief.place(49, 8);
   return { x: at.x + 9, y: at.y - 46 };
 };

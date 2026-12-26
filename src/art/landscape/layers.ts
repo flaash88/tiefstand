@@ -3,14 +3,17 @@ import { halfWidth, type Needle, NEEDLES, paintFog, paintNeedles, paintSky, SUN_
 import { LOW_SUN, paintDrySky, paintTowers } from "../stilprobe/dry";
 import { FOG, LIGHT, SUN, WATER } from "../stilprobe/palette";
 import { Canvas, mix, noise, pick, smooth } from "../stilprobe/pixels";
+import { daylightAt } from "./daylight";
 import { loopClouds, loopNoise } from "./loops";
+import { JELLY_TOP, NIGHT_TOP, paintDawn, paintDusk, paintFinds, paintGlints, paintJellies, paintLowGlints, paintMist, paintNight, paintNightSky } from "./night";
+import { LOW_SHORE, SHORE } from "./props";
 
 /** Bildzeile der alten Wasserlinie in der Stilprobe. Alles Ferne ist in ihren Koordinaten gemalt. */
 const SEA = 128;
 /** Die Ferne wandert kaum mit. Himmel, Nadeln und ferne Riffe teilen sich diesen Wert, sonst rutschen sie auseinander. */
 export const FAR_FOLLOW = 0.15;
 export const FAR_WIDTH = 1024;
-const FAR_LEFT = -60;
+export const FAR_LEFT = -60;
 /** So weit reicht der Himmel über die alte Wasserlinie. */
 const ABOVE = 232;
 /** Auf niedrigen Bildschirmen liegt das Meer unter der Bildmitte und damit tiefer als der gemalte Horizont. */
@@ -38,26 +41,73 @@ export const LAYERS: readonly LayerDef[] = [
   { id: "far-wet", inFront: false, anchor: "start", visible: "aboveSea", offsetY: -ABOVE, followX: FAR_FOLLOW, followY: FAR_FOLLOW },
   // Eine Sonne für beide Himmel. Sie hängt am Meer und sinkt mit ihm.
   { id: "sun", inFront: false, anchor: "sea", visible: "aboveSea", offsetY: SUN_AT.y - SUN_AT.radius - SEA, followX: FAR_FOLLOW, followY: SUN_FOLLOW },
+  // Ein Nachthimmel für beide Fassungen: Seine Felsnadeln reichen bis hinunter, das Meer deckt zu, was noch darunter liegt.
+  { id: "night-sky", inFront: false, anchor: "start", visible: "aboveSea", offsetY: -ABOVE, followX: FAR_FOLLOW, followY: FAR_FOLLOW },
   { id: "sea", inFront: false, anchor: "sea", visible: "belowSea", offsetY: 0, followX: 0.3, followY: 1 },
   // Fels steht, auch unter Wasser: Beim Absenken wandert die Wasserlinie an ihm herunter.
   { id: "depths", inFront: false, anchor: "start", visible: "belowSea", offsetY: -ABOVE, followX: FAR_FOLLOW, followY: FAR_FOLLOW },
   // Nebel über dem Wasser und Lichtbahnen darunter liegen nie übereinander und passen darum auf ein Bild.
   { id: "light", inFront: false, anchor: "sea", visible: "everywhere", offsetY: -64, followX: 0.6, followY: 1, driftX: 2 },
+  // Vor der Welt, jedes nur zu seiner Zeit: Bei Deckkraft 0 zeichnet die Engine nichts, tagsüber kostet das also nichts.
+  { id: "night", inFront: true, anchor: "start", visible: "everywhere", offsetY: NIGHT_TOP, followX: 1, followY: 1 },
+  { id: "finds", inFront: true, anchor: "start", visible: "aboveSea", offsetY: NIGHT_TOP, followX: 1, followY: 1 },
+  { id: "glints", inFront: true, anchor: "start", visible: "belowSea", offsetY: 0, followX: 1, followY: 1 },
+  { id: "glints-dry", inFront: true, anchor: "start", visible: "belowSea", offsetY: LOW_SHORE + NIGHT_TOP, followX: 1, followY: 1 },
+  { id: "jellies", inFront: true, anchor: "start", visible: "belowSea", offsetY: JELLY_TOP + NIGHT_TOP, followX: 1, followY: 1 },
+  { id: "dawn", inFront: true, anchor: "start", visible: "aboveSea", offsetY: NIGHT_TOP, followX: 1, followY: 1 },
+  { id: "mist-wet", inFront: true, anchor: "start", visible: "aboveSea", offsetY: -84, followX: 1, followY: 1 },
+  { id: "mist-dry", inFront: true, anchor: "start", visible: "aboveSea", offsetY: LOW_SHORE + NIGHT_TOP - 84, followX: 1, followY: 1 },
+  { id: "dusk", inFront: true, anchor: "start", visible: "everywhere", offsetY: NIGHT_TOP, followX: 1, followY: 1 },
+  { id: "dusk-deep", inFront: true, anchor: "start", visible: "aboveSea", offsetY: NIGHT_TOP, followX: 1, followY: 1 },
 ];
 
-export function layerAlpha(id: string, { dryness }: Moment): number {
+export function layerAlpha(id: string, { dryness, minuteOfDay }: Moment): number {
+  const { night, dawn, dusk, sun } = daylightAt(minuteOfDay);
+  // Morgens und abends scheint die Farbe aus `atmosphere` durch die Ferne: So glüht der Himmel, ohne dass eine Ebene dazukommt.
+  const clear = 1 - Math.max(0.3 * dawn, 0.32 * dusk);
   switch (id) {
     // Liegt fertig unter dem nassen Himmel, der darüber ausblendet.
     case "far-dry":
-      return dryness > 0 ? 1 : 0;
+      // Beide Himmel zusammen lassen immer gleich viel Glut durch.
+      return dryness > 0 && night < 1 ? 1 - (1 - clear) / (1 - clear * (1 - dryness)) : 0;
     case "far-wet":
-      return 1 - dryness;
+      return night < 1 ? clear * (1 - dryness) : 0;
     case "light":
-      return 1 - smooth(0, 0.7, dryness);
+      // Nachts bleibt ein Rest: Mondlicht.
+      return (1 - smooth(0, 0.7, dryness)) * (1 - 0.72 * night);
+    case "sun":
+      return sun;
+    case "night-sky":
+    case "night":
+      return night;
+    case "finds":
+      return night * dryness;
+    case "sea":
+      // Darunter liegt die dunkle Wasserfarbe aus `atmosphere`.
+      return 1 - 0.5 * night;
+    case "dawn":
+      return dawn;
+    case "mist-wet":
+      return dawn * (1 - smooth(0, 0.3, dryness));
+    case "mist-dry":
+      return dawn * smooth(0.7, 1, dryness);
+    case "dusk":
+      return dusk;
+    case "dusk-deep":
+      return dusk * smooth(0, 0.6, dryness);
+    case "glints":
+      return night * (1 - smooth(0, 0.1, dryness)) * twinkle(minuteOfDay);
+    case "glints-dry":
+      return night * smooth(0.9, 1, dryness) * twinkle(minuteOfDay);
+    case "jellies":
+      return night * (1 - smooth(0.4, 0.55, dryness));
     default:
       return 1;
   }
 }
+
+/** Sterne im Wasser funkeln. Zeit kommt nur aus der Simulation, auch hier. */
+const twinkle = (minuteOfDay: number) => 0.75 + 0.25 * Math.sin((minuteOfDay / 9) * 2 * Math.PI);
 
 const PAINTERS: Readonly<Record<string, () => Canvas>> = {
   "far-wet": () => {
@@ -85,6 +135,17 @@ const PAINTERS: Readonly<Record<string, () => Canvas>> = {
   sea: paintSea,
   depths: paintDepths,
   light: paintLight,
+  "night-sky": () => paintNightSky(new Canvas(FAR_WIDTH, 484, FAR_LEFT, SEA - ABOVE), SEA, ALL_NEEDLES),
+  night: paintNight,
+  finds: paintFinds,
+  glints: paintGlints,
+  "glints-dry": paintLowGlints,
+  jellies: paintJellies,
+  dawn: paintDawn,
+  "mist-wet": () => paintMist(SHORE),
+  "mist-dry": () => paintMist(LOW_SHORE),
+  dusk: () => paintDusk("high"),
+  "dusk-deep": () => paintDusk("deep"),
 };
 
 export function drawLayer(id: string): PixelImage {
