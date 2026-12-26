@@ -14,8 +14,8 @@ import { createHotbar } from "./hotbar";
 import { createHud } from "./hud";
 import { createIntro } from "./intro";
 import { createKeyboard } from "./keyboard";
-import { createMouse } from "./mouse";
 import { createLoading } from "./loading";
+import { createMouse } from "./mouse";
 import { createPauseMenu, toggleFullscreen } from "./pause";
 import pcStyles from "./pc.css?inline";
 import { defineCursors, drawMenu, type CursorName } from "./pixels";
@@ -33,7 +33,7 @@ import { createVolumePanel } from "./volume";
 import { countOf, dialogView, hotbarView, itemDef, miningRefusal, miningView, ownPlayer } from "./views";
 
 /** Alles, was einen Klick selbst nimmt. Stick und Knopffläche sind am PC unsichtbar, dort geht die Maus in die Welt. */
-const WINDOWS = "button, .framed, .dialog, .pause, .rotate, .intro, .loading, .chip";
+const WINDOWS = "button, .framed, .dialog, .pause, .rotate, .intro, .chip";
 
 const isWorld = (target: EventTarget | null) => !(target instanceof Element) || target.closest(WINDOWS) === null;
 
@@ -125,7 +125,9 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
     isWorld,
     tick: () => game.state.tick,
     rightAction: () => (game.focusOf(game.localPlayer).aimedObject ? "interact" : "build"),
-    turnWheel: hotbar.turn,
+    turnWheel: (direction) => {
+      if (!loading.isOpen()) hotbar.turn(direction);
+    },
     onUse: () => useTouch(false),
   });
   const keyboard = createKeyboard(window, {
@@ -156,7 +158,12 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
   }
   const intro = createIntro(game, releaseAll, sound);
   const rotate = createRotateHint(game, releaseAll);
-  const loading = createLoading(root, worldShown, signal, () => refresh());
+  const loading = createLoading(root, worldShown, signal, () => {
+    // Geklickt hat bisher niemand auf etwas, das er sah. Laufen und Zielen gelten weiter.
+    mouse.release();
+    presses.releaseAll();
+    refresh();
+  });
 
   defineCursors(page);
   root.append(
@@ -202,6 +209,7 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
     if (refusal) hud.note(texts.notes[refusal]);
   };
   function pressed(action: Action): void {
+    if (loading.isOpen()) return;
     const player = ownPlayer(game);
     // Worauf der Druck zielt, weiß das Spiel erst mit dem nächsten Rechenschritt.
     if (action === "mine") minedAt = game.state.tick;
@@ -335,7 +343,7 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
       hints.destroy();
       hud.destroy();
       rotate.destroy();
-      root.classList.remove("sea-sinks", "no-world", "arriving");
+      root.classList.remove("sea-sinks", "no-world");
       delete page.dataset.cursor;
       root.replaceChildren();
     },

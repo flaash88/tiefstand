@@ -20,6 +20,9 @@ export const waitMs = (sinceStart: number) => Math.max(AT_LEAST_MS, NOTICED_MS -
 /** So lange blendet die Anzeige aus und alles andere ein, während der Vorhang aufgeht. */
 const FADE_MS = 500;
 
+/** Dunkelheit deckt vom ersten Bild an, sonst schimmert die Welt durch eine Ohnmacht. */
+const COMES_WITH_WORLD = ":scope > :not(style, .loading, .intro, .rotate, .blackout, .vignette)";
+
 /** Was erst mit der Welt Sinn ergibt: handeln, Fächer, Taschen, Menü. Wer schon losläuft, darf die Taste halten. */
 const NEEDS_WORLD = /^(?:Space|Escape|Key[BCEIJK]|(?:Digit|Numpad)[1-9])$/;
 export const needsWorld = (code: string) => NEEDS_WORLD.test(code);
@@ -58,15 +61,12 @@ export function createLoading(root: HTMLElement, worldShown: WorldShown | undefi
     if (signal.aborted) return;
     isOpen = false;
     root.classList.remove("no-world");
-    root.classList.add("arriving");
-    node.classList.add("leaving");
     // Von da weg, wo die Anzeige gerade ist. War sie noch gar nicht zu sehen, soll sie nicht zum Schluss aufblitzen.
     node.animate([{ opacity: getComputedStyle(node).opacity }, { opacity: 0 }], { duration: 0.7 * FADE_MS, easing: "ease-in", fill: "forwards" });
     onShown();
-    window.setTimeout(() => {
-      root.classList.remove("arriving");
-      node.remove();
-    }, FADE_MS);
+    // Nicht über den Stil: Fenster und Hinweise haben dort eigene Bewegungen, die sonst danach noch einmal anfingen.
+    for (const part of root.querySelectorAll(COMES_WITH_WORLD)) part.animate([{ opacity: 0 }, {}], { duration: FADE_MS, easing: "ease-out" });
+    window.setTimeout(() => node.remove(), FADE_MS);
   });
 
   return {

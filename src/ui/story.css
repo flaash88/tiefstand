@@ -109,8 +109,10 @@
 /* ---- Laden ---- */
 
 /* Ohne Welt gibt es nichts zu bedienen. Anfang und Drehhinweis gehen vor. */
-#ui.no-world > :not(.loading, .intro, .rotate) { display: none !important; }
-#ui.arriving > :not(.loading, .intro, .rotate) { animation: appear 0.5s ease-out; }
+#ui.no-world > :not(.loading, .intro, .rotate, .stick) { display: none !important; }
+/* Wer den Daumen schon auflegt, läuft los, sobald die Welt da ist. Zu sehen ist der Stick noch nicht. */
+#ui.no-world > .stick { opacity: 0; }
+html:has(> body > #ui.no-world) { cursor: var(--cursor-arrow); }
 .loading {
   position: absolute;
   inset: 0;
@@ -119,14 +121,10 @@
   justify-items: center;
   gap: 14px;
   padding-bottom: 5vh;
-  pointer-events: auto;
-  touch-action: none;
-  cursor: var(--cursor-arrow);
   text-shadow: 0 2px 0 var(--ink), 0 0 5px rgb(11 30 42 / 0.55);
   /* Wer schnell geladen hat, sieht davon nichts. */
   animation: appear 0.4s var(--wait) ease-out backwards;
 }
-.loading.leaving { pointer-events: none; }
 #ui .loading p { font-size: clamp(17px, 2.6vh, 27px); font-weight: 600; }
 .stream { position: relative; width: 156px; height: 132px; overflow: hidden; }
 /* Nur ganze Vergrößerungen, wie beim Titel. */
