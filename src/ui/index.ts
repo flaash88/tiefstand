@@ -36,6 +36,9 @@ const WINDOWS = "button, .framed, .dialog, .pause, .rotate, .intro, .chip";
 
 const isWorld = (target: EventTarget | null) => !(target instanceof Element) || target.closest(WINDOWS) === null;
 
+/** So viel Luft muss weg sein, bis der Hinweis am Ding den Blasen Platz macht. Wer nur auf den Wellen wippt, taucht nicht. */
+const UNDER_SECONDS = 0.5;
+
 /** Maus, Tastatur, Daumenstick und Knöpfe liefern dieselbe Eingabe. Anzeige und Fenster lesen nur, was im Zustand steht. */
 export const mountUi: MountUi = (root, game, saves, _display, sound, locate) => {
   const { content } = game;
@@ -111,6 +114,7 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate) => 
     { stick: stick.show, jump: pad.buttons.jump.node, mine: pad.buttons.mine.node, build: pad.buttons.build.node },
     bagButton,
     hotbar.node,
+    hud.note,
     locate,
   );
 
@@ -212,7 +216,7 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate) => 
   const objectLabels: Readonly<Record<MapObjectKind, string>> = texts.objects;
   let shownPlaceable: string | null = null;
 
-  const updateUse = (focus: PlayerFocus) => {
+  const updateUse = (player: PlayerState, focus: PlayerFocus) => {
     const nearby = focus.nearbyObject === null ? undefined : objects.get(focus.nearbyObject);
     const label = nearby ? objectLabels[nearby.kind] : null;
     const { interact } = pad.buttons;
@@ -221,7 +225,7 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate) => 
       setText(interact.label, label);
       interact.node.setAttribute("aria-label", label);
     }
-    prompt.update(!nearby || label === null || isSideOpen() || dialogView(game) ? null : { object: nearby, key: focus.aimedObject ? texts.prompt.mouse : texts.prompt.key, label });
+    prompt.update(!nearby || label === null || isSideOpen() || dialogView(game) ? null : { object: nearby, label, isAimed: Boolean(focus.aimedObject), isUnder: player.maxAirSeconds - player.airSeconds > UNDER_SECONDS });
   };
 
   const updatePad = (player: PlayerState, focus: PlayerFocus) => {
@@ -281,7 +285,7 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate) => 
     hud.update(player);
     hotbar.update(player);
     answerMining(player, focus);
-    updateUse(focus);
+    updateUse(player, focus);
     updatePad(player, focus);
     updateCursor(focus);
     hints.update(player, focus, input.read(), isSideOpen() || dialogView(game) !== null);

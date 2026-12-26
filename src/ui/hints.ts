@@ -42,7 +42,7 @@ const put = (target: HTMLElement, x: number, y: number) => {
 };
 
 /** Kleine Tasten an der Figur, die sich selbst drücken. Was wann erscheint, entscheidet `lessons.ts`. */
-export function createHints(game: GameHandle, hand: () => Hand, touch: TouchTargets, bagButton: HTMLElement, hotbar: HTMLElement, locate?: LocateWorld): Hints {
+export function createHints(game: GameHandle, hand: () => Hand, touch: TouchTargets, bagButton: HTMLElement, hotbar: HTMLElement, note: (text: string) => void, locate?: LocateWorld): Hints {
   const { height } = game.content.tuning.player;
   const memory = remember(game.state.tick);
   const lessons = createLessons(game, memory.known, STEP_SECONDS, memory.save);
@@ -53,9 +53,16 @@ export function createHints(game: GameHandle, hand: () => Hand, touch: TouchTarg
   const node = el("div", "hints", ...Object.values(caps), mouse.mine, mouse.build, work);
   node.setAttribute("aria-hidden", "true");
 
+  /** Jemand hat angefangen abzubauen und noch nie etwas bekommen. */
+  let isTrying = false;
+
   const stopListening = [
     game.events.on("playerJumped", ({ player }) => player === game.localPlayer && lessons.learn("jump")),
-    game.events.on("tileMined", ({ player }) => player === game.localPlayer && lessons.learn("mine")),
+    game.events.on("tileMined", ({ player }) => {
+      if (player !== game.localPlayer) return;
+      isTrying = false;
+      lessons.learn("mine");
+    }),
     game.events.on("tileBuilt", ({ player }) => player === game.localPlayer && lessons.learn("build")),
     game.events.on("itemCrafted", ({ player }) => player === game.localPlayer && lessons.learn("craft")),
   ];
@@ -64,6 +71,12 @@ export function createHints(game: GameHandle, hand: () => Hand, touch: TouchTarg
     node,
     update(player, focus, input, isBusy) {
       const shown = lessons.update(player, focus, input, isBusy);
+      if (player.control.mining) isTrying = !lessons.knows("mine");
+      else if (isTrying) {
+        isTrying = false;
+        // Losgelassen, bevor es nachgab: Ein Klick reicht nicht.
+        if (!player.control.lastInput.mine) note(texts.hints.hold);
+      }
       const lesson: Lesson | null = shown?.lesson ?? null;
       const now = hand();
       const isTouch = now === "touch";
@@ -74,7 +87,7 @@ export function createHints(game: GameHandle, hand: () => Hand, touch: TouchTarg
         const isShown = !isTouch && (shown?.ways.includes(way) ?? false);
         cap.classList.toggle("hidden", !isShown);
         if (!isShown) continue;
-        setText(cap, lesson === "jump" ? texts.actions.jump.key : labels[way]);
+        setText(cap, lesson === "jump" ? texts.hints.jump : labels[way]);
         const [dx, side] = SHIFT[way];
         const dy = lesson === "surface" ? -OVER_BUBBLES : side;
         put(cap, middle.x + dx * middle.tile, middle.y + dy * middle.tile);

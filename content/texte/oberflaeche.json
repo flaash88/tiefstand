@@ -108,11 +108,12 @@
   },
   "hints": {
     "letters": { "left": "A", "right": "D", "up": "W", "down": "S" },
+    "jump": "Leertaste",
+    "hold": "Halten, bis es nachgibt.",
     "arrows": { "left": "←", "right": "→", "up": "↑", "down": "↓" }
   },
   "prompt": {
-    "key": "E",
-    "mouse": "Rechtsklick"
+    "key": "E"
   },
   "pause": {
     "title": "Kurz auftauchen",
@@ -180,6 +181,7 @@
     "broken": "Verrostet, verbogen und beleidigt. Mit den richtigen Teilen verzeiht sie alles.",
     "madeInHarbor": "Entsteht oben im Haus.",
     "madeAnywhere": "Lässt sich craften.",
+    "found": { "limestone": "Der helle Stein am Riff ist Kalk." },
     "repair": "Reparieren",
     "repaired": "Der Hebel bewegt sich wieder. Er wartet auf dich, nicht umgekehrt.",
     "level": "Pegel",

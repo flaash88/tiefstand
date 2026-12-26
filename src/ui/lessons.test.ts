@@ -101,6 +101,21 @@ describe("Handgriffe am Anfang", () => {
     expect(g.learned()).toContain("surface");
   });
 
+  it("lässt den Sprung stehen, wenn man loslässt und überlegt, zeigt ihn aber nicht jedem, der nur dasteht", () => {
+    const step = [...Array.from({ length: 5 }, () => "............"), ".....#######", "############"];
+    const g = play(step, { at: { x: 3, y: 5 }, known: ["move"] });
+    g.run(1.5, { moveX: 1 });
+    expect(lessonOf(g.run(2))).toBe("jump");
+    const idle = play(step, { at: { x: 4.6, y: 5 }, known: ["move"] });
+    expect(idle.run(4)).toBeNull();
+  });
+
+  it("zeigt den Sprung auch neben einer Leiter, wenn jemand schon klettern kann", () => {
+    const rows = ["............", "............", "....H.......", "....H.......", "....H.......", "....H#######", "############"];
+    const g = play(rows, { at: { x: 4.5, y: 5 }, known: ["move", "climb"] });
+    expect(lessonOf(g.run(1, { moveX: 1 }))).toBe("jump");
+  });
+
   it("zeigt den Sprung auch im Wasser vor der Uferkante und an der Leiter lieber das Klettern", () => {
     const shore = (edge: string) => [...Array.from({ length: 4 }, () => "........"), ...Array.from({ length: 6 }, () => edge)];
     const swimmer = play(shore(".....###"), { at: { x: 3, y: 4 }, surface: 4, known: ["dive"] });

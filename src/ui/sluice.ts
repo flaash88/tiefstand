@@ -64,11 +64,11 @@ export function createSluice(game: GameHandle, hud: Pick<Hud, "note" | "previewL
     return answer;
   };
 
+  const found: Readonly<Record<string, string>> = texts.sluice.found;
   const part = ({ item, need, have, madeAt }: SluicePartView) => {
     const about = el("div", "about", el("strong", "", itemName(content, item)));
-    if (have < need && madeAt) {
-      about.append(el("p", "hint", madeAt === "harbor" ? texts.sluice.madeInHarbor : texts.sluice.madeAnywhere));
-    }
+    const origin = madeAt === null ? found[item] : madeAt === "harbor" ? texts.sluice.madeInHarbor : texts.sluice.madeAnywhere;
+    if (have < need && origin) about.append(el("p", "hint", origin));
     return el(
       "li",
       have < need ? "short" : "",

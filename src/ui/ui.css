@@ -189,6 +189,7 @@ kbd {
 .above { position: absolute; left: 0; top: 0; display: grid; justify-items: center; gap: 6px; width: max-content; }
 .pointer { width: 0; height: 0; border: 7px solid transparent; border-top-color: var(--brass); border-bottom-width: 0; filter: drop-shadow(0 0 0 var(--ink)) drop-shadow(0 2px 0 var(--ink)); animation: bob 0.9s steps(2) infinite alternate; }
 .person .pointer { display: none; }
+.below .pointer { order: -1; border-width: 0 7px 7px; border-color: transparent transparent var(--brass); }
 .talking .above { display: none; }
 .calling { padding: 5px 7px; background: rgb(11 30 42 / 0.82); }
 .calling .signal { position: static; }

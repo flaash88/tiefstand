@@ -5,9 +5,9 @@ import { countOf, miningView, recipeView } from "./views";
  * Handgriffe, die man am Anfang nicht wissen kann. Gezeigt wird nur eine Taste, nie ein Satz, und nur, wenn jemand zögert.
  * Wer es von selbst tut, sieht davon nichts. Einmal getan, kommt sie nie wieder.
  */
-export type Lesson = "surface" | "jump" | "dive" | "climb" | "move" | "mine" | "build" | "craft";
+export type Lesson = "surface" | "dive" | "climb" | "jump" | "move" | "mine" | "build" | "craft";
 /** Was wichtiger ist, steht vorn. Mehr als eines gleichzeitig wäre schon eine Anleitung. */
-export const LESSONS: readonly Lesson[] = ["surface", "jump", "dive", "climb", "move", "mine", "build", "craft"];
+export const LESSONS: readonly Lesson[] = ["surface", "dive", "climb", "jump", "move", "mine", "build", "craft"];
 
 /** So lange darf man zögern, in Sekunden der Spielzeit. Pausen und Gespräche zählen nicht. */
 const PATIENCE: Readonly<Record<Lesson, number>> = {
@@ -63,8 +63,9 @@ export function situations({ content, world }: Omit<Game, "state">, player: Play
   if (isShortOfAir) found.push(at("surface", ["up"]));
   else if (!isSwimming || isAtSurface) {
     if (canClimbUp || canClimbDown) found.push(at("climb", [...(canClimbUp ? ["up" as const] : []), ...(canClimbDown ? ["down" as const] : [])]));
-    // Unter Wasser trägt die Leertaste nur nach oben, da gibt es keinen Sprung.
-    else if (player.airSeconds === player.maxAirSeconds && inputs.moveX !== 0 && isStep(world, player, Math.sign(inputs.moveX), height)) found.push(at("jump", ["up"]));
+    // Unter Wasser trägt die Leertaste nur nach oben, da gibt es keinen Sprung. Es zählt auch, wer schon wieder losgelassen hat und überlegt.
+    const side = Math.sign(inputs.moveX) || (player.facing === "right" ? 1 : -1);
+    if (player.airSeconds === player.maxAirSeconds && isStep(world, player, side, height)) found.push(at("jump", ["up"]));
     // Es zählt nur, wo es auch hinuntergeht.
     if (isAtSurface && [1, 2].every((down) => isOpenWater(world, column, Math.floor(y) + down))) found.push(at("dive", ["down"]));
     if (inputs.moveX === 0 && (player.pose === "idle" || player.pose === "run")) found.push(at("move", ["left", "right"]));
@@ -106,6 +107,7 @@ export interface Lessons {
   update(player: PlayerState, focus: PlayerFocus, input: Pick<InputFrame, "moveX">, isBusy?: boolean): Situation | null;
   /** Das kann jemand jetzt. */
   learn(lesson: Lesson): void;
+  knows(lesson: Lesson): boolean;
 }
 
 /** `known` sind schon gelernte Handgriffe, `onLearn` merkt sich neue. */
@@ -146,6 +148,7 @@ export function createLessons(game: Game, known: Iterable<Lesson>, stepSeconds: 
 
   return {
     learn,
+    knows: (lesson) => learned.has(lesson),
     update(player, focus, input, isBusy = false) {
       if (learned.size === LESSONS.length) return null;
       const passed = Math.max(0, game.state.tick - tick) * stepSeconds;
@@ -154,7 +157,10 @@ export function createLessons(game: Game, known: Iterable<Lesson>, stepSeconds: 
       const open = isBusy ? [] : situations(game, player, focus, input).filter(({ lesson }) => !learned.has(lesson));
       for (const lesson of LESSONS) {
         const isOpen = open.some((situation) => situation.lesson === lesson);
-        waited.set(lesson, isOpen ? (waited.get(lesson) ?? 0) + passed : 0);
+        const soFar = waited.get(lesson) ?? 0;
+        // Vor einer Stufe zu stehen ist kein Zögern. Erst wer dagegenläuft, will hinauf.
+        const counts = lesson !== "jump" || input.moveX !== 0 || soFar >= PATIENCE.jump;
+        waited.set(lesson, !isOpen ? 0 : counts ? soFar + passed : soFar);
         if (!isOpen) shown.delete(lesson);
       }
       for (const lesson of LESSONS) {
