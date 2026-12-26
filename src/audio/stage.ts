@@ -1,6 +1,7 @@
 import type { SoundChannel } from "../contracts/modules";
 import { LOOP_RATE, RATE, type Loops } from "./library";
 import { levelOf, type SoundName } from "./sounds";
+import type { LoweringMix } from "./lowering";
 import type { Surroundings } from "./surroundings";
 import { createRandom, type Samples } from "./synth";
 
@@ -14,13 +15,15 @@ export interface Placement {
   readonly delay?: number;
   /** Klingt direkt am Ohr: weder dumpf unter Wasser noch leise in der Pause. Es gilt nur der Regler dieses Kanals. */
   readonly direct?: Exclude<SoundChannel, "all">;
+  /** Kommt durchs Funkgerät: am Regler des Funks, ohne Höhen und Tiefen. Geht `direct` vor. */
+  readonly onAir?: boolean;
 }
 
 /** Alle Klangquellen und ihr Weg zum Lautsprecher. Kennt das Spiel nicht, nur was gerade zu hören ist. */
 export interface Stage {
   play(name: SoundName, placement?: Placement): void;
-  /** Meer, Wind und Hall. `flow` von 0 bis 1: So stark zieht das Wasser gerade ab. */
-  surround(surroundings: Surroundings, flow: number): void;
+  /** Meer, Wind und Hall. `lowering` nur, solange das Absenken noch zu hören ist. */
+  surround(surroundings: Surroundings, lowering: Pick<LoweringMix, "flow" | "rumble" | "calm">): void;
   /** Stärke des Funkrauschens, 0 ist aus. */
   radio(strength: number): void;
   /** 0 ist still. */
@@ -30,7 +33,7 @@ export interface Stage {
 }
 
 /** Verstärkung der Dauerklänge bei voller Stärke. Leise genug, dass Schritte und Schläge darüber stehen. */
-const LEVELS = { waves: 0.42, surf: 0.5, wind: 0.6, whistle: 0.12, deep: 0.32, flow: 0.42, radio: 0.3, echo: 0.55 };
+const LEVELS = { waves: 0.42, surf: 0.5, wind: 0.6, whistle: 0.12, deep: 0.32, flow: 0.62, rumble: 0.7, radio: 0.3, echo: 0.55 };
 /** Tonhöhe, ab der über und unter Wasser alles verschluckt wird, in Hertz. */
 const CLEAR = 18_000;
 const MUFFLED = 620;
@@ -143,6 +146,11 @@ export function createStage(context: BaseAudioContext, loops: Loops, takes: Read
   loop(deep, filter("lowpass", 900, 0.4, filter("highpass", 80, 0.5, flowing)));
   loop(soft, filter("bandpass", 700, 0.5, flowing));
 
+  // Das Grollen geht durch den Fels und damit auch unter Wasser ungedämpft ans Ohr.
+  const rumbling = gain(0, world);
+  loop(deep, filter("lowpass", 170, 0.8, filter("highpass", 38, 0.5, rumbling)));
+
+  const receiver = filter("highpass", 420, 0.6, filter("lowpass", 2600, 0.6, channels.radio));
   const onAir = gain(0, channels.radio);
   loop(bufferOf([loops.radio], LOOP_RATE), onAir);
 
@@ -164,7 +172,7 @@ export function createStage(context: BaseAudioContext, loops: Loops, takes: Read
   let wasSubmerged = false;
 
   return {
-    play(name, { gain: share = 1, pitch = 1, side = 0, delay = 0, direct } = {}) {
+    play(name, { gain: share = 1, pitch = 1, side = 0, delay = 0, direct, onAir: isOnAir = false } = {}) {
       const buffer = bufferFor(name);
       if (!buffer) return;
       const source = context.createBufferSource();
@@ -174,7 +182,8 @@ export function createStage(context: BaseAudioContext, loops: Loops, takes: Read
       place.pan.value = Math.max(-1, Math.min(1, side));
       const level = gain(share * levelOf(name));
       source.connect(place).connect(level);
-      if (direct) level.connect(channels[direct]);
+      if (isOnAir) level.connect(receiver);
+      else if (direct) level.connect(channels[direct]);
       else {
         level.connect(air);
         level.connect(echoSend);
@@ -182,17 +191,18 @@ export function createStage(context: BaseAudioContext, loops: Loops, takes: Read
       source.addEventListener("ended", () => level.disconnect());
       source.start(context.currentTime + delay);
     },
-    surround({ isSubmerged, waves: near, wavesSide: side, wind: strength, enclosed }, flow) {
+    surround({ isSubmerged, waves: near, wavesSide: side, wind: strength, enclosed }, { flow, rumble, calm }) {
       const pace = isSubmerged === wasSubmerged ? DRIFT : DIVE;
       if (isSubmerged !== wasSubmerged) glide(air.frequency, isSubmerged ? MUFFLED : CLEAR, DIVE);
       wasSubmerged = isSubmerged;
-      glide(waves.gain, near, DRIFT);
+      glide(waves.gain, near * calm, DRIFT);
       glide(wavesSide.pan, side, DRIFT);
-      glide(wind.gain, strength, pace);
-      glide(whistle.gain, LEVELS.whistle * strength ** 3, DRIFT);
+      glide(wind.gain, strength * calm, pace);
+      glide(whistle.gain, LEVELS.whistle * calm * strength ** 3, DRIFT);
       glide(depths.gain, isSubmerged ? LEVELS.deep : 0, pace);
       glide(echoSend.gain, enclosed * LEVELS.echo, DRIFT);
       glide(flowing.gain, flow * LEVELS.flow, DRIFT);
+      glide(rumbling.gain, rumble * LEVELS.rumble, DRIFT);
     },
     radio: (strength) => glide(onAir.gain, strength * LEVELS.radio, 0.03),
     setLoudness: (channel, loudness) => glide(channels[channel].gain, loudness, 0.04),

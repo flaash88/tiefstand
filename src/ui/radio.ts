@@ -57,12 +57,12 @@ export function createRadio(game: GameHandle, sound?: SoundControls): Radio {
   let silentFor = SILENCE_MS;
   let last = performance.now();
   /** Nur melden, was sich ändert. Sonst schaltet dieser stille Kanal am Anfang des Spiels den des Pegeldienstes ab. */
-  let heardNoise: number | null = null;
+  let heard: { readonly noise: number | null; readonly message?: RadioMessageId } = { noise: null };
   let tunedNoise: number | null = null;
-  const hear = (noise: number | null) => {
-    if (noise === heardNoise) return;
-    heardNoise = noise;
-    sound?.radio(noise);
+  const hear = (noise: number | null, message?: RadioMessageId) => {
+    if (noise === heard.noise && message === heard.message) return;
+    heard = { noise, ...(message !== undefined && { message }) };
+    sound?.radio(noise, message);
   };
 
   const stopListening = [
@@ -125,7 +125,8 @@ export function createRadio(game: GameHandle, sound?: SoundControls): Radio {
       }
       node.classList.toggle("receiving", isReceiving);
       // Zwischen den Zeilen bleibt der Kanal offen, erst nach der letzten ist er still.
-      hear(elapsed < playing.typedAt - LINE_GAP_MS ? (isReceiving ? message.noise : 0) : tunedNoise);
+      if (elapsed < playing.typedAt - LINE_GAP_MS) hear(isReceiving ? message.noise : 0, message.id);
+      else hear(tunedNoise);
       if (elapsed < playing.endsAt) return;
       playing = null;
       silentFor = 0;

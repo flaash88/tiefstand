@@ -28,6 +28,12 @@
 #ui[data-controls="keys"] .radio p { font-size: 17px; }
 #ui[data-controls="keys"].side-open .radio { left: calc(50vw - 180px); }
 
+/* ---- Das Meer sinkt ---- */
+
+/* Nur blasser, nie weg: Wer etwas braucht, sieht es noch, und unter der Maus ist es gleich wieder da. */
+#ui :is(.hotbar, .materials, .quests, .bag-button, .menu-button, .prompt) { transition: opacity 1.4s ease-out; }
+#ui.sea-sinks:not(.side-open) :is(.hotbar, .materials, .quests, .bag-button, .menu-button, .prompt):not(:hover, :focus-visible) { opacity: 0.28; }
+
 /* ---- Funkgerät ---- */
 
 .radio-log { bottom: auto; max-height: calc(100vh - var(--top) - var(--bottom) - 4px); }
