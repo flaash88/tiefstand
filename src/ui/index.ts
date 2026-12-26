@@ -4,6 +4,7 @@ import { drawGlyph, drawItem } from "../art/icons";
 import texts from "../../content/texte/oberflaeche.json";
 import { createActionPresses, type Action } from "./actions";
 import { createBag, type BagTab } from "./bag";
+import { createBreath } from "./breath";
 import { createDesk } from "./desk";
 import { createDialog } from "./dialog";
 import { button, el, onTap, pixelArt, setText, setVar } from "./dom";
@@ -33,7 +34,7 @@ const WINDOWS = "button, .framed, .dialog, .pause, .rotate, .intro, .chip";
 const isWorld = (target: EventTarget | null) => !(target instanceof Element) || target.closest(WINDOWS) === null;
 
 /** Maus, Tastatur, Daumenstick und Knöpfe liefern dieselbe Eingabe. Anzeige und Fenster lesen nur, was im Zustand steht. */
-export const mountUi: MountUi = (root, game, saves, _display, sound) => {
+export const mountUi: MountUi = (root, game, saves, _display, sound, locate) => {
   const { content } = game;
   const page = document.documentElement;
   const listeners = new AbortController();
@@ -43,10 +44,11 @@ export const mountUi: MountUi = (root, game, saves, _display, sound) => {
   const stick = createStick();
   const pad = createActionPad(presses);
   const tooltip = createTooltip();
+  const isTouch = () => root.dataset.controls === "touch";
+  const breath = createBreath(game, isTouch, locate);
   const hud = createHud(game, tooltip);
   const hotbar = createHotbar(game, tooltip, hud.note);
 
-  const isTouch = () => root.dataset.controls === "touch";
   const useTouch = (next: boolean) => {
     if (isTouch() === next && root.dataset.controls) return;
     // Tasche für Finger und Tasche für die Maus sind zwei Fenster. Wer wechselt, beginnt neu.
@@ -132,6 +134,7 @@ export const mountUi: MountUi = (root, game, saves, _display, sound) => {
   defineCursors(page);
   root.append(
     el("style", "", styles, pcStyles, storyStyles),
+    ...breath.nodes,
     ...hud.nodes,
     quests.node,
     radio.node,
@@ -222,6 +225,7 @@ export const mountUi: MountUi = (root, game, saves, _display, sound) => {
     mouse.update();
     const player = ownPlayer(game);
     const focus = game.focusOf(player.id);
+    breath.update(player);
     hud.update(player);
     hotbar.update(player);
     updateUse(focus);

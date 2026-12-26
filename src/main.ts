@@ -44,7 +44,8 @@ window.setInterval(saves.save, SAVE_EVERY_MS);
 
 const stage = element("game");
 const display = createDisplay(stage);
-const ui = mountUi(element("ui"), session, saves, display, mountAudio(session).sound);
+let engine: ReturnType<typeof startEngine> | null = null;
+const ui = mountUi(element("ui"), session, saves, display, mountAudio(session).sound, () => engine?.locate() ?? null);
 // Nur in der Entwicklung: Zustand ansehen, Befehle geben und Spielstände laden, solange Fenster dafür fehlen.
 if (import.meta.env.DEV) Object.assign(window, { session, saves });
 
@@ -57,4 +58,4 @@ const painter =
     landscape,
     Array.from({ length: painters }, () => new Worker(new URL("./painter.worker.ts", import.meta.url), { type: "module" })),
   );
-startEngine(stage, { session, input: ui.input, art, painter: painter ?? null, frameDrawn: display.frameDrawn });
+engine = startEngine(stage, { session, input: ui.input, art, painter: painter ?? null, frameDrawn: display.frameDrawn });

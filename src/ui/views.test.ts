@@ -11,6 +11,7 @@ const content: GameContent = testContent(map, {
     { id: "holz", kind: "material" },
     { id: "hacke", kind: "tool", miningPower: 1 },
     { id: "gute-hacke", kind: "tool", miningPower: 2 },
+    { id: "tasche", kind: "tool", airBonusSeconds: 15 },
     { id: "leiter", kind: "placeable", places: "ladder" },
   ],
   recipes: [
@@ -41,27 +42,32 @@ describe("Eigener Spieler", () => {
 });
 
 describe("Luft", () => {
-  const air = testTuning.air;
-
   it("stört an Land nicht und erscheint beim Tauchen", () => {
-    expect(airView(player(), air).visible).toBe(false);
-    expect(airView(player({ pose: "swim" }), air).visible).toBe(true);
-    expect(airView(player({ airSeconds: 29 }), air).visible).toBe(true);
+    expect(airView(player(), content).visible).toBe(false);
+    expect(airView(player({ airSeconds: 29 }), content).visible).toBe(true);
   });
 
   it("leert die Blasen von hinten, ohne Sprünge", () => {
-    const { bubbles } = airView(player({ airSeconds: 13.5 }), air);
+    const { bubbles } = airView(player({ airSeconds: 13.5 }), content);
     expect(bubbles).toEqual([1, 1, 1, 1, 0.5, 0, 0, 0, 0, 0]);
   });
 
-  it("zeigt größeren Vorrat als mehr Blasen", () => {
-    expect(airView(player({ airSeconds: 45, maxAirSeconds: 45 }), air).bubbles).toHaveLength(15);
+  it("zeigt immer zehn Blasen, auch bei größerem Vorrat", () => {
+    for (const seconds of [30, 45, 70, 95, 120]) {
+      const { bubbles } = airView(player({ airSeconds: seconds / 2, maxAirSeconds: seconds }), content);
+      expect(bubbles).toEqual([1, 1, 1, 1, 1, 0, 0, 0, 0, 0]);
+    }
+  });
+
+  it("wechselt die Hülle mit der Ausrüstung, nicht mit Bauteilen oder Material", () => {
+    expect(airView(carrying({ holz: 5, hacke: 1 }), content).shell).toBe("skin");
+    expect(airView(carrying({ tasche: 1 }), content).shell).toBe("kelp");
   });
 
   it("warnt erst ab der Schwelle, am Ende voll", () => {
-    expect(airView(player({ airSeconds: 8 }), air).danger).toBe(0);
-    expect(airView(player({ airSeconds: 2 }), air).danger).toBeCloseTo(0.75);
-    expect(airView(player({ airSeconds: 0 }), air).danger).toBe(1);
+    expect(airView(player({ airSeconds: 8 }), content).danger).toBe(0);
+    expect(airView(player({ airSeconds: 2 }), content).danger).toBeCloseTo(0.75);
+    expect(airView(player({ airSeconds: 0 }), content).danger).toBe(1);
   });
 });
 

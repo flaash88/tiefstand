@@ -19,8 +19,11 @@ import type {
   VoiceId,
   WorldView,
 } from "../contracts";
+import { dangerOf } from "../audio/heartbeat";
 import { visibleChoices } from "../core/dialogs";
+import { bestTool } from "../core/inventory";
 import labels from "../../content/texte/oberflaeche.json";
+import { BUBBLES, shellOf, type Shell } from "./bubbles";
 
 export function ownPlayer({ state, localPlayer }: Pick<GameHandle, "state" | "localPlayer">): PlayerState {
   const player = state.players.find(({ id }) => id === localPlayer);
@@ -33,24 +36,24 @@ export const metersText = (meters: number) => `${METERS.format(meters)} m`;
 
 export const countOf = (inventory: InventoryState, item: ItemId) => inventory.counts[item] ?? 0;
 
-/** Eine Luftblase in der Anzeige steht für so viele Sekunden. Mehr Vorrat heißt also mehr Blasen. */
-export const SECONDS_PER_BUBBLE = 3;
-
 export interface AirView {
+  /** Unter Wasser und danach, bis der Vorrat wieder voll ist. */
   readonly visible: boolean;
   /** Füllung jeder Blase von 0 bis 1, die letzte leert sich zuerst. */
   readonly bubbles: readonly number[];
+  /** Je nach bester Ausrüstung. */
+  readonly shell: Shell;
   /** 0: kein Problem. Steigt ab der Warnschwelle bis 1, wenn nichts mehr da ist. */
   readonly danger: number;
 }
 
-export function airView({ airSeconds, maxAirSeconds, pose }: PlayerState, tuning: TuningFile["air"]): AirView {
-  const total = Math.max(1, Math.ceil(maxAirSeconds / SECONDS_PER_BUBBLE));
-  const filled = (Math.max(0, airSeconds) / maxAirSeconds) * total;
+export function airView({ airSeconds, maxAirSeconds, inventory }: PlayerState, content: GameContent): AirView {
+  const filled = (Math.max(0, airSeconds) / maxAirSeconds) * BUBBLES;
   return {
-    visible: pose === "swim" || airSeconds < maxAirSeconds,
-    bubbles: Array.from({ length: total }, (_, index) => Math.min(1, Math.max(0, filled - index))),
-    danger: Math.min(1, Math.max(0, 1 - airSeconds / tuning.warningSeconds)),
+    visible: airSeconds < maxAirSeconds,
+    bubbles: Array.from({ length: BUBBLES }, (_, index) => Math.min(1, Math.max(0, filled - index))),
+    shell: shellOf(bestTool(content, inventory, "airBonusSeconds")),
+    danger: dangerOf(airSeconds, content.tuning.air.warningSeconds),
   };
 }
 

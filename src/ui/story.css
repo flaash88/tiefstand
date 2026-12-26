@@ -22,8 +22,7 @@
 .signal i:nth-child(2) { animation-delay: -0.3s !important; }
 .signal i:nth-child(3) { animation-delay: -0.13s !important; }
 .signal i:nth-child(4) { animation-delay: -0.22s !important; }
-/* Über Wasser ist oben Platz. Taucht man, weicht der Funk der Luft aus. */
-#ui[data-controls="touch"] .air:not(.shown) ~ .radio { top: var(--top); }
+#ui[data-controls="touch"] .radio { top: var(--top); }
 .side-open .radio { left: calc(50vw - var(--side-width) / 2 + 47px); width: min(460px, calc(100vw - var(--side-width) - 146px)); }
 #ui[data-controls="keys"] .radio { top: calc(var(--top) + 60px); width: min(560px, calc(100vw - 420px)); }
 #ui[data-controls="keys"] .radio p { font-size: 17px; }
@@ -67,8 +66,7 @@
 .quest.news { animation: news 1.4s ease-out; }
 .talking .quests { visibility: hidden; }
 /* Am Handy liegt links der Stick. Neues erscheint kurz oben, dort wo sonst der Funk spricht. */
-#ui[data-controls="touch"] .quests { left: 50%; top: calc(var(--top) + 48px); transform: translateX(-50%); width: min(360px, calc(100vw - 260px)); visibility: hidden; }
-#ui[data-controls="touch"] .air:not(.shown) ~ .quests { top: var(--top); }
+#ui[data-controls="touch"] .quests { left: 50%; top: var(--top); transform: translateX(-50%); width: min(360px, calc(100vw - 260px)); visibility: hidden; }
 #ui[data-controls="touch"] .quests.fresh { visibility: visible; }
 #ui[data-controls="touch"] .quest p { font-size: 12.5px; }
 #ui[data-controls="touch"]:is(.talking, .side-open) .quests, #ui[data-controls="touch"] .quests.covered { visibility: hidden; }

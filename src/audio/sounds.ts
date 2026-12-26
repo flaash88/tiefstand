@@ -23,6 +23,8 @@ export type SoundName =
   | "splash"
   | "surface"
   | "bubbles"
+  | "heart"
+  | "gasp"
   | "drip"
   | "found"
   | "gift"
@@ -211,6 +213,28 @@ const RECIPES: Readonly<Record<SoundName, Recipe>> = {
     paint: (track) => {
       const count = 3 + Math.floor(track.random() * 4);
       for (let index = 0; index < count; index++) bubble(track, (index + track.random()) * 0.085, 0.5 + track.random() * 0.5);
+    },
+  },
+  // Zwei dumpfe Schläge. Der Oberton trägt sie auch durch kleine Lautsprecher, die so tiefe Töne verschlucken.
+  heart: {
+    seconds: 0.42,
+    level: 0.7,
+    paint: (track) => {
+      for (const [at, gain] of [[0, 1], [0.15, 0.68]] as const) {
+        track.tone({ at, from: track.vary(78, 0.04), to: 44, decay: 0.2, attack: 0.008, gain });
+        track.tone({ at, from: track.vary(168, 0.04), to: 96, decay: 0.09, attack: 0.006, gain: gain * 0.5 });
+        track.hiss({ at, from: 240, decay: 0.05, attack: 0.004, gain: gain * 0.22 });
+      }
+    },
+  },
+  // Aufgetaucht, gerade noch: einmal tief Luft holen und wieder aus.
+  gasp: {
+    seconds: 1.35,
+    level: 0.3,
+    paint: (track) => {
+      track.hiss({ from: track.vary(900), to: 2100, decay: 0.42, attack: 0.2, gain: 1, sharpness: 1.1 });
+      track.hiss({ at: 0.02, from: track.vary(2600), to: 3600, decay: 0.3, attack: 0.16, gain: 0.4, sharpness: 1.6 });
+      track.hiss({ at: 0.62, from: track.vary(1300), to: 620, decay: 0.6, attack: 0.1, gain: 0.5, sharpness: 0.9 });
     },
   },
   drip: {

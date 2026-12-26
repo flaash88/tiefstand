@@ -24,7 +24,7 @@ export interface Bag {
 type Refresh = (player: PlayerState, inHarbor: boolean) => void;
 
 /**
- * Tasche mit drei Reitern: Dabei, Herstellen, Bauen. Sie deckt nur die rechte Hälfte ab, weil das Spiel weiterläuft:
+ * Tasche mit drei Reitern: Dabei, Craften, Bauen. Sie deckt nur die rechte Hälfte ab, weil das Spiel weiterläuft:
  * Figur und Luft bleiben sichtbar, der linke Daumen kann weiter steuern.
  * Alle Zeilen entstehen einmal und werden nur aufgefrischt, sonst verschwände eine Zeile unter dem tippenden Finger.
  */
