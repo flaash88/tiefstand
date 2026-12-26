@@ -57,7 +57,7 @@ export function createHints(game: GameHandle, hand: () => Hand, touch: TouchTarg
   let isTrying = false;
 
   const stopListening = [
-    game.events.on("playerJumped", ({ player }) => player === game.localPlayer && lessons.learn("jump")),
+    game.events.on("playerJumped", ({ player }) => player === game.localPlayer && lessons.jumped()),
     game.events.on("tileMined", ({ player }) => {
       if (player !== game.localPlayer) return;
       isTrying = false;

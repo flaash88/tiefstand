@@ -370,6 +370,9 @@ describe("Warum sich nichts abbauen lässt", () => {
   it("sagt bei Leitern aus der Karte, dass sie bleiben, und lässt eigene in Ruhe", () => {
     const fixed = tileOf("ladder", 67, 11);
     expect(press({ x: 66.5, y: 12 }, fixed)).toBe("fixed");
+    // Mit der Taste genauso, wenn man davorsteht und hinsieht.
+    expect(press({ x: 66.4, y: 10 }, null, { facing: "right" })).toBe("fixed");
+    expect(press({ x: 65.4, y: 10 }, null, { facing: "left" })).toBe("nothingThere");
     const built = { x: 66, y: 11 };
     const { state } = createSoloSession(reef, { seed: 1 });
     const saved: GameState = { ...state, tileChanges: [{ ...built, tile: "ladder" }], players: state.players.map((own) => ({ ...own, position: { x: 65.5, y: 12 } })) };

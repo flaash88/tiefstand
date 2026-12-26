@@ -27,6 +27,7 @@ function play(rows: readonly string[], { at, surface = 100, known = [], counts =
   const lowering = { sluice: "tor", fromY: 1, toY: 2, elapsedSeconds: 1, durationSeconds: 20 };
   const game = {
     content,
+    localPlayer: session.localPlayer,
     world: session.world,
     get state() {
       return sinks ? { ...session.state, water: { ...session.state.water, lowering } } : session.state;
@@ -35,6 +36,7 @@ function play(rows: readonly string[], { at, surface = 100, known = [], counts =
   const lessons = createLessons(game, known, STEP_SECONDS, (now) => {
     learned = [...now];
   });
+  session.events.on("playerJumped", lessons.jumped);
   const focus = () => session.focusOf(session.localPlayer);
   return {
     lessons,
@@ -139,6 +141,10 @@ describe("Handgriffe am Anfang", () => {
     for (let i = 0; i < 60; i++) seen.add(lessonOf(g.run(0.05, { moveX: 1 })));
     expect(seen).not.toContain("jump");
     expect(g.player().position.x).toBeGreaterThan(5);
+    // Von selbst hinaufzusteigen zeigt niemandem die Leertaste.
+    expect(g.learned()).not.toContain("jump");
+    g.run(0.1, { jump: true });
+    expect(g.learned()).toContain("jump");
   });
 
   it("zeigt an der Leiter im Wasser das Klettern", () => {
@@ -151,7 +157,16 @@ describe("Handgriffe am Anfang", () => {
     const rows = [...Array.from({ length: 5 }, () => ".".repeat(40)), "o".repeat(40), "#".repeat(40)];
     const walker = play(rows, { at: { x: 3, y: 4 }, known: ["move"], counts: { pickaxe: 1 } });
     expect(walker.run(3, { moveX: 1 })).toBeNull();
-    expect(walker.run(2)).toMatchObject({ lesson: "mine", tile: { y: 5 } });
+  });
+
+  it("rät niemandem zum Halten, der beim Boden schon vergeblich hält", () => {
+    const rows = [...Array.from({ length: 5 }, () => ".".repeat(20)), `${"#".repeat(6)}${"o".repeat(14)}`, "#".repeat(20)];
+    const g = play(rows, { at: { x: 2, y: 4 }, known: ["move"], counts: { pickaxe: 1 } });
+    g.run(1.2, { moveX: 1, mine: true });
+    expect(g.player().position.x).toBeGreaterThan(6.5);
+    expect(g.run(4, { mine: true })).toBeNull();
+    expect(g.player().control.mining).toBeNull();
+    expect(g.run(2)).toMatchObject({ lesson: "mine", tile: { y: 5 } });
   });
 
   it("zeigt im flachen Wasser kein Tauchen", () => {

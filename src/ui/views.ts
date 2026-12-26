@@ -144,8 +144,8 @@ export function miningRefusal({ content, state, world }: Pick<GameHandle, "conte
   const near = Array.from({ length: reach + 1 }, (_, step) => Array.from({ length: foot - head + 2 }, (__, row) => ({ x: column + forward * step, y: head + row }))).flat();
   const reasons = near.map(({ x, y }) => stubbornness(content, world.tileAt(x, y)));
   if (reasons.includes("alive")) return "alive";
-  const touchesFixedLadder = [head, foot].some((y) => isFixedLadder(content, state, column, y, world.tileAt(column, y)));
-  return touchesFixedLadder ? "fixed" : "nothingThere";
+  const isAtFixedLadder = [column, column + forward].some((x) => [head, foot].some((y) => isFixedLadder(content, state, x, y, world.tileAt(x, y))));
+  return isAtFixedLadder ? "fixed" : "nothingThere";
 }
 
 /** Leitern, die schon auf der Karte stehen, bleiben. Sonst wäre mancher Ort nicht mehr zu erreichen. */

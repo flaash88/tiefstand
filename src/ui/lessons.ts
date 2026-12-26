@@ -78,7 +78,9 @@ export function situations({ content, world }: Omit<Game, "state">, player: Play
     const isGrown = !content.items.some((item) => item.kind === "placeable" && item.places === target);
     // Ohne Maus ist der Boden fast immer in Reichweite. Wer nur darüberläuft, will ihn nicht abbauen.
     const isPassedBy = targetTile.y > feet && player.velocity.x !== 0;
-    if (isGrown && !isPassedBy && miningView(content, world, focus, player) === "ready") found.push(at("mine", [], targetTile));
+    // Boden braucht je Feld einen neuen Druck. Wer schon hält, dem hilft kein „Halten“.
+    const isHeldInVain = player.control.lastInput.mine && !player.control.mining;
+    if (isGrown && !isPassedBy && !isHeldInVain && miningView(content, world, focus, player) === "ready") found.push(at("mine", [], targetTile));
   }
   const holds = player.selectedPlaceable;
   if (holds !== null && countOf(player.inventory, holds) > 0) {
@@ -109,11 +111,13 @@ export interface Lessons {
   update(player: PlayerState, focus: PlayerFocus, input: Pick<InputFrame, "moveX">, isBusy?: boolean): Situation | null;
   /** Das kann jemand jetzt. */
   learn(lesson: Lesson): void;
+  /** Die Figur ist gesprungen. Ans Ufer steigt sie auch von selbst, das hat noch niemandem den Sprung gezeigt. */
+  jumped(): void;
   knows(lesson: Lesson): boolean;
 }
 
 /** `known` sind schon gelernte Handgriffe, `onLearn` merkt sich neue. */
-export function createLessons(game: Game, known: Iterable<Lesson>, stepSeconds: number, onLearn: (known: ReadonlySet<Lesson>) => void): Lessons {
+export function createLessons(game: Game & Pick<GameHandle, "localPlayer">, known: Iterable<Lesson>, stepSeconds: number, onLearn: (known: ReadonlySet<Lesson>) => void): Lessons {
   const learned = new Set(known);
   const waited = new Map<Lesson, number>();
   /** Wie lange die Taste in dieser Lage schon zu sehen war. Von Wichtigerem verdeckt zählt nicht. */
@@ -123,6 +127,7 @@ export function createLessons(game: Game, known: Iterable<Lesson>, stepSeconds: 
   let walked = 0;
   let climbed = 0;
   let wasUnder = false;
+  let jumpPressedAt = -Infinity;
 
   const learn = (lesson: Lesson) => {
     if (learned.has(lesson)) return;
@@ -132,6 +137,7 @@ export function createLessons(game: Game, known: Iterable<Lesson>, stepSeconds: 
 
   /** Was die Figur eben von selbst getan hat. */
   const watch = (player: PlayerState) => {
+    if (player.control.lastInput.jump) jumpPressedAt = game.state.tick;
     const { x, y } = player.position;
     const [dx, dy] = from ? [Math.abs(x - from.x), Math.abs(y - from.y)] : [0, 0];
     from = player.position;
@@ -150,6 +156,12 @@ export function createLessons(game: Game, known: Iterable<Lesson>, stepSeconds: 
 
   return {
     learn,
+    jumped() {
+      const { tick: now, players } = game.state;
+      const isPressed = players.some(({ id, control }) => id === game.localPlayer && control.lastInput.jump);
+      // Kurz vor dem Aufkommen gedrückt zählt auch, siehe `jumpBufferSeconds`.
+      if (isPressed || (now - jumpPressedAt) * stepSeconds <= game.content.tuning.player.jumpBufferSeconds) learn("jump");
+    },
     knows: (lesson) => learned.has(lesson),
     update(player, focus, input, isBusy = false) {
       if (learned.size === LESSONS.length) return null;
