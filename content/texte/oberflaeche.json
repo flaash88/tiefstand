@@ -29,6 +29,7 @@
       ]
     }
   },
+  "loading": "Moment. Das Meer läuft noch ein.",
   "hud": {
     "air": "Luft",
     "firstDive": "Das ist alles, was du dabeihast.",
