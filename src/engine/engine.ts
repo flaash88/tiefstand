@@ -4,7 +4,7 @@ import type { LocateWorld } from "../contracts/modules";
 import type { GameSession } from "../core/soloSession";
 import type { Painter } from "./landscape/painter";
 import { viewOf } from "./view";
-import { WorldScene } from "./WorldScene";
+import { momentOf, WorldScene } from "./WorldScene";
 
 export interface EngineOptions {
   readonly session: GameSession;
@@ -14,17 +14,21 @@ export interface EngineOptions {
   readonly painter: Painter | null;
   /** Einmal je gezeichnetem Bild, Zeit in Millisekunden. */
   readonly frameDrawn: (now: number) => void;
+  /** Einmal, sobald das erste Bild der Welt gezeichnet wird. */
+  readonly worldShown: () => void;
 }
 
-export function startEngine(parent: HTMLElement, { session, input, art, painter, frameDrawn }: EngineOptions): { readonly locate: LocateWorld } {
+export function startEngine(parent: HTMLElement, { session, input, art, painter, frameDrawn, worldShown }: EngineOptions): { readonly locate: LocateWorld } {
   const currentView = () => viewOf(parent.clientWidth, parent.clientHeight, window.devicePixelRatio);
   const { width, height, cssPixel } = currentView();
-  const scene = new WorldScene(session, input, art, currentView, painter, frameDrawn);
+  const scene = new WorldScene(session, input, art, currentView, painter, frameDrawn, worldShown);
   const game = new Phaser.Game({
     type: Phaser.AUTO,
     parent,
     pixelArt: true,
     banner: false,
+    // Damit fängt alles an, bis die Welt gemalt ist.
+    backgroundColor: art.atmosphere(momentOf(session)).water,
     scale: { mode: Phaser.Scale.NONE, width, height, zoom: cssPixel },
     // Eingaben und Klang laufen über src/ui und src/audio, nicht über Phaser.
     input: { keyboard: false, mouse: false, touch: false, gamepad: false },

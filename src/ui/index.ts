@@ -14,6 +14,7 @@ import { createHotbar } from "./hotbar";
 import { createHud } from "./hud";
 import { createIntro } from "./intro";
 import { createKeyboard } from "./keyboard";
+import { createLoading } from "./loading";
 import { createMouse } from "./mouse";
 import { createPauseMenu, toggleFullscreen } from "./pause";
 import pcStyles from "./pc.css?inline";
@@ -40,7 +41,7 @@ const isWorld = (target: EventTarget | null) => !(target instanceof Element) || 
 const UNDER_SECONDS = 0.5;
 
 /** Maus, Tastatur, Daumenstick und Knöpfe liefern dieselbe Eingabe. Anzeige und Fenster lesen nur, was im Zustand steht. */
-export const mountUi: MountUi = (root, game, saves, _display, sound, locate) => {
+export const mountUi: MountUi = (root, game, saves, _display, sound, locate, worldShown) => {
   const { content } = game;
   const page = document.documentElement;
   const listeners = new AbortController();
@@ -124,13 +125,15 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate) => 
     isWorld,
     tick: () => game.state.tick,
     rightAction: () => (game.focusOf(game.localPlayer).aimedObject ? "interact" : "build"),
-    turnWheel: hotbar.turn,
+    turnWheel: (direction) => {
+      if (!loading.isOpen()) hotbar.turn(direction);
+    },
     onUse: () => useTouch(false),
   });
   const keyboard = createKeyboard(window, {
     presses,
     talk: (event) => {
-      if (intro?.handleKey(event) || pause.handleKey(event) || dialog.handleKey(event) || sluice.handleKey(event)) return true;
+      if (intro?.handleKey(event) || loading.handleKey(event) || pause.handleKey(event) || dialog.handleKey(event) || sluice.handleKey(event)) return true;
       if (event.code !== "Tab" || !isSideOpen() || document.activeElement !== document.body) return false;
       (radioWindow.isOpen() ? radioWindow : ownBag()).focus();
       return true;
@@ -155,6 +158,12 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate) => 
   }
   const intro = createIntro(game, releaseAll, sound);
   const rotate = createRotateHint(game, releaseAll);
+  const loading = createLoading(root, worldShown, signal, () => {
+    // Geklickt hat bisher niemand auf etwas, das er sah. Laufen und Zielen gelten weiter.
+    mouse.release();
+    presses.releaseAll();
+    refresh();
+  });
 
   defineCursors(page);
   root.append(
@@ -179,6 +188,7 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate) => 
     tooltip.node,
     blackout.node,
     pause.node,
+    loading.node,
     ...(intro ? [intro.node] : []),
     rotate.node,
   );
@@ -199,6 +209,7 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate) => 
     if (refusal) hud.note(texts.notes[refusal]);
   };
   function pressed(action: Action): void {
+    if (loading.isOpen()) return;
     const player = ownPlayer(game);
     // Worauf der Druck zielt, weiß das Spiel erst mit dem nächsten Rechenschritt.
     if (action === "mine") minedAt = game.state.tick;
@@ -282,6 +293,10 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate) => 
   let frame = 0;
   const update = () => {
     frame = requestAnimationFrame(update);
+    // Solange niemand etwas davon sieht, gehört die Rechenzeit der Welt.
+    if (!loading.isOpen()) refresh();
+  };
+  function refresh(): void {
     dialog.update();
     mouse.update();
     const player = ownPlayer(game);
@@ -302,7 +317,7 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate) => 
     quests.update(dialogView(game) !== null || breath.isTelling() || !radio.node.classList.contains("hidden"));
     bag.update(player, focus.inHarbor);
     desk.update(player, focus.inHarbor);
-  };
+  }
   update();
 
   return {
@@ -328,7 +343,7 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate) => 
       hints.destroy();
       hud.destroy();
       rotate.destroy();
-      root.classList.remove("sea-sinks");
+      root.classList.remove("sea-sinks", "no-world");
       delete page.dataset.cursor;
       root.replaceChildren();
     },
