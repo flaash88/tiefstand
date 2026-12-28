@@ -1,56 +1,131 @@
-import type { GameContent, GameState } from "../contracts";
-import type { SaveBackup, SaveControls } from "../contracts/modules";
+import { STEP_SECONDS, type GameContent, type GameState } from "../contracts";
+import type { SaveBackup, SaveControls, SaveSlot, SaveSlotId, SaveSlots, SaveSummary } from "../contracts/modules";
 import { readSave, writeSave } from "../core/saves";
 import type { GameSession } from "../core/soloSession";
+import { pack, unpack } from "./packing";
+import type { SaveHead, SaveStore, StoredGame } from "./saveStore";
 
-const KEY = "tiefstand.spielstand";
-/** Hierhin kommt ein Stand, der sich nicht laden ließ. Vielleicht kann ihn eine spätere Fassung noch lesen. */
+export const SLOT_IDS: readonly SaveSlotId[] = [1, 2, 3];
+
+/**
+ * Hier liegt der laufende Stand noch einmal, ungepackt. Nur `localStorage` schreibt sofort, auch wenn der Reiter gerade zugeht.
+ * Platz 1 behält den Eintrag aus der Zeit, als es nur einen Stand gab.
+ */
+const COPY_KEYS: Readonly<Record<SaveSlotId, string>> = { 1: "tiefstand.spielstand", 2: "tiefstand.spielstand.2", 3: "tiefstand.spielstand.3" };
+/** Vor den drei Plätzen lagen die Sicherungen hier, dahinter die laufende Nummer. */
+const OLD_BACKUP_KEY = "tiefstand.sicherung.";
+/** Hierhin kommt ein Stand, der sich nicht laden ließ, falls ihn die Datenbank nicht nimmt. */
 const UNREADABLE_KEY = "tiefstand.unlesbar";
 /**
- * Steht nach „Neu anfangen“ statt eines Stands da. Andere Reiter sehen daran, dass das Absicht war. Fehlt der Eintrag ganz,
- * hat ihn der Browser verloren, und das laufende Spiel soll weitergehen.
+ * Steht statt eines Stands da, dahinter der Zeitpunkt. Andere Reiter sehen daran, dass der Platz mit Absicht leer ist. Fehlt der
+ * Eintrag ganz, hat ihn der Browser verloren oder ein anderer Reiter aufgeräumt, und das laufende Spiel geht weiter.
  */
-const STARTED_OVER = "";
-/** Je Schleusenöffnung ein eigener Eintrag, dahinter die laufende Nummer ab 1. Sie werden nur angelegt, nie geändert. */
-const BACKUP_KEY = "tiefstand.sicherung.";
-/** Weit über jedem echten Spielstand. Ein versehentlich gewähltes Video soll das Handy nicht lahmlegen. */
+const STARTED_OVER = "neu ";
+const REMOVED = "leer ";
+/** Weit über jedem echten Spielstand. Ein versehentlich gewähltes Video soll den Browser nicht lahmlegen. */
 const MAX_FILE_BYTES = 10_000_000;
 
-export type SaveStorage = Pick<Storage, "getItem" | "setItem">;
+export type SaveStorage = Pick<Storage, "getItem" | "setItem" | "removeItem" | "key" | "length">;
 
 interface Options {
   readonly content: GameContent;
   /** Als Funktion, weil manche Browser schon den Zugriff auf `localStorage` verweigern. */
   readonly storage: () => SaveStorage;
+  readonly store: SaveStore;
   readonly now: () => Date;
-  /** Lädt die Seite neu. Danach beginnt alles mit dem gespeicherten Stand, niemand muss im Lauf umschalten. */
-  readonly reload: () => void;
+  /** Lädt die Seite neu. Danach geht es auf `slot` gleich weiter, bei `null` steht wieder der Startbildschirm da. */
+  readonly reload: (slot: SaveSlotId | null) => void;
+  /** Ein Platz ist gewählt, das Spiel kann beginnen. Kommt höchstens einmal. */
+  readonly begin: (saves: Saves) => void;
 }
 
-export interface Saves extends Required<Omit<SaveControls, "slot" | "toStart">> {
+/** Der gewählte Platz im laufenden Spiel. */
+export interface Saves extends Required<SaveControls> {
   /** Der Stand vom letzten Mal, falls es einen gibt. */
   readonly initial: GameState | undefined;
   attach(session: GameSession): void;
   /** Speichert, wenn sich seit dem letzten Mal etwas getan hat. */
   save(): void;
+  /** Legt die Sicherung an, ohne die keine Schleuse öffnet. */
+  secure(before: GameState): Promise<boolean>;
   /** Wurde inzwischen in einem anderen Reiter gespielt oder neu angefangen, wird das übernommen. Meldet, ob das nötig war. */
   catchUp(): boolean;
+  storePicture(picture: Blob): Promise<void>;
 }
 
-/** Hält den Spielstand im Speicher des Browsers. */
-export function createSaves({ content, storage, now, reload }: Options): Saves {
-  let session: GameSession | undefined;
-  /** Was dieser Reiter zuletzt gelesen oder geschrieben hat. Steht dort etwas anderes, war es ein anderer Reiter. */
-  let known = read(KEY);
-  /** Ein unlesbarer Stand, für dessen Kopie noch kein Platz war. Bis dahin bleibt das Original unberührt. */
-  let unsecured: string | null = null;
-  /** Sicherungen vor dem Öffnen einer Schleuse, für die noch kein Platz war. */
-  let waiting: string[] = [];
-  let hasFailed = false;
-  let savedState = restore(known);
-  const initial = savedState;
-  /** Gleich wird neu geladen. Ab da darf der alte Stand den neuen nicht mehr überschreiben. */
-  let isLeaving = false;
+/** Ein Platz in dem Moment, in dem das Spiel auf ihm beginnt. */
+interface Place {
+  readonly slot: SaveSlotId;
+  readonly initial: GameState | undefined;
+  /** Ein unlesbarer Stand, für dessen Kopie noch kein Platz war. */
+  readonly unsecured: string | null;
+  /** `savedAt` des Stands in der Datenbank. */
+  readonly base: string | null;
+  readonly backups: readonly SaveBackup[];
+}
+
+/** Der zuletzt gespielte Platz. */
+export function latestSlot(slots: readonly SaveSlot[]): SaveSlotId | null {
+  const used = slots.flatMap(({ id, summary }) => (summary ? [{ id, savedAt: summary.savedAt }] : []));
+  return used.toSorted(newestFirst)[0]?.id ?? null;
+}
+
+/** Zeitpunkte als ISO-8601-Text lassen sich wie Wörter vergleichen. */
+const newestFirst = (a: { readonly savedAt: string }, b: { readonly savedAt: string }) =>
+  Number(a.savedAt < b.savedAt) - Number(a.savedAt > b.savedAt);
+
+/** Was im `localStorage` für einen Platz steht. `savedAt` ist leer, wenn es sich nicht lesen lässt. */
+interface Copy {
+  readonly text: string;
+  readonly savedAt: string;
+  readonly isGame: boolean;
+}
+
+function parsed(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return null;
+  }
+}
+
+const countOr = (value: unknown, fallback: number) => (typeof value === "number" && Number.isFinite(value) ? value : fallback);
+
+/** Das Wichtigste aus einem Stand, auch wenn der Rest beschädigt ist oder aus einer neueren Fassung stammt. */
+function headOf(text: string): SaveHead {
+  const save = parsed(text) as { savedAt?: unknown; state?: Partial<GameState> } | null;
+  const { progress, clock, tick } = save?.state ?? {};
+  return {
+    savedAt: typeof save?.savedAt === "string" ? save.savedAt : "",
+    openedSluices: countOr(progress?.openedSluices?.length, 0),
+    day: countOr(clock?.day, 1),
+    playSeconds: countOr(tick, 0) * STEP_SECONDS,
+  };
+}
+
+const backupHeadOf = ({ savedAt, day, openedSluices }: SaveHead): Omit<SaveBackup, "id"> => ({ savedAt, day, stage: openedSluices + 1 });
+
+const numberOf = (key: string) => Number(key.slice(OLD_BACKUP_KEY.length));
+
+/** Führt `next` das Spiel aus `before` weiter? Sonst ist es ein anderes, und `before` darf nicht spurlos verschwinden. */
+function continues(before: string, next: string): boolean {
+  const [a, b] = [before, next].map((text) => (parsed(text) as { state?: Partial<GameState> } | null)?.state);
+  return a !== undefined && b !== undefined && a.seed === b.seed && (a.tick ?? 0) <= (b.tick ?? 0);
+}
+
+/** Fragt die Datenbank. Antwortet sie nicht, zählt, was im `localStorage` liegt. */
+async function ask<T>(question: Promise<T>, otherwise: T): Promise<T> {
+  try {
+    return await question;
+  } catch (error) {
+    console.warn("Die Datenbank der Spielstände antwortet nicht.", error);
+    return otherwise;
+  }
+}
+
+/** Hält die drei Spielstände im Browser, jeden mit seinen Sicherungen. */
+export function createSaves(options: Options): SaveSlots {
+  const { storage, store, begin, reload, content, now } = options;
 
   function read(key: string): string | null {
     try {
@@ -71,121 +146,343 @@ export function createSaves({ content, storage, now, reload }: Options): Saves {
     }
   }
 
-  function restore(text: string | null): GameState | undefined {
-    if (text === null || text === STARTED_OVER) return undefined;
-    const result = readSave(text, content);
-    if ("state" in result) return result.state;
-    console.warn(`Der gespeicherte Stand ist nicht lesbar (${result.problem}). Er kommt nach "${UNREADABLE_KEY}".`);
-    unsecured = text;
-    secure();
-    return undefined;
+  function forget(key: string): void {
+    try {
+      storage().removeItem(key);
+    } catch {}
   }
 
-  function secure(): boolean {
-    if (unsecured !== null && write(UNREADABLE_KEY, unsecured)) unsecured = null;
-    return unsecured === null;
+  function copyOf(slot: SaveSlotId): Copy | null {
+    const text = read(COPY_KEYS[slot]);
+    if (text === null) return null;
+    const marker = [STARTED_OVER, REMOVED].find((known) => text.startsWith(known));
+    if (marker !== undefined) return { text, savedAt: text.slice(marker.length), isGame: false };
+    // Leer: So hat eine frühere Fassung „Neu anfangen“ vermerkt.
+    return { text, savedAt: headOf(text).savedAt, isGame: text !== "" };
   }
 
-  /** Alle Sicherungen, älteste zuerst. */
-  function backupTexts(): string[] {
-    const texts: string[] = [];
-    for (let text = read(BACKUP_KEY + 1); text !== null; text = read(BACKUP_KEY + (texts.length + 1))) texts.push(text);
-    return texts;
+  /** Jeder Stand ist jünger als der, den er ablöst, auch wenn jemand die Uhr zurückstellt. */
+  function stampAfter(...earlier: readonly (string | undefined)[]): string {
+    const last = Math.max(0, ...earlier.map((savedAt) => Date.parse(savedAt ?? "")).filter(Number.isFinite));
+    return new Date(Math.max(now().getTime(), last + 1)).toISOString();
   }
 
-  function storeBackups(): boolean {
-    while (waiting[0] !== undefined && write(BACKUP_KEY + (backupTexts().length + 1), waiting[0])) waiting = waiting.slice(1);
-    return waiting.length === 0;
+  async function setAside(slot: SaveSlotId, text: string): Promise<boolean> {
+    try {
+      await store.setAside(slot, await pack(text));
+      return true;
+    } catch {
+      return write(UNREADABLE_KEY, text);
+    }
   }
 
-  function store(text: string): boolean {
-    if (!write(KEY, text)) return false;
-    known = text;
-    return true;
-  }
-
-  /** Öffnen lässt sich nicht rückgängig machen. Solange die Sicherung fehlt, bleibt darum der Stand davor gespeichert. */
-  function holdBack(): void {
-    const [before] = waiting;
-    if (before !== undefined && before !== known) store(before);
-  }
-
-  function running(): GameSession {
-    if (!session) throw new Error("Es läuft noch kein Spiel");
-    return session;
-  }
-
-  /** Speichert, wenn sich seit dem letzten Mal etwas getan hat. */
-  function save(): void {
-    const { state, events } = running();
-    if (isLeaving || (state === savedState && waiting.length === 0)) return;
-    const savedAt = now().toISOString();
-    const isSecured = secure();
-    const hasBackups = storeBackups();
-    if (isSecured && !hasBackups) holdBack();
-    if (!isSecured || !hasBackups || !store(writeSave(state, savedAt))) {
-      if (!hasFailed) events.emit({ name: "saveFailed", payload: {} });
-      hasFailed = true;
+  /**
+   * Bringt die Datenbank auf den Stand der Kopie. Das ist nötig, wenn der Reiter zuging, bevor sie fertig war, und einmal beim
+   * Umzug aus der Zeit vor den drei Plätzen.
+   */
+  async function settle(slot: SaveSlotId): Promise<void> {
+    const copy = copyOf(slot);
+    if (!copy) return;
+    const head = await store.head(slot);
+    if (head && head.savedAt >= copy.savedAt) return;
+    if (!copy.isGame) {
+      if (head) await store.clearGame(slot);
       return;
     }
-    savedState = state;
-    hasFailed = false;
-    events.emit({ name: "gameSaved", payload: { savedAt } });
+    const before = await store.game(slot);
+    if (before) {
+      const text = await unpack(before.data).catch(() => "");
+      if (!continues(text, copy.text)) await store.setAside(slot, before.data);
+    }
+    await store.putGame(slot, { head: headOf(copy.text), data: await pack(copy.text) }, head?.savedAt ?? null);
   }
 
-  /** Setzt einen anderen Stand an die Stelle des laufenden Spiels. */
-  function replaceWith(text: string): Awaited<ReturnType<Saves["loadBackup"]>> {
-    const result = readSave(text, content);
-    if ("problem" in result) return result.problem;
-    if (!write(KEY, writeSave(result.state, now().toISOString()))) return "notStored";
-    restart();
-    return null;
+  /** Die Sicherungen von früher gehören zu Platz 1. Erst wenn eine in der Datenbank liegt, verschwindet das Original. */
+  async function moveOldBackups(): Promise<void> {
+    const keys: string[] = [];
+    try {
+      const old = storage();
+      for (let i = 0; i < old.length; i++) keys.push(old.key(i) ?? "");
+    } catch {
+      return;
+    }
+    const old = keys.filter((key) => key.startsWith(OLD_BACKUP_KEY)).toSorted((a, b) => numberOf(a) - numberOf(b));
+    for (const key of old) {
+      const text = read(key) ?? "";
+      // Was sich nicht lesen lässt, bleibt liegen.
+      if ("problem" in readSave(text, content)) continue;
+      await store.addBackup(1, backupHeadOf(headOf(text)), await pack(text));
+      forget(key);
+    }
   }
 
-  function restart(): void {
-    isLeaving = true;
-    reload();
+  const settled = ask(
+    (async () => {
+      for (const slot of SLOT_IDS) await settle(slot);
+      await moveOldBackups();
+    })(),
+    undefined,
+  );
+
+  let choosing: Promise<unknown> = settled;
+  let hasBegun = false;
+
+  async function list(): Promise<SaveSlot[]> {
+    await settled;
+    return Promise.all(
+      SLOT_IDS.map(async (id): Promise<SaveSlot> => {
+        const [stored, picture] = await Promise.all([ask(store.head(id), null), ask(store.picture(id), null)]);
+        const copy = copyOf(id);
+        const isAhead = copy !== null && (!stored || copy.savedAt > stored.savedAt);
+        const copied = copy?.isGame ? headOf(copy.text) : null;
+        const head = isAhead ? copied : stored;
+        return { id, summary: head ? ({ ...head, picture } satisfies SaveSummary) : null };
+      }),
+    );
+  }
+
+  /** Was auf dem Platz liegt, das Neueste zuerst. Meist zweimal dasselbe. */
+  async function textsOf(slot: SaveSlotId, stored: StoredGame | null): Promise<string[]> {
+    const copy = copyOf(slot);
+    if (copy && !copy.isGame && copy.savedAt > (stored?.head.savedAt ?? "")) return [];
+    const texts = stored ? [{ savedAt: stored.head.savedAt, text: await unpack(stored.data).catch(() => "") }] : [];
+    if (copy?.isGame) texts.push(copy);
+    return texts.toSorted(newestFirst).map(({ text }) => text);
+  }
+
+  /** Leert den Platz. Die Sicherungen bleiben. */
+  async function vacate(slot: SaveSlotId): Promise<void> {
+    const head = await ask(store.head(slot), null);
+    write(COPY_KEYS[slot], STARTED_OVER + stampAfter(head?.savedAt, copyOf(slot)?.savedAt));
+    await ask(store.clearGame(slot), undefined);
+  }
+
+  async function start(slot: SaveSlotId, initial: GameState | undefined, unsecured: string | null): Promise<void> {
+    const [head, backups] = await Promise.all([ask(store.head(slot), null), ask(store.backups(slot), [])]);
+    // Nur der Platz, auf dem gespielt wird, braucht die schnelle Kopie. Die anderen liegen sicher in der Datenbank.
+    for (const other of SLOT_IDS) {
+      if (other === slot) continue;
+      const [copy, stored] = [copyOf(other), await ask(store.head(other), null)];
+      if (copy?.isGame && stored && stored.savedAt >= copy.savedAt) forget(COPY_KEYS[other]);
+    }
+    hasBegun = true;
+    begin(createGame({ slot, initial, unsecured, base: head?.savedAt ?? null, backups }));
+  }
+
+  /** Eines nach dem anderen. Ein zweiter Klick, während der erste noch lädt, startet kein zweites Spiel. */
+  function choose<T>(work: () => Promise<T>, begun: T): Promise<T> {
+    const chosen = choosing.catch(() => {}).then(() => (hasBegun ? begun : work()));
+    choosing = chosen;
+    return chosen;
+  }
+
+  function createGame({ slot, initial, unsecured: unread, base: known, backups: found }: Place): Saves {
+    const key = COPY_KEYS[slot];
+    let session: GameSession | undefined;
+    /** Was dieser Reiter zuletzt gelesen oder geschrieben hat. Steht dort etwas anderes, war es ein anderer Reiter. */
+    let copy = read(key);
+    /** Zeitpunkt des Stands in der Datenbank, den dieser Reiter kennt. */
+    let base = known;
+    let last = [copyOf(slot)?.savedAt ?? "", base ?? ""].toSorted().at(-1) ?? "";
+    let unsecured = unread;
+    let backups = [...found];
+    let hasFailed = false;
+    let savedState = initial;
+    /** Gleich wird neu geladen. Ab da darf der alte Stand den neuen nicht mehr überschreiben. */
+    let isLeaving = false;
+    /** Die Datenbank schreibt einen Stand nach dem anderen. Kommt inzwischen ein neuerer, ersetzt er den wartenden. */
+    let next: (() => Promise<void>) | null = null;
+    let writing: Promise<void> | null = null;
+
+    function running(): GameSession {
+      if (!session) throw new Error("Es läuft noch kein Spiel");
+      return session;
+    }
+
+    function stamp(): string {
+      last = stampAfter(last);
+      return last;
+    }
+
+    function restart(to: SaveSlotId | null = slot): void {
+      isLeaving = true;
+      reload(to);
+    }
+
+    function succeeded(state: GameState, savedAt: string): void {
+      savedState = state;
+      hasFailed = false;
+      running().events.emit({ name: "gameSaved", payload: { savedAt } });
+    }
+
+    function failed(): void {
+      if (!hasFailed) running().events.emit({ name: "saveFailed", payload: {} });
+      hasFailed = true;
+    }
+
+    /** `false`: Ein anderer Reiter hat hier weitergespielt. Wirft, wenn die Datenbank nicht will. */
+    async function storeGame(text: string): Promise<boolean> {
+      const head = headOf(text);
+      if (!(await store.putGame(slot, { head, data: await pack(text) }, base))) return false;
+      base = head.savedAt;
+      return true;
+    }
+
+    async function drain(): Promise<void> {
+      for (let job = next; job; job = next) {
+        next = null;
+        await job();
+      }
+      writing = null;
+    }
+
+    function save(): void {
+      const { state } = running();
+      if (isLeaving || state === savedState) return;
+      // Ein unlesbarer Stand bleibt unberührt, bis es eine Kopie von ihm gibt.
+      if (unsecured !== null && !write(UNREADABLE_KEY, unsecured)) return failed();
+      unsecured = null;
+      const savedAt = stamp();
+      const text = writeSave(state, savedAt);
+      const isCopied = write(key, text);
+      if (isCopied) {
+        copy = text;
+        succeeded(state, savedAt);
+      }
+      next = async () => {
+        try {
+          if (!(await storeGame(text))) {
+            if (!isLeaving) restart();
+          } else if (!isCopied) succeeded(state, savedAt);
+        } catch (error) {
+          console.warn("Die Datenbank hat den Spielstand nicht genommen.", error);
+          if (!isCopied) failed();
+        }
+      };
+      writing ??= drain();
+    }
+
+    /** Setzt einen anderen Stand an die Stelle des laufenden Spiels. */
+    async function replaceWith(text: string, isSameHarbor: boolean): Promise<Awaited<ReturnType<Saves["importSave"]>>> {
+      const result = readSave(text, content);
+      if ("problem" in result) return result.problem;
+      isLeaving = true;
+      next = null;
+      await writing;
+      const replacement = writeSave(result.state, stamp());
+      const isCopied = write(key, replacement);
+      const isStored = await ask(storeGame(replacement), false);
+      if (!isCopied && !isStored) {
+        isLeaving = false;
+        return "notStored";
+      }
+      if (!isSameHarbor) await ask(store.clearPicture(slot), undefined);
+      restart();
+      return null;
+    }
+
+    return {
+      slot,
+      initial,
+      attach(started) {
+        session = started;
+        // Ab hier gibt es kein Zurück mehr. Auch wer gleich danach neu lädt, soll das Meer sinken sehen.
+        started.events.on("sluiceOpened", save);
+      },
+      save,
+      async secure(before) {
+        const text = writeSave(before, stamp());
+        try {
+          backups = [...backups, await store.addBackup(slot, backupHeadOf(headOf(text)), await pack(text))];
+          return true;
+        } catch (error) {
+          console.warn("Die Sicherung ist misslungen. Die Schleuse bleibt zu.", error);
+          return false;
+        }
+      },
+      catchUp() {
+        if (isLeaving) return true;
+        const stored = read(key);
+        if (stored === null || stored === copy) return false;
+        restart(stored.startsWith(REMOVED) ? null : slot);
+        return true;
+      },
+      storePicture: (picture) => ask(store.putPicture(slot, picture), undefined),
+      exportSave() {
+        const savedAt = now().toISOString();
+        return new File([writeSave(running().state, savedAt)], `tiefstand-${savedAt.slice(0, 10)}.json`, { type: "application/json" });
+      },
+      async importSave(file) {
+        return file.size > MAX_FILE_BYTES ? "damaged" : replaceWith(await file.text(), false);
+      },
+      backups: () => backups.toReversed(),
+      async loadBackup(id) {
+        const data = backups.some((backup) => backup.id === id) ? await ask(store.backup(id), null) : null;
+        return data ? replaceWith(await unpack(data).catch(() => ""), true) : "damaged";
+      },
+      async toStart() {
+        save();
+        await writing;
+        if (hasFailed) return "notStored";
+        restart(null);
+        return null;
+      },
+      startOver() {
+        isLeaving = true;
+        next = null;
+        // Klappt beides nicht, ist der Speicher gesperrt, und dort liegt auch nichts.
+        if (write(key, STARTED_OVER + stamp())) return restart();
+        void Promise.resolve(writing)
+          .then(() => ask(store.clearGame(slot), undefined))
+          .then(() => restart());
+      },
+    };
   }
 
   return {
-    initial,
-    attach(next) {
-      session = next;
-      next.events.on("sluiceOpened", () => {
-        waiting.push(writeSave(next.previousState, now().toISOString()));
-        save();
-      });
-    },
-    save,
-    catchUp() {
-      if (isLeaving) return true;
-      const stored = read(KEY);
-      if (stored === null || stored === known) return false;
-      restart();
-      return true;
-    },
-    exportSave() {
-      const savedAt = now().toISOString();
-      return new File([writeSave(running().state, savedAt)], `tiefstand-${savedAt.slice(0, 10)}.json`, { type: "application/json" });
-    },
-    async importSave(file) {
-      if (file.size > MAX_FILE_BYTES) return "damaged";
-      return replaceWith(await file.text());
-    },
-    backups: () =>
-      backupTexts()
-        .flatMap((text, i): SaveBackup[] => {
+    list,
+    play: (slot) =>
+      choose(async () => {
+        const stored = await ask(store.game(slot), null);
+        let problem: ReturnType<typeof problemOf> = null;
+        for (const text of await textsOf(slot, stored)) {
           const result = readSave(text, content);
-          if ("problem" in result) return [];
-          const { savedAt, state } = result;
-          return [{ id: BACKUP_KEY + (i + 1), savedAt, stage: state.progress.openedSluices.length + 1, day: state.clock.day }];
-        })
-        .toReversed(),
-    loadBackup: async (id) => replaceWith((id.startsWith(BACKUP_KEY) && read(id)) || ""),
-    startOver() {
-      // Klappt das nicht, ist der Speicher gesperrt, und dort liegt auch nichts.
-      write(KEY, STARTED_OVER);
-      restart();
+          if ("state" in result) {
+            await start(slot, result.state, null);
+            return null;
+          }
+          problem ??= result.problem;
+          // Eine neuere Fassung hat weitergespielt. Ein älterer Stand soll das nicht verdecken.
+          if (problem === "newer") break;
+        }
+        if (problem === null) await start(slot, undefined, null);
+        return problem;
+      }, null),
+    playNew: (slot) =>
+      choose(async () => {
+        const [text] = await textsOf(slot, await ask(store.game(slot), null));
+        const isLost = text !== undefined && problemOf(text) !== null;
+        const isSecured = !isLost || (await setAside(slot, text));
+        if (isSecured) await vacate(slot);
+        await start(slot, undefined, isSecured ? null : text);
+      }, undefined),
+    async remove(slot) {
+      await settled;
+      try {
+        const head = await store.head(slot);
+        const savedAt = stampAfter(head?.savedAt, copyOf(slot)?.savedAt);
+        await store.remove(slot);
+        if (!write(COPY_KEYS[slot], REMOVED + savedAt)) forget(COPY_KEYS[slot]);
+        return true;
+      } catch (error) {
+        console.warn("Der Spielstand ließ sich nicht löschen.", error);
+        return false;
+      }
     },
   };
+
+  function problemOf(text: string) {
+    const result = readSave(text, content);
+    return "problem" in result ? result.problem : null;
+  }
 }

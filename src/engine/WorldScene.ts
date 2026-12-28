@@ -23,6 +23,7 @@ import { createFigureLook, type FigureLook } from "./figureLook";
 import { farLayers, frontLayers, Landscape } from "./landscape/Landscape";
 import type { Painter } from "./landscape/painter";
 import { createPostures, middleOf, situationOf } from "./landscape/posture";
+import { cutPicture, pictureArea } from "./harborPicture";
 import { createLoweringCamera } from "./loweringCamera";
 import { ObjectLayer } from "./ObjectLayer";
 import { Stage } from "./Stage";
@@ -72,6 +73,8 @@ export class WorldScene extends Phaser.Scene {
   private curtain: Phaser.GameObjects.Rectangle | null = null;
   private readonly opening = createCurtain();
   private isShown = false;
+  /** Wartet auf ein Bild vom Hafen. */
+  private wanted: ((picture: Blob | null) => void) | null = null;
 
   constructor(
     private readonly session: GameSession,
@@ -133,9 +136,31 @@ export class WorldScene extends Phaser.Scene {
     // Malt sofort. Was klein gezeichnet wird, muss darum schon am Platz sein, sonst hinkt es ein Bild hinterher.
     this.stage.draw(rect, this.cameras.main.zoom, this.snap(state.water.surfaceY * TILE_SIZE), layers ?? [], colors);
     this.showTarget();
+    this.photograph();
     if (this.isShown) return;
     this.isShown = true;
     this.worldShown();
+  }
+
+  /** Bild vom Hafen aus dem nächsten gezeichneten Bild. `null`, wenn er dann nicht ganz zu sehen ist. */
+  takePicture(): Promise<Blob | null> {
+    this.wanted?.(null);
+    return new Promise((resolve) => (this.wanted = resolve));
+  }
+
+  private photograph(): void {
+    const { wanted } = this;
+    if (!wanted) return;
+    this.wanted = null;
+    const harbor = this.session.content.map.objects.find((object) => object.kind === "harbor");
+    const { x, y, width, height } = this.shownRect();
+    const shown = { x: x / TILE_SIZE, y: y / TILE_SIZE, width: width / TILE_SIZE, height: height / TILE_SIZE };
+    const area = harbor && !this.curtain ? pictureArea(harbor, shown) : null;
+    if (!area) return wanted(null);
+    // Der Zielrahmen gehört zur Bedienung und nicht zum Hafen.
+    this.target.hide();
+    // Direkt nach dem Zeichnen, danach leert der Browser die Zeichenfläche.
+    this.game.events.once(Phaser.Core.Events.POST_RENDER, () => void cutPicture(this.game.canvas, area, shown).then(wanted, () => wanted(null)));
   }
 
   /** Zeit der Simulation, auch zwischen zwei Rechenschritten. */

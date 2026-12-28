@@ -18,7 +18,13 @@ export interface EngineOptions {
   readonly worldShown: () => void;
 }
 
-export function startEngine(parent: HTMLElement, { session, input, art, painter, frameDrawn, worldShown }: EngineOptions): { readonly locate: LocateWorld } {
+export interface Engine {
+  readonly locate: LocateWorld;
+  /** Kleines Bild vom Hafen. `null`, wenn er gerade nicht ganz zu sehen ist. */
+  takePicture(): Promise<Blob | null>;
+}
+
+export function startEngine(parent: HTMLElement, { session, input, art, painter, frameDrawn, worldShown }: EngineOptions): Engine {
   const currentView = () => viewOf(parent.clientWidth, parent.clientHeight, window.devicePixelRatio);
   const { width, height, cssPixel } = currentView();
   const scene = new WorldScene(session, input, art, currentView, painter, frameDrawn, worldShown);
@@ -47,7 +53,7 @@ export function startEngine(parent: HTMLElement, { session, input, art, painter,
     new ResizeObserver(fit).observe(parent);
     onDensityChange(fit);
   });
-  return { locate: scene.locate };
+  return { locate: scene.locate, takePicture: () => scene.takePicture() };
 }
 
 /** Zieht jemand das Fenster auf einen anderen Bildschirm, ändert sich nur die Pixeldichte, nicht die Fenstergröße. */

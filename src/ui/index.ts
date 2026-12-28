@@ -1,5 +1,5 @@
 import { IDLE_INPUT, type InputSource, type MapObject, type MapObjectKind, type PlayerFocus, type PlayerState } from "../contracts";
-import type { MountUi } from "../contracts/modules";
+import type { MountStart, MountUi } from "../contracts/modules";
 import { drawGlyph, drawItem } from "../art/icons";
 import texts from "../../content/texte/oberflaeche.json";
 import { createActionPresses, type Action } from "./actions";
@@ -39,6 +39,9 @@ const isWorld = (target: EventTarget | null) => !(target instanceof Element) || 
 
 /** So viel Luft muss weg sein, bis der Hinweis am Ding den Blasen Platz macht. Wer nur auf den Wellen wippt, taucht nicht. */
 const UNDER_SECONDS = 0.5;
+
+/** Kommt mit M8. Bis dahin geht es gleich ins zuletzt gespielte Spiel. */
+export const mountStart: MountStart | null = null;
 
 /** Maus, Tastatur, Daumenstick und Knöpfe liefern dieselbe Eingabe. Anzeige und Fenster lesen nur, was im Zustand steht. */
 export const mountUi: MountUi = (root, game, saves, _display, sound, locate, worldShown) => {
