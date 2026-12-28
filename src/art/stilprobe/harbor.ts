@@ -41,7 +41,7 @@ export function paintPlanks(canvas: Canvas, relief: Ground): void {
         else if (dy >= 11) level = 0.1 + (wx % 32 < 6 ? 0.28 : 0) + grain * 0.4;
         if (id === "planks" && dy > 4) level = strutAt(dx, dy) + grain;
         // Die Kante, auf der man steht, bleibt auch im Dunkeln und unter Wasser zu sehen: oben hell, darunter ein Schatten.
-        canvas.set(px, py, sink(pick(WOOD, level * (dy === 0 ? Math.max(0.85, shade) : shade), px, py, 0.14), px, py, relief, dy < 2 ? -0.6 : 0));
+        canvas.set(px, py, sink(pick(WOOD, level * (dy === 0 ? Math.max(0.85, shade) : shade), px, py, 0.14), px, py, relief, dy < 2 ? -0.9 : 0));
       }
     }
   }

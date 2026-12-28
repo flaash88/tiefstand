@@ -163,7 +163,7 @@ const gull = ({ x, y }: Spot, isLeft: boolean, only?: "dry"): Prop => {
       const rows = isLeft ? pose : pose.map((row) => [...row].toReversed().join(""));
       canvas.sprite(cx - 4, foot - 6, rows, { w: 0xf6efda, g: 0xdde2e0, i: 0x2a2f36, o: 0xa8693f });
       // Weiß vor hellem Himmel verschwindet, darum trägt sie ihre Kontur selbst.
-      canvas.outline(0x36424b);
+      canvas.outline(0x1f282f);
     },
   };
 };

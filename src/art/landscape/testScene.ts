@@ -191,6 +191,15 @@ export class Scene {
       const at = (y * width + x) * 4;
       return luminance(this.veiled(left + x, top + y, [data[at] ?? 0, data[at + 1] ?? 0, data[at + 2] ?? 0]));
     };
+    /** Der Hintergrund, samt dem eigenen Schein: Eine Qualle leuchtet auch sich selbst weg. */
+    const around = (x: number, y: number): Rgb => {
+      const under = this.colorAt(left + x, top + y);
+      const at = (y * width + x) * 4;
+      const alpha = x >= 0 && y >= 0 && x < width && y < height ? (data[at + 3] ?? 0) / 255 : 0;
+      if (alpha === 0) return under;
+      const glow = this.veiled(left + x, top + y, [data[at] ?? 0, data[at + 1] ?? 0, data[at + 2] ?? 0]);
+      return [0, 1, 2].map((i) => (under[i] ?? 0) * (1 - alpha) + (glow[i] ?? 0) * alpha) as unknown as Rgb;
+    };
     const found: number[] = [];
     for (let y = 0; y < height; y++) {
       for (let x = 0; x < width; x++) {
@@ -206,7 +215,7 @@ export class Scene {
         for (let dy = -2; dy <= 2; dy++) {
           for (let dx = -2; dx <= 2; dx++) {
             if (isFilled(x + dx, y + dy) || !this.isInside(left + x + dx, top + y + dy)) continue;
-            sum += luminance(this.colorAt(left + x + dx, top + y + dy));
+            sum += luminance(around(x + dx, y + dy));
             count++;
           }
         }

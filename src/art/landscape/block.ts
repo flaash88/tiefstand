@@ -4,7 +4,7 @@ import { eachEdge, grassAt, paintAlgae, paintCorals, turfAt } from "../stilprobe
 import { paintLadders, paintPlanks } from "../stilprobe/harbor";
 import { CORAL, DEAD_CORAL, DRY_LIME, DRY_ROCK, LIME, ROCK, WATER } from "../stilprobe/palette";
 import { Canvas, type Color, mix, noise, pick, type Ramp, smooth } from "../stilprobe/pixels";
-import { BRITTLE, caveWallAt, saltAbove, type Stones, stoneSurface, underWater, WET_STONES } from "../stilprobe/terrain";
+import { caveWallAt, saltAbove, type Stones, stoneSurface, underWater, WET_STONES } from "../stilprobe/terrain";
 import { BLOCK_SIZE, PatchGround } from "./patchGround";
 import { Slope } from "./slope";
 
@@ -12,9 +12,9 @@ const between = (wet: Ramp, dry: Ramp): Ramp => wet.map((color, i) => mix(color,
 /** Über dem alten Meer ändert sich beim Absenken nichts, darum gibt es dort nur eine Farbe für beide Zustände. */
 const LAND_STONES: Stones = { rock: between(ROCK, DRY_ROCK), limestone: between(LIME, DRY_LIME), coral: DEAD_CORAL };
 const DRY_STONES: Stones = { rock: DRY_ROCK, limestone: DRY_LIME, coral: DEAD_CORAL };
-/** Tief im Fels fallen einzelne Kalkflecken zu sehr auf, dort bleibt alles dunkel. */
-const DEEP_STONES: Stones = { rock: DRY_ROCK, limestone: DRY_ROCK, coral: DRY_ROCK };
-const HAZE = 0xc2b59b;
+/** Tief im Fels fallen einzelne Kalkflecken zu sehr auf, dort bleibt alles dunkel. Nur die mürbe Rippe muss man immer erkennen. */
+const DEEP_STONES: Stones = { rock: DRY_ROCK, limestone: DRY_ROCK, coral: DRY_ROCK, brittle: DRY_LIME };
+const HAZE = 0x6f685d;
 
 export function paintBlock(patch: TerrainPatch): TerrainBlock {
   const ground = new PatchGround(patch);
@@ -86,7 +86,7 @@ function sunkenStoneAt(ground: PatchGround, x: number, y: number, wx: number, wy
     const surface = stoneSurface(ground, x, y, WET_STONES);
     return surface && underWater(ground, x, y, surface, down);
   }
-  const surface = stoneSurface(ground, x, y, ground.depth(x, y) > 15 && ground.tileAt(x, y) !== BRITTLE ? DEEP_STONES : DRY_STONES);
+  const surface = stoneSurface(ground, x, y, ground.depth(x, y) > 15 ? DEEP_STONES : DRY_STONES);
   return surface && saltBelow(ground, x, y, surface);
 }
 

@@ -1,7 +1,7 @@
 import { CORAL, DEAD_CORAL, FOAM, INK, LIGHT, LIME, ROCK, WATER } from "./palette";
 import { type Canvas, type Color, clamp, dither, hash, mix, noise, pick, smooth, type Ramp } from "./pixels";
 import type { Ground, Relief } from "./relief";
-import { INNER, innerAt, strataAt } from "./strata";
+import { every, INNER, innerAt, strataAt } from "./strata";
 
 interface Stone {
   /** Eigene Helligkeit dieses Brockens, -0,5 bis 0,5. */
@@ -61,8 +61,8 @@ export const BRITTLE = "brittle-limestone";
 function brittleAt(wx: number, wy: number): number {
   const shake = noise(wx / 7, wy / 7, 86) * 9;
   const sinter = Math.sin((wx + noise(wx / 9, wy / 11, 87) * 5) * 1.25) * 0.07;
-  const steep = (wx * 0.9 + wy * 0.55 + shake) % 13;
-  const flat = (wy - wx * 0.45 + shake * 1.3) % 17;
+  const steep = every(wx * 0.9 + wy * 0.55 + shake, 13);
+  const flat = every(wy - wx * 0.45 + shake * 1.3, 17);
   if (steep < 1.3 || flat < 1.2) return -0.5;
   // Gleich neben dem Sprung ist die Bruchkante frisch und hell.
   return sinter + (steep < 2.4 || flat < 2.2 ? 0.2 : 0.06);
@@ -81,7 +81,10 @@ function isAmongEqual(relief: Ground, x: number, y: number, id: string | null): 
 }
 
 /** Farbtreppen der drei Gesteine. Nass und trocken unterscheiden sich nur darin und in dem, was darauf liegt. */
-export type Stones = Readonly<Record<"rock" | "limestone" | "coral", Ramp>>;
+export type Stones = Readonly<Record<"rock" | "limestone" | "coral", Ramp>> & {
+  /** Fehlt es, sieht mürber Kalk aus wie Kalk mit Sprüngen. */
+  readonly brittle?: Ramp;
+};
 
 export interface Surface {
   readonly color: Color;
@@ -127,13 +130,13 @@ export function stoneSurface(relief: Ground, x: number, y: number, stones: Stone
   if (depth < 1.6) level += facing > 0.35 ? 0.16 * (0.35 + sun) : -0.05;
   // Worauf man steht, hat immer eine helle Lippe und darunter eine dunkle Kehle: Eine von beiden sieht man bei jedem Licht.
   const isTread = depth < 2.7 && !relief.isSolid(x, y - 1 - Math.round(depth - 1)) && normal.y < -0.35;
-  if (isTread && depth < 1.6) level = Math.max(level, 0.82 + 0.1 * open + 0.08 * sun - (noise(wx / 3, wy / 6, 84) > 0.74 ? 0.12 : 0));
+  if (isTread && depth < 1.6) level = Math.max(level, 0.86 + 0.26 * noise(wx / 6, wy / 9, 84) + 0.1 * open + 0.08 * sun);
   else if (isTread) level = Math.min(level, 0.02);
   if (id === "rock" && depth > INNER) level += strataAt(wx, wy, innerAt(depth));
   if (id === BRITTLE && !isTread) level = Math.max(level, 0.4 + 0.2 * open) + brittleAt(wx, wy);
   if (isCoral(id)) level += 0.08 + 0.16 * surface * Math.sin(noise(wx / 7, wy / 7, 78) * 22);
   // Ein gesetzter Riffblock bleibt auch unter Wasser tot, sonst sieht er aus wie Koralle, die niemand abbauen kann.
-  const color = pick(id === "dead-coral" ? DEAD_CORAL : stones[kind], level, x, y, depth > 12 ? 0.08 : 0.32);
+  const color = pick(id === "dead-coral" ? DEAD_CORAL : ((id === BRITTLE && stones.brittle) || stones[kind]), level, x, y, depth > 12 ? 0.08 : 0.32);
   const isThroat = isTread && depth >= 1.6;
   return { color: isThroat ? mix(color, INK, 0.7) : color, id, depth, facing, sun, isTread };
 }

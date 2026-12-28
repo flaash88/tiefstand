@@ -108,7 +108,7 @@ const spun = (angle: number, shape: Shape): Shape => {
   const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
   return (dx, dy) => shape(dx * cos + dy * sin, dy * cos - dx * sin);
 };
-const every = (value: number, step: number) => ((value % step) + step) % step;
+export const every = (value: number, step: number) => ((value % step) + step) % step;
 
 /** Ammonit. Logarithmische Spirale: Jede Windung ist um denselben Faktor größer als die davor. */
 const ammonite = (radius: number): Shape => (dx, dy) => {

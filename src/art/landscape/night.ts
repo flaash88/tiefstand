@@ -23,6 +23,7 @@ interface Lamp {
 
 const LANTERN = lamppostTop(world);
 const ROOM = { left: HOUSE.first * TILE_SIZE, right: (HOUSE.last + 1) * TILE_SIZE, top: 83, floor: (HOUSE.floorRow + 1) * TILE_SIZE };
+const isInRoom = (x: number, y: number, below = 0) => x >= ROOM.left && x < ROOM.right && y >= ROOM.top && y < ROOM.floor + below;
 const JELLY = 0x6fe0c4;
 /** Lämpchen im Sturz der Riffschleuse. Es brennt nur nachts, damit man sie auch im Dunkeln findet. */
 const SIGNAL = { x: 27 * TILE_SIZE + 7, y: 23 * TILE_SIZE - 54 };
@@ -57,7 +58,7 @@ export function paintNight(): Canvas {
       dark *= 1 - Math.min(1, near * 1.5);
       if (near > warmth) [warmth, tint] = [near, color];
     }
-    const inRoom = x >= ROOM.left && x < ROOM.right && y >= ROOM.top && y < ROOM.floor;
+    const inRoom = isInRoom(x, y);
     if (inRoom) dark = Math.min(dark, 0.05);
     dark *= 1 - 0.75 * doorLight(x, y);
     // Unter Wasser ist sie dunkler als blau. Gemischt wird vor der Figur, also zählt jeder Schimmer, der hier nicht liegt.
@@ -91,10 +92,11 @@ function paintMoonEdges(canvas: Canvas, sky: (x: number, y: number) => number): 
     // Kein Strich, sondern Steine: Jeder fängt anders viel Licht, und auf manchen läuft es ein Stück die Vorderseite hinunter.
     const stone = Math.floor((x + noise(x / 11, y / 16, 843) * 14) / 9);
     const tone = hash(stone, y >> 3, 841);
-    const amount = 0.36 + 0.16 * tone + 0.2 * open;
+    // Nur ein Hauch, das meiste bringt der Fels selbst mit: Dieses Bild kennt keine gebauten Blöcke und schiene durch sie hindurch.
+    const amount = 0.19 + 0.08 * tone + 0.1 * open;
     canvas.wash(x, y, light, amount * firm, 24);
     const spill = Math.round(tone * 4.2 + noise(x / 2.5, y, 844) * 1.4 - 1.4);
-    for (let down = 1; down <= spill; down++) canvas.wash(x, y + down, light, (0.14 + 0.12 * open - down * 0.035) * firm, 24);
+    for (let down = 1; down <= spill; down++) canvas.wash(x, y + down, light, (0.08 + 0.06 * open - down * 0.02) * firm, 24);
   }
   // Mond auf dem Dach des Pegelhauses.
   const house = new Canvas(ROOM.right - ROOM.left + 24, ROOM.top + 4, ROOM.left - 12, 0);
@@ -119,7 +121,7 @@ function doorLight(x: number, y: number): number {
 /** Zwei kleine Lichter, die erst nach dem Absenken etwas zu beleuchten haben. */
 export function paintFinds(): Canvas {
   const canvas = new Canvas(WIDTH, ROWS * TILE_SIZE);
-  for (const [column, row, radius, color, amount] of [[86.6, 26.4, 54, GLOW, 0.2], [84.5, 25.6, 34, 0xd8693f, 0.36]] as const) {
+  for (const [column, row, radius, color, amount] of [[86.6, 26.4, 54, GLOW, 0.05], [84.5, 25.6, 34, 0xd8693f, 0.1]] as const) {
     const [cx, cy] = [column * TILE_SIZE, row * TILE_SIZE];
     for (let dy = -radius; dy <= radius; dy++) for (let dx = -radius; dx <= radius; dx++) canvas.wash(cx + dx, cy + dy, color, clamp(1 - Math.hypot(dx, dy) / radius) ** 1.6 * amount);
   }
@@ -174,7 +176,7 @@ export function paintJellies(): Canvas {
       for (let dx = -radius; dx <= radius; dx++) {
         const away = Math.hypot(dx, dy);
         // In der Mitte schwächer, sonst läge der Schein vor der Qualle.
-        canvas.wash(cx + dx, cy + dy, JELLY, clamp(1 - away / radius) ** 1.8 * (0.14 + 0.14 * smooth(size * 0.6, size * 0.6 + 7, away)), 24);
+        canvas.wash(cx + dx, cy + dy, JELLY, clamp(1 - away / radius) ** 1.8 * (0.05 + 0.2 * smooth(size * 0.6, size * 0.6 + 7, away)), 24);
       }
     }
   }
@@ -277,7 +279,8 @@ export function paintDusk(part: "high" | "deep"): Canvas {
   canvas.each((x, y) => {
     const depth = smooth(SHORE + 10, SHORE + 100, y);
     const open = smooth(0.45, 1, sky(x, y)) * (part === "deep" ? depth : 1 - depth);
-    if (open <= 0) return;
+    // Im Haus brennt die Lampe, dort wird kein Abend.
+    if (open <= 0 || isInRoom(x, y, 5)) return;
     const [light, rock] = [sun(x, y), smooth(0.1, 0.7, solid(x, y))];
     // Schatten fallen auf den Boden, nicht in die Luft. Nur in Schächte und Höhlen reicht die Sonne nicht.
     const air = 1 - (1 - light) * smooth(SHORE - 40, SHORE + 50, y);
@@ -293,9 +296,9 @@ export function paintDawn(): Canvas {
   const [sky, solid] = [skylight(), ground(LOOSE)];
   canvas.each((x, y) => {
     const open = smooth(0.45, 1, sky(x, y));
-    if (open <= 0) return;
+    if (open <= 0 || isInRoom(x, y, 5)) return;
     const rock = smooth(0.1, 0.7, solid(x, y));
-    canvas.wash(x, y, mix(DAWN[2] ?? 0, 0xe79aa4, rock), open * (0.06 + 0.16 * rock + 0.08 * smooth(-60, SHORE, y)), 24);
+    canvas.wash(x, y, mix(DAWN[2] ?? 0, 0xe79aa4, rock), open * (0.03 + 0.19 * rock + 0.05 * smooth(-60, SHORE, y)), 24);
   });
   return canvas;
 }
@@ -321,7 +324,7 @@ export function paintMist(shore: number): Canvas {
   canvas.each((x, y) => {
     const up = shore - y;
     const banks = smooth(0.4, 0.74, clouds(x / 120, y / 10, 831));
-    const dense = smooth(0, 5, up) * (1 - smooth(18, 84, up)) * (0.2 + 0.6 * banks);
+    const dense = smooth(0, 5, up) * (1 - smooth(18, 84, up)) * (0.1 + 0.32 * banks);
     canvas.wash(x, y, mix(DAWN[3] ?? 0, FOG, 0.35), dense * (1 - smooth(0.05, 0.6, solid(x, y))) * (sea.has(Math.floor(y / TILE_SIZE) * COLUMNS + Math.floor(x / TILE_SIZE)) ? 1 : 0));
   });
   return canvas;

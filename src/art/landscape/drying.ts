@@ -10,13 +10,18 @@ import { LOW_SHORE, type Prop, type Props, SHORE } from "./props";
 /**
  * Frisch trocken ist nicht lange trocken. Zuerst ist der Fels dunkel und glänzt, dann bleiben Pfützen und Schlamm, zuletzt
  * nur noch weiße Ringe. Die Uhr dazu ist der Pegeldienst um 19 Uhr: Nach dem ersten glänzt nichts mehr, nach dem zweiten
- * sind die Pfützen fort. So braucht niemand zu wissen, wann das Meer gegangen ist.
+ * sind die Pfützen fort. So braucht niemand zu wissen, wann das Meer gegangen ist. Geht es kurz vor sieben, glänzt der Fels
+ * trotzdem, bis alles frei liegt und Veit sich danach meldet.
  */
 const received = (message: string): Condition => ({ is: "messageReceived", message });
 const not = (condition: Condition): Condition => ({ is: "not", condition });
 const isOpened: Condition = { is: "sluiceOpened", sluice: "riffschleuse" };
 /** Die beiden Durchsagen, an denen das Trocknen hängt. */
 export const DRYING = { shine: "pegeldienst-stufe-vier-erstmals", puddles: "pegeldienst-stufe-vier" } as const;
+/** Kommt, wenn das Meer unten angekommen ist. */
+export const SETTLED = "veit-weg";
+const isFresh: readonly Condition[] = [{ is: "any", conditions: [not(received(DRYING.shine)), not(received(SETTLED))] }, not(received(DRYING.puddles))];
+const isDrying: readonly Condition[] = [received(DRYING.shine), received(SETTLED), not(received(DRYING.puddles))];
 
 const SALT = 0xf6efda;
 const MUD: Ramp = [0x211f1f, 0x35322c, 0x4b473a, 0x625d4b, 0x7b7660];
@@ -180,24 +185,30 @@ function paintSkin(canvas: Canvas, piece: Piece): void {
   }
 }
 
-/** Der Film auf dem Stein: Auf ihm wandert das Licht, an den Wänden rinnt er, und von der Decke tropft es. */
+/** Der Film auf dem Stein: Darin blinkt das Licht, und an den Wänden rinnt er. */
 function paintShine(canvas: Canvas, piece: Piece, phase: number): void {
-  const { bottom } = piece;
-  const { edges } = piece.read();
-  for (const { x, y, side } of edges) {
+  for (const { x, y, side } of piece.read().edges) {
+    if (side === "top") continue;
     const [dx, dy] = INWARD[side];
     const spot = hash(x >> 1, y >> 1, 983);
     const isLit = Math.abs(((spot * 41 + phase) % 1) - 0.5) < 0.22;
-    if (side === "top") {
-      const ground = Math.min(y, bottom - 1);
-      if (noise(x / 6, y / 9, 984) > 0.42) canvas.wash(x, ground, 0xd6f1ec, 0.8);
-      if (noise(x / 4 + phase * 0.6, y / 9, 990) > 0.66) canvas.wash(x, ground - 1, 0x7fb9b8, 0.6);
-      continue;
-    }
     const deep = 2 + Math.floor(hash(x >> 1, y >> 1, 992) * 9);
     if (spot > 0.86 && isLit) canvas.wash(x + dx * deep, y + dy * deep, FOAM, 0.75);
+    if (side !== "bottom" && hash(x, y >> 4, 985) > 0.4 && ((y / 6 - phase * 2) % 2) + 2 < 2.9) canvas.wash(x + dx, y, FOAM, 0.6);
+  }
+}
+
+/** Was auf dem Boden liegt, liegt über seiner Kante und hinter dem Gelände. So verdeckt es jeder Block, den dort jemand baut. */
+const above = (y: number, { bottom }: Piece) => Math.min(y, bottom) - 1;
+
+/** Auf nassem Boden wandert das Licht, und von der Decke tropft es. */
+function paintWetFloor(canvas: Canvas, piece: Piece, phase: number): void {
+  for (const { x, y, side } of piece.read().edges) {
     if (side === "bottom") paintDrip(canvas, x, y, phase, 0.955);
-    else if (hash(x, y >> 4, 985) > 0.4 && ((y / 6 - phase * 2) % 2) + 2 < 2.9) canvas.wash(x + dx, y, FOAM, 0.6);
+    if (side !== "top") continue;
+    const ground = above(y, piece);
+    if (noise(x / 6, y / 9, 984) > 0.42) canvas.wash(x, ground, 0xd6f1ec, 0.8);
+    if (noise(x / 4 + phase * 0.6, y / 9, 990) > 0.66) canvas.wash(x, ground - 1, 0x7fb9b8, 0.6);
   }
 }
 
@@ -217,11 +228,10 @@ function paintDrip(canvas: Canvas, x: number, y: number, phase: number, rarity: 
 
 /** Was liegen blieb: Pfützen mit einem Stück Himmel darin, daneben Schlamm. Ab und zu fällt noch ein Tropfen. */
 function paintPuddles(canvas: Canvas, piece: Piece, phase: number): void {
-  const { bottom } = piece;
   const { edges, floor } = piece.read();
   for (const { x, y, side } of edges) if (side === "bottom") paintDrip(canvas, x, y, phase, 0.985);
   for (const [x, y] of floor) {
-    const ground = Math.min(y, bottom - 1);
+    const ground = above(y, piece);
     const puddle = puddleAt(floor, x);
     if (puddle) {
       const isDeep = Math.abs(x - puddle.middle) < puddle.half - 1;
@@ -240,22 +250,25 @@ function paintPuddles(canvas: Canvas, piece: Piece, phase: number): void {
   }
 }
 
-/** Von jeder Pfütze bleibt ein weißer Rand. */
+/** Von jeder Pfütze bleibt ein weißer Rand, vom Schlamm eine blasse Kruste mit Rissen. */
 function paintRings(canvas: Canvas, piece: Piece): void {
   const { floor } = piece.read();
   for (const [x, y] of floor) {
     const puddle = puddleAt(floor, x);
-    if (!puddle) continue;
+    const ground = above(y, piece);
+    if (!puddle) {
+      const isCrack = hash(x >> 1, y, 993) > 0.8;
+      if (noise(x / 19, y / 16, 986) > 0.44 && !isCrack) canvas.set(x, ground, mix(MUD[4] ?? 0, SALT, 0.25 + 0.3 * hash(x >> 2, y, 994)));
+      continue;
+    }
     const away = Math.abs(x - puddle.middle);
-    const isRim = away > puddle.half - 2;
-    if (isRim) canvas.rect(x, y - (away === puddle.half - 1 ? 1 : 0), 1, 2, SALT);
-    else if (hash(x, y, 989) > 0.45) canvas.set(x, y, SALT);
-    if (!isRim) canvas.wash(x, y + 1, SALT, away % 5 === 0 ? 0.7 : 0.25);
+    if (away > puddle.half - 2) canvas.rect(x, ground - 1, 1, 2, SALT);
+    else if (hash(x, y, 989) > 0.25) canvas.set(x, ground, SALT);
   }
 }
 
-const stage = ({ left, right, top, bottom }: Piece, when: readonly Condition[], paint: (canvas: Canvas, phase: number) => void, isMoving = false): Prop => ({
-  def: { place: "behindFigures", when: [isOpened, ...when], ...(isMoving && { only: "dry", framesPerSecond: 4 }) },
+const stage = ({ left, right, top, bottom }: Piece, def: Pick<Prop["def"], "place" | "only" | "when">, paint: (canvas: Canvas, phase: number) => void, isMoving = false): Prop => ({
+  def: { ...def, when: [isOpened, ...(def.when ?? [])], ...(isMoving && { framesPerSecond: 4 }) },
   left,
   right,
   top,
@@ -263,26 +276,31 @@ const stage = ({ left, right, top, bottom }: Piece, when: readonly Condition[], 
   frames: isMoving ? 6 : 1,
   paint,
 });
+/** Für alles auf dem Boden. `dry`: Staut jemand das Wasser, bleibt nichts davon unter der Oberfläche zu sehen. */
+const onFloor = (when: readonly Condition[]) => ({ place: "behindTerrain", only: "dry", when }) as const;
+
+const FLOORS = RUNS.filter(({ sides }) => sides.has("top"));
+const WALLS = RUNS.filter(({ sides }) => sides.has("bottom") || sides.has("left") || sides.has("right"));
+const WET = RUNS.filter(({ sides }) => sides.has("top") || sides.has("bottom"));
 
 export const AFTERMATH: Props = [
-  ...SKIN.map((piece) => [`naesse-${piece.name}`, stage(piece, [not(received(DRYING.shine))], (canvas) => paintSkin(canvas, piece))] as const),
-  // Dieselben Stücke wie bei den Pfützen, damit jede ihren Ring bekommt. Der liegt schon halb im Stein.
-  ...RUNS.filter(({ sides, left, right }) => sides.has("top") && right - left > 3 * TILE_SIZE).map(
-    (piece) => [`salzring-${piece.name}`, stage({ ...piece, top: piece.bottom - 8, bottom: piece.bottom + 6 }, [received(DRYING.puddles)], (canvas) => paintRings(canvas, piece))] as const,
+  ...SKIN.map((piece) => [`naesse-${piece.name}`, stage(piece, { place: "behindFigures", when: isFresh }, (canvas) => paintSkin(canvas, piece))] as const),
+  // Dieselben Stücke wie bei den Pfützen, damit jede ihren Ring bekommt.
+  ...FLOORS.filter(({ left, right }) => right - left > 3 * TILE_SIZE).map(
+    (piece) => [`salzring-${piece.name}`, stage({ ...piece, top: piece.bottom - 10 }, onFloor([received(DRYING.puddles)]), (canvas) => paintRings(canvas, piece))] as const,
   ),
-  ...RUNS.map((piece) => [
-    `glanz-${piece.name}`,
+  ...WALLS.map((piece) => [`glanz-${piece.name}`, stage(piece, { place: "behindFigures", only: "dry", when: isFresh }, (canvas, phase) => paintShine(canvas, piece, phase), true)] as const),
+  ...WET.map((piece) => [
+    `feucht-${piece.name}`,
     stage(
       piece,
-      [not(received(DRYING.shine))],
+      onFloor(isFresh),
       (canvas, phase) => {
-        paintShine(canvas, piece, phase);
+        paintWetFloor(canvas, piece, phase);
         paintPuddles(canvas, piece, phase);
       },
       true,
     ),
   ] as const),
-  ...RUNS.filter(({ sides }) => sides.has("top") || sides.has("bottom")).map(
-    (piece) => [`lache-${piece.name}`, stage(piece, [received(DRYING.shine), not(received(DRYING.puddles))], (canvas, phase) => paintPuddles(canvas, piece, phase), true)] as const,
-  ),
+  ...WET.map((piece) => [`lache-${piece.name}`, stage(piece, onFloor(isDrying), (canvas, phase) => paintPuddles(canvas, piece, phase), true)] as const),
 ];
