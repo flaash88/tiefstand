@@ -8,7 +8,7 @@ Ziel: ein Riff, eine Schleuse, eine Stimme. Zuerst allein, dann zu zweit. Regeln
 2. **Alle parallel:** F2 bis F3, M1 bis M3, K1 bis K2
 3. **Zusammenführen:** F4, M4, K3
 4. **Daniel testet am PC** und gibt frei oder schickt Feedback
-5. **Nachbessern:** F8, M8, M9, K5. Dann **Klang:** M7, gleichzeitig **Fundament:** F9, F10. Danach **Kampf im Riff** mit der Karte: wird nach der Freigabe aus `SPIELBUCH.md`, Abschnitt 11, in Aufgaben zerlegt. Daniel testet.
+5. **Nachbessern:** F8, M8, M9, K5. Dann gleichzeitig **Sehen und Hören:** M7, M10, M11, M12, K6 und **Fundament:** F9, F10. Danach **Kampf im Riff** mit der Karte: wird nach der Freigabe aus `SPIELBUCH.md`, Abschnitt 11, in Aufgaben zerlegt. Daniel testet.
 6. **Koop:** F5, dann M6, M5 und K4
 7. **Daniel testet zu zweit** und gibt frei. Danach geht es nach `SPIELBUCH.md`, Abschnitt 22, weiter.
 
@@ -127,6 +127,7 @@ Voraussetzung: F8. Nur Typen, einfache Regeln und Tests, noch keine Inhalte.
 - `actors` (Gegner und Bewohner) und `placed` (Pumpe, Lager, Rastplatz und alles mit eigenem Zustand)
 - „Hält Wasser“ getrennt von „sperrt die Figur“, damit Luken, Türen und Glocken möglich sind. Regeln: `SPIELBUCH.md`, Abschnitt 7, „Die Wasserregeln, genau“
 - Schwall beim Öffnen eines Beckens, Nachfüllen durch Regen
+- Frische Luft nur mit Spieler im Raum, „dicht“ und „frisch“ getrennt. Arbeitsfläche und fester Kern bei geschützten Orten. Salzschicht unter jeder Stufe (`SPIELBUCH.md`, Abschnitt 3).
 - Nachwachsen mit Tag. Entscheidungen merken sich Tag, Pegel, Ort und Spieler, ab sofort.
 - Eigene Reichweite fürs Bauen. Eine einzige Zufallsfunktion aus Startwert, Schritt und Zweck.
 
@@ -248,6 +249,32 @@ Voraussetzung: M9. Den Prototyp hat Daniel am 28.12.2026 freigegeben. Regeln in 
 - Für jede Stimme des Prototyps eine Beschreibung in drei Sätzen: Alter, Klang, Eigenheit. Dazu drei Zeilen aus dem Prototyp als Probe, ohne Spoiler.
 - Aufgenommen wird noch nichts. Mit „Daniel entscheidet:“.
 
+### M10: Lesbar bei Nacht
+Voraussetzung: keine. **Muss vor dem ersten Kampftest in `main` sein.** Regeln in `SPIELBUCH.md`, Abschnitt 18.
+
+- Figur, Veit, Tiere, Geschosse und begehbare Kanten heben sich bei jedem Licht ab, Umriss zu Hintergrund mindestens 3 zu 1. Ein Test misst das an Bildern: Tag, Nacht, nass, trocken, Höhle, Lampenlicht.
+- Die Nacht unter Wasser wird dunkler, die Figur nicht.
+- Fels unter dem Boden mit Schichten, Adern und Hohlräumen, kein Fossil zweimal im Bild. In Höhlen zeigt das Bild mehr Raum als Fels. Braucht das die Kamera, beschreibt Mira es für Ferdl.
+- Frisch trocken und lange trocken sehen verschieden aus.
+- Zum Prüfen eine Attrappe: eine dunkle Krabbe am Boden und ein kleines Geschoss, nachts. Bilder vorher und nachher, mit „Daniel entscheidet:“.
+
+### M11: Geräusche, zweite Fassung
+Voraussetzung: M7. Regeln in `SPIELBUCH.md`, Abschnitt 19.
+
+- Zuerst, was man ständig hört: Schritte, Abbauen je Material, Blasen, Atem. Dann Funk, Möwe, Hafen, trockenes Riff.
+- Das Absenken nach dem neuen Bogen. Heute bleiben danach rund ein Fünftel von Wind und Wellen und alle Tropfen hörbar. Die Stille wird gemessen: vier Sekunden lang mindestens 12 dB unter dem Hafen.
+- Vorrang und Bündeln vieler Töne, Regler für Stimmen
+- Eine Datei zum Anhören, je Geräusch zuerst alt, dann neu. Mit „Daniel entscheidet:“.
+
+### M12: Die Oberfläche gehört zur Welt
+Voraussetzung: M8, M9. Regeln in `SPIELBUCH.md`, Abschnitt 18.
+
+- Zuerst ein Bild von Craften, Pause und Gespräch im neuen Stil, mit „Daniel entscheidet:“. Dann erst der Rest.
+- Craften: gewähltes Rezept groß, Fehlendes mit Menge, größere Symbole, mehr Luft dazwischen
+- Pause in Bereichen: Weiterspielen, Aufgabe, Einstellungen, Steuerung, Spielstand
+- Gespräch: Figuren stehen auseinander und schauen sich an, kleines Bild der Person, größere Schrift
+- Jeder Text in der Welt auf dunkler Fläche, auch der Satz beim ersten Tauchgang. Hinweise verdecken weder Luft noch Figur noch Haus.
+
 ## Kodo
 
 ### K1: Inhalte des Riffs
@@ -283,6 +310,12 @@ Voraussetzung: für die Ziele die Verträge aus F8
 - Hebel und Peilnadel als Objekte im Pegelhaus
 - Test: Jeder Questschritt hat ein Ziel oder einen Grund zu warten. Kein Ziel verrät einen versteckten Ort.
 - Browserdurchlauf aus K3 an Startbildschirm und Spielstände anpassen, sobald M8 in `main` ist
+
+### K6: Kleine Lücken im Riff
+Voraussetzung: K5
+
+- Eine brüchige Kalkrippe am kürzeren Weg zur Schleuse, die nur die Spitzhacke bricht. Zwei Kalk liegen lose davor, der andere Weg bleibt frei.
+- Prüfen, dass Veit nach dem Absenken neben dem warmen Stein steht und seine Seite dort hergibt
 
 ### K4: Koop-Prüfung
 Voraussetzung: F5

@@ -53,7 +53,7 @@ Tiefstand soll neben guten aktuellen Indie-Spielen bestehen können. Gemessen wi
 - **Frei in alle Richtungen:** Vom Hafen geht es nach links, rechts, unten und später zu Fuß weiter. Wer umkehrt, kommt überall wieder hin.
 - **Man verirrt sich nicht:** Ein Kompass oben am Bildschirm zeigt, wohin die gewählte Aufgabe führt. Die Karte zeichnet sich beim Erkunden.
 - **Es geschieht etwas:** Etwa jeden zweiten Tag kommt eine kleine Begebenheit dazwischen, in die man eingreifen kann.
-- **Der Pegel ist die einzige große Grenze.** Innerhalb einer Stufe ist die Reihenfolge frei, und zur Schleuse führen mindestens zwei Wege.
+- **Der Pegel ist die einzige große Grenze.** Unter jeder Stufe trägt einen eine Schicht aus schwerem Salzwasser wieder hinauf, bis die Schleuse offen ist. Innerhalb einer Stufe ist die Reihenfolge frei, und zur Schleuse führen mindestens zwei Wege.
 - **Wann abgesenkt wird, entscheidet der Spieler.** Niemand drängt, nichts läuft ab.
 - **Neugier zahlt sich aus:** Pro Stufe gibt es mehr Orte, als die Hauptgeschichte braucht. Der Kompass verrät sie nicht, aber man sieht oder hört etwas.
 - **Fest und veränderlich:** Wichtige Orte sind von Hand gebaut. Höhlen, Vorkommen und Kleinigkeiten dazwischen kommen aus dem Startwert der Welt und sind in jedem neuen Spiel anders.
