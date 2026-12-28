@@ -214,6 +214,7 @@ Voraussetzung: Verträge aus F8, Ziele aus K5. Regeln in `SPIELBUCH.md`, Abschni
 
 - Kompassleiste oben, Aufgabe im Pausenmenü auswählen, abschaltbar. Am PC und am Handy darf sie nichts verdecken.
 - Veits erste Funksprüche: Er sitzt fest und bittet klar um Hilfe, in seinem Ton. Der Text der Aufgabe nennt den Grund.
+- Dazu die erste Seite aus dem Pegelbuch und Veits Dosen, Fakten in `STORY.md` und `SPIELBUCH-GEHEIM.md`, Abschnitt 1. Beide wurden am 28.12.2026 überarbeitet, bitte neu lesen.
 - Hebel mit fünf Kerben und Peilnadel im Pegelhaus, beide zum Ansehen. Fehlt dafür ein Objekt in der Karte, beschreibt Mira es für Kodo.
 - Probe: Jemand liest nur die Texte der ersten zehn Minuten und sagt in einem Satz, warum man das Meer senkt.
 

@@ -26,7 +26,7 @@ Im Koop seid ihr Geschwister, beide Enkel von Edda. Jeder erinnert sich anders a
 
 ## Der rote Faden
 
-Jeden Abend um 19 Uhr kommt der Pegeldienst. Er ist Uhr, Trost und Rätsel zugleich. Mit jeder Schleuse ändert sich der Satz und die Stimme wird klarer und unruhiger. Weitergehen lässt einen, was Edda hinterlassen hat: eine Liste mit fünf Zeilen, eine je Schleuse. Die Fragen, die durch das Spiel ziehen:
+Jeden Abend um 19 Uhr kommt der Pegeldienst. Er ist Uhr, Trost und Rätsel zugleich. Mit jeder Schleuse ändert sich der Satz und die Stimme wird klarer und unruhiger. Weitergehen lässt einen, was Edda hinterlassen hat: für jede Schleuse eine Seite. Die Fragen, die durch das Spiel ziehen:
 
 1. Wer spricht da?
 2. Warum hat Edda geschwiegen?
@@ -50,7 +50,7 @@ Niemand ist böse. Jeder hat aus seiner Sicht recht.
 **Regeln:** Jede hat einen Menschen, einen Gedanken und eine Folge, die man im Hafen sieht. Keine „Bring mir zehn Muscheln“. Die besten brauchen beide Leben eines Ortes, nass und trocken.
 
 - **Herr Direktor:** Ein mürrischer Fisch sitzt nach jedem Absenken im falschen Becken fest. Du trägst ihn weiter, das ganze Spiel lang. Alle grüßen ihn.
-- **Rosas letztes Beet:** Bau vor dem Absenken ein Becken, damit ein Stück Algenwald als Restsee überlebt. Zu spät ist zu spät. Rosa sagt dir, dass es sonst verloren ist, aber nicht, was man tun könnte.
+- **Rosas letztes Beet:** Ein Stück Algenwald soll das Absenken überleben. Zu spät ist zu spät. Rosa sagt dir, dass es sonst verloren ist, aber nicht, was man tun könnte.
 - **Unzustellbar:** Ein Postsack aus dem Wasser. Die Adressen findet man erst, wenn der Ort trocken liegt. Einige Empfänger leben noch.
 - **Aufrecht:** Stütze Iljas Schiff ab, bevor das Wasser geht. Gelingt es, steht es gerade am Berg und wird sein Haus. Sonst liegt es schief, und er wohnt trotzdem darin.
 - **Das Klavier:** Unter Wasser spielt es dumpf, an Land verstimmt. Fünf Teile, dann spielt abends jemand im Hafen.
@@ -76,32 +76,48 @@ Alle 21 Quests und die Spielzeit stehen in `SPIELBUCH.md`, Abschnitt 13 und 15.
 
 Das Meer ist keines. Es ist ein Salzbergwerkstal, vor 40 Jahren absichtlich geflutet. Unter dem Ort Hallgrund brannte ein Kohleflöz, der nicht zu löschen war. Der Gemeinderat ließ das Tal fluten und behauptete danach, alle seien rechtzeitig draußen gewesen.
 
+**Woher das Wasser kam:** Oberhalb des Tals lief ein Schifffahrtskanal mit einem Stausee dahinter. Salz und Kohle gingen per Schiff fort, Hallgrund hatte einen eigenen Hafen. Edda öffnete den Kanal zum Tal. Abgelassen wird durch einen alten Stollen, der in ein tieferes Tal führt. Er hat fünf Schleusen, in jeder Höhe eine.
+
+**Die offizielle Fassung:** Ein Jahrhundertregen ließ den Kanal brechen. Die Schleusen habe man danach eingebaut, um das Wasser wieder abzulassen, sie seien nie gegangen. In Wahrheit sind sie älter als die Flut.
+
 Edda war Pegelwärterin. Geplant war die Flut für den Morgen. Um 18:55 Uhr rief der Gemeinderat an: Das Feuer sei durchgebrochen, sie solle sofort umlegen. „Sind alle oben?“, fragte sie. „Ja“, sagte Martas Vater. Er hatte nicht nachgesehen. Um 19 Uhr legte sie den Hebel um. Die letzte Schicht war noch unten: elf Menschen, darunter ihre Zwillingsschwester **Ada**.
 
 Ada überlebte in den trockenen Salzstollen. Drei Wochen später meldete sie sich über Funk. Von da an lasen die Schwestern einander 40 Jahre lang jeden Abend den Pegel vor. Eddas Stimme im Funkgerät ist Adas Stimme: Die beiden klangen fast gleich.
 
-**Die anderen zehn** liefen zum Hauptstollen und kamen dem Wasser entgegen. Ada war zurückgeblieben, um die Wettertür zu schließen, damit das Feuer keine Luft bekommt. Sie liegen hinter dem Damm im Westfeld, wo sie nie hinkam. In der Lampenstube brennen zehn Lampen. Sie füllt sie seit 40 Jahren nach.
+**Die anderen zehn** liefen zum Hauptstollen und kamen dem Wasser entgegen. Er stürzte hinter ihnen ein. Ada war zurückgeblieben, um die Wettertür zu schließen, damit das Feuer keine Luft bekommt. In der Lampenstube brennen zehn Lampen. Sie füllt sie seit 40 Jahren nach.
 
-**Wie Ada lebt:** Der Notraum der Grube war für 42 Leute eingerichtet. Wasser kommt aus einer Süßquelle, Wärme von der warmen Wand, Luft und alles andere durch den **Wetterschacht**. Er ist so eng wie ein Eimer und endet hinter der Klappe im Pegelhaus. Einmal im Monat fuhr Edda hinaus und ließ einen Korb hinunter. Ihre Familie glaubte, sie gehe Karten spielen. Die letzte Lieferung war groß und reicht noch lange.
+**Wie Ada lebt:** Der Notraum der Grube war für 42 Leute eingerichtet. Wasser kommt aus einer Süßquelle, Wärme von der warmen Wand, Luft und alles andere durch den **Wetterschacht**. Er ist so eng wie ein Eimer und endet hinter der Klappe im Pegelhaus. Edda ließ daran den **Jausenkorb** hinunter. Die letzte Lieferung war groß und reicht noch lange.
 
-**Was Ada tut:** Sie ist Wettersteigerin. Sie hält die Luft vom Feuer fern und bringt sie zu den Menschen. Alle Luftblasen im Meer hängen an ihrer Wettermaschine: Veits Glocke, Rosas Gewächshaus, Iljas Laderaum, Martas Schule. Keiner von ihnen weiß das. Um 19 Uhr drückt sie von Hand nach, dann wird die Luft überall kurz frischer.
+**Was Ada tut:** Sie ist Wettersteigerin. Sie hält die Luft vom Feuer fern und bringt sie zu den Menschen. Alle Luftblasen im Meer hängen an ihrer Wettermaschine: Veits Glocke, Rosas Gewächshaus, Iljas Laderaum, Martas Schule. Dass dort unten jemand die Luft macht, weiß nur Marta. Um 19 Uhr drückt Ada von Hand nach, dann wird die Luft überall kurz frischer.
 
-**Warum das Meer sinken muss:** Die Maschine wird müde. Edda und Ada haben ausgerechnet, dass vier Stufen gefahrlos gehen: Das Wasser bedeckt den Brand dann noch, und alle aus den Blasen können oben leben. Edda hatte die Schleusen damals selbst verklemmt, damit niemand daran dreht. Als sie es rückgängig machen wollte, war sie zu alt dafür. **Der Spieler führt ihren letzten Plan zu Ende.** Über die fünfte Stufe waren sich die Schwestern nie einig.
+**Eddas Runde:** Edda wohnte lange im Pegelhaus, erst als die Enkel kamen, zog sie an Land. Einmal im Monat fuhr sie weiter hinaus, ihre Familie glaubte, zum Kartenspielen. Sie ließ den Jausenkorb hinunter und fuhr mit der alten **Dienstglocke**, einer Taucherglocke am Seil, von Blase zu Blase. Sie brachte Dosen, Lampenöl und Neuigkeiten. Vor vier Monaten war sie zum letzten Mal da. Aus der Glocke heraus kommt man an keine Schleuse, und bis hinunter zu Ada war das Seil immer zu kurz.
+
+**Warum die vier unten bleiben,** obwohl Edda jeden mitgenommen hätte. Jeder sagt es auf dem Hauptweg in einem Satz:
+
+- **Veit** kam vor elf Jahren herunter und bekam Angst vor dem offenen Wasser. „Ich geh, sobald es trocken ist.“ Er hat noch drei Dosen, die letzten von „der Frau mit der Glocke“.
+- **Rosa** sucht seit 19 Jahren ihren Vater und hat dabei einen Garten angelegt.
+- **Ilja** verlässt sein Schiff nicht. Man hat es unter ihm versenkt.
+- **Marta** hütet das Archiv, weil darin steht, was ihr Vater getan hat.
+
+**Warum das Meer sinken muss:** Damals brannte das ganze Westfeld. Ada hat dem Feuer 40 Jahre lang die Luft genommen, heute glimmt nur noch eine Stelle. Das ist ihr Lebenswerk und zugleich das Problem: Die Wettermaschine läuft mit der Wärme des Feuers. Je kleiner es wird, desto müder wird sie. Für fünf Blasen reicht es bald nicht mehr, für Ada allein noch lange. Vier Stufen gehen gefahrlos, das Wasser bedeckt den Brand dann noch, und alle anderen können oben leben. Edda hatte die Schleusen damals selbst verklemmt, damit niemand daran dreht. Als sie es rückgängig machen wollte, war sie zu alt dafür. **Der Spieler führt ihren letzten Plan zu Ende.**
+
+**Worüber die Schwestern stritten:** Seit das Feuer so klein ist, könnte man auch die fünfte Schleuse öffnen, wenn oben jemand aufpasst. Ada sagte es Edda im letzten Winter. Edda wollte sofort. Ada bat um Zeit. Bevor sie sich einig waren, starb Edda.
 
 **Warum niemand Ada herausholt:**
 
 - Vor ihrem Bereich steht das **Dammtor**. Es öffnet sich nach außen, und das Meer drückt es zu. Durch die Schleuse daneben passt eine Flasche, kein Mensch.
+- **Hilfe von außen:** Nach Stufe 4 kann man am Hafenband das Bergamt rufen. „Hallgrund? Laut Akt sind alle draußen.“ Ada bittet, es dabei zu lassen: „Über mich hat schon einmal ein Amt entschieden.“
 - Ein Loch im Salz wäre das Ende: Süßeres Wasser frisst Salz, die Stollen würden einstürzen.
-- Den Wetterschacht aufzuweiten haben die Schwestern im ersten Jahr versucht. Der Luftzug weckte das Feuer. Ada ließ es zumauern. Die schwarze Stelle am Fels unter dem Pegelhaus ist davon geblieben.
-- In dieser Tiefe hält keine Wand, die man bauen kann. Auch die eigene Pumpe hilft dort nicht.
+- Den Wetterschacht aufzuweiten haben die Schwestern im ersten Jahr versucht. Der Luftzug weckte das Feuer. Ada ließ ihn wieder eng mauern. Die schwarze Stelle am Fels unter dem Pegelhaus ist davon geblieben.
+- Der Graben ist so tief wie alle vier Stufen darüber zusammen. In dieser Tiefe hält keine Wand, die man bauen kann. Neben dem Tor liegt ein altes Tauchgerät, eingedrückt wie eine Dose.
 
-Es bleibt nur, das Tal ganz zu leeren. Dann liegt auch die Stelle trocken, an der das Flöz zutage tritt.
+Es bleibt nur, das Tal ganz zu leeren. Dann liegt auch die Stelle am Hang trocken, an der das Flöz zutage tritt. Sie liegt höher als das Tor, von selbst bleibt dort kein Wasser stehen.
 
 **Warum die Steine wärmer werden:** Das Meer kühlt. Mit jeder Stufe wird es weniger. Bis zur vierten bleibt die Nadel am Hebel unter dem roten Strich.
 
-**Warum Edda geschwiegen hat:** Zuerst glaubte ihr niemand. Dann bat Ada sie darum: Wer von ihr erfährt, will das Tal öffnen, und das hätte damals die ganze Gegend entzündet. Später war es Scham. Dass sie einen Abend zu früh umgelegt hatte, gestand Edda ihr nie. Ada wusste es vom ersten Tag an und hat nie etwas gesagt.
+**Warum Edda geschwiegen hat:** In den ersten drei Wochen fragte sie nach der Schicht, und niemand wollte etwas gehört haben. Als Ada sich meldete, bat sie selbst darum: Wer von ihr erfährt, will das Tal öffnen, und das hätte damals die ganze Gegend entzündet. Später war es Scham. Dass sie einen Abend zu früh umgelegt hatte, gestand Edda ihr nie. Ada wusste es vom ersten Tag an und hat nie etwas gesagt.
 
-**Warum Ada nichts verrät:** Über Funk hört jeder mit. Darum gilt seit 40 Jahren: Pegel, Wetter, Gute Nacht. Nur beim Schach haben sie geschummelt.
+**Warum Ada nichts verrät:** Über Funk hört jeder mit. Darum gilt seit 40 Jahren: Pegel, Wetter, Gute Nacht. Nur beim Schach haben sie geschummelt. Für alle anderen ist es eine alte Frau, die sich selbst Gute Nacht sagt.
 
 **Martas Geheimnis:** Ihr Vater hat „Ja“ gesagt und unterschrieben. Sie hat das Protokoll und schweigt aus Scham.
 
@@ -109,25 +125,45 @@ Es bleibt nur, das Tal ganz zu leeren. Dann liegt auch die Stelle trocken, an de
 
 ## Eddas Liste
 
-Im Pegelbuch steht, was Edda noch vorhatte. Jede Stufe hat ihre eigene Seite, und jede findet man auf dem Hauptweg. Sie sind der Grund weiterzumachen:
+Edda hat aufgeschrieben, was sie noch vorhatte. Jeder Bewohner verwahrt die Seite für die nächste Schleuse, seit ihrer letzten Runde. Alle liegen auf dem Hauptweg. Sie sind der Grund weiterzumachen:
 
-| Seite | Wo | Text |
+| Schleuse | Seite bei | Text |
 |---|---|---|
-| 1 | Pegelhaus, von Anfang an | „Falls ich es nicht mehr schaffe: von oben nach unten, eine nach der anderen. Eins ist das Riff. Da sitzt einer fest, der redet. Seine Luft wird schlechter.“ |
-| 2 | im trockenen Riff | „Zwei ist der Garten. Rosa wird dagegen sein. Sie hat recht. Ihre Luft wird trotzdem schlechter. Frag sie vorher.“ |
-| 3 | im trockenen Moor | „Drei sind die Schiffe. Lies, was sie geladen haben. Ich hab es nie jemandem gesagt.“ |
-| 4 | in der Schrottwüste | „Vier ist der Ort. Geh in die Schule. Marta weiß es. Sie soll es dir sagen, nicht ich.“ |
-| 5 | in der Ruinenstadt | „Fünf.“ Darunter nichts. Auf der Rückseite: „Das hab ich schon einmal allein entschieden. Nie wieder.“ |
+| 1 | im Pegelhaus, von Anfang an | „Falls ich es nicht mehr schaffe: von oben nach unten, eine nach der anderen. Zuerst das Riff. Da sitzt einer fest, der redet. Seine Luft wird schlechter.“ |
+| 2 | Veit | „Dann der Garten. Rosa wird dagegen sein. Sie hat recht. Ihre Luft wird trotzdem schlechter. Frag sie vorher.“ |
+| 3 | Rosa | „Dann die Schiffe. Ilja hustet und sagt, es ist der Rost. Lies, was sie geladen haben. Ich hab es nie jemandem gesagt.“ |
+| 4 | Ilja | „Dann der Ort. Geh in die Schule. Marta weiß es. Sie soll es dir sagen, nicht ich.“ |
+| 5 | Marta | „Die fünfte.“ Darunter nichts. Auf der Rückseite: „Das hab ich schon einmal allein entschieden. Nie wieder.“ |
+
+**Sprachregel:** „Stufe“ sagt nur der Pegeldienst, er zählt hinunter. Edda, die Bewohner und die Oberfläche sagen „Schleuse“ und zählen hinauf.
+
+## Die zehn
+
+Im Pegelbuch sind zehn Zeilen leer, nur Nummern stehen davor. Auf dem Hauptweg füllen sie sich Name für Name, ohne dass jemand erklärt, wofür. In beiden Enden wird diese Seite gelesen.
+
+| Marke | Name | Was von ihm oder ihr blieb | Wo |
+|---|---|---|---|
+| 3 | **Leopold Krainer**, Schichtführer | eine Trillerpfeife mit Namen. Er pfiff immer zu früh. | Stufe 1, Veits Glocke |
+| 8 | **Anton Pichler**, Hauer | ein halber gestrickter Handschuh, die Nadeln stecken noch | Stufe 1, trocken, beim warmen Stein |
+| 11 | **Josef Wallner**, Hauer | ein Schild am Spielplatz: „Schaukel von J. Wallner. Bitte nicht zu hoch. Doch.“ | Stufe 2, am Weg |
+| 14 | **Hermine Fuchs**, Lampenwärterin | ihr Name in jeder Laterne, die sie je geputzt hat | Stufe 2, Rosas Gewächshaus |
+| 17 | **Stefan Gruber**, Sprengmeister | seine Unterschrift für das Löschgerät. Daneben: „Bitte bald.“ | Stufe 3, die Kiste der Schleuse |
+| 20 | **Viktor Zach**, Elektriker | der Schaltplan der Schleuse, mit einer Zeichnung seines Hundes | Stufe 3, Schleuse |
+| 23, 24 | **Paul und Peter Lechner**, Brüder | ein Haus, zwei Türen, zwei Briefkästen. Sie redeten nur bei der Arbeit. | Stufe 4, Hauptstraße |
+| 31 | **Emil Sattler**, Lehrling | sein Name in einer Schulbank, daneben eine Strichliste bis zu den Ferien | Stufe 4, Schule |
+| 36 | **Matthias**, Rosas Vater | Rosa trägt ihn selbst ein, am letzten Abend, ohne Bedingung. Mehr sagt sie nicht. | Hafen, vor der fünften Schleuse |
 
 ## Die letzte Schleuse
 
 **Vor der Wahl weiß man alles,** auch ohne eine einzige Nebenquest: wer Ada ist, was mit den zehn geschah, wer es wusste, was das Öffnen kostet und was das Geschlossenlassen kostet. Ada hat es selbst gesagt, und man hat sie durch das Schauglas im Dammtor gesehen.
 
-**Was Ada will:** „Vierzig Jahre hat jeder für mich entschieden, ich auch. Machst du auf, geh ich mit. Aber dann bleibt oben jemand beim Feuer, jeden Tag. Lässt du zu, bleib ich gern. Nur allein will ich nicht mehr sein.“ Sie ist mit beidem einverstanden und fürchtet sich vor beidem.
+**„Hast du gefragt?“** Das Spiel merkt sich, wen man vor den ersten vier Schleusen gefragt und was man geantwortet hat. Im letzten Gespräch will Ada genau das wissen. Es sperrt nichts, aber sie hört den Unterschied.
 
-**Öffnen:** Das Tal liegt frei. Alle gehen gemeinsam hinunter. Über dem Brand lassen sie einen Restsee stehen, gebaut wie Rosas Beet, darum raucht es nur an einer Stelle, die ab jetzt jemand hütet. Der Hafen muss umziehen, Rosas Garten und das Meer sind verloren. Die zehn werden begraben. Um 19 Uhr bleibt das Funkgerät still. Dann klopft es an der Tür.
+**Was Ada will:** „Vierzig Jahre hat jeder für mich entschieden, ich auch. Machst du auf, geh ich mit. Aber dann bleibt oben jemand beim Feuer, jeden Tag. Lässt du zu, bleib ich gern. Ich hab hier zehn Lampen und einen Beruf. Nur allein will ich nicht mehr sein.“ Sie ist mit beidem einverstanden und fürchtet sich vor beidem.
 
-**Geschlossen lassen:** Das Tal behält sein Meer und sein Grab. Die zehn Namen werden trotzdem laut gelesen, zum ersten Mal, über Funk, für jeden, der zuhört. Die Klappe im Pegelhaus steht jetzt offen, der Korb geht jede Woche hinunter, und nicht nur du schickst etwas. Dass die Maschine eines Tages steht, wissen alle. Um 19 Uhr setzt du dich ans Mikrofon und liest den Pegel vor. Nach einer Pause kommt die Antwort: „Gute Nacht da oben.“
+**Öffnen:** Das Tal liegt frei, und das Meer ist für immer fort. **Vorher** bauen alle gemeinsam einen Rand um die Brandstelle, die Bewohner lassen die Steine mit dem Lift hinunter, der Spieler setzt sie. So bleibt über dem Feuer ein kleiner Restsee. Er sickert, darum muss ihn ab jetzt jemand hüten und nachfüllen, jeden Tag. Dann gehen alle hinunter. Der verschüttete Stollen wird das Grab der zehn, ihre Marken hängen davor. Der Preis ist zu sehen: Die heimgebrachten Tiere, der große Schwarm und Socke ziehen mit dem Wasser fort, Socke kommt nur noch zu Besuch. Rosas Garten ist Erde. Kein Steg führt mehr irgendwohin. Um 19 Uhr bleibt das Funkgerät still. Dann klopft es an der Tür.
+
+**Geschlossen lassen:** Das Tal behält sein Meer und alles, was darin lebt. Eddas Dienstglocke fährt wieder. Vom untersten Halt des Lifts aus reicht das Seil zum ersten Mal bis zum Dammtor. **Dafür wollte Edda die vier Schleusen auch, das hat sie niemandem gesagt.** Vor dem Schauglas steht jetzt eine Bank, und jeder fährt einmal hinunter und setzt sich zu Ada. Die zehn Namen werden laut gelesen, zum ersten Mal, über Funk, für jeden, der zuhört. Der Preis ist zu sehen: Eine Glasscheibe bleibt dazwischen. Das Feuer glimmt noch Jahre. Vielleicht ist es eines Tages aus, dann kann man noch einmal fragen. Vielleicht erlebt Ada das nicht. Um 19 Uhr setzt du dich ans Mikrofon und liest den Pegel vor. Nach einer Pause kommt die Antwort: „Gute Nacht da oben.“
 
 Keines der Enden ist das richtige, und keines erklärt mehr als das andere. Danach folgt für jeden Bewohner ein kurzer Epilog, je nach euren gemeinsamen Quests. Wer die Schachpartie zu Ende gespielt hat, bekommt eine Szene mehr.
 
@@ -138,27 +174,9 @@ Keines der Enden ist das richtige, und keines erklärt mehr als das andere. Dana
 Alles Folgende liegt auf dem Hauptweg. Nebenquests vertiefen es, sie ersetzen nichts.
 
 - **Stufe 1:** warme Steine im trockenen Riff. Eddas Liste. Ein Pegelbuch mit zwei Handschriften. Eine Klappe in der Wand, hinter der es zieht. Um 19 Uhr sagt Veit: „Jetzt riecht es wieder nach was.“
-- **Stufe 2:** Unter dem Algenwald liegt eine Wiese mit Zaun. Rosa erzählt die offizielle Fassung: ein Jahrhundertregen, alle rechtzeitig fort. Edda habe „nie allein geredet“.
-- **Stufe 3:** An der Kiste mit der Kupferspule für die Schleuse steht „Löschgerät, Hallgrund“ und ein Datum. Wozu Löschgerät in einer Flut? Niemand hat eine Antwort, Ilja schaut weg.
+- **Stufe 2:** Unter dem Algenwald liegt eine Wiese mit Zaun. Rosa erzählt die offizielle Fassung: Jahrhundertregen, gebrochener Kanal, alle rechtzeitig fort, die Schleusen danach gebaut. Edda habe „nie allein geredet“.
+- **Stufe 3:** An der Kiste mit der Kupferspule für die Schleuse steht „Löschgerät, Hallgrund“ und ein Datum. Wozu Löschgerät in einer Flut? Und das Typenschild der Schleuse ist älter als die Flut. Ilja schaut weg.
 - **Stufe 4:** Der Schlüssel zur Schleuse klemmt am Protokoll des Gemeinderats. Das Klassenfoto mit den Zwillingen hängt in der Schule. Die Turmuhr steht auf 19 Uhr.
 - **Stufe 5:** zehn brennende Lampen, elf Marken, eine Teetasse, passend zu den zweien im Pegelhaus
 
-**Falsche Spur, die stimmen könnte:** Bis Stufe 3 glauben alle an ein Naturunglück. Dass das Wasser jemand geholt hat, erfährt man erst in Stufe 4. Wer es früher ahnt, darf es sagen. Offen bleibt bis zuletzt, wer schuld ist und was man jetzt tut.
-
-# Was das für den Prototyp heißt
-
-Weiterhin ein Riff, eine Schleuse, eine Stimme. Neu dazu:
-
-- der Anfang mit dem Pegeldienst um 19 Uhr
-- Veit als erste Stimme, mit eigenem Ton
-- zwei kleine Nebenquests: „Herr Direktor“ (erster Umzug) und „Ein Zug pro Tag“ (erste Züge)
-- eine warme Stelle im trockenen Riff, die niemand erklärt
-
-Spielzeit damit 20 bis 25 Minuten. Zusätzliche Prüffrage für Daniel: Willst du wissen, wer da spricht?
-
-**Aufgaben, die sich ändern:**
-
-- **F1:** Formate für Quests, Dialoge und gemerkte Entscheidungen von Anfang an vorsehen, dazu eine Tageszeit
-- **M3:** Pegeldienst und Veit schreiben, Texte laut gelesen geprüft
-- **K1:** beide Nebenquests als Daten
-- **K2:** Test, dass keine Quest hängen bleibt, wenn man die Schleuse früher öffnet
+**Falsche Spur, die stimmen könnte:** Bis Stufe 3 erzählen alle von einem Naturunglück, manche wissen es besser. Dass das Wasser jemand geholt hat, erfährt man erst in Stufe 4. Wer es früher ahnt, darf es sagen. Offen bleibt bis zuletzt, wer schuld ist und was man jetzt tut.

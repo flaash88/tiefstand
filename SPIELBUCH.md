@@ -132,8 +132,8 @@ Wetter kündigt sich an: Möwen fliegen tiefer, Rosa holt die Wäsche herein, da
 |---|---|---|---|---|
 | **1 Riff** | Korallen, Licht, flaches Wasser | Kalkgebirge, Salz und Rost | Staunen | Das Meer sinkt zum ersten Mal am eigenen Hafen |
 | **2 Algenwald** | Haushoher Tang, grünes Zwielicht, Verirren | Moor aus toten Algen, Irrlichter, Morast | Unheimlich und schön | Der Wald legt sich hin |
-| **3 Wrackfeld** | Schiffe wie Häuser, Räume mit Luft, Strömung | Schrottwüste, Wind singt in Rümpfen | Abenteuer | Ein Schiff richtet sich auf. Oder nicht. |
-| **4 Versunkener Ort** | Straßen, Laternen, eine Schule, Stille | Ruinenstadt, in der jemand gewohnt hat | Wehmut | Die Turmuhr geht wieder |
+| **3 Wrackfeld** | Schiffe wie Häuser, Räume mit Luft, Strömung | Schrottwüste, Wind singt in Rümpfen | Abenteuer | Ein Schiff legt sich zur Ruhe, vor deinen Augen. Wie, das liegt an dir. |
+| **4 Versunkener Ort** | Straßen, Laternen, eine Schule, Stille | Ruinenstadt, in der jemand gewohnt hat | Wehmut | Die Turmuhr geht wieder, in dem Moment, in dem das Wasser sie freigibt |
 | **5 Tiefer Graben** | Dunkelheit, eigenes Licht, Wärme | geheim | Angst und Nähe | geheim |
 
 ### Besondere Orte je Stufe
@@ -169,7 +169,7 @@ Bewohner richten sich danach selbst weiter ein: Wäsche, Töpfe, Bilder, Gerümp
 - **Luke:** sitzt im Boden und bleibt offen, ohne dass Wasser eindringt. So kommt man hinein und hinaus. Drinnen füllt sich die Luft wie an der Oberfläche.
 - **Fenster** zeigen das echte Riff davor. Licht im Raum lockt nachts Tiere an, und manche schauen herein.
 - **Ein Loch in der Wand** lässt Wasser einlaufen. Nichts geht dabei kaputt oder verloren. Abdichten, neu pumpen, fertig.
-- **Tiefe:** Je tiefer, desto festere Wände braucht es. Zu schwache Wände knarren, und der Raum lässt sich nicht leerpumpen. Die Anzeige an der Pumpe sagt, warum.
+- **Tiefe:** Je tiefer, desto festere Wände braucht es. Zu schwache Wände knarren, und der Raum lässt sich nicht leerpumpen. Die Anzeige an der Pumpe sagt, warum. Im tiefen Graben hält keine.
 - **Einrichten** geht wie im Hafen. Ein Lager zählt auch hier beim Craften mit. Mit Bett und Rastplatz kann man hier aufwachen und hierher reisen.
 - **Sinkt das Meer, steht die Basis an Land.** Sie bleibt ganz und nutzbar, mit Salzrand, Muscheln und tropfenden Wänden. Aus dem Haus im Wasser wird ein Haus auf dem Trockenen, und Bewohner sagen etwas dazu.
 - **Zu zweit** gehört sie beiden.
@@ -334,7 +334,7 @@ Unter Wasser: Ohrenqualle, Strömungsloch, Muräne im Loch, Klappmuschel, Tinten
 
 ## 12. Menschen
 
-**NPCs sind das Herz des Hafens.** Zwölf Menschen gibt es, acht davon wohnen am Ende bei dir: vier Hauptfiguren und vier, die du rufst. Die anderen kommen als Gäste.
+**NPCs sind das Herz des Hafens.** Zwölf Plätze gibt es, einer davon gehört einem Paar. Acht sind am Ende bei dir besetzt: vier Hauptfiguren und vier, die du rufst. Die anderen kommen als Gäste.
 
 ### Wie sie funktionieren
 
@@ -445,7 +445,7 @@ Freiwillig, ohne Prozentanzeige. **Sie kommen nach und nach dazu:** nie zwei am 
 | **Musik** | Stufe 3 | Klavier spielen, Platten sammeln, abends hören zu | Stimmung, Lieder mit Wirkung |
 | **Tauchrekorde** | Stufe 2 | Strecken gegen die eigene Zeit und gegen Veits angebliche | Aushang im Hafen |
 | **Museum** | Stufe 4 | Fundstücke mit eigenen Schildern ausstellen | Besucher vom Rand |
-| **Der Kirtag** | einmal je Stufe | Ein Fest nach dem Boss: Musik, Krapfen, Wettangeln, alle Bewohner | Der schönste Abend der Stufe |
+| **Der Kirtag** | einmal je Stufe | Ein Fest nach der Schleuse, mit oder ohne Boss: Musik, Krapfen, Wettangeln, alle Bewohner | Der schönste Abend der Stufe |
 
 ### Begebenheiten
 
@@ -473,7 +473,7 @@ Seltene Ereignisse (Abschnitt 23) bestaunt man. In Begebenheiten greift man ein.
 ## 15. Fortschritt
 
 - **Keine Erfahrungspunkte, keine Stufen der Figur.** Man wird besser durch Ausrüstung, Orte, Menschen und Können.
-- **Schleuse je Stufe:** finden, Teile craften, instand setzen, sich verabschieden, umlegen. **Jede verlangt etwas anderes:** die erste reparieren, die zweite abdichten, die dritte ausbalancieren, die vierte nach alten Akten einstellen.
+- **Schleuse je Stufe:** finden, Teile craften, instand setzen, sich verabschieden, umlegen. **Jede verlangt etwas anderes:** die erste reparieren, die zweite freischneiden, während sie stockend läuft, die dritte unter Strom setzen, die vierte nach alten Akten einstellen.
 - **Jede Stufe gibt einen eigenen Grund weiterzumachen,** auf dem Hauptweg und bevor man sich fragt, wozu.
 
 | Schleuse | Kosten |
@@ -504,12 +504,19 @@ Das Spiel hört nicht auf, wenn die Geschichte zu Ende ist. Nach dem Abspann wac
 
 | Teil | Minuten |
 |---|---|
-| Hauptgeschichte | 385 |
-| Kampf und Bosse | 60 |
-| **Nur der Hauptweg** | **445, rund 7,5 Stunden** |
+| Hauptgeschichte: Stufe 1 | 60 |
+| Stufe 2 | 75 |
+| Stufe 3 | 75 |
+| Stufe 4 | 90 |
+| Stufe 5 und Ende | 85 |
+| Kampf unterwegs | 30 |
+| **Nur der Hauptweg** | **415, rund 7 Stunden** |
+| Bosse, freiwillig | 30 |
 | Nebenquests | 170 |
-| **Mit allen Quests** | **615, rund 10 Stunden** |
+| **Mit allen Quests und Bossen** | **615, rund 10 Stunden** |
 | Nebenaktivitäten | so lange man mag |
+
+Das ist eine Schätzung. Gemessen wird im roten Faden (Abschnitt 22, Schritt 5), danach stehen hier echte Zahlen. Reicht der Inhalt einer Stufe nicht, wird die Zeit kürzer und nicht der Weg länger.
 
 ## 16. Koop
 
@@ -641,9 +648,8 @@ Das Spiel merkt sich, was man getan hat: was, wo, an welchem Tag, bei welchem Pe
 2. **Nach ein paar Tagen:** jemand spricht dich darauf an oder tut etwas deswegen.
 3. **Mindestens eine Stufe später:** es taucht wieder auf, wenn du es fast vergessen hast.
 
-| Beispiel | Sofort | Tage später | Stunden später |
+| Ein Beispiel | Sofort | Tage später | Stunden später |
 |---|---|---|---|
-| Rosas Beet gerettet | ein Becken bleibt grün | Rosa kocht damit | Ableger wachsen an Orten, wo du nie etwas gepflanzt hast |
 | Iljas Schiff gerade oder schief | es steht oder kippt | er hängt Bilder auf, passend zur Schräge | bei Sturm hört man es bis in den Hafen |
 
 Alle anderen Folgen, auch die der Bosse, stehen im geheimen Teil, damit sie Daniel überraschen. Keine ist eine Strafe, und das Spiel sagt nie „Das wird Folgen haben“.
@@ -663,7 +669,7 @@ Sie werden nie angekündigt, stehen in keiner Liste und stören weder Kampf noch
 | **Geisterschiff** | Nebel, nachts oder früh | Ein Schiff mit Licht fährt lautlos vorbei. Man kann hinrudern. Es ist jedes Mal ein anderes Stück davon zu sehen. |
 | **Sternschnuppennacht** | klare Nacht, frühestens mit zwei Bewohnern | Alle sitzen auf dem Dach. Jeder wünscht sich etwas, du auch. Es wird nicht vergessen. |
 | **Flaschenpost** | morgens nach Sturm | Treibt an, wo das Meer gerade ist. Vier Flaschen mit je drei Briefen, sie gehören zusammen. |
-| **Walgesang** | tief unter Wasser, still | Man hört ihn, man sieht nie einen Wal. Bewohner sind sich uneinig, ob es stimmt. |
+| **Walgesang** | tief unter Wasser, still | Man hört ihn von weit her. Bewohner sind sich uneinig, was er bedeutet. |
 | **Der große Schwarm** | Dämmerung | Tausend Fische ziehen durch, die Welt wird silbern. Socke dreht durch. |
 | **Meeresleuchten** | warme Nacht nach Regen | Jede Bewegung im Wasser leuchtet. |
 
