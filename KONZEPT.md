@@ -16,7 +16,7 @@ Tiefstand soll neben guten aktuellen Indie-Spielen bestehen können. Gemessen wi
 4. **Texte, die man weitererzählt:** kurz, eigen, mit Humor und Gewicht.
 5. **Ein Moment pro Stufe, den man nicht vergisst.**
 
-**Qualität vor Umfang.** Eine lebendige, glaubwürdige Welt mit Details, Geräuschen und Folgen ist wichtiger als weitere große Systeme. Wird es zu viel, kürzen wir nach der Liste in `SPIELBUCH.md`, Abschnitt 25, nie an den Details und nie am Ende.
+**Qualität vor Umfang.** Eine lebendige, glaubwürdige Welt mit Details, Geräuschen und Folgen ist wichtiger als weitere große Systeme. Dauert etwas länger, kommt es später dran, gestrichen wird es deshalb nicht (`SPIELBUCH.md`, Abschnitt 22 und 25).
 
 ## Spielablauf
 

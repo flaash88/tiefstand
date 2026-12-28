@@ -342,7 +342,7 @@ Unter Wasser: Ohrenqualle, Strömungsloch, Muräne im Loch, Klappmuschel, Tinten
 - **Sie reagieren** auf Taten, Ausrüstung, Wetter, Bosse, andere Bewohner und auf das, was man ihnen verschwiegen hat.
 - **Sie bemerken, was du baust:** das erste Haus, einen hohen Turm, eine Brücke, viele Lampen, einen Raum unter Wasser, Halbfertiges, etwas direkt vor ihrem Fenster. Jeder hat dazu seine eigene Meinung, und sie benutzen es auch: Sie setzen sich auf deine Bank und gehen über deine Brücke.
 - **Sie reden miteinander,** auch ohne dich. Rund 40 kleine Szenen, die man belauschen kann.
-- **Vertrauen** in fünf Schritten: fremd, bekannt, vertraut, befreundet, Familie. Es wächst durch Quests, Zuhören und ein passendes Geschenk pro Tag. Es sinkt nie durch Wegbleiben.
+- **Vertrauen** in fünf Schritten: fremd, bekannt, vertraut, befreundet, Familie. Es wächst durch Quests, Zuhören und ein passendes Geschenk pro Tag. Es sinkt nie durch Wegbleiben. **Geschenke helfen nur am Anfang.** Die letzten beiden Schritte kommen durch etwas, das man gemeinsam erlebt hat.
 - **Jeder Schritt bringt etwas:** ein Rezept, eine Hilfe, eine Geschichte, zuletzt etwas sehr Persönliches.
 - **Textmenge:** Hauptfiguren rund 120 Zeilen, Gerufene rund 50. Keine Zeile doppelt am selben Tag.
 
@@ -394,9 +394,13 @@ Bezahlt wird mit **Pegelmarken**, kleinen Messingplättchen. Man findet sie, ver
 
 ## 13. Nebenquests
 
-**21 Quests, 17 davon in einem Durchgang.** Die acht kurzen am Ende der Liste gehören den Gerufenen, davon wohnen vier bei dir. Jede hat einen Menschen, einen Gedanken und eine sichtbare Folge im Hafen. Verboten sind „Bring mir zehn“ und Quests, die nur aus Hin und Zurück bestehen.
+**21 Quests, 17 davon in einem Durchgang.** Die acht kurzen am Ende der Liste gehören den Gerufenen, davon wohnen vier bei dir. Jede hat einen Menschen, einen Gedanken und eine sichtbare Folge im Hafen. Verboten sind „Bring mir zehn“ und Quests, die nur aus Hin und Zurück bestehen. Die Quests von Dr. Anselm, Lumi, Frau Habicht und Juri kommen mit der zweiten Welle (Abschnitt 22).
 
-**Jede Quest hat etwas Eigenes zum Tun, das in keiner anderen vorkommt.** Ein Schiff abstützen, damit es gerade strandet, ist so etwas. Reden, Hingehen und Aufheben zählen nicht. Was es jeweils ist, steht vor dem Bau in `SPIELBUCH-GEHEIM.md`, Abschnitt 5. Fällt uns nichts Eigenes ein, fällt die Quest weg.
+**Jede Quest hat etwas Eigenes zum Tun, das in keiner anderen vorkommt.** Ein Schiff abstützen, damit es gerade strandet, ist so etwas. Reden, Hingehen und Aufheben zählen nicht. Was es jeweils ist, steht vor dem Bau in `SPIELBUCH-GEHEIM.md`, Abschnitt 5. Fällt uns nichts Eigenes ein, wird sie umgebaut, bis es stimmt.
+
+**Keine Falle:** Geht durch das Absenken etwas verloren, sagt es vorher jemand. Gesagt wird, dass es verloren geht, nicht, wie man es rettet. Wer eine Quest verpasst, bekommt ein Nachspiel statt einer Lücke.
+
+**Die Hauptgeschichte versteht man ohne eine einzige Nebenquest.**
 
 | Quest | Von | Worum es geht | Dauer |
 |---|---|---|---|
@@ -426,7 +430,7 @@ Quests erscheinen als „Angefangen“ mit einem Satz. Kein Ausrufezeichen über
 
 ## 14. Nebenaktivitäten
 
-Freiwillig, ohne Prozentanzeige. **Sie kommen nach und nach dazu**, nie zwei am selben Tag.
+Freiwillig, ohne Prozentanzeige. **Sie kommen nach und nach dazu:** nie zwei am selben Tag, und eine neue erst, wenn man die vorige ausprobiert oder bewusst liegen gelassen hat. Schnapsen, Garten, Musik, Museum und Tauchrekorde gehören zur zweiten Welle (Abschnitt 22).
 
 | Was | Ab | Wie es geht | Was es bringt |
 |---|---|---|---|
@@ -439,13 +443,15 @@ Freiwillig, ohne Prozentanzeige. **Sie kommen nach und nach dazu**, nie zwei am 
 | **Hafenstube** | Stufe 1 | Abends auftischen, wer neben wem sitzt, bestimmt man selbst, siehe unten | Geschichten, Gerüchte, Aufgaben |
 | **Hafen einrichten** | Stufe 1 | Möbel, Lichter, Trophäen, Girlanden | Bewohner reagieren |
 | **Musik** | Stufe 3 | Klavier spielen, Platten sammeln, abends hören zu | Stimmung, Lieder mit Wirkung |
+| **Tauchrekorde** | Stufe 2 | Strecken gegen die eigene Zeit und gegen Veits angebliche | Aushang im Hafen |
+| **Museum** | Stufe 4 | Fundstücke mit eigenen Schildern ausstellen | Besucher vom Rand |
 | **Der Kirtag** | einmal je Stufe | Ein Fest nach dem Boss: Musik, Krapfen, Wettangeln, alle Bewohner | Der schönste Abend der Stufe |
 
 ### Begebenheiten
 
 **Etwa jeden zweiten Tag geschieht etwas Kleines, das niemand geplant hat.** Ein Notruf am Funk, Treibgut nach dem Sturm, ein gestrandetes Tier, ein Boot, das am falschen Hafen anlegt.
 
-- **Von Hand geschrieben:** zwölf für den Anfang, sechs weitere je Stufe. Startwert, Pegel, Wetter und Bewohner bestimmen, welche kommt und wie sie ausgeht.
+- **Von Hand geschrieben:** zwölf in Stufe 1, sechs in jeder weiteren. Die Hälfte davon kommt mit der zweiten Welle. Startwert, Pegel, Wetter und Bewohner bestimmen, welche kommt und wie sie ausgeht.
 - **Man kann etwas tun,** nicht nur zusehen, und jede hat mindestens zwei Ausgänge. Mindestens einer hinterlässt etwas, das man später sieht oder von dem jemand erzählt.
 - **Kurz:** zwei bis fünf Minuten. **Nie Pflicht, nie eilig:** Sie wartet bis zum nächsten Morgen und kommt sonst in anderer Form wieder.
 - **Nie doppelt,** solange es noch ungesehene gibt. Nie während des Pegeldiensts, eines Bosses oder des Absenkens.
@@ -467,7 +473,8 @@ Seltene Ereignisse (Abschnitt 23) bestaunt man. In Begebenheiten greift man ein.
 ## 15. Fortschritt
 
 - **Keine Erfahrungspunkte, keine Stufen der Figur.** Man wird besser durch Ausrüstung, Orte, Menschen und Können.
-- **Schleuse je Stufe:** finden, Teile craften, reparieren, sich verabschieden, umlegen.
+- **Schleuse je Stufe:** finden, Teile craften, instand setzen, sich verabschieden, umlegen. **Jede verlangt etwas anderes:** die erste reparieren, die zweite abdichten, die dritte ausbalancieren, die vierte nach alten Akten einstellen.
+- **Jede Stufe gibt einen eigenen Grund weiterzumachen,** auf dem Hauptweg und bevor man sich fragt, wozu.
 
 | Schleuse | Kosten |
 |---|---|
@@ -478,7 +485,7 @@ Seltene Ereignisse (Abschnitt 23) bestaunt man. In Begebenheiten greift man ein.
 | 5 | geheim |
 
 - **Vor jeder Öffnung sichert das Spiel** von selbst einen eigenen Spielstand. Im Pausenmenü heißt er „Bevor das Meer sank“, mit Stufe und Datum. Er wird nie überschrieben.
-- **Vor dem Umlegen** sagt jeder Bewohner, was er davon hält. Man sieht, was unwiederbringlich verloren geht, soweit man es entdeckt hat.
+- **Vor dem Umlegen** sagt ein Bewohner von sich aus, was er davon hält. Die anderen fragt man, wenn man will. Man sieht, was unwiederbringlich verloren geht, soweit man es entdeckt hat.
 
 ### Speichern
 
@@ -523,7 +530,7 @@ Zwei Spieler, Geschwister. Alles aus `KONZEPT.md` gilt. Jeder spielt seine eigen
 
 **Gemeinsam entscheiden**
 
-- **Alles Unumkehrbare braucht beide:** Schleusen, das Schicksal eines Bosses, die Funkwahl, das Ende. Jeder legt seine Hand auf den Hebel oder die Antwort, der andere sieht es. Wer loslässt, zieht zurück. Es gibt keinen Zeitdruck und keine Mehrheit.
+- **Alles Unumkehrbare braucht beide:** Schleusen, das Schicksal eines Bosses, die Funkwahl, das Ende. Jeder legt seine Hand auf den Hebel oder die Antwort, der andere sieht es. Wer loslässt, zieht zurück. Es gibt keinen Zeitdruck und keine Mehrheit. Vorher sehen beide dieselbe Liste dessen, was sie zusammen wissen. Reißt die Verbindung, zählt keine Hand.
 - **Ist einer nicht da,** wartet die Entscheidung. Alles andere geht weiter. Wer nicht warten will, macht aus der gemeinsamen Welt eine **eigene Kopie** und spielt dort allein. Die gemeinsame bleibt, wie sie war.
 
 **Kein Fortschritt geht verloren**
@@ -599,10 +606,26 @@ Hunger und Durst, Haltbarkeit von Werkzeug, Taschenplatz-Rätsel, Zufallsbeute m
    *Aus den Ergänzungen nur drei Kleinigkeiten:* zehn Blasen, die Sicherung vor der Schleuse und die einstellbare Tageslänge zum Testen.
 2. **Davor, als kleiner eigener Schritt:** die Nachbesserungen aus Daniels Test (12-Minuten-Tag, Spielstände, Kompass, der Grund fürs Absenken), dann Titelmelodie und Stimmprobe (Abschnitt 19). Danach **Kampf im trockenen Riff:** Ausweichen, Bootshaken, Harpune, Salzhammer, drei Gegner, der Kalkrücken. Wasser gegen Hammer abstimmen. Dazu die **Karte**. Daniel testet.
 3. **Koop im selben Riff:** alles aus Abschnitt 16, außer Klavier und Porträt. Dazu die eigene Figur in der ersten Fassung (Abschnitt 26). Daniel testet zu zweit.
-4. **Leben im Hafen:** Einzug, Tagesablauf, Veit und die erste Funkwahl, Angeln, Schnapsen. Dazu das **Weltgedächtnis** (Abschnitt 23), Kommentare zu Bauten, Tonband, Erinnerungswand, Skizzenbuch mit Vorher und Nachher, Wasserstände auf der Karte, die ersten zwei seltenen Ereignisse und die volle Auswahl für die eigene Figur. Außerdem die **Unterwasserbasis** in der ersten Fassung (Raum, Luke, Pumpe, Fenster, Licht), Baupläne und Tiere mit Eigenleben, die **Hafenstube** und die ersten zwölf **Begebenheiten**. Der Schritt ist groß und kommt in mehreren Teilen, jeder für sich spielbar. Daniel testet.
-5. **Davor die Geschichte prüfen:** Jemand Unabhängiger, der sie nicht kennt, liest sie ganz und beurteilt Spannung, Tempo und Logik. Daniel erfährt nur das Urteil, ohne Spoiler. Dann **Stufe 2, 3, 4, 5** nacheinander. Jede bringt ihre eigenen Nachwirkungen aus früheren Stufen, ihre Wiedersehen und je ein seltenes Ereignis mit, dazu ihr großes Tier, die Orte ohne Umkehr und Wände für tiefere Räume (Abschnitte 3 und 7). Nach jeder testet Daniel.
-6. **Nach dem Ende:** Weiterleben im Hafen
-7. **Feinschliff:** Balancing, Tempo, Texte, Zugänglichkeit
+4. **Leben im Hafen:** Einzug, Tagesablauf, Veit und die erste Funkwahl, Angeln. Dazu das **Weltgedächtnis** (Abschnitt 23), Kommentare zu Bauten, Tonband, Erinnerungswand, Skizzenbuch mit Vorher und Nachher, Wasserstände auf der Karte, die ersten zwei seltenen Ereignisse und die volle Auswahl für die eigene Figur. Außerdem die **Unterwasserbasis** in der ersten Fassung (Raum, Luke, Pumpe, Fenster, Licht), Baupläne und Tiere mit Eigenleben, die **Hafenstube** und die ersten sechs **Begebenheiten**. Der Schritt ist groß und kommt in mehreren Teilen, jeder für sich spielbar. Daniel testet.
+5. **Der rote Faden bis zum Ende:** Die Hauptgeschichte aller Stufen wird grob begehbar gebaut, mit beiden Enden, einfacher Grafik und ohne Nebenquests. Nur das Team spielt sie, automatisch und von Hand. So zeigt sich früh, ob Tempo und Logik halten. Sie ist nie auf der öffentlichen Seite zu sehen, und **Daniel spielt sie nicht.** Er erfährt nur das Ergebnis, ohne Spoiler. Eine unabhängige Prüfung der Geschichte gehört dazu.
+6. **Stufe 2, 3, 4, 5** nacheinander, in voller Qualität. Jede bringt ihre eigenen Nachwirkungen aus früheren Stufen, ihre Wiedersehen und je ein seltenes Ereignis mit, dazu ihr großes Tier, die Orte ohne Umkehr und Wände für tiefere Räume (Abschnitte 3 und 7). Nach jeder testet Daniel.
+7. **Nach dem Ende:** Weiterleben im Hafen. Damit ist das Spiel ganz durchspielbar.
+8. **Die zweite Welle:** alles, was unten steht, ein Teil nach dem anderen. Erst damit ist das Spiel fertig.
+9. **Feinschliff:** Balancing, Tempo, Texte, Zugänglichkeit
+
+### Die zweite Welle
+
+**Nichts davon ist gestrichen, es kommt nur später.** Jeder Teil ist ein eigener Schritt, den Daniel testet:
+
+- **Bewohner:** Dr. Anselm oder Lumi (Stufe 2), Frau Habicht oder Juri (Stufe 4), samt ihren vier Quests. Bis dahin wählt man am Funk in Stufe 1 und 3.
+- **Schnapsen**
+- **Garten**
+- **Musik** selbst machen
+- **Museum**
+- **Tauchrekorde**
+- **Die zweite Hälfte der Begebenheiten:** sechs in Stufe 1, je drei in den anderen
+
+Wer etwas aus der ersten Welle baut, lässt Platz dafür. Kommt ein Teil dazu, läuft ein alter Spielstand weiter und bekommt ihn einfach dazu.
 
 Jeder Schritt wird erst fertig, dann schön, dann getestet. Kein Schritt beginnt, bevor der vorige Spaß macht.
 
@@ -639,7 +662,7 @@ Sie werden nie angekündigt, stehen in keiner Liste und stören weder Kampf noch
 |---|---|---|
 | **Geisterschiff** | Nebel, nachts oder früh | Ein Schiff mit Licht fährt lautlos vorbei. Man kann hinrudern. Es ist jedes Mal ein anderes Stück davon zu sehen. |
 | **Sternschnuppennacht** | klare Nacht, frühestens mit zwei Bewohnern | Alle sitzen auf dem Dach. Jeder wünscht sich etwas, du auch. Es wird nicht vergessen. |
-| **Flaschenpost** | morgens nach Sturm | Treibt an, wo das Meer gerade ist. Zwölf Stück, sie gehören zusammen. |
+| **Flaschenpost** | morgens nach Sturm | Treibt an, wo das Meer gerade ist. Vier Flaschen mit je drei Briefen, sie gehören zusammen. |
 | **Walgesang** | tief unter Wasser, still | Man hört ihn, man sieht nie einen Wal. Bewohner sind sich uneinig, ob es stimmt. |
 | **Der große Schwarm** | Dämmerung | Tausend Fische ziehen durch, die Welt wird silbern. Socke dreht durch. |
 | **Meeresleuchten** | warme Nacht nach Regen | Jede Bewegung im Wasser leuchtet. |
@@ -674,15 +697,7 @@ Nach dem ersten Mal gibt es zu jedem Ereignis Gespräche, einen Ton und einen Pl
 - **Glaubwürdig vor spektakulär.** Dinge haben Gewicht, Schatten und eine Geschichte. Wo ein Bett steht, hat jemand geschlafen.
 - **Zwei-Minuten-Probe vor jeder Abgabe:** Zwei Minuten an einem Ort stehen und nichts tun. Wird es langweilig, fehlt etwas.
 
-**Wenn die Zeit knapp wird, kürzen wir in dieser Reihenfolge,** nie an Details, Folgen, Klang oder dem Ende:
-
-1. Garten auf vier Pflanzen
-2. Begebenheiten auf drei je Stufe
-3. Waffen von neun auf sechs
-4. Ein Gegner je Stufe
-5. Kurze Quests der Gerufenen
-
-Museum und Tauchrekorde sind schon gestrichen, zugunsten der Unterwasserbasis.
+**Aufwand ist kein Grund, etwas zu streichen.** Das hat Daniel am 28.12.2026 entschieden. Dauert etwas länger, wird es verschoben und nicht gekürzt. Weg kommt nur, was nach dem Ausprobieren keinen Spaß macht, und das entscheidet Daniel. Damit die Qualität hält, entsteht immer nur ein Teil auf einmal.
 
 ## 26. Die eigene Figur
 
@@ -740,4 +755,4 @@ Die acht Farben müssen sich in jeder Stufe, nass, trocken und nachts, vom Hinte
 | 2. Kampf im Riff | neue Bewegungen werden gleich aus Teilen gezeichnet: Körper, Kopf, Kleidung, Schal. Noch keine Auswahl. |
 | 3. Koop | Spiegelbild im Boot und Spiegel im Haus mit Name, Kopf, Jacke und Schal, dazu alles unter „Zu zweit“ außer Familienmerkmal und Verwechseln |
 | 4. Leben im Hafen | Anrede, Körper, Taschen, Bart und Brille, Familienmerkmal, Verwechseln, erste Kleidung zum Finden |
-| 5. Stufen 2 bis 5 | je zwei bis drei Fundstücke |
+| 6. Stufen 2 bis 5 | je zwei bis drei Fundstücke |
