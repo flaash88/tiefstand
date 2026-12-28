@@ -87,14 +87,14 @@ export function createSavePanel(game: GameHandle, saves: SaveControls, isTouch: 
         // Ein verlorenes Datum darf nicht das ganze Menü kosten.
         const when = Number.isNaN(at.getTime()) ? words.noDate : WHEN.format(at);
         const entry = button("choice", `${label}, ${when}`, el("span", "", label), el("small", "", when));
-        onTap(entry, () => ask(`${words.askBackup} ${label}. ${words.askBackupLoss}`, words.goBack, () => goBack(id), entry));
+        onTap(entry, () => ask(`${words.askBackup} ${label}. ${words.askBackupLoss}`, words.goBack, () => void goBack(id), entry));
         return entry;
       }),
     );
   }
 
-  function goBack(id: SaveBackup["id"]): void {
-    const problem = saves.loadBackup?.(id) ?? null;
+  async function goBack(id: SaveBackup["id"]): Promise<void> {
+    const problem = (await saves.loadBackup?.(id)) ?? null;
     if (problem !== null) rest(problem === "notStored" ? words.problems.notStored : words.backupLost, "alert");
   }
 

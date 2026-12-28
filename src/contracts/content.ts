@@ -11,6 +11,7 @@ import type {
   RadioMessageId,
   RecipeId,
   TileId,
+  TilePos,
   VoiceId,
 } from "./world";
 
@@ -138,6 +139,8 @@ interface MapObjectBase {
   /** Offenes Feld, in dem das Objekt steht. */
   readonly x: number;
   readonly y: number;
+  /** Steht es in einer Höhle: offenes Feld am Zugang. Dorthin führt der Kompass zuerst. */
+  readonly entrance?: TilePos;
   /** Das Objekt ist nur da, solange alle Bedingungen gelten. So werden Folgen im Hafen sichtbar. */
   readonly when?: readonly Condition[];
 }

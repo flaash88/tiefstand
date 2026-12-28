@@ -23,6 +23,46 @@ export interface SaveBackup {
   readonly day: number;
 }
 
+/** Drei Plätze, jeder mit eigenem Spiel und eigenen Sicherungen. */
+export type SaveSlotId = 1 | 2 | 3;
+
+/** Was der Startbildschirm über einen Stand zeigt. Dafür wird der Stand selbst nicht gelesen. */
+export interface SaveSummary {
+  /** Zeitpunkt als ISO-8601-Text. */
+  readonly savedAt: string;
+  readonly openedSluices: number;
+  /** Tag im Spiel, siehe `ClockState.day`. */
+  readonly day: number;
+  /** Gespielte Zeit. Pausen zählen nicht. */
+  readonly playSeconds: number;
+  /** Kleines Bild vom eigenen Hafen, 16:9. `null`: Es gibt noch keines, oder der Browser hatte keinen Platz dafür. */
+  readonly picture: Blob | null;
+}
+
+export interface SaveSlot {
+  readonly id: SaveSlotId;
+  /** `null`: Hier liegt kein Spiel. */
+  readonly summary: SaveSummary | null;
+}
+
+/** Die Plätze am Startbildschirm. Solange er steht, läuft kein Spiel. */
+export interface SaveSlots {
+  /** Immer alle drei, in fester Reihenfolge. */
+  list(): Promise<readonly SaveSlot[]>;
+  /**
+   * Weiterspielen, auf einem freien Platz neu anfangen. `null`, wenn es geklappt hat: Dann räumt `main.ts` den Startbildschirm
+   * mit `destroy` weg und baut das Spiel auf. Sonst der Grund, der Startbildschirm bleibt stehen, und der Stand liegt unverändert da.
+   */
+  play(slot: SaveSlotId): Promise<SaveProblem | null>;
+  /**
+   * Neu anfangen, auch wenn auf dem Platz schon ein Spiel liegt. Das ist dann weg, die UI fragt vorher nach. Seine Sicherungen
+   * bleiben. Ein Stand, der sich nicht laden lässt, wird beiseitegelegt und nicht gelöscht.
+   */
+  playNew(slot: SaveSlotId): Promise<void>;
+  /** Löscht das Spiel samt seinen Sicherungen, die UI fragt vorher nach. `false`: Der Browser ließ es nicht zu, alles ist noch da. */
+  remove(slot: SaveSlotId): Promise<boolean>;
+}
+
 /**
  * Spielstand mitnehmen und neu anfangen. Gespeichert wird von selbst, dafür braucht es keinen Knopf.
  * Laden und neu anfangen ersetzen das laufende Spiel unwiderruflich, die UI fragt vorher nach.
@@ -35,11 +75,15 @@ export interface SaveControls {
    * Sonst der Grund, und das laufende Spiel bleibt, wie es ist. `notStored`: Der Browser kann nichts speichern.
    */
   importSave(file: Blob): Promise<SaveProblem | "notStored" | null>;
+  /** Der Platz, auf dem dieses Spiel liegt. Alles hier gilt nur für ihn. */
+  readonly slot?: SaveSlotId;
+  /** Speichert und kehrt zum Startbildschirm zurück. Antwortet wie `importSave`: Bei `notStored` läuft das Spiel weiter. */
+  toStart?(): Promise<"notStored" | null>;
   /** „Bevor das Meer sank“, neueste zuerst. Sie werden nie überschrieben und bleiben auch nach `startOver`. */
   backups?(): readonly SaveBackup[];
   /** Kehrt zu einer Sicherung zurück. Ersetzt das laufende Spiel und antwortet wie `importSave`. */
-  loadBackup?(id: SaveBackup["id"]): SaveProblem | "notStored" | null;
-  /** Vergisst den Spielstand und lädt die Seite neu. */
+  loadBackup?(id: SaveBackup["id"]): Promise<SaveProblem | "notStored" | null>;
+  /** Beginnt auf demselben Platz von vorn und lädt die Seite neu. */
   startOver(): void;
 }
 
@@ -98,6 +142,16 @@ export type MountUi = (
   locate?: LocateWorld,
   worldShown?: WorldShown,
 ) => MountedUi;
+
+export interface MountedStart {
+  destroy(): void;
+}
+
+/**
+ * src/ui/index.ts, der Startbildschirm. Er steht vor dem Spiel in demselben `root`, danach kommt `mountUi`. Nach einer
+ * Rückkehr zu einer Sicherung, nach „Neu anfangen“ und nach dem Laden einer Datei geht es ohne ihn gleich ins Spiel.
+ */
+export type MountStart = (root: HTMLElement, slots: SaveSlots) => MountedStart;
 
 export interface MountedAudio {
   readonly sound?: SoundControls;

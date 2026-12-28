@@ -27,7 +27,7 @@ interface Options {
   readonly reload: () => void;
 }
 
-export interface Saves extends Required<SaveControls> {
+export interface Saves extends Required<Omit<SaveControls, "slot" | "toStart">> {
   /** Der Stand vom letzten Mal, falls es einen gibt. */
   readonly initial: GameState | undefined;
   attach(session: GameSession): void;
@@ -134,7 +134,7 @@ export function createSaves({ content, storage, now, reload }: Options): Saves {
   }
 
   /** Setzt einen anderen Stand an die Stelle des laufenden Spiels. */
-  function replaceWith(text: string): ReturnType<Saves["loadBackup"]> {
+  function replaceWith(text: string): Awaited<ReturnType<Saves["loadBackup"]>> {
     const result = readSave(text, content);
     if ("problem" in result) return result.problem;
     if (!write(KEY, writeSave(result.state, now().toISOString()))) return "notStored";
@@ -181,7 +181,7 @@ export function createSaves({ content, storage, now, reload }: Options): Saves {
           return [{ id: BACKUP_KEY + (i + 1), savedAt, stage: state.progress.openedSluices.length + 1, day: state.clock.day }];
         })
         .toReversed(),
-    loadBackup: (id) => replaceWith((id.startsWith(BACKUP_KEY) && read(id)) || ""),
+    loadBackup: async (id) => replaceWith((id.startsWith(BACKUP_KEY) && read(id)) || ""),
     startOver() {
       // Klappt das nicht, ist der Speicher gesperrt, und dort liegt auch nichts.
       write(KEY, STARTED_OVER);
