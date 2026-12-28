@@ -484,14 +484,16 @@ Seltene Ereignisse (Abschnitt 23) bestaunt man. In Begebenheiten greift man ein.
 | 4 | 5 Messing, 2 Perlmutt, 1 Schlüssel |
 | 5 | geheim |
 
-- **Vor jeder Öffnung sichert das Spiel** von selbst einen eigenen Spielstand. Im Pausenmenü heißt er „Bevor das Meer sank“, mit Stufe und Datum. Er wird nie überschrieben.
+- **Vor jeder Öffnung sichert das Spiel** von selbst einen eigenen Spielstand. Im Pausenmenü heißt er „Bevor das Meer sank“, mit Schleuse und Datum. Er wird nie überschrieben.
 - **Vor dem Umlegen** sagt ein Bewohner von sich aus, was er davon hält. Die anderen fragt man, wenn man will. Man sieht, was unwiederbringlich verloren geht, soweit man es entdeckt hat.
+
+**Sprachregel:** Oberfläche und Bewohner zählen „Schleusen“ hinauf, von 1 bis 5. „Stufe“ sagt im Spiel nur der Pegeldienst.
 
 ### Speichern
 
 **Das Spiel speichert immer von selbst.** Es gibt keinen Knopf dafür, nur ein kurzes, leises Zeichen, wenn es geschehen ist.
 
-- **Drei Spielstände** am Startbildschirm, jeder mit Bild vom eigenen Hafen, Stufe, Tag und Spielzeit. Anklicken, weiterspielen. Löschen fragt nach.
+- **Drei Spielstände** am Startbildschirm, jeder mit Bild vom eigenen Hafen, „Schleusen offen: 2 von 5“, Tag und Spielzeit. Anklicken, weiterspielen. Löschen fragt nach.
 - **Jeder Spielstand hat seine eigenen Sicherungen** „Bevor das Meer sank“.
 - **Umziehen:** Mit dem Koop-Server genügt ein kurzer Code, um am anderen Gerät weiterzuspielen. Die Datei bleibt als Notlösung, klein unter „Umziehen“.
 - **Nichts geht still verloren:** Das Spiel bittet den Browser, die Daten zu behalten. Klappt das Speichern nicht, steht das deutlich da.

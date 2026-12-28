@@ -105,7 +105,7 @@ Voraussetzung: F4. Regeln in `SPIELBUCH.md`, Abschnitt 3 und 4.
 Voraussetzung: keine. Regeln in `SPIELBUCH.md`, Abschnitt 15, „Speichern“.
 
 - Drei Plätze, jeder mit eigenen Sicherungen. Der bisherige Stand samt Sicherungen wird Platz 1, nichts geht verloren.
-- Je Platz abrufbar: Stufe, Tag, Spielzeit, Zeitpunkt und ein kleines Bild vom Hafen. Das Bild darf fehlen, wenn der Platz im Browser knapp ist.
+- Je Platz abrufbar: geöffnete Schleusen („Schleusen offen: 2 von 5“), Tag, Spielzeit, Zeitpunkt und ein kleines Bild vom Hafen. Das Bild darf fehlen, wenn der Platz im Browser knapp ist.
 - Platz wählen, neu beginnen, löschen. Zwei offene Reiter überschreiben sich nicht.
 - Den Browser bitten, die Daten dauerhaft zu behalten
 - Die Verträge dafür kommen zuerst, als Ergänzung in einem kleinen PR, damit Mira parallel an M8 arbeiten kann. Darin auch, was M9 braucht: ein freiwilliges Ziel je Questschritt (Objekt oder Gegend).

@@ -28,10 +28,10 @@ Grundlage ist „Die Wahrheit“ in `STORY.md`. Bei Widersprüchen gilt `STORY.m
 | vor 66 Jahren | Klassenfoto, Funkspiel der beiden |
 | vor 41 Jahren | Das Flöz beginnt zu brennen. Löschgerät wird bestellt. |
 | vor 40 Jahren, Tag 0, tagsüber | Hallgrund wird geräumt |
+| Tag 0, nachmittags | Die Ausflugsfähre bringt die letzten Leute über den Kanal fort. In der Nacht reißt die Strömung sie los und zieht sie ins Tal. |
 | Tag 0, 18:50 Uhr | Die letzte Schicht meldet über Funk: „Wir kommen hoch.“ Im Gemeinderat versteht man: „Wir sind oben.“ |
 | Tag 0, 18:55 Uhr | Anruf bei Edda. Martas Vater sagt „Ja“, ohne die Marken zu zählen. |
 | Tag 0, 19 Uhr | Edda legt um. Die Turmuhr bleibt stehen. |
-| Tag 0, nachmittags | Die Ausflugsfähre bringt die letzten Leute über den Kanal fort. Ohne Anker treibt sie später zurück ins Tal. |
 | Tag 1 | Ilja kommt mit dem bestellten Löschgerät über den Kanal und wird mit dem letzten Wasser ins Tal gezogen. Zu spät. Der Gemeinderat lässt „Fisch“ in die Papiere schreiben, später auch die Schiffe versenken. |
 | Tag 21 | Ada meldet sich. Der Pegeldienst beginnt. |
 | Jahr 1 | Rettungsversuch am Wetterschacht. Das Feuer flammt auf, sie mauern ihn wieder eng. |
@@ -121,7 +121,7 @@ Kein Kampf. Ein Anglerfisch von der Größe eines Hauses, blind, folgt Wärme. E
 - **Material:** Tiefensalz, Schwarzglas (immer), Schlotperle (nur nass). Grubenholz in geraden Linien: Es ist ein Bergwerk.
 - **Orte:** Stollenmund, Waschkaue mit 42 Haken, die Lorenbahn, der Grund mit dem Flöz, die warme Wand, das Dammtor mit dem Schauglas, das alte Pumpenhaus.
 - **Gegner im Wasser:** Hitzeschwaden, blinde Garnelen in Schwärmen, das Licht.
-- **Waschkaue:** Wer ausfährt, nimmt seine Marke vom Haken. Das Protokoll sagt, alle seien draußen gewesen. Elf Marken hängen noch, eine davon ist Adas. Jeder Name kommt vorher im Spiel vor.
+- **Waschkaue:** Wer ausfährt, nimmt seine Marke vom Haken. Das Protokoll sagt, alle seien draußen gewesen. Elf Marken hängen noch, eine davon ist Adas. Auf den Marken stehen nur Nummern. Neun Namen kennt man da schon, die 36 bleibt offen.
 - **Am Dammtor:** Man sieht Ada zum ersten Mal durch ein handgroßes, trübes Schauglas. Sie hebt die Tasse. Daneben die kleine Schleuse, durch die sie Flaschen schickt. Man kann etwas hineinlegen. Hinter ihr die zehn Lampen.
 - **Warum man nicht hineinkommt,** sieht man, statt es zu hören: Der Druckmesser am Tor steht am Anschlag. Daneben liegt ein altes Tauchgerät, eingedrückt wie eine Dose. Das Tor hat die Angeln auf der falschen Seite. Eine Bohrung im Salz ist zu einem Trichter ausgewaschen. Wer eine Basis baut, liest an der Pumpe dazu: „Zu tief für jede Wand.“
 - **Adas Räume** betritt man nur im Ende „Öffnen“: 40 Jahre Leben, ein Notraum für 42 Leute mit einem einzigen gemachten Bett. Pegelbuch, Tee, ein zweiter Stuhl, die Wettermaschine mit abgegriffener Kurbel.
@@ -212,7 +212,7 @@ Siehe `STORY.md`. Dazu:
 - **Öffnen,** etwa 15 Minuten: den Rand bauen, umlegen, die Tiere ziehen fort, gemeinsamer Gang, die zehn Marken, Ada am offenen Tor, Umzug, 19 Uhr, Klopfen.
 - **Geschlossen,** etwa 15 Minuten: Glocke flicken, Ilja spleißt das Seil, die Fahrt hinunter mit der Bank an Bord. Jeder setzt sich einmal zu Ada, heimgebrachte Tiere ziehen draußen vorbei. Die zehn Namen werden gelesen. Dann der erste eigene Pegeldienst, der Spieler wählt jeden Satz.
 - **Gegenprobe:** Das Team schreibt für jedes Ende drei Gründe auf, warum man es bereuen könnte, und drei, warum nicht. Fällt das bei einem leichter, wird nachgebessert.
-- **Beim Umzug** kommt alles mit, was man gebaut hat, dazu Wand, Briefkästen und offene Aufgaben. Nicht mit kommt das Meer: Stege, Kahn und Unterwasserräume stehen auf dem Trockenen, geangelt wird am Restsee. Jedes offene Ziel hat danach einen erreichbaren Ort. Von Rosas Garten geht ein Ableger mit, falls das Beet gerettet wurde.
+- **Beim Umzug** kommt alles mit, was man gebaut hat, dazu Wand, Briefkästen und offene Aufgaben. Nicht mit kommt das Meer: Der Kahn und die letzten Unterwasserräume stehen auf dem Trockenen, geangelt wird am Restsee. Jedes offene Ziel hat danach einen erreichbaren Ort. Von Rosas Garten geht ein Ableger mit, falls das Beet gerettet wurde.
 - **Epiloge:** ein Bild und zwei Sätze je Bewohner, abhängig von Vertrauen, Quest und Funkwahl. Dazu die Bosse, die heimgebracht wurden.
 
 ## 8. Die drei Echos im Einzelnen
@@ -222,7 +222,7 @@ Regel in `SPIELBUCH.md`, Abschnitt 23. Jede Zeile hier ist Pflicht, nicht Vorsch
 | Entscheidung | Sofort | Tage später | Mindestens eine Stufe später |
 |---|---|---|---|
 | Rosas Beet verloren | braune Halme | sie gießt trotzdem | in Stufe 4 fragt sie nach Samen, als wäre nichts gewesen. Bringt man welche, sagt sie nur „Na also.“ |
-| Kalkrücken heimgebracht | er schwimmt mit seinem neuen Haus davon | nachts klopft es am Fels | steht in Stufe 2 im Tang, kleine Fische wohnen im Haus. In Stufe 3 trocken: das leere Haus, zu klein geworden, daneben eine Spur zum Wasser |
+| Kalkrücken heimgebracht | er schwimmt mit seinem neuen Haus davon | nachts schabt es am Fels, als würde jemand Möbel rücken | steht in Stufe 2 im Tang, kleine Fische wohnen im Haus. In Stufe 3 trocken: das leere Haus, zu klein geworden, daneben eine Spur zum Wasser |
 | Kalkrücken erlegt | Rumpfplatte | Veit geht nicht mehr am leeren Rumpf vorbei, er nimmt den Umweg | kleine Krebse tragen Teile seines Rumpfs |
 | Die Lange heimgebracht | der Kanal füllt sich | Irrlichter meiden das Moor | sie liegt in Stufe 4 um den Kirchturm und lässt einen vorbei |
 | Die Lange erlegt | Muränenleder | das Moor sinkt ab, ein Weg geht verloren, ein anderer auf, beide führen ans Ziel | die Schlickaale werden mehr, weil niemand sie frisst |
@@ -239,7 +239,7 @@ Regel in `SPIELBUCH.md`, Abschnitt 23. Jede Zeile hier ist Pflicht, nicht Vorsch
 
 ## 9. Was hinter den seltenen Ereignissen steckt
 
-- **Geisterschiff:** Die Fähre, die am Abend der Flut die letzten Leute wegbrachte. Sie hängt an einer langen Ankerkette und zieht im Nebel ihre Kreise. Das Licht macht ein Schaufelrad am Heck. Beim ersten Mal kommt man nur aufs Deck, ab dem zweiten in Salon, Kombüse und Brücke. Die Passagierliste liegt in der Kapitänskajüte, die geht erst auf, wenn das Schiff auf Grund liegt. Elf Namen sind vorgeschrieben und nicht abgehakt. Ab Stufe 3 liegt sie auf Grund und ist jederzeit begehbar.
+- **Geisterschiff:** Die Ausflugsfähre, die am Tag der Flut die letzten Leute wegbrachte. In der Nacht zog die Strömung sie ins Tal, dort verfing sich ihre Ankerkette. Seither zieht sie im Nebel ihre Kreise. Das Licht macht ein Schaufelrad am Heck. Beim ersten Mal kommt man nur aufs Deck, ab dem zweiten in Salon, Kombüse und Brücke. Die Passagierliste liegt in der Kapitänskajüte, die geht erst auf, wenn das Schiff auf Grund liegt. Elf Namen sind vorgeschrieben und nicht abgehakt. Ab Stufe 3 liegt sie auf Grund und ist jederzeit begehbar.
 - **Flaschenpost:** Zwölf Briefe von Ada aus den drei Wochen, bevor sie das Funkgerät reparieren konnte, in vier Flaschen. Sie schickte sie durch die kleine Schleuse am Dammtor. Die ersten sind sachlich, die letzten nicht mehr. Ohne Unterschrift. Nummer zwölf besteht aus einer Pegelzahl und „Gute Nacht da oben.“ Die vierte Flasche kommt erst ab Stufe 4, fehlende dann kurz hintereinander.
 - **Walgesang:** Es gibt keinen Wal. Es ist Adas Wettermaschine. Mit jeder Schleuse klingt sie ruhiger, weil wieder jemand oben wohnt.
 - **Sternschnuppennacht:** Der Wunsch des Spielers, eine Wahl aus fünf, kommt im Epilog zurück. Marta wünscht sich laut etwas Harmloses und schaut dabei zum Wasser.
@@ -257,5 +257,5 @@ Regel in `SPIELBUCH.md`, Abschnitt 23. Jede Zeile hier ist Pflicht, nicht Vorsch
 ## 11. Nach dem Ende
 
 - **Nach „Öffnen“:** Das ganze Tal ist begehbar, der Hafen steht am neuen Platz. Ada ist da. Sie ist ungeübt mit Menschen und Himmel und gewöhnt sich langsam. Der Rauch bleibt an einer Stelle, die Brandwache geht reihum, du bist auch dran. Rosa pflanzt am Rand davon. Um 19 Uhr sitzen alle beisammen, niemand funkt.
-- **Nach „Geschlossen“:** Man liest um 19 Uhr selbst, Ada antwortet. Der Jausenkorb geht hinunter, manchmal kommt etwas herauf. Die Glocke fährt einmal in der Woche, man kann mitfahren und auf der Bank sitzen. Die Schachpartien gehen weiter. Ada lässt sich von der Bank aus erzählen, wie der Himmel heute ist.
+- **Nach „Geschlossen“:** Man liest um 19 Uhr selbst, Ada antwortet. Der Jausenkorb geht hinunter, manchmal kommt etwas herauf. Die Glocke fährt einmal in der Woche, man kann mitfahren und auf der Bank sitzen. Die Schachpartien gehen weiter. Ada lässt sich von der Bank aus erzählen, wie der Himmel heute ist. An einem Abend kommt ihre Antwort sehr spät. Niemand sagt, warum.
 - **In beiden gleich viel:** acht Abende, an denen Ada von früher erzählt, am Tisch oder über Funk, dieselben Geschichten. Keine davon ist nötig, um etwas zu verstehen. Dazu ein Ausflug je Bewohner, die übrigen seltenen Ereignisse und ein Kirtag nach je sieben Tagen, solange man mag.
