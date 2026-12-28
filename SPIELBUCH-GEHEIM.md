@@ -91,31 +91,31 @@ Schwarz ist Ada. Es ist eine **geschriebene Partie mit Abzweigungen**, kein frei
 
 ## 2. Bosse
 
-**Gemeinsam:** Je drei Abschnitte. Musik übernimmt das Motiv der friedlichen Begegnung und verzerrt es. Beim Heimbringen führt man den besiegten Boss in tieferes Wasser und sieht ihn in einer späteren Stufe friedlich wieder. Beim Erlegen bekommt man das bessere Teil, und der Hafen ist an dem Abend stiller. **Vor der Entscheidung endet der Kampf:** Der Boss nimmt keinen Schaden mehr, beide Wege wählt man bewusst. Alles, worauf man in der Arena graben oder bauen muss, ist vor Höhlen und eigenen Bauten geschützt.
+**Gemeinsam:** Je drei Abschnitte. Musik übernimmt das Motiv der friedlichen Begegnung und verzerrt es. Beim Heimbringen führt man den besiegten Boss in tieferes Wasser und sieht ihn in einer späteren Stufe friedlich wieder. Bis zum dritten Abschnitt sind alle verkrustet, darum reichen die Lebenspunkte für 5 bis 8 Minuten. Beide Wege bringen gleich viel und beide lehren dieselbe Technik (`SPIELBUCH.md`, Abschnitt 11). Beim Erlegen bekommt man ein Stück, beim Heimbringen lässt er einem eines. Nach dem Erlegen ist der Hafen an dem Abend stiller. **Vor der Entscheidung endet der Kampf:** Der Boss nimmt keinen Schaden mehr, beide Wege wählt man bewusst. Alles, worauf man in der Arena graben oder bauen muss, ist vor Höhlen und eigenen Bauten geschützt.
 
 ### Der Kalkrücken (1): Einsiedlerkrebs unter einem Bootsrumpf, 400 Leben
 1. **Der Hügel:** Nur Beine und Scheren sichtbar. Er schlägt auf den Boden, Steine fallen. Beine treffen, bis er einknickt.
 2. **Das Boot:** Er rollt sich ein und walzt durch die Arena. Hinter Kalksäulen locken, jede bricht dabei. Drei Aufpraller öffnen den Rumpf. Fünf Säulen stehen da, danach fällt eine neue von der Decke.
 3. **Ohne Haus:** Klein, schnell, verängstigt. Er sucht den Rumpf. Links in der Arena liegt ein Restsee: Randstein abbauen, Wasser läuft hinein, Kruste weicht.
-- *Erlegen:* Rumpfplatte (Bullauge verbessert). *Heimbringen:* ihm ein neues Haus bauen, 6 Stege genügen. Er trägt es in Stufe 2 noch.
+- *Lehrt* die zweite Stufe für Bootshaken, Salzhammer und Harpune. *Erlegen:* Rumpfplatte (das Bullauge hält auch Angriffe von oben). *Heimbringen:* ihm ein neues Haus bauen, 6 Stege genügen. Er trägt es in Stufe 2 noch. Seine alte Schere lässt er da (der Salzhammer wirft auch Große um).
 
 ### Die Lange (2): Muräne, 700 Leben
 1. **Drei Löcher:** Sie stößt aus dem Morast, Blasen verraten, wo. Wer zuschlägt und wartet, trifft.
 2. **Der Ring:** Sie umschließt die Arena, der Boden sinkt. Man kämpft auf Bohlen, die man selbst legen kann.
 3. **Das Licht:** Sie jagt alles, was leuchtet. Laterne weglegen, sie beißt hinein. Vorher hat man an kleineren Tieren gesehen, dass Licht sie lockt.
-- *Erlegen:* Muränenleder (Tiefenanzug). *Heimbringen:* Kanal zum stillen Becken graben, 8 Felder.
+- *Lehrt* die zweite Stufe für Entermesser und Wurfnetz. *Erlegen:* Muränenleder (Tauchzeug: Berührungen kosten halb so viel Luft). *Heimbringen:* Kanal zum stillen Becken graben, 8 Felder. Dort liegt am nächsten Tag ihre abgestreifte Haut (Tauchzeug: ein Viertel schneller schwimmen).
 
 ### Der Sammler (3): Krake in einem Tresorraum, 1000 Leben
 1. **Werkzeug:** Vier Arme mit Anker, Tür, Schiffsglocke, Klavierdeckel. Jeder lässt sich einzeln entwaffnen.
 2. **Diebstahl:** Er nimmt dem Spieler die Waffe weg und benutzt sie. Zurückholen mit Haken oder Köder, sonst lässt er sie nach einer Weile fallen. Nie nimmt er etwas, das zu einer Quest gehört. Er liebt Glänzendes.
 3. **Umräumen:** Er baut den Raum um, Wände verschieben sich. Sein Lieblingsstück, eine Spieluhr, beruhigt ihn.
-- *Erlegen:* Tintenbeutel (Leuchtpistole mit Nebel). *Heimbringen:* ihm die Spieluhr lassen. Zum Dank legt er dem Spieler ein Klavierteil vor die Füße.
+- *Lehrt* die zweite Stufe für Bullauge, Spritze und Leuchtpistole. *Erlegen:* Tintenbeutel (Leuchtpistole mit Nebel, in dem Gegner einen verlieren). *Heimbringen:* ihm die Spieluhr lassen. Er gibt einen Saugnapf her (der Wurfhaken hält auch an glatten Wänden). Zum Dank legt er dem Spieler ein Klavierteil vor die Füße.
 
 ### Der Glöckner (4): Pistolenkrebs im Kirchturm, 1400 Leben
 1. **Aufstieg:** Er schlägt die Schere, Schallwellen laufen die Treppe herunter. Im Takt springen.
 2. **Die Glocke:** Sie ist abgestürzt und hängt schief im Treppenhaus, darum sieht man von außen keine. Er schlägt sie, alle Gestrandeten des Ortes kommen. Mit Balken verkeilen oder die Seile kappen. Ein Ersatzseil hängt an der Treppe.
 3. **Stille:** Ohne Glocke hört er nichts und ist hilflos. Wer nicht angreift und wartet, bis er sich beruhigt, bekommt das Ende ohne letzten Treffer.
-- *Erlegen:* Schallschere (Ankerkette). *Heimbringen:* das Läutwerk für ihn auf 19 Uhr stellen, man muss nicht dabei sein. Von da an schlägt die Uhr wieder. Gehen tut sie seit Schleuse 4 in jedem Fall.
+- *Lehrt* die zweite Stufe für die Ankerkette. *Erlegen:* Schallschere (die Ankerkette bricht Krusten). *Heimbringen:* Er lässt einen Klangstein zurück (jeder erste Treffer unterbricht). Dafür: das Läutwerk für ihn auf 19 Uhr stellen, man muss nicht dabei sein. Von da an schlägt die Uhr wieder. Gehen tut sie seit Schleuse 4 in jedem Fall.
 
 ### Stufe 5: Das Licht
 Kein Kampf. Ein Anglerfisch von der Größe eines Hauses, blind, folgt Wärme. Eine Flucht- und Schleichstrecke von sechs Minuten. Wie er auf Wärme reagiert, probiert man vorher in einem sicheren Stück aus. Am Ende leuchtet er den Weg zum Dammtor, ohne es zu wissen. Heimgebrachte Bosse kommen durch die gefluteten Stollen und lenken ihn kurz ab, jeder einmal. Den letzten Haken schlägt man selbst.
