@@ -118,6 +118,7 @@ Voraussetzung: F8. Gemessen am 28.12.2026: Die Simulation schafft 1200 × 300 Fe
 - **Feste Koordinaten für immer:** Das Riff behält seine, links und oben kommen negative dazu, mindestens 30 Reihen Himmel. Alte Spielstände bleiben gültig.
 - Karte aus Abschnitten. Kulissen und Leben zählen ab ihrem Abschnitt statt mit festen Feldern im Code.
 - Gelände und Licht nur im sichtbaren Ausschnitt rechnen. Der Zustand nach dem Absenken wird einmal vorbereitet, nicht je Pegelreihe.
+- Kamera in Höhlen nach Miras Vorgabe aus M10: mehr Raum, weniger Fels
 - Zufallshöhlen bekommen eine Versionsnummer im Spielstand.
 - Test mit einer großen Testkarte: Abbauen ohne Ruckler, Absenken in 20 Sekunden bei 60 Bildern.
 
@@ -238,6 +239,7 @@ Voraussetzung: Verträge aus F8, Ziele aus K5. Regeln in `SPIELBUCH.md`, Abschni
 - Kompassleiste oben, Aufgabe im Pausenmenü auswählen, abschaltbar. Sie darf nichts verdecken.
 - Veits erste Funksprüche: Er sitzt fest und bittet klar um Hilfe, in seinem Ton. Der Text der Aufgabe nennt den Grund.
 - Dazu die erste Seite aus dem Pegelbuch und Veits Dosen, Fakten in `STORY.md` und `SPIELBUCH-GEHEIM.md`, Abschnitt 1. Beide wurden am 28.12.2026 überarbeitet, bitte neu lesen.
+- Veits Gespräch am warmen Stein: der Handschuh und die nächste Seite
 - Hebel mit fünf Kerben und Peilnadel im Pegelhaus, beide zum Ansehen. Fehlt dafür ein Objekt in der Karte, beschreibt Mira es für Kodo.
 - Probe: Jemand liest nur die Texte der ersten zehn Minuten und sagt in einem Satz, warum man das Meer senkt.
 
@@ -263,7 +265,7 @@ Voraussetzung: M7. Regeln in `SPIELBUCH.md`, Abschnitt 19.
 
 - Zuerst, was man ständig hört: Schritte, Abbauen je Material, Blasen, Atem. Dann Funk, Möwe, Hafen, trockenes Riff.
 - Das Absenken nach dem neuen Bogen. Heute bleiben danach rund ein Fünftel von Wind und Wellen und alle Tropfen hörbar. Die Stille wird gemessen: vier Sekunden lang mindestens 12 dB unter dem Hafen.
-- Vorrang und Bündeln vieler Töne, Regler für Stimmen
+- Vorrang und Bündeln vieler Töne. Eigener Kanal für Stimmen, der Regler dazu folgt mit der ersten Aufnahme.
 - Eine Datei zum Anhören, je Geräusch zuerst alt, dann neu. Mit „Daniel entscheidet:“.
 
 ### M12: Die Oberfläche gehört zur Welt
@@ -312,9 +314,9 @@ Voraussetzung: für die Ziele die Verträge aus F8
 - Browserdurchlauf aus K3 an Startbildschirm und Spielstände anpassen, sobald M8 in `main` ist
 
 ### K6: Kleine Lücken im Riff
-Voraussetzung: K5
+Voraussetzung: K5, M9
 
-- Eine brüchige Kalkrippe am kürzeren Weg zur Schleuse, die nur die Spitzhacke bricht. Zwei Kalk liegen lose davor, der andere Weg bleibt frei.
+- Eine brüchige Kalkrippe am kürzeren Weg zur Schleuse, die nur die Spitzhacke bricht. Das Aussehen macht Mira mit M10. Zwei Kalk liegen lose davor, der andere Weg bleibt frei.
 - Prüfen, dass Veit nach dem Absenken neben dem warmen Stein steht und seine Seite dort hergibt
 
 ### K4: Koop-Prüfung

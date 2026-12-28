@@ -194,7 +194,7 @@ Sieben je Stufe, davon höchstens drei für die Hauptgeschichte. Mindestens eine
 
 Wer einziehen soll, braucht ein Zimmer: rundum geschlossen, mindestens 6 × 4 Felder, Tür, Licht, Bett. Dazu **ein persönliches Stück**, das die Person erwähnt, wenn man zuhört. Ein Schild an der Tür zeigt, was noch fehlt.
 
-**Niemand wartet auf ein Zimmer:** Die vier Hauptfiguren schlafen bis dahin in der Stube und geben ihre Seite sofort her. Die Hauptgeschichte hängt nie am Zimmerbau. Wer lieber anderswo wohnt, etwa auf dem eigenen Schiff, gilt trotzdem als eingezogen und bekommt auf Wunsch eine Kammer für Besuche.
+**Niemand wartet auf ein Zimmer:** Die vier Hauptfiguren schlafen bis dahin in der Stube, und die Geschichte geht sofort weiter. Sie hängt nie am Zimmerbau. Wer lieber anderswo wohnt, etwa auf dem eigenen Schiff, gilt trotzdem als eingezogen und bekommt auf Wunsch eine Kammer für Besuche.
 
 Bewohner richten sich danach selbst weiter ein: Wäsche, Töpfe, Bilder, Gerümpel. Der Hafen wird voller und lauter.
 
@@ -275,7 +275,7 @@ Die Möwenbande lässt nichts zurück als das, was sie gestohlen hat. Verbessern
 ### Nichts Nützliches ist je verloren
 
 - **Was nass reichlich wächst, findet man trocken noch spärlich:** vertrocknete Algen an den Felsen, Tang im Moor, Muscheln in den Gassen. Mindestens fünf feste Stellen je Stoff, sie wachsen nach.
-- **Tausch:** Alle drei Tage legt ein Händler am Hafen an. Er führt alles, was ein nützliches Rezept verlangt, **aber jeden Stoff erst, wenn man ihn selbst schon finden könnte.** Was es nur trocken gibt, führt er also erst nach der Schleuse, die das Gebiet trockenlegt. Einmal freigegeben, bleibt es so. Dasselbe gilt für Pakete, Geschenke von Tieren und alles, was angetrieben wird. So überspringt niemand eine Stufe. Ein Stück kostet so viel wie zwei gewöhnliche Stoffe desselben Gebiets oder zwei Schleusengroschen.
+- **Tausch:** Alle drei Tage legt ein Händler am Hafen an. Er führt alles, was ein nützliches Rezept verlangt, **aber jeden Stoff erst, wenn man ihn selbst schon finden könnte.** Was es nur trocken gibt, führt er also erst nach der Schleuse, die das Gebiet trockenlegt. Einmal freigegeben, bleibt es so. Dasselbe gilt für Pakete, Geschenke von Tieren und alles, was angetrieben wird. So überspringt niemand eine Stufe. Mehl, Zucker und Bohnen führt er von Anfang an. Ein Stück kostet so viel wie zwei gewöhnliche Stoffe desselben Gebiets oder zwei Schleusengroschen.
 - **Was nachwächst:** Pflanzen nach 2 Tagen, Vorkommen und Treibgut nach 3. Selbst Gegrabenes bleibt gegraben, und in Bauten wächst nichts hinein.
 - **Mindestmengen:** Jede Welt hat von jedem Schleusenmaterial das Dreifache und von jedem Ausrüstungsmaterial das Doppelte, erreichbar und unabhängig vom Startwert. Im Koop wird die Ausrüstung für zwei gerechnet. Gezählt wird alles zusammen, was man in einem Gebiet bauen kann, nicht jedes Rezept für sich.
 - **Prüfregel für Kodo:** Ein Test rechnet für jedes Rezept aus, ab welcher Schleuse man es bauen kann, auch ohne jeden Vorrat. Alles, was für ein Gebiet gedacht ist, muss dort auch gehen.
@@ -288,7 +288,7 @@ Das meiste baut man ab. Je Stufe verlangt mindestens ein Stoff einen eigenen Han
 | Stufe | Stoff | Handgriff |
 |---|---|---|
 | 1 | Segeltuch | an der Kante fassen und mit der Strömung abziehen |
-| 2 | Riesentang | unten durchtrennen, er steigt auf, oben einfangen. Rosa leiht beim ersten Gespräch ihre Schere, lose Stiele am Waldrand reißen auch mit der Hand. |
+| 2 | Riesentang | unten durchtrennen, er steigt auf, oben einfangen. Rosa leiht beim ersten Gespräch ihre kleine Schere, lose Stiele am Waldrand reißen auch mit der Hand. |
 | 2 | Harz | anritzen, weitermachen, später holen. Jede Stelle gibt 3 Stück. |
 | 3 | Wrackblech am Schiff, Eisen | Nieten lösen, dann fällt die ganze Platte. Nicht darunter stehen. |
 | 4 | Perlmutt | die Muschel öffnet sich nur, wenn man das Licht ausmacht und stillhält |
@@ -336,7 +336,7 @@ Die Esse lohnt sich sofort: Dort verbessert man die ersten Waffen mit Beute aus 
 | Flossen | Nähtisch | 3 Riesentang, 1 Segeltuch | schwimmt ein Drittel schneller |
 | Leuchtglas | Hand | 2 Leuchtalge, 1 Harz | Licht an der Figur. Lässt sich ablegen und wieder aufheben. |
 | Wurfhaken | Esse | 3 Eisen, 3 Tauwerk | zieht zu festen Kanten, 8 Felder |
-| Luftfass | Werkstatt | 8 Messing, 4 Tauwerk, 2 Schiffsglas | aufstellbare Luft, 60 s Vorrat für alle zusammen. Abbauen füllt sie nicht, nur Oberfläche oder eigene Basis. Man hat eine. |
+| Luftfass | Werkstatt | 8 Messing, 4 Tauwerk, 2 Schiffsglas | aufstellbare Luft, 60 s Vorrat für alle zusammen. Abbauen füllt es nicht, nur Oberfläche oder eigene Basis. Man hat eines. |
 | Notluft | Nähtisch | 1 Segeltuch, 1 Harz | einmal 12 s Luft, im Hafen wieder füllen |
 | Schöpfeimer | Werkbank | 1 Wrackblech, 1 Treibholz | 2 Güsse Wasser, Wurfweite 3. Füllt sich an jedem Wasser. |
 | Schwamm | Hand | 1 Schwamm | vollsaugen, 6 Felder weit werfen: ein Guss Wasser. Er bleibt liegen und macht den Boden 10 Sekunden nass. Danach wieder aufheben. |
@@ -347,14 +347,15 @@ Die Esse lohnt sich sofort: Dort verbessert man die ersten Waffen mit Beute aus 
 | Bauteil | Kosten |
 |---|---|
 | Leiter (2), Steg (2), Geländer (2), Treppe | je 1 bis 2 Treibholz |
+| Balken (2), nur auf Arbeitsflächen | 1 Moorholz oder 2 Treibholz |
 | Riffblock | 2 Korallenbruch |
 | Kalkwand (2) | 1 Kalk |
 | Holzwand (2), Tür | je 1 bis 2 Treibholz oder Moorholz |
 | Dachstück (2) | 1 Schilfstroh, davor 1 Segeltuch |
 | Eisenwand (2) | 1 Eisen |
 | Ziegelwand (2) | 1 Ziegel |
-| Fenster | 1 Schiffsglas, davor milchig aus 2 Salz |
-| Laterne | 1 Wrackblech, 1 Harz |
+| Fenster | 1 Schiffsglas, davor milchig aus 2 Salz oder klein und rund aus 2 Wrackblech |
+| Laterne | 1 Wrackblech, dazu 1 Harz oder 2 Algenfaser |
 | Rastplatz, einfach: ausruhen, heilen, aufwachen | 3 Kalk, 1 Segeltuch |
 | Rastplatz, ausgebaut: dazu reisen, craften, Ruhe im Umkreis | dazu 6 Kalk, 3 Wrackblech, 2 Segeltuch |
 | Wegzeichen (3) | 1 Kalk, leuchtend mit 1 Leuchtalge |
@@ -367,7 +368,7 @@ Die Zahl in Klammern ist die Stückzahl. In der zweiten Welle kommen **Rinne und
 
 ### Einrichtung
 
-Bett, Tisch, Stuhl, Bank, Regal, Teppich, Vorhang, Bild, Ofen, Kessel, Blumenkasten, Aquarium, Schallplattenspieler, Lampe in vier Formen, Uhr, Hängematte, Vitrine, Fischständer, ein Andenken je Boss, Girlande. Jedes kostet ein bis vier Stück aus Stoffen, die es in der Stufe gerade reichlich gibt: Teppich und Hängematte aus Schilfstroh, Bilder, Girlanden und Lampenschirme aus Papier. Jedes Stück kann mindestens eine Person mögen, und mit jedem lässt sich etwas tun, und sei es Hinsetzen.
+Bett, Tisch, Stuhl, Bank, Regal, Teppich, Vorhang, Bild, Ofen, Kessel, Blumenkasten, Aquarium, Schallplattenspieler, Lampe in vier Formen, Uhr, Hängematte, Vitrine, Fischständer, ein Andenken je Boss, Girlande. Jedes kostet ein bis vier Stück aus Stoffen, die es in der Stufe gerade reichlich gibt: Teppich und Hängematte aus Schilfstroh, Bilder, Girlanden und Lampenschirme aus Papier, Uhr und Plattenspieler aus Uhrwerk, Ofen und Blumenkasten aus Ziegel, Bank und Fischständer mit Teer, Kissen und Badematte aus Schwamm, Lampen aus Kupferdraht oder Leuchtalge. Jedes Stück kann mindestens eine Person mögen, und mit jedem lässt sich etwas tun, und sei es Hinsetzen.
 
 ### Rüstung
 
@@ -668,7 +669,7 @@ Seltene Ereignisse (Abschnitt 23) bestaunt man. In Begebenheiten greift man ein.
 ## 15. Fortschritt
 
 - **Keine Erfahrungspunkte, keine Stufen der Figur.** Man wird besser durch Ausrüstung, Orte, Menschen und Können.
-- **Schleuse je Stufe:** finden, Teile craften, instand setzen, sich verabschieden, umlegen. **Jede verlangt etwas anderes:** die erste reparieren, die zweite freischneiden, während sie stockend läuft (die Schere dafür gibt Rosa, obwohl sie dagegen ist), die dritte unter Strom setzen, die vierte nach alten Akten einstellen.
+- **Schleuse je Stufe:** finden, Teile craften, instand setzen, sich verabschieden, umlegen. **Jede verlangt etwas anderes:** die erste reparieren, die zweite freischneiden, während sie stockend läuft (die große Schere dafür gibt Rosa erst dann, obwohl sie dagegen ist), die dritte unter Strom setzen, die vierte nach alten Akten einstellen.
 - **Jede Stufe gibt einen eigenen Grund weiterzumachen,** auf dem Hauptweg und bevor man sich fragt, wozu.
 
 | Schleuse | Kosten |
@@ -680,7 +681,7 @@ Seltene Ereignisse (Abschnitt 23) bestaunt man. In Begebenheiten greift man ein.
 | 5 | geheim |
 
 - **Vor jeder Öffnung sichert das Spiel** von selbst einen eigenen Spielstand. Im Pausenmenü heißt er „Bevor das Meer sank“, mit Schleuse und Datum. Er wird nie überschrieben.
-- **Vor dem Umlegen** sagt ein Bewohner von sich aus, was er davon hält. Die anderen fragt man, wenn man will. Gemerkt wird je Spieler, wen man selbst gefragt hat. Was jemand von sich aus sagt, zählt nicht als gefragt. Man sieht, was unwiederbringlich verloren geht, soweit man es entdeckt hat.
+- **Vor dem Umlegen** sagt ein Bewohner von sich aus, was er davon hält. Die anderen fragt man, wenn man will. Man sieht, was unwiederbringlich verloren geht, soweit man es entdeckt hat.
 
 **Sprachregel:** Oberfläche und Bewohner zählen „Schleusen“ hinauf, von 1 bis 5. „Stufe“ sagt im Spiel nur der Pegeldienst.
 
@@ -762,7 +763,7 @@ Jederzeit umstellbar, ohne Kommentar des Spiels. Dazu: Schriftgröße in drei St
 
 - Der Stil der beiden freigegebenen Stilproben gilt für alles.
 - **Eine Farbe gehört dem Menschen:** Bernstein. Lampen, das Bündel, alles Wichtige, und der Schal, solange man keine andere Farbe wählt. Sonst kommt sie nicht vor.
-- **Gefahr ist kaltes, helles Weiß,** nie Bernstein und nie Rot allein. Jede Warnung hat dazu eine eigene Form und Bewegung.
+- **Gefahr ist kaltes, helles Weiß,** nie Bernstein und nie Rot allein. Nur Luftnot bleibt rostrot. Jede Warnung hat dazu eine eigene Form und Bewegung.
 - **Rost ist braun, nicht orange.** Was zu nahe am Bernstein liegt, wird dunkler. Interaktion erkennt man an Form und kleiner Bewegung, nicht nur an der Farbe.
 - **Eine Farbe je Stufe:** 1 Türkis, 2 Moosgrün, 3 Rostrot, 4 Blaugrau, 5 geheim
 - **Nacht** ist kein dunkler Filter, sondern eigenes Licht: Lampen, Quallen, Sterne im Wasser, Mondkanten auf Fels und Dach. Unter Wasser ist sie dunkler als eine Dämmerung.
