@@ -24,7 +24,7 @@ const shownIn = (state: GameState) =>
 describe("Frisch trocken und lange trocken", () => {
   it("sehen verschieden aus: erst Glanz und Nässe, dann Pfützen und Schlamm, dann Salzringe", () => {
     expect(shownIn(stateWith([], []))).toEqual([]);
-    expect(shownIn(stateWith(["riffschleuse"], []))).toEqual(["naesse", "glanz", "lache"]);
+    expect(shownIn(stateWith(["riffschleuse"], []))).toEqual(["naesse", "glanz"]);
     expect(shownIn(stateWith(["riffschleuse"], [DRYING.shine]))).toEqual(["lache"]);
     expect(shownIn(stateWith(["riffschleuse"], [DRYING.shine, DRYING.puddles]))).toEqual(["salzring"]);
   });
