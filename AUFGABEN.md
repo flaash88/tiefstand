@@ -7,7 +7,7 @@ Ziel: ein Riff, eine Schleuse, eine Stimme. Zuerst allein, dann zu zweit. Regeln
 1. **Ferdl allein:** F1, dann F1b. Bis beides in `main` ist, starten Mira und Kodo nicht.
 2. **Alle parallel:** F2 bis F3, M1 bis M3, K1 bis K2
 3. **Zusammenführen:** F4, M4, K3
-4. **Daniel testet am PC**, zwischendurch am Handy, und gibt frei oder schickt Feedback
+4. **Daniel testet am PC** und gibt frei oder schickt Feedback
 5. **Nachbessern:** F8, M8, M9, K5. Dann **Klang:** M7. Danach **Kampf im Riff** mit der Karte: wird nach der Freigabe aus `SPIELBUCH.md`, Abschnitt 11, in Aufgaben zerlegt. Daniel testet.
 6. **Koop:** F5, dann M6, M5 und K4
 7. **Daniel testet zu zweit** und gibt frei. Danach geht es nach `SPIELBUCH.md`, Abschnitt 22, weiter.
@@ -189,7 +189,7 @@ Voraussetzung: F3, M2, M3
 ### M5: Zu zweit
 Voraussetzung: F5
 
-- Raum erstellen und beitreten, Code teilen über die Zwischenablage oder die Teilen-Funktion des Handys
+- Raum erstellen und beitreten, Code teilen über die Zwischenablage oder einen Link
 - Zweite Figur klar unterscheidbar, Hinweis, wo der andere ist. Name, Hinweis und Fingerzeig in der Schalfarbe des Spielers.
 - Beim Beitreten eine andere Schalfarbe wählen, wenn die eigene vergeben ist
 - Fertige Funksprüche und Gesten, Textvarianten für Geschwister
@@ -212,7 +212,7 @@ Voraussetzung: Verträge aus F8. Regeln in `SPIELBUCH.md`, Abschnitt 15, „Spei
 ### M9: Kompass und der Grund fürs Absenken
 Voraussetzung: Verträge aus F8, Ziele aus K5. Regeln in `SPIELBUCH.md`, Abschnitt 6 und 20.
 
-- Kompassleiste oben, Aufgabe im Pausenmenü auswählen, abschaltbar. Am PC und am Handy darf sie nichts verdecken.
+- Kompassleiste oben, Aufgabe im Pausenmenü auswählen, abschaltbar. Sie darf nichts verdecken.
 - Veits erste Funksprüche: Er sitzt fest und bittet klar um Hilfe, in seinem Ton. Der Text der Aufgabe nennt den Grund.
 - Dazu die erste Seite aus dem Pegelbuch und Veits Dosen, Fakten in `STORY.md` und `SPIELBUCH-GEHEIM.md`, Abschnitt 1. Beide wurden am 28.12.2026 überarbeitet, bitte neu lesen.
 - Hebel mit fünf Kerben und Peilnadel im Pegelhaus, beide zum Ansehen. Fehlt dafür ein Objekt in der Karte, beschreibt Mira es für Kodo.

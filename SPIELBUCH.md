@@ -27,20 +27,23 @@ Du lebst auf einer Felsnadel im Meer und senkst es Stufe für Stufe ab. Was eben
 
 ## 2. Steuerung
 
-| Aktion | PC | Handy |
-|---|---|---|
-| Laufen, klettern, schwimmen | WASD oder Pfeile | Daumenstick links |
-| Springen | Leertaste | großer Knopf rechts |
-| Ausweichen | Umschalt oder zweimal kurz in eine Richtung | eigener Knopf, Richtung vom Daumenstick |
-| Angreifen, Abbauen | linke Maustaste | Knopf, zielt von selbst |
-| Benutzen, Bauen | rechte Maustaste oder E | Knopf |
-| Werkzeug, Waffe, Bauteil wählen | Mausrad, 1 bis 9 | Leiste antippen |
-| Essen | Q | Knopf, wenn man etwas dabei hat |
-| Tasche und Craften | C | Taschenknopf |
-| Karte | M | Knopf in der Tasche |
-| Pause | Esc | Pausenknopf |
+| Aktion | PC |
+|---|---|
+| Laufen, klettern, schwimmen | WASD oder Pfeile |
+| Springen | Leertaste |
+| Ausweichen | Umschalt oder zweimal kurz in eine Richtung |
+| Angreifen, Abbauen | linke Maustaste |
+| Benutzen, Bauen | rechte Maustaste oder E |
+| Werkzeug, Waffe, Bauteil wählen | Mausrad, 1 bis 9 |
+| Essen | Q |
+| Tasche und Craften | C |
+| Karte | M |
+| Pause | Esc |
+| Tauchlicht an und aus | L |
 
 - **Strg und Alt bleiben frei.** Im Browser schließt Strg+W das Fenster, und W hält man ständig. Fünfmal Umschalt ruft unter Windows eine Rückfrage auf, darum geht Ausweichen auch ohne diese Taste, und jede Taste ist umlegbar.
+- **Leicht und schwer:** Beim Drücken holt die Figur aus. Früh loslassen schlägt leicht, halten schlägt schwer. So fühlt sich beides sofort an.
+- **Reichweiten:** abbauen und benutzen 2 Felder, bauen 6, Waffen laut Tabelle.
 - **Links ist immer „Hand benutzen“:** Mit der Hacke wird abgebaut, mit der Waffe zugeschlagen. Die Leiste zeigt, was man hält.
 - **Verzeihen:** Sprung zählt kurz nach der Kante und kurz vor der Landung noch. Ausweichen bricht das Ausholen ab, aber nicht das Nachschwingen nach einem Schlag.
 - **Sprache der Oberfläche:** Der Knopf heißt **Craften**, der Reiter ebenso. Nicht „Machen“, nicht „Herstellen“.
@@ -48,14 +51,14 @@ Du lebst auf einer Felsnadel im Meer und senkst es Stufe für Stufe ab. Was eben
 ## 3. Luft und Tauchen
 
 - **Vorrat:** 30 Sekunden, mit Ausrüstung bis 120. An der Oberfläche in 2 Sekunden wieder voll.
-- **Anzeige:** **immer zehn Blasen**, im Bogen direkt neben der Figur, egal wie groß der Vorrat ist. Jede steht für ein Zehntel. Bessere Ausrüstung macht nicht mehr Blasen, sondern größere und langsamere, die Hülle ändert ihr Aussehen: Haut, Tang, Kupfer, Messing. So bleibt es auch bei 120 Sekunden übersichtlich, und man spürt den Fortschritt trotzdem. Sichtbar, sobald der Kopf unter Wasser ist. Am Handy anderthalbfach so groß.
+- **Anzeige:** **immer zehn Blasen**, im Bogen direkt neben der Figur, egal wie groß der Vorrat ist. Jede steht für ein Zehntel. Bessere Ausrüstung macht nicht mehr Blasen, sondern größere und langsamere, die Hülle ändert ihr Aussehen: Haut, Tang, Kupfer, Messing. So bleibt es auch bei 120 Sekunden übersichtlich, und man spürt den Fortschritt trotzdem. Sichtbar, sobald der Kopf unter Wasser ist.
 - **Unter 8 Sekunden,** bei jeder Ausrüstung gleich: Blasen werden rostrot, ein Herzschlag setzt ein und wird schneller, der Bildrand schließt sich, die Figur greift sich an den Hals.
 - **Beim allerersten Tauchgang** erscheint einmal ein Satz am Blasenrand: „Das ist alles, was du dabeihast.“
 - **Luft unterwegs:** Luftglocken unter Felsen, aufsteigende Blasen aus Spalten, später eine eigene Tauchglocke. Leuchtfische ziehen gern zu Luft. Wer das bemerkt, findet sie leichter.
 - **Notluft:** kleine Flaschen, im Hafen gefüllt, höchstens zwei dabei. Jede gibt einmal 12 Sekunden.
 - **Bessere Ausrüstung kann mehr, nicht nur länger:** Mit der Tanglunge kommt ein kurzer Vorstoß dazu (kostet 3 Sekunden Luft), mit dem Kupferhelm Licht, mit dem Tiefenanzug hält man jeder Strömung stand. Was das Alte konnte, kann das Neue auch.
 - **Tauchzeug und Rüstung wechseln von selbst:** unter Wasser das eine, an Land das andere. Man muss nie umziehen.
-- **Strecken:** Der Hauptweg braucht hin, dort und zurück höchstens 60 % der Luft, die man in dem Gebiet üblicherweise hat. Seltenes braucht bis zu 90 %, und der Rückweg ist immer zu schaffen. Ein Test rechnet das für jeden Startwert nach.
+- **Strecken:** Der Hauptweg braucht hin, dort und zurück höchstens 60 % der Luft, die man in dem Gebiet üblicherweise hat. Seltenes braucht bis zu 90 %, und der Rückweg ist immer zu schaffen. Ein Test rechnet das für jeden Startwert nach, mit einfacher, üblicher und bester Ausrüstung samt Essen und Notluft, und mit einem Fehler unterwegs (8 Sekunden). Mit der besten soll es leichter werden, aber nicht egal.
 - **Kein Kampf unter Wasser.** Dort weicht man aus: Quallen, Strömungen, Muränen in Löchern. Berührung kostet Luft statt Leben, danach ist man 2 Sekunden sicher. Unter 8 Sekunden Restluft kostet sie höchstens 3.
 
 ### Die Tiefe
@@ -123,12 +126,12 @@ Wetter kündigt sich an: Möwen fliegen tiefer, Rosa holt die Wäsche herein, da
 
 **Man weiß immer, wohin die gewählte Aufgabe führt.** Eine schmale Leiste oben am Bildschirm, gebaut wie die Peilnadel eines Funkgeräts.
 
-- **Sie zeigt** Richtung, Entfernung in Schritten und ob es hinauf oder hinunter geht. Am Handy genauso, nur kürzer.
+- **Sie zeigt** Richtung, Entfernung in Schritten und ob es hinauf oder hinunter geht.
 - **Eine Aufgabe zur Zeit:** Man wählt sie im Pausenmenü oder auf der Karte. Am Anfang ist es die Hauptgeschichte. Eine neue Aufgabe drängt sich nie vor.
 - **Dazu das eigene Bündel,** und im Koop der andere Spieler in seiner Schalfarbe.
 - **Sie zeigt zum Eingang, nicht durch die Wand:** Jedes Ziel in einer Höhle kennt seinen Zugang. Dorthin führt sie zuerst.
 - **Nahe am Ziel lässt sie los:** Ist man im selben Raum und auf rund 12 Felder heran, steht dort nur noch „Hier irgendwo“, dazu ob es höher oder tiefer liegt. Das Finden bleibt beim Spieler.
-- **Eine Zutat verfolgen:** Aus dem Craften-Fenster lässt sich jedes Material auf den Kompass legen. Er zeigt die Gegend, in der man es zuletzt gefunden hat.
+- **Eine Zutat verfolgen:** Aus dem Craften-Fenster lässt sich jedes Material auf den Kompass legen. Er zeigt die Gegend, in der man es zuletzt gefunden hat. Ist es dort leer, steht dabei, wann es nachwächst und wer es sonst hat. Unbekanntes zeigt nur das Gebiet und ob es nass oder trocken vorkommt.
 - **Geheimes zeigt sie nie:** keine versteckten Orte, keine seltenen Vorkommen, keine Begebenheiten. Kennt die Figur einen Ort noch nicht, zeigt sie nur die Gegend, die jemand genannt hat.
 - **Wartet eine Aufgabe auf etwas,** etwa auf 19 Uhr, steht das da statt einer Richtung.
 - **Abschaltbar,** ohne Kommentar des Spiels.
@@ -173,7 +176,8 @@ Sieben je Stufe, davon höchstens drei für die Hauptgeschichte. Mindestens eine
 - **Raster:** ein Feld ist ein Meter. Abbaubar ist nur, was heller und körniger aussieht als fester Fels.
 - **Abbau:** Risse in drei Stufen, Splitter in der Farbe des Materials, ein eigener Ton je Material. Fundstücke fliegen von selbst zur Figur. Liegt hinter dem Gestein ein Hohlraum, klingt es hohl.
 - **Bauen** geht überall, wo Platz ist, auch unter Wasser. Alles Gebaute lässt sich mit der Hand wieder abbauen und kommt vollständig zurück. Reichweite 6 Felder. Bauteile brauchen eine Berührung mit Boden, Wand oder einem anderen Bauteil, Statik gibt es sonst keine.
-- **Vorausbauen lohnt sich:** Leitern, Seile und Stege, die man unter Wasser setzt, sind nach dem Absenken der Weg durchs Gebirge.
+- **Vorausbauen lohnt sich:** Leitern, Seile und Stege, die man unter Wasser setzt, sind nach dem Absenken der Weg durchs Gebirge. **Wegzeichen** leuchten im Dunkeln, zeigen in eine Richtung und bleiben auch trocken stehen.
+- **Wasser vorbereiten:** Ein Becken über einer Stelle, an der man kämpfen will, und ein Schleusentor daran. Aufgemacht, steht unten alles kurz unter Wasser.
 - **Bauen und Kämpfen:** Näher als 3 Felder an einem angreifenden Gegner kann man nichts setzen. Kommt ein Gegner 5 Sekunden lang nicht an dich heran, zieht er sich in Deckung zurück und erholt sich. Eingemauerte graben sich frei. Gegner zerstören nie, was du gebaut hast. In Boss-Arenen gehen nur Steg und Leiter, danach kommen sie zurück in die Tasche.
 - **Bauten erinnern sich:** Was unter Wasser stand, hat trocken einen Salzrand und Muscheln.
 - **Becken bauen:** Wer vor dem Absenken eine dichte Mulde baut, behält dort Wasser. Darin überleben Algen, Fische und manches Quest-Ergebnis.
@@ -220,9 +224,9 @@ Bewohner richten sich danach selbst weiter ein: Wäsche, Töpfe, Bilder, Gerümp
 ### Nichts Nützliches ist je verloren
 
 - **Was nass reichlich wächst, findet man trocken noch spärlich:** vertrocknete Algen an den Felsen, Tang im Moor, Muscheln in den Gassen. Mindestens fünf feste Stellen je Stoff, sie wachsen nach.
-- **Tausch:** Alles, was ein nützliches Rezept verlangt, gibt es ab Schleuse 1 auch beim Händler, der alle drei Tage am Hafen anlegt.
+- **Tausch:** Alle drei Tage legt ein Händler am Hafen an. Er führt alles, was ein nützliches Rezept verlangt, **aber nur Stoffe aus Gebieten, in denen man schon tauchen konnte.** So überspringt niemand eine Stufe. Ein Stück kostet so viel wie zwei gewöhnliche Stoffe desselben Gebiets oder zwei Pegelmarken.
 - **Was nachwächst:** Pflanzen nach 2 Tagen, Vorkommen und Treibgut nach 3. Selbst Gegrabenes bleibt gegraben, und in Bauten wächst nichts hinein.
-- **Mindestmengen:** Jede Welt hat von jedem Schleusenmaterial das Dreifache und von jedem Ausrüstungsmaterial das Doppelte, erreichbar und unabhängig vom Startwert. Im Koop wird die Ausrüstung für zwei gerechnet.
+- **Mindestmengen:** Jede Welt hat von jedem Schleusenmaterial das Dreifache und von jedem Ausrüstungsmaterial das Doppelte, erreichbar und unabhängig vom Startwert. Im Koop wird die Ausrüstung für zwei gerechnet. Gezählt wird alles zusammen, was man in einem Gebiet bauen kann, nicht jedes Rezept für sich.
 - **Prüfregel für Kodo:** Ein Test rechnet für jedes Rezept aus, ab welcher Schleuse man es bauen kann, auch ohne jeden Vorrat. Alles, was für ein Gebiet gedacht ist, muss dort auch gehen.
 - **Vor dem Umlegen** sagt das Spiel, wenn ein nützliches Rezept offen ist, dessen Zutat danach seltener wird.
 
@@ -234,15 +238,17 @@ Das meiste baut man ab. Je Stufe verlangt mindestens ein Stoff einen eigenen Han
 |---|---|---|
 | 1 | Segeltuch | an der Kante fassen und mit der Strömung abziehen |
 | 2 | Riesentang | unten durchtrennen, er steigt auf, oben einfangen |
-| 2 | Harz | anritzen, weitermachen, später holen |
+| 2 | Harz | anritzen, weitermachen, später holen. Jede Stelle gibt 3 Stück. |
 | 3 | Wrackblech am Schiff, Eisen | Nieten lösen, dann fällt die ganze Platte. Nicht darunter stehen. |
-| 4 | Perlmutt | die Muschel öffnet sich nur, wenn man stillhält und kein Licht auf sie fällt |
+| 4 | Perlmutt | die Muschel öffnet sich nur, wenn man das Licht ausmacht und stillhält |
+
+**Beim zwanzigsten Mal geht es schneller:** Besseres Werkzeug löst mehrere Nieten, Tangstiele oder Felder auf einmal. Grundstoffe aus alten Gebieten werden so nie zur Arbeit.
 
 **Taschenplatz:** unbegrenzt für Material. Verwalten soll keinen Spaß kosten. **Lager** im Hafen: Alles darin zählt beim Craften mit.
 
 ## 9. Craften
 
-**Werkplätze:** Hand (überall), Werkbank, Esse, Küche, Nähtisch, Werkstatt. Jeder steht im Hafen und wird schöner, wenn die passende Person einzieht. **Am Rastplatz geht alles von Werkbank, Nähtisch und Küche,** und das Lager im Hafen zählt mit. So läuft man nicht wegen einer Zutat zurück.
+**Werkplätze:** Hand (überall), Werkbank, Esse, Küche, Nähtisch, Werkstatt. Jeder hat seinen Platz im Hafen, wird einmal aufgebaut und wird schöner, wenn die passende Person einzieht. **Am ausgebauten Rastplatz geht alles von Werkbank, Nähtisch und Küche, was im Hafen schon steht,** und das Lager dort zählt mit. So läuft man nicht wegen einer Zutat zurück.
 
 | Werkplatz | Kosten |
 |---|---|
@@ -279,7 +285,7 @@ Das meiste baut man ab. Je Stufe verlangt mindestens ein Stoff einen eigenen Han
 | Tauchglocke | Werkstatt | 8 Messing, 4 Tauwerk, 2 Schiffsglas | aufstellbare Luft, 60 s Vorrat für alle zusammen. Abbauen füllt sie nicht, nur Oberfläche oder eigene Basis. Man hat eine. |
 | Notluft | Nähtisch | 1 Segeltuch, 1 Harz | einmal 12 s Luft, im Hafen wieder füllen |
 | Schöpfeimer | Werkbank | 1 Wrackblech, 1 Treibholz | 2 Güsse Wasser, Wurfweite 3. Füllt sich an jedem Wasser. |
-| Schwamm | Hand | 1 Schwamm | vollsaugen, 6 Felder weit werfen: ein Guss Wasser. Danach wieder aufheben. |
+| Schwamm | Hand | 1 Schwamm | vollsaugen, 6 Felder weit werfen: ein Guss Wasser. Er bleibt liegen und macht den Boden 10 Sekunden nass. Danach wieder aufheben. |
 | Halterung | Werkbank | 1 Wrackblech, 1 Kalk | Teil für Schleusen |
 
 ### Bauteile
@@ -295,7 +301,9 @@ Das meiste baut man ab. Je Stufe verlangt mindestens ein Stoff einen eigenen Han
 | Ziegelwand (2) | 1 Ziegel |
 | Fenster | 1 Schiffsglas, davor milchig aus 2 Salz |
 | Laterne | 1 Wrackblech, 1 Harz |
-| Rastplatz | 3 Kalk, 1 Segeltuch |
+| Rastplatz, einfach: ausruhen, heilen, aufwachen | 3 Kalk, 1 Segeltuch |
+| Rastplatz, ausgebaut: dazu reisen, craften, Ruhe im Umkreis | dazu 6 Kalk, 3 Wrackblech, 2 Segeltuch |
+| Wegzeichen (3) | 1 Kalk, leuchtend mit 1 Leuchtalge |
 | Luke (Einstieg für Räume unter Wasser) | 2 Wrackblech, 1 Segeltuch |
 | Pumpe (leert Räume und kleine Becken) | 3 Wrackblech, 2 Segeltuch |
 | Schleusentor (hält Wasser) | 3 Wrackblech, 2 Kalk |
@@ -327,18 +335,18 @@ Drei Sätze zu je zwei Teilen, Jacke und Helm. Man sieht sie an der Figur, der S
 
 | Gericht | Zutaten | Heilt | Wirkung |
 |---|---|---|---|
-| Trockenfisch | 1 Fisch, 1 Salz | 20 | – |
+| Trockenfisch (3) | 1 Fisch, 1 Salz | 20 | in 0,6 s gegessen |
 | Algensuppe | 2 Algenfaser, 1 Salz | 25 | Luft +10 s |
-| Gebratener Barsch | 1 Barsch, 1 Harz | 45 | – |
-| Moorpilzpfanne | 3 Moorpilz | 35 | im Dunkeln besser sehen |
+| Gebratener Barsch | 1 Barsch, 1 Salz | 40 | – |
+| Moorpilzpfanne | 3 Moorpilz | 35 | im Dunkeln sehen, ohne Licht zu machen. Scheue Tiere bleiben. |
 | Scharfer Krebs | 1 Schere, 1 Moorkraut | 40 | Schaden +15 % |
-| Rosas Eintopf | 2 Gemüse, 1 Fisch | 60 | Luft +20 s, Leben +20 |
+| Rosas Eintopf | 3 Gemüse, 1 Fisch, 1 Moorkraut | 60 | Luft +20 s, Leben +20 |
 | Iljas Bordkaffee | 1 Bohnen, 1 Wasser | 5 | Tempo +15 % |
-| Salzkaramell | 1 Zucker, 1 Salz | 15 | Pause nach dem Ausweichen 0,5 statt 0,8 s |
-| Muschelnudeln | 3 Muscheln, 1 Mehl | 50 | Rückstoß halbiert |
+| Salzkaramell | 1 Zucker, 1 Salz | 15 | Pause nach dem Ausweichen 0,65 statt 0,8 s |
+| Muschelnudeln | 3 Muscheln, 1 Mehl | 50 | Rückstoß halbiert, Strömung zieht nur halb |
 | Kirtagskrapfen | 1 Mehl, 1 Zucker, 1 Ei | 30 | alle Bewohner freuen sich |
 | Eddas Tee | 1 Moorkraut, 1 Wasser | 10 | man hört Verstecktes lauter |
-| Alles-Eintopf | fünf beliebige Dinge | 10 je verschiedener Zutat | eine zufällige Wirkung aus dieser Liste, nie eine schlechte |
+| Alles-Eintopf | fünf beliebige essbare Dinge | 10 je verschiedener Zutat | eine zufällige Wirkung aus dieser Liste, nie eine schlechte |
 
 **Woher die Zutaten kommen:** Fisch und Barsch vom Angeln, Muscheln aus Riff und Ort, Scheren von Krabben, Moorpilz und Moorkraut aus dem trockenen Moor, Gemüse von Rosa (später auch aus dem Garten), Eier aus der Möwenkolonie, Bohnen, Zucker und Mehl aus Vorratskisten der Schiffe und vom Händler. Wasser hat jede Küche.
 
@@ -349,7 +357,7 @@ Drei Sätze zu je zwei Teilen, Jacke und Helm. Man sieht sie an der Figur, der S
 ### Grundregeln
 
 - **Jeder Angriff kündigt sich an:** mindestens 0,4 Sekunden, mit Haltung, Ton und einem hellen Rand. Wer aufpasst, wird nie unfair getroffen.
-- **Ausweichen:** kurzer Satz über 3 Felder, 0,3 Sekunden unverwundbar, 0,8 Sekunden Pause. Keine Ausdaueranzeige.
+- **Ausweichen:** kurzer Satz über 3 Felder, 0,3 Sekunden unverwundbar, danach 0,8 Sekunden Pause. Man kommt durch Gegner hindurch, nicht durch Wände, und fällt nicht von Kanten. Keine Ausdaueranzeige.
 - **Wucht:** Treffer halten das Bild für 0,05 Sekunden an, dazu Splitter, Rückstoß, ein Ton je Panzerung. Der letzte Treffer wirkt doppelt so stark.
 - **Höchstens drei Gegner** greifen gleichzeitig an, alle anderen lauern.
 - **Nach einem Treffer** ist man 0,6 Sekunden sicher.
@@ -357,20 +365,24 @@ Drei Sätze zu je zwei Teilen, Jacke und Helm. Man sieht sie an der Figur, der S
 
   | | Nass machen | Salzhammer |
   |---|---|---|
-  | Kruste | löst sich ganz auf | bricht: bei Kleinen nach 1 schweren Treffer, bei Großen nach 2, bei Bossen nach 3 |
+  | Kruste | löst sich ganz auf | bricht: bei Kleinen nach 1 schweren Treffer, bei Großen nach 2, bei Bossen nach 3. Der brechende Treffer zählt noch als Treffer auf die Kruste. |
   | Hält | 15 Sekunden | 8 Sekunden, dann verkrustet sie wieder |
   | Dazu | jede Art reagiert anders, siehe Tabelle | wirft um, trifft alle im Umkreis von 2 Feldern, unterbricht Angriffe |
   | Braucht | Schöpfeimer, Restsee, aufgebrochenes Becken, Regen, später die Spritze | nur Geduld und Mut |
 
   **Prüfregel für Kodo:** Hat man das Wasser schon dabei, ist jeder verkrustete Gegner schneller besiegt als mit dem Hammer. Muss man es erst holen, ist der Hammer schneller. In jeder Gegend mit verkrusteten Gegnern gibt es im Umkreis von 40 Feldern Wasser.
 - **Der erste verkrustete Gegner** steht neben einem Restsee mit losem Randstein. Läuft das Wasser aus, sieht man, was es mit ihm macht. Niemand erklärt es.
+- **Man sieht den Zustand am Tier,** nicht an Symbolen: Haarrisse, bevor die Kruste bricht, Tropfen und Glanz, solange es nass ist, matte Kristalle, kurz bevor sie wiederkommt. Beim Ausholen mit Eimer oder Spritze zeigt eine feine Linie die Flugbahn.
+- **Niemand wird festgenagelt:** Wer gehalten, umgeworfen oder geblendet war, ist danach 4 Sekunden dagegen gefeit. Das gilt für Gegner.
+- **Unerreichbar heißt sicher für beide:** Wird ein Gegner von einem Platz aus beschossen, an den er nicht herankommt, sucht er sofort Deckung.
+- **Waffenwechsel** geht jederzeit, das Nachschwingen des letzten Schlags bleibt.
+- **Rechnung:** Grundschaden mal Verbesserung mal Essen, dann Schwachstelle (mal 1,5), dann Kruste (mal 0,3). Gerundet wird erst beim Rest an Leben. Brand läuft einmal, ein neuer Treffer setzt ihn zurück.
 - **Geworfenes lenkt ab.** Alles, was laut aufschlägt, zieht Gegner an, die einen noch nicht bemerkt haben.
-- **Gegner kommen nach 3 Tagen wieder,** nie im Hafen, nie im Umkreis von 15 Feldern um einen Rastplatz.
-- **Am Handy** zielt die Waffe auf den nächsten Gegner in Blickrichtung. Tippt man einen an, bleibt sie bei ihm.
+- **Gegner kommen nach 3 Tagen wieder,** nie im Hafen, nie im Umkreis von 5 Feldern um einen Rastplatz, 15 um einen ausgebauten.
 
 ### Waffen
 
-**Man trägt drei Dinge:** eine Nahkampfwaffe, eine Fernwaffe und ein **Hilfsmittel** (Schöpfeimer, Schwamm, Netz, Bullauge oder Spritze). Mit einer Waffe in der Hand benutzt die rechte Maustaste das Hilfsmittel, am Handy ein eigener Knopf. Gewechselt wird jederzeit. Jede Waffe hat einen schweren Angriff durch Halten.
+**Man trägt drei Dinge:** eine Nahkampfwaffe, eine Fernwaffe und ein **Hilfsmittel** (Schöpfeimer, Schwamm, Netz, Bullauge oder Spritze). Mit einer Waffe in der Hand benutzt die rechte Maustaste das Hilfsmittel. Gewechselt wird jederzeit. Jede Waffe hat einen schweren Angriff durch Halten.
 
 **Takt** ist die Zeit von Schlag zu Schlag. Alle Zahlen hier sind Startwerte, Kodo stimmt sie beim Spielen ab.
 
@@ -380,11 +392,11 @@ Drei Sätze zu je zwei Teilen, Jacke und Helm. Man sieht sie an der Figur, der S
 | Salzhammer | Werkbank | 4 Kalk, 2 Treibholz | 22 | 0,9 s | 2 | Schwer (30 Schaden, 1,2 s): bricht Krusten, wirft um |
 | Harpune | Werkbank | 2 Wrackblech, 2 Algenfaser | 18 | 1,4 s mit Zurückholen | 10 | unter 2 Feldern halber Schaden. Schwer: hält einen Gegner an der Leine |
 | Entermesser | Esse | 5 Eisen, 1 Tauwerk | 8 | 0,3 s | 1,5 | dritter Schlag doppelt, wenn alle drei in 1,2 s sitzen. Stark gegen Weiches, schwach gegen Kruste |
-| Wurfnetz | Nähtisch | 4 Tauwerk | 0 | 3 s | 6 | hält bis zu drei Kleine 4 Sekunden, holt Fliegendes herunter |
+| Wurfnetz | Nähtisch | 4 Tauwerk | 0 | 6 s | 6 | hält bis zu drei Kleine 4 Sekunden, holt Fliegendes herunter |
 | Bullauge | Esse | 1 Schiffsglas, 3 Eisen | – | – | – | Schild, halbiert Schaden von vorne. In den ersten 0,25 s prallt der Angriff ab, der Gegner steht 1,5 s offen |
 | Spritze | Werkstatt | 4 Kupferdraht, 2 Tauwerk | 0 | 0,8 s | 7 | 5 Güsse, trifft alle in einer Linie. Füllt sich an jedem Wasser |
 | Leuchtpistole | Esse | 3 Eisen, 2 Teer | 14, dazu 4 je Sekunde, 4 s lang | 2,5 s | 12 | erhellt, erschreckt. **Trifft sie etwas Nasses, verdampft das Wasser:** 20 Schaden im Umkreis, danach ist es trocken |
-| Ankerkette | Werkstatt | 6 Eisen, 4 Messing | 30 | 0,9 s | 3 | trifft alle rundherum, langsamer Anlauf |
+| Ankerkette | Werkstatt | 6 Eisen, 4 Messing | 30 | 1,2 s | 3 | trifft alle rundherum. Schwingt 0,5 s nach, da steht man offen |
 
 **Verbessern,** zweimal je Waffe:
 
@@ -410,9 +422,30 @@ Drei Sätze zu je zwei Teilen, Jacke und Helm. Man sieht sie an der Figur, der S
 | 4 | **Schulschwarm** | 5 je Fisch | 6 | – | viele kleine, bilden eine Gestalt | Flächenangriffe | **formt sich schneller neu** |
 | 4 | **Türsteher** | 180 | 24 | groß | Hummer, der in einem Eingang wohnt | klopfen, dann kommt er heraus | öffnet die Scheren |
 
-**Beute:** Jeder lässt sicher ein Stück zurück, nass besiegt zwei.
+**Beute:** Jeder lässt sicher ein Stück zurück. Wer seine Schwäche ausnutzt, bekommt zwei. Der Schulschwarm greift als ein Gegner an.
 
-**Zurückbringen statt besiegen:** Jeden kleinen Gestrandeten kann man auch retten. Nass machen, mit dem Bootshaken oder mit Licht zum nächsten Wasser bringen, fertig. Es dauert länger, bringt dieselbe Beute, und an dieser Stelle bleibt es danach ruhig. Was man rettet, schwimmt dort weiter. So gilt im Kleinen, was bei den Bossen gilt.
+**Sie reagieren auf das, was geschieht:** Die Krabbe sucht nach dem ersten Guss Schutz, der Igel wechselt nach einem Aufprall die Richtung, der Rostkrebs holt sich seinen Schild zurück. Man sieht es immer kommen. Dazu verschiedene Lagen: Höhe, Enge, Regen, Wasser daneben, zwei Arten zusammen.
+
+### Die ersten drei, genau
+
+Für den ersten Kampftest. Zeiten in Sekunden.
+
+| Wer | Tempo | Reichweite | Ankündigung | Angriff | danach offen | bis zum nächsten |
+|---|---|---|---|---|---|---|
+| Salzkrabbe | 4 | 1,5 | 0,5 | 0,2 | 0,7 | 1,2 |
+| Spuckseestern | 1 | 8 | 0,6 | Spucke fliegt 9 Felder je s | 0,8 | 1,8 |
+| Kalkigel | rollt 9 | Berührung | 0,7 | bis zur Wand, höchstens 2 | 1,5 | 1,5 |
+
+| Waffe | Ausholen | trifft | Nachschwingen |
+|---|---|---|---|
+| Bootshaken | 0,12 | 0,1 | 0,23 |
+| Bootshaken schwer | 0,4 | 0,15 | 0,35 |
+| Salzhammer | 0,35 | 0,1 | 0,45 |
+| Salzhammer schwer | 0,6 | 0,15 | 0,45 |
+| Harpune | 0,2 | Flug 20 Felder je s | bis sie zurück ist |
+| Eimer | 0,25 | 3 Felder breit | 0,25, füllen 0,5 |
+
+**Zurückbringen statt besiegen:** Jeden kleinen Gestrandeten kann man auch retten. Nass machen, mit dem Bootshaken oder mit Licht zum nächsten Wasser bringen, fertig. Es dauert länger, bringt dieselbe Beute, und an dieser Stelle bleibt es danach ruhig. Was man rettet, schwimmt dort weiter und hinterlässt alle paar Tage etwas Nützliches, eine Schere, einen Panzer. Wer nur rettet, dem fehlt also nie ein Material. So gilt im Kleinen, was bei den Bossen gilt.
 
 Unter Wasser: Ohrenqualle, Strömungsloch, Muräne im Loch, Klappmuschel, Tintenwolke, Zitterrochen. Berührung kostet 4 bis 8 Sekunden Luft.
 
@@ -430,7 +463,7 @@ Unter Wasser: Ohrenqualle, Strömungsloch, Muräne im Loch, Klappmuschel, Tinten
 
 - Der erste rund 5 Minuten, die späteren bis 8. Drei Abschnitte, und jeder verlangt etwas anderes als der vorige, nicht nur mehr Tempo. Der Kampfplatz ändert sich.
 - **Wer scheitert, beginnt beim zuletzt erreichten Abschnitt,** auf „Rau“ von vorn. Verlässt man die Arena, wartet der Boss.
-- **Die Uhr steht still,** solange man kämpft. Den Pegeldienst verpasst man dadurch nie.
+- **Die Uhr steht still,** solange man allein gegen einen Boss kämpft. Im Koop läuft sie weiter, und das Tonband nimmt den Pegeldienst auf.
 - Bosse sind **nicht Pflicht für die nächste Schleuse**, stehen aber vor etwas, das man haben will.
 - **Am Ende steht eine Wahl:** erlegen oder heimbringen. Beides hat Folgen, keine ist die richtige. Heimgebrachte sieht man in späteren Stufen wieder.
 - **Beide Wege bringen gleich viel,** nur anderes: Das eine Stück bekommt man, das andere wird einem gelassen.
@@ -603,7 +636,7 @@ Seltene Ereignisse (Abschnitt 23) bestaunt man. In Begebenheiten greift man ein.
 - **Drei Spielstände** am Startbildschirm, jeder mit Bild vom eigenen Hafen, „Schleusen offen: 2 von 5“, Tag und Spielzeit. Anklicken, weiterspielen. Löschen fragt nach.
 - **Jeder Spielstand hat seine eigenen Sicherungen** „Bevor das Meer sank“.
 - **Umziehen:** Mit dem Koop-Server genügt ein kurzer Code, um am anderen Gerät weiterzuspielen. Die Datei bleibt als Notlösung, klein unter „Umziehen“.
-- **Nichts geht still verloren:** Das Spiel bittet den Browser, die Daten zu behalten. Klappt das Speichern nicht, steht das deutlich da.
+- **Nichts geht still verloren:** Das Spiel bittet den Browser, die Daten zu behalten. Klappt das Speichern nicht, steht das deutlich da. **Ohne gelungene Sicherung lässt sich keine Schleuse öffnen.**
 
 ### Nach dem Ende
 
@@ -653,7 +686,7 @@ Zwei Spieler, Geschwister. Alles aus `KONZEPT.md` gilt. Jeder spielt seine eigen
 
 - Der Server speichert alle 5 Sekunden und sofort bei allem Wichtigen: Fund, Craften, Quest, Entscheidung, Bündel.
 - Reißt die Verbindung ab, hält die Figur an, ist unverwundbar und unsichtbar für Gegner. Beim Wiederkommen steht sie dort, mit derselben Luft und demselben Leben, dazu 3 Sekunden Schonfrist. So geht nichts verloren, und niemand rettet sich durch Ausstecken.
-- **Was wem gehört:** Material, Lager, Rezepte und Bossstücke gehören beiden, Ausrüstung und Leben jedem selbst. Den Schwierigkeitsgrad stellt jeder für sich ein.
+- **Was wem gehört:** Material, Lager, Rezepte und Bossstücke gehören beiden, Ausrüstung und Leben jedem selbst. Leben, Luft und Schaden stellt jeder für sich ein, die Regel fürs Bündel gilt für die ganze Welt.
 - Fällt der Server aus, haben beide Geräte den letzten Stand und können ihn sichern.
 - **Prüfregel:** Verbindung an 20 heiklen Stellen kappen, beim Werfen, Ziehen, Abstimmen, Absenken. Danach fehlt nichts, und nichts ist doppelt.
 
@@ -721,7 +754,7 @@ Hunger und Durst, Haltbarkeit von Werkzeug, Taschenplatz-Rätsel, Zufallsbeute m
 
 1. **Prototyp, von Daniel am 28.12.2026 freigegeben:** Riff im Stil, Luft und Bündel, Tag und Nacht, Klang, das große Absenken. Daniel testet.
    *Aus den Ergänzungen nur drei Kleinigkeiten:* zehn Blasen, die Sicherung vor der Schleuse und die einstellbare Tageslänge zum Testen.
-2. **Davor, als kleiner eigener Schritt:** die Nachbesserungen aus Daniels Test (12-Minuten-Tag, Spielstände, Kompass, der Grund fürs Absenken), dann Titelmelodie und Stimmprobe (Abschnitt 19). Danach **Kampf im trockenen Riff:** Ausweichen, Bootshaken, Harpune, Salzhammer, drei Gegner, der Kalkrücken. Wasser gegen Hammer abstimmen. Dazu die **Karte**. **Zuerst** kommen zwei Dinge ohne Grafik: der Test für die Materialkette (Abschnitt 8) und die Kampfzahlen aus Abschnitt 11 als Daten, mit einer Probe, die jede Waffe gegen jeden Gegner durchrechnet. Beim Spielen misst das Spiel mit, wie lange ein Kampf dauert, was man benutzt und wie oft man isst. Daniel testet.
+2. **Davor, als kleiner eigener Schritt:** die Nachbesserungen aus Daniels Test (12-Minuten-Tag, Spielstände, Kompass, der Grund fürs Absenken), dann Titelmelodie und Stimmprobe (Abschnitt 19). Danach **Kampf im trockenen Riff:** Ausweichen, Bootshaken, Harpune, Salzhammer, drei Gegner, der Kalkrücken. Wasser gegen Hammer abstimmen. Dazu die **Karte**. **Zuerst** kommen zwei Dinge ohne Grafik: der Test für die Materialkette (Abschnitt 8) und die Kampfzahlen aus Abschnitt 11 als Daten, mit einer Probe, die jede Waffe gegen jeden Gegner durchrechnet, auch voll verbessert und mit Essen. **Dann sechs Lagen spielen,** bevor der Boss dazukommt: Krabbe mit Haken, Krabbe mit Haken und Eimer, Krabbe mit schwerem Hammer, Seestern mit Harpune und Haken, Igel mit Wand und Wasser, alle drei zusammen. Beim Spielen misst das Spiel mit, wie lange ein Kampf dauert, was man benutzt und wie oft man isst. Daniel testet.
 3. **Koop im selben Riff:** alles aus Abschnitt 16, außer Klavier und Porträt. Dazu die eigene Figur in der ersten Fassung (Abschnitt 26). Daniel testet zu zweit.
 4. **Leben im Hafen,** in drei Teilen. Jeder ist für sich spielbar, und nach jedem testet Daniel:
    - **4a Menschen:** Einzug, Tagesablauf, Veit und die erste Funkwahl, Angeln, Tonband, Wetterglas, dazu das **Weltgedächtnis** (Abschnitt 23)
@@ -793,7 +826,7 @@ Nach dem ersten Mal gibt es zu jedem Ereignis Gespräche, einen Ton und einen Pl
 
 ## 24. Erinnerungen und Nachhören
 
-**Vorher und Nachher.** Zwölf besondere Orte haben im Skizzenbuch eine Doppelseite: links nass, rechts trocken, vom selben Standpunkt. Man wischt oder zieht zwischen beiden hin und her. Gezeichnet wird **deine** Welt, mit deinen Bauten. Wer einen Ort nass verpasst hat, findet links eine ältere Zeichnung von Edda. Keine Seite bleibt für immer leer.
+**Vorher und Nachher.** Zwölf besondere Orte haben im Skizzenbuch eine Doppelseite: links nass, rechts trocken, vom selben Standpunkt. Man zieht mit der Maus zwischen beiden hin und her. Gezeichnet wird **deine** Welt, mit deinen Bauten. Wer einen Ort nass verpasst hat, findet links eine ältere Zeichnung von Edda. Keine Seite bleibt für immer leer.
 
 **Die Erinnerungswand** hängt im eigenen Haus und beginnt mit einem einzigen Nagel. Nach und nach kommen Dinge dazu: eine Schuppe, ein Knopf, ein Schnapsenblatt, ein Foto vom ersten Kirtag, ein Zettel vom ersten Mal, als dich jemand aus dem Wasser gezogen hat.
 
@@ -832,7 +865,7 @@ Am Anfang sitzt man im Boot und schaut ins Wasser. Jede Auswahl wirft kleine Wel
 - **„So bleiben“** ist von Anfang an wählbar. Wer nichts ändern will, ist mit einem Druck im Spiel.
 - **„Überrasch mich“** würfelt, auch einzelne Teile lassen sich festhalten. Das ist nur Auswahl und kein Zufall der Welt.
 - **Später jederzeit** am Spiegel im Pegelhaus, kostenlos.
-- Alles geht mit Maus, nur mit Tastatur und am Handy mit Pfeilen ab 48 px.
+- Alles geht mit Maus oder nur mit Tastatur.
 - Alte Spielstände behalten die bisherige Figur und finden den Spiegel im Haus.
 
 ### Was man wählt

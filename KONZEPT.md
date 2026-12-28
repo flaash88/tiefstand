@@ -2,7 +2,7 @@
 
 Du strandest auf einer Felsnadel mitten im Meer und senkst den Wasserspiegel über alte Schleusen Stufe für Stufe ab, unumkehrbar. Durch das Riff, in dem du gestern getaucht bist, kletterst du morgen als trockenes Gebirge.
 
-Freigegeben von Daniel am 25.12.2026. Genre: Open World, Survival, Crafting. 2D-Seitenansicht, Pixel-Art, läuft im Browser. Hauptsächlich für den PC mit Tastatur und Maus, am Handy ebenfalls spielbar. Allein oder zu zweit.
+Freigegeben von Daniel am 25.12.2026. Genre: Open World, Survival, Crafting. 2D-Seitenansicht, Pixel-Art, läuft im Browser. Für den PC mit Tastatur und Maus. Das Handy ist kein Ziel (Entscheidung vom 28.12.2026). Allein oder zu zweit.
 
 **Alles, was es im Spiel gibt, steht im Einzelnen in `SPIELBUCH.md`.** Geschichte, Figuren und Nebenquests stehen in `STORY.md`. **Diese Datei hier ist frei von Spoilern und muss es bleiben.**
 
@@ -127,14 +127,12 @@ Ein Riff, eine Schleuse, eine Stimme, auf dem Niveau des fertigen Spiels. 20 bis
 - [ ] ein Bild daraus nicht nach Baukasten aussieht
 - [ ] Zielen, Abbauen und Bauen mit der Maus selbstverständlich sind
 - [ ] nach Fensterwechsel und Neuladen alles noch da ist
-- [ ] dasselbe Riff auch am Handy durchspielbar ist
 
 **Danach, für den Koop-Teil, zu zweit an zwei Geräten:**
 
 - [ ] der zweite Spieler ist in unter einer Minute dabei
 - [ ] beide sehen das Meer gleichzeitig sinken
-- [ ] Fenster wechseln oder Handy sperren und zurückkommen macht nichts kaputt
-- [ ] einer am PC und einer am Handy funktioniert
+- [ ] Fenster wechseln und zurückkommen macht nichts kaputt
 - [ ] zu zweit ist es ein eigenes Erlebnis, nicht nur doppelt so schnell
 
 Macht das keinen Spaß, wird das Konzept geändert, bevor mehr entsteht.
