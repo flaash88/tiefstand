@@ -8,7 +8,7 @@ Ziel: ein Riff, eine Schleuse, eine Stimme. Zuerst allein, dann zu zweit. Regeln
 2. **Alle parallel:** F2 bis F3, M1 bis M3, K1 bis K2
 3. **Zusammenführen:** F4, M4, K3
 4. **Daniel testet am PC** und gibt frei oder schickt Feedback
-5. **Nachbessern:** F8, M8, M9, K5. Dann **Klang:** M7. Danach **Kampf im Riff** mit der Karte: wird nach der Freigabe aus `SPIELBUCH.md`, Abschnitt 11, in Aufgaben zerlegt. Daniel testet.
+5. **Nachbessern:** F8, M8, M9, K5. Dann **Klang:** M7, gleichzeitig **Fundament:** F9, F10. Danach **Kampf im Riff** mit der Karte: wird nach der Freigabe aus `SPIELBUCH.md`, Abschnitt 11, in Aufgaben zerlegt. Daniel testet.
 6. **Koop:** F5, dann M6, M5 und K4
 7. **Daniel testet zu zweit** und gibt frei. Danach geht es nach `SPIELBUCH.md`, Abschnitt 22, weiter.
 
@@ -108,7 +108,27 @@ Voraussetzung: keine. Regeln in `SPIELBUCH.md`, Abschnitt 15, „Speichern“.
 - Je Platz abrufbar: geöffnete Schleusen („Schleusen offen: 2 von 5“), Tag, Spielzeit, Zeitpunkt und ein kleines Bild vom Hafen. Das Bild darf fehlen, wenn der Platz im Browser knapp ist.
 - Platz wählen, neu beginnen, löschen. Zwei offene Reiter überschreiben sich nicht.
 - Den Browser bitten, die Daten dauerhaft zu behalten
+- **Gespeichert wird in IndexedDB, gepackt,** mit einem kleinen Kopf je Stand für die Liste. Nur der aktive Stand liegt zusätzlich in `localStorage`, weil das beim Schließen sofort schreibt. Grund: Mit eigenen Bauten in der großen Welt wird `localStorage` zu klein, und er gilt für alle Seiten unter derselben Adresse.
+- **Erst sichern, dann absenken:** Ohne gelungene Sicherung öffnet keine Schleuse.
 - Die Verträge dafür kommen zuerst, als Ergänzung in einem kleinen PR, damit Mira parallel an M8 arbeiten kann. Darin auch, was M9 braucht: ein freiwilliges Ziel je Questschritt (Objekt oder Gegend).
+
+### F9: Fundament für die große Welt
+Voraussetzung: F8. Gemessen am 28.12.2026: Die Simulation schafft 1200 × 300 Felder leicht, die Grafik stockt dabei.
+
+- **Feste Koordinaten für immer:** Das Riff behält seine, links und oben kommen negative dazu, mindestens 30 Reihen Himmel. Alte Spielstände bleiben gültig.
+- Karte aus Abschnitten. Kulissen und Leben zählen ab ihrem Abschnitt statt mit festen Feldern im Code.
+- Gelände und Licht nur im sichtbaren Ausschnitt rechnen. Der Zustand nach dem Absenken wird einmal vorbereitet, nicht je Pegelreihe.
+- Zufallshöhlen bekommen eine Versionsnummer im Spielstand.
+- Test mit einer großen Testkarte: Abbauen ohne Ruckler, Absenken in 20 Sekunden bei 60 Bildern.
+
+### F10: Verträge für Kampf, Bauten und Gedächtnis
+Voraussetzung: F8. Nur Typen, einfache Regeln und Tests, noch keine Inhalte.
+
+- `actors` (Gegner und Bewohner) und `placed` (Pumpe, Lager, Rastplatz und alles mit eigenem Zustand)
+- „Hält Wasser“ getrennt von „sperrt die Figur“, damit Luken, Türen und Glocken möglich sind. Regeln: `SPIELBUCH.md`, Abschnitt 7, „Die Wasserregeln, genau“
+- Schwall beim Öffnen eines Beckens, Nachfüllen durch Regen
+- Nachwachsen mit Tag. Entscheidungen merken sich Tag, Pegel, Ort und Spieler, ab sofort.
+- Eigene Reichweite fürs Bauen. Eine einzige Zufallsfunktion aus Startwert, Schritt und Zweck.
 
 ### F5: Koop
 Voraussetzung: Daniels Freigabe des Prototyps
@@ -117,6 +137,8 @@ Voraussetzung: Daniels Freigabe des Prototyps
 - Raumcode, Ein- und Aussteigen, Wiederverbinden, Welt auf dem Server speichern
 - Spielstand mit kurzem Code auf ein anderes Gerät mitnehmen: nicht erratbar, einmal gültig, läuft nach kurzer Zeit ab
 - Eigene Figur reagiert sofort, auch bei 150 ms Verzögerung
+- Zuerst im Kern: Beitreten und Aussteigen, Spielstand für mehrere Figuren, Abstimmungen warten auf alle Mitglieder. Dann erst das Netz, das nur Änderungen schickt.
+- In Schritten: zwei Figuren in einem Browser, dann Heimnetz, dann Bauen, dann Abstimmen, dann Trennen und Wiederkommen, dann Seil und Retten
 - Hebel braucht beide Spieler, Luft teilen
 - Gemeinsames Lager im Hafen, aus dem Herstellen und Schleuse mitversorgt werden
 - Alles Unumkehrbare braucht beide, auch wenn einer lange fort ist. Dafür gibt es „eigene Kopie der Welt“ (`SPIELBUCH.md`, Abschnitt 16).

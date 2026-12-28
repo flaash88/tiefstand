@@ -63,7 +63,7 @@ Tiefstand soll neben guten aktuellen Indie-Spielen bestehen können. Gemessen wi
 
 Dinge, die man tut, weil man gern dort ist. Alles freiwillig: keine Pflicht, keine Prozentanzeige, nichts Wichtiges dahinter versteckt. Jede Aktivität hängt an einem Menschen oder am Pegel und verändert etwas, das man sieht oder hört.
 
-- **Angeln** vom Steg: Je nach Pegel und Uhrzeit beißt etwas anderes.
+- **Angeln** vom unteren Steg, der mit dem Wasser mitwandert: Je nach Pegel und Uhrzeit beißt etwas anderes.
 - **Hafen einrichten:** Möbel, Lichter und Fundstücke, auf die Bewohner reagieren
 - **Hafenstube:** abends auftischen, was der Tag gebracht hat, und zuhören, wer was erzählt
 - **Kochen mit Rosa:** Rezepte aus nassen und trockenen Zutaten

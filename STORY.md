@@ -110,6 +110,7 @@ Von ihren Rohren sagen Veit, Rosa und Ilja dasselbe: „Druck vom Stausee, hat d
 - Vor ihrem Bereich steht das **Dammtor**. Es öffnet sich nach außen, und das Meer drückt es zu. Durch die Schleuse daneben passt eine Flasche, kein Mensch.
 - **Hilfe von außen:** Nach Stufe 4 kann man am Hafenband das Bergamt rufen. „Hallgrund? Laut Akt sind alle draußen.“ Liest man das Protokoll vor, wird es am anderen Ende still. Das Amt berichtigt die Akte und bietet eine Prüfung an, Dauer unbestimmt. Der Druck am Tor bleibt derselbe. Was das Amt von ihr erfährt, bestimmt Ada: „Über mich hat schon einmal eines entschieden.“
 - **Die Dienstglocke** hilft nicht: Sie ist unten offen, ihre Luft drückt so stark wie das Meer. Das Tor bleibt zu, auch wenn man davorsitzt. Flicken will Ilja sie erst nach der Wahl: „Damit kannst du sie besuchen. Das Tor macht es nicht auf. Ich hab ein Seil. Entweder hängt der Steinkorb dran oder die Glocke. Umhängen kann ich, beides zugleich nicht.“
+- **Die eigene Pumpe** hilft auch den anderen nicht: Sie läuft nur, solange jemand daneben steht. Rosa: „Und wenn du einmal nicht kommst?“ Veit vor jedem Schacht: „Da drin hör ich’s auf allen Seiten.“
 - Ein Loch im Salz wäre das Ende. Unten steht seit Jahrzehnten Wasser, das so viel Salz aufgenommen hat, wie es kann, darum halten die Wände. Ein Loch brächte es in Bewegung, frisches Wasser käme nach und fräße weiter, bis die Stollen einstürzen.
 - Den Wetterschacht aufzuweiten haben die Schwestern im ersten Jahr versucht. Der Luftzug weckte das Feuer. Ada ließ ihn wieder eng mauern. Die schwarze Stelle am Fels unter dem Pegelhaus ist davon geblieben.
 - **Der Graben** ist so tief wie alle vier Stufen darüber zusammen, auch der Hang mit dem Flöz liegt schon darin. Tauchzeug und Glocke halten, weil innen derselbe Druck herrscht wie außen. Ein trockener Raum hält hier nicht, und durch das Geröll liefe er von unten voll. Neben dem Tor liegt ein starrer Panzeranzug, eingedrückt wie eine Dose.
@@ -126,7 +127,7 @@ Es bleibt nur, das Tal ganz zu leeren. Dann liegt auch die Stelle am Hang trocke
 
 **Was im Protokoll steht,** und zwar auf dem Hauptweg: links die Meldung der Schicht, „Wir kommen hoch“, rechts die Mitschrift, „Sind oben“, darunter ein leeres Feld „Marken gezählt“. Marta trennt beides: Der Anruf war ein Irrtum, den niemand geprüft hat. Das Schweigen danach war eine Entscheidung.
 
-**Warum Ada weiterfunkt:** Seit drei Wochen antwortet niemand. Sie ahnt, warum, und liest trotzdem.
+**Warum Ada weiterfunkt:** Seit Eddas Tod antwortet niemand. Sie ahnt, warum, und liest trotzdem.
 
 ## Eddas Liste
 
@@ -170,9 +171,9 @@ Im Pegelbuch sind zehn Zeilen leer, nur Nummern stehen davor. Auf dem Hauptweg f
 
 **Öffnen:**
 
-- **Vorher:** Alle bauen gemeinsam einen dichten Ring um die Brandstelle, noch unter Wasser. Sinkt das Meer, bleibt darin ein kleiner Restsee stehen. **Der Ring legt nichts fest, erst der Hebel entscheidet.** Wer es sich anders überlegt, lässt ihn einfach im Wasser stehen.
+- **Vorher:** Alle bauen gemeinsam einen dichten Ring um die Brandstelle, noch unter Wasser. Sinkt das Meer, bleibt darin ein kleiner Restsee stehen. Setzen können die Steine nur die Spieler, sie haben das Tauchzeug. Die Bewohner formen sie oben und lassen sie hinunter. **Der Ring legt nichts fest, erst der Hebel entscheidet.** Wer es sich anders überlegt, lässt ihn einfach im Wasser stehen.
 - **Der Preis:** Das letzte Wasser, in dem man tauchen konnte, ist für immer fort. Die heimgebrachten Tiere, der große Schwarm und Socke ziehen mit ihm, Socke kommt nur noch zu Besuch. Dann stehen alle da, und zum ersten Mal im ganzen Spiel ist kein Wasser mehr zu hören. Veit nimmt die Taucherbrille ab und weiß nicht, wohin damit. **Hier steht eine Zeit lang kein Text.**
-- **Danach:** Alle gehen hinunter. Der verschüttete Stollen wird das Grab der zehn, zu jeder Marke wird der Name laut gelesen. Das Tor geht auf. Der See verliert jeden Tag ein wenig, darum muss ihn jemand hüten, und wer ihn hütet, muss bei ihm wohnen. Nach einem Zeitsprung steht der Hafen unten im Tal, das Pegelhaus bleibt leer zurück. Um 19 Uhr bleibt das Funkgerät still. Dann klopft es an der Tür.
+- **Danach:** Alle gehen hinunter. Der verschüttete Stollen wird das Grab der zehn, zu jeder Marke wird der Name laut gelesen. Das Tor geht auf. Der See verdunstet jeden Tag ein wenig, weil der Boden darunter warm ist, darum muss ihn jemand hüten, und wer ihn hütet, muss bei ihm wohnen. Nach einem Zeitsprung steht der Hafen unten im Tal, das Pegelhaus bleibt leer zurück. Um 19 Uhr bleibt das Funkgerät still. Dann klopft es an der Tür.
 
 **Geschlossen lassen:** Auch das tut man selbst. Man gießt neuen Siegellack in die fünfte Kerbe und drückt den Daumen hinein. Zu zweit sind es zwei Daumen. Das Tal behält sein letztes Stück Meer und alles, was sich dorthin gerettet hat. Ada bleibt aus Überzeugung: „Ich hab nicht gewartet. Ich hab gearbeitet.“ Eddas Dienstglocke fährt wieder. Vom untersten Halt des Lifts aus reicht das Seil zum ersten Mal bis zum Dammtor. **Dafür wollte Edda die vier Schleusen auch.** Beim Flicken findet man in der Glocke einen Zettel: die Seillänge, vier Schleusen abgezogen, darunter „Geht sich aus.“ Vor dem Schauglas steht jetzt eine Bank, und jeder fährt einmal hinunter und setzt sich zu Ada. Eine Kette durch den Wetterschacht verbindet ihre Maschine mit einer Kurbel im Pegelhaus. Von da an wechseln sich oben alle ab, und Ada ruft, wenn sie frei haben will. Die zehn Namen werden laut gelesen, zum ersten Mal, über Funk, für jeden, der zuhört. Der Preis ist zu sehen: Eine Glasscheibe bleibt dazwischen. Zusammen am Tisch sitzen werdet ihr nie. Geht das Feuer eines Tages ganz aus, reicht die Kurbel. „Dann fragst mich halt noch einmal“, sagt Ada. Um 19 Uhr setzt du dich ans Mikrofon und liest den Pegel vor. Nach einer Pause kommt die Antwort: „Gute Nacht da oben.“
 
@@ -186,7 +187,7 @@ Alles Folgende liegt auf dem Hauptweg. Nebenquests vertiefen es, sie ersetzen ni
 
 - **Stufe 1:** warme Steine im trockenen Riff. Eddas Liste. Ein Pegelbuch mit zwei Handschriften. Eine Klappe in der Wand, hinter der es zieht. Um 19 Uhr sagt Veit: „Jetzt riecht es wieder nach was.“
 - **Stufe 2:** Unter dem Algenwald liegt eine Wiese mit Zaun. Rosa erzählt die offizielle Fassung: Jahrhundertregen, gebrochener Kanal, die Schleusen danach gebaut. „So ist es in der Zeitung gestanden. Alle rechtzeitig fort. Mein Vater hat nie geschrieben, also bin ich nachschauen gekommen.“ Und über Edda: „Die anderen sagen, sie redet mit sich selbst. Ich sag, die hat nie allein geredet.“
-- **Stufe 3:** An der Kiste mit der Kupferspule für die Schleuse steht „Löschgerät, Hallgrund“ und ein Datum. Wozu Löschgerät in einer Flut? Und das Typenschild der Schleuse ist älter als die Flut. Ilja schaut weg.
+- **Stufe 3:** In Iljas Laderaum steht die Kiste mit der Kupferspule für die Schleuse. Darauf steht „Löschgerät, Hallgrund“ und ein Datum. Wozu Löschgerät in einer Flut? Und das Typenschild der Schleuse ist älter als die Flut. Ilja schaut weg.
 - **Stufe 4:** Der Schlüssel zur Schleuse klemmt am Protokoll des Gemeinderats. Das Klassenfoto mit den Zwillingen hängt in der Schule. Die Turmuhr steht auf 19 Uhr.
 - **Stufe 5:** zehn brennende Lampen, elf Marken, eine Teetasse, passend zu den zweien im Pegelhaus
 

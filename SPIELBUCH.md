@@ -118,7 +118,7 @@ Wetter kündigt sich an: Möwen fliegen tiefer, Rosa holt die Wäsche herein, da
 - **Von Hand gebaut:** Hafen, Schleusen, Wohnorte, Quest-Orte, Arenen, sieben besondere Orte je Stufe
 - **Aus dem Startwert der Welt:** Höhlen, Vorkommen, Pflanzen, kleine Fundstellen dazwischen
 - **Man sieht immer etwas, das man noch nicht erreicht:** ein Licht in der Tiefe, ein Mast am Horizont.
-- **Reisen:** Der **Korb** ist ein Lift an der Felsnadel. Jede geöffnete Schleuse gibt eine Haltestelle frei. Dazu Rastplätze, zwischen denen man reisen kann, sobald man sie angezündet hat.
+- **Reisen:** Der **Korb** ist ein Lift an der Felsnadel. Jede geöffnete Schleuse gibt eine Haltestelle frei. Dazu Rastplätze, zwischen denen man reisen kann, sobald man sie ausgebaut und angezündet hat. **Wer etwas Lebendes trägt oder führt, geht zu Fuß.** Der Lift geht, aber er schaukelt. Rastplätze brennen nur im Trockenen oder in einem leergepumpten Raum.
 - **Der Kahn:** ein kleines Ruderboot für die Oberfläche, solange dort eine ist. Er sinkt mit dem Meer.
 - **Karte:** zeichnet sich beim Gehen. Unbekanntes bleibt weißes Papier. Eigene Zeichen setzen ist möglich. **Frühere Wasserstände** lassen sich als feine Linien einblenden, jede mit dem Tag, an dem das Meer dort stand.
 
@@ -205,7 +205,24 @@ Bewohner richten sich danach selbst weiter ein: Wäsche, Töpfe, Bilder, Gerümp
 - **Zu zweit** gehört sie beiden.
 - **Nie Pflicht:** Keine Quest und keine Schleuse verlangt eine Basis.
 
+### Die Wasserregeln, genau
+
+1. **Nass** ist ein Feld, das offen mit dem Meer verbunden ist oder zu einem Becken gehört. Wände, Türen und Luken halten Wasser auf.
+2. **Raum:** rundum dicht, höchstens 400 Felder. Die Pumpe senkt das Wasser darin Reihe für Reihe.
+3. **Die Pumpe holt Luft über einen Schlauch von oben.** Sie läuft, solange jemand da ist, und bleibt stehen, wenn man geht. Bewohner ziehen darum nicht unter Wasser.
+4. **Loch in der Wand:** Unter dem Meeresspiegel läuft der Raum voll, darüber läuft er aus.
+5. **Schwall:** Öffnet man ein Becken, fällt das Wasser an der Öffnung hinunter und bedeckt unten für 3 Sekunden ebenso viele Felder. Ist die Mulde unten dicht, bleibt es dort stehen.
+6. **Nass wird,** wer Schwall, Guss oder Becken berührt, und zwar 15 Sekunden ab der letzten Berührung.
+7. **Nachfüllen:** Regen füllt ein Becken bis zu seinem früheren Stand. Becken, die ein Kampf oder eine Quest braucht, sind spätestens nach zwei Tagen wieder voll. Schöpfen verbraucht nichts. Wohnt jemand darin, bleibt die Pumpe stehen.
+8. **Wie fest eine Wand sein muss,** hängt am Gebiet, nicht am heutigen Pegel.
+
+**Geschützt:** Orte der Geschichte und der Quests kann man weder abbauen noch zubauen, und sie laufen beim Absenken immer leer, außer eine Quest will es anders. Man erkennt sie am festen Fels.
+
 **Technik zuerst:** Ferdl zeigt vorab eine kleine Probe mit einem Raum im Riff, weil Wasser bisher nur eine Oberfläche und einzelne Becken kennt.
+
+### Der Steg wandert mit
+
+Mit jeder Schleuse entsteht an der neuen Haltestelle des Lifts ein **unterer Steg am Wasser.** Dort angelt man, dort legen Händler und Gäste an, dort wird angetrieben, was das Meer bringt. Der alte Steg oben bleibt Terrasse und trägt die Kerben von früher.
 
 ## 8. Material
 
@@ -219,12 +236,36 @@ Bewohner richten sich danach selbst weiter ein: Wäsche, Töpfe, Bilder, Gerümp
 
 **Wann man was hat:** Nach Schleuse 1 taucht man in Gebiet 2 und kämpft in Gebiet 1, und so weiter.
 
-**Von Gegnern:** Panzersplitter, Sehne, Schere, Giftblase, Tinte. **Von Bossen:** je ein einmaliges Stück.
+### Was Gegner zurücklassen und wofür es gut ist
+
+| Beute | Von | Wofür |
+|---|---|---|
+| **Panzersplitter** | Salzkrabbe, Kalkigel, Rostkrebs, Türsteher | Panzerjacke, erste Verbesserung für Haken, Hammer, Bullauge und Ankerkette |
+| **Schere** | Salzkrabbe, Türsteher | Scharfer Krebs, Klammern und Haken zum Einrichten |
+| **Sehne** | Moorhüpfer, Schlickaal, Kabelwurm | erste Verbesserung für Harpune und Wurfnetz, stärkere Angel |
+| **Giftblase** | Spuckseestern, Irrlichtqualle | erste Verbesserung für Entermesser und Leuchtpistole, Köder für große Fische |
+| **Tinte** | Laternenfisch, Schulschwarm | erste Verbesserung für die Spritze, Farben für Bilder und Schilder |
+
+Die Möwenbande lässt nichts zurück als das, was sie gestohlen hat. Verbessern kostet beim ersten Mal 3 Stück aus dem Gebiet und 2 Beute. **Von Bossen:** je ein einmaliges Stück.
+
+### Der Faden: Fund, Bau, Weg
+
+**Jedes Gebiet gibt das, womit man das nächste schafft.** Nichts liegt nur herum, und kein Weg endet ohne Fund.
+
+| Abschnitt | Man findet | Daraus wird | Und damit |
+|---|---|---|---|
+| Bis Schleuse 1 | Kalk, Wrackblech, Segeltuch, Algenfaser | Hacke, Lufttasche, Halterungen | tiefer ins Riff, zur ersten Schleuse |
+| Nach Schleuse 1 | Harz, Tang, Leuchtalge, erste Beute | Waffen, Eimer, Esse, Tanglunge, Netz | kämpfen im Kalkgebirge, tauchen im Algenwald |
+| Nach Schleuse 2 | Eisen, Kupferdraht, Schiffsglas, Tauwerk | Kupferhelm, Wurfhaken, neue Waffen | durchs Moor, in die Schiffe hinein |
+| Nach Schleuse 3 | Messing, Stoff, Perlmutt, Teer | Tiefenanzug, Tauchglocke, Ankerkette | über die Schrottwüste, in den versunkenen Ort |
+| Nach Schleuse 4 | Uhrwerk, Papier, Geheimes | Messinghacke, Geheimes | in den Graben, und zurück an alte Stellen |
+
+**Regeln für Funde:** Jeder Stoff hat mindestens drei Verwendungen, eine davon für den Hafen oder einen Menschen. Jeder Umweg endet an etwas: Material, ein Stück für die Wand, ein Satz Geschichte. Was für die Geschichte wichtig ist, liegt nie in einer zufälligen Höhle. Wer neues Werkzeug hat, trifft es in derselben Stunde auf etwas, das genau danach verlangt.
 
 ### Nichts Nützliches ist je verloren
 
 - **Was nass reichlich wächst, findet man trocken noch spärlich:** vertrocknete Algen an den Felsen, Tang im Moor, Muscheln in den Gassen. Mindestens fünf feste Stellen je Stoff, sie wachsen nach.
-- **Tausch:** Alle drei Tage legt ein Händler am Hafen an. Er führt alles, was ein nützliches Rezept verlangt, **aber nur Stoffe aus Gebieten, in denen man schon tauchen konnte.** So überspringt niemand eine Stufe. Ein Stück kostet so viel wie zwei gewöhnliche Stoffe desselben Gebiets oder zwei Pegelmarken.
+- **Tausch:** Alle drei Tage legt ein Händler am Hafen an. Er führt alles, was ein nützliches Rezept verlangt, **aber nur Stoffe aus Gebieten, in denen man schon tauchen konnte.** So überspringt niemand eine Stufe. Ein Stück kostet so viel wie zwei gewöhnliche Stoffe desselben Gebiets oder zwei Schleusengroschen.
 - **Was nachwächst:** Pflanzen nach 2 Tagen, Vorkommen und Treibgut nach 3. Selbst Gegrabenes bleibt gegraben, und in Bauten wächst nichts hinein.
 - **Mindestmengen:** Jede Welt hat von jedem Schleusenmaterial das Dreifache und von jedem Ausrüstungsmaterial das Doppelte, erreichbar und unabhängig vom Startwert. Im Koop wird die Ausrüstung für zwei gerechnet. Gezählt wird alles zusammen, was man in einem Gebiet bauen kann, nicht jedes Rezept für sich.
 - **Prüfregel für Kodo:** Ein Test rechnet für jedes Rezept aus, ab welcher Schleuse man es bauen kann, auch ohne jeden Vorrat. Alles, was für ein Gebiet gedacht ist, muss dort auch gehen.
@@ -313,7 +354,7 @@ Die Zahl in Klammern ist die Stückzahl. In der zweiten Welle kommen **Rinne und
 
 ### Einrichtung
 
-Bett, Tisch, Stuhl, Bank, Regal, Teppich, Vorhang, Bild, Ofen, Kessel, Blumenkasten, Aquarium, Schallplattenspieler, Lampe in vier Formen, Uhr, Hängematte, Vitrine, Fischständer, Trophäe je Boss, Girlande. Jedes kostet ein bis vier Stück aus Stoffen, die es in der Stufe gerade reichlich gibt: Teppich und Hängematte aus Schilfstroh, Bilder, Girlanden und Lampenschirme aus Papier. Jedes Stück kann mindestens eine Person mögen, und mit jedem lässt sich etwas tun, und sei es Hinsetzen.
+Bett, Tisch, Stuhl, Bank, Regal, Teppich, Vorhang, Bild, Ofen, Kessel, Blumenkasten, Aquarium, Schallplattenspieler, Lampe in vier Formen, Uhr, Hängematte, Vitrine, Fischständer, ein Andenken je Boss, Girlande. Jedes kostet ein bis vier Stück aus Stoffen, die es in der Stufe gerade reichlich gibt: Teppich und Hängematte aus Schilfstroh, Bilder, Girlanden und Lampenschirme aus Papier. Jedes Stück kann mindestens eine Person mögen, und mit jedem lässt sich etwas tun, und sei es Hinsetzen.
 
 ### Rüstung
 
@@ -384,7 +425,7 @@ Drei Sätze zu je zwei Teilen, Jacke und Helm. Man sieht sie an der Figur, der S
 
 **Man trägt drei Dinge:** eine Nahkampfwaffe, eine Fernwaffe und ein **Hilfsmittel** (Schöpfeimer, Schwamm, Netz, Bullauge oder Spritze). Mit einer Waffe in der Hand benutzt die rechte Maustaste das Hilfsmittel. Gewechselt wird jederzeit. Jede Waffe hat einen schweren Angriff durch Halten.
 
-**Takt** ist die Zeit von Schlag zu Schlag. Alle Zahlen hier sind Startwerte, Kodo stimmt sie beim Spielen ab.
+**Takt** ist die Zeit von Schlag zu Schlag. Alle Zahlen hier sind Startwerte, Kodo stimmt sie beim Spielen ab. **Nicht alles auf einmal:** Entermesser, Bullauge und Spritze lernt man an drei Orten im Wrackfeld, die Spritze zuletzt.
 
 | Waffe | Platz | Kosten | Schaden | Takt | Reichweite | Wofür |
 |---|---|---|---|---|---|---|
@@ -392,7 +433,7 @@ Drei Sätze zu je zwei Teilen, Jacke und Helm. Man sieht sie an der Figur, der S
 | Salzhammer | Werkbank | 4 Kalk, 2 Treibholz | 22 | 0,9 s | 2 | Schwer (30 Schaden, 1,2 s): bricht Krusten, wirft um |
 | Harpune | Werkbank | 2 Wrackblech, 2 Algenfaser | 18 | 1,4 s mit Zurückholen | 10 | unter 2 Feldern halber Schaden. Schwer: hält einen Gegner an der Leine |
 | Entermesser | Esse | 5 Eisen, 1 Tauwerk | 8 | 0,3 s | 1,5 | dritter Schlag doppelt, wenn alle drei in 1,2 s sitzen. Stark gegen Weiches, schwach gegen Kruste |
-| Wurfnetz | Nähtisch | 4 Tauwerk | 0 | 6 s | 6 | hält bis zu drei Kleine 4 Sekunden, holt Fliegendes herunter |
+| Wurfnetz | Nähtisch | 4 Riesentang oder 4 Tauwerk | 0 | 6 s | 6 | hält bis zu drei Kleine 4 Sekunden, holt Fliegendes herunter |
 | Bullauge | Esse | 1 Schiffsglas, 3 Eisen | – | – | – | Schild, halbiert Schaden von vorne. In den ersten 0,25 s prallt der Angriff ab, der Gegner steht 1,5 s offen |
 | Spritze | Werkstatt | 4 Kupferdraht, 2 Tauwerk | 0 | 0,8 s | 7 | 5 Güsse, trifft alle in einer Linie. Füllt sich an jedem Wasser |
 | Leuchtpistole | Esse | 3 Eisen, 2 Teer | 14, dazu 4 je Sekunde, 4 s lang | 2,5 s | 12 | erhellt, erschreckt. **Trifft sie etwas Nasses, verdampft das Wasser:** 20 Schaden im Umkreis, danach ist es trocken |
@@ -527,7 +568,7 @@ Ein automatischer Test spielt alle 16 Kombinationen durch: Jedes Rezept und jede
 
 ### Tauschen
 
-Bezahlt wird mit **Pegelmarken**, kleinen Messingplättchen. Man findet sie, verdient sie mit Quests oder tauscht Überzähliges. Kein Bewohner verlangt Miete, keiner zahlt welche.
+Bezahlt wird mit **Schleusengroschen**, altem Münzgeld vom Kanal. Man findet sie, verdient sie mit Quests oder tauscht Überzähliges. Kein Bewohner verlangt Miete, keiner zahlt welche.
 
 ## 13. Nebenquests
 
@@ -574,7 +615,7 @@ Freiwillig, ohne Prozentanzeige. **Sie kommen nach und nach dazu:** nie zwei am 
 | **Angeln** | Stufe 1 | Auswerfen, auf den Schwimmer achten, im Takt des Fisches ziehen. 24 Arten nach Pegel, Zeit, Wetter und Ort. | Essen, Aquarium, Geschichten |
 | **Funk durchdrehen** | Stufe 1 | Frequenz suchen. Acht versteckte Sender, manche nur nachts oder bei Gewitter. Verpasstes gibt es auf Tonband, siehe Abschnitt 24. | Musik, Rätsel, kleine Hörspiele |
 | **Skizzenbuch** | Stufe 1 | Stillhalten und hinsehen. 60 Tiere, Pflanzen und Orte, gezeichnet in Eddas Stil. Besondere Orte als Vorher und Nachher, siehe Abschnitt 24. | Eddas Randnotizen |
-| **Schnapsen** | Stufe 1 | Das Kartenspiel zu zweit, echte Regeln, kurze Runden bis sieben. Jeder spielt anders, Veit schummelt. | Pegelmarken, Gerede |
+| **Schnapsen** | Stufe 1 | Das Kartenspiel zu zweit, echte Regeln, kurze Runden bis sieben. Jeder spielt anders, Veit schummelt. | Schleusengroschen, Gerede |
 | **Garten** | Stufe 2 | Beete im Hafen, acht Pflanzen. Wächst in echten Spieltagen, verdorrt nie. | Kochzutaten |
 | **Kochen** | Stufe 2 | Zutaten in den Topf, Neues ausprobieren. Rosa kommentiert. | Vorteile, Geschenke |
 | **Hafenstube** | Stufe 1 | Abends auftischen, wer neben wem sitzt, bestimmt man selbst, siehe unten | Geschichten, Gerüchte, Aufgaben |
@@ -584,7 +625,7 @@ Freiwillig, ohne Prozentanzeige. **Sie kommen nach und nach dazu:** nie zwei am 
 | **Bergungen** | Stufe 3 | Schwere Stücke heben, mit Auftrieb, Seilzug, zu zweit oder erst, wenn das Meer weg ist. Jeder Weg geht. | Große Stücke für Hafen und Museum |
 | **Museum** | Stufe 4 | Fundstücke mit eigenen Schildern ausstellen | Besucher vom Rand |
 | **Knoten** | Stufe 3 | In den Schiffen hängen Knoten, die nicht einmal Ilja kennt. Man löst sie durch Ziehen und Schieben und lernt sie dabei. | Seile, Brücken und Girlanden sehen damit anders aus |
-| **Der Kirtag** | einmal je Stufe | Ein Fest nach der Schleuse, mit oder ohne Boss: Musik, Krapfen, Wettangeln, alle Bewohner | Der schönste Abend der Stufe |
+| **Der Kirtag** | einmal je Stufe | Ein Fest nach der Schleuse, mit oder ohne Boss, der vierte erst am letzten Abend: Musik, Krapfen, Wettangeln, alle Bewohner | Der schönste Abend der Stufe |
 
 ### Begebenheiten
 
@@ -613,7 +654,7 @@ Seltene Ereignisse (Abschnitt 23) bestaunt man. In Begebenheiten greift man ein.
 ## 15. Fortschritt
 
 - **Keine Erfahrungspunkte, keine Stufen der Figur.** Man wird besser durch Ausrüstung, Orte, Menschen und Können.
-- **Schleuse je Stufe:** finden, Teile craften, instand setzen, sich verabschieden, umlegen. **Jede verlangt etwas anderes:** die erste reparieren, die zweite freischneiden, während sie stockend läuft, die dritte unter Strom setzen, die vierte nach alten Akten einstellen.
+- **Schleuse je Stufe:** finden, Teile craften, instand setzen, sich verabschieden, umlegen. **Jede verlangt etwas anderes:** die erste reparieren, die zweite freischneiden, während sie stockend läuft (die Schere dafür gibt Rosa, obwohl sie dagegen ist), die dritte unter Strom setzen, die vierte nach alten Akten einstellen.
 - **Jede Stufe gibt einen eigenen Grund weiterzumachen,** auf dem Hauptweg und bevor man sich fragt, wozu.
 
 | Schleuse | Kosten |
@@ -633,7 +674,7 @@ Seltene Ereignisse (Abschnitt 23) bestaunt man. In Begebenheiten greift man ein.
 
 **Das Spiel speichert immer von selbst.** Es gibt keinen Knopf dafür, nur ein kurzes, leises Zeichen, wenn es geschehen ist.
 
-- **Drei Spielstände** am Startbildschirm, jeder mit Bild vom eigenen Hafen, „Schleusen offen: 2 von 5“, Tag und Spielzeit. Anklicken, weiterspielen. Löschen fragt nach.
+- **Drei Spielstände** am Startbildschirm, jeder mit Bild vom eigenen Hafen, „Schleusen offen: 2 von 5“ (nach dem Ende steht dort etwas anderes), Tag und Spielzeit. Anklicken, weiterspielen. Löschen fragt nach.
 - **Jeder Spielstand hat seine eigenen Sicherungen** „Bevor das Meer sank“.
 - **Umziehen:** Mit dem Koop-Server genügt ein kurzer Code, um am anderen Gerät weiterzuspielen. Die Datei bleibt als Notlösung, klein unter „Umziehen“.
 - **Nichts geht still verloren:** Das Spiel bittet den Browser, die Daten zu behalten. Klappt das Speichern nicht, steht das deutlich da. **Ohne gelungene Sicherung lässt sich keine Schleuse öffnen.**
@@ -680,17 +721,18 @@ Zwei Spieler, Geschwister. Alles aus `KONZEPT.md` gilt. Jeder spielt seine eigen
 **Gemeinsam entscheiden**
 
 - **Alles Unumkehrbare braucht beide:** Schleusen, das Schicksal eines Bosses, die Funkwahl, das Ende und jeder Questschritt, der sich nicht zurücknehmen lässt. Jeder legt seine Hand auf den Hebel oder die Antwort, der andere sieht es. Wer loslässt, zieht zurück. Es gibt keinen Zeitdruck und keine Mehrheit. Vorher sehen beide dieselbe Liste dessen, was sie zusammen wissen. Was jemand nur einem von beiden erzählt hat, steht nicht darauf. Reißt die Verbindung, zählt keine Hand.
+- **Schlüsselszenen** der Geschichte beginnen erst, wenn alle Anwesenden dort sind. War einer nicht verbunden, erlebt er sie beim nächsten Einstieg nach, bevor er mitentscheidet.
 - **Ist einer nicht da,** wartet die Entscheidung. Alles andere geht weiter. Wer nicht warten will, macht aus der gemeinsamen Welt eine **eigene Kopie** und spielt dort allein. Die gemeinsame bleibt, wie sie war.
 
 **Kein Fortschritt geht verloren**
 
 - Der Server speichert alle 5 Sekunden und sofort bei allem Wichtigen: Fund, Craften, Quest, Entscheidung, Bündel.
 - Reißt die Verbindung ab, hält die Figur an, ist unverwundbar und unsichtbar für Gegner. Beim Wiederkommen steht sie dort, mit derselben Luft und demselben Leben, dazu 3 Sekunden Schonfrist. So geht nichts verloren, und niemand rettet sich durch Ausstecken.
-- **Was wem gehört:** Material, Lager, Rezepte und Bossstücke gehören beiden, Ausrüstung und Leben jedem selbst. Leben, Luft und Schaden stellt jeder für sich ein, die Regel fürs Bündel gilt für die ganze Welt.
+- **Was wem gehört:** Tasche, Ausrüstung und Leben jedem selbst, Lager, Rezepte und Bossstücke beiden. Beute fällt für jeden einmal. Leben, Luft und Schaden stellt jeder für sich ein, die Regel fürs Bündel gilt für die ganze Welt.
 - Fällt der Server aus, haben beide Geräte den letzten Stand und können ihn sichern.
 - **Prüfregel:** Verbindung an 20 heiklen Stellen kappen, beim Werfen, Ziehen, Abstimmen, Absenken. Danach fehlt nichts, und nichts ist doppelt.
 
-**Im Kampf:** Gegner haben 60 % mehr Leben, nicht mehr Schaden. Einer lockt, der andere trifft den Rücken.
+**Im Kampf:** Gegner haben 60 % mehr Leben, nicht mehr Schaden, und nur, wenn beide in der Nähe sind. Einen Boss kann einer allein besiegen. Er bleibt ruhig liegen, bis beide gewählt haben. Einer lockt, der andere trifft den Rücken.
 
 ## 17. Schwierigkeit und Zugänglichkeit
 
