@@ -59,7 +59,19 @@ Du lebst auf einer Felsnadel im Meer und senkst es Stufe für Stufe ab. Was eben
 - **Bessere Ausrüstung kann mehr, nicht nur länger:** Mit der Tanglunge kommt ein kurzer Vorstoß dazu (kostet 3 Sekunden Luft), mit dem Kupferhelm Licht, mit dem Tiefenanzug hält man jeder Strömung stand. Was das Alte konnte, kann das Neue auch.
 - **Tauchzeug und Rüstung wechseln von selbst:** unter Wasser das eine, an Land das andere. Man muss nie umziehen.
 - **Strecken:** Der Hauptweg braucht hin, dort und zurück höchstens 60 % der Luft, die man in dem Gebiet üblicherweise hat. Seltenes braucht bis zu 90 %, und der Rückweg ist immer zu schaffen. Ein Test rechnet das für jeden Startwert nach, mit einfacher, üblicher und bester Ausrüstung samt Essen und Notluft, und mit einem Fehler unterwegs (8 Sekunden). Mit der besten soll es leichter werden, aber nicht egal.
-- **Kein Kampf unter Wasser.** Dort weicht man aus: Quallen, Strömungen, Muränen in Löchern. Berührung kostet Luft statt Leben, danach ist man 2 Sekunden sicher. Unter 8 Sekunden Restluft kostet sie höchstens 3.
+- **Gefahren unter Wasser kosten Luft, nicht Leben:** Quallen, Strömungen, Muränen in Löchern. Nach einer Berührung ist man 2 Sekunden sicher. Unter 8 Sekunden Restluft kostet sie höchstens 3.
+
+### Wehren und jagen
+
+**Unter Wasser wird nicht gekämpft, aber man ist nicht hilflos.** Daniel hat das am 28.12.2026 entschieden. Nass heißt erkunden, trocken heißt kämpfen, das bleibt so.
+
+- **Die Harpune** ist die einzige Waffe, die unter Wasser geht. Ein Schuss kostet 2 Sekunden Luft, unter 8 Sekunden Restluft nur 1. Sie fliegt 6 Felder weit und hängt an der Leine, verloren geht sie nie.
+- **Vertreiben statt töten:** Ein getroffenes Tier erschrickt und zieht sich für 20 Sekunden zurück. Die Muräne verschwindet im Loch, die Qualle treibt ab, in der Klappmuschel klemmt der Schaft. Es stirbt nicht und lässt nichts zurück.
+- **Licht geht auch,** ohne Luft zu kosten, aber jede Art reagiert anders: Manche fliehen davor, manche kommen erst recht. Das findet man selbst heraus.
+- **Jagen:** Fische holt man mit der Harpune an der Leine heran. Das gibt gewöhnlichen Fisch für die Küche. Barsch und alles Besondere gibt es nur beim Angeln, so bleibt beides schön. Wird an einer Stelle viel gejagt, ziehen die Fische fort und kommen nach 2 Tagen wieder.
+- **Nicht zu treffen** sind Tiere mit Namen, gerettete Tiere, die friedlichen Bosse und der andere Spieler. Die Figur senkt die Harpune.
+- **Das große Tier** einer Stufe beeindruckt weder Harpune noch Licht. Die Tiefe bleibt unheimlich.
+- **Nie Pflicht:** Jeder Weg geht auch ohne Schuss, nur mit Ausweichen. Der Test für die Strecken rechnet ohne Harpune.
 
 ### Die Salzschicht: warum man nicht zu tief kommt
 
@@ -403,7 +415,7 @@ Drei Sätze zu je zwei Teilen, Jacke und Helm. Man sieht sie an der Figur, der S
 | Eddas Tee | 1 Moorkraut, 1 Wasser | 10 | man hört Verstecktes lauter |
 | Alles-Eintopf | fünf beliebige essbare Dinge | 10 je verschiedener Zutat | eine zufällige Wirkung aus dieser Liste, nie eine schlechte |
 
-**Woher die Zutaten kommen:** Fisch und Barsch vom Angeln, Muscheln aus Riff und Ort, Scheren von Krabben, Moorpilz und Moorkraut aus dem trockenen Moor, Gemüse von Rosa (später auch aus dem Garten), Eier aus der Möwenkolonie, Bohnen, Zucker und Mehl aus Vorratskisten der Schiffe und vom Händler. Wasser hat jede Küche.
+**Woher die Zutaten kommen:** Fisch vom Angeln oder mit der Harpune, Barsch nur vom Angeln, Muscheln aus Riff und Ort, Scheren von Krabben, Moorpilz und Moorkraut aus dem trockenen Moor, Gemüse von Rosa (später auch aus dem Garten), Eier aus der Möwenkolonie, Bohnen, Zucker und Mehl aus Vorratskisten der Schiffe und vom Händler. Wasser hat jede Küche.
 
 ## 11. Kampf
 
@@ -446,7 +458,7 @@ Drei Sätze zu je zwei Teilen, Jacke und Helm. Man sieht sie an der Figur, der S
 |---|---|---|---|---|---|---|
 | Bootshaken | Werkbank | 2 Treibholz, 2 Wrackblech | 12 | 0,45 s | 3 | Schwer: heranziehen, auch von Decken und hinter Schilden hervor |
 | Salzhammer | Werkbank | 4 Kalk, 2 Treibholz | 22 | 0,9 s | 2 | Schwer (30 Schaden, 1,2 s): bricht Krusten, wirft um |
-| Harpune | Werkbank | 2 Wrackblech, 2 Algenfaser | 18 | 1,4 s mit Zurückholen | 10 | unter 2 Feldern halber Schaden. Schwer: hält einen Gegner an der Leine |
+| Harpune | Werkbank | 2 Wrackblech, 2 Algenfaser | 18 | 1,4 s mit Zurückholen | 10 | unter 2 Feldern halber Schaden. Schwer: hält einen Gegner an der Leine. Geht als einzige auch unter Wasser (Abschnitt 3) |
 | Entermesser | Esse | 5 Eisen, 1 Tauwerk | 8 | 0,3 s | 1,5 | dritter Schlag doppelt, wenn alle drei in 1,2 s sitzen. Stark gegen Weiches, schwach gegen Kruste |
 | Wurfnetz | Nähtisch | 4 Riesentang oder 4 Tauwerk | 0 | 6 s | 6 | hält bis zu drei Kleine 4 Sekunden, holt Fliegendes herunter |
 | Bullauge | Esse | 1 Schiffsglas, 3 Eisen | – | – | – | Schild, halbiert Schaden von vorne. In den ersten 0,25 s prallt der Angriff ab, der Gegner steht 1,5 s offen |
@@ -503,7 +515,7 @@ Für den ersten Kampftest. Zeiten in Sekunden.
 
 **Zurückbringen statt besiegen:** Jeden kleinen Gestrandeten kann man auch retten. Nass machen, mit dem Bootshaken oder mit Licht zum nächsten Wasser bringen, fertig. Es dauert länger, bringt dieselbe Beute, und an dieser Stelle bleibt es danach ruhig. Was man rettet, schwimmt dort weiter und hinterlässt alle paar Tage etwas Nützliches, eine Schere, einen Panzer. Wer nur rettet, dem fehlt also nie ein Material. So gilt im Kleinen, was bei den Bossen gilt.
 
-Unter Wasser: Ohrenqualle, Strömungsloch, Muräne im Loch, Klappmuschel, Tintenwolke, Zitterrochen. Berührung kostet 4 bis 8 Sekunden Luft.
+Unter Wasser: Ohrenqualle, Strömungsloch, Muräne im Loch, Klappmuschel, Tintenwolke, Zitterrochen. Berührung kostet 4 bis 8 Sekunden Luft. Wie man sich wehrt, steht in Abschnitt 3.
 
 ### Bosse
 
@@ -839,7 +851,7 @@ Hunger und Durst, Haltbarkeit von Werkzeug, Taschenplatz-Rätsel, Zufallsbeute m
 3. **Koop im selben Riff:** alles aus Abschnitt 16, außer Klavier und Porträt. Dazu die eigene Figur in der ersten Fassung (Abschnitt 26). Daniel testet zu zweit.
 4. **Leben im Hafen,** in drei Teilen. Jeder ist für sich spielbar, und nach jedem testet Daniel:
    - **4a Menschen:** Einzug, Tagesablauf, Veit und die erste Funkwahl, Angeln, Tonband, Wetterglas, dazu das **Weltgedächtnis** (Abschnitt 23)
-   - **4b Unter Wasser wohnen:** die **Unterwasserbasis** in der ersten Fassung (Raum, Luke, Pumpe, Fenster, Licht), Baupläne, Kommentare zu Bauten, Tiere mit Eigenleben
+   - **4b Unter Wasser wohnen:** die **Unterwasserbasis** in der ersten Fassung (Raum, Luke, Pumpe, Fenster, Licht), Baupläne, Kommentare zu Bauten, Tiere mit Eigenleben, **wehren und jagen** mit der Harpune (Abschnitt 3)
    - **4c Erinnern und feiern:** Erinnerungswand, Skizzenbuch mit Vorher und Nachher, Wasserstände auf der Karte, die **Hafenstube**, die ersten sechs **Begebenheiten**, der erste Kirtag, die ersten zwei seltenen Ereignisse und die volle Auswahl für die eigene Figur
 5. **Der rote Faden bis zum Ende:** Die Hauptgeschichte aller Stufen wird grob begehbar gebaut, mit beiden Enden, einfacher Grafik und ohne Nebenquests. Nur das Team spielt sie, automatisch und von Hand. So zeigt sich früh, ob Tempo und Logik halten. Sie ist nie auf der öffentlichen Seite zu sehen, und **Daniel spielt sie nicht.** Er erfährt nur das Ergebnis, ohne Spoiler. Eine unabhängige Prüfung der Geschichte gehört dazu.
 6. **Stufe 2, 3, 4, 5** nacheinander, in voller Qualität. Jede bringt ihre eigenen Nachwirkungen aus früheren Stufen, ihre Wiedersehen und je ein seltenes Ereignis mit, dazu ihr großes Tier, die Orte ohne Umkehr und Wände für tiefere Räume (Abschnitte 3 und 7). Nach jeder testet Daniel.

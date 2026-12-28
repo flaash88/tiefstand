@@ -252,7 +252,7 @@ Voraussetzung: M9. Den Prototyp hat Daniel am 28.12.2026 freigegeben. Regeln in 
 - Aufgenommen wird noch nichts. Mit „Daniel entscheidet:“.
 
 ### M10: Lesbar bei Nacht
-Voraussetzung: keine. **Muss vor dem ersten Kampftest in `main` sein.** Regeln in `SPIELBUCH.md`, Abschnitt 18.
+Voraussetzung: keine, kann sofort beginnen. **Muss vor dem ersten Kampftest in `main` sein.** Regeln in `SPIELBUCH.md`, Abschnitt 18.
 
 - Figur, Veit, Tiere, Geschosse und begehbare Kanten heben sich bei jedem Licht ab, Umriss zu Hintergrund mindestens 3 zu 1. Ein Test misst das an Bildern: Tag, Nacht, nass, trocken, Höhle, Lampenlicht.
 - Die Nacht unter Wasser wird dunkler, die Figur nicht.

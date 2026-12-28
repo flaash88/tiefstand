@@ -35,7 +35,7 @@ Tiefstand soll neben guten aktuellen Indie-Spielen bestehen können. Gemessen wi
 
 ## Feste Regeln
 
-- **Tauchen:** gleiche Steuerung wie an Land, weniger Schwerkraft, Luftvorrat. Kein Kampf unter Wasser.
+- **Tauchen:** gleiche Steuerung wie an Land, weniger Schwerkraft, Luftvorrat. Gekämpft wird an Land. Unter Wasser kann man sich wehren und Fische jagen, getötet werden angreifende Tiere dort nicht.
 - **Kampf an Land:** richtiger Kampf mit Waffen, Gegnern und einem Boss je Stufe. Gegner sind Tiere, die durch das Absenken gestrandet sind, nie Menschen.
 - **Ohnmacht statt Tod:** Was man zuletzt gesammelt hat, bleibt als Bündel liegen und wartet.
 - **Essen gibt nur Vorteile.** Niemand verhungert oder verdurstet.
