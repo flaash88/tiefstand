@@ -2,7 +2,7 @@
 
 Du strandest auf einer Felsnadel mitten im Meer und senkst den Wasserspiegel über alte Schleusen Stufe für Stufe ab, unumkehrbar. Durch das Riff, in dem du gestern getaucht bist, kletterst du morgen als trockenes Gebirge.
 
-Freigegeben von Daniel am 25.12.2026. Genre: Open World, Survival, Crafting. 2D-Seitenansicht, Pixel-Art, läuft im Browser. Hauptsächlich für den PC mit Tastatur und Maus, am Handy ebenfalls spielbar. Allein oder zu zweit.
+Freigegeben von Daniel am 25.12.2026. Genre: Open World, Survival, Crafting. 2D-Seitenansicht, Pixel-Art, läuft im Browser. Für den PC mit Tastatur und Maus. Das Handy ist kein Ziel (Entscheidung vom 28.12.2026). Allein oder zu zweit.
 
 **Alles, was es im Spiel gibt, steht im Einzelnen in `SPIELBUCH.md`.** Geschichte, Figuren und Nebenquests stehen in `STORY.md`. **Diese Datei hier ist frei von Spoilern und muss es bleiben.**
 
@@ -31,11 +31,11 @@ Tiefstand soll neben guten aktuellen Indie-Spielen bestehen können. Gemessen wi
 - **Jedes Gebiet hat zwei Leben:** erst nass, dann trocken, mit anderen Wegen, Materialien und Gefahren.
 - **Das Absenken passiert live**, in der eigenen Welt am eigenen Hafen. Kein Schwarzbild, kein Ladebalken.
 - **Stimmen am Funk:** In jeder Stufe hört man jemanden, bevor man ihn findet.
-- **Nicht alle wollen das:** Zwei der vier Bewohner sind gegen das Absenken und sagen es vor jeder Schleuse.
+- **Nicht alle wollen das:** Zwei der vier Bewohner sind gegen das Absenken. Sobald man sie kennt, sagen sie es vor jeder Schleuse.
 
 ## Feste Regeln
 
-- **Tauchen:** gleiche Steuerung wie an Land, weniger Schwerkraft, Luftvorrat. Kein Kampf unter Wasser.
+- **Tauchen:** gleiche Steuerung wie an Land, weniger Schwerkraft, Luftvorrat. Gekämpft wird an Land. Unter Wasser kann man sich wehren und Fische jagen, getötet werden angreifende Tiere dort nicht.
 - **Kampf an Land:** richtiger Kampf mit Waffen, Gegnern und einem Boss je Stufe. Gegner sind Tiere, die durch das Absenken gestrandet sind, nie Menschen.
 - **Ohnmacht statt Tod:** Was man zuletzt gesammelt hat, bleibt als Bündel liegen und wartet.
 - **Essen gibt nur Vorteile.** Niemand verhungert oder verdurstet.
@@ -53,7 +53,7 @@ Tiefstand soll neben guten aktuellen Indie-Spielen bestehen können. Gemessen wi
 - **Frei in alle Richtungen:** Vom Hafen geht es nach links, rechts, unten und später zu Fuß weiter. Wer umkehrt, kommt überall wieder hin.
 - **Man verirrt sich nicht:** Ein Kompass oben am Bildschirm zeigt, wohin die gewählte Aufgabe führt. Die Karte zeichnet sich beim Erkunden.
 - **Es geschieht etwas:** Etwa jeden zweiten Tag kommt eine kleine Begebenheit dazwischen, in die man eingreifen kann.
-- **Der Pegel ist die einzige große Grenze.** Innerhalb einer Stufe ist die Reihenfolge frei, und zur Schleuse führen mindestens zwei Wege.
+- **Der Pegel ist die einzige große Grenze.** Unter jeder Stufe trägt einen eine Schicht aus schwerem Salzwasser wieder hinauf, bis die Schleuse offen ist. Innerhalb einer Stufe ist die Reihenfolge frei, und zur Schleuse führen mindestens zwei Wege.
 - **Wann abgesenkt wird, entscheidet der Spieler.** Niemand drängt, nichts läuft ab.
 - **Neugier zahlt sich aus:** Pro Stufe gibt es mehr Orte, als die Hauptgeschichte braucht. Der Kompass verrät sie nicht, aber man sieht oder hört etwas.
 - **Fest und veränderlich:** Wichtige Orte sind von Hand gebaut. Höhlen, Vorkommen und Kleinigkeiten dazwischen kommen aus dem Startwert der Welt und sind in jedem neuen Spiel anders.
@@ -63,7 +63,7 @@ Tiefstand soll neben guten aktuellen Indie-Spielen bestehen können. Gemessen wi
 
 Dinge, die man tut, weil man gern dort ist. Alles freiwillig: keine Pflicht, keine Prozentanzeige, nichts Wichtiges dahinter versteckt. Jede Aktivität hängt an einem Menschen oder am Pegel und verändert etwas, das man sieht oder hört.
 
-- **Angeln** vom Steg: Je nach Pegel und Uhrzeit beißt etwas anderes.
+- **Angeln** vom unteren Steg, der mit dem Wasser mitwandert: Je nach Pegel und Uhrzeit beißt etwas anderes.
 - **Hafen einrichten:** Möbel, Lichter und Fundstücke, auf die Bewohner reagieren
 - **Hafenstube:** abends auftischen, was der Tag gebracht hat, und zuhören, wer was erzählt
 - **Kochen mit Rosa:** Rezepte aus nassen und trockenen Zutaten
@@ -127,14 +127,12 @@ Ein Riff, eine Schleuse, eine Stimme, auf dem Niveau des fertigen Spiels. 20 bis
 - [ ] ein Bild daraus nicht nach Baukasten aussieht
 - [ ] Zielen, Abbauen und Bauen mit der Maus selbstverständlich sind
 - [ ] nach Fensterwechsel und Neuladen alles noch da ist
-- [ ] dasselbe Riff auch am Handy durchspielbar ist
 
 **Danach, für den Koop-Teil, zu zweit an zwei Geräten:**
 
 - [ ] der zweite Spieler ist in unter einer Minute dabei
 - [ ] beide sehen das Meer gleichzeitig sinken
-- [ ] Fenster wechseln oder Handy sperren und zurückkommen macht nichts kaputt
-- [ ] einer am PC und einer am Handy funktioniert
+- [ ] Fenster wechseln und zurückkommen macht nichts kaputt
 - [ ] zu zweit ist es ein eigenes Erlebnis, nicht nur doppelt so schnell
 
 Macht das keinen Spaß, wird das Konzept geändert, bevor mehr entsteht.

@@ -13,7 +13,7 @@ Braucht Node 22.12 oder neuer.
 | Befehl | Zweck |
 |---|---|
 | `npm ci` | Abhängigkeiten installieren |
-| `npm run dev` | Spiel lokal starten, auch vom Handy im selben WLAN erreichbar |
+| `npm run dev` | Spiel lokal starten |
 | `npm run build` | Typen prüfen und nach `dist/` bauen |
 | `npm run lint` | Regeln prüfen |
 | `npm test` | Tests ausführen |
