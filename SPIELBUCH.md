@@ -99,6 +99,8 @@ Damit das Testen nichts anderes verschiebt, hängen Kampf, Luft und Essen an Min
 | Salzsturm | Nur an Land. Sicht kurz, Rastplätze werden wichtig, danach liegt frisches Salz frei |
 | Gewitter | Funk spinnt, Blitze schlagen in Masten ein. Selten. |
 
+**Das Wetterglas** hängt im Pegelhaus. Wer morgens hineinschaut, sieht an den Salzkristallen, ob abends Nebel, Regen oder Sturm kommt. Es sagt nie, was dann geschieht.
+
 Wetter kündigt sich an: Möwen fliegen tiefer, Rosa holt die Wäsche herein, das Wasser riecht im Text der Bewohner anders. Es wirkt nach: Pfützen, nasses Holz, Salz auf den Fenstern.
 
 ## 6. Welt
@@ -357,7 +359,7 @@ Unter Wasser: Ohrenqualle, Strömungsloch, Muräne im Loch, Klappmuschel, Tinten
 
 ### Die Gerufenen
 
-Einmal je Stufe hört man am Funk **zwei Menschen vom Rand**. Nur einen kann man rufen, für mehr reicht der Strom nicht. Wer nicht gerufen wird, schaut später als Gast vorbei.
+Einmal je Stufe hört man am Funk **zwei Menschen vom Rand**. Nur einen kann man rufen: Jede Schleuse gibt beim Öffnen einen einzigen Stromstoß her, und der reicht, um genau ein Leitfeuer für eine neue Anlegestelle zu zünden. Wer nicht gerufen wird, kommt später mit dem Linienboot als Gast vorbei.
 
 **Die Wahl entscheidet, mit wem du lebst, nie, was du kannst.** Jede Hilfe gibt es auch ohne die Person:
 
@@ -430,7 +432,7 @@ Quests erscheinen als „Angefangen“ mit einem Satz. Kein Ausrufezeichen über
 
 ## 14. Nebenaktivitäten
 
-Freiwillig, ohne Prozentanzeige. **Sie kommen nach und nach dazu:** nie zwei am selben Tag, und eine neue erst, wenn man die vorige ausprobiert oder bewusst liegen gelassen hat. Schnapsen, Garten, Musik, Museum und Tauchrekorde gehören zur zweiten Welle (Abschnitt 22).
+Freiwillig, ohne Prozentanzeige. **Sie kommen nach und nach dazu:** nie zwei am selben Tag, und eine neue erst, wenn man die vorige ausprobiert oder bewusst liegen gelassen hat. Schnapsen, Garten, Musik, Museum, Tauchrekorde und Knoten gehören zur zweiten Welle (Abschnitt 22).
 
 | Was | Ab | Wie es geht | Was es bringt |
 |---|---|---|---|
@@ -443,8 +445,9 @@ Freiwillig, ohne Prozentanzeige. **Sie kommen nach und nach dazu:** nie zwei am 
 | **Hafenstube** | Stufe 1 | Abends auftischen, wer neben wem sitzt, bestimmt man selbst, siehe unten | Geschichten, Gerüchte, Aufgaben |
 | **Hafen einrichten** | Stufe 1 | Möbel, Lichter, Trophäen, Girlanden | Bewohner reagieren |
 | **Musik** | Stufe 3 | Klavier spielen, Platten sammeln, abends hören zu | Stimmung, Lieder mit Wirkung |
-| **Tauchrekorde** | Stufe 2 | Strecken gegen die eigene Zeit und gegen Veits angebliche | Aushang im Hafen |
+| **Tauchrekorde** | Stufe 2 | Eine Strecke zwischen zwei Felsringen, einmal getaucht, später geklettert. Im Buch laufen beide Wege gleichzeitig über dieselbe Zeichnung. Dazu Veits angebliche Zeiten. | Aushang im Hafen |
 | **Museum** | Stufe 4 | Fundstücke mit eigenen Schildern ausstellen | Besucher vom Rand |
+| **Knoten** | Stufe 3 | In den Schiffen hängen Knoten, die nicht einmal Ilja kennt. Man löst sie durch Ziehen und Schieben und lernt sie dabei. | Seile, Brücken und Girlanden sehen damit anders aus |
 | **Der Kirtag** | einmal je Stufe | Ein Fest nach der Schleuse, mit oder ohne Boss: Musik, Krapfen, Wettangeln, alle Bewohner | Der schönste Abend der Stufe |
 
 ### Begebenheiten
@@ -468,6 +471,7 @@ Seltene Ereignisse (Abschnitt 23) bestaunt man. In Begebenheiten greift man ein.
 - **Gäste vom Rand** kommen manchmal herein, bringen Gerüchte und gelegentlich eine Aufgabe.
 - **Kein Lokal mit Umsatz:** keine Uhr, keine Sterne, kein Bedienen im Laufschritt. Misslingt ein Gericht, wird gelacht und trotzdem gegessen.
 - **Sie wächst mit:** Tische, Lampen, Bilder und Stammplätze kommen dazu. In Stufe 1 gibt es Fisch, Kaffee und Veits Meinung.
+- **Der Tisch von damals** (zweite Welle): Man legt eine Seite aus dem Skizzenbuch unter die Tischplatte. Wer den Ort kennt, rückt seinen Stuhl dorthin, wo er einmal gestanden ist, und erzählt.
 - **Zu zweit** tischt einer auf, während der andere erzählt oder Musik macht.
 
 ## 15. Fortschritt
@@ -485,7 +489,7 @@ Seltene Ereignisse (Abschnitt 23) bestaunt man. In Begebenheiten greift man ein.
 | 5 | geheim |
 
 - **Vor jeder Öffnung sichert das Spiel** von selbst einen eigenen Spielstand. Im Pausenmenü heißt er „Bevor das Meer sank“, mit Schleuse und Datum. Er wird nie überschrieben.
-- **Vor dem Umlegen** sagt ein Bewohner von sich aus, was er davon hält. Die anderen fragt man, wenn man will. Man sieht, was unwiederbringlich verloren geht, soweit man es entdeckt hat.
+- **Vor dem Umlegen** sagt ein Bewohner von sich aus, was er davon hält. Die anderen fragt man, wenn man will. Das Spiel merkt sich, wen man gefragt hat, und benotet es nicht. Man sieht, was unwiederbringlich verloren geht, soweit man es entdeckt hat.
 
 **Sprachregel:** Oberfläche und Bewohner zählen „Schleusen“ hinauf, von 1 bis 5. „Stufe“ sagt im Spiel nur der Pegeldienst.
 
@@ -539,7 +543,7 @@ Zwei Spieler, Geschwister. Alles aus `KONZEPT.md` gilt. Jeder spielt seine eigen
 
 **Gemeinsam entscheiden**
 
-- **Alles Unumkehrbare braucht beide:** Schleusen, das Schicksal eines Bosses, die Funkwahl, das Ende. Jeder legt seine Hand auf den Hebel oder die Antwort, der andere sieht es. Wer loslässt, zieht zurück. Es gibt keinen Zeitdruck und keine Mehrheit. Vorher sehen beide dieselbe Liste dessen, was sie zusammen wissen. Reißt die Verbindung, zählt keine Hand.
+- **Alles Unumkehrbare braucht beide:** Schleusen, das Schicksal eines Bosses, die Funkwahl, das Ende und jeder Questschritt, der sich nicht zurücknehmen lässt. Jeder legt seine Hand auf den Hebel oder die Antwort, der andere sieht es. Wer loslässt, zieht zurück. Es gibt keinen Zeitdruck und keine Mehrheit. Vorher sehen beide dieselbe Liste dessen, was sie zusammen wissen. Was jemand nur einem von beiden erzählt hat, steht nicht darauf. Reißt die Verbindung, zählt keine Hand.
 - **Ist einer nicht da,** wartet die Entscheidung. Alles andere geht weiter. Wer nicht warten will, macht aus der gemeinsamen Welt eine **eigene Kopie** und spielt dort allein. Die gemeinsame bleibt, wie sie war.
 
 **Kein Fortschritt geht verloren**
@@ -615,7 +619,10 @@ Hunger und Durst, Haltbarkeit von Werkzeug, Taschenplatz-Rätsel, Zufallsbeute m
    *Aus den Ergänzungen nur drei Kleinigkeiten:* zehn Blasen, die Sicherung vor der Schleuse und die einstellbare Tageslänge zum Testen.
 2. **Davor, als kleiner eigener Schritt:** die Nachbesserungen aus Daniels Test (12-Minuten-Tag, Spielstände, Kompass, der Grund fürs Absenken), dann Titelmelodie und Stimmprobe (Abschnitt 19). Danach **Kampf im trockenen Riff:** Ausweichen, Bootshaken, Harpune, Salzhammer, drei Gegner, der Kalkrücken. Wasser gegen Hammer abstimmen. Dazu die **Karte**. Daniel testet.
 3. **Koop im selben Riff:** alles aus Abschnitt 16, außer Klavier und Porträt. Dazu die eigene Figur in der ersten Fassung (Abschnitt 26). Daniel testet zu zweit.
-4. **Leben im Hafen:** Einzug, Tagesablauf, Veit und die erste Funkwahl, Angeln. Dazu das **Weltgedächtnis** (Abschnitt 23), Kommentare zu Bauten, Tonband, Erinnerungswand, Skizzenbuch mit Vorher und Nachher, Wasserstände auf der Karte, die ersten zwei seltenen Ereignisse und die volle Auswahl für die eigene Figur. Außerdem die **Unterwasserbasis** in der ersten Fassung (Raum, Luke, Pumpe, Fenster, Licht), Baupläne und Tiere mit Eigenleben, die **Hafenstube** und die ersten sechs **Begebenheiten**. Der Schritt ist groß und kommt in mehreren Teilen, jeder für sich spielbar. Daniel testet.
+4. **Leben im Hafen,** in drei Teilen. Jeder ist für sich spielbar, und nach jedem testet Daniel:
+   - **4a Menschen:** Einzug, Tagesablauf, Veit und die erste Funkwahl, Angeln, Tonband, Wetterglas, dazu das **Weltgedächtnis** (Abschnitt 23)
+   - **4b Unter Wasser wohnen:** die **Unterwasserbasis** in der ersten Fassung (Raum, Luke, Pumpe, Fenster, Licht), Baupläne, Kommentare zu Bauten, Tiere mit Eigenleben
+   - **4c Erinnern und feiern:** Erinnerungswand, Skizzenbuch mit Vorher und Nachher, Wasserstände auf der Karte, die **Hafenstube**, die ersten sechs **Begebenheiten**, die ersten zwei seltenen Ereignisse und die volle Auswahl für die eigene Figur
 5. **Der rote Faden bis zum Ende:** Die Hauptgeschichte aller Stufen wird grob begehbar gebaut, mit beiden Enden, einfacher Grafik und ohne Nebenquests. Nur das Team spielt sie, automatisch und von Hand. So zeigt sich früh, ob Tempo und Logik halten. Sie ist nie auf der öffentlichen Seite zu sehen, und **Daniel spielt sie nicht.** Er erfährt nur das Ergebnis, ohne Spoiler. Eine unabhängige Prüfung der Geschichte gehört dazu.
 6. **Stufe 2, 3, 4, 5** nacheinander, in voller Qualität. Jede bringt ihre eigenen Nachwirkungen aus früheren Stufen, ihre Wiedersehen und je ein seltenes Ereignis mit, dazu ihr großes Tier, die Orte ohne Umkehr und Wände für tiefere Räume (Abschnitte 3 und 7). Nach jeder testet Daniel.
 7. **Nach dem Ende:** Weiterleben im Hafen. Damit ist das Spiel ganz durchspielbar.
@@ -632,9 +639,10 @@ Hunger und Durst, Haltbarkeit von Werkzeug, Taschenplatz-Rätsel, Zufallsbeute m
 - **Musik** selbst machen
 - **Museum**
 - **Tauchrekorde**
+- **Knoten** und **der Tisch von damals**
 - **Die zweite Hälfte der Begebenheiten:** sechs in Stufe 1, je drei in den anderen
 
-Wer etwas aus der ersten Welle baut, lässt Platz dafür. Kommt ein Teil dazu, läuft ein alter Spielstand weiter und bekommt ihn einfach dazu.
+Wer etwas aus der ersten Welle baut, lässt Platz dafür. Kommt ein Teil dazu, läuft ein alter Spielstand weiter und bekommt ihn einfach dazu. Verpasste Rufe kommen beim ersten Laden über das Tonband nach.
 
 Jeder Schritt wird erst fertig, dann schön, dann getestet. Kein Schritt beginnt, bevor der vorige Spaß macht.
 

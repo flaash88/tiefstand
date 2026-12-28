@@ -31,7 +31,7 @@ Tiefstand soll neben guten aktuellen Indie-Spielen bestehen können. Gemessen wi
 - **Jedes Gebiet hat zwei Leben:** erst nass, dann trocken, mit anderen Wegen, Materialien und Gefahren.
 - **Das Absenken passiert live**, in der eigenen Welt am eigenen Hafen. Kein Schwarzbild, kein Ladebalken.
 - **Stimmen am Funk:** In jeder Stufe hört man jemanden, bevor man ihn findet.
-- **Nicht alle wollen das:** Zwei der vier Bewohner sind gegen das Absenken und sagen es vor jeder Schleuse.
+- **Nicht alle wollen das:** Zwei der vier Bewohner sind gegen das Absenken. Sobald man sie kennt, sagen sie es vor jeder Schleuse.
 
 ## Feste Regeln
 

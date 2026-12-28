@@ -32,7 +32,8 @@ Grundlage ist „Die Wahrheit“ in `STORY.md`. Bei Widersprüchen gilt `STORY.m
 | Tag 0, 18:50 Uhr | Die letzte Schicht meldet über Funk: „Wir kommen hoch.“ Im Gemeinderat versteht man: „Wir sind oben.“ |
 | Tag 0, 18:55 Uhr | Anruf bei Edda. Martas Vater sagt „Ja“, ohne die Marken zu zählen. |
 | Tag 0, 19 Uhr | Edda legt um. Die Turmuhr bleibt stehen. |
-| Tag 1 | Ilja kommt mit dem bestellten Löschgerät über den Kanal und wird mit dem letzten Wasser ins Tal gezogen. Zu spät. Der Gemeinderat lässt „Fisch“ in die Papiere schreiben, später auch die Schiffe versenken. |
+| Tag 1 | Ilja kommt mit dem bestellten Löschgerät über den Kanal und wird mit dem letzten Wasser ins Tal gezogen. Zu spät. |
+| Tag 3 | Der Gemeinderat lässt „Fisch“ in Iljas Papiere schreiben, der Stempel trägt dieses Datum. Später lässt er die Schiffe versenken. |
 | Tag 21 | Ada meldet sich. Der Pegeldienst beginnt. |
 | Jahr 1 | Rettungsversuch am Wetterschacht. Das Feuer flammt auf, sie mauern ihn wieder eng. |
 | vor 19 Jahren | Rosa kommt mit Eddas Glocke, um ihren Vater zu suchen, und bleibt |
@@ -43,7 +44,7 @@ Grundlage ist „Die Wahrheit“ in `STORY.md`. Bei Widersprüchen gilt `STORY.m
 
 ### Der Querschnitt
 
-Von oben nach unten: Pegelhaus mit Klappe, enger Wetterschacht durch den Fels. Darunter Salzstollen im Osten, trocken: Notraum, Lampenstube, Wettermaschine. Dazwischen die Wettertür. Westlich davon das Brandfeld, dahinter der eingestürzte Hauptstollen mit den zehn. Das Dammtor trennt den Osten vom gefluteten Stollenmund. Über dem Brandfeld tritt das Flöz am Hang zutage, höher als das Dammtor. Bis Schleuse 4 liegt Wasser darauf, danach liefe es ab. Der Graben ist so tief wie die vier Stufen darüber zusammen, man sieht es am großen Abstand vor der fünften Kerbe. Oben am Rand: Kanal und Stausee, von denen das Wasser kam. Ganz unten: der Stollen, durch den es abfließt. In jeder Stufe hängt irgendwo ein Stück eines alten Grubenplans, das zu diesem Bild passt.
+Von oben nach unten: Pegelhaus mit Klappe, enger Wetterschacht durch den Fels. Darunter Salzstollen im Osten, trocken: Notraum, Lampenstube, Wettermaschine. Dazwischen die Wettertür. Westlich davon das Brandfeld, dahinter der eingestürzte Hauptstollen mit den zehn. Das Dammtor trennt den Osten vom gefluteten Stollenmund. Über dem Brandfeld tritt das Flöz am Hang zutage, höher als das Dammtor. Bis Schleuse 4 liegt Wasser darauf, danach liefe es ab. Eine Linie im Plan zeigt, bis wohin trockene Eigenbauten halten: Sie liegt über dem ganzen Graben. Der Graben ist so tief wie die vier Stufen darüber zusammen, man sieht es am großen Abstand vor der fünften Kerbe. Oben am Rand: Kanal und Stausee, von denen das Wasser kam. Ganz unten: der Stollen, durch den es abfließt. In jeder Stufe hängt irgendwo ein Stück eines alten Grubenplans, das zu diesem Bild passt.
 
 ### Die Luft
 
@@ -55,34 +56,38 @@ Ihre Dienstglocke liegt im Riff, das Seil ist gerissen. In jeder Stufe sieht man
 
 **Woher die Meerestiere kommen,** weiß niemand. Rosa sagt: „Vierzig Jahre sind lang. Und der Kanal war nie ganz dicht.“
 
+**Um 19 Uhr im Pegelhaus:** Ein warmer Luftstoß kommt aus der Klappe, der Staub davor tanzt kurz. Er riecht nach Salz und ein wenig nach Rauch. Ab dem ersten Tag, ohne Kommentar.
+
 **Nie Zeitdruck:** Niemand erstickt, keine Uhr läuft. Die Luft ist ein Grund, keine Drohung.
 
 ### Der Pegeldienst um 19 Uhr
 
-- Ada merkt am Schachbrett vom ersten Zug an, dass oben jemand ist, der nicht Edda ist. **Das Brett hat Drähte unter den Feldern.** Es stammt aus der Zeit, als Edda noch im Pegelhaus wohnte. Später sagte sie ihre Züge über Funk an. Die Drähte führen durch den Wetterschacht zu Adas Brett. Beim ersten Zug glimmt unter dem Feld ein Lämpchen auf. So kennt sie die Züge, ohne dass man funken kann. Wer das Brett von unten ansieht, findet die Drähte ab dem ersten Tag.
+- Ada merkt am Schachbrett vom ersten Zug an, dass oben jemand ist, der nicht Edda ist. **Das Brett hat Drähte unter den Feldern.** Es stammt aus der Zeit, als Edda noch im Pegelhaus wohnte. Später sagte sie ihre Züge über Funk an. Die Drähte enden in einem verschlossenen Kästchen unter der Tischplatte. Bei jedem Zug klickt es darin. Mehr erfährt man vor Stufe 4 nicht, dann geht das Kästchen auf: Die Leitung führt durch den Schacht zu Adas Brett. So kennt sie die Züge, ohne dass man funken kann.
+- **Das Brett kann nur Felder.** Wer versucht, damit Zeichen zu geben, und Figuren wild verstellt, hört am Abend: „Das ist kein Zug. Aber es ist jemand.“ Mehr fragt sie nicht, solange andere mithören.
 - Sie weiß nicht, wer es ist. Über Funk hört jeder mit, darum fragt sie nur um die Ecke.
 - Stufe 5: „Unverändert.“ Nach Schleuse 1, wie in `funk.json`: „Stufe vier. Verändert. Das Wort habe ich lange nicht gebraucht. Gute Nacht da oben. Wer immer du bist.“ Nach 2: sie nennt das Wetter genauer, als müsse sie etwas füllen, und am Ende die Temperatur: „Unter dem Strich.“ Nach 3: „Du machst das ordentlich. Unter dem Strich. Die fünfte Schleuse lass zu, bis wir geredet haben.“ Nach 4: Sie liest nicht vor. Sie fragt, ob Edda da ist.
+- **Wer drei Abende fehlt und auch das Band nicht abhört,** findet am vierten eine Pause mehr darauf und den Satz: „Ich hoffe, du hast einfach viel zu tun da oben.“ Kein Vorwurf, kein Nachteil. Erst nach dem ersten Zug am Brett.
 - **Sie lobt, weil es der gemeinsame Plan ist,** und warnt früh vor der fünften.
 - **Mindestens 40 Abende** sind geschrieben, die meisten zwei Zeilen lang: Wetter, eine Kleinigkeit, Gute Nacht. Unveränderte Sendungen laufen nebenbei. Nur eine geänderte hebt das Tonband hervor.
 - Wettervorhersage: Ada liest sie am Schacht ab. Nebel riecht man bis hinunter.
-- **Fast gleich:** Auf einem alten Band im Pegelhaus hört man die echte Edda. Sie macht die Pause vor „Gute Nacht“ kürzer. Auch die Untertitel zeigen die Pause.
+- **Fast gleich:** Auf einem alten Band im Pegelhaus hört man die echte Edda. Edda macht die Pause vor „Gute Nacht“ kürzer, Ada länger. Auch die Untertitel zeigen die Pause.
 
 ### Klopfen
 
-Nach Schleuse 1 kann man an die verschlossene Klappe klopfen. In der Nacht klopft es zurück, gleich oft. Niemand erklärt es. Wer jeden Abend klopft, bekommt irgendwann einmal mehr zurück, als er geklopft hat. Im Ende „Öffnen“ klopft es genauso an der Tür.
+Nach Schleuse 1 kann man an die verschlossene Klappe klopfen. In der Nacht klopft es zurück, gleich oft. Niemand erklärt es. Wer jeden Abend klopft, bekommt irgendwann einen eigenen Takt zurück, kurz, kurz, lang. In beiden Enden kommt er wieder: bei „Öffnen“ an der Tür, bei „Geschlossen“ an der Scheibe. Wer nie geklopft hat, lernt ihn am Dammtor: Ada klopft ihn dort beim ersten Treffen ans Glas.
 
 ### Antworten
 
 Das Gerät hat zwei Bänder. Auf dem **Hafenband** spricht man mit allen, auch mit Veit und den Menschen vom Rand. Für **Eddas Frequenz** braucht es einen eigenen Sendequarz, und der ist beim Stranden zerbrochen. Man sieht die leere Fassung von Anfang an.
 
 - **Stufe 3:** In der Funkerkabine steckt eine leere Fassung der gleichen Form, beschriftet „Hallgrund, Tiefe“. Daneben das Logbuch von Tag 0, die letzte Seite fehlt.
-- **Stufe 4:** Liest man Marta Eddas Seite 4 vor, bricht ihr Schweigen. Das ist ihr Wendepunkt, er liegt auf dem Hauptweg. Sie gibt Schlüssel und Protokoll sofort her. Den Ersatzquarz, den Edda bei ihr gelassen hat, behält sie noch: „Erst wenn es keiner mehr zurücknehmen kann. Auch ich nicht.“
-- Nach Schleuse 4 bringt sie ihn selbst ins Pegelhaus, man setzt ihn ein und sagt zum ersten Mal etwas. Drei Sätze zur Wahl, keiner davon ist falsch.
-- Dazu gibt sie den Schlüssel für die Klappe. Von da an kann man den Jausenkorb hinunterlassen. Das Erste, was heraufkommt, ist eine leere Tasse.
+- **Stufe 4:** Liest man Marta Eddas Seite 4 vor, bricht ihr Schweigen. Das ist ihr Wendepunkt, er liegt auf dem Hauptweg. Sie gibt Schlüssel, Protokoll und den Ersatzquarz her, den Edda bei ihr gelassen hat, und will beim ersten Gespräch dabei sein. Man setzt ihn ein und hört das eigene Signal abbrechen: Die Leitung in die Tiefe läuft über das Schuldach, und das steht unter Wasser.
+- Nach Schleuse 4 ist das Dach trocken. Marta schließt die Leitung selbst an, vor allen, und bleibt neben dir stehen. Zum ersten Mal sagst du etwas. Drei Sätze zur Wahl, keiner davon ist falsch.
+- **Die Klappe** ist von unten verriegelt, darum bekommt man sie vorher nicht auf. Nach diesem Gespräch zieht Ada den Riegel. Von da an fährt der Jausenkorb. Das Erste, was heraufkommt, ist eine leere Tasse, das Zweite ein Einkaufszettel. Ihre Vorratstafel zeigt noch Jahre, sie hätte nur gern einmal Zitronen.
 
 ### Ein Zug pro Tag
 
-Schwarz ist Ada. Es ist eine **geschriebene Partie mit Abzweigungen**, kein freies Schach: Je Zug stehen zwei bis vier sinnvolle Fortsetzungen zur Wahl, alle führen zur selben Schlussstellung nach höchstens 24 eigenen Zügen. Wer Abende auslässt, holt über das Tonband mehrere Züge auf einmal nach. Sie endet nach Schleuse 4 in einer Stellung, in der Schwarz gewinnen könnte und stattdessen Remis anbietet. Annehmen oder nicht, beides zählt als zu Ende gespielt. Belohnung ist die zusätzliche Szene im Epilog: das Brett mit zwei Stühlen, aufgebaut für eine neue Partie.
+Schwarz ist Ada. Es ist eine **geschriebene Partie mit Abzweigungen**, kein freies Schach: Je Zug stehen zwei bis vier sinnvolle Fortsetzungen zur Wahl, alle führen zur selben Schlussstellung nach höchstens 24 eigenen Zügen. Wer Abende auslässt, spielt am Brett weiter: Es klickt, und Adas Gegenzug steht sofort da, so lange, bis man wieder aufgeholt hat. Sie endet nach Schleuse 4 in einer Stellung, in der Schwarz gewinnen könnte und stattdessen Remis anbietet. Annehmen oder nicht, beides zählt als zu Ende gespielt. Belohnung ist die zusätzliche Szene im Epilog: das Brett mit zwei Stühlen, aufgebaut für eine neue Partie. Die Stühle bleiben danach im Hafen stehen.
 
 ## 2. Bosse
 
@@ -121,12 +126,12 @@ Kein Kampf. Ein Anglerfisch von der Größe eines Hauses, blind, folgt Wärme. E
 - **Material:** Tiefensalz, Schwarzglas (immer), Schlotperle (nur nass). Grubenholz in geraden Linien: Es ist ein Bergwerk.
 - **Orte:** Stollenmund, Waschkaue mit 42 Haken, die Lorenbahn, der Grund mit dem Flöz, die warme Wand, das Dammtor mit dem Schauglas, das alte Pumpenhaus.
 - **Gegner im Wasser:** Hitzeschwaden, blinde Garnelen in Schwärmen, das Licht.
-- **Waschkaue:** Wer ausfährt, nimmt seine Marke vom Haken. Das Protokoll sagt, alle seien draußen gewesen. Elf Marken hängen noch, eine davon ist Adas. Auf den Marken stehen nur Nummern. Neun Namen kennt man da schon, die 36 bleibt offen.
-- **Am Dammtor:** Man sieht Ada zum ersten Mal durch ein handgroßes, trübes Schauglas. Sie hebt die Tasse. Daneben die kleine Schleuse, durch die sie Flaschen schickt. Man kann etwas hineinlegen. Hinter ihr die zehn Lampen.
+- **Waschkaue:** Wer ausfährt, nimmt seine Marke vom Haken. Das Protokoll sagt, alle seien draußen gewesen. Elf Marken hängen noch, eine davon ist Adas. Auf den Marken stehen nur Nummern. Daneben liegt das alte Dienstregister, es ergänzt jeden Namen, den man noch nicht gefunden hat. Die Zeile 36 ist abgerissen.
+- **Am Dammtor:** Man sieht Ada zum ersten Mal durch ein handgroßes, trübes Schauglas. Sie hebt die Tasse und klopft ans Glas. Daneben die kleine Schleuse, durch die sie Flaschen schickt. Man kann etwas hineinlegen. Hinter ihr die zehn Lampen.
 - **Warum man nicht hineinkommt,** sieht man, statt es zu hören: Der Druckmesser am Tor steht am Anschlag. Daneben liegt ein altes Tauchgerät, eingedrückt wie eine Dose. Das Tor hat die Angeln auf der falschen Seite. Eine Bohrung im Salz ist zu einem Trichter ausgewaschen. Wer eine Basis baut, liest an der Pumpe dazu: „Zu tief für jede Wand.“
 - **Adas Räume** betritt man nur im Ende „Öffnen“: 40 Jahre Leben, ein Notraum für 42 Leute mit einem einzigen gemachten Bett. Pegelbuch, Tee, ein zweiter Stuhl, die Wettermaschine mit abgegriffener Kurbel.
 - **Schleuse 5:** 4 Tiefensalz, 2 Schwarzglas, der Hebelgriff aus dem Pegelhaus. Die fünfte Kerbe dort hat Edda mit Siegellack verschlossen. Man muss ihn selbst abkratzen.
-- **Trocken,** nur im Ende „Öffnen“: ein Gang von vier Minuten mit allen Bewohnern, ohne Gegner. Der Rand um den Restsee steht schon, er wurde vor dem Umlegen gebaut. Unterwegs setzt man den letzten Stein, und am verschütteten Stollen hängen alle die zehn Marken auf.
+- **Trocken,** nur im Ende „Öffnen“: ein Gang von vier Minuten mit allen Bewohnern, ohne Gegner. Der Ring um den Restsee steht schon und hält. Unterwegs setzt man den Stein mit der Pegelmarke, und am verschütteten Stollen hängen alle die zehn Marken auf.
 
 ## 4. Bewohner: was sie verschweigen
 
@@ -145,19 +150,21 @@ Kein Kampf. Ein Anglerfisch von der Größe eines Hauses, blind, folgt Wärme. E
 | Frau Habicht | Hat den Postsack damals nicht zugestellt | Sie trägt die letzte Post selbst aus |
 | Juri | Zeichnet Orte, die sein Großvater beschrieben hat | Seine Karte stimmt |
 
+**Vertrauen wirkt sofort, Wissen erst, wenn es passt.** Wer eine Stufe früh erreicht, bekommt gleich etwas Persönliches: eine Einladung, einen Platz am Tisch. Die Szene aus der rechten Spalte wartet, bis die Hauptgeschichte so weit ist.
+
 ## 5. Quests: Ablauf und Auflösung
 
-**Das Eigene** ist die Handlung, die in keiner anderen Quest vorkommt (`SPIELBUCH.md`, Abschnitt 13). Jede Quest kennt fünf Zustände: unentdeckt, begonnen, gesichert, verpasst, Nachspiel. Auch eine verpasste hat ein Nachspiel.
+**Das Eigene** ist die Handlung, die in keiner anderen Quest vorkommt (`SPIELBUCH.md`, Abschnitt 13). Drei Dinge werden getrennt gemerkt: **wie weit** man ist, **was herauskam** und **welche Reaktionen** noch ausstehen. Schief bewohnt, absichtlich verschwiegen und nie gefunden sind drei verschiedene Ergebnisse mit drei verschiedenen Antworten. Maßstab ist Iljas schiefes Haus: Auch das Misslungene ist fertig und bewohnbar.
 
 **Herr Direktor.** Fünf Umzüge: Riffbecken, Hafen, Moorteich, Kapitänswanne, Schulaquarium, Graben. Der letzte liegt vor der Wahl, noch im Wasser: Dort schwimmt er voraus, und man hält ihm die Hitzeschwaden vom Leib. *Das Eigene:* **Den Kübel nicht verschütten.** Laufen schwappt, Springen kostet Wasser. Jeder Weg stellt es anders: Gefälle, Wind, eine Kette aus Bewohnern, die ihn weiterreichen. *Folge:* Alle grüßen ihn. Im Ende bleibt er oben oder schwimmt fort. Das Schild stammt aus dem Büro des echten Bergwerksdirektors, der als Erster draußen war.
 
 **Ein Zug pro Tag.** Siehe Abschnitt 1. *Das Eigene:* **Schach,** eine geschriebene Partie mit Abzweigungen. *Folge:* zusätzliche Szene im Epilog.
 
-**Veits Rekord.** Sieben Behauptungen: 40 Meter ohne Luft. Mit einem Hai gerungen. Eine Tür am Meeresgrund. Gold gefunden. Unter Wasser geschlafen. Einen Fisch gesiezt. Eine Frau singen gehört. Wahr ist die Frau, die sang. *Das Eigene:* **Nachmessen.** Mit Lotleine und Tauchuhr Veits eingezeichnete Route abfahren und mit seinem Tauchbuch vergleichen. Was nicht aufgeht, streicht er selbst durch. *Folge:* Aushang mit seinen Rekorden, durchgestrichen und stolz.
+**Veits Rekord.** Sieben Behauptungen, alle auf derselben Tauchroute: vierzig Meter ohne Luft. Mit einem Hai gerungen. Durch eine Tür geschwommen, während die Uhr schlug. Gold gefunden, wo nie eine Welle war. Unter Wasser geschlafen und bei Ebbe aufgewacht. Einen Fisch gesiezt, zweimal am selben Tag an zwei Enden der Route. Eine Frau singen gehört. Wahr ist die Frau, die sang. *Das Eigene:* **Eine Lügengeschichte nachstellen.** Veit steckt sieben Fähnchen auf die Karte. Man taucht die Route mit Uhr und Lotleine ab und legt Zeiten, Luftpausen und alte Wasserlinien daneben. Sechsmal geht es nicht auf. Am letzten Punkt endet ein Rohr in der Glocke, und darin singt es wirklich. *Folge:* Aushang mit seinen Rekorden, eigenhändig durchgestrichen und stolz.
 
-**Socke.** Er nimmt sich zweimal etwas Entbehrliches, nie etwas Wichtiges. *Das Eigene:* **Sich ziehen lassen.** Beim dritten Mal hält man sich an ihm fest und lenkt nur mit dem Gewicht, schneller, als man je schwimmen könnte. Am Ende liegt sein Nest, leer. *Folge:* Er zieht ein.
+**Socke.** Er nimmt sich zweimal etwas Weiches und Entbehrliches, nie etwas Wichtiges. *Das Eigene:* **Sich ziehen lassen.** Beim dritten Mal hält man sich an ihm fest und lenkt nur mit dem Gewicht, schneller, als man je schwimmen könnte, zuletzt unter dem eigenen Steg hindurch. Am Ende liegt sein Nest: die gestohlenen Sachen, zu einer halben Schlafmulde gelegt. *Folge:* Man hält ihm im Hafen zwei Plätze frei, er sucht sich einen aus und schläft mit dem Kopf auf genau diesen Sachen.
 
-**Rosas letztes Beet.** Am Abend vor Schleuse 2 sagt Rosa: „Morgen ist das weg. Außer das Wasser überlegt es sich.“ Vorher sieht man im Riff eine Pfütze, die ein Salzrand hält. *Das Eigene:* **Dicht bauen.** Eine Probe zeigt aufsteigende Blasen, wo der Rand undicht ist. Es zählt, ob er hält, nicht wie viele Felder er hat. *Folge:* Garten mit Meeresteil, oder ein leeres Beet, das sie trotzdem jeden Tag gießt. Dieselbe Bauweise braucht man im Ende „Öffnen“.
+**Rosas letztes Beet.** Beim ersten Besuch zeigt Rosa, was verloren geht. Sobald Schleuse 2 bereit ist, sagt sie es noch einmal, notfalls über Funk: „Wenn du ziehst, läuft mir das Beet aus.“ Vom Hebel kann man direkt zurück. Eine Lösung nennt sie nicht. Im Riff sieht man vorher eine Pfütze, die ein Salzrand hält. *Das Eigene:* **Dicht bauen.** Eine Probe zeigt aufsteigende Blasen, wo der Rand undicht ist. Es zählt, ob er hält, nicht wie viele Felder er hat. *Folge:* Garten mit Meeresteil, oder ein leeres Beet, das sie trotzdem jeden Tag gießt.
 
 **Moorlichter.** Drei Lichter. Zwei sind Quallen, eines ist eine Laterne, an der ein Zettel mit dem Datum der letzten Füllung hängt: in Eddas Schrift, vor vier Monaten. *Das Eigene:* **Die eigene Lampe löschen.** Im Dunkeln dem Licht folgen, das nicht pulsiert, und auf den Boden hören, der bei jedem Schritt anders klingt. *Folge:* Ihre Laterne hängt am Steg. Rosa füllt sie nach, wenn niemand hinsieht.
 
@@ -165,31 +172,31 @@ Kein Kampf. Ein Anglerfisch von der Größe eines Hauses, blind, folgt Wärme. E
 
 **Aufrecht.** Iljas Schiff soll gerade stranden. *Das Eigene:* **Lasten verteilen.** Vier Zonen, Balken biegen sich sichtbar durch und knarzen, bevor sie brechen. Beim Absenken sieht man live, ob es hält. *Folge:* Gerades oder schiefes Haus, beide bewohnbar. Im schiefen rollt alles nach links, und Ilja hat gelernt, damit zu leben.
 
-**Das Klavier.** Deckel, Pedal, Saitensatz, elf Tasten, Stimmschlüssel. Die Teile liegen auf Wegen, die man ohnehin geht. Eines schenkt der Sammler, falls er lebt, sonst liegt es in seinem Raum. *Das Eigene:* **Stimmen nach Gehör.** Zwei Töne schweben gegeneinander, man dreht, bis das Flattern aufhört. Es ist auch zu sehen. *Folge:* Es wird nie ganz richtig klingen. Abends spielt jemand, je nach Vertrauen ein anderer.
+**Das Klavier.** Deckel, Pedal, Saitensatz, elf Tasten, Stimmschlüssel. Die Teile liegen auf Wegen, die man ohnehin geht. Den Deckel hat der Sammler. Heimgebracht schenkt er ihn her, erlegt liegt er in seinem Raum. Wer ihm nie begegnet, passt den Deckel vom Klavier der Fähre ein, das Geschenk kann auch später noch kommen und hat dann eine Verzierung, die sonst keiner hat. *Das Eigene:* **Einen Ton aus dem Wasser holen.** Nass zupft man die letzte heile Saite und zeichnet ihre Wellen auf. Trocken dreht man, bis die Saiten dieselbe Spur ziehen. Wer die Aufzeichnung verpasst hat, bekommt den Ton von Ilja, er klopft ihn an den Rumpf. Alles ist auch zu sehen. *Folge:* Es wird nie ganz richtig klingen. Abends spielt jemand, je nach Vertrauen ein anderer.
 
-**Fracht ohne Hafen.** In den Papieren steht Fisch. *Das Eigene:* **Wiegen.** Mit dem Ladebaum Kisten gegeneinander aufhängen, bis klar ist: So schwer ist kein Fisch. Darin ist Schaum. *Folge:* Ilja gibt zu, dass er sie unterschrieben hat, ohne zu lesen. Er liest jetzt alles. Laut.
+**Fracht ohne Hafen.** In den Papieren steht Fisch, der Stempel ist vom dritten Tag nach der Flut. *Das Eigene:* **Kisten schwimmen lassen.** Mit dem Ladebaum lässt man zwei gleich beschriftete Kisten ins Wasser. Eine geht unter, eine bleibt oben. Im Wasser dreht man sie um: Unter der übermalten Aufschrift steht die Nummer des Löschgeräts von der Schleuse. *Folge:* Ilja gibt zu, dass er unterschrieben hat, ohne zu lesen. Er liest jetzt alles. Laut.
 
-**Unzustellbar.** Sieben Briefe. Vier Empfänger findet man, zwei nur ihre Gräber, einer ist an „E.“ und von „A.“, geschrieben am Tag vor der Flut. *Das Eigene:* **Pläne übereinanderlegen.** Der alte Stadtplan, bei nassem Ort abgezeichnet, passt erst auf die trockenen Hausnummern, wenn man ihn dreht. *Folge:* Briefkästen im Hafen. Den Brief an E. darf man öffnen oder nicht. Ada freut sich über beides.
+**Unzustellbar.** Sieben Briefe in einem gewachsten Sack, darum kann man sie noch lesen. Vier Empfänger findet man, zwei nur ihre Gräber, einer ist an „E.“ und von „A.“, geschrieben am Tag vor der Flut. *Das Eigene:* **Pläne übereinanderlegen.** Der alte Stadtplan, bei nassem Ort abgezeichnet, passt erst auf die trockenen Hausnummern, wenn man ihn dreht. *Folge:* Briefkästen im Hafen. Den Brief an E. darf man öffnen oder nicht. Ada freut sich über beides. Im Koop öffnen ihn beide oder keiner.
 
 **Fundbüro.** Acht Dinge mit Schild, von manchen fehlt der halbe Name. *Das Eigene:* **Spuren lesen.** Jedes Stück hat eine Vorder- und eine Rückseite, gezeichnet in groß. Abnutzung, Knoten, Flecken verraten, wem es gehört hat. Falsch zugeordnet gibt es eine andere Geschichte statt eines Fehlers. *Folge:* Regal im Haus. Der achte ist ein Kinderhandschuh mit dem eigenen Namen. Marta sammelt auch, was das Meer anschwemmt: Edda nahm dich einmal mit, da fiel er vom Steg. Am Türstock im Pegelhaus ist die Größe eines Vierjährigen angezeichnet. Zu zweit ist es ein Paar, für jeden einer.
 
-**Klassenfoto.** 14 Kinder, 13 Namen. Zwei Mädchen sehen gleich aus. *Das Eigene:* **Das Bild nachstellen.** Mit der alten Kamera am alten Standpunkt stellt man Bewohner, Stühle und Hüte auf die Plätze der Kinder, bis es passt. Auf einen Platz will sich niemand stellen. Marta sagt, wer da stand. *Folge:* Beide Fotos hängen nebeneinander im Haus, der vierzehnte Name steht in Martas Schrift darunter.
+**Klassenfoto.** 14 Kinder, 13 Namen. Zwei Mädchen sehen gleich aus. *Das Eigene:* **Das Bild nachstellen.** Mit der alten Kamera am alten Standpunkt setzt man Bewohner, Stühle und Hüte auf die Plätze der Kinder. Dafür stehen alle still, man tauscht Plätze mit einem Klick, und wer falsch steht, sagt etwas dazu. Einen Platz hält Marta frei: „Der gehört der Fotografin.“ *Folge:* Sie stellt am Ende selbst den Selbstauslöser und sich daneben. Beide Fotos hängen nebeneinander im Haus, der vierzehnte Name steht in ihrer Schrift darunter.
 
-**Kein guter Stahl.** Tildes letztes Messer liegt im Riff. *Das Eigene:* **Schmieden im Takt mit ihr:** erhitzen, schlagen, drehen, zu zweit an einem Stück. Oder man verschweigt den Fund. *Folge:* Es wird zum Türgriff. Verschweigt man es, bleibt ihr Platz am Werkzeugbrett leer. Sie hat den Rostfleck an deiner Tasche gesehen.
+**Kein guter Stahl.** Tildes letztes Messer liegt im Riff. *Das Eigene:* **Schmieden im Takt mit ihr,** zu zweit an einem Stück, bis aus der Klinge ein Griff wird. Man sucht eine Luke aus, durch die man ständig geht, und probiert mit vollen Händen, ob sie mit dem Ellenbogen aufgeht. Tilde bessert nach. Oder man verschweigt den Fund. *Folge:* Der Griff hilft jeden Tag, auch mit Herrn Direktor im Kübel. Verschweigt man es, bleibt ihr Platz am Werkzeugbrett leer. Sie hat den Rostfleck an deiner Tasche gesehen.
 
 **Der Große.** Nachts, bei Nebel. Kommt drei Nächte keiner, bringt Korbinian welchen mit: eine Pfeife und feuchtes Holz. *Das Eigene:* **Einen Köder erfinden,** der genau richtig sinkt, und ihn nach Korbinians Handbewegung führen. *Folge:* Der Fisch ist wirklich so groß. Korbinian lässt ihn frei und sagt zwei Sätze. Eine Kerbe am Steg, höher als jeder Mensch. Niemand glaubt es, außer dir.
 
-**Hausbesuch.** Eine Salzkrabbe behandeln, statt sie zu bekämpfen. *Das Eigene:* **Im gleichen Takt atmen.** Nur wenn ihr Panzer sich hebt, darf man sie berühren. Wer hastet, muss von vorn beginnen. Anselm schaut zu und sagt, was er nicht weiß. *Folge:* Sie wohnt im Hafen und kneift nur Veit.
+**Hausbesuch.** Eine Salzkrabbe behandeln, statt sie zu bekämpfen. *Das Eigene:* **Feuchte Tücher auflegen.** Kleine Blasen verraten, wo sie atmet. Diese Stelle bleibt frei, die anderen Platten weicht man eine nach der anderen auf, Anselm löst sie ab. Wer danebenliegt, dem rutscht nur das Tuch. Anselm fragt zuerst, was du siehst, und sagt, was er nicht weiß. *Folge:* Sie wohnt im Hafen und kneift nur Veit.
 
-**Fünf Töne.** Der Wind spielt in vier Rümpfen je einen Ton. *Das Eigene:* **Mit einem Windstoß um die Wette laufen.** Er braucht Zeit durch die Rümpfe. Luken so stellen, dass er sie in der richtigen Reihenfolge erreicht, und die letzte selbst zuhalten. Der fünfte Ton ist diese Pause, dieselbe wie vor „Gute Nacht“. Den Wind sieht man am Staub. *Folge:* Windharfe am Dach.
+**Fünf Töne.** Der Wind spielt in vier Rümpfen je einen Ton. *Das Eigene:* **Mit einem Windstoß um die Wette laufen.** Er braucht Zeit durch die Rümpfe. Luken so stellen, dass er sie in der richtigen Reihenfolge erreicht, und die letzte selbst zuhalten. Der fünfte Ton ist diese Pause, dieselbe lange wie bei Ada vor „Gute Nacht“. Den Wind sieht man am Staub. *Folge:* Windharfe am Dach.
 
-**Halbe-halbe.** Zwei Lieferungen mit verschiedenem Datum, ein Regal, zwei Ansprüche. *Das Eigene:* **Einen Laden einrichten,** mit einem Strich quer durch. Wohin man was stellt, bestimmt, wer recht bekommt. Die Wahrheit steht am Boden einer Kiste. *Folge:* ein Laden oder zwei halbe, beide verkaufen alles.
+**Halbe-halbe.** Zwei Lieferscheine, derselbe Liegeplatz, verschiedene Daten. Beide haben recht: Das Wasser stand jedes Mal anders hoch. *Das Eigene:* **Ein Regal auf den richtigen Pegel ziehen.** Es hängt an alten Wasserkerben. Oben passt es an Kurts Luke, unten an Karlas, und am Kistenboden stehen beide Stempel. Dann entscheidet man: ein Laden, der wechselt, oder zwei halbe mit einem Strich dazwischen. *Folge:* beide verkaufen alles und reichen sich abends die letzte Kiste über den Strich.
 
 **Zu laut.** Eine Glocke für Moll, die man fühlt statt hört. *Das Eigene:* **Eine Glocke gießen.** Größe, Metall und Wandstärke ausprobieren, das Wasserglas daneben zeigt, was der Boden spürt. *Folge:* Sie ruft alle kurz vor 19 Uhr, drei Schläge, dann erst kommt der Funk.
 
-**Einschreiben.** Eine Unterschrift, 40 Jahre fällig. Die Empfängerin ist Marta. *Das Eigene:* **Das Postamt wieder in Betrieb nehmen.** Rohrpost, Waage, Stempel, drei Schalter: Man schickt den Umschlag durch alle, bedient jeden selbst und muss vor ihm dort sein. Frau Habicht besteht auf jedem einzelnen. *Folge:* Das Formular hängt gerahmt. Frau Habicht hat den Postsack damals selbst liegen lassen.
+**Einschreiben.** Eine Unterschrift, 40 Jahre fällig. Die Empfängerin ist Marta. *Das Eigene:* **Die Rohrpost wieder fahren lassen.** Man stellt die Weichen genau wie damals und läuft der Kapsel nach. Sie landet im Ausgangskorb, hinter dem Schalter von Frau Habicht. Dort hat sie sie liegen lassen. *Folge:* Marta quittiert mit dem heutigen Datum und lässt nichts zurückdatieren. Das Formular hängt gerahmt, mit beiden Daten.
 
-**Weißer Fleck.** Auf Juris Karte ist ein Raum, den es nicht gibt. *Das Eigene:* **Einen Raum nach Plan bauen,** ausgerichtet an zwei festen Punkten. Stimmt er, öffnet sich dahinter ein echter. Der Platz ist vor Höhlen und eigenen Bauten geschützt. *Folge:* neuer Ort mit seinem Namen.
+**Weißer Fleck.** Auf Juris Karte ist ein Raum, den es nicht gibt. *Das Eigene:* **Einen Raum nach Plan bauen,** ausgerichtet an zwei festen Punkten. Stimmt er, öffnet sich dahinter ein echter. Der Platz ist vor Höhlen und eigenen Bauten geschützt. *Folge:* neuer Ort mit seinem Namen. Durch das Fenster sieht man, dass der Steg genau dort liegt, wo der alte Bahnsteig war. Juri zeichnet die fehlende Hälfte auf ein Brett am Hafen, das man hochklappen kann.
 
 ## 6. Funk: die acht versteckten Sender
 
@@ -206,18 +213,21 @@ Kein Kampf. Ein Anglerfisch von der Größe eines Hauses, blind, folgt Wärme. E
 
 Siehe `STORY.md`. Dazu:
 
-- **Letzter Abend:** Vor der fünften Schleuse gibt es einen Kirtag. Man kann mit jedem reden. Rosa trägt den zehnten Namen ein. Marta liest das Protokoll vor, falls man sie nicht darum bittet, es zu lassen. Danach leert sich der Hafen, jeder geht noch einmal an seinen Ort.
-- **Sicherung vor beiden Wegen,** nicht nur vor dem Öffnen. „Heute nicht“ geht immer.
-- **Letztes Gespräch mit Ada,** vor der Wahl, über Funk, so lange man will. Danach ist keine Kernfrage mehr offen. Wer Eddas Geständnis aus dem Pegelbuch vorliest, erfährt, dass Ada es immer gewusst hat.
-- **Öffnen,** etwa 15 Minuten: den Rand bauen, umlegen, die Tiere ziehen fort, gemeinsamer Gang, die zehn Marken, Ada am offenen Tor, Umzug, 19 Uhr, Klopfen.
-- **Geschlossen,** etwa 15 Minuten: Glocke flicken, Ilja spleißt das Seil, die Fahrt hinunter mit der Bank an Bord. Jeder setzt sich einmal zu Ada, heimgebrachte Tiere ziehen draußen vorbei. Die zehn Namen werden gelesen. Dann der erste eigene Pegeldienst, der Spieler wählt jeden Satz.
+- **Verteilt, nicht gestapelt:** Das Protokoll wird bei Marta in Stufe 4 besprochen. Den zehnten Namen trägt Rosa ein, wenn man aus der Waschkaue heimkommt.
+- **Letzter Abend:** Vor der fünften Schleuse gibt es einen Kirtag, genau einmal. Man kann mit jedem reden. Marta liest das Protokoll vor allen vor, wenn man sie darum bittet. Danach geht jeder noch einmal an seinen Ort.
+- **Zwei Sicherungen:** eine, bevor man für einen der Wege etwas baut, und eine am Hebel. Beide Enden laden aus demselben Stand. „Heute nicht“ geht immer. Am nächsten Morgen leben alle weiter wie sonst, und Ada fragt nur, ob man noch einmal reden will.
+- **Letztes Gespräch mit Ada,** vor der Wahl, über Funk, so lange man will. Danach ist keine Kernfrage mehr offen. Dass sie den falschen Abend immer gekannt hat, sagt Ada von selbst. Wer ihr Eddas Geständnis aus dem Pegelbuch vorliest, bekommt dazu eine Antwort, die nur für Edda ist.
+- **Öffnen,** etwa 15 Minuten: den Ring bauen, umlegen, die Stille, die Tiere ziehen fort, gemeinsamer Gang, die zehn Marken, Ada am offenen Tor, Umzug, 19 Uhr, Klopfen.
+- **Geschlossen,** etwa 15 Minuten: die Kette durch den Schacht ziehen, Glocke flicken, Ilja spleißt das Seil, die Fahrt hinunter mit der Bank an Bord. Jeder setzt sich einmal zu Ada, heimgebrachte Tiere ziehen draußen vorbei. Die zehn Namen werden gelesen. Dann der erste eigene Pegeldienst, der Spieler wählt jeden Satz.
 - **Gegenprobe:** Das Team schreibt für jedes Ende drei Gründe auf, warum man es bereuen könnte, und drei, warum nicht. Fällt das bei einem leichter, wird nachgebessert.
-- **Beim Umzug** kommt alles mit, was man gebaut hat, dazu Wand, Briefkästen und offene Aufgaben. Nicht mit kommt das Meer: Der Kahn und die letzten Unterwasserräume stehen auf dem Trockenen, geangelt wird am Restsee. Jedes offene Ziel hat danach einen erreichbaren Ort. Von Rosas Garten geht ein Ableger mit, falls das Beet gerettet wurde.
+- **In beiden Enden kann Ada Nein sagen,** einmal zu etwas, das man ihr vorschlägt. Es bleibt dabei.
+- **Beim Umzug** kommt mit, was im Hafen steht, dazu Wand, Briefkästen und offene Aufgaben. Was draußen gebaut ist, bleibt, wo es ist. Die Grenze sieht man vorher, was genau darauf steht, darf man versetzen oder stehen lassen. Der Kahn und die letzten Unterwasserräume stehen auf dem Trockenen, geangelt wird am Restsee.
+- **Offene Quests nach „Öffnen“:** Nicht nur der Ort muss erreichbar sein, auch die Handlung muss noch gehen. Vor dem Hebel nennt das Spiel jeden betroffenen Schritt. Socke zieht einen beim Besuch auf einem Brett durch den flachen Zulauf. Herr Direktor bekommt sein Geleit im Seitenkanal. Späte Bosse fahren in einer Wanne zum Abfluss. Was schon vorher als verloren galt, bleibt verloren und behält sein Nachspiel. Von Rosas Garten geht ein Ableger mit, falls das Beet gerettet wurde.
 - **Epiloge:** ein Bild und zwei Sätze je Bewohner, abhängig von Vertrauen, Quest und Funkwahl. Dazu die Bosse, die heimgebracht wurden.
 
 ## 8. Die drei Echos im Einzelnen
 
-Regel in `SPIELBUCH.md`, Abschnitt 23. Jede Zeile hier ist Pflicht, nicht Vorschlag. Kommt eine Entscheidung zu spät für das dritte Echo, erklingt es im Nachspiel. Echos holen in der richtigen Reihenfolge nach, wenn man schnell weiterzieht.
+Regel in `SPIELBUCH.md`, Abschnitt 23. Jede Zeile hier ist Pflicht, nicht Vorschlag. Kommt eine Entscheidung zu spät für das dritte Echo, erklingt es im Nachspiel. Echos holen in der richtigen Reihenfolge nach, wenn man schnell weiterzieht. **Jedes Echo prüft den Pegel:** Was Wasser braucht, hat eine trockene Fassung. Der spät heimgebrachte Kalkrücken liegt dann nicht mehr im Tang, sein zu kleines Haus steht am Auslauf und hat neue Bewohner.
 
 | Entscheidung | Sofort | Tage später | Mindestens eine Stufe später |
 |---|---|---|---|
@@ -231,31 +241,41 @@ Regel in `SPIELBUCH.md`, Abschnitt 23. Jede Zeile hier ist Pflicht, nicht Vorsch
 | Rosas Beet gerettet | ein Becken bleibt grün | Rosa kocht damit | Ableger wachsen an Orten, wo du nie etwas gepflanzt hast |
 | Glöckner geschont | die Uhr schlägt | alle richten sich danach | in Stufe 5 hört man sie durch den Fels, als Richtung |
 | Glöckner erlegt | die Uhr geht, aber stumm | jemand fragt, wie spät es ist | im Graben fehlt der Klang, man orientiert sich schwerer |
-| Laterne aus „Moorlichter“ | hängt am Steg | jemand füllt sie nach | im Graben brennen zehn gleiche |
+| Laterne aus „Moorlichter“ | hängt am Steg | jemand füllt sie nach | in der Lampenstube brennen zehn gleiche. Eine davon trägt den Docht, den Rosa am Steg eingesetzt hat. |
 | Brief an E. geöffnet | man kennt den Inhalt | Marta merkt es | Ada fragt, ob er angekommen ist |
-| Brief an E. ungeöffnet | er liegt am Tisch | er wird nicht weggeräumt | man kann ihn Ada geben |
-| Tildes Messer verschwiegen | am Werkzeugbrett bleibt ein Platz leer | sie sucht am Riff | sie weiß es seit dem ersten Tag und sagt es beim letzten Kirtag |
+| Brief an E. ungeöffnet | er liegt am Tisch | er wird nicht weggeräumt | man kann ihn Ada geben, durch die kleine Schleuse, im Jausenkorb oder am Tisch |
+| Tildes Messer verschwiegen | am Werkzeugbrett bleibt ein Platz leer | sie sucht am Riff | sie weiß es seit dem ersten Tag und sagt es beim nächsten Fest |
 | Jemanden nicht gerufen | Rauschen | das Tonband hat den zweiten Ruf | die Person kommt als Gast und erzählt, was sie stattdessen getan hat |
 
 ## 9. Was hinter den seltenen Ereignissen steckt
 
-- **Geisterschiff:** Die Ausflugsfähre, die am Tag der Flut die letzten Leute wegbrachte. In der Nacht zog die Strömung sie ins Tal, dort verfing sich ihre Ankerkette. Seither zieht sie im Nebel ihre Kreise. Das Licht macht ein Schaufelrad am Heck. Beim ersten Mal kommt man nur aufs Deck, ab dem zweiten in Salon, Kombüse und Brücke. Die Passagierliste liegt in der Kapitänskajüte, die geht erst auf, wenn das Schiff auf Grund liegt. Elf Namen sind vorgeschrieben und nicht abgehakt. Ab Stufe 3 liegt sie auf Grund und ist jederzeit begehbar.
-- **Flaschenpost:** Zwölf Briefe von Ada aus den drei Wochen, bevor sie das Funkgerät reparieren konnte, in vier Flaschen. Sie schickte sie durch die kleine Schleuse am Dammtor. Die ersten sind sachlich, die letzten nicht mehr. Ohne Unterschrift. Nummer zwölf besteht aus einer Pegelzahl und „Gute Nacht da oben.“ Die vierte Flasche kommt erst ab Stufe 4, fehlende dann kurz hintereinander.
+- **Geisterschiff:** Die Ausflugsfähre, die am Tag der Flut die letzten Leute wegbrachte. In der Nacht zog die Strömung sie ins Tal, dort verfing sich ihre Ankerkette. Seither zieht sie im Nebel ihre Kreise. Das Licht macht ein Schaufelrad am Heck. Beim ersten Mal kommt man nur aufs Deck, ab dem zweiten in Salon, Kombüse und Brücke. Die Passagierliste liegt in der Kapitänskajüte, die geht erst auf, wenn das Schiff auf Grund liegt. Für die Abendfahrt steht ein Sammelposten: „Spätschicht, 11“, daneben elf leere Kästchen. Wer sie Marta zeigt, darf der offiziellen Geschichte früher widersprechen. Ab Stufe 3 liegt sie auf Grund und ist jederzeit begehbar.
+- **Flaschenpost:** Zwölf Briefe von Ada aus den drei Wochen, bevor sie das Funkgerät reparieren konnte, in vier Flaschen. Sie schickte sie durch die kleine Schleuse am Dammtor. Die ersten sind sachlich, die letzten nicht mehr. Ohne Unterschrift. Das Salz hat die Schrift blind gemacht. In Rosas Küche hält man die Blätter über den Dampf, nicht zu nah, nicht zu lang, und die Zeilen kommen eine nach der anderen wieder. Ohne Küche geht es über jedem Kessel. Nummer zwölf besteht aus einer Pegelzahl und „Gute Nacht da oben.“ Die vierte Flasche kommt erst ab Stufe 4, fehlende dann kurz hintereinander.
 - **Walgesang:** Es gibt keinen Wal. Es ist Adas Wettermaschine. Mit jeder Schleuse klingt sie ruhiger, weil wieder jemand oben wohnt.
 - **Sternschnuppennacht:** Der Wunsch des Spielers, eine Wahl aus fünf, kommt im Epilog zurück. Marta wünscht sich laut etwas Harmloses und schaut dabei zum Wasser.
 - **Der große Schwarm** flieht vor dem warmen Boden. Woher er kommt, dort brennt es.
 - **Meeresleuchten:** Beim ersten nach einer Entscheidung über einen Boss zeichnet es dessen Umriss nach, falls er heimgebracht wurde. Das Bild wartet, bis Wetter und Nacht passen.
+- **Nach „Öffnen“** gibt es kein tiefes Wasser mehr. Was man verpasst hat, hinterlässt eine Spur statt des Ereignisses: Am stillen Rohr brummt noch einmal der Walgesang, wenn man die Kurbel dreht. Vor der Wahl kommt jedes noch fehlende einmal in die Nähe.
 
 ## 10. Skizzenbuch und Erinnerungswand
 
 - **Doppelseiten:** Hafen, Kielbogen, Salzfenster, Rosas Gewächshaus, Kinderspielplatz, hohler Tangbaum, Iljas Schiff, Leuchtturm, Funkerkabine, Schule, Kirche, das Haus mit der blauen Tür
 - **Eddas Zeichnungen** für verpasste nasse Seiten zeigen den Ort unter Wasser, wie sie ihn kannte. **Erst nach Stufe 4** liegt in der blauen Tür für alle ein loses Bündel älterer Blätter: dieselben Orte vor der Flut. Eine Wiese, ein Zaun, zwei Mädchen auf der Schaukel.
-- **Die blaue Tür** ist das Elternhaus von Edda und Ada. An der Wand dort hängt ebenfalls ein einzelner Nagel.
+- **Die blaue Tür** ist das Elternhaus von Edda und Ada. An der Wand dort hängt ebenfalls ein einzelner Nagel. Hängt man ein Stück aus der eigenen Wand daran, hat zu Hause jemand an den leeren Platz eine Zeichnung gehängt: die Rückseite des Stücks, mit allen Kratzern und einem Satz dazu. Zurückholen geht jederzeit.
 - **Erstes Stück an der Wand:** In der ersten Woche liegt morgens ein nasses Foto am Steg, daneben Otterspuren. Es zeigt das Boot, mit dem man gestrandet ist, vom Wasser aus. Beim Sammler steht eine Kamera mit Selbstauslöser zwischen lauter gleich schiefen Bildern. Socke klaut dort regelmäßig.
 - **Letztes Stück:** je nach Ende die Teetasse oder das Mikrofonblatt. Darauf steht genau der Text, den man gewählt hat.
 
 ## 11. Nach dem Ende
 
-- **Nach „Öffnen“:** Das ganze Tal ist begehbar, der Hafen steht am neuen Platz. Ada ist da. Sie ist ungeübt mit Menschen und Himmel und gewöhnt sich langsam. Der Rauch bleibt an einer Stelle, die Brandwache geht reihum, du bist auch dran. Rosa pflanzt am Rand davon. Um 19 Uhr sitzen alle beisammen, niemand funkt.
-- **Nach „Geschlossen“:** Man liest um 19 Uhr selbst, Ada antwortet. Der Jausenkorb geht hinunter, manchmal kommt etwas herauf. Die Glocke fährt einmal in der Woche, man kann mitfahren und auf der Bank sitzen. Die Schachpartien gehen weiter. Ada lässt sich von der Bank aus erzählen, wie der Himmel heute ist. An einem Abend kommt ihre Antwort sehr spät. Niemand sagt, warum.
+- **Nach „Öffnen“:** Das ganze Tal ist begehbar, der Hafen steht am neuen Platz. Ada ist da. Sie ist ungeübt mit Menschen und Himmel und gewöhnt sich langsam. Der Rauch bleibt an einer Stelle, die Brandwache geht reihum, du bist auch dran. Bist du nicht da, übernimmt jemand, und man hört nachher, wer. Mit einer tragbaren Lampe geht man **unter den alten Bootswegen** hindurch: Im schrägen Licht erscheinen Kratzer von Kielen und Ankern, und jemand erkennt seine eigene Fahrt. Das ersetzt das Tauchen nicht, aber es ist etwas Neues. Rosa pflanzt am Rand davon. Um 19 Uhr sitzen alle beisammen, niemand funkt.
+- **Nach „Geschlossen“:** Man liest um 19 Uhr selbst, Ada antwortet. Der Jausenkorb geht hinunter, manchmal kommt etwas herauf. Die Glocke fährt einmal in der Woche, man kann mitfahren und auf der Bank sitzen. Die Schachpartien gehen weiter. Ada lässt sich von der Bank aus erzählen, wie der Himmel heute ist. An einem Abend kommt ihre Antwort sehr spät: „Ich hab eine Partie fertig gespielt. Gegen mich. Ich hab verloren.“ Manchmal ruft sie außer der Reihe: „Übernimm du kurz.“ Dann spürt man an der Kurbel, wann sie loslässt. Ist niemand da, macht es, wer eingeteilt ist. **Kleine Post nach unten:** Legt man etwas in den Korb, einen Fisch, eine Zeichnung, eine Blume, kommt am nächsten Abend ein Satz genau dazu. „Die Blume riecht nach Sonne.“
 - **In beiden gleich viel:** acht Abende, an denen Ada von früher erzählt, am Tisch oder über Funk, dieselben Geschichten. Keine davon ist nötig, um etwas zu verstehen. Dazu ein Ausflug je Bewohner, die übrigen seltenen Ereignisse und ein Kirtag nach je sieben Tagen, solange man mag.
+
+## 12. Begebenheiten: erste Ideen
+
+Regeln in `SPIELBUCH.md`, Abschnitt 14. Jede hat zwei Ausgänge, und mindestens einer bleibt sichtbar.
+
+- **Der Steg knarrt falsch.** Ein oft benutztes Brett klingt anders, darunter ist ein Nest. Man leitet alle über eine Seitenplanke um oder baut eine Haube darüber. Später sieht man den ausgetretenen Umweg, oder Junge schlüpfen zwischen den Schuhen hervor.
+- **Verwechselte Grüße.** Zwei Gäste reden gleichzeitig aufs Hafenband. Man trennt sie am Regler, oder man spielt das Durcheinander beim Essen vor. Dann stehen beide mit demselben falschen Geschenk am Steg.
+- **Die falsche Boje.** Sie trägt eine fremde Nummer. Darin sind eine Thermoskanne mit einem Rest Kaffee und ein Gruß aus dem unteren Tal. Behalten, zurückschicken oder antworten.
+- **Socke bringt etwas.** Eine Fahrradklingel, genau auf deinen Platz in der Stube. Behält man sie, klingelt er. Wirft man sie zurück, bringt er morgen etwas anderes und schaut beleidigt.
