@@ -24,98 +24,134 @@ const MUD: Ramp = [0x211f1f, 0x35322c, 0x4b473a, 0x625d4b, 0x7b7660];
 /** Wohin es von der Kante aus in den Fels geht. */
 const INWARD = { top: [0, 1], bottom: [0, -1], left: [1, 0], right: [-1, 0] } as const;
 
-/** Kanten, von denen das Meer abläuft, samt dem offenen Feld davor. Was man abbauen kann, bleibt aus, sonst hinge es später in der Luft. */
-interface Shore extends Edge {
+type Side = Edge["side"];
+const DRY = drained();
+const isDry = (column: number, row: number) => column >= 0 && column < COLUMNS && DRY.has(row * COLUMNS + column);
+
+/** Eine Seite eines Felds, aus dem das Meer abläuft, mit Fels dahinter. */
+interface Shore {
   readonly column: number;
   readonly row: number;
+  readonly side: Side;
 }
-const SHORES: readonly Shore[] = (() => {
-  const dry = drained();
-  return mapEdges().flatMap((edge) => {
-    const { x, y, side, isLoose } = edge;
-    if (isLoose || y < SHORE + 20 || y > LOW_SHORE - 12) return [];
-    const [column, row] = [Math.floor((x - INWARD[side][0] * 10) / TILE_SIZE), Math.floor((y - INWARD[side][1] * 10) / TILE_SIZE)];
-    return dry.has(row * COLUMNS + column) ? [{ ...edge, column, row }] : [];
-  });
-})();
+/**
+ * Aus den Feldern ergibt sich, welche Stücke es gibt und wo sie stehen. Das muss schnell gehen, die Engine fragt beim Start
+ * danach. Die genauen Kanten braucht erst, wer malt. Was man abbauen kann, bleibt aus, sonst hinge es später in der Luft.
+ */
+const SHORES: readonly Shore[] = [...DRY].flatMap((at): Shore[] => {
+  const [column, row] = [at % COLUMNS, Math.floor(at / COLUMNS)];
+  if (row < SHORE / TILE_SIZE + 1 || row > LOW_SHORE / TILE_SIZE - 2) return [];
+  return (["top", "bottom", "left", "right"] as const)
+    .filter((side) => riff.rows[row + INWARD[side][1]]?.[column + INWARD[side][0]] === "#")
+    .map((side) => ({ column, row, side }));
+});
 
 /** Oberste Reihe fester Bildpunkte je Spalte, wo man stehen kann. */
 type Floor = ReadonlyMap<number, number>;
 interface Piece {
   readonly name: string;
-  readonly edges: readonly Shore[];
-  readonly floor: Floor;
+  readonly sides: ReadonlySet<Side>;
   readonly left: number;
   readonly right: number;
   readonly top: number;
   readonly bottom: number;
+  readonly read: () => { readonly edges: readonly Edge[]; readonly floor: Floor };
 }
 
-const gather = (keyOf: (edge: Shore) => string): ReadonlyMap<string, readonly Shore[]> => {
-  const groups = new Map<string, Shore[]>();
-  for (const edge of SHORES) groups.set(keyOf(edge), [...(groups.get(keyOf(edge)) ?? []), edge]);
-  // Ein paar einzelne Bildpunkte sind keine eigene Kulisse wert.
-  return new Map([...groups].filter(([, edges]) => edges.length >= 14));
-};
-const pieceOf = (name: string, edges: readonly Shore[], frame: Pick<Piece, "left" | "right" | "top" | "bottom">): Piece => ({
-  name,
-  edges,
-  floor: new Map(edges.filter(({ side }) => side === "top").map(({ x, y }) => [x, y])),
-  ...frame,
-});
+function gather<T extends Shore>(shores: readonly T[], keyOf: (shore: Shore) => string): ReadonlyMap<string, readonly T[]> {
+  const groups = new Map<string, T[]>();
+  for (const shore of shores) {
+    const group = groups.get(keyOf(shore));
+    if (group) group.push(shore);
+    else groups.set(keyOf(shore), [shore]);
+  }
+  return groups;
+}
+
+/** Fasst Felder zu Stücken zusammen. Die Kanten dazu liest es erst beim ersten Malen. */
+function piecesBy(keyOf: (shore: Shore) => string, frameOf: (shores: readonly Shore[]) => Pick<Piece, "left" | "right" | "top" | "bottom">): readonly Piece[] {
+  let known: ReadonlyMap<string, readonly (Shore & Edge)[]> | null = null;
+  const edges = () => {
+    known ??= gather(
+      mapEdges().flatMap((edge) => {
+        const [dx, dy] = INWARD[edge.side];
+        const [column, row] = [Math.floor((edge.x - dx * 10) / TILE_SIZE), Math.floor((edge.y - dy * 10) / TILE_SIZE)];
+        return !edge.isLoose && isDry(column, row) ? [{ ...edge, column, row }] : [];
+      }),
+      keyOf,
+    );
+    return known;
+  };
+  return [...gather(SHORES, keyOf)].map(([name, shores]) => ({
+    name,
+    sides: new Set(shores.map(({ side }) => side)),
+    ...frameOf(shores),
+    read: () => {
+      const own = edges().get(name) ?? [];
+      return { edges: own, floor: new Map(own.filter(({ side }) => side === "top").map(({ x, y }) => [x, y])) };
+    },
+  }));
+}
 
 /** So tief zieht die Nässe höchstens ein, in Bildpunkten. */
 const SOAK = 24;
+/** So weit weicht gewachsener Fels von der Feldgrenze ab. */
+const ROUNDING = 6;
 /**
  * Die nasse Haut des Felses, in Streifen, die nicht größer sind als nötig: Die Engine zeichnet Kulissen erst nach dem
  * Vergrößern, jeder leere Bildpunkt kostet dort neunfach.
  */
-const SKIN: readonly Piece[] = [...gather(({ x, side, row }) => (side === "top" || side === "bottom" ? `${side}-${Math.floor(x / 256)}-${row}` : `${side}-${Math.floor(x / 48)}-${row >> 3}`))].map(
-  ([name, edges]) => {
-    const [dx, dy] = INWARD[edges[0]?.side ?? "top"];
-    const reach = (values: readonly number[], inward: number) => [Math.min(...values) - (inward < 0 ? SOAK : 0), Math.max(...values) + 1 + (inward > 0 ? SOAK : 0)] as const;
-    const [[left, right], [top, bottom]] = [reach(edges.map(({ x }) => x), dx), reach(edges.map(({ y }) => y), dy)];
-    // Eine ungerade Breite rückte das Bild um einen halben Bildpunkt.
-    return pieceOf(name, edges, { left, right: right + ((right - left) % 2), top, bottom });
+const SKIN: readonly Piece[] = piecesBy(
+  ({ column, row, side }) => (side === "top" || side === "bottom" ? `${side}-${column >> 4}-${row}` : `${side}-${column}-${row >> 3}`),
+  (shores) => {
+    const [columns, rows] = [shores.map(({ column }) => column), shores.map(({ row }) => row)];
+    const [left, right] = [Math.min(...columns) * TILE_SIZE, (Math.max(...columns) + 1) * TILE_SIZE];
+    const [top, bottom] = [Math.min(...rows) * TILE_SIZE, (Math.max(...rows) + 1) * TILE_SIZE];
+    const [dx, dy] = INWARD[shores[0]?.side ?? "top"];
+    if (dy !== 0) {
+      const edge = dy > 0 ? bottom : top;
+      return { left: left - ROUNDING, right: right + ROUNDING, top: edge - (dy > 0 ? ROUNDING : SOAK), bottom: edge + (dy > 0 ? SOAK : ROUNDING) };
+    }
+    const edge = dx > 0 ? right : left;
+    return { left: edge - (dx > 0 ? ROUNDING : SOAK), right: edge + (dx > 0 ? SOAK : ROUNDING), top: top - ROUNDING, bottom: bottom + ROUNDING };
   },
 );
 
+const startOf = (column: number, row: number) => {
+  let start = column;
+  while (isDry(start - 1, row)) start--;
+  return start + ((column - start) & ~15);
+};
+const endOf = (start: number, row: number) => {
+  let end = start + 1;
+  while (end < start + 16 && isDry(end, row)) end++;
+  return end;
+};
+/** Ein Schacht sieht in jeder Reihe gleich aus. Darum reichen dort drei Reihen je Bild. */
+const lastOf = (start: number, end: number, row: number) => {
+  const isSame = (at: number) => isDry(start, at) && startOf(start, at) === start && endOf(start, at) === end;
+  let last = row;
+  while (last % 3 < 2 && isSame(last + 1)) last++;
+  return last;
+};
 /**
  * Was auf dem Fels liegt und rinnt, je Reihe offener Felder ein Stück. Die Unterkante liegt immer in einem Feld, aus dem das
  * Meer abläuft: Daran erkennt die Engine, ab wann man es sieht.
  */
-const RUNS: readonly Piece[] = (() => {
-  const dry = drained();
-  const isDry = (column: number, row: number) => column >= 0 && column < COLUMNS && dry.has(row * COLUMNS + column);
-  const startOf = (column: number, row: number) => {
-    let start = column;
-    while (isDry(start - 1, row)) start--;
-    return start + Math.floor((column - start) / 16) * 16;
-  };
-  const endOf = (start: number, row: number) => {
-    let end = start + 1;
-    while (end < start + 16 && isDry(end, row)) end++;
-    return end;
-  };
-  /** Ein Schacht sieht in jeder Reihe gleich aus. Darum reichen dort drei Reihen je Bild. */
-  const lastOf = (start: number, end: number, row: number) => {
-    const isSame = (at: number) => isDry(start, at) && startOf(start, at) === start && endOf(start, at) === end;
-    let last = row;
-    while (last % 3 < 2 && isSame(last + 1)) last++;
-    return last;
-  };
-  const keyOf = ({ column, row }: Shore) => {
+const RUNS: readonly Piece[] = piecesBy(
+  ({ column, row }) => {
+    const start = startOf(column, row);
+    return `${start}-${lastOf(start, endOf(start, row), row)}`;
+  },
+  (shores) => {
+    const { column, row } = shores[0] ?? { column: 0, row: 0 };
     const start = startOf(column, row);
     const end = endOf(start, row);
-    return `${start}-${end}-${lastOf(start, end, row)}`;
-  };
-  return [...gather(keyOf)].map(([name, edges]) => {
-    const [start = 0, end = 0, last = 0] = name.split("-").map(Number);
-    const bottom = (last + 1) * TILE_SIZE;
-    const highest = Math.min(...edges.map(({ y, side }) => (side === "bottom" ? y - 11 : y - 5)));
-    return pieceOf(name, edges, { left: start * TILE_SIZE - 10, right: end * TILE_SIZE + 10, top: Math.min(highest, bottom - 6), bottom });
-  });
-})();
+    const bottom = (lastOf(start, end, row) + 1) * TILE_SIZE;
+    const highest = Math.min(...shores.map((shore) => shore.row * TILE_SIZE - (shore.side === "bottom" ? 14 : 0) + (shore.side === "top" ? 6 : 0)));
+    return { left: start * TILE_SIZE - 12, right: end * TILE_SIZE + 12, top: highest, bottom };
+  },
+);
 
 /** Eine Pfütze liegt, wo der Boden ein paar Schritte weit eben ist. `null`: hier ist keine. */
 function puddleAt(floor: Floor, x: number): { readonly middle: number; readonly half: number; readonly y: number } | null {
@@ -135,7 +171,8 @@ const isLooseAt = (x: number, y: number) =>
   [[0, 0], [-7, 0], [7, 0], [0, -7], [0, 7]].some(([dx = 0, dy = 0]) => "KC".includes(riff.rows[Math.floor((y + dy) / TILE_SIZE)]?.[Math.floor((x + dx) / TILE_SIZE)] ?? "#"));
 
 /** Nass bis in die Fugen: Der Fels ist dunkler. */
-function paintSkin(canvas: Canvas, { edges }: Piece): void {
+function paintSkin(canvas: Canvas, piece: Piece): void {
+  const { edges } = piece.read();
   for (const { x, y, side } of edges) {
     const [dx, dy] = INWARD[side];
     const soaked = 13 + noise(x / 9, y / 9, 982) * (SOAK - 13);
@@ -144,7 +181,9 @@ function paintSkin(canvas: Canvas, { edges }: Piece): void {
 }
 
 /** Der Film auf dem Stein: Auf ihm wandert das Licht, an den Wänden rinnt er, und von der Decke tropft es. */
-function paintShine(canvas: Canvas, { edges, bottom }: Piece, phase: number): void {
+function paintShine(canvas: Canvas, piece: Piece, phase: number): void {
+  const { bottom } = piece;
+  const { edges } = piece.read();
   for (const { x, y, side } of edges) {
     const [dx, dy] = INWARD[side];
     const spot = hash(x >> 1, y >> 1, 983);
@@ -177,7 +216,9 @@ function paintDrip(canvas: Canvas, x: number, y: number, phase: number, rarity: 
 }
 
 /** Was liegen blieb: Pfützen mit einem Stück Himmel darin, daneben Schlamm. Ab und zu fällt noch ein Tropfen. */
-function paintPuddles(canvas: Canvas, { edges, floor, bottom }: Piece, phase: number): void {
+function paintPuddles(canvas: Canvas, piece: Piece, phase: number): void {
+  const { bottom } = piece;
+  const { edges, floor } = piece.read();
   for (const { x, y, side } of edges) if (side === "bottom") paintDrip(canvas, x, y, phase, 0.985);
   for (const [x, y] of floor) {
     const ground = Math.min(y, bottom - 1);
@@ -200,7 +241,8 @@ function paintPuddles(canvas: Canvas, { edges, floor, bottom }: Piece, phase: nu
 }
 
 /** Von jeder Pfütze bleibt ein weißer Rand. */
-function paintRings(canvas: Canvas, { floor }: Piece): void {
+function paintRings(canvas: Canvas, piece: Piece): void {
+  const { floor } = piece.read();
   for (const [x, y] of floor) {
     const puddle = puddleAt(floor, x);
     if (!puddle) continue;
@@ -225,8 +267,8 @@ const stage = ({ left, right, top, bottom }: Piece, when: readonly Condition[], 
 export const AFTERMATH: Props = [
   ...SKIN.map((piece) => [`naesse-${piece.name}`, stage(piece, [not(received(DRYING.shine))], (canvas) => paintSkin(canvas, piece))] as const),
   // Dieselben Stücke wie bei den Pfützen, damit jede ihren Ring bekommt. Der liegt schon halb im Stein.
-  ...RUNS.filter(({ floor }) => [...floor.keys()].some((x) => puddleAt(floor, x))).map(
-    (piece) => [`salzring-${piece.name}`, stage({ ...piece, top: Math.min(...piece.floor.values()) - 2, bottom: piece.bottom + 6 }, [received(DRYING.puddles)], (canvas) => paintRings(canvas, piece))] as const,
+  ...RUNS.filter(({ sides, left, right }) => sides.has("top") && right - left > 3 * TILE_SIZE).map(
+    (piece) => [`salzring-${piece.name}`, stage({ ...piece, top: piece.bottom - 8, bottom: piece.bottom + 6 }, [received(DRYING.puddles)], (canvas) => paintRings(canvas, piece))] as const,
   ),
   ...RUNS.map((piece) => [
     `glanz-${piece.name}`,
@@ -240,7 +282,7 @@ export const AFTERMATH: Props = [
       true,
     ),
   ] as const),
-  ...RUNS.filter(({ edges }) => edges.some(({ side }) => side === "top" || side === "bottom")).map(
+  ...RUNS.filter(({ sides }) => sides.has("top") || sides.has("bottom")).map(
     (piece) => [`lache-${piece.name}`, stage(piece, [received(DRYING.shine), not(received(DRYING.puddles))], (canvas, phase) => paintPuddles(canvas, piece, phase), true)] as const,
   ),
 ];
