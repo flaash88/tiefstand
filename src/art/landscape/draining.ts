@@ -29,7 +29,7 @@ export function drainingAlpha(id: string, dryness: number): number | null {
 }
 
 /** Felder, aus denen das Meer abläuft. In den Restseen bleibt es stehen, dort gibt es nichts Nasses zu zeigen. */
-function drained(): ReadonlySet<number> {
+export function drained(): ReadonlySet<number> {
   const found = new Set<number>();
   for (let level = 0; level < ROWS; level++) {
     // Ein Feld läuft leer, wenn ein Weg zum Kartenrand führt, der nirgends höher liegt als es selbst.

@@ -4,7 +4,7 @@ import { eachEdge, grassAt, paintAlgae, paintCorals, turfAt } from "../stilprobe
 import { paintLadders, paintPlanks } from "../stilprobe/harbor";
 import { CORAL, DEAD_CORAL, DRY_LIME, DRY_ROCK, LIME, ROCK, WATER } from "../stilprobe/palette";
 import { Canvas, type Color, mix, noise, pick, type Ramp, smooth } from "../stilprobe/pixels";
-import { caveWallAt, saltAbove, type Stones, stoneSurface, underWater, WET_STONES } from "../stilprobe/terrain";
+import { BRITTLE, caveWallAt, saltAbove, type Stones, stoneSurface, underWater, WET_STONES } from "../stilprobe/terrain";
 import { BLOCK_SIZE, PatchGround } from "./patchGround";
 import { Slope } from "./slope";
 
@@ -86,7 +86,7 @@ function sunkenStoneAt(ground: PatchGround, x: number, y: number, wx: number, wy
     const surface = stoneSurface(ground, x, y, WET_STONES);
     return surface && underWater(ground, x, y, surface, down);
   }
-  const surface = stoneSurface(ground, x, y, ground.depth(x, y) > 15 ? DEEP_STONES : DRY_STONES);
+  const surface = stoneSurface(ground, x, y, ground.depth(x, y) > 15 && ground.tileAt(x, y) !== BRITTLE ? DEEP_STONES : DRY_STONES);
   return surface && saltBelow(ground, x, y, surface);
 }
 

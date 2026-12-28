@@ -1,9 +1,10 @@
 import { TILE_SIZE } from "../../contracts";
 import { halfWidth, type Needle } from "../stilprobe/backdrop";
 import { JELLYFISH } from "../stilprobe/growth";
-import { HOUSE, lamppostTop } from "../stilprobe/harbor";
-import { AMBER, DAWN, DUSK, FOAM, FOG, GLOW, HOT, LIGHT, MOON, NIGHT_SEA, NIGHT_SKY } from "../stilprobe/palette";
+import { HOUSE, lamppostTop, paintHouse } from "../stilprobe/harbor";
+import { AMBER, DAWN, DUSK, FOAM, FOG, GLOW, HOT, LIGHT, MOON, MOONLIGHT, NIGHT_SEA, NIGHT_SKY } from "../stilprobe/palette";
 import { Canvas, clamp, clouds, hash, mix, noise, pick, smooth } from "../stilprobe/pixels";
+import { mapEdges } from "./edges";
 import { COLUMNS, ground, isOpen, LOOSE, ROWS, sampler, skylight } from "./map";
 import { LOW_SHORE, SHORE, world } from "./props";
 
@@ -44,8 +45,10 @@ export function paintNight(): Canvas {
   const [sky, solid] = [skylight(), ground()];
   canvas.each((x, y) => {
     const open = sky(x, y);
-    // Wasser und Luft bleiben heller als Fels, sonst verschwänden in Höhlen Leitern und Kanten. Der Himmel selbst ist schon Nacht. Dort bleibt nur ein Hauch, damit Figuren und Möwen dazupassen.
-    let dark = 0.46 + 0.2 * solid(x, y) - 0.1 * smooth(0.1, 1, open) - 0.05 * smooth(SHORE, 0, y);
+    // Fels wird am dunkelsten, dann sieht man, was Wand ist und was Raum. Im Freien liegt nur ein Hauch: Himmel und Meer sind
+    // dahinter schon Nacht, und was sich davor bewegt, soll hell bleiben.
+    const rock = solid(x, y);
+    let dark = 0.46 + 0.2 * rock - 0.2 * smooth(0.1, 1, open) - 0.05 * smooth(SHORE, 0, y);
     let [warmth, tint] = [0, AMBER];
     for (const { x: lx, y: ly, radius, color, power } of LAMPS) {
       const [dx, dy] = [x - lx, y - ly];
@@ -57,11 +60,51 @@ export function paintNight(): Canvas {
     const inRoom = x >= ROOM.left && x < ROOM.right && y >= ROOM.top && y < ROOM.floor;
     if (inRoom) dark = Math.min(dark, 0.05);
     dark *= 1 - 0.75 * doorLight(x, y);
-    canvas.wash(x, y, 0x081a34, dark, 24);
-    canvas.wash(x, y, tint, (inRoom ? 0.06 : warmth * 0.3) + doorLight(x, y) * 0.16, 24);
+    // Unter Wasser ist sie dunkler als blau. Gemischt wird vor der Figur, also zählt jeder Schimmer, der hier nicht liegt.
+    canvas.wash(x, y, mix(0x081a34, 0x040d1a, smooth(SHORE - 8, SHORE + 24, y) * (1 - 0.6 * rock)), dark, 24);
+    canvas.wash(x, y, tint, (inRoom ? 0.06 : warmth * (tint === JELLY ? 0.2 : 0.3)) + doorLight(x, y) * 0.16, 24);
   });
+  paintMoonEdges(canvas, sky);
   canvas.sprite(SIGNAL.x - 1, SIGNAL.y - 1, [".aa.", "ahha", "ahha", ".aa."], { a: AMBER, h: HOT });
   return canvas;
+}
+
+/**
+ * Licht auf den Kanten: der Mond auf allem, was unter freiem Himmel liegt, ein Rest davon auch in Höhlen, damit man überall
+ * sieht, worauf man steht. Neben einer Lampe nimmt die Kante deren Farbe an.
+ */
+function paintMoonEdges(canvas: Canvas, sky: (x: number, y: number) => number): void {
+  for (const { x, y, side, isLoose } of mapEdges()) {
+    if (side === "bottom") continue;
+    const open = smooth(0.3, 0.9, side === "top" ? sky(x, y - 6) : sky(x + (side === "left" ? -10 : 10), y));
+    let [near, light] = [0, MOONLIGHT];
+    for (const { x: lx, y: ly, radius, color, power } of LAMPS) {
+      const warmth = clamp(1 - Math.hypot(x - lx, y - ly) / radius) * power;
+      if (warmth > near) [near, light] = [warmth, mix(MOONLIGHT, color, smooth(0.05, 0.5, warmth))];
+    }
+    const firm = isLoose ? LOOSE : 1;
+    if (side !== "top") {
+      // Der Mond steht links.
+      canvas.wash(x, y, light, (side === "left" ? 0.3 : 0.12) * open * open * firm, 24);
+      continue;
+    }
+    // Kein Strich, sondern Steine: Jeder fängt anders viel Licht, und auf manchen läuft es ein Stück die Vorderseite hinunter.
+    const stone = Math.floor((x + noise(x / 11, y / 16, 843) * 14) / 9);
+    const tone = hash(stone, y >> 3, 841);
+    const amount = 0.36 + 0.16 * tone + 0.2 * open;
+    canvas.wash(x, y, light, amount * firm, 24);
+    const spill = Math.round(tone * 4.2 + noise(x / 2.5, y, 844) * 1.4 - 1.4);
+    for (let down = 1; down <= spill; down++) canvas.wash(x, y + down, light, (0.14 + 0.12 * open - down * 0.035) * firm, 24);
+  }
+  // Mond auf dem Dach des Pegelhauses.
+  const house = new Canvas(ROOM.right - ROOM.left + 24, ROOM.top + 4, ROOM.left - 12, 0);
+  paintHouse(house, world);
+  const { width, height, data } = house.toImage();
+  for (let x = 0; x < width; x++) {
+    let top = 40;
+    while (top < height && (data[(top * width + x) * 4 + 3] ?? 0) < 255) top++;
+    if (top < height) canvas.wash(x + ROOM.left - 12, top, MOONLIGHT, 0.5 - 0.2 * (x / width), 24);
+  }
 }
 
 /** Aus beiden Türen fällt Licht flach über das Deck und verläuft sich. */
@@ -76,7 +119,7 @@ function doorLight(x: number, y: number): number {
 /** Zwei kleine Lichter, die erst nach dem Absenken etwas zu beleuchten haben. */
 export function paintFinds(): Canvas {
   const canvas = new Canvas(WIDTH, ROWS * TILE_SIZE);
-  for (const [column, row, radius, color, amount] of [[86.6, 26.4, 54, GLOW, 0.34], [84.5, 25.6, 34, 0xd8693f, 0.36]] as const) {
+  for (const [column, row, radius, color, amount] of [[86.6, 26.4, 54, GLOW, 0.2], [84.5, 25.6, 34, 0xd8693f, 0.36]] as const) {
     const [cx, cy] = [column * TILE_SIZE, row * TILE_SIZE];
     for (let dy = -radius; dy <= radius; dy++) for (let dx = -radius; dx <= radius; dx++) canvas.wash(cx + dx, cy + dy, color, clamp(1 - Math.hypot(dx, dy) / radius) ** 1.6 * amount);
   }
@@ -131,7 +174,7 @@ export function paintJellies(): Canvas {
       for (let dx = -radius; dx <= radius; dx++) {
         const away = Math.hypot(dx, dy);
         // In der Mitte schwächer, sonst läge der Schein vor der Qualle.
-        canvas.wash(cx + dx, cy + dy, JELLY, clamp(1 - away / radius) ** 1.8 * (0.26 + 0.16 * smooth(size * 0.6, size * 0.6 + 7, away)), 24);
+        canvas.wash(cx + dx, cy + dy, JELLY, clamp(1 - away / radius) ** 1.8 * (0.14 + 0.14 * smooth(size * 0.6, size * 0.6 + 7, away)), 24);
       }
     }
   }

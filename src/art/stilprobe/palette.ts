@@ -15,7 +15,10 @@ export const ALGAE: Ramp = [0x0b2f33, 0x12463f, 0x1f6550, 0x378a60, 0x67b072, 0x
 /** Seegras zum Ansehen: dieselbe Familie wie die Algen, aber ohne deren Leuchten. */
 export const TURF: Ramp = [0x0b2c33, 0x10403f, 0x18564d, 0x27705c, 0x44886a];
 export const WOOD: Ramp = [0x1d1a20, 0x35272a, 0x553a34, 0x7a5541, 0xa27a55, 0xcdaa78];
-export const RUST: Ramp = [0x1c1a20, 0x3a2425, 0x67332a, 0x994a2d, 0xc86f36, 0xeba35b];
+/** Rost ist braun. Was warm leuchtet, gehört dem Menschen. */
+export const RUST: Ramp = [0x1c1a20, 0x33262a, 0x543430, 0x774538, 0x9a6350, 0xbd937c];
+/** Nur Herr Direktor ist so golden. */
+export const GOLDFISH: Ramp = [0x1c1a20, 0x5a2a22, 0x8a3d28, 0xb8562c, 0xe88438, 0xffc06a];
 export const IRON: Ramp = [0x101c26, 0x1d303b, 0x344b54, 0x567072, 0x8aa099];
 
 /** Nach dem Absenken: Salz und Rost. Blaugrün bleibt nur, wo noch Wasser steht. */
@@ -28,8 +31,10 @@ export const STRAW: Ramp = [0x2e2422, 0x57402b, 0x856636, 0xb18d4c, 0xd8b872, 0x
 
 /** Nacht: ein eigenes Blau, kein abgedunkelter Tag. */
 export const NIGHT_SKY: Ramp = [0x0f1c36, 0x152947, 0x1d3a5a, 0x284f6c, 0x38697c, 0x54878c];
-export const NIGHT_SEA = 0x0a2036;
+export const NIGHT_SEA = 0x061526;
 export const MOON = 0xf2f4e4;
+/** Was der Mond auf Kanten legt. */
+export const MOONLIGHT = 0xb4d6dd;
 /** Glut hinter dem Himmel, morgens und abends. */
 export const DUSK_SKY = 0xe2583f;
 export const DAWN_SKY = 0xf08a96;

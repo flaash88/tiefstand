@@ -1,7 +1,7 @@
-import { TILE_SIZE } from "../../contracts";
-import { CORAL, DEAD_CORAL, FOAM, LIGHT, LIME, ROCK, WATER } from "./palette";
+import { CORAL, DEAD_CORAL, FOAM, INK, LIGHT, LIME, ROCK, WATER } from "./palette";
 import { type Canvas, type Color, clamp, dither, hash, mix, noise, pick, smooth, type Ramp } from "./pixels";
 import type { Ground, Relief } from "./relief";
+import { INNER, innerAt, strataAt } from "./strata";
 
 interface Stone {
   /** Eigene Helligkeit dieses Brockens, -0,5 bis 0,5. */
@@ -51,60 +51,22 @@ export function sink(color: Color, x: number, y: number, relief: Ground, extra =
 /** Größe der Brocken je Gestein. */
 const BLOCKS = { rock: { width: 17, height: 10 }, limestone: { width: 9, height: 7 }, coral: { width: 6, height: 6 } };
 
-/** Versteinerte Ammoniten tief im Fels. Mitte in Feldern, Radius in Bildpunkten. */
-const AMMONITES = [
-  { column: 51.5, row: 14.6, radius: 40 },
-  { column: 22.5, row: 29.5, radius: 26 },
-  { column: 69.4, row: 27.2, radius: 17 },
-  { column: 88.2, row: 33.6, radius: 30 },
-];
-/** Etwas Großes, das hier schon schwamm, als noch niemand Pegel gemessen hat. Schnauze links, in Feldern. */
-const SKELETON = { column: 37, row: 30.4 };
-
-function isFossil(wx: number, wy: number): boolean {
-  return AMMONITES.some((shell) => isShell(wx - shell.column * TILE_SIZE, wy - shell.row * TILE_SIZE, shell.radius)) || isBone(wx - SKELETON.column * TILE_SIZE, wy - SKELETON.row * TILE_SIZE);
-}
-
-function isShell(dx: number, dy: number, radius: number): boolean {
-  if (Math.abs(dx) > radius || Math.abs(dy) > radius) return false;
-  const distance = Math.hypot(dx, dy);
-  if (distance > radius) return false;
-  const turn = Math.atan2(dy, dx);
-  const rim = radius * 1.75 ** ((turn - Math.PI) / (2 * Math.PI));
-  if (distance > rim || distance < 1.5) return false;
-  // Logarithmische Spirale: Jede Windung ist um denselben Faktor größer als die davor.
-  const winding = (((Math.log(distance / rim) / Math.log(1.75)) % 1) + 1) % 1;
-  const rib = Math.abs(((turn * 13 + winding * 2.2) / Math.PI) % 1);
-  const width = distance * 0.56 * (1 - winding);
-  return width < 2 || (distance > 9 && winding > 0.2 && winding < 0.8 && rib < 0.34);
-}
-
-/** Schädel mit langer Schnauze, Wirbel, Rippen, Flossen und eine halbe Schwanzflosse. */
-function isBone(dx: number, dy: number): boolean {
-  if (dx < 0 || dx > 200 || Math.abs(dy) > 42) return false;
-  const spine = -14 * Math.sin((dx / 200) * Math.PI) + 5;
-  const off = dy - spine;
-  if (dx < 46) {
-    const jaw = dx < 24 ? 1 + dx * 0.12 : 4 + 9 * Math.sin(((dx - 24) / 22) * Math.PI * 0.8);
-    const eye = Math.hypot(dx - 33, off + 2);
-    if (eye < 5) return eye > 3.2;
-    return Math.abs(off) < jaw && (Math.abs(off) > jaw - 1.6 || (Math.abs(off) < 0.8 && dx < 27) || (dx < 24 && Math.abs(off) < 2 && dx % 3 < 1));
-  }
-  if (Math.abs(off) < 2.4) return dx % 5 < 3.6;
-  const belly = (dx - 50) / 82;
-  if (belly > 0 && belly < 1 && off > 0) {
-    const reach = 6 + 20 * Math.sin(Math.min(1, belly * 1.25) * Math.PI) ** 0.7;
-    return off < reach && (((dx - off * 0.32) % 6) + 6) % 6 < 1.5;
-  }
-  for (const [at, from, size] of [[70, 25, 20], [139, 3, 17]] as const) {
-    const [u, v] = [dx - at - (off - from) * 0.7, off - from];
-    if (v > 0 && v < size && Math.abs(u) < 5 - v * 0.14) return v % 4 < 2.8 && Math.abs(u % 3) < 2;
-  }
-  return dx > 176 && Math.abs(Math.abs(off) - (dx - 176) * 1.1) < 1.6;
-}
-
 /** Das feste Deck und selbst gebaute Planken sind aus demselben Holz. */
 export const isWood = (id: string | null) => id === "harbor-deck" || id === "planks";
+
+/** Eine Rippe aus mürbem Kalk, die nur die Spitzhacke bricht. */
+export const BRITTLE = "brittle-limestone";
+
+/** Mürber Kalk: senkrechte Lamellen, von Sprüngen durchzogen. Man sieht, dass er nicht mehr lange hält. */
+function brittleAt(wx: number, wy: number): number {
+  const shake = noise(wx / 7, wy / 7, 86) * 9;
+  const sinter = Math.sin((wx + noise(wx / 9, wy / 11, 87) * 5) * 1.25) * 0.07;
+  const steep = (wx * 0.9 + wy * 0.55 + shake) % 13;
+  const flat = (wy - wx * 0.45 + shake * 1.3) % 17;
+  if (steep < 1.3 || flat < 1.2) return -0.5;
+  // Gleich neben dem Sprung ist die Bruchkante frisch und hell.
+  return sinter + (steep < 2.4 || flat < 2.2 ? 0.2 : 0.06);
+}
 
 export const isCoral = (id: string | null) => id === "coral" || id === "dead-coral";
 
@@ -128,6 +90,8 @@ export interface Surface {
   /** Wie sehr die Oberfläche zum Licht zeigt, 0 bis 1. */
   readonly facing: number;
   readonly sun: number;
+  /** Helle Lippe und dunkle Kehle der Kante, auf der man steht. Das Wasser färbt sie kaum. */
+  readonly isTread: boolean;
 }
 
 /** Gewachsener Fels an einem Bildpunkt, ohne Wasser und Salz. null, wo keiner ist. */
@@ -144,7 +108,7 @@ export function stoneSurface(relief: Ground, x: number, y: number, stones: Stone
   }
   id ??= "rock";
   if (isCoral(id) && relief.depth(x, y) > 8 + noise(wx / 5, wy / 5, 70) * 8) id = "limestone";
-  const kind = isCoral(id) ? "coral" : id === "limestone" ? id : "rock";
+  const kind = isCoral(id) ? "coral" : id === "limestone" || id === BRITTLE ? "limestone" : "rock";
   const { width, height } = BLOCKS[kind];
   const depth = relief.depth(x, y);
   const normal = relief.normal(x, y);
@@ -161,18 +125,17 @@ export function stoneSurface(relief: Ground, x: number, y: number, stones: Stone
   level += stone.tone * (0.09 * (1 - smooth(16, 26, depth)) + 0.24 * surface) - stone.slant * 0.1 * surface;
   if (stone.seam < 1.1) level -= 0.05 * (1 - smooth(16, 30, depth)) + 0.14 * surface;
   if (depth < 1.6) level += facing > 0.35 ? 0.16 * (0.35 + sun) : -0.05;
-  if (id === "rock" && depth > 14) {
-    // Schichten: ruhige, gewellte Bänder, dazwischen feine helle Adern.
-    const bend = wy + noise(wx / 46, 0, 76) * 22 + noise(wx / 13, 1, 76) * 4;
-    const inner = smooth(14, 24, depth);
-    level += (hash(Math.floor(bend / 28), 0, 77) - 0.35) * 0.26 * inner;
-    if (bend % 28 < 1.2) level += 0.1 * inner * (noise(wx / 17, wy / 17, 80) > 0.42 ? 1 : 0);
-    if (isFossil(wx, wy)) level += 0.24 * inner;
-  }
+  // Worauf man steht, hat immer eine helle Lippe und darunter eine dunkle Kehle: Eine von beiden sieht man bei jedem Licht.
+  const isTread = depth < 2.7 && !relief.isSolid(x, y - 1 - Math.round(depth - 1)) && normal.y < -0.35;
+  if (isTread && depth < 1.6) level = Math.max(level, 0.82 + 0.1 * open + 0.08 * sun - (noise(wx / 3, wy / 6, 84) > 0.74 ? 0.12 : 0));
+  else if (isTread) level = Math.min(level, 0.02);
+  if (id === "rock" && depth > INNER) level += strataAt(wx, wy, innerAt(depth));
+  if (id === BRITTLE && !isTread) level = Math.max(level, 0.4 + 0.2 * open) + brittleAt(wx, wy);
   if (isCoral(id)) level += 0.08 + 0.16 * surface * Math.sin(noise(wx / 7, wy / 7, 78) * 22);
   // Ein gesetzter Riffblock bleibt auch unter Wasser tot, sonst sieht er aus wie Koralle, die niemand abbauen kann.
   const color = pick(id === "dead-coral" ? DEAD_CORAL : stones[kind], level, x, y, depth > 12 ? 0.08 : 0.32);
-  return { color, id, depth, facing, sun };
+  const isThroat = isTread && depth >= 1.6;
+  return { color: isThroat ? mix(color, INK, 0.7) : color, id, depth, facing, sun, isTread };
 }
 
 /** Salz über dem alten Meer: Wo das Wasser gestanden ist, bleibt eine weiße Kante. `above` zählt ab der Wasserlinie nach oben. */
@@ -184,10 +147,10 @@ export function saltAbove(color: Color, { depth }: Surface, wx: number, wy: numb
 }
 
 /** Fels unter Wasser: Farbe nach Tiefe, oben spielt Licht darauf. */
-export function underWater(relief: Ground, x: number, y: number, { color, id, depth, facing, sun }: Surface, down = relief.submerged(x, y)): Color {
+export function underWater(relief: Ground, x: number, y: number, { color, id, depth, facing, sun, isTread }: Surface, down = relief.submerged(x, y)): Color {
   const wx = x + relief.frame.left;
   const wy = y + relief.frame.top;
-  const sunken = sink(color, x, y, relief, id === "rock" ? 0 : -0.06, down);
+  const sunken = sink(color, x, y, relief, isTread ? -0.6 : id === "rock" ? -0.2 * innerAt(depth) : -0.06, down);
   if (depth >= 5 || facing <= 0.3) return sunken;
   const ripple = Math.abs(noise((wx + wy * 0.6) / 9, wy / 7, 81) - 0.5) + Math.abs(noise((wx - wy * 0.4) / 6, wy / 9, 82) - 0.5);
   return ripple < 0.13 ? mix(sunken, LIGHT, 0.6 * sun * (1 - smooth(20, 130, down))) : sunken;

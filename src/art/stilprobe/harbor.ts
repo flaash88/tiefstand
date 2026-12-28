@@ -34,12 +34,14 @@ export function paintPlanks(canvas: Canvas, relief: Ground): void {
         const board = Math.floor(wx / 13);
         const grain = noise(wx / 9, dy + board, 201) * 0.2;
         let level = 0.7 + hash(board, 0, 202) * 0.1 - (wx % 13 === 0 ? 0.4 : 0);
-        if (dy === 0) level += 0.18;
+        if (dy === 0) level += 0.24;
+        else if (dy === 1) level = 0.1;
         else if (dy === 4) level = 0.08;
         else if (dy > 4 && dy < 11) level = 0.34 + grain - (dy === 10 ? 0.16 : 0) + (dy === 5 ? 0.08 : 0);
         else if (dy >= 11) level = 0.1 + (wx % 32 < 6 ? 0.28 : 0) + grain * 0.4;
         if (id === "planks" && dy > 4) level = strutAt(dx, dy) + grain;
-        canvas.set(px, py, sink(pick(WOOD, level * shade, px, py, 0.14), px, py, relief));
+        // Die Kante, auf der man steht, bleibt auch im Dunkeln und unter Wasser zu sehen: oben hell, darunter ein Schatten.
+        canvas.set(px, py, sink(pick(WOOD, level * (dy === 0 ? Math.max(0.85, shade) : shade), px, py, 0.14), px, py, relief, dy < 2 ? -0.6 : 0));
       }
     }
   }

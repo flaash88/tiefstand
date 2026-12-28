@@ -1,6 +1,6 @@
 import { TILE_SIZE, type Condition } from "../../contracts";
 import { paintRuin, paintSluice } from "../stilprobe/harbor";
-import { AMBER, DEAD_CORAL, DRY_LIME, DRY_ROCK, FOAM, GLOW, HOT, INK, IRON, LIME, RUST, WATER, WOOD } from "../stilprobe/palette";
+import { AMBER, DEAD_CORAL, DRY_LIME, DRY_ROCK, FOAM, GLOW, GOLDFISH, HOT, INK, IRON, LIME, RUST, WATER, WOOD } from "../stilprobe/palette";
 import { type Canvas, type Color, clamp, hash, mix, noise, pick, type Ramp, smooth } from "../stilprobe/pixels";
 import type { Ground } from "../stilprobe/relief";
 import { sink } from "../stilprobe/terrain";
@@ -87,9 +87,10 @@ function paintDirector(canvas: Canvas, phase: number): void {
   const rows = tail
     ? ["....ff......", "..ddddd...f.", ".dbbbbbd.ff.", "dkkbbbbbbbf.", "dwkbbsbsbbf.", "mbbbbbsbd.f.", "bmmbbbbd..f.", ".bbbbdd.....", "...ff......."]
     : ["....ff......", "..ddddd.....", ".dbbbbbd..f.", "dkkbbbbbbff.", "dwkbbsbsbff.", "mbbbbbsbdff.", "bmmbbbbd..f.", ".bbbbdd.....", "....ff......"];
-  const colors = { d: RUST[3] ?? 0, b: RUST[4] ?? 0, s: RUST[2] ?? 0, f: RUST[5] ?? 0, k: INK, w: HOT, m: RUST[1] ?? 0 };
+  const colors = { d: GOLDFISH[3] ?? 0, b: GOLDFISH[4] ?? 0, s: GOLDFISH[2] ?? 0, f: GOLDFISH[5] ?? 0, k: INK, w: HOT, m: GOLDFISH[1] ?? 0 };
   const bob = Math.round(Math.sin(phase * TURN));
   canvas.sprite(BASIN.x - 6, BASIN.y - 21 + bob, isTurned ? rows.map((row) => [...row].toReversed().join("")) : rows, colors);
+  canvas.outline(0xffe2ae, true);
 }
 
 /** Der Kielbogen: ein Schiff, das kopfüber liegen blieb. Man taucht zwischen seinen Rippen durch. */
@@ -249,6 +250,7 @@ function paintVeit(canvas: Canvas, phase: number): void {
   // Bleistiefel. Einer davon hält den Takt zu etwas, das nur er hört.
   canvas.sprite(cx + 2, floor - 6 - taps, ["..Dddd..", "..gggg..", ".ggggggg", "gggggggg"], colors);
   canvas.sprite(cx + 1, floor - 2, ["mGGGGGGGG", "xxxxxxxxx"], colors);
+  canvas.outline(0xffe9b8);
 
   // Helm mit Guckloch und Gitter.
   for (let y = -7; y <= 6; y++) {
