@@ -359,7 +359,7 @@ Unter Wasser: Ohrenqualle, Strömungsloch, Muräne im Loch, Klappmuschel, Tinten
 
 ### Die Gerufenen
 
-Einmal je Stufe hört man am Funk **zwei Menschen vom Rand**. Nur einen kann man rufen: Jede Schleuse gibt beim Öffnen einen einzigen Stromstoß her, und der reicht, um genau ein Leitfeuer für eine neue Anlegestelle zu zünden. Wer nicht gerufen wird, kommt später mit dem Linienboot als Gast vorbei.
+Einmal je Stufe hört man am Funk **zwei Menschen vom Rand**. Nur einen kann man rufen: Jede Schleuse gibt beim Öffnen einen einzigen Stromstoß her, und der reicht, um genau ein Leitfeuer für eine neue Anlegestelle zu zünden. Wer nicht gerufen wird, kommt später als Gast vorbei.
 
 **Die Wahl entscheidet, mit wem du lebst, nie, was du kannst.** Jede Hilfe gibt es auch ohne die Person:
 
@@ -489,7 +489,7 @@ Seltene Ereignisse (Abschnitt 23) bestaunt man. In Begebenheiten greift man ein.
 | 5 | geheim |
 
 - **Vor jeder Öffnung sichert das Spiel** von selbst einen eigenen Spielstand. Im Pausenmenü heißt er „Bevor das Meer sank“, mit Schleuse und Datum. Er wird nie überschrieben.
-- **Vor dem Umlegen** sagt ein Bewohner von sich aus, was er davon hält. Die anderen fragt man, wenn man will. Das Spiel merkt sich, wen man gefragt hat, und benotet es nicht. Man sieht, was unwiederbringlich verloren geht, soweit man es entdeckt hat.
+- **Vor dem Umlegen** sagt ein Bewohner von sich aus, was er davon hält. Die anderen fragt man, wenn man will. Man sieht, was unwiederbringlich verloren geht, soweit man es entdeckt hat.
 
 **Sprachregel:** Oberfläche und Bewohner zählen „Schleusen“ hinauf, von 1 bis 5. „Stufe“ sagt im Spiel nur der Pegeldienst.
 
@@ -622,7 +622,7 @@ Hunger und Durst, Haltbarkeit von Werkzeug, Taschenplatz-Rätsel, Zufallsbeute m
 4. **Leben im Hafen,** in drei Teilen. Jeder ist für sich spielbar, und nach jedem testet Daniel:
    - **4a Menschen:** Einzug, Tagesablauf, Veit und die erste Funkwahl, Angeln, Tonband, Wetterglas, dazu das **Weltgedächtnis** (Abschnitt 23)
    - **4b Unter Wasser wohnen:** die **Unterwasserbasis** in der ersten Fassung (Raum, Luke, Pumpe, Fenster, Licht), Baupläne, Kommentare zu Bauten, Tiere mit Eigenleben
-   - **4c Erinnern und feiern:** Erinnerungswand, Skizzenbuch mit Vorher und Nachher, Wasserstände auf der Karte, die **Hafenstube**, die ersten sechs **Begebenheiten**, die ersten zwei seltenen Ereignisse und die volle Auswahl für die eigene Figur
+   - **4c Erinnern und feiern:** Erinnerungswand, Skizzenbuch mit Vorher und Nachher, Wasserstände auf der Karte, die **Hafenstube**, die ersten sechs **Begebenheiten**, der erste Kirtag, die ersten zwei seltenen Ereignisse und die volle Auswahl für die eigene Figur
 5. **Der rote Faden bis zum Ende:** Die Hauptgeschichte aller Stufen wird grob begehbar gebaut, mit beiden Enden, einfacher Grafik und ohne Nebenquests. Nur das Team spielt sie, automatisch und von Hand. So zeigt sich früh, ob Tempo und Logik halten. Sie ist nie auf der öffentlichen Seite zu sehen, und **Daniel spielt sie nicht.** Er erfährt nur das Ergebnis, ohne Spoiler. Eine unabhängige Prüfung der Geschichte gehört dazu.
 6. **Stufe 2, 3, 4, 5** nacheinander, in voller Qualität. Jede bringt ihre eigenen Nachwirkungen aus früheren Stufen, ihre Wiedersehen und je ein seltenes Ereignis mit, dazu ihr großes Tier, die Orte ohne Umkehr und Wände für tiefere Räume (Abschnitte 3 und 7). Nach jeder testet Daniel.
 7. **Nach dem Ende:** Weiterleben im Hafen. Damit ist das Spiel ganz durchspielbar.
