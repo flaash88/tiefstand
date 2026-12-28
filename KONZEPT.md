@@ -16,7 +16,7 @@ Tiefstand soll neben guten aktuellen Indie-Spielen bestehen können. Gemessen wi
 4. **Texte, die man weitererzählt:** kurz, eigen, mit Humor und Gewicht.
 5. **Ein Moment pro Stufe, den man nicht vergisst.**
 
-**Qualität vor Umfang.** Eine lebendige, glaubwürdige Welt mit Details, Geräuschen und Folgen ist wichtiger als weitere große Systeme. Wird es zu viel, kürzen wir nach der Liste in `SPIELBUCH.md`, Abschnitt 25, nie an den Details und nie am Ende.
+**Qualität vor Umfang.** Eine lebendige, glaubwürdige Welt mit Details, Geräuschen und Folgen ist wichtiger als weitere große Systeme. Dauert etwas länger, kommt es später dran, gestrichen wird es deshalb nicht (`SPIELBUCH.md`, Abschnitt 22 und 25).
 
 ## Spielablauf
 
@@ -45,7 +45,7 @@ Tiefstand soll neben guten aktuellen Indie-Spielen bestehen können. Gemessen wi
 - **Funken:** einmal pro Stufe eine folgenreiche Wahl, wen man ruft und was mitkommt.
 - **Verzweigung:** Entscheidungen ändern Dialoge, Einzüge, Epiloge und Einzelheiten an Orten, auch Stunden später. Schleusen, Wege der Hauptgeschichte und Rezepte bleiben immer erreichbar.
 - **Nebenquests:** Jede hat einen Menschen, einen Gedanken und eine sichtbare Folge im Hafen. Keine Sammelaufträge ohne Sinn. Jede hat etwas Eigenes zum Tun, das in keiner anderen vorkommt.
-- **Zwei Enden** an der letzten Schleuse: öffnen oder geschlossen lassen. Dazu ein kurzer Epilog pro Bewohner.
+- **Zwei Enden** an der letzten Schleuse, beide gleich viel wert. Dazu ein kurzer Epilog pro Bewohner.
 
 ## Offene Welt
 
@@ -69,9 +69,9 @@ Dinge, die man tut, weil man gern dort ist. Alles freiwillig: keine Pflicht, kei
 - **Kochen mit Rosa:** Rezepte aus nassen und trockenen Zutaten
 - **Funk durchdrehen:** versteckte Sender mit Musik, Zahlenrätseln und kleinen Geschichten
 - **Eddas Skizzenbuch:** Wer Tiere und Orte entdeckt, füllt ihre leeren Seiten.
-- **Schach** gegen Bewohner, jeder spielt anders
+- **Schnapsen** gegen Bewohner, jeder spielt anders
 
-Im Prototyp gibt es davon nur einen Vorgeschmack: einen versteckten Sender. Alles andere kommt nach der Ideenrunde mit Daniel.
+Im Prototyp gibt es davon nur einen Vorgeschmack: einen versteckten Sender. Was wann dazukommt, steht in `SPIELBUCH.md`, Abschnitt 14 und 22.
 
 ## Koop
 
@@ -86,21 +86,19 @@ Im Prototyp gibt es davon nur einen Vorgeschmack: einen versteckten Sender. Alle
 
 ## Welt
 
-Die Themen der Stufen 2 bis 5 sind ein Vorschlag und werden erst nach dem Prototyp festgelegt.
-
 | Stufe | Nass | Trocken |
 |---|---|---|
 | 1 | Riff | Kalkgebirge |
 | 2 | Algenwald | Moor aus toten Algen |
 | 3 | Wrackfeld | Schrottwüste |
 | 4 | Versunkener Ort | Ruinenstadt |
-| 5 | Tiefer Graben | nur im Ende „öffnen“ zu sehen |
+| 5 | Tiefer Graben | geheim |
 
-Fünf Stimmen, vier davon können einziehen. Jeder Bewohner bringt ein Handwerk mit und hilft, Vergessenes nachzubeschaffen.
+Vier Hauptfiguren ziehen ein, dazu vier Menschen, die man am Funk ruft. Jeder Bewohner bringt ein Handwerk mit und hilft, Vergessenes nachzubeschaffen.
 
 ## Spielzeit (Schätzung)
 
-Der Hauptweg dauert rund 7,5 Stunden, mit allen Nebenquests rund 10. Die Rechnung steht in `SPIELBUCH.md`, Abschnitt 15. Begebenheiten und Nebenaktivitäten kommen dazu.
+Der Hauptweg dauert rund 7 Stunden, mit allen Nebenquests und Bossen rund 10. Die Rechnung steht in `SPIELBUCH.md`, Abschnitt 15. Begebenheiten und Nebenaktivitäten kommen dazu.
 
 ## Aussehen und Klang
 

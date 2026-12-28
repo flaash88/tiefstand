@@ -84,4 +84,4 @@ Die Instanzen kennen die Chats der anderen nicht. Was nicht im Repo, in einem Is
 
 ## Grenze
 
-Die Reihenfolge steht in `SPIELBUCH.md`, Abschnitt 22: Prototyp, Kampf im Riff, Koop, Leben im Hafen, dann Stufe 2 bis 5. Nach jedem Schritt gibt Daniel frei. Niemand arbeitet vor.
+Die Reihenfolge steht in `SPIELBUCH.md`, Abschnitt 22: Prototyp, Kampf im Riff, Koop, Leben im Hafen, der rote Faden bis zum Ende (nur fürs Team), Stufe 2 bis 5, zweite Welle. Nach jedem Schritt gibt Daniel frei. Niemand arbeitet vor.

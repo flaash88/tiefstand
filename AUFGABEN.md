@@ -105,7 +105,7 @@ Voraussetzung: F4. Regeln in `SPIELBUCH.md`, Abschnitt 3 und 4.
 Voraussetzung: keine. Regeln in `SPIELBUCH.md`, Abschnitt 15, „Speichern“.
 
 - Drei Plätze, jeder mit eigenen Sicherungen. Der bisherige Stand samt Sicherungen wird Platz 1, nichts geht verloren.
-- Je Platz abrufbar: Stufe, Tag, Spielzeit, Zeitpunkt und ein kleines Bild vom Hafen. Das Bild darf fehlen, wenn der Platz im Browser knapp ist.
+- Je Platz abrufbar: geöffnete Schleusen („Schleusen offen: 2 von 5“), Tag, Spielzeit, Zeitpunkt und ein kleines Bild vom Hafen. Das Bild darf fehlen, wenn der Platz im Browser knapp ist.
 - Platz wählen, neu beginnen, löschen. Zwei offene Reiter überschreiben sich nicht.
 - Den Browser bitten, die Daten dauerhaft zu behalten
 - Die Verträge dafür kommen zuerst, als Ergänzung in einem kleinen PR, damit Mira parallel an M8 arbeiten kann. Darin auch, was M9 braucht: ein freiwilliges Ziel je Questschritt (Objekt oder Gegend).
@@ -214,6 +214,7 @@ Voraussetzung: Verträge aus F8, Ziele aus K5. Regeln in `SPIELBUCH.md`, Abschni
 
 - Kompassleiste oben, Aufgabe im Pausenmenü auswählen, abschaltbar. Am PC und am Handy darf sie nichts verdecken.
 - Veits erste Funksprüche: Er sitzt fest und bittet klar um Hilfe, in seinem Ton. Der Text der Aufgabe nennt den Grund.
+- Dazu die erste Seite aus dem Pegelbuch und Veits Dosen, Fakten in `STORY.md` und `SPIELBUCH-GEHEIM.md`, Abschnitt 1. Beide wurden am 28.12.2026 überarbeitet, bitte neu lesen.
 - Hebel mit fünf Kerben und Peilnadel im Pegelhaus, beide zum Ansehen. Fehlt dafür ein Objekt in der Karte, beschreibt Mira es für Kodo.
 - Probe: Jemand liest nur die Texte der ersten zehn Minuten und sagt in einem Satz, warum man das Meer senkt.
 
