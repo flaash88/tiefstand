@@ -8,7 +8,7 @@ Ziel: ein Riff, eine Schleuse, eine Stimme. Zuerst allein, dann zu zweit. Regeln
 2. **Alle parallel:** F2 bis F3, M1 bis M3, K1 bis K2
 3. **Zusammenführen:** F4, M4, K3
 4. **Daniel testet am PC**, zwischendurch am Handy, und gibt frei oder schickt Feedback
-5. **Klang:** M7. Danach **Kampf im Riff:** wird nach der Freigabe aus `SPIELBUCH.md`, Abschnitt 11, in Aufgaben zerlegt. Daniel testet.
+5. **Nachbessern:** F8, M8, M9, K5. Dann **Klang:** M7. Danach **Kampf im Riff** mit der Karte: wird nach der Freigabe aus `SPIELBUCH.md`, Abschnitt 11, in Aufgaben zerlegt. Daniel testet.
 6. **Koop:** F5, dann M6, M5 und K4
 7. **Daniel testet zu zweit** und gibt frei. Danach geht es nach `SPIELBUCH.md`, Abschnitt 22, weiter.
 
@@ -101,11 +101,21 @@ Voraussetzung: F4. Regeln in `SPIELBUCH.md`, Abschnitt 3 und 4.
 - Sicherung vor jeder Schleusenöffnung als eigener, nie überschriebener Spielstand
 - Tageslänge zum Testen einstellbar über die Adresse: `?tag=9`, `?tag=12`, `?tag=15`. Ohne Angabe gilt `content/spielwerte.json`.
 
+### F8: Drei Spielstände
+Voraussetzung: keine. Regeln in `SPIELBUCH.md`, Abschnitt 15, „Speichern“.
+
+- Drei Plätze, jeder mit eigenen Sicherungen. Der bisherige Stand samt Sicherungen wird Platz 1, nichts geht verloren.
+- Je Platz abrufbar: Stufe, Tag, Spielzeit, Zeitpunkt und ein kleines Bild vom Hafen. Das Bild darf fehlen, wenn der Platz im Browser knapp ist.
+- Platz wählen, neu beginnen, löschen. Zwei offene Reiter überschreiben sich nicht.
+- Den Browser bitten, die Daten dauerhaft zu behalten
+- Die Verträge dafür kommen zuerst, als Ergänzung in einem kleinen PR, damit Mira parallel an M8 arbeiten kann. Darin auch, was M9 braucht: ein freiwilliges Ziel je Questschritt (Objekt oder Gegend).
+
 ### F5: Koop
 Voraussetzung: Daniels Freigabe des Prototyps
 
 - Server in `server/` mit demselben Kern, als Docker-Container mit Anleitung für Daniels eigenen Server, verschlüsselte Verbindung hinter Reverse Proxy
 - Raumcode, Ein- und Aussteigen, Wiederverbinden, Welt auf dem Server speichern
+- Spielstand mit kurzem Code auf ein anderes Gerät mitnehmen: nicht erratbar, einmal gültig, läuft nach kurzer Zeit ab
 - Eigene Figur reagiert sofort, auch bei 150 ms Verzögerung
 - Hebel braucht beide Spieler, Luft teilen
 - Gemeinsames Lager im Hafen, aus dem Herstellen und Schleuse mitversorgt werden
@@ -192,8 +202,23 @@ Voraussetzung: F5. Gehört zum Schritt Koop, nicht zum Prototyp. Regeln in `SPIE
 - „So bleiben“ und „Überrasch mich“
 - Bilder im PR: alle Köpfe und Jacken nebeneinander in Spielgröße, dazu zwei Figuren zusammen, nass, trocken und nachts. Mit „Daniel entscheidet:“.
 
+### M8: Startbildschirm und Spielstände
+Voraussetzung: Verträge aus F8. Regeln in `SPIELBUCH.md`, Abschnitt 15, „Speichern“.
+
+- Startbildschirm mit Titel, drei Spielständen und „Neues Spiel“. Er soll so gut aussehen wie das Spiel. Wer schon spielt, ist mit einem Druck wieder drin.
+- Im Pausenmenü verschwinden „Sichern“ und „Laden“. Stattdessen „Zum Startbildschirm“, und klein darunter „Umziehen“ mit der Datei.
+- Kurzes, leises Zeichen beim Speichern. Eine klare Meldung, wenn es nicht klappt.
+
+### M9: Kompass und der Grund fürs Absenken
+Voraussetzung: Verträge aus F8, Ziele aus K5. Regeln in `SPIELBUCH.md`, Abschnitt 6 und 20.
+
+- Kompassleiste oben, Aufgabe im Pausenmenü auswählen, abschaltbar. Am PC und am Handy darf sie nichts verdecken.
+- Veits erste Funksprüche: Er sitzt fest und bittet klar um Hilfe, in seinem Ton. Der Text der Aufgabe nennt den Grund.
+- Hebel mit fünf Kerben und Peilnadel im Pegelhaus, beide zum Ansehen. Fehlt dafür ein Objekt in der Karte, beschreibt Mira es für Kodo.
+- Probe: Jemand liest nur die Texte der ersten zehn Minuten und sagt in einem Satz, warum man das Meer senkt.
+
 ### M7: Titelmelodie und Stimmprobe
-Voraussetzung: Daniel hat den Prototyp freigegeben. Regeln in `SPIELBUCH.md`, Abschnitt 19.
+Voraussetzung: M9. Den Prototyp hat Daniel am 28.12.2026 freigegeben. Regeln in `SPIELBUCH.md`, Abschnitt 19.
 
 - Drei Entwürfe für die Titelmelodie, aus Code, zum Anhören in einer Datei. Daniel wählt.
 - Die gewählte Melodie in Bruchstücken im Riff
@@ -227,6 +252,15 @@ Voraussetzung: F4, M4, K1, K2
 - Fehlerliste als Issues, je Issue ein Besitzer
 - Kurze Testanleitung für Daniel
 
+### K5: Nachbesserungen aus Daniels Test
+Voraussetzung: für die Ziele die Verträge aus F8
+
+- Ein Tag dauert 12 Minuten, in `content/spielwerte.json`. Luft, Quests und der Pegeldienst passen weiter dazu.
+- Ziel für jeden Questschritt, der einen Ort hat. Verstecktes bekommt nur eine Gegend.
+- Hebel und Peilnadel als Objekte im Pegelhaus
+- Test: Jeder Questschritt hat ein Ziel oder einen Grund zu warten. Kein Ziel verrät einen versteckten Ort.
+- Browserdurchlauf aus K3 an Startbildschirm und Spielstände anpassen, sobald M8 in `main` ist
+
 ### K4: Koop-Prüfung
 Voraussetzung: F5
 
@@ -237,7 +271,7 @@ Voraussetzung: F5
 - Test: Jede erlaubte Zusammenstellung lässt sich zeichnen, speichern und laden. Unbekannte Teile werden zur Vorgabe. Gleiche Schalfarben kommen nie vor, auch nicht bei gleichzeitigem Beitritt.
 - Balancing für zwei: Persönliche Ausrüstung ist für beide herstellbar, nichts verlangt zwei Spieler
 
-## Vorgemerkt, nach Daniels Freigabe des Prototyps
+## Vorgemerkt, noch ohne Termin
 
 - Gamepad (Mira, Ferdl)
 - Tasten selbst belegen (Mira)

@@ -44,16 +44,18 @@ Tiefstand soll neben guten aktuellen Indie-Spielen bestehen können. Gemessen wi
 - **Kein blockierter Spielstand:** Jedes Pflichtmaterial hat nach dem Absenken eine zweite Quelle. Ein automatischer Test prüft, dass das Ende von jeder Stufe aus erreichbar ist.
 - **Funken:** einmal pro Stufe eine folgenreiche Wahl, wen man ruft und was mitkommt.
 - **Verzweigung:** Entscheidungen ändern Dialoge, Einzüge, Epiloge und Einzelheiten an Orten, auch Stunden später. Schleusen, Wege der Hauptgeschichte und Rezepte bleiben immer erreichbar.
-- **Nebenquests:** Jede hat einen Menschen, einen Gedanken und eine sichtbare Folge im Hafen. Keine Sammelaufträge ohne Sinn.
+- **Nebenquests:** Jede hat einen Menschen, einen Gedanken und eine sichtbare Folge im Hafen. Keine Sammelaufträge ohne Sinn. Jede hat etwas Eigenes zum Tun, das in keiner anderen vorkommt.
 - **Zwei Enden** an der letzten Schleuse: öffnen oder geschlossen lassen. Dazu ein kurzer Epilog pro Bewohner.
 
 ## Offene Welt
 
 - **Eine einzige, zusammenhängende Welt.** Keine Levels, keine Ladepausen, keine Karte pro Stufe. Neue Tiefe schließt nahtlos an das an, was man kennt.
 - **Frei in alle Richtungen:** Vom Hafen geht es nach links, rechts, unten und später zu Fuß weiter. Wer umkehrt, kommt überall wieder hin.
+- **Man verirrt sich nicht:** Ein Kompass oben am Bildschirm zeigt, wohin die gewählte Aufgabe führt. Die Karte zeichnet sich beim Erkunden.
+- **Es geschieht etwas:** Etwa jeden zweiten Tag kommt eine kleine Begebenheit dazwischen, in die man eingreifen kann.
 - **Der Pegel ist die einzige große Grenze.** Innerhalb einer Stufe ist die Reihenfolge frei, und zur Schleuse führen mindestens zwei Wege.
 - **Wann abgesenkt wird, entscheidet der Spieler.** Niemand drängt, nichts läuft ab.
-- **Neugier zahlt sich aus:** Pro Stufe gibt es mehr Orte, als die Hauptgeschichte braucht. Kein Pfeil zeigt darauf, aber man sieht oder hört etwas.
+- **Neugier zahlt sich aus:** Pro Stufe gibt es mehr Orte, als die Hauptgeschichte braucht. Der Kompass verrät sie nicht, aber man sieht oder hört etwas.
 - **Fest und veränderlich:** Wichtige Orte sind von Hand gebaut. Höhlen, Vorkommen und Kleinigkeiten dazwischen kommen aus dem Startwert der Welt und sind in jedem neuen Spiel anders.
 - **Bauen, wo man will**, nicht nur im Hafen. Auch unter Wasser: Räume lassen sich leerpumpen und bewohnen. Sinkt das Meer, steht die Basis an Land.
 
@@ -63,6 +65,7 @@ Dinge, die man tut, weil man gern dort ist. Alles freiwillig: keine Pflicht, kei
 
 - **Angeln** vom Steg: Je nach Pegel und Uhrzeit beißt etwas anderes.
 - **Hafen einrichten:** Möbel, Lichter und Fundstücke, auf die Bewohner reagieren
+- **Hafenstube:** abends auftischen, was der Tag gebracht hat, und zuhören, wer was erzählt
 - **Kochen mit Rosa:** Rezepte aus nassen und trockenen Zutaten
 - **Funk durchdrehen:** versteckte Sender mit Musik, Zahlenrätseln und kleinen Geschichten
 - **Eddas Skizzenbuch:** Wer Tiere und Orte entdeckt, füllt ihre leeren Seiten.
@@ -97,7 +100,7 @@ Fünf Stimmen, vier davon können einziehen. Jeder Bewohner bringt ein Handwerk 
 
 ## Spielzeit (Schätzung)
 
-Der Hauptweg dauert rund 7,5 Stunden, mit allen Nebenquests rund 10. Die Rechnung steht in `SPIELBUCH.md`, Abschnitt 15. Verlässlich wird die Zahl erst, wenn Daniel den Prototyp gespielt hat.
+Der Hauptweg dauert rund 7,5 Stunden, mit allen Nebenquests rund 10. Die Rechnung steht in `SPIELBUCH.md`, Abschnitt 15. Begebenheiten und Nebenaktivitäten kommen dazu.
 
 ## Aussehen und Klang
 
@@ -115,7 +118,7 @@ Ein Riff, eine Schleuse, eine Stimme, auf dem Niveau des fertigen Spiels. 20 bis
 
 **Nicht drin:** Gegner (kommen direkt danach, siehe `SPIELBUCH.md`, Abschnitt 22), Einzug von Bewohnern, Stufe 2, Enden.
 
-**Daniel gibt frei, wenn am PC:**
+**Freigegeben von Daniel am 28.12.2026,** mit Nachbesserungen bei Speichern, Orientierung und dem Grund fürs Absenken (`AUFGABEN.md`, F8, M8, M9, K5). Gemessen wurde an diesen Punkten:
 
 - [ ] das Spiel ohne Installation über einen Link startet
 - [ ] Laufen, Klettern und Tauchen gut in der Hand liegen

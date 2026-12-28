@@ -16,7 +16,7 @@ Du lebst auf einer Felsnadel im Meer und senkst es Stufe für Stufe ab. Was eben
 
 **Qualität vor Umfang.** Eine lebendige, glaubwürdige Welt ist wichtiger als das nächste große System. Im Zweifel bekommt etwas Vorhandenes eine Animation, einen Ton oder eine Folge, statt dass etwas Neues dazukommt. Was das praktisch heißt, steht in Abschnitt 25.
 
-**Ein typischer Tag im Spiel (vorläufig 9 Minuten, siehe Abschnitt 5):**
+**Ein typischer Tag im Spiel (12 Minuten):**
 
 | Zeit | Was man gerne tut |
 |---|---|
@@ -76,9 +76,9 @@ Du lebst auf einer Felsnadel im Meer und senkst es Stufe für Stufe ab. Was eben
 
 ## 5. Tag, Nacht und Wetter
 
-**Die Tageslänge wird getestet, bevor sie feststeht.** Zur Wahl stehen 9, 12 und 15 Minuten. Bis dahin gelten 9. Licht, Himmel und Klang ändern sich fließend, die Tagesabschnitte wachsen im gleichen Verhältnis mit.
+**Ein Tag dauert 12 Minuten.** Das hat Daniel nach seinem Test am 28.12.2026 entschieden. Licht, Himmel und Klang ändern sich fließend, die Tagesabschnitte wachsen im gleichen Verhältnis mit.
 
-Entschieden wird nach vier Fragen: Schafft man einen Ausflug samt Heimweg an einem Tag? Freut man sich auf 19 Uhr, oder stört es? Ist die Nacht lang genug, um schön zu sein, und kurz genug, um nicht zu nerven? Hat man Zeit, den Bewohnern zuzusehen?
+An vier Fragen messen wir das auch in späteren Stufen: Schafft man einen Ausflug samt Heimweg an einem Tag? Freut man sich auf 19 Uhr, oder stört es? Ist die Nacht lang genug, um schön zu sein, und kurz genug, um nicht zu nerven? Hat man Zeit, den Bewohnern zuzusehen?
 
 Damit das Testen nichts anderes verschiebt, hängen Kampf, Luft und Essen an Minuten, nur Garten, Funk, Tagesabläufe und Wetter an Spieltagen.
 
@@ -111,6 +111,20 @@ Wetter kündigt sich an: Möwen fliegen tiefer, Rosa holt die Wäsche herein, da
 - **Reisen:** Der **Korb** ist ein Lift an der Felsnadel. Jede geöffnete Schleuse gibt eine Haltestelle frei. Dazu Rastplätze, zwischen denen man reisen kann, sobald man sie angezündet hat.
 - **Der Kahn:** ein kleines Ruderboot für die Oberfläche, solange dort eine ist. Er sinkt mit dem Meer.
 - **Karte:** zeichnet sich beim Gehen. Unbekanntes bleibt weißes Papier. Eigene Zeichen setzen ist möglich. **Frühere Wasserstände** lassen sich als feine Linien einblenden, jede mit dem Tag, an dem das Meer dort stand.
+
+### Kompass und Karte
+
+**Man weiß immer, wohin die gewählte Aufgabe führt.** Eine schmale Leiste oben am Bildschirm, gebaut wie die Peilnadel eines Funkgeräts.
+
+- **Sie zeigt** Richtung, Entfernung in Schritten und ob es hinauf oder hinunter geht. Am Handy genauso, nur kürzer.
+- **Eine Aufgabe zur Zeit:** Man wählt sie im Pausenmenü oder auf der Karte. Am Anfang ist es die Hauptgeschichte. Eine neue Aufgabe drängt sich nie vor.
+- **Dazu das eigene Bündel,** und im Koop der andere Spieler in seiner Schalfarbe.
+- **Nahe am Ziel lässt sie los:** Ab rund 12 Feldern steht dort nur noch „Hier irgendwo“. Das Finden bleibt beim Spieler.
+- **Geheimes zeigt sie nie:** keine versteckten Orte, keine seltenen Vorkommen, keine Begebenheiten. Kennt die Figur einen Ort noch nicht, zeigt sie nur die Gegend, die jemand genannt hat.
+- **Wartet eine Aufgabe auf etwas,** etwa auf 19 Uhr, steht das da statt einer Richtung.
+- **Abschaltbar,** ohne Kommentar des Spiels.
+
+**Die Karte** (Taste M) zeichnet sich beim Gehen. Sie zeigt eigene Zeichen, Bündel, Rastplätze und die Gegend der Aufgaben.
 
 ### Die Stufen
 
@@ -382,6 +396,8 @@ Bezahlt wird mit **Pegelmarken**, kleinen Messingplättchen. Man findet sie, ver
 
 **21 Quests, 17 davon in einem Durchgang.** Die acht kurzen am Ende der Liste gehören den Gerufenen, davon wohnen vier bei dir. Jede hat einen Menschen, einen Gedanken und eine sichtbare Folge im Hafen. Verboten sind „Bring mir zehn“ und Quests, die nur aus Hin und Zurück bestehen.
 
+**Jede Quest hat etwas Eigenes zum Tun, das in keiner anderen vorkommt.** Ein Schiff abstützen, damit es gerade strandet, ist so etwas. Reden, Hingehen und Aufheben zählen nicht. Was es jeweils ist, steht vor dem Bau in `SPIELBUCH-GEHEIM.md`, Abschnitt 5. Fällt uns nichts Eigenes ein, fällt die Quest weg.
+
 | Quest | Von | Worum es geht | Dauer |
 |---|---|---|---|
 | Herr Direktor | – | Ein Fisch, der sich nicht versetzen lässt | ganzes Spiel |
@@ -406,7 +422,7 @@ Bezahlt wird mit **Pegelmarken**, kleinen Messingplättchen. Man findet sie, ver
 | Einschreiben | Frau Habicht | Eine Unterschrift, die fehlt | 8 min |
 | Weißer Fleck | Juri | Ein Ort, der erst da ist, wenn man ihn zeichnet | 8 min |
 
-Quests erscheinen als „Angefangen“ mit einem Satz. Kein Pfeil, kein Ausrufezeichen über Köpfen. Wer nicht weiterweiß, fragt im Hafen und bekommt einen Hinweis.
+Quests erscheinen als „Angefangen“ mit einem Satz. Kein Ausrufezeichen über Köpfen. Wohin die gewählte Quest führt, zeigt der Kompass (Abschnitt 6). Wer nicht weiterweiß, fragt im Hafen und bekommt einen Hinweis.
 
 ## 14. Nebenaktivitäten
 
@@ -420,9 +436,33 @@ Freiwillig, ohne Prozentanzeige. **Sie kommen nach und nach dazu**, nie zwei am 
 | **Schnapsen** | Stufe 1 | Das Kartenspiel zu zweit, echte Regeln, kurze Runden bis sieben. Jeder spielt anders, Veit schummelt. | Pegelmarken, Gerede |
 | **Garten** | Stufe 2 | Beete im Hafen, acht Pflanzen. Wächst in echten Spieltagen, verdorrt nie. | Kochzutaten |
 | **Kochen** | Stufe 2 | Zutaten in den Topf, Neues ausprobieren. Rosa kommentiert. | Vorteile, Geschenke |
+| **Hafenstube** | Stufe 1 | Abends auftischen, wer neben wem sitzt, bestimmt man selbst, siehe unten | Geschichten, Gerüchte, Aufgaben |
 | **Hafen einrichten** | Stufe 1 | Möbel, Lichter, Trophäen, Girlanden | Bewohner reagieren |
 | **Musik** | Stufe 3 | Klavier spielen, Platten sammeln, abends hören zu | Stimmung, Lieder mit Wirkung |
 | **Der Kirtag** | einmal je Stufe | Ein Fest nach dem Boss: Musik, Krapfen, Wettangeln, alle Bewohner | Der schönste Abend der Stufe |
+
+### Begebenheiten
+
+**Etwa jeden zweiten Tag geschieht etwas Kleines, das niemand geplant hat.** Ein Notruf am Funk, Treibgut nach dem Sturm, ein gestrandetes Tier, ein Boot, das am falschen Hafen anlegt.
+
+- **Von Hand geschrieben:** zwölf für den Anfang, sechs weitere je Stufe. Startwert, Pegel, Wetter und Bewohner bestimmen, welche kommt und wie sie ausgeht.
+- **Man kann etwas tun,** nicht nur zusehen, und jede hat mindestens zwei Ausgänge. Mindestens einer hinterlässt etwas, das man später sieht oder von dem jemand erzählt.
+- **Kurz:** zwei bis fünf Minuten. **Nie Pflicht, nie eilig:** Sie wartet bis zum nächsten Morgen und kommt sonst in anderer Form wieder.
+- **Nie doppelt,** solange es noch ungesehene gibt. Nie während des Pegeldiensts, eines Bosses oder des Absenkens.
+- **Kein Zeichen auf der Karte, keine Liste.** Man hört oder sieht sie.
+
+Seltene Ereignisse (Abschnitt 23) bestaunt man. In Begebenheiten greift man ein.
+
+### Die Hafenstube
+
+**Abends kommt auf den Tisch, was der Tag gebracht hat.** Nach dem Pegeldienst kann man in der Stube auftischen, wann immer man mag.
+
+- **Ablauf:** Man wählt bis zu drei Gerichte aus dem, was man gefangen, gefunden und gekocht hat, und wer neben wem sitzt. Dann setzt man sich dazu.
+- **Die Leute reden miteinander,** nicht nur mit dir. Wer sich nicht mag, redet anders. Lieblingsessen lockert die Zunge.
+- **Gäste vom Rand** kommen manchmal herein, bringen Gerüchte und gelegentlich eine Aufgabe.
+- **Kein Lokal mit Umsatz:** keine Uhr, keine Sterne, kein Bedienen im Laufschritt. Misslingt ein Gericht, wird gelacht und trotzdem gegessen.
+- **Sie wächst mit:** Tische, Lampen, Bilder und Stammplätze kommen dazu. In Stufe 1 gibt es Fisch, Kaffee und Veits Meinung.
+- **Zu zweit** tischt einer auf, während der andere erzählt oder Musik macht.
 
 ## 15. Fortschritt
 
@@ -439,6 +479,15 @@ Freiwillig, ohne Prozentanzeige. **Sie kommen nach und nach dazu**, nie zwei am 
 
 - **Vor jeder Öffnung sichert das Spiel** von selbst einen eigenen Spielstand. Im Pausenmenü heißt er „Bevor das Meer sank“, mit Stufe und Datum. Er wird nie überschrieben.
 - **Vor dem Umlegen** sagt jeder Bewohner, was er davon hält. Man sieht, was unwiederbringlich verloren geht, soweit man es entdeckt hat.
+
+### Speichern
+
+**Das Spiel speichert immer von selbst.** Es gibt keinen Knopf dafür, nur ein kurzes, leises Zeichen, wenn es geschehen ist.
+
+- **Drei Spielstände** am Startbildschirm, jeder mit Bild vom eigenen Hafen, Stufe, Tag und Spielzeit. Anklicken, weiterspielen. Löschen fragt nach.
+- **Jeder Spielstand hat seine eigenen Sicherungen** „Bevor das Meer sank“.
+- **Umziehen:** Mit dem Koop-Server genügt ein kurzer Code, um am anderen Gerät weiterzuspielen. Die Datei bleibt als Notlösung, klein unter „Umziehen“.
+- **Nichts geht still verloren:** Das Spiel bittet den Browser, die Daten zu behalten. Klappt das Speichern nicht, steht das deutlich da.
 
 ### Nach dem Ende
 
@@ -532,6 +581,8 @@ Jederzeit umstellbar, ohne Kommentar des Spiels. Dazu: Schriftgröße in drei St
 
 Die ersten zehn Minuten erklären alles, ohne etwas zu erklären:
 
+**Nach zehn Minuten weiß man auch, warum man das Meer senkt:** Eddas Stimme kommt von ganz unten, und Veit sitzt unten fest. Beides hört und sieht man, niemand hält einen Vortrag. Der Hebel im Pegelhaus hat fünf Kerben, die Peilnadel am Funkgerät zeigt hinunter. Und man ahnt, dass dabei etwas verloren geht.
+
 1. Einleitung, das Spiegelbild im Wasser (ab Schritt 3), Ankunft, das Haus. Man bewegt sich, weil man sich umsehen will.
 2. Das Schachbrett lehrt Benutzen, die Kiste Einsammeln, die Leiter Craften.
 3. Der erste Tauchgang ist kurz, hell und ungefährlich. Man sieht die Schleuse von fern.
@@ -544,12 +595,12 @@ Hunger und Durst, Haltbarkeit von Werkzeug, Taschenplatz-Rätsel, Zufallsbeute m
 
 ## 22. Reihenfolge beim Bauen
 
-1. **Prototyp fertig:** Riff im Stil, Luft und Bündel, Tag und Nacht, Klang, das große Absenken. Daniel testet.
+1. **Prototyp, von Daniel am 28.12.2026 freigegeben:** Riff im Stil, Luft und Bündel, Tag und Nacht, Klang, das große Absenken. Daniel testet.
    *Aus den Ergänzungen nur drei Kleinigkeiten:* zehn Blasen, die Sicherung vor der Schleuse und die einstellbare Tageslänge zum Testen.
-2. **Davor, als kleiner eigener Schritt:** Titelmelodie und Stimmprobe (Abschnitt 19). Dann **Kampf im trockenen Riff:** Ausweichen, Bootshaken, Harpune, Salzhammer, drei Gegner, der Kalkrücken. Wasser gegen Hammer abstimmen. Daniel testet.
+2. **Davor, als kleiner eigener Schritt:** die Nachbesserungen aus Daniels Test (12-Minuten-Tag, Spielstände, Kompass, der Grund fürs Absenken), dann Titelmelodie und Stimmprobe (Abschnitt 19). Danach **Kampf im trockenen Riff:** Ausweichen, Bootshaken, Harpune, Salzhammer, drei Gegner, der Kalkrücken. Wasser gegen Hammer abstimmen. Dazu die **Karte**. Daniel testet.
 3. **Koop im selben Riff:** alles aus Abschnitt 16, außer Klavier und Porträt. Dazu die eigene Figur in der ersten Fassung (Abschnitt 26). Daniel testet zu zweit.
-4. **Leben im Hafen:** Einzug, Tagesablauf, Veit und die erste Funkwahl, Angeln, Schnapsen. Dazu das **Weltgedächtnis** (Abschnitt 23), Kommentare zu Bauten, Tonband, Erinnerungswand, Skizzenbuch mit Vorher und Nachher, Wasserstände auf der Karte, die ersten zwei seltenen Ereignisse und die volle Auswahl für die eigene Figur. Außerdem die **Unterwasserbasis** in der ersten Fassung (Raum, Luke, Pumpe, Fenster, Licht), Baupläne und Tiere mit Eigenleben. Daniel testet.
-5. **Stufe 2, 3, 4, 5** nacheinander. Jede bringt ihre eigenen Nachwirkungen aus früheren Stufen, ihre Wiedersehen und je ein seltenes Ereignis mit, dazu ihr großes Tier, die Orte ohne Umkehr und Wände für tiefere Räume (Abschnitte 3 und 7). Nach jeder testet Daniel.
+4. **Leben im Hafen:** Einzug, Tagesablauf, Veit und die erste Funkwahl, Angeln, Schnapsen. Dazu das **Weltgedächtnis** (Abschnitt 23), Kommentare zu Bauten, Tonband, Erinnerungswand, Skizzenbuch mit Vorher und Nachher, Wasserstände auf der Karte, die ersten zwei seltenen Ereignisse und die volle Auswahl für die eigene Figur. Außerdem die **Unterwasserbasis** in der ersten Fassung (Raum, Luke, Pumpe, Fenster, Licht), Baupläne und Tiere mit Eigenleben, die **Hafenstube** und die ersten zwölf **Begebenheiten**. Der Schritt ist groß und kommt in mehreren Teilen, jeder für sich spielbar. Daniel testet.
+5. **Davor die Geschichte prüfen:** Jemand Unabhängiger, der sie nicht kennt, liest sie ganz und beurteilt Spannung, Tempo und Logik. Daniel erfährt nur das Urteil, ohne Spoiler. Dann **Stufe 2, 3, 4, 5** nacheinander. Jede bringt ihre eigenen Nachwirkungen aus früheren Stufen, ihre Wiedersehen und je ein seltenes Ereignis mit, dazu ihr großes Tier, die Orte ohne Umkehr und Wände für tiefere Räume (Abschnitte 3 und 7). Nach jeder testet Daniel.
 6. **Nach dem Ende:** Weiterleben im Hafen
 7. **Feinschliff:** Balancing, Tempo, Texte, Zugänglichkeit
 
@@ -626,9 +677,10 @@ Nach dem ersten Mal gibt es zu jedem Ereignis Gespräche, einen Ton und einen Pl
 **Wenn die Zeit knapp wird, kürzen wir in dieser Reihenfolge,** nie an Details, Folgen, Klang oder dem Ende:
 
 1. Garten auf vier Pflanzen
-2. Waffen von neun auf sechs
-3. Ein Gegner je Stufe
-4. Kurze Quests der Gerufenen
+2. Begebenheiten auf drei je Stufe
+3. Waffen von neun auf sechs
+4. Ein Gegner je Stufe
+5. Kurze Quests der Gerufenen
 
 Museum und Tauchrekorde sind schon gestrichen, zugunsten der Unterwasserbasis.
 
