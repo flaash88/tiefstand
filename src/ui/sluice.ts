@@ -23,7 +23,7 @@ export interface SluiceWindow {
  * Fenster an der Schleuse: was fehlt, reparieren, öffnen. Es hält das Spiel nicht an und lässt die Figur steuern,
  * weil die Schleuse unter Wasser stehen kann und die Luft weiterläuft.
  */
-export function createSluice(game: GameHandle, hud: Pick<Hud, "note" | "previewLevel">, onToggle: (isOpen: boolean) => void): SluiceWindow {
+export function createSluice(game: GameHandle, hud: Pick<Hud, "previewLevel">, note: (text: string) => void, onToggle: (isOpen: boolean) => void): SluiceWindow {
   const { content, localPlayer } = game;
   let shown: SluiceObject | null = null;
   /** Unumkehrbares fragt nach. */
@@ -135,7 +135,7 @@ export function createSluice(game: GameHandle, hud: Pick<Hud, "note" | "previewL
       const sluice = content.map.objects.find((object) => object.id === id);
       if (sluice?.kind !== "sluice") return;
       if (sluiceView(game, sluice).status === "opened") {
-        hud.note(texts.sluice.opened);
+        note(texts.sluice.opened);
         return;
       }
       shown = sluice;
