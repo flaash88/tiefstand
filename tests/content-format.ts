@@ -91,8 +91,8 @@ const trigger = tagged("on", {
   gameStart: {}, hour: { hour }, itemCollected: { item: checkId }, itemCrafted: { recipe: checkId },
   objectUsed: { object: checkId }, sluiceRepaired: { sluice: checkId }, waterLoweringStarted: { sluice: checkId },
   waterLoweringFinished: { sluice: checkId }, voiceFound: { voice: checkId }, messageReceived: { message: checkId }, dialogEnded: { dialog: checkId },
-  radioTuned: { radio: checkId, frequency: count },
-});
+  radioTuned: { radio: checkId, frequency: count }, strandedSettled: {},
+}, {}, {}, { strandedSettled: { behavior: oneOf("scuttle", "cling", "roll"), outcome: oneOf("defeated", "rescued") } });
 
 function condition(value: unknown, path: string): void {
   conditionCheck(value, path);
