@@ -475,6 +475,7 @@ Drei Sätze zu je zwei Teilen, Jacke und Helm. Man sieht sie an der Figur, der S
 - **Der erste verkrustete Gegner** steht neben einem Restsee mit losem Randstein. Läuft das Wasser aus, sieht man, was es mit ihm macht. Niemand erklärt es.
 - **Lebensbalken:** Nach dem ersten Treffer erscheint über dem Gegner ein schmaler Balken. Er zeigt Leben und Kruste, zuckt bei jedem Treffer und verschwindet 5 Sekunden nach dem letzten. Keine Schadenszahlen. So hat es Daniel am 29.12.2026 entschieden.
 - **Man sieht den Zustand auch am Tier selbst:** Haarrisse, bevor die Kruste bricht, Tropfen und Glanz, solange es nass ist, matte Kristalle, kurz bevor sie wiederkommt. Beim Ausholen mit Eimer oder Spritze zeigt eine feine Linie die Flugbahn.
+- **Heranziehen schadet Nassen nicht:** Wer nass ist, kommt am Haken ohne Schaden mit. Sonst wäre eine nasse Krabbe nach zwei Zügen besiegt, bevor sie das Wasser erreicht, und Retten ginge nicht.
 - **Niemand wird festgenagelt:** Wer gehalten, umgeworfen oder geblendet war, ist danach 4 Sekunden dagegen gefeit. Das gilt für Gegner.
 - **Unerreichbar heißt sicher für beide:** Wird ein Gegner von einem Platz aus beschossen, an den er nicht herankommt, sucht er sofort Deckung.
 - **Wenig Leben klingt anders als wenig Luft:** Der Herzschlag gehört der Luft. Wenig Leben hört man am Atem und sieht es an der Kerze.
