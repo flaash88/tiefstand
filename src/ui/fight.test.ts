@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { FighterState, GameContent, PlayerState } from "../contracts";
 import { createSoloSession } from "../core/soloSession";
 import { testContent, testMap } from "../core/testContent";
-import { candleView, createAlarm, createDoubleTap, foodFor, isHolding, leftView, nextGrip, numberOfPart, rightView, slotOf, toHold, usesGadget } from "./fight";
+import { candleView, createAlarm, createDoubleTap, foodFor, isHolding, leftView, nextGrip, numberOfPart, rightView, toHold, usesGadget } from "./fight";
 import { ownPlayer } from "./views";
 
 const strike = { kind: "strike", windupSeconds: 0.1, damage: 10, reach: 3, knockback: 2, activeSeconds: 0.1, recoverSeconds: 0.2 } as const;
@@ -89,10 +89,6 @@ describe("Maustasten", () => {
 });
 
 describe("Auswählen", () => {
-  it("weiß, wohin ein Ding gehört", () => {
-    expect(["haken", "harpune", "eimer", "holz", "keks"].map((id) => slotOf(content, id))).toEqual(["melee", "ranged", "gadget", null, null]);
-  });
-
   it("geht mit dem Mausrad im Kreis durch Werkzeug, Waffen und vorhandene Bauteile", () => {
     let now = player({}, { inventory: { counts: { leiter: 2 } }, selectedPlaceable: null });
     const seen: string[] = [];

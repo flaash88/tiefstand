@@ -12,7 +12,7 @@ import { createDesk } from "./desk";
 import { createDialog } from "./dialog";
 import { button, el, onTap, pixelArt, setText, setVar } from "./dom";
 import { toggleFullscreen } from "./fullscreen";
-import { createAlarm, slotOf, usesGadget } from "./fight";
+import { createAlarm, usesGadget } from "./fight";
 import { createHints, type Hand } from "./hints";
 import { createHotbar } from "./hotbar";
 import { createHud } from "./hud";
@@ -263,12 +263,6 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
   const stopListening = [
     game.events.on("commandRejected", ({ player, reason }) => {
       if (player === game.localPlayer) hud.note(texts.notes[reason]);
-    }),
-    // Die erste Waffe trägt man gleich. Eine zweite tauscht niemand ungefragt aus.
-    game.events.on("itemCrafted", ({ player, result: { item } }) => {
-      const { fighter } = ownPlayer(game);
-      const slot = slotOf(content, item);
-      if (player === game.localPlayer && fighter && slot && fighter.equipment[slot] === null) game.dispatch({ type: "equip", item });
     }),
   ];
 

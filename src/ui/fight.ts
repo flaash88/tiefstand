@@ -1,5 +1,5 @@
 /** Was die Anzeige über Leben, Hände und Essen wissen muss. Ohne Browser, damit es sich testen lässt. */
-import type { EquipmentSlot, FighterState, FoodDef, GadgetDef, GameCommand, GameContent, GameState, Hand, ItemId, PlayerState, WeaponDef } from "../contracts";
+import type { FighterState, FoodDef, GadgetDef, GameCommand, GameContent, GameState, Hand, ItemId, PlayerState, WeaponDef } from "../contracts";
 import { countOf, hotbarView } from "./views";
 
 /** Darunter wird die Kerze klein, siehe Ereignis `healthLow`. */
@@ -35,9 +35,6 @@ const find = <Kind extends "weapon" | "gadget" | "food">({ items }: GameContent,
   items.find((item): item is Extract<(typeof items)[number], { kind: Kind }> => item.id === id && item.kind === kind) ?? null;
 export const weaponOf = (content: GameContent, id: ItemId | null): WeaponDef | null => find(content, "weapon", id);
 export const gadgetOf = (content: GameContent, id: ItemId | null): GadgetDef | null => find(content, "gadget", id);
-
-/** An welchen Platz ein Ding gehört. `null`: Es ist weder Waffe noch Hilfsmittel. */
-export const slotOf = (content: GameContent, id: ItemId): EquipmentSlot | null => weaponOf(content, id)?.slot ?? (gadgetOf(content, id) ? "gadget" : null);
 
 /** Mit einer Waffe in der Hand gehört die rechte Taste dem Hilfsmittel. */
 export const usesGadget = (fighter: FighterState | undefined) => fighter !== undefined && fighter.hand !== "tool" && fighter.equipment.gadget !== null;
