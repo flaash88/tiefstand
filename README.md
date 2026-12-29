@@ -86,6 +86,9 @@ step(Zustand, { Eingaben und Befehle mit Spieler-ID }) → { neuer Zustand, Erei
 - **Das Meer muss überall hinkommen:** Es füllt sich vom linken und rechten Rand der ganzen Welt. Trennt eine Insel zwei Abschnitte,
   braucht es unter ihr einen offenen Gang, und zwar tiefer als die letzte Schleuse. Sonst ist es dahinter trocken, oder dort bleibt
   nach dem Absenken ein See stehen. Ein Test in `testWorld.test.ts` prüft, ob an der Oberfläche überall Wasser ist.
+- **Übungsraum:** `?kampf` hinter der Adresse öffnet einen kleinen Raum zum Ausprobieren der Waffen, mit allem in der Tasche. Er
+  fängt bei jedem Öffnen neu an und berührt keinen Spielstand. Die Tasten stehen unten im Bild. Solange `content/` noch keine
+  Kampfwerte hat, kommen sie aus `src/engine/practice/raum.json`.
 - **Testkarte:** `?testkarte` hinter der Adresse zeigt das Riff in einer Welt, so groß wie die fertige: 1248 × 330 Felder. Die
   Schleuse kostet dort nichts. Sie fängt bei jedem Öffnen neu an. Die Sicherungen vor der Schleuse gelten bis dahin, die echten
   Spielstände bleiben unberührt.

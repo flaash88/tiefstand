@@ -21,12 +21,12 @@ export function isPresent(state: GameState, object: MapObject): boolean {
 
 /** Steht als Ding auf einem Feld, das deshalb frei und dessen Boden stehen bleiben muss. Gilt auch, solange es noch nicht da ist. */
 export function occupiesTile(state: GameState, object: MapObject): boolean {
-  if (object.kind === "spawn" || object.kind === "harbor") return false;
+  if (object.kind === "spawn" || object.kind === "harbor" || object.kind === "stranded") return false;
   return !(object.kind === "pickup" && state.progress.collectedPickups.includes(object.id));
 }
 
 const isUsable = (object: MapObject) =>
-  object.kind !== "spawn" && object.kind !== "harbor" && (object.kind !== "prop" || object.usable);
+  object.kind !== "spawn" && object.kind !== "harbor" && object.kind !== "stranded" && (object.kind !== "prop" || object.usable);
 
 /** Abstand zwischen Figur und Feld des Objekts, 0 bei Berührung. */
 function gapTo({ position: { x, y } }: PlayerState, object: MapObject, { width, height }: TuningFile["player"]): number {

@@ -59,14 +59,17 @@ export interface ShotDef extends AttackBase {
   readonly leashSeconds?: number;
 }
 
-/** Mit einer Waffe in der Hand liegt es auf der rechten Maustaste. Weitere Arten von `use` kommen mit Schwamm, Netz und Spritze. */
+/** Mit einer Waffe in der Hand liegt es auf der rechten Maustaste. Es ist immer nur eines ausgerüstet. Weitere Arten von `use` kommen mit Schwamm, Netz und Spritze. */
 export interface GadgetDef {
   readonly id: ItemId;
   readonly kind: "gadget";
   readonly use: PourDef;
 }
 
-/** Schüttet einen Guss Wasser. Ist es leer, füllt derselbe Druck es an jedem Wasser in Reichweite. */
+/**
+ * Schüttet einen Guss Wasser. Zielt man auf Wasser in Reichweite und ist noch Platz, füllt derselbe Druck es auf. Ist es leer,
+ * genügt jedes Wasser in Reichweite.
+ */
 export interface PourDef {
   readonly kind: "pour";
   /** So viele Güsse fasst es. */
@@ -126,7 +129,10 @@ export interface SpeciesDef {
   readonly crustHits?: number;
   /** Woraus er ist. Bestimmt Splitter und den Ton eines Treffers. */
   readonly hide: "shell" | "soft";
-  /** Hier zählt ein Treffer als Schwachstelle: von hinten, oder solange er liegt (`down` und `open`). */
+  /**
+   * Hier zählt ein Treffer als Schwachstelle: von hinten, oder solange er liegt. Umgeworfen (`down`) liegt jeder, nach dem Angriff
+   * (`open`) nur, wer rollt. Wer an der Decke klebt, hängt auch dann noch dort.
+   */
   readonly weakness: "back" | "down";
   readonly attack: SpeciesAttack;
   /** Lässt er sicher zurück, je Spieler. Wer die Schwäche ausgenutzt hat, bekommt das Doppelte. Beim Retten gilt dasselbe. */
@@ -229,6 +235,10 @@ export interface FighterState {
   /** Heilung, die nach dem Essen noch kommt. */
   readonly healing: { readonly amount: number; readonly secondsLeft: number } | null;
   readonly boost: { readonly food: ItemId; readonly secondsLeft: number } | null;
+  /** Etwas zu früh gedrückt. Es kommt, sobald es geht. */
+  readonly queued?: { readonly kind: "attack" | "gadget" | "dodge"; readonly secondsLeft: number } | null;
+  /** Stoß nach einem Treffer: Tempo in Feldern pro Sekunde, nach rechts positiv. So lange lenkt man nicht. */
+  readonly shove?: { readonly speed: number; readonly secondsLeft: number } | null;
   readonly difficulty: Difficulty;
 }
 
@@ -246,6 +256,8 @@ export interface AttackAction extends FighterActionBase {
   readonly phase: "windup" | "strike" | "recover";
   /** Beim Ausholen immer false: Ob es schwer wird, entscheidet erst das Halten. */
   readonly heavy: boolean;
+  /** Beim Ausholen: Die Taste ist schon wieder los, es wird also ein leichter Schlag. */
+  readonly isReleased?: boolean;
   /** Richtung mit Länge 1. */
   readonly aim: Vec2;
   /** Wen dieser Schlag schon getroffen hat. */
@@ -300,6 +312,9 @@ export interface HarpoonState extends ProjectileBase {
   readonly isReturning: boolean;
   /** Wer gerade an der Leine hängt. */
   readonly caught: ActorId | null;
+  /** Seit dem Abschuss. */
+  readonly outSeconds?: number;
+  readonly hasHit?: boolean;
 }
 
 export interface SpitState extends ProjectileBase {

@@ -1,6 +1,6 @@
 import * as Phaser from "phaser";
 import type { Atmosphere, LayerDef } from "../contracts";
-import { DEPTH } from "./depth";
+import { DEPTH, isVeiled } from "./depth";
 import { enlargeShader, fitsShader, layerWindow, mappingOf, smallPictureOf, sticksToWorld } from "./enlarge";
 import type { LayerPlace, Rect } from "./landscape/backdrop";
 import { Veil } from "./Veil";
@@ -61,7 +61,7 @@ export class Stage {
     else if (depth < DEPTH.water) this.veil?.coverThing(object);
     else if (depth < DEPTH.surface) this.veil?.addWater(object);
     else if (object instanceof Phaser.GameObjects.TileSprite && depth < DEPTH.layersInFront) this.veil?.coverSurface(object);
-    else if (depth < DEPTH.target) this.veil?.addLayer(object);
+    else if (isVeiled(depth)) this.veil?.addLayer(object);
     return object;
   }
 

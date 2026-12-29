@@ -83,6 +83,8 @@ export interface GameEventMap {
   attackSwung: ByPlayer & { weapon: ItemId; heavy: boolean };
   /** Der Schlag oder Schuss ist vorbei und hat niemanden getroffen. */
   attackMissed: ByPlayer & { weapon: ItemId; heavy: boolean };
+  /** Der Schlag trifft Fels oder Boden. `at` ist die Stelle, `tile` was dort ist. Fels am Rand der Welt hat keine Kachel. */
+  groundStruck: ByPlayer & { weapon: ItemId; heavy: boolean; at: Vec2; tile: TileId | null };
   playerDodged: ByPlayer;
   /** `by` hat getroffen. `from` ist die Stelle, von der der Stoß kommt. `health` ist, was bleibt. */
   playerHurt: ByPlayer & { by: SpeciesId; damage: number; health: number; from: Vec2 };
@@ -92,6 +94,8 @@ export interface GameEventMap {
   /** Ein Guss Wasser landet. `cells` sind die Felder, die er nass macht. */
   waterPoured: ByPlayer & { gadget: ItemId; at: Vec2; cells: readonly TilePos[] };
   gadgetFilled: ByPlayer & { gadget: ItemId };
+  /** Nichts mehr drin, und kein Wasser in Reichweite. */
+  gadgetEmpty: ByPlayer & { gadget: ItemId };
   difficultyChanged: ByPlayer & { difficulty: Difficulty };
   /** Die Figur ruht sich aus und wacht künftig hier auf. */
   restPlaceUsed: ByPlayer & { restPlace: PlacedId };
@@ -112,8 +116,8 @@ export interface GameEventMap {
   strandedDowned: OfStranded;
   /** Besiegt oder gerettet. Die Beute kommt je Spieler als `itemCollected` mit `source: "loot"`. */
   strandedSettled: OfStranded & Pick<EncounterState, "outcome">;
-  /** Ein Geschoss hat etwas Festes, das Wasser oder jemanden getroffen. */
-  projectileLanded: { projectile: ProjectileKind; at: Vec2 };
+  /** Ein Geschoss hat etwas Festes, das Wasser oder jemanden getroffen. Was es war, steht in `on`. */
+  projectileLanded: { projectile: ProjectileKind; at: Vec2; on?: "ground" | "water" | "stranded" | "player" };
 
   /** `interact` an einem Objekt. Die UI des eigenen Spielers öffnet daraufhin das passende Fenster. */
   objectUsed: ByPlayer & { object: ObjectId };
