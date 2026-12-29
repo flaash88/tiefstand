@@ -22,6 +22,21 @@ Diese Liste sorgt dafür, dass nichts Übliches vergessen wird. Sie stammt vom 2
 - [ ] Kleine Gestrandete lassen sich ohne Schaden retten (F12)
 - [ ] Tasche als Fenster, Schnellleiste durch Ziehen und mit Zahlen (M18)
 
+### Prüfstand K10
+
+- **Bewegung:** Die Simulation prüft beide Sprungpuffer. Im Browser wurden die eingebauten
+  Eingaben am PC geprüft. Die genauen Zeitgrenzen stammen aus dem Test mit festen Rechenschritten.
+- **Pause, Craften und Spielstände:** Chromium in 1366 × 768. Escape und die Fokusbehandlung
+  wurden mit Browser-Ereignissen geprüft. Suche, Gruppen, Lieblinge, Fehlgrund und Craften
+  mehrerer Stücke wurden im Spiel ausprobiert.
+- **Kampf:** Die Gegenprobe mit den drei Gegnern, ihren Lebensbalken und den sechs Lagen folgt
+  mit K8. Die Tasche mit frei belegbarer Schnellleiste steht als Entwurf, der Punkt bleibt offen.
+- **Wege:** Die geprüften Rifftauchgänge lassen auch mit acht Sekunden Umweg mindestens
+  8,13 Sekunden Luft. Für den kurzen Gang wird die Kalkrippe zuerst geöffnet und danach am
+  Hafen Luft geholt. Wer mit einfacher Ausrüstung im selben Tauchgang weitergeht und acht
+  Sekunden verliert, hat auf diesem Weg nur 6,53 Sekunden übrig. Der äußere Riffhang
+  bietet die kürzere Tauchzeit.
+
 ## Bis zum Test des ganzen Riffs
 
 - [ ] Durch Stege fallen und von unten hindurchspringen (F15)
