@@ -77,7 +77,7 @@ Du lebst auf einer Felsnadel im Meer und senkst es Stufe für Stufe ab. Was eben
 
 **Unter jeder Stufe liegt eine Schicht aus schwerem Salzwasser.** Man sieht sie flimmern, und darunter schon Lichter und Umrisse. Wer hineintaucht, wird sanft wieder hinaufgetragen wie ein Korken.
 
-- Sie hält auch, was man baut oder wirft: Alles treibt wieder herauf. So gibt es keinen Umweg mit Räumen, Leitern oder einem Partner am Seil.
+- Sie hält auch, was man baut oder wirft: Alles treibt wieder herauf. Auch graben kann man darunter nicht. So gibt es keinen Umweg mit Stollen, Räumen, Leitern oder einem Partner am Seil.
 - Beim Absenken zieht die Schleuse zuerst das schwere Wasser ab. Danach liegt die Schicht eine Stufe tiefer.
 - Keine unsichtbare Wand, kein Verbotsschild. Man versteht sie beim ersten Versuch.
 

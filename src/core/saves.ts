@@ -1,17 +1,31 @@
 import {
   MINUTES_PER_DAY,
   SAVE_VERSION,
+  type ActorAction,
+  type ActorState,
   type Blackout,
   type BundleState,
+  type Crust,
+  type DecisionMemory,
+  type DrainedPool,
   type GameContent,
   type GameState,
   type InventoryState,
   type ItemStack,
+  type PlacedState,
   type PlayerState,
+  type PumpState,
+  type ResidentState,
+  type RestPlaceState,
   type SaveGame,
   type SaveProblem,
+  type Spill,
+  type StorageState,
+  type StrandedState,
+  type TilePos,
 } from "../contracts";
 import { fitBundles } from "./bundles";
+import { lastTile } from "./geometry";
 import { overlapsSolid } from "./movement";
 import { spawnPoint } from "./objects";
 import { createSimulation } from "./simulation";
@@ -33,7 +47,7 @@ export function readSave(text: string, content: GameContent): LoadResult {
   try {
     const save: unknown = JSON.parse(text);
     if (!isRecord(save) || save.game !== "tiefstand" || !isCount(save.version)) return { problem: "damaged" };
-    // Version 1 kannte keine Ohnmacht und keine Bündel. Ihre Felder dürfen fehlen, darum ist nichts umzuwandeln.
+    // Was Version 2 und 3 dazugebracht haben, darf fehlen. Darum ist nichts umzuwandeln.
     if (save.version > SAVE_VERSION) return { problem: "newer" };
     if (!isGameState(save.state) || save.state.mapId !== content.map.id) return { problem: "damaged" };
 
@@ -72,16 +86,34 @@ function fitToContent(state: GameState, content: GameContent, worldOf: (state: G
     };
   };
 
+  const isOpen = (x: number, y: number) => world.isInside(x, y) && !world.isSolid(x, y);
+  const harbor = spawnPoint(content.map);
+  const fitActor = (actor: ActorState): ActorState => {
+    const refuge = actor.kind === "stranded" && standsFree(actor.home) ? actor.home : harbor;
+    return standsFree(actor.position) ? actor : { ...actor, position: refuge, velocity: { x: 0, y: 0 } };
+  };
+  const standsFree = ({ x, y }: ActorState["position"]) => isOpen(Math.floor(x), lastTile(y));
+  /** Nichts Aufgestelltes geht verloren, schon gar kein volles Lager. */
+  const fitPlaced = (thing: PlacedState): PlacedState => ({
+    ...thing,
+    ...(!isOpen(thing.x, thing.y) && { x: Math.floor(harbor.x), y: lastTile(harbor.y) }),
+    ...(thing.kind === "storage" && { inventory: fitItems(thing.inventory) }),
+  });
+  const canBeWet = (x: number, y: number) => !world.holdsWater(x, y);
+
   return {
     ...state,
     tileChanges,
     ...(state.bundles && { bundles: fitBundles(state.bundles, world, content) }),
+    ...(state.actors && { actors: state.actors.map(fitActor) }),
+    ...(state.placed && { placed: state.placed.map(fitPlaced) }),
     players: state.players.map(fitPlayer),
     water: {
       ...state.water,
-      pools: state.water.pools
-        .map((pool) => ({ ...pool, cells: pool.cells.filter(({ x, y }) => !world.isSolid(x, y)) }))
-        .filter(({ cells }) => cells.length > 0),
+      pools: fitCells(state.water.pools, canBeWet),
+      ...(state.water.spills && { spills: fitCells(state.water.spills, canBeWet) }),
+      // Der frühere Stand gilt auch unter dem, was gerade im leeren Becken steht. Was davon nass werden kann, prüft der Regen.
+      ...(state.water.drained && { drained: fitCells(state.water.drained, world.isInside) }),
     },
     dialogs: state.dialogs.filter(
       ({ dialog, node, startedBy }) =>
@@ -125,6 +157,12 @@ const shape = <T>(fields: { readonly [K in keyof Required<T>]: Check }): Check =
   return (value) => isRecord(value) && checks.every(([name, check]) => check(value[name]));
 };
 
+/** Wie `shape`, aber je nach `kind` ein anderer Typ. Kommt eine Art dazu, meldet es TypeScript hier. */
+const kinds = <T extends { readonly kind: string }>(variants: { readonly [K in T["kind"]]: Check }): Check => {
+  const checks = new Map(Object.entries<Check>(variants));
+  return (value) => isRecord(value) && typeof value.kind === "string" && (checks.get(value.kind)?.(value) ?? false);
+};
+
 type ElementOf<T> = T extends readonly (infer E)[] ? E : never;
 type Control = PlayerState["control"];
 type Water = GameState["water"];
@@ -133,6 +171,8 @@ type Progress = GameState["progress"];
 const isPoint = shape<{ x: number; y: number }>({ x: isNumber, y: isNumber });
 const tilePos = { x: isWhole, y: isWhole };
 const texts = listOf(isText);
+const actorFields = { id: isText, position: isPoint, velocity: isPoint, facing: oneOf("left", "right") };
+const placedFields = { ...tilePos, id: isText, item: isText };
 
 const isInput = shape<Control["lastInput"]>({
   moveX: isNumber,
@@ -171,6 +211,27 @@ const isPlayer = shape<PlayerState>({
   }),
 });
 
+const isActor = kinds<ActorState>({
+  stranded: shape<StrandedState>({
+    ...actorFields,
+    kind: isText,
+    species: isText,
+    home: isPoint,
+    health: isPositiveOrZero,
+    wetSeconds: isPositiveOrZero,
+    crust: orNull(shape<Crust>({ hits: isPositiveOrZero, brokenSeconds: isPositiveOrZero })),
+    action: shape<ActorAction>({ phase: oneOf("idle", "announce", "attack", "open"), elapsedSeconds: isPositiveOrZero, target: orNull(isText) }),
+  }),
+  resident: shape<ResidentState>({ ...actorFields, kind: isText, voice: isText }),
+});
+
+const isPlaced = kinds<PlacedState>({
+  pump: shape<PumpState>({ ...placedFields, kind: isText, isRunning: isFlag }),
+  storage: shape<StorageState>({ ...placedFields, kind: isText, inventory: isInventory }),
+  restPlace: shape<RestPlaceState>({ ...placedFields, kind: isText, isUpgraded: isFlag }),
+});
+
+const cells = listOf(shape(tilePos));
 const isWater = shape<Water>({
   surfaceY: isNumber,
   lowering: orNull(
@@ -182,7 +243,9 @@ const isWater = shape<Water>({
       durationSeconds: (value) => isNumber(value) && value > 0,
     }),
   ),
-  pools: listOf(shape<ElementOf<Water["pools"]>>({ surfaceY: isNumber, cells: listOf(shape(tilePos)) })),
+  pools: listOf(shape<ElementOf<Water["pools"]>>({ surfaceY: isNumber, cells })),
+  spills: orMissing(listOf(shape<Spill>({ cells, secondsLeft: isPositiveOrZero }))),
+  drained: orMissing(listOf(shape<DrainedPool>({ surfaceY: isNumber, cells, day: isCount }))),
 });
 
 const isProgress = shape<Progress>({
@@ -198,6 +261,9 @@ const isProgress = shape<Progress>({
   ),
   endedDialogs: texts,
   decisions: recordOf(isText),
+  memories: orMissing(
+    listOf(shape<DecisionMemory>({ decision: isText, option: isText, day: isCount, surfaceY: isNumber, position: orNull(isPoint), players: texts })),
+  ),
 });
 
 const checkState = shape<GameState>({
@@ -211,7 +277,7 @@ const checkState = shape<GameState>({
   // Im Koop liegt die Welt auf dem Server, ein Stand zum Mitnehmen hat genau eine Figur.
   players: (value) => Array.isArray(value) && value.length === 1 && value.every(isPlayer),
   water: isWater,
-  tileChanges: listOf(shape<ElementOf<GameState["tileChanges"]>>({ ...tilePos, tile: orNull(isText) })),
+  tileChanges: listOf(shape<ElementOf<GameState["tileChanges"]>>({ ...tilePos, tile: orNull(isText), day: orMissing(isCount) })),
   bundles: orMissing(
     listOf(
       shape<BundleState>({
@@ -222,9 +288,17 @@ const checkState = shape<GameState>({
       }),
     ),
   ),
+  actors: orMissing(listOf(isActor)),
+  placed: orMissing(listOf(isPlaced)),
   dialogs: listOf(
     shape<ElementOf<GameState["dialogs"]>>({ dialog: isText, node: isText, startedBy: isText, votes: recordOf(isText) }),
   ),
   progress: isProgress,
 });
 const isGameState = (value: unknown): value is GameState => checkState(value);
+
+/** Lässt von jedem Wasser nur die Felder übrig, die passen. */
+const fitCells = <T extends { readonly cells: readonly TilePos[] }>(waters: readonly T[], fits: (x: number, y: number) => boolean): T[] =>
+  waters
+    .map((water) => ({ ...water, cells: water.cells.filter(({ x, y }) => fits(x, y)) }))
+    .filter((water) => water.cells.length > 0);

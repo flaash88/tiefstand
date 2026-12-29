@@ -1,13 +1,22 @@
 import type { GameState, MapFile, RemnantPool, TileChange, TileDef, TileId, WorldView } from "../contracts";
+import { saltLevel } from "./salt";
+
+/** So viel vom Zustand bestimmt, wie die Welt aussieht. Ohne `progress` gelten alle Schleusen als geschlossen. */
+type Ground = Pick<GameState, "water" | "tileChanges"> & Partial<Pick<GameState, "progress">>;
 
 /** Der Blick der Spiellogik: wie `WorldView`, dazu die Eigenschaften der Kacheln. */
 export interface World extends WorldView {
   isClimbable(x: number, y: number): boolean;
   /** Eigenschaften der Kachel, undefined für offenen Raum. */
   defAt(x: number, y: number): TileDef | undefined;
+  /** Hält das Feld Wasser auf? Meist dasselbe wie `isSolid`, siehe `TileDef.holdsWater`. */
+  holdsWater(x: number, y: number): boolean;
   isInside(x: number, y: number): boolean;
   /** Kachel aus content/, bevor jemand etwas verändert hat. */
   originalAt(x: number, y: number): TileId | null;
+  originalDefAt(x: number, y: number): TileDef | undefined;
+  /** Oberkante der Salzschicht, unendlich, wenn es keine gibt. */
+  readonly saltY: number;
   /** Liegt dieser Punkt im Wasser? Genauer als `isWet`, das beim Absenken nur ganze Felder kennt. */
   isUnderWater(x: number, y: number): boolean;
   /** Wie `isUnderWater`, sieht aber durch alles hindurch, was jemand gebaut hat. Dort zählt das Wasser ringsum. */
@@ -15,18 +24,20 @@ export interface World extends WorldView {
   /** Gehört das Feld zu einem Restsee oder, wenn es fest ist, zu dessen Ufer? */
   isInPool(x: number, y: number): boolean;
   indexOf(x: number, y: number): number;
-  /** 1 für jedes offene Feld, das ab der Reihe der Meeresoberfläche mit dem Kartenrand verbunden ist, nach `indexOf`. */
+  /** 1 für jedes Feld, das kein Wasser aufhält und ab der Reihe der Meeresoberfläche mit dem Kartenrand verbunden ist, nach `indexOf`. */
   sea(): Uint8Array;
 }
 
 /** Zeichen, die in jeder Karte offenen Raum bedeuten. */
 const OPEN = new Set([" ", "."]);
 
+const isTight = (def: TileDef | undefined) => def?.holdsWater ?? def?.solid ?? false;
+
 /** Liest die Karte einmal ein und liefert danach billig den Blick auf die Welt zu einem Zustand. */
 export function createWorld(
   map: MapFile,
   tiles: readonly TileDef[],
-): (state: Pick<GameState, "water" | "tileChanges">) => World {
+): (state: Ground) => World {
   const defs = new Map(tiles.map((tile) => [tile.id, tile]));
   for (const id of Object.values(map.legend)) {
     if (!defs.has(id)) throw new Error(`Karte ${map.id}: Legende nennt unbekannte Kachel "${id}"`);
@@ -56,15 +67,15 @@ export function createWorld(
     return lookup;
   };
 
-  const solidByDefault = Uint8Array.from(original, (id) => (id !== null && defs.get(id)?.solid ? 1 : 0));
+  const tightByDefault = Uint8Array.from(original, (id) => (id !== null && isTight(defs.get(id)) ? 1 : 0));
   /** Je Änderungsliste das Meer für die zuletzt gefragte Oberfläche. */
   const seas = new WeakMap<readonly TileChange[], { readonly top: number; readonly sea: Uint8Array }>();
   const seaFrom = (changes: readonly TileChange[], top: number) => {
     const known = seas.get(changes);
     if (known?.top === top) return known.sea;
-    const solid = solidByDefault.slice();
-    for (const { x, y, tile } of changes) solid[y * width + x] = tile !== null && defs.get(tile)?.solid ? 1 : 0;
-    const sea = floodFromEdges(solid, width, height, top);
+    const tight = tightByDefault.slice();
+    for (const { x, y, tile } of changes) tight[y * width + x] = tile !== null && isTight(defs.get(tile)) ? 1 : 0;
+    const sea = floodFromEdges(tight, width, height, top);
     seas.set(changes, { top, sea });
     return sea;
   };
@@ -80,7 +91,7 @@ export function createWorld(
 
   const isInside = (x: number, y: number) => x >= 0 && y >= 0 && x < width && y < height;
 
-  return ({ water, tileChanges }) => {
+  return ({ water, tileChanges, progress }) => {
     const changed = changedTiles(tileChanges);
     const originalAt = (x: number, y: number) => (isInside(x, y) ? (original[y * width + x] ?? null) : null);
     const tileAt = (x: number, y: number) => {
@@ -92,6 +103,7 @@ export function createWorld(
       return id === null ? undefined : defs.get(id);
     };
     const isSolid = (x: number, y: number) => !isInside(x, y) || defAt(x, y)?.solid === true;
+    const holdsWater = (x: number, y: number) => !isInside(x, y) || isTight(defAt(x, y));
     const sea = () => seaFrom(tileChanges, Math.max(0, Math.floor(water.surfaceY)));
     const pooled = poolCells(water.pools);
     const hasPool = (x: number, y: number) => isInside(x, y) && pooled.has(y * width + x);
@@ -130,6 +142,7 @@ export function createWorld(
       defAt,
       isInside,
       isSolid,
+      holdsWater,
       isClimbable: (x, y) => defAt(x, y)?.climbable === true,
       isWet,
       isUnderWater,
@@ -139,16 +152,18 @@ export function createWorld(
       indexOf: (x, y) => y * width + x,
       sea,
       originalAt,
+      originalDefAt: (x, y) => defs.get(originalAt(x, y) ?? ""),
+      saltY: saltLevel(map, progress?.openedSluices ?? []),
     };
   };
 }
 
 /** Das Meer kommt vom linken und rechten Kartenrand und füllt ab der Reihe `top` alles, was offen verbunden ist. */
-function floodFromEdges(solid: Uint8Array, width: number, height: number, top: number): Uint8Array {
-  const sea = new Uint8Array(solid.length);
+function floodFromEdges(tight: Uint8Array, width: number, height: number, top: number): Uint8Array {
+  const sea = new Uint8Array(tight.length);
   const queue: number[] = [];
   const visit = (index: number) => {
-    if (solid[index] === 1 || sea[index] === 1) return;
+    if (tight[index] === 1 || sea[index] === 1) return;
     sea[index] = 1;
     queue.push(index);
   };
@@ -161,7 +176,7 @@ function floodFromEdges(solid: Uint8Array, width: number, height: number, top: n
     if (x > 0) visit(index - 1);
     if (x < width - 1) visit(index + 1);
     if (index - width >= top * width) visit(index - width);
-    if (index + width < solid.length) visit(index + width);
+    if (index + width < tight.length) visit(index + width);
   }
   return sea;
 }

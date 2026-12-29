@@ -22,8 +22,13 @@ export interface TileFile {
 
 export interface TileDef {
   readonly id: TileId;
-  /** Feste Felder blockieren Figur und Wasser. Alles andere ist offen. */
+  /** Feste Felder blockieren die Figur und, solange `holdsWater` nichts anderes sagt, auch das Wasser. Alles andere ist offen. */
   readonly solid: boolean;
+  /**
+   * Hält es Wasser auf? Fehlt es, gilt dasselbe wie bei `solid`. Luke, Tür und Taucherglocke lassen die Figur durch und halten
+   * trotzdem dicht (`solid: false, holdsWater: true`), ein Gitter ist umgekehrt.
+   */
+  readonly holdsWater?: boolean;
   readonly climbable: boolean;
   /** Wächst auf dem Feld darunter: Baut es jemand ab, löst sich der Bewuchs mit, auch mehrere Felder hoch. */
   readonly growth?: boolean;
@@ -34,6 +39,8 @@ export interface TileDef {
    * feste Felder. Ausgenommen sind Felder, die in einem Restsee nass bleiben.
    */
   readonly whenDry?: TileId;
+  /** Wächst so viele Tage nach dem Abbauen wieder nach. Fehlt es, bleibt abgebaut, was abgebaut ist. */
+  readonly regrowDays?: number;
 }
 
 export interface TileMining {
@@ -100,8 +107,10 @@ export interface TuningFile {
     readonly maxFallSpeed: number;
     /** Anteil der Schwerkraft unter Wasser, 0 bis 1. */
     readonly waterGravityFactor: number;
-    /** Reichweite für Abbauen, Bauen und Benutzen. */
+    /** Reichweite für Abbauen und Benutzen, ohne `buildReach` auch für Bauen. */
     readonly reach: number;
+    /** Reichweite für Bauen. */
+    readonly buildReach?: number;
   };
   readonly air: {
     readonly baseSeconds: number;
@@ -132,6 +141,37 @@ export interface MapFile {
   /** Eine Zeile pro Feldreihe, von oben nach unten, alle gleich lang. */
   readonly rows: readonly string[];
   readonly objects: readonly MapObject[];
+  /** Oberkante der Salzschicht zu Beginn, in derselben Zählung wie `startSurfaceY`. Fehlt sie, gibt es keine. */
+  readonly saltY?: number;
+  readonly zones?: readonly MapZone[];
+}
+
+/** Rechteck ab (x,y) nach rechts unten, in dem eigene Regeln fürs Graben, Bauen und für das Wasser gelten. */
+export type MapZone = CoreZone | WorkZone | BasinZone;
+
+interface MapZoneBase extends TilePos {
+  readonly id: string;
+  readonly width: number;
+  readonly height: number;
+}
+
+/** Fester Kern eines geschützten Orts: weder abzubauen noch zuzubauen. Beim Absenken läuft er immer leer. */
+export interface CoreZone extends MapZoneBase {
+  readonly kind: "core";
+  /** Ausnahme für Quests: Hier bleibt beim Absenken Wasser stehen, wenn es nicht auslaufen kann. */
+  readonly keepsWater?: boolean;
+}
+
+/** Schraffierte Arbeitsfläche. Von Anfang an geht hier nur, was die Aufgabe braucht. */
+export interface WorkZone extends MapZoneBase {
+  readonly kind: "work";
+  /** Nur diese Kacheln lassen sich hier bauen und abbauen. */
+  readonly tiles: readonly TileId[];
+}
+
+/** Becken, das ein Kampf oder eine Quest braucht. Ist es ausgelaufen, füllt es sich auch ohne Regen wieder. */
+export interface BasinZone extends MapZoneBase {
+  readonly kind: "basin";
 }
 
 interface MapObjectBase {
@@ -166,6 +206,8 @@ export interface SluiceObject extends MapObjectBase {
   readonly repairCost: readonly ItemStack[];
   /** Neuer Meeresspiegel nach dem Öffnen. */
   readonly lowersToY: number;
+  /** Neue Oberkante der Salzschicht. Sie zieht als Erstes ab, noch bevor das Meer sinkt. Fehlt es, bleibt sie, wo sie ist. */
+  readonly saltY?: number;
 }
 
 /** Fundort einer Stimme. */

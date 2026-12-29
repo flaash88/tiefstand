@@ -9,6 +9,7 @@ import {
   type PlayerId,
   type PlayerInput,
 } from "../contracts";
+import { advanceActors } from "./actors";
 import { advanceBundles } from "./bundles";
 import { advanceClock } from "./clock";
 import { runCommand } from "./commands";
@@ -81,6 +82,8 @@ export function createSimulation(content: GameContent): Simulation {
         water: { surfaceY: map.startSurfaceY, lowering: null, pools: [] },
         tileChanges: [],
         bundles: [],
+        actors: [],
+        placed: [],
         dialogs: [],
         progress: {
           repairedSluices: [],
@@ -93,6 +96,7 @@ export function createSimulation(content: GameContent): Simulation {
           quests: [],
           endedDialogs: [],
           decisions: {},
+          memories: [],
         },
       };
     },
@@ -109,6 +113,7 @@ export function createSimulation(content: GameContent): Simulation {
 
       advanceWater(step);
       advanceBundles(step);
+      advanceActors(step);
       advanceClock(step);
       advanceStory(step);
       return { state: { ...step.state, tick: step.state.tick + 1 }, events: step.events };

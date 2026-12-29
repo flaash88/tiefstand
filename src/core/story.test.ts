@@ -410,6 +410,26 @@ describe("Dialoge", () => {
     expect(g.heard("decisionMade")).toEqual([]);
   });
 
+  it("halten fest, an welchem Tag, bei welchem Pegel, wo und mit wem entschieden wurde", () => {
+    const g = game({ dialogs: [dialog] }, ["a", "b"]);
+    expect(g.state().progress.memories).toEqual([]);
+    g.use("b");
+    g.patch({ clock: { day: 3, minuteOfDay: 600 } });
+    g.command("b", advance("brett"));
+    g.command("b", choose("bauer"));
+    const { surfaceY } = g.state().water;
+    expect(g.state().progress.memories).toEqual([{ decision: "zug", option: "e4", day: 3, surfaceY, position: g.player("b").position, players: ["b"] }]);
+  });
+
+  it("halten auch fest, was ohne jemanden entschieden wurde", () => {
+    const missed = { cue: { when: [opened] }, effects: [{ do: "decide", decision: "zug", option: "f3" }] } as const;
+    const g = game({ quests: [{ id: "q", start: { on: { on: "gameStart" } }, steps: [{ id: "s", done: { on: used } }], missed }] });
+    g.step();
+    g.openSluice();
+    g.step();
+    expect(g.state().progress.memories).toMatchObject([{ decision: "zug", option: "f3", position: null, players: [] }]);
+  });
+
   it("führt nur, wer angefangen hat, und nur eines zugleich", () => {
     const g = game({ dialogs: [dialog, { ...dialog, id: "anderes" }] }, ["a", "b"]);
     g.use("a");
@@ -445,6 +465,14 @@ describe("Dialoge", () => {
       g.command("b", choose("bauer"));
       expect(g.state().dialogs[0]).toMatchObject({ node: "gezogen", votes: {} });
       expect(g.state().progress.decisions).toEqual({ zug: "e4" });
+    });
+
+    it("merken sich alle, die zugestimmt haben", () => {
+      const g = game({ dialogs: [vote] }, ["a", "b"]);
+      g.use("a");
+      g.command("b", choose("bauer"));
+      g.command("a", choose("bauer"));
+      expect(g.state().progress.memories).toMatchObject([{ decision: "zug", option: "e4", players: ["a", "b"] }]);
     });
 
     it("vergessen die Stimme, wenn jemand weggeht, und warten auf ihn", () => {
