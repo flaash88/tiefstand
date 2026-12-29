@@ -1,6 +1,6 @@
 import type { StrandedLook, Vec2 } from "../../contracts";
 import { ALGAE, INK } from "../stilprobe/palette";
-import { Canvas, mix, type Ramp, smooth } from "../stilprobe/pixels";
+import { Canvas, type Ramp, smooth } from "../stilprobe/pixels";
 
 /** Was alle Gestrandeten gemeinsam haben: Salz, Nässe, Umriss und die Gefahr. */
 
@@ -70,11 +70,14 @@ export function paintTuft(canvas: Canvas, roots: readonly Vec2[], t: number): vo
   }
 }
 
-/** Zwei Augen, ruhig, zu oder aufgerissen. Dunkle mit einem Lichtpunkt: Helle gingen im Salz unter. */
+/** Zwei Augen, ruhig, zu oder aufgerissen. Dunkle mit einem Lichtpunkt: Helle gingen im Salz unter. Aufgerissen leuchten sie bei Gefahr. */
 export type Eyes = "open" | "shut" | "wild";
-export function paintEye(canvas: Canvas, { x, y }: Vec2, state: Eyes, lid: number, danger = 0): void {
+export function paintEye(canvas: Canvas, { x, y }: Vec2, state: Eyes, lid: number, danger = 0, glow?: Canvas): void {
   const [left, top] = [Math.round(x) - 1, Math.round(y) - 1];
   if (state === "shut") canvas.sprite(left, top, ["...", "kkk"], { k: lid });
-  else if (state === "wild") canvas.sprite(left, top - 1, ["kkw", "wwk", "www"], { w: mix(0xe8d8bc, DANGER, danger), k: INK });
+  else if (state === "wild") {
+    canvas.sprite(left, top - 1, ["kkw", "wwk", "www"], { w: 0xe8d8bc, k: INK });
+    if (danger > 0.4) glow?.sprite(left, top - 1, ["..w", "ww.", "www"], { w: DANGER });
+  }
   else canvas.sprite(left, top - 1, ["wwk", "wkk", "kkk"], { w: 0xe8d8bc, k: INK });
 }

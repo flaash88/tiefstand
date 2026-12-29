@@ -1,7 +1,7 @@
-import { TILE_SIZE, type Condition } from "../../contracts";
+import { TILE_SIZE, type Condition, type Facing } from "../../contracts";
 import { paintRuin, paintSluice } from "../stilprobe/harbor";
 import { AMBER, DEAD_CORAL, DRY_LIME, DRY_ROCK, FOAM, GLOW, GOLDFISH, HOT, INK, IRON, LIME, RUST, WATER, WOOD } from "../stilprobe/palette";
-import { type Canvas, type Color, clamp, hash, mix, noise, pick, type Ramp, smooth } from "../stilprobe/pixels";
+import { Canvas, type Color, clamp, hash, mix, noise, pick, type Ramp, smooth } from "../stilprobe/pixels";
 import type { Ground } from "../stilprobe/relief";
 import { sink } from "../stilprobe/terrain";
 import { LOW_SHORE, openWater, type Prop, type Props, SHORE } from "./props";
@@ -220,15 +220,13 @@ function paintWarmStone(canvas: Canvas, phase: number): void {
 
 const VEIT = { x: 87.5 * TILE_SIZE, y: 27 * TILE_SIZE };
 
-/** Veit sitzt auf seiner Kiste, wie man in einem Wartezimmer sitzt. Der Helm steht daneben, die Dosen auch. */
-function paintVeit(canvas: Canvas, phase: number): void {
+/** Veit auf seiner Kiste, Blick nach rechts. */
+function paintSeated(canvas: Canvas, phase: number): void {
   const { x: cx, y: floor } = VEIT;
   const frame = Math.round(phase * 24);
   const breath = frame % 8 < 4 ? 0 : 1;
   const looksUp = frame >= 14 && frame < 19;
   const taps = frame >= 5 && frame < 9 && frame % 2 === 0 ? 1 : 0;
-  for (let dy = -46; dy <= 0; dy++) for (let dx = -46; dx <= 46; dx++) canvas.wash(cx - 14 + dx, floor - 9 + dy + 14, GLOW, 0.42 * clamp(1 - Math.hypot(dx, dy) / (43 + breath)) ** 2);
-
   // Die Kiste, auf der er sitzt.
   for (let y = 0; y < 9; y++) for (let x = 0; x < 15; x++) canvas.set(cx - 9 + x, floor - 9 + y, pick(WOOD, y % 4 === 0 ? 0.12 : x === 0 || x === 14 ? 0.3 : 0.52 - y * 0.02, x, y, 0.3));
   const colors = {
@@ -251,6 +249,23 @@ function paintVeit(canvas: Canvas, phase: number): void {
   canvas.sprite(cx + 2, floor - 6 - taps, ["..Dddd..", "..gggg..", ".ggggggg", "gggggggg"], colors);
   canvas.sprite(cx + 1, floor - 2, ["mGGGGGGGG", "xxxxxxxxx"], colors);
   canvas.outline(0xffe9b8);
+}
+
+/** So sitzt man in einem Wartezimmer. Der Helm steht daneben, die Dosen auch, und beide bleiben stehen, wenn er sich umdreht. */
+function paintVeit(canvas: Canvas, phase: number, facing: Facing): void {
+  const { x: cx, y: floor } = VEIT;
+  const breath = Math.round(phase * 24) % 8 < 4 ? 0 : 1;
+  for (let dy = -46; dy <= 0; dy++) for (let dx = -46; dx <= 46; dx++) canvas.wash(cx - 14 + dx, floor - 9 + dy + 14, GLOW, 0.42 * clamp(1 - Math.hypot(dx, dy) / (43 + breath)) ** 2);
+  if (facing === "right") paintSeated(canvas, phase);
+  else {
+    const seat = new Canvas(28, 34, cx - 13, floor - 34);
+    paintSeated(seat, phase);
+    const { width, height, data } = seat.toImage();
+    for (let i = 0; i < width * height; i++) {
+      const [red = 0, green = 0, blue = 0, alpha] = data.subarray(i * 4, i * 4 + 4);
+      if (alpha === 255) canvas.set(cx + 11 - (i % width), floor - height + Math.floor(i / width), red * 65536 + green * 256 + blue);
+    }
+  }
 
   // Helm mit Guckloch und Gitter.
   for (let y = -7; y <= 6; y++) {
@@ -302,8 +317,16 @@ export const PLACES: Props = [
     "warmer-stein",
     { def: { place: "behindFigures", when: [isOpened], only: "dry", framesPerSecond: 4 }, left: STONE.x - 26, right: STONE.x + 26, top: STONE.y - 36, bottom: STONE.y, frames: 24, paint: paintWarmStone },
   ],
-  [
-    "veit",
-    { def: { place: "behindFigures", when: [isOpened], only: "dry", framesPerSecond: 3 }, left: VEIT.x - 62, right: VEIT.x + 36, top: VEIT.y - 44, bottom: VEIT.y, frames: 24, paint: paintVeit },
-  ],
+  ...(["right", "left"] as const).map((facing): Props[number] => [
+    facing === "right" ? "veit" : "veit-links",
+    {
+      def: { place: "behindFigures", when: [isOpened], only: "dry", framesPerSecond: 3, gaze: { object: "fundort-veit", facing } },
+      left: VEIT.x - 62,
+      right: VEIT.x + 36,
+      top: VEIT.y - 44,
+      bottom: VEIT.y,
+      frames: 24,
+      paint: (canvas, phase) => paintVeit(canvas, phase, facing),
+    },
+  ]),
 ];

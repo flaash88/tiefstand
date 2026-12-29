@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { BLOCK_TILES, TILE_SIZE, type PixelImage, type StrandedLook } from "../../contracts";
 import { loadContent } from "../../engine/content";
 import { BOAT_HOOK } from "../combat/boatHook";
-import { drawCrab } from "../combat/crab";
+import { drawStranded } from "../combat/stranded";
 import { art } from "../index";
 import { FOSSILS } from "../stilprobe/strata";
 import { drawDummyShot } from "./dummies";
@@ -148,11 +148,11 @@ describe.each(LIGHTS)("%s", (_, tide, minute) => {
   it("die Tiere und wer sonst noch da ist", () => {
     const seen = landscape
       .scenery(map)
-      .filter(({ id }) => /^(krebs|schwarm|moewe-|qualle-\d$|riffbecken-direktor|veit$)/.test(id))
+      .filter(({ id }) => /^(krebs|schwarm|moewe-|qualle-\d$|riffbecken-direktor|veit(-links)?$)/.test(id))
       .filter(({ only, when }) => (only === undefined || only === (tide === "nass" ? "wet" : "dry")) && !(tide === "nass" && JSON.stringify(when ?? []).startsWith('[{"is":"sluiceOpened"')));
     const tally = new Tally();
     for (const { id, x, y } of seen) {
-      const image = id === "veit" ? alone(first(landscape.drawScenery(id))) : first(landscape.drawScenery(id));
+      const image = id.startsWith("veit") ? alone(first(landscape.drawScenery(id))) : first(landscape.drawScenery(id));
       const [left, top] = [Math.round(x * TILE_SIZE - image.width / 2), Math.round(y * TILE_SIZE - image.height)];
       const view = { x: Math.max(0, left - 4), y: Math.max(0, top - 4), width: image.width + 8, height: image.height + 8 };
       tally.add(id, new Scene(tide, minute, view, {}, [id]).outlineOf(image, left, top, isSole));

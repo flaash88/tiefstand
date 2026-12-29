@@ -248,12 +248,12 @@ function paintLegs(canvas: Canvas, skin: Skin, { shell, tilt, legs }: Pose, far:
   }
 }
 
-function paintEyes(canvas: Canvas, skin: Skin, base: Vec2, { height, lean, state }: Pose["eyes"], danger: number): void {
+function paintEyes(canvas: Canvas, skin: Skin, base: Vec2, { height, lean, state }: Pose["eyes"], danger: number, glow?: Canvas): void {
   for (const [offset, tall] of [[-2.2, 0.85], [1.6, 1]] as const) {
     const root = at(base.x + offset, base.y);
     const top = at(root.x + Math.sin(lean) * height * tall, root.y - Math.cos(lean) * height * tall);
     canvas.line(root.x, root.y, top.x, top.y, skin.shell[2] ?? 0);
-    paintEye(canvas, top, state, skin.shell[0] ?? 0, danger);
+    paintEye(canvas, top, state, skin.shell[0] ?? 0, danger, glow);
   }
 }
 
@@ -324,7 +324,7 @@ function drawFrame(look: StrandedLook, t: number): Beast {
     paintLegs(canvas, skin, pose, true);
     paintCrystals(canvas, crust, pose);
     if (rescued) paintTuft(canvas, [0, 1, 2].map((i) => at(shell.x - 5 + i * 2 - Math.sin(tilt) * 4, shell.y - 4.2 - i * 0.5)), t);
-    paintEyes(canvas, skin, at(shell.x + Math.cos(tilt) * 4.5, shell.y - 4 + Math.sin(tilt) * 5), pose.eyes, danger);
+    paintEyes(canvas, skin, at(shell.x + Math.cos(tilt) * 4.5, shell.y - 4 + Math.sin(tilt) * 5), pose.eyes, danger, glow);
     new Body().dome(shell, 9.4, 5.8, tilt, 3.6).paint(canvas, (spot) => colorOf(skin, spot, true));
     paintLegs(canvas, skin, pose, false);
     paintClaw(canvas, skin, at(front.x - 3, front.y + 1), small, 0.5);

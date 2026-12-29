@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { TILE_SIZE, type AimDirection, type FigureAction, type PixelImage, type PlayerLook, type PlayerPose } from "../../contracts";
 import { art } from "../index";
 import { BOAT_HOOK } from "./boatHook";
-import { DANGER } from "./crab";
+import { DANGER } from "./beast";
+import { BUCKET, HARPOON, SALT_HAMMER } from "./gear";
 
 const LOOK: PlayerLook = { slot: 0, local: true, holds: BOAT_HOOK };
 const POSES: readonly PlayerPose[] = ["idle", "run", "jump", "fall", "climb", "swim"];
@@ -107,7 +108,64 @@ describe("Figur mit Bootshaken", () => {
 
   it("was noch keine eigene Haltung hat, zeigt die gewohnte", () => {
     const plain = art.drawPlayer("idle", LOOK);
-    expect(draw({ kind: "eat", food: "x" })).toEqual(plain);
     expect(draw({ kind: "attack", weapon: "x", heavy: false, phase: "strike", aim: "level" })).toEqual(plain);
+  });
+});
+
+describe("Figur mit Hammer, Harpune und Eimer", () => {
+  const ALL = [BOAT_HOOK, SALT_HAMMER, HARPOON, BUCKET] as const;
+  const holding = (item: string, action?: FigureAction, pose: PlayerPose = "idle") => art.drawPlayer(pose, { ...LOOK, holds: item, ...(action && { action }) });
+  const strikeWith = (weapon: string, phase: "windup" | "strike" | "recover", heavy = false, aim: AimDirection = "level") => holding(weapon, { kind: "attack", weapon, heavy, phase, aim });
+  const pour = (phase: "windup" | "recover", aim: AimDirection = "level"): FigureAction => ({ kind: "pour", gadget: BUCKET, phase, aim });
+
+  it("jede Haltung ist gemalt, gleich groß, nirgends abgeschnitten und frei vom Weiß der Gefahr", () => {
+    const aims = ["up", "level", "down"] as const;
+    const drawn = [
+      ...[SALT_HAMMER, HARPOON].flatMap((weapon) => aims.flatMap((aim) => (["windup", "strike", "recover"] as const).flatMap((phase) => [false, true].map((heavy) => strikeWith(weapon, phase, heavy, aim))))),
+      ...aims.flatMap((aim) => [holding(BUCKET, pour("windup", aim)), holding(BUCKET, pour("recover", aim))]),
+      holding(BUCKET, { kind: "fill", gadget: BUCKET }),
+      ...(["idle", "run", "jump"] as const).map((pose) => holding(BUCKET, { kind: "eat", food: "algae-soup" }, pose)),
+      ...ALL.flatMap((item) => [...POSES.map((pose) => holding(item, undefined, pose)), holding(item, { kind: "dodge" }), holding(item, { kind: "hurt" })]),
+    ];
+    for (const frames of drawn) {
+      expect(frames.length).toBeGreaterThanOrEqual(3);
+      expect(new Set(frames.map(({ width, height }) => `${width}x${height}`)).size).toBe(1);
+      for (const { width, height, data } of frames) {
+        let [onEdge, dangerous] = [0, 0];
+        for (let i = 0; i < width * height; i++) {
+          if ((data[i * 4 + 3] ?? 0) === 0) continue;
+          if (i < width || i % width === 0 || i % width === width - 1) onEdge++;
+          if ((data[i * 4] ?? 0) * 65536 + (data[i * 4 + 1] ?? 0) * 256 + (data[i * 4 + 2] ?? 0) === DANGER) dangerous++;
+        }
+        expect([onEdge, dangerous]).toEqual([0, 0]);
+      }
+    }
+  });
+
+  it("am Umriss erkennt man, womit sie ausholt: der Hammer steht hoch, die Harpune liegt flach neben dem Ohr", () => {
+    // Beide leichten Schläge brechen das Ausholen vorher ab: nach 0,35 von 0,6 und nach 0,2 Sekunden.
+    const hammer = strikeWith(SALT_HAMMER, "windup");
+    const harpoon = strikeWith(HARPOON, "windup");
+    expect(extent(hammer[Math.floor((0.35 / 0.6) * hammer.length)] ?? last(hammer)).top).toBeGreaterThan(48);
+    expect(extent(harpoon[Math.floor(harpoon.length * 0.4)] ?? last(harpoon)).top).toBeLessThan(32);
+  });
+
+  it("der Hammer reicht 2 Felder weit, und schwer liegt er auf dem Boden", () => {
+    const reach = 0.375 * TILE_SIZE + 2 * TILE_SIZE;
+    for (const heavy of [false, true]) expect(Math.abs(extent(last(strikeWith(SALT_HAMMER, "strike", heavy))).front - reach)).toBeLessThanOrEqual(6);
+    const bottom = ({ width, height, data }: PixelImage) => Array.from({ length: 12 }, (_, i) => data[((height - 1) * width + width / 2 + 28 + i) * 4 + 3] ?? 0).filter((alpha) => alpha === 255).length;
+    expect(bottom(last(strikeWith(SALT_HAMMER, "strike", true)))).toBeGreaterThan(4);
+    expect(bottom(last(strikeWith(SALT_HAMMER, "strike", false)))).toBe(0);
+  });
+
+  it("nach dem Wurf ist die Hand leer, bis die Harpune zurück ist", () => {
+    const thrown = extent(last(strikeWith(HARPOON, "strike")));
+    expect(thrown.front).toBeLessThan(16);
+    expect(extent(strikeWith(HARPOON, "recover")[0]!).front).toBeGreaterThan(20);
+  });
+
+  it("jedes Ding hat im Stehen seinen eigenen Umriss", () => {
+    const shapes = [undefined, ...ALL].map((item) => String(Object.values(extent(art.drawPlayer("idle", { slot: 0, local: true, ...(item && { holds: item }) })[0]!))));
+    expect(new Set(shapes).size).toBe(shapes.length);
   });
 });

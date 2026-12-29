@@ -219,7 +219,7 @@ function drawFrame(look: StrandedLook, t: number): Beast {
     for (const eye of EYES) {
       const now = turn(roll, eye);
       if (now.z <= 0) continue;
-      paintEye(canvas, at(center.x + now.x * RADIUS, center.y + now.y * RADIUS), pose.eyes, skin.shell[0] ?? 0, pose.danger);
+      paintEye(canvas, at(center.x + now.x * RADIUS, center.y + now.y * RADIUS), pose.eyes, skin.shell[0] ?? 0, pose.danger, glow);
     }
   }
   if (look.wet && !rescued) beast.drip([at(-9, -9), at(1, -8), at(10, -9)], t);

@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { TILE_SIZE, type PixelImage, type StrandedLook } from "../../contracts";
-import { art } from "../index";
-import { DANGER, drawCrab } from "./crab";
+import { DANGER } from "./beast";
+import { drawDanger, drawStranded } from "./stranded";
+
+const CRAB = { behavior: "scuttle" } as const;
+const drawCrab = (look: StrandedLook) => drawStranded(CRAB, look);
 
 const CALM: StrandedLook = { phase: "idle", moving: false, crust: "whole", wet: false, clinging: false, hurt: false, rescued: false };
 const PHASES = ["idle", "announce", "attack", "open", "down"] as const;
@@ -65,6 +68,7 @@ describe("Salzkrabbe", () => {
 
 describe("Ankündigung", () => {
   const announce = SKINS.map((skin) => drawCrab({ ...CALM, phase: "announce", ...skin }));
+  const glowing = SKINS.map((skin) => drawDanger(CRAB, { ...CALM, phase: "announce", ...skin }));
   const others = SKINS.flatMap((skin) => [...(["idle", "open", "down"] as const).map((phase) => drawCrab({ ...CALM, phase, ...skin })), drawCrab({ ...CALM, moving: true, ...skin })]);
 
   it("man erkennt sie allein an der Haltung: Sie ist viel höher als alles andere", () => {
@@ -75,21 +79,14 @@ describe("Ankündigung", () => {
     }
   });
 
-  it("nur Ankündigung und Angriff tragen das Weiß der Gefahr", () => {
-    for (const frames of others) expect(most(frames, (image) => count(image, DANGER))).toBe(0);
-    for (const frames of announce) for (const image of frames.slice(1)) expect(count(image, DANGER)).toBeGreaterThan(40);
-    for (const rescued of drawCrab({ ...CALM, rescued: true })) expect(count(rescued, DANGER)).toBe(0);
+  it("das Weiß der Gefahr liegt allein im Leuchtbild", () => {
+    for (const frames of [...others, ...announce]) expect(most(frames, (image) => count(image, DANGER))).toBe(0);
+    for (const frames of glowing) for (const image of frames.slice(1)) expect(count(image, DANGER)).toBeGreaterThan(40);
   });
 
   it("der Schlag reicht so weit, wie er trifft: 1,5 Felder vor dem Panzer", () => {
-    const reach = most(drawCrab({ ...CALM, phase: "attack" }), (image) => extent(image).front);
+    const reach = most([...drawCrab({ ...CALM, phase: "attack" }), ...drawDanger(CRAB, { ...CALM, phase: "attack" })], (image) => extent(image).front);
     const shell = 0.75 * TILE_SIZE;
     expect(Math.abs(reach - shell - 1.5 * TILE_SIZE)).toBeLessThanOrEqual(3);
   });
-});
-
-it("andere Arten sind noch nicht gemalt, dann zeigt die Engine einen Umriss", () => {
-  const species = { id: "x", width: 1.5, height: 1, health: 1, speed: 1, sight: 1, hide: "shell", weakness: "back", drops: [], attack: { damage: 1, reach: 1, announceSeconds: 0.5, attackSeconds: 0.2, openSeconds: 0.7, pauseSeconds: 1, knockback: 1 } } as const;
-  expect(art.drawStranded?.({ ...species, behavior: "scuttle" }, CALM).length).toBeGreaterThan(0);
-  expect(art.drawStranded?.({ ...species, behavior: "roll" }, CALM)).toEqual([]);
 });

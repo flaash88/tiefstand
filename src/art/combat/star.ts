@@ -212,7 +212,7 @@ function drawFrame(look: StrandedLook, t: number): Beast {
   new Body().dome(point(mouth, angle, 0.6), 0.9, gape, angle).paint(canvas, () => INK, 0);
   paintArm(4);
   if (rescued) paintTuft(canvas, [-8, -5, 8].map((x) => at(body.x + x, body.y - (clinging ? -1 : 5))), t);
-  for (const side of [-1, 1]) paintEye(canvas, at(body.x + 2 + side * 3.4, body.y + (clinging ? 1.5 : 0)), pose.eyes, skin[0] ?? 0, pose.danger);
+  for (const side of [-1, 1]) paintEye(canvas, at(body.x + 2 + side * 3.4, body.y + (clinging ? 1.5 : 0)), pose.eyes, skin[0] ?? 0, pose.danger, glow);
 
   if (look.wet && !rescued) beast.drip([at(-10, clinging ? 10 : -9), at(0, clinging ? 16 : -8), at(9, clinging ? 11 : -9)], t);
   beast.outline({ ...look, crust: "none" }, BARE, pose.danger, clinging);

@@ -1,0 +1,184 @@
+import type { ItemId, PlayerPose, Vec2 } from "../../contracts";
+import { ALGAE, INK, IRON, WOOD } from "../stilprobe/palette";
+import { type Canvas, hash, mix, pick } from "../stilprobe/pixels";
+import { SALT } from "./beast";
+import { BOAT_HOOK, paintBoatHook } from "./boatHook";
+
+/** Was die Figur in der Hand haben kann. Kennungen wie in content/gegenstaende.json. */
+export const SALT_HAMMER = "salt-hammer";
+export const HARPOON = "harpoon";
+export const BUCKET = "bucket";
+
+const at = (x: number, y: number): Vec2 => ({ x, y });
+const SHAFT = { light: mix(WOOD[5] ?? 0, 0xfaf0d6, 0.35), dark: WOOD[2] ?? 0 };
+const STEEL = { light: 0xd5e2da, middle: IRON[4] ?? 0, dark: IRON[2] ?? 0 };
+export const WATER = { light: 0xc4f0e2, main: 0x6fc4b8, dark: 0x2f7f86 };
+
+export const HAMMER_LENGTH = 33;
+const HARPOON_LENGTH = 38;
+
+/** Ein Gegenstand in der vorderen Hand, also in der ersten aus `Stance.arms`. */
+export interface Held {
+  readonly item: ItemId;
+  /** Wohin die Spitze zeigt. 0: nach vorn, negativ: nach oben. Beim Eimer: So weit ist er nach vorn gekippt. */
+  readonly angle: number;
+  /** So viel Stange liegt hinter der Hand. Beim Eimer: So weit hängt der Rand unter der Hand. */
+  readonly behind: number;
+  /** Quer über dem Rücken, wenn beide Hände gebraucht werden. */
+  readonly isStowed?: boolean;
+  /** Der Eimer ist voll. */
+  readonly isFull?: boolean;
+}
+
+/** Längs der Richtung ab der Hand und quer dazu, nach unten positiv. */
+const along = (grip: Vec2, angle: number) => {
+  const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
+  return (far: number, across: number) => at(grip.x + far * cos - across * sin, grip.y + far * sin + across * cos);
+};
+const stroke = (canvas: Canvas, from: Vec2, to: Vec2, color: number, dx = 0, dy = 0) => canvas.line(from.x + dx, from.y + dy, to.x + dx, to.y + dy, color);
+
+function paintShaft(canvas: Canvas, from: Vec2, to: Vec2, angle: number): readonly [number, number] {
+  // Flach liegt der Schatten darunter, steil daneben.
+  const side = Math.abs(Math.cos(angle)) > Math.abs(Math.sin(angle)) ? ([0, 1] as const) : ([1, 0] as const);
+  stroke(canvas, from, to, INK, side[0] * 2, side[1] * 2);
+  stroke(canvas, from, to, SHAFT.dark, ...side);
+  stroke(canvas, from, to, SHAFT.light);
+  return side;
+}
+
+/** Füllt ein gedrehtes Rechteck. `color` bekommt den Ort darin, längs und quer. */
+function fill(canvas: Canvas, spot: (far: number, across: number) => Vec2, [near, far, half]: readonly [number, number, number], color: (far: number, across: number) => number): void {
+  for (let a = near; a <= far; a += 0.5) {
+    for (let c = -half; c <= half; c += 0.5) {
+      const { x, y } = spot(a, c);
+      canvas.set(x, y, color(a, c));
+    }
+  }
+}
+
+/** Ein Brocken Salz zwischen zwei Eisenringen. Das Salz ist warm und stumpf, damit es nie nach Gefahr aussieht. */
+function paintHammer(canvas: Canvas, grip: Vec2, angle: number, behind: number): void {
+  const spot = along(grip, angle);
+  const end = HAMMER_LENGTH - behind;
+  paintShaft(canvas, spot(-behind, 0), spot(end - 8, 0), angle);
+  fill(canvas, spot, [end - 10, end, 8], () => INK);
+  // Hell ist, was nach oben links zeigt.
+  const light = (a: number, c: number) => 0.55 + 0.06 * (-(a - end + 5) * (Math.cos(angle) + Math.sin(angle)) - c * (Math.cos(angle) - Math.sin(angle)));
+  fill(canvas, spot, [end - 9, end - 1, 7], (a, c) => {
+    const isRing = Math.abs(Math.abs(c) - 3.5) < 0.8;
+    if (isRing) return light(a, c) > 0.55 ? STEEL.middle : STEEL.dark;
+    return pick(SALT, light(a, c) + 0.22 + 0.3 * (hash(Math.round(a / 2), Math.round(c / 2), 941) - 0.5), a, c, 0);
+  });
+}
+
+/** Kurz, mit Widerhaken und einem Ring hinten, an dem die Leine hängt. */
+function paintHarpoon(canvas: Canvas, grip: Vec2, angle: number, behind: number): void {
+  const spot = along(grip, angle);
+  const end = HARPOON_LENGTH - behind;
+  const side = paintShaft(canvas, spot(-behind, 0), spot(end - 11, 0), angle);
+  const iron = [[spot(end - 13, 0), spot(end, 0)], [spot(end - 2, 0), spot(end - 7, -3)], [spot(end - 2, 0), spot(end - 7, 3)]] as const;
+  for (const [from, to] of iron) canvas.line(from.x, from.y, to.x, to.y, INK, 3);
+  for (const [from, to] of iron) stroke(canvas, from, to, STEEL.middle, ...side);
+  for (const [from, to] of iron) stroke(canvas, from, to, STEEL.light);
+  // Um den Schaft gewickelte Leine, daran unterscheidet man sie vom Bootshaken.
+  for (const far of [-3, 0, 3]) stroke(canvas, spot(end - 17 + far, -1), spot(end - 16 + far, 1.5), ALGAE[4] ?? 0);
+  const ring = spot(-behind - 1, 0);
+  canvas.rect(Math.round(ring.x) - 1, Math.round(ring.y) - 1, 3, 3, INK);
+  canvas.set(ring.x, ring.y, STEEL.light);
+}
+
+const BUCKET_HEIGHT = 9;
+/** Blech mit zwei Reifen, am Bügel gehalten. Fasst sie ihn am Boden an, ist `behind` negativ, und der Bügel hängt lose. */
+function paintBucket(canvas: Canvas, grip: Vec2, angle: number, behind: number, isFull: boolean): void {
+  // Aufrecht zeigt er nach unten. Nach vorn gekippt wandert sein Boden nach hinten.
+  const spot = along(grip, Math.PI / 2 + angle);
+  const half = (down: number) => 5.5 - (down / BUCKET_HEIGHT) * 1.5;
+  if (behind > 0) for (const side of [-1, 1]) stroke(canvas, grip, spot(behind, side * 5), STEEL.middle);
+  for (let down = -1; down <= BUCKET_HEIGHT + 1; down += 0.5) {
+    for (let across = -half(down) - 1; across <= half(down) + 1; across += 0.5) {
+      const { x, y } = spot(behind + down, across);
+      canvas.set(x, y, INK);
+    }
+  }
+  for (let down = 0; down <= BUCKET_HEIGHT; down += 0.5) {
+    for (let across = -half(down); across <= half(down); across += 0.5) {
+      const { x, y } = spot(behind + down, across);
+      const isHoop = Math.abs(down - 3) < 0.6 || Math.abs(down - 7) < 0.6;
+      const lit = across / half(down);
+      const tin = lit > 0.35 ? STEEL.light : lit > -0.45 ? STEEL.middle : STEEL.dark;
+      const rim = isFull ? (Math.abs(lit) > 0.8 ? STEEL.light : down < 0.6 ? WATER.light : WATER.main) : Math.abs(lit) > 0.8 ? STEEL.light : INK;
+      canvas.set(x, y, down < 1.6 ? rim : isHoop ? mix(tin, WOOD[1] ?? 0, 0.55) : tin);
+    }
+  }
+}
+
+/** Schale mit Suppe. `level`: So voll ist sie noch. */
+export function paintBowl(canvas: Canvas, { x, y }: Vec2, tilt: number, level: number): void {
+  const spot = along(at(x, y), tilt);
+  for (let down = -1; down <= 4; down += 0.5) {
+    const half = down < 0 ? 4.5 : Math.sqrt(Math.max(0, 1 - (down / 4.5) ** 2)) * 4.5;
+    for (let a = -half; a <= half; a += 0.5) {
+      const to = spot(a, down);
+      const isEdge = Math.abs(a) > half - 1 || down > 3;
+      const filling = level > 0.15 ? (ALGAE[Math.abs(a) < 2 ? 5 : 4] ?? 0) : (WOOD[2] ?? 0);
+      canvas.set(to.x, to.y, down < 0 ? (isEdge ? INK : filling) : isEdge ? INK : (WOOD[down < 1.5 ? 5 : 3] ?? 0));
+    }
+  }
+}
+
+export function paintHeld(canvas: Canvas, { item, angle, behind, isFull = false }: Held, grip: Vec2): void {
+  if (item === BOAT_HOOK) paintBoatHook(canvas, grip, angle, behind);
+  else if (item === SALT_HAMMER) paintHammer(canvas, grip, angle, behind);
+  else if (item === HARPOON) paintHarpoon(canvas, grip, angle, behind);
+  else if (item === BUCKET) paintBucket(canvas, grip, angle, behind, isFull);
+}
+
+/** Ellbogen und Hand. */
+type Arm = readonly [Vec2, Vec2];
+interface Carry {
+  readonly angle: number;
+  readonly behind: number;
+  /** Fehlt sie, bleiben die Arme wie ohne Gegenstand. */
+  readonly arm?: Arm;
+}
+const TURN = 2 * Math.PI;
+const wave = (phase: number) => Math.sin(phase * TURN);
+
+/** So trägt sie jedes Ding. Schon im Stehen sieht man am Umriss, was sie in der Hand hat. */
+const CARRY: Readonly<Record<ItemId, (pose: PlayerPose, phase: number) => Carry>> = {
+  [BOAT_HOOK]: (pose, phase) => {
+    if (pose === "run") return { angle: -0.2 + 0.05 * wave(phase * 2), behind: 22, arm: [at(-1, 4), at(3 - Math.cos(phase * TURN), 6)] };
+    if (pose === "jump") return { angle: -0.55, behind: 22, arm: [at(3, 2), at(6, 2)] };
+    if (pose === "fall") return { angle: -0.35, behind: 22 };
+    // Er liegt auf der Schulter und zeigt nach hinten. Vorn bleibt frei, was gleich kommt.
+    return pose === "climb" ? { angle: -1.7, behind: 18 } : { angle: -2.62, behind: 9, arm: [at(3, 3), at(6, 1)] };
+  },
+  // Er ist schwer: Im Stehen liegt er auf der Schulter, im Lauf zieht sie ihn hinter sich her.
+  [SALT_HAMMER]: (pose, phase) => {
+    if (pose === "run") return { angle: 2.96 + 0.05 * wave(phase * 2), behind: 5, arm: [at(-3, 4), at(-5 - Math.cos(phase * TURN), 6)] };
+    if (pose === "jump") return { angle: 2.75, behind: 5, arm: [at(-2, 4), at(-4, 6)] };
+    if (pose === "fall") return { angle: -2.2, behind: 5 };
+    return pose === "climb" ? { angle: -1.7, behind: 14 } : { angle: -2.5, behind: 8, arm: [at(3, 3), at(6, 1)] };
+  },
+  // Aufrecht neben sich gestellt wie ein Stab.
+  [HARPOON]: (pose, phase) => {
+    if (pose === "run") return { angle: -0.12 + 0.05 * wave(phase * 2), behind: 18, arm: [at(-1, 4), at(2 - Math.cos(phase * TURN), 6)] };
+    if (pose === "jump") return { angle: -0.5, behind: 18, arm: [at(3, 2), at(6, 2)] };
+    if (pose === "fall") return { angle: -0.3, behind: 18 };
+    return pose === "climb" ? { angle: -1.7, behind: 16 } : { angle: -1.5, behind: 13, arm: [at(4, 3), at(8, 3)] };
+  },
+  [BUCKET]: (pose, phase) => {
+    if (pose === "run") return { angle: 0.45 * Math.cos(phase * TURN), behind: 3, arm: [at(3, 2), at(6 - Math.cos(phase * TURN) * 2, 2)] };
+    if (pose === "jump") return { angle: 0.5, behind: 3, arm: [at(3, 0), at(7, -1)] };
+    if (pose === "fall") return { angle: -0.7, behind: 3 };
+    return pose === "climb" ? { angle: 0.1, behind: 3 } : { angle: 0.08 * wave(phase), behind: 3, arm: [at(3, 3), at(7, 3)] };
+  },
+};
+
+/** `null`: Sie hat nichts in der Hand, oder etwas, das noch niemand gemalt hat. */
+export function carried(item: ItemId | undefined, pose: PlayerPose, phase: number): { readonly held: Held; readonly arm?: Arm } | null {
+  const carry = item === undefined ? undefined : CARRY[item]?.(pose, phase);
+  if (!carry || item === undefined) return null;
+  const { angle, behind, arm } = carry;
+  return { held: { item, angle, behind, ...(pose === "climb" && { isStowed: true }) }, ...(arm && { arm }) };
+}
