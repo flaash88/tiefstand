@@ -8,6 +8,7 @@ import { createPhases } from "../../engine/landscape/phases";
 import { isSceneryShown } from "../../engine/landscape/scenery";
 import { patchAt, readTerrain } from "../../engine/landscape/terrain";
 import { art } from "../index";
+import { mapEdges } from "./edges";
 import { landscape } from "./index";
 
 /**
@@ -59,6 +60,21 @@ export function luminance([red, green, blue]: Rgb): number {
   return 0.2126 * linear(red) + 0.7152 * linear(green) + 0.0722 * linear(blue);
 }
 export const contrast = (a: number, b: number) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+
+/** Eine Spalte der Kante, auf der man steht. */
+interface Tread {
+  readonly x: number;
+  readonly column: number;
+  readonly row: number;
+  readonly contrast: number;
+  /** Wie nah eine Stufe oder Absprungkante ist, 0 bis 1. */
+  readonly brink: number;
+}
+/** Die Kante liegt bis zu drei Bildpunkte neben ihrer Feldgrenze. */
+const BRINKS = (() => {
+  let known: ReadonlyMap<string, number> | null = null;
+  return () => (known ??= new Map(mapEdges().filter(({ side }) => side === "top").map(({ x, y, brink }) => [`${x},${Math.round(y / TILE_SIZE)}`, brink])));
+})();
 
 /** Ein Ausschnitt der Welt, alles in Bildpunkten. */
 export class Scene {
@@ -234,10 +250,10 @@ export class Scene {
    * Dasselbe für jede Kante im Ausschnitt, auf der man stehen kann: das hellste oder dunkelste der obersten drei Bildpunkte
    * gegen das, was dicht darüber ist. Wo Algen und Korallen wachsen, sieht man die.
    */
-  treads(failed?: (column: number, row: number) => void): readonly number[] {
+  treads(): readonly Tread[] {
     const { world } = read[this.tide];
     const { x: left, y: top, width, height } = this.view;
-    const found: number[] = [];
+    const found: Tread[] = [];
     const isOpaque = (x: number, y: number) => {
       const [column, row] = [Math.floor(x / SIZE), Math.floor(y / SIZE)];
       const front = blockAt(`${this.tide} ${column} ${row}`)?.front;
@@ -253,8 +269,7 @@ export class Scene {
         // Der mittlere von mehreren Punkten darüber, sonst entschiede ein einzelner Halm.
         const above = [3, 4, 5, 6, 7].map((up) => luminance(this.colorAt(x, edge - up))).toSorted((a, b) => a - b)[2] ?? 0;
         const best = Math.max(...[0, 1, 2].map((dy) => contrast(luminance(this.colorAt(x, edge + dy)), above)));
-        found.push(best);
-        if (best < 3) failed?.(column, row);
+        found.push({ x, column, row, contrast: best, brink: BRINKS().get(`${x},${row}`) ?? 0 });
       }
     }
     return found;

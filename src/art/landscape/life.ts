@@ -1,5 +1,5 @@
 import { type Condition, TILE_SIZE } from "../../contracts";
-import { DRY_ROCK, FOAM, IRON, LIGHT, RUST, STRAW, TURF, WATER } from "../stilprobe/palette";
+import { CRAB, DRY_ROCK, FOAM, IRON, LIGHT, RUST, STRAW, TURF, WATER } from "../stilprobe/palette";
 import { hash, mix, pick } from "../stilprobe/pixels";
 import { sink } from "../stilprobe/terrain";
 import { openWater, type Prop, type Props, SHORE } from "./props";
@@ -59,7 +59,8 @@ const kelp = ({ x, y }: Spot, height: number, stalks: number, only: "wet" | "alw
 };
 
 /** Kalk auf dem Panzer. Er fängt jedes Licht, auch das wenige in der Höhle. */
-const CHALK = 0xf6ecdc;
+/** Licht auf rotem Panzer. */
+const CRAB_RIM = 0xffb8a6;
 
 const SMALL_FISH = [[".bb.b", "bbbb.", ".dd.b"], [".bb..", "bbbbb", ".dd.."]];
 const LARGE_FISH = [[".......b", "..bbbbb.", "bbbbbb.b", ".ddd...."], ["........", "..bbbbbb", "bbbbbbb.", ".ddd...b"]];
@@ -107,14 +108,15 @@ const crab = ({ x, y }: Spot, seconds: number, reach = 1.1): Prop => {
       const claws = frame > 9 ? ["c..........c", "cc.e.ee.e.cc"] : ["............", "cc.e.ee.e.cc"];
       const legs = frame % 2 === 0 ? ["l.l.dddd.l.l", "l...l..l...l"] : [".ll.dddd.ll.", ".l.l....l.l."];
       canvas.sprite(cx - 6, floor - 6, [...claws, ".cbbbbbbbbc.", "..bhbbbbbb..", ...legs].map((row) => row.replace(".e.ee.e.", "..e..e..")), {
-        c: RUST[3] ?? 0,
-        b: RUST[2] ?? 0,
-        h: RUST[4] ?? 0,
-        d: RUST[0] ?? 0,
-        l: RUST[1] ?? 0,
+        c: CRAB[3] ?? 0,
+        b: CRAB[2] ?? 0,
+        h: CRAB[4] ?? 0,
+        d: CRAB[0] ?? 0,
+        l: CRAB[1] ?? 0,
         e: 0xf6efda,
       });
-      canvas.outline(CHALK);
+      // Harmlos, darum kein Weiß: Das gehört der Gefahr. Das Licht streift nur seinen eigenen Panzer.
+      canvas.outline(CRAB_RIM);
     },
   };
 };

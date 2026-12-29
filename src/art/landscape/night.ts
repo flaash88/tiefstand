@@ -4,6 +4,7 @@ import { JELLYFISH } from "../stilprobe/growth";
 import { HOUSE, lamppostTop, paintHouse } from "../stilprobe/harbor";
 import { AMBER, DAWN, DUSK, FOAM, FOG, GLOW, HOT, LIGHT, MOON, MOONLIGHT, NIGHT_SEA, NIGHT_SKY } from "../stilprobe/palette";
 import { Canvas, clamp, clouds, hash, mix, noise, pick, smooth } from "../stilprobe/pixels";
+import { glintAt } from "../stilprobe/terrain";
 import { mapEdges } from "./edges";
 import { COLUMNS, ground, isOpen, LOOSE, ROWS, sampler, skylight } from "./map";
 import { LOW_SHORE, SHORE, world } from "./props";
@@ -75,7 +76,7 @@ export function paintNight(): Canvas {
  * sieht, worauf man steht. Neben einer Lampe nimmt die Kante deren Farbe an.
  */
 function paintMoonEdges(canvas: Canvas, sky: (x: number, y: number) => number): void {
-  for (const { x, y, side, isLoose } of mapEdges()) {
+  for (const { x, y, side, isLoose, brink } of mapEdges()) {
     if (side === "bottom") continue;
     const open = smooth(0.3, 0.9, side === "top" ? sky(x, y - 6) : sky(x + (side === "left" ? -10 : 10), y));
     let [near, light] = [0, MOONLIGHT];
@@ -93,10 +94,12 @@ function paintMoonEdges(canvas: Canvas, sky: (x: number, y: number) => number): 
     const stone = Math.floor((x + noise(x / 11, y / 16, 843) * 14) / 9);
     const tone = hash(stone, y >> 3, 841);
     // Nur ein Hauch, das meiste bringt der Fels selbst mit: Dieses Bild kennt keine gebauten Blöcke und schiene durch sie hindurch.
+    // Auf langem, flachem Boden fängt nur mancher Stein Licht, der dafür etwas mehr.
+    const glint = Math.max(brink, 0.3 + 2 * (1 - brink) * glintAt(x, y));
     const amount = 0.19 + 0.08 * tone + 0.1 * open;
-    canvas.wash(x, y, light, amount * firm, 24);
+    canvas.wash(x, y, light, amount * firm * glint, 24);
     const spill = Math.round(tone * 4.2 + noise(x / 2.5, y, 844) * 1.4 - 1.4);
-    for (let down = 1; down <= spill; down++) canvas.wash(x, y + down, light, (0.08 + 0.06 * open - down * 0.02) * firm, 24);
+    for (let down = 1; down <= spill; down++) canvas.wash(x, y + down, light, (0.08 + 0.06 * open - down * 0.02) * firm * glint, 24);
   }
   // Mond auf dem Dach des Pegelhauses.
   const house = new Canvas(ROOM.right - ROOM.left + 24, ROOM.top + 4, ROOM.left - 12, 0);

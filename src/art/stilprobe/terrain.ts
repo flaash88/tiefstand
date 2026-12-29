@@ -97,6 +97,25 @@ export interface Surface {
   readonly isTread: boolean;
 }
 
+/** Wie nah ist eine Stufe oder eine Absprungkante? 1: höchstens ein Feld daneben, 0: Hier geht es lange eben dahin. */
+export function brinkAt(relief: Pick<Ground, "isSolid">, x: number, y: number): number {
+  for (let away = 4; away <= 28; away += 4) {
+    for (const px of [x - away, x + away]) if (!relief.isSolid(px, y + 7) || relief.isSolid(px, y - 7)) return 1 - smooth(16, 30, away);
+  }
+  return 0;
+}
+
+const brokenAt = (wx: number, wy: number, width: number, height: number) => stoneAt(wx + noise(wx / 9, wy / 9, 73) * 6, wy + noise(wx / 9, wy / 9, 74) * 5, width, height, 75);
+
+/**
+ * Wie viel Licht ein Stein am Rand eines langen, flachen Bodens fängt, 0 bis 1. Jeder liegt anders da, manche gar nicht im
+ * Licht, und in den Fugen ist es dunkel. Sonst sähe der Boden aus wie mit dem Lineal gezogen.
+ */
+export function glintAt(wx: number, wy: number, { tone, seam } = brokenAt(wx, wy, BLOCKS.rock.width, BLOCKS.rock.height)): number {
+  // In der Mitte des Steins am hellsten, zu den Fugen hin fällt er ab.
+  return smooth(1, 4.5, seam) * smooth(0.14, 0.62, 0.5 + tone * 0.62 + (noise(wx / 19, wy / 40, 85) - 0.5) * 0.8 + (noise(wx / 3, wy / 5, 88) - 0.5) * 0.3);
+}
+
 /** Gewachsener Fels an einem Bildpunkt, ohne Wasser und Salz. null, wo keiner ist. */
 export function stoneSurface(relief: Ground, x: number, y: number, stones: Stones): Surface | null {
   if (!relief.isSolid(x, y) || (relief.tileAt(x, y) === null && isPlank(relief, x, y))) return null;
@@ -121,24 +140,31 @@ export function stoneSurface(relief: Ground, x: number, y: number, stones: Stone
   const open = relief.lightAt(ox, oy);
   // Tief im Fels sieht man keine Brocken mehr, nur noch Schichten.
   const stone =
-    depth < 30 ? stoneAt(wx + noise(wx / 9, wy / 9, 73) * 6, wy + noise(wx / 9, wy / 9, 74) * 5, width, height, 75) : { tone: 0, seam: 9, slant: 0 };
+    depth < 30 ? brokenAt(wx, wy, width, height) : { tone: 0, seam: 9, slant: 0 };
   const surface = Math.exp(-depth / (id === "rock" ? 8 : 12));
 
   let level = 0.13 + surface * (0.1 + 0.2 * open + 0.52 * facing * sun);
   level += stone.tone * (0.09 * (1 - smooth(16, 26, depth)) + 0.24 * surface) - stone.slant * 0.1 * surface;
   if (stone.seam < 1.1) level -= 0.05 * (1 - smooth(16, 30, depth)) + 0.14 * surface;
   if (depth < 1.6) level += facing > 0.35 ? 0.16 * (0.35 + sun) : -0.05;
-  // Worauf man steht, hat immer eine helle Lippe und darunter eine dunkle Kehle: Eine von beiden sieht man bei jedem Licht.
-  const isTread = depth < 2.7 && !relief.isSolid(x, y - 1 - Math.round(depth - 1)) && normal.y < -0.35;
-  if (isTread && depth < 1.6) level = Math.max(level, 0.86 + 0.26 * noise(wx / 6, wy / 9, 84) + 0.1 * open + 0.08 * sun);
-  else if (isTread) level = Math.min(level, 0.02);
+  // Stufen und Absprungkanten haben immer eine helle Lippe und darunter eine dunkle Kehle: Eine von beiden sieht man bei
+  // jedem Licht. Wo es lange eben dahingeht, fängt nur mancher Stein Licht.
+  const isTop = depth < 2.7 && !relief.isSolid(x, y - 1 - Math.round(depth - 1)) && normal.y < -0.35;
+  const brink = isTop ? brinkAt(relief, x, y) : 0;
+  const glint = isTop && brink < 1 ? glintAt(wx, wy, stone) : 0;
+  const tread = Math.max(brink, 0.7 * glint);
+  const isTread = tread > 0.12;
+  // Ein Stein, der weiter heraussteht, fängt Licht bis auf die Vorderseite.
+  const lip = brink < 0.5 && glint > 0.75 && stone.tone > 0.12 ? 2.6 : 1.6;
+  if (isTread && depth < lip) level = Math.max(level, 0.36 + 0.5 * tread + (0.26 * noise(wx / 6, wy / 9, 84) + 0.1 * open + 0.08 * sun) * tread);
+  else if (isTread) level = Math.min(level, 0.02 + 0.3 * (1 - tread));
   if (id === "rock" && depth > INNER) level += strataAt(wx, wy, innerAt(depth));
   if (id === BRITTLE && !isTread) level = Math.max(level, 0.4 + 0.2 * open) + brittleAt(wx, wy);
   if (isCoral(id)) level += 0.08 + 0.16 * surface * Math.sin(noise(wx / 7, wy / 7, 78) * 22);
   // Ein gesetzter Riffblock bleibt auch unter Wasser tot, sonst sieht er aus wie Koralle, die niemand abbauen kann.
   const color = pick(id === "dead-coral" ? DEAD_CORAL : ((id === BRITTLE && stones.brittle) || stones[kind]), level, x, y, depth > 12 ? 0.08 : 0.32);
-  const isThroat = isTread && depth >= 1.6;
-  return { color: isThroat ? mix(color, INK, 0.7) : color, id, depth, facing, sun, isTread };
+  const isThroat = isTread && depth >= lip;
+  return { color: isThroat ? mix(color, INK, 0.7 * tread) : color, id, depth, facing, sun, isTread };
 }
 
 /** Salz über dem alten Meer: Wo das Wasser gestanden ist, bleibt eine weiße Kante. `above` zählt ab der Wasserlinie nach oben. */

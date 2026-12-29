@@ -1,6 +1,6 @@
 import riff from "../../../content/karten/riff.json";
 import { BLOCK_BORDER, BLOCK_TILES, TILE_SIZE, type TerrainPatch } from "../../contracts";
-import { isWood } from "../stilprobe/terrain";
+import { brinkAt, isWood } from "../stilprobe/terrain";
 import { COLUMNS, isOpen, ROWS } from "./map";
 import { BLOCK_SIZE, PatchGround } from "./patchGround";
 
@@ -15,6 +15,8 @@ export interface Edge {
   readonly side: "top" | "left" | "right" | "bottom";
   /** Lässt sich dieser Boden abbauen? Dann darf hier nichts hingemalt werden, was danach in der Luft hinge. */
   readonly isLoose: boolean;
+  /** Wie nah eine Stufe oder Absprungkante ist, 0 bis 1. Zählt nur oben. */
+  readonly brink: number;
 }
 
 /** Ein Block der Karte, wie sie am Anfang ist. Für den Umriss zählen nur die Felder. */
@@ -40,7 +42,7 @@ function* readEdges(): Generator<Edge> {
   for (const [row, tiles] of riff.rows.entries()) {
     for (let x = 0; x < COLUMNS * TILE_SIZE; x++) {
       const column = Math.floor(x / TILE_SIZE);
-      if (tiles[column] === "=" && isOpen(column, row - 1)) yield { x, y: row * TILE_SIZE, side: "top", isLoose: false };
+      if (tiles[column] === "=" && isOpen(column, row - 1)) yield { x, y: row * TILE_SIZE, side: "top", isLoose: false, brink: 1 };
     }
   }
   for (let row = 0; row < ROWS; row += BLOCK_TILES) {
@@ -52,7 +54,7 @@ function* readEdges(): Generator<Edge> {
           const side = !ground.isSolid(x, y - 1) ? "top" : !ground.isSolid(x - 1, y) ? "left" : !ground.isSolid(x + 1, y) ? "right" : !ground.isSolid(x, y + 1) ? "bottom" : null;
           if (!side) continue;
           const isKept = [-5, 0, 5].every((dx) => ["rock", null, "ladder"].includes(ground.tileAt(x + dx, y + (side === "bottom" ? -5 : 5))));
-          yield { x: x + column * TILE_SIZE, y: y + row * TILE_SIZE, side, isLoose: !isKept };
+          yield { x: x + column * TILE_SIZE, y: y + row * TILE_SIZE, side, isLoose: !isKept, brink: side === "top" ? brinkAt(ground, x, y) : 0 };
         }
       }
     }

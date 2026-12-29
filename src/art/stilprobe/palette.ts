@@ -17,6 +17,8 @@ export const TURF: Ramp = [0x0b2c33, 0x10403f, 0x18564d, 0x27705c, 0x44886a];
 export const WOOD: Ramp = [0x1d1a20, 0x35272a, 0x553a34, 0x7a5541, 0xa27a55, 0xcdaa78];
 /** Rost ist braun. Was warm leuchtet, gehört dem Menschen. */
 export const RUST: Ramp = [0x1c1a20, 0x33262a, 0x543430, 0x774538, 0x9a6350, 0xbd937c];
+/** Krebse: ein klares Rot, das weder Rost noch Bernstein ist. */
+export const CRAB: Ramp = [0x240c14, 0x5a1620, 0x941f28, 0xd23c36, 0xee6b58];
 /** Nur Herr Direktor ist so golden. */
 export const GOLDFISH: Ramp = [0x1c1a20, 0x5a2a22, 0x8a3d28, 0xb8562c, 0xe88438, 0xffc06a];
 export const IRON: Ramp = [0x101c26, 0x1d303b, 0x344b54, 0x567072, 0x8aa099];

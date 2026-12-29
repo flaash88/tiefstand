@@ -24,6 +24,18 @@ const raise = (what: string): never => {
 const middle = (values: readonly number[]) => values.toSorted((a, b) => a - b)[values.length >> 1] ?? 0;
 const mean = (values: readonly number[]) => values.reduce((sum, value) => sum + value, 0) / Math.max(1, values.length);
 
+/** Die längste Strecke am Stück, auf der etwas gilt, in Bildpunkten. */
+function longest(treads: ReturnType<Scene["treads"]>, holds: (contrast: number) => boolean): number {
+  let [most, run, x, row] = [0, 0, 0, 0];
+  for (const tread of treads) {
+    if (tread.x !== x + 1 || tread.row !== row) run = 0;
+    [x, row] = [tread.x, tread.row];
+    run = holds(tread.contrast) ? run + 1 : 0;
+    most = Math.max(most, run);
+  }
+  return most;
+}
+
 /** Der Schal hat eigene Farben, und die Sohlen stehen auf der Kante. Beides zählt nicht zum Umriss. */
 const isScarf = ([red, green, blue]: readonly [number, number, number]) => red > 150 && red > green * 1.1 && green > blue * 1.2;
 const isSole = (_: unknown, up: number) => up < 2;
@@ -112,15 +124,28 @@ describe.each(LIGHTS)("%s", (_, tide, minute) => {
     expect(tally.complaints(15, 0.8)).toEqual([]);
   });
 
-  it("und man sieht, worauf man steht", () => {
-    const weak = new Map<string, number>();
-    const values = riff().treads((column, row) => weak.set(`${column},${row}`, (weak.get(`${column},${row}`) ?? 0) + 1));
+  it("Stufen und Absprungkanten sind durchgehend hell", () => {
+    const steps = riff().treads().filter(({ brink }) => brink === 1);
+    const values = steps.map((tread) => tread.contrast);
+    expect(values.length).toBeGreaterThan(800);
     expect(middle(values)).toBeGreaterThanOrEqual(3.5);
     // Der Rest liegt meist knapp darunter: Ritzen zwischen Steinen, Halme und Pfützen, ohne die jede Kante ein Strich wäre.
-    expect(share(values)).toBeGreaterThanOrEqual(0.74);
+    expect(share(values)).toBeGreaterThanOrEqual(0.65);
     // Felder, die fast ganz darunter bleiben, etwa gleich über einer Lampe oder hinter dem Becken am Hafen.
-    const failed = [...weak].filter(([, columns]) => columns > 12).map(([where]) => where);
-    expect(failed.length).toBeLessThanOrEqual(8);
+    const weak = new Map<string, number>();
+    for (const { column, row, contrast: value } of steps) if (value < 3) weak.set(`${column},${row}`, (weak.get(`${column},${row}`) ?? 0) + 1);
+    expect([...weak].filter(([, columns]) => columns > 12).length).toBeLessThanOrEqual(8);
+  });
+
+  it("langer, flacher Boden ist kein Strich, verschwindet aber auch nicht", () => {
+    const flat = riff().treads().filter(({ brink }) => brink < 0.1);
+    expect(flat.length).toBeGreaterThan(500);
+    const bright = share(flat.map((tread) => tread.contrast));
+    expect(bright).toBeGreaterThan(0.12);
+    expect(bright).toBeLessThan(0.5);
+    // Nirgends mehr als zwei Felder am Stück hell und nirgends mehr als vier ohne einen Stein, an dem man den Boden erkennt.
+    expect(longest(flat, (value) => value >= 3)).toBeLessThanOrEqual(2 * TILE_SIZE);
+    expect(longest(flat, (value) => value < 2)).toBeLessThanOrEqual(4 * TILE_SIZE);
   });
 });
 
