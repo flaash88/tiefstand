@@ -33,6 +33,19 @@ describe("Uhr für die Rechenschritte", () => {
     expect(game.seconds()).toBeCloseTo(0.1);
   });
 
+  it("hält nach einem Treffer kurz an und läuft dann ohne Sprung weiter", () => {
+    const game = play();
+    game.frame(0.02);
+    const before = game.seconds();
+    game.clock.hold(0.05);
+    // Ein zweiter, kürzerer Halt verlängert nichts.
+    game.clock.hold(0.02);
+    game.frame(0.03);
+    expect(game.seconds()).toBeCloseTo(before);
+    game.frame(0.03);
+    expect(game.seconds()).toBeCloseTo(before + 0.01);
+  });
+
   it("steht in der Pause still, egal wie lang die Bilder sind, und läuft danach dort weiter", () => {
     const game = play();
     game.frame(0.0245);

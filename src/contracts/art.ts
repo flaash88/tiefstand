@@ -58,6 +58,9 @@ export type FigureAction =
 /** Grobe Richtung für die Haltung. Getroffen wird genau dort, wohin man zielt. */
 export type AimDirection = "up" | "level" | "down";
 
+/** Kurzer Effekt an einer Stelle. `chips`: Splitter. `splash`: Wasser trifft auf. `slime`: Spucke zerplatzt. */
+export type EffectKind = "chips" | "dust" | "splash" | "slime";
+
 /** Zustand eines Gestrandeten, soweit er das Bild ändert. */
 export interface StrandedLook {
   /** Bei `idle`, `down` und beim Rollen (`attack` der Art `roll`) laufen die Bilder im Kreis, sonst verteilt die Engine sie über die Dauer der Phase. */
@@ -105,6 +108,11 @@ export interface ArtProvider {
   drawStranded?(species: SpeciesDef, look: StrandedLook): readonly PixelImage[];
   /** Fliegt nach rechts, die Engine dreht es in die Flugrichtung. Die Leine zeichnet sie selbst. */
   drawProjectile?(kind: ProjectileKind): PixelImage;
+  /**
+   * Bilder eines Effekts, alle gleich groß. Sie laufen einmal ab, je Bild 0,06 s, mittig auf der Stelle. Blick nach rechts:
+   * Links steht, wer zuschlägt. Fehlt es, streut die Engine eigene Teilchen.
+   */
+  drawEffect?(kind: EffectKind): readonly PixelImage[];
   atmosphere(moment: Moment): Atmosphere;
   /** Gewachsenes Gelände, Hintergrund, Kulissen und Teilchen. Fehlt es, zeigt die Engine einzelne Kacheln. */
   readonly landscape?: LandscapeArt;

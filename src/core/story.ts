@@ -46,6 +46,8 @@ function momentOf({ name, payload }: GameEvent): Moment | null {
       return { trigger: { on: name, sluice: payload.sluice }, actor: null };
     case "voiceFound":
       return { trigger: { on: name, voice: payload.voice }, actor: payload.player };
+    case "strandedSettled":
+      return { trigger: { on: name, species: payload.species, outcome: payload.outcome }, actor: null };
     case "radioMessageReceived":
       return { trigger: { on: "messageReceived", message: payload.message }, actor: null };
     case "dialogEnded":

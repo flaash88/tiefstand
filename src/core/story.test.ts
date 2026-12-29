@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import type { Condition, DialogDef, GameContent, MapObject, QuestDef, RadioMessage } from "../contracts";
 import { conditionHolds } from "./conditions";
 import { visibleChoices } from "./dialogs";
+import type { Step } from "./step";
+import { advanceStory } from "./story";
 import { testContent, testMap } from "./testContent";
 import { testGame } from "./testGame";
 
@@ -208,6 +210,28 @@ describe("Funksprüche", () => {
     g.openSluice();
     g.run(1);
     expect(g.received()).toEqual(["anfang", "danach", "offen"]);
+  });
+});
+
+describe("Funk über Gestrandete", () => {
+  const start = (more: { species?: string; outcome?: "defeated" | "rescued" }) => ({ start: { on: { on: "strandedSettled", ...more } } }) as const;
+  const messages = [
+    message("krabbe-besiegt", start({ species: "krabbe", outcome: "defeated" })),
+    message("krabbe", start({ species: "krabbe" })),
+    message("gerettet", start({ outcome: "rescued" })),
+  ];
+  const heardAfter = (species: string, outcome: "defeated" | "rescued") => {
+    const { content, state, world } = game({ messages });
+    const payload = { actor: "eins", species, at: { x: 1, y: 1 }, outcome };
+    const step: Step = { content, state: state(), worldOf: world, events: [{ name: "strandedSettled", payload }] };
+    advanceStory(step);
+    return step.state.progress.pendingMessages.map((pending) => pending.message);
+  };
+
+  it("hört auf Art und Ausgang, und was fehlt, zählt immer", () => {
+    expect(heardAfter("krabbe", "defeated")).toEqual(["krabbe-besiegt", "krabbe"]);
+    expect(heardAfter("krabbe", "rescued")).toEqual(["krabbe", "gerettet"]);
+    expect(heardAfter("igel", "defeated")).toEqual([]);
   });
 });
 

@@ -1,0 +1,174 @@
+{
+  "hinweis": "Vorläufige Werte aus SPIELBUCH.md, Abschnitt 4 und 11, nur für den Übungsraum. Sobald content/spielwerte.json ein `combat` hat (K7), gilt das von dort, ebenso jedes Ding aus content/gegenstaende.json.",
+  "map": {
+    "id": "uebungsraum",
+    "name": "Übungsraum",
+    "stage": 1,
+    "startSurfaceY": 17,
+    "legend": {"#": "rock", "K": "limestone"},
+    "rows": [
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "......................................................###K####K#",
+      "......................................................##K####K##",
+      "......................................................#K####K###",
+      "......................................................K####K####",
+      "..................................................###K####K####K",
+      "..................................................##K####K####K#",
+      "..................................................#K####K####K##",
+      "..................................................K####K####K###",
+      "......................................########....####K####K####",
+      "......................................########....###K####K####K",
+      "....................KKK............................#K####K####K#",
+      "..................KKKKK..........K................#K####K####K##",
+      "...............KKKKKKKK..........K................K####K####K###",
+      ".........K##K##########K##########K##########K##########K#######",
+      ".........KK##########K##########K##########K##########K#########",
+      ".........##########K##########K##########K##########K##########K",
+      ".........########K##########K##########K##########K##########K##",
+      ".........######K##########K##########K##########K##########K####",
+      "##K##########K##########K##########K##########K##########K######",
+      "K##########K##########K##########K##########K##########K########",
+      "#########K##########K##########K##########K##########K##########",
+      "#######K##########K##########K##########K##########K##########K#",
+      "#####K##########K##########K##########K##########K##########K###"
+    ],
+    "objects": [{"id": "start", "kind": "spawn", "x": 27, "y": 15}]
+  },
+  "spit": {"from": {"x": 49.9, "y": 13.5}, "species": "spitting-star", "everySeconds": 2},
+  "time": {"dayLengthSeconds": 86400, "startMinuteOfDay": 690},
+  "gear": {"boat-hook": 1, "salt-hammer": 1, "harpoon": 1, "bucket": 1, "algae-soup": 9, "plank-platform": 20, "pickaxe": 1},
+  "equip": ["boat-hook", "harpoon", "bucket"],
+  "inHand": [{"hand": "melee", "item": "boat-hook"}, {"hand": "melee", "item": "salt-hammer"}, {"hand": "ranged", "item": "harpoon"}, {"hand": "tool"}],
+  "placeable": "plank-platform",
+  "food": "algae-soup",
+  "gadget": "bucket",
+  "combat": {
+    "health": 100,
+    "harborHealPerSecond": 4,
+    "restHealPerSecond": 20,
+    "graceSeconds": 0.6,
+    "dodge": {"distance": 3, "seconds": 0.3, "cooldownSeconds": 0.8},
+    "crust": {"damageFactor": 0.3, "brokenSeconds": 8, "wetSeconds": 15},
+    "weakSpotFactor": 1.5,
+    "upgradeFactor": 1.25,
+    "steadySeconds": 4,
+    "downSeconds": 1.5,
+    "attackers": 3,
+    "returnDays": 3,
+    "quietRadius": {"restPlace": 5, "upgradedRestPlace": 15},
+    "eating": {"cooldownSeconds": 12, "healSeconds": 6, "speedFactor": 0.4},
+    "difficulties": {
+      "gentle": {"damageFactor": 0.5, "airFactor": 1.5, "loses": "nothing"},
+      "normal": {"damageFactor": 1, "airFactor": 1, "loses": "gathered"},
+      "harsh": {"damageFactor": 1.5, "airFactor": 1, "loses": "materials"}
+    }
+  },
+  "items": [
+    {
+      "id": "boat-hook",
+      "kind": "weapon",
+      "slot": "melee",
+      "light": {"kind": "strike", "windupSeconds": 0.12, "activeSeconds": 0.1, "recoverSeconds": 0.23, "damage": 12, "reach": 3, "knockback": 5},
+      "heavy": {
+        "kind": "strike",
+        "windupSeconds": 0.4,
+        "activeSeconds": 0.15,
+        "recoverSeconds": 0.35,
+        "damage": 12,
+        "reach": 3,
+        "knockback": 0,
+        "pulls": true
+      }
+    },
+    {
+      "id": "salt-hammer",
+      "kind": "weapon",
+      "slot": "melee",
+      "light": {"kind": "strike", "windupSeconds": 0.35, "activeSeconds": 0.1, "recoverSeconds": 0.45, "damage": 22, "reach": 2, "knockback": 8},
+      "heavy": {
+        "kind": "strike",
+        "windupSeconds": 0.6,
+        "activeSeconds": 0.15,
+        "recoverSeconds": 0.45,
+        "damage": 30,
+        "reach": 2,
+        "knockback": 9,
+        "around": true,
+        "breaksCrust": true,
+        "knocksDown": true
+      }
+    },
+    {
+      "id": "harpoon",
+      "kind": "weapon",
+      "slot": "ranged",
+      "light": {
+        "kind": "shot",
+        "windupSeconds": 0.2,
+        "damage": 18,
+        "reach": 10,
+        "knockback": 4,
+        "speed": 20,
+        "cycleSeconds": 1.4,
+        "close": {"within": 2, "factor": 0.5}
+      },
+      "heavy": {
+        "kind": "shot",
+        "windupSeconds": 0.5,
+        "damage": 18,
+        "reach": 10,
+        "knockback": 0,
+        "speed": 20,
+        "cycleSeconds": 1.7,
+        "close": {"within": 2, "factor": 0.5},
+        "leashSeconds": 2
+      }
+    },
+    {
+      "id": "bucket",
+      "kind": "gadget",
+      "use": {"kind": "pour", "charges": 2, "windupSeconds": 0.25, "recoverSeconds": 0.25, "fillSeconds": 0.5, "reach": 3, "width": 3}
+    },
+    {"id": "algae-soup", "kind": "food", "heals": 25, "eatSeconds": 1.2, "boost": {"seconds": 300, "airBonusSeconds": 10}}
+  ],
+  "species": [
+    {
+      "id": "spitting-star",
+      "behavior": "cling",
+      "width": 1,
+      "height": 0.7,
+      "health": 18,
+      "speed": 1,
+      "sight": 10,
+      "hide": "soft",
+      "weakness": "down",
+      "attack": {"damage": 10, "reach": 8, "announceSeconds": 0.6, "attackSeconds": 0.1, "openSeconds": 0.8, "pauseSeconds": 1.8, "speed": 9, "knockback": 6},
+      "drops": []
+    }
+  ],
+  "names": {"boat-hook": "Bootshaken", "salt-hammer": "Salzhammer", "harpoon": "Harpune", "bucket": "Schöpfeimer", "algae-soup": "Algensuppe"},
+  "texts": {
+    "title": "Übungsraum",
+    "health": "Leben",
+    "hand": "In der Hand",
+    "tool": "Spitzhacke",
+    "gadget": "Eimer",
+    "food": "Suppe",
+    "difficulty": "Schwierigkeit",
+    "difficulties": {"gentle": "Gemütlich", "normal": "Normal", "harsh": "Rau"},
+    "spitOn": "Die Wand spuckt",
+    "spitOff": "Die Wand ist still",
+    "keys": [
+      ["Linke Maustaste", "kurz: leicht, halten: schwer"],
+      ["Rechte Maustaste", "Eimer. Aufs Wasser gezielt: füllen"],
+      ["Umschalt", "ausweichen. Oder zweimal A oder D"],
+      ["1 bis 4, Rad", "Bootshaken, Hammer, Harpune, Spitzhacke"],
+      ["Q", "Suppe essen"],
+      ["T", "Wand rechts spucken lassen"],
+      ["G", "Schwierigkeit"],
+      ["R", "von vorn"]
+    ]
+  }
+}

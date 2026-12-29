@@ -8,6 +8,9 @@ import { createDisplay } from "./engine/display";
 import { startEngine, type Engine } from "./engine/engine";
 import { createPainter } from "./engine/landscape/painter";
 import { watchPresence } from "./engine/presence";
+import { listenForPractice } from "./engine/practice/practiceKeys";
+import { showPracticePanel } from "./engine/practice/practicePanel";
+import { createPractice, isPracticeRoom, practiceActions, withPracticeRoom } from "./engine/practice/practiceRoom";
 import { createResume } from "./engine/resume";
 import { createSaves, latestSlot, type Saves } from "./engine/saves";
 import { createSaveStore } from "./engine/saveStore";
@@ -40,9 +43,10 @@ let markShown = () => {};
 const worldShown: WorldShown = new Promise((resolve) => (markShown = resolve));
 
 const { search } = window.location;
-/** Die Testkarte hat ihren eigenen Speicher und fängt bei jedem Öffnen neu an. Die echten Spielstände bleiben unberührt. */
-const isTest = isTestWorld(search);
-const content = withTestWorld(withDayLength(loadWorld(), search), search);
+const isPractice = isPracticeRoom(search);
+/** Testkarte und Übungsraum haben ihren eigenen Speicher und fangen bei jedem Öffnen neu an. Die echten Spielstände bleiben unberührt. */
+const isTest = isTestWorld(search) || isPractice;
+const content = withPracticeRoom(withTestWorld(withDayLength(loadWorld(), search), search), search);
 const root = element("ui");
 const resume = createResume(() => window.sessionStorage);
 let startScreen: MountedStart | null = null;
@@ -51,7 +55,7 @@ const testStorage = createMemoryStorage();
 const slots = createSaves({
   content,
   storage: () => (isTest ? testStorage : window.localStorage),
-  store: createSaveStore(() => window.indexedDB, isTest ? "tiefstand-testkarte" : undefined),
+  store: createSaveStore(() => window.indexedDB, isPractice ? "tiefstand-uebungsraum" : isTest ? "tiefstand-testkarte" : undefined),
   now: () => new Date(),
   reload(slot) {
     resume.remember(slot);
@@ -86,7 +90,8 @@ function play(saves: Saves): void {
 
   // Der Zufall kommt nur hier von außen. Ab dann hängt alles am Startwert der Welt.
   const [seed = 0] = crypto.getRandomValues(new Uint32Array(1));
-  const session = createSoloSession(content, { seed, saved: saves.initial, secure: saves.secure });
+  const practice = isPractice ? createPractice(content) : null;
+  const session = createSoloSession(content, { seed, saved: saves.initial, secure: saves.secure, before: practice?.before });
   saves.attach(session);
 
   let isPresent = watchPresence(window, (present) => {
@@ -107,7 +112,10 @@ function play(saves: Saves): void {
   // Nur in der Entwicklung: Zustand ansehen, Befehle geben und Spielstände laden, solange Fenster dafür fehlen.
   if (import.meta.env.DEV) Object.assign(window, { session, saves });
 
-  engine = startEngine(stage, { session, input: ui.input, art, painter: painter ?? null, frameDrawn: display.frameDrawn, worldShown: markShown });
+  const { dispatch, localPlayer } = session;
+  const input = practice ? listenForPractice(window, ui.input, practiceActions({ dispatch, state: () => session.state }, practice, localPlayer)) : ui.input;
+  if (practice) showPracticePanel(root, session, practice);
+  engine = startEngine(stage, { session, input, art, painter: painter ?? null, frameDrawn: display.frameDrawn, worldShown: markShown });
 
   let picturedAt = -Infinity;
   session.events.on("gameSaved", async () => {
