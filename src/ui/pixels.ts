@@ -132,3 +132,36 @@ export function defineCursors(node: HTMLElement): void {
   node.style.setProperty("--cursor-aim", cursor(cross("x", "o", "x"), [6, 6], "crosshair"));
   node.style.setProperty("--cursor-use", cursor(HAND, [5, 0], "pointer"));
 }
+
+/** Ein Eimer mit Deckel, zum Löschen. */
+export const drawBin = () =>
+  draw([
+    "...oooo...",
+    "oooxxxxooo",
+    "oxxxxxxxxo",
+    "oooooooooo",
+    ".oxxxxxxo.",
+    ".oxoxxoxo.",
+    ".oxoxxoxo.",
+    ".oxoxxoxo.",
+    ".oxoxxoxo.",
+    ".oxxxxxxo.",
+    "..oooooo..",
+  ]);
+
+/** Flaschenpost: Das Spiel hat sich gerade gemerkt, wo man war. */
+export const drawBottle = () =>
+  draw([
+    ".............oo.",
+    "............obbo",
+    "...........oxxbo",
+    "....oooooooffxo.",
+    "...offffffffoo..",
+    "..offxxxxxffo...",
+    ".offxooxoxffo...",
+    ".offxxxxxxffo...",
+    ".offxoxoxxfo....",
+    ".offxxxxxffo....",
+    "..offffffoo.....",
+    "...oooooo.......",
+  ]);
