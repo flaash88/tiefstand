@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import type { MapFile, SceneryDef } from "../../contracts";
+import type { GameState, MapFile, SceneryDef, VoiceObject } from "../../contracts";
 import { testTiles } from "../../core/testContent";
 import { createWorld } from "../../core/world";
-import { isSceneryShown, placeScenery, sceneryOf } from "./scenery";
+import { looksThatWay, isSceneryShown, placeScenery, sceneryOf } from "./scenery";
 
 const def = (change: Partial<SceneryDef> = {}): SceneryDef => ({ id: "k", x: 3.5, y: 8, place: "behindFigures", ...change });
 
@@ -25,6 +25,19 @@ describe("Kulissen", () => {
     expect(isSceneryShown(def({ only: "wet" }), 11, world)).toBe(true);
     expect(isSceneryShown(def({ only: "dry" }), 11, world)).toBe(false);
     expect(isSceneryShown(def({ only: "dry", x: 5 }), 11, world)).toBe(true);
+  });
+
+  it("zeigen eine Person in der Richtung, in die sie gerade schaut", () => {
+    const veit: VoiceObject = { id: "veit", kind: "voice", x: 3, y: 7, voice: "veit" };
+    const talking = (standX: number) => ({ players: [{ id: "a", talk: { with: "veit", standX } }], dialogs: [{ startedBy: "a" }] }) as unknown as GameState;
+    const alone = { players: [], dialogs: [] } as unknown as GameState;
+    const left = def({ gaze: { object: "veit", facing: "left" } });
+    const right = def({ gaze: { object: "veit", facing: "right" } });
+    const shown = (state: GameState) => [left, right].map((one) => looksThatWay(one, state, [veit]));
+    expect(shown(alone)).toEqual([false, true]);
+    expect(shown(talking(1))).toEqual([true, false]);
+    expect(shown(talking(6))).toEqual([false, true]);
+    expect(looksThatWay(def(), alone, [veit])).toBe(true);
   });
 
   it("zählen ab ihrem Abschnitt, schwimmende in der Höhe ab dem Meer", () => {

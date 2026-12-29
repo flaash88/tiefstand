@@ -7,6 +7,7 @@ import { EPSILON } from "./geometry";
 import { isHeadUnderWater, isSwimming, movePlayer } from "./movement";
 import { isInHarbor, nearbyObject, spawnPoint } from "./objects";
 import { emit, findPlayer, updatePlayer, updateProgress, type Step } from "./step";
+import { facePartner, startTalk, talkInput } from "./talks";
 
 /** So lange wird das Bild dunkel, siehe SPIELBUCH.md, Abschnitt 4. */
 const BLACKOUT_SECONDS = 1;
@@ -36,7 +37,8 @@ export function stepPlayer(step: Step, before: PlayerState, input: InputFrame): 
   const world = step.worldOf(step.state);
 
   const isOut = Boolean(before.blackout);
-  const move = movePlayer(before, isOut ? IDLE_INPUT : input, world, tuning, STEP_SECONDS);
+  const walk = isOut ? null : talkInput(step, id);
+  const move = movePlayer(findPlayer(step.state, id) ?? before, isOut ? IDLE_INPUT : (walk ?? input), world, tuning, STEP_SECONDS);
   // Die echte Eingabe merken: Wer beim Aufwachen noch eine Taste hält, hat sie nicht neu gedrückt.
   updatePlayer(step, id, { ...move.player, control: { ...move.player.control, lastInput: input } });
   if (move.jumped) emit(step, "playerJumped", { player: id });
@@ -44,7 +46,8 @@ export function stepPlayer(step: Step, before: PlayerState, input: InputFrame): 
 
   if (isOut) comeRound(step, id);
   else {
-    faceAim(step, id, input);
+    if (walk) facePartner(step, id);
+    else faceAim(step, id, input);
     breathe(step, id);
   }
 
@@ -54,7 +57,7 @@ export function stepPlayer(step: Step, before: PlayerState, input: InputFrame): 
     emit(step, wasSwimming ? "playerLeftWater" : "playerEnteredWater", { player: id });
   }
 
-  if (isOut || swimsNow?.blackout) return;
+  if (isOut || walk || swimsNow?.blackout) return;
   const { lastInput } = before.control;
   if (input.interact && !lastInput.interact) interact(step, id);
   mine(step, id, input, !lastInput.mine);
@@ -138,6 +141,7 @@ function interact(step: Step, id: PlayerId): void {
     gather(step, id, object.contents);
     emit(step, "itemCollected", { player: id, ...object.contents, source: "pickup" });
   }
+  if (object.kind === "voice") startTalk(step, id, object);
   if (object.kind === "voice" && !foundVoices.includes(object.voice)) {
     updateProgress(step, { foundVoices: [...foundVoices, object.voice] });
     emit(step, "voiceFound", { player: id, voice: object.voice });

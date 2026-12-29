@@ -34,6 +34,7 @@ import {
   type SpitState,
   type StorageState,
   type StrandedState,
+  type TalkState,
   type TilePos,
 } from "../contracts";
 import { fitBundles } from "./bundles";
@@ -250,6 +251,7 @@ const isPlayer = shape<PlayerState>({
   ),
   fighter: orMissing(isFighter),
   restPlace: orMissing(orNull(isText)),
+  talk: orMissing(orNull(shape<TalkState>({ with: isText, standX: isNumber }))),
   selectedPlaceable: orNull(isText),
   control: shape<Control>({
     lastInput: isInput,
