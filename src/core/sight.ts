@@ -16,7 +16,7 @@ export function canReachTo(world: World, { position }: PlayerState, tile: TilePo
 }
 
 /** Geht die Linie Feld für Feld ab. Das Zielfeld selbst darf fest sein. */
-function isLineOpen(world: World, from: Vec2, to: Vec2): boolean {
+export function isLineOpen(world: World, from: Vec2, to: Vec2): boolean {
   const dx = to.x - from.x;
   const dy = to.y - from.y;
   const stepX = Math.sign(dx);

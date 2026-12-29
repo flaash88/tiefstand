@@ -1,4 +1,4 @@
-import type { Cue, GameEvent, PlayerId, QuestDef, QuestState, Trigger } from "../contracts";
+import type { Cue, GameContent, GameEvent, PlayerId, QuestDef, QuestState, Trigger } from "../contracts";
 import { allHold } from "./conditions";
 import { applyEffects, sendMessage, startDialog, startQuest } from "./effects";
 import { emit, updateProgress, type Step } from "./step";
@@ -20,14 +20,14 @@ export function advanceStory(step: Step): void {
   do {
     for (let event = step.events[next]; event; event = step.events[next]) {
       next++;
-      const moment = momentOf(event);
+      const moment = momentOf(event, step.content);
       if (moment) react(step, moment);
     }
     // Was an keinem Ereignis hängt, reagiert auf den Stand danach. Alles darin geschieht höchstens einmal, also endet das.
   } while (react(step, null) || next < step.events.length);
 }
 
-function momentOf({ name, payload }: GameEvent): Moment | null {
+function momentOf({ name, payload }: GameEvent, { species = [] }: GameContent): Moment | null {
   switch (name) {
     case "hourStruck":
       return { trigger: { on: "hour", hour: payload.hour }, actor: null };
@@ -46,6 +46,8 @@ function momentOf({ name, payload }: GameEvent): Moment | null {
       return { trigger: { on: name, sluice: payload.sluice }, actor: null };
     case "voiceFound":
       return { trigger: { on: name, voice: payload.voice }, actor: payload.player };
+    case "strandedSettled":
+      return { trigger: { on: name, behavior: species.find(({ id }) => id === payload.species)?.behavior, outcome: payload.outcome }, actor: null };
     case "radioMessageReceived":
       return { trigger: { on: "messageReceived", message: payload.message }, actor: null };
     case "dialogEnded":
