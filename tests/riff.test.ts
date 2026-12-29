@@ -165,6 +165,7 @@ describe("Wege und Luft im Riff", () => {
   it("sperrt den kurzen Gang ohne Spitzhacke und bietet zwei Stücke losen Kalk an", () => {
     const game = testGame(reef);
     downShaft(game);
+    expect(game.world().isWet(ribX + 1, 22)).toBe(true);
     for (const id of ["kalk-an-der-rippe-ost", "kalk-an-der-rippe-west"]) use(game, id);
     expect(game.counts()).toEqual({ limestone: 2 });
     const aim = { x: ribX + 0.5, y: 22.5 };
