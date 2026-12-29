@@ -65,8 +65,9 @@ function paintHammer(canvas: Canvas, grip: Vec2, angle: number, behind: number):
   const light = (a: number, c: number) => 0.55 + 0.06 * (-(a - end + 5) * (Math.cos(angle) + Math.sin(angle)) - c * (Math.cos(angle) - Math.sin(angle)));
   fill(canvas, spot, [end - 9, end - 1, 7], (a, c) => {
     const isRing = Math.abs(Math.abs(c) - 3.5) < 0.8;
-    if (isRing) return light(a, c) > 0.55 ? STEEL.middle : STEEL.dark;
-    return pick(SALT, light(a, c) + 0.22 + 0.3 * (hash(Math.round(a / 2), Math.round(c / 2), 941) - 0.5), a, c, 0);
+    if (isRing) return light(a, c) > 0.55 ? STEEL.light : STEEL.middle;
+    // Auch der Schatten bleibt hell genug, dass man den Kopf nachts sieht.
+    return pick(SALT, Math.max(0.82, light(a, c) + 0.32) + 0.3 * (hash(Math.round(a / 2), Math.round(c / 2), 941) - 0.5), a, c, 0);
   });
 }
 
@@ -104,9 +105,10 @@ function paintBucket(canvas: Canvas, grip: Vec2, angle: number, behind: number, 
       const { x, y } = spot(behind + down, across);
       const isHoop = Math.abs(down - 3) < 0.6 || Math.abs(down - 7) < 0.6;
       const lit = across / half(down);
-      const tin = lit > 0.35 ? STEEL.light : lit > -0.45 ? STEEL.middle : STEEL.dark;
+      // Beide Kanten glänzen, sonst fehlt nachts die linke.
+      const tin = lit > 0.35 || lit < -0.8 ? STEEL.light : lit > -0.3 ? STEEL.middle : STEEL.dark;
       const rim = isFull ? (Math.abs(lit) > 0.8 ? STEEL.light : down < 0.6 ? WATER.light : WATER.main) : Math.abs(lit) > 0.8 ? STEEL.light : INK;
-      canvas.set(x, y, down < 1.6 ? rim : isHoop ? mix(tin, WOOD[1] ?? 0, 0.55) : tin);
+      canvas.set(x, y, down < 1.6 ? rim : isHoop ? mix(tin, WOOD[1] ?? 0, Math.abs(lit) > 0.8 ? 0.2 : 0.55) : tin);
     }
   }
 }
@@ -120,7 +122,7 @@ export function paintBowl(canvas: Canvas, { x, y }: Vec2, tilt: number, level: n
       const to = spot(a, down);
       const isEdge = Math.abs(a) > half - 1 || down > 3;
       const filling = level > 0.15 ? (ALGAE[Math.abs(a) < 2 ? 5 : 4] ?? 0) : (WOOD[2] ?? 0);
-      canvas.set(to.x, to.y, down < 0 ? (isEdge ? INK : filling) : isEdge ? INK : (WOOD[down < 1.5 ? 5 : 3] ?? 0));
+      canvas.set(to.x, to.y, down < 0 ? (isEdge ? INK : filling) : isEdge ? INK : down < 1.5 || Math.abs(a) > half - 2 || down > 2 ? SHAFT.light : (WOOD[3] ?? 0));
     }
   }
 }
