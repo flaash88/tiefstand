@@ -5,6 +5,8 @@ import { BASELINE, LETTER_HEIGHT, LETTERS, type Letter } from "./letters";
 const FAMILY = "Pegel";
 /** Einheiten der Schriftdatei je Bildpunkt. */
 const UNIT = 128;
+/** Erst ab drei Vierteln auf den nächsten Bildpunkt. Zu groß sprengt Fenster, etwas zu klein fällt nicht auf. */
+const ROUND_UP = 0.25;
 /** Größen in den Stylesheets: `--t2` heißt, ein Punkt der Schrift ist zwei CSS-Bildpunkte groß. */
 const SIZES = [2, 3, 4, 5] as const;
 
@@ -150,7 +152,7 @@ export function mountLettering(root: HTMLElement, signal: AbortSignal): void {
   }
   const fit = () => {
     const density = window.devicePixelRatio;
-    for (const size of SIZES) setVar(root, `--t${size}`, `${(LETTER_HEIGHT * Math.max(1, Math.round(size * density))) / density}px`);
+    for (const size of SIZES) setVar(root, `--t${size}`, `${(LETTER_HEIGHT * Math.max(1, Math.floor(size * density + ROUND_UP))) / density}px`);
   };
   fit();
   window.addEventListener("resize", fit, { signal });

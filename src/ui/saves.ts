@@ -52,7 +52,7 @@ export function createSavePanel(game: GameHandle, saves: SaveControls, isTouch: 
   const seldom = el("div", "seldom");
   const backupList = el("div", "choices");
   const older = el("div", "older hidden", el("h2", "", words.backups), backupList);
-  const node = el("div", "saves", el("h2", "", words.title), status, row, seldom, older);
+  const node = el("div", "saves", status, row, seldom, older);
 
   const warning = button("choice save-warning hidden", `${words.failedShort}. ${words.failedHow}`, el("strong", "", words.failedShort), el("span", "", words.failedHow));
   warning.setAttribute("role", "alert");

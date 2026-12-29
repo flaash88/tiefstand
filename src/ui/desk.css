@@ -1,12 +1,13 @@
 /* Tasche und Craften am PC. `--dot` ist die Größe eines Bildpunkts der Zeichen, immer ganzzahlig. */
 
+#ui { --desk-width: min(646px, calc(50vw - 44px)); }
 .desk {
   --list: 262px;
   --row: 50px;
   --gap: 18px;
   top: calc(var(--top) + 84px);
   bottom: auto;
-  width: min(646px, calc(50vw - 44px));
+  width: var(--desk-width);
   /* Darunter bleibt die Schnellleiste frei. */
   max-height: calc(100vh - var(--top) - var(--bottom) - 156px);
   box-sizing: border-box;
@@ -19,7 +20,8 @@
 
 .desk header { align-items: center; gap: 16px; }
 .desk .title { flex: none; padding: 0; font-size: var(--t3); }
-#ui .desk .leave { display: flex; gap: 8px; width: auto; height: 32px; padding: 0 2px; font-size: 14px; background: none; }
+#ui .desk .leave { display: flex; gap: 8px; width: auto; height: 32px; padding: 0 2px; font-size: 14px; background: none; box-shadow: none; }
+#ui .desk .leave:is(:hover, :focus-visible) { box-shadow: var(--edge); }
 .desk .leave kbd { position: static; }
 .desk .sign { --dot: 2px; flex: none; }
 
@@ -34,7 +36,7 @@
 
 /* ---- Liste ---- */
 
-.list { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 3px 6px 3px 3px; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+.list { outline: 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 3px 6px 3px 3px; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 #ui .list h2 { display: flex; align-items: center; gap: 8px; margin: 16px 0 8px 8px; scroll-margin: 4px; }
 #ui .list h2:first-child { margin-top: 2px; }
 #ui .recipe { scroll-margin: 4px; width: 100%; min-height: var(--row); display: flex; align-items: center; gap: 12px; padding: 4px 8px; text-align: left; }
@@ -64,7 +66,7 @@
 #ui .costs { margin: 14px 0 12px; display: grid; gap: 10px; }
 .costs li { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; gap: 14px; align-items: center; min-height: 48px; }
 .costs .picture { --dot: 3px; }
-.costs strong { display: block; font: 400 var(--t2)/1.05 var(--pixel); overflow-wrap: anywhere; }
+.costs strong { display: block; font: 400 var(--t2)/1.05 var(--pixel); overflow-wrap: anywhere; hyphens: auto; }
 /* Volle Kästchen hat man, leere fehlen. So braucht es kein Rot, das gehört der Luft. */
 .pips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
 .pips i { width: 12px; height: 12px; box-sizing: border-box; border: 3px solid #7d8b8b; }
@@ -74,7 +76,9 @@
 .amounts em { font: 400 var(--t2)/1 var(--pixel); }
 .short .amounts b { color: var(--salt-dim); }
 
-#ui .desk .make { --frame: #44575c; width: auto; max-width: none; height: 48px; margin: 3px; grid-auto-flow: column; justify-content: center; gap: 12px; font: 400 var(--t2)/1 var(--pixel); color: var(--salt-dim); background: var(--panel); }
+.desk .make kbd { font: 700 13px/1.3 ui-rounded, "Trebuchet MS", "Segoe UI", system-ui, sans-serif; }
+/* Muss man rollen, bleibt der Knopf trotzdem im Bild. */
+#ui .desk .make { position: sticky; bottom: 3px; --frame: #44575c; width: auto; max-width: none; height: 48px; margin: 3px; grid-auto-flow: column; justify-content: center; gap: 12px; font: 400 var(--t2)/1 var(--pixel); color: var(--salt-dim); background: var(--panel); }
 #ui .desk .make.ready { --frame: var(--brass); color: var(--salt); background: #5a3c17; }
 #ui .desk .make.ready.down { background: var(--brass); color: var(--ink); }
 /* Bleibt als leere Zeile stehen, sonst springt darunter alles, wenn man aus der Tür geht. */
@@ -92,10 +96,36 @@
 #ui .owned:hover { background: var(--ink-soft); }
 #ui .owned.in-hand { --frame: var(--brass); background: #4a3218; box-shadow: var(--edge); }
 
+/* ---- Was sonst noch dasteht, weicht in den freien Teil aus ---- */
+
+#ui[data-controls="keys"].desk-open .radio { left: calc((100vw - var(--desk-width) + 186px) / 2); width: min(560px, calc(100vw - var(--desk-width) - 240px)); }
+#ui[data-controls="keys"].desk-left .radio { left: calc((100vw + var(--desk-width) - 114px) / 2); width: min(560px, calc(100vw - var(--desk-width) - 180px)); }
+#ui[data-controls="keys"].desk-open .messages { left: calc((100vw - var(--desk-width) - 14px) / 2); }
+#ui[data-controls="keys"].desk-left .messages { left: calc((100vw + var(--desk-width) + 14px) / 2); }
+
+/* ---- Auf kleinen Bildschirmen, auch bei starker Vergrößerung ---- */
+
+@media (max-width: 1240px), (max-height: 680px) {
+  .desk { --list: minmax(0, 0.8fr); --row: 42px; --gap: 14px; padding: 12px 12px 10px 28px; max-height: calc(100vh - var(--top) - var(--bottom) - 90px); }
+  .desk .title { font-size: var(--t2); }
+  #ui .desk .leave { font-size: 0; }
+  #ui .desk .leave kbd { font-size: 12px; }
+  .desk .scale-line { margin: 6px 0 8px; }
+  .recipe .picture, .costs .picture { --dot: 2px; }
+  .detail .portrait { --dot: 4px; padding: 6px; }
+  .detail .about { gap: 12px; }
+  #ui .costs { margin: 8px 0; gap: 4px; }
+  .costs li { grid-template-columns: 24px minmax(0, 1fr) auto; gap: 8px; min-height: 40px; }
+  .pips { gap: 3px; margin-top: 4px; }
+  .pips i { width: 9px; height: 9px; border-width: 2px; }
+  #ui .desk .make { height: 40px; }
+}
+
 /* ---- Auf großen Bildschirmen ---- */
 
 @media (min-width: 1700px) and (min-height: 900px) {
-  .desk { --list: 292px; --row: 60px; --gap: 30px; width: min(876px, calc(50vw - 60px)); padding: 22px 28px 20px 46px; font-size: 17px; }
+  #ui { --desk-width: min(876px, calc(50vw - 60px)); }
+  .desk { --list: 292px; --row: 60px; --gap: 30px; padding: 22px 28px 20px 46px; font-size: 17px; }
   .desk .title { font-size: var(--t4); }
   #ui .desk .leave { font-size: 16px; }
   .finder { height: 40px; max-width: 300px; }

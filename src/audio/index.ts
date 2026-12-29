@@ -5,11 +5,15 @@ import { beatsAt, dangerOf } from "./heartbeat";
 import { RATE, type Loops, type Rendered } from "./library";
 import { backgroundOf, cuesBetween, isDay, mixAt, type LoweringTime } from "./lowering";
 import { createMotion, groundOf, hasWetFeet, type Motion } from "./motion";
+import type { RenderedMusic } from "./music/fragments";
+import { createMusicPlayer, type MusicPlayer } from "./music/player";
 import { materialOf, type SoundName } from "./sounds";
 import { createStage, type Placement, type Stage } from "./stage";
 import { listen, type Surroundings } from "./surroundings";
 import { createRandom, type Samples } from "./synth";
 import { CHANNELS, createVolumes, loudnessOf } from "./volume";
+
+export { mountTitleMusic } from "./title";
 
 /** Höhe der Ohren als Anteil der Körpergröße. Dort geht unter Wasser auch die Luft aus. */
 const EAR = 0.65;
@@ -65,6 +69,9 @@ export const mountAudio: MountAudio = (game) => {
   let stage: Stage | null = null;
   let loops: Loops | null = null;
   const takes = new Map<SoundName, Samples[]>();
+  let music: MusicPlayer | null = null;
+  /** Fertige Musik, solange der Browser noch keinen Ton erlaubt. */
+  const waitingMusic: RenderedMusic[] = [];
   let radioNoise: number | null = null;
   let around: Surroundings | null = null;
   let listenedAt = -Infinity;
@@ -115,12 +122,19 @@ export const mountAudio: MountAudio = (game) => {
   function build(): void {
     if (!context || !loops || stage) return;
     stage = createStage(context, loops, takes);
+    music = createMusicPlayer(game, stage, random);
+    for (const piece of waitingMusic.splice(0)) music.add(piece);
     wake();
   }
   const renderer = new Worker(new URL("./render.worker.ts", import.meta.url), { type: "module" });
   renderer.addEventListener("message", ({ data }: MessageEvent<Rendered>) => {
     if (data.kind === "take") {
       takes.set(data.name, [...(takes.get(data.name) ?? []), data.samples]);
+      return;
+    }
+    if (data.kind === "music") {
+      if (music) music.add(data.music);
+      else waitingMusic.push(data.music);
       return;
     }
     ({ loops } = data);
@@ -160,7 +174,7 @@ export const mountAudio: MountAudio = (game) => {
     const speed = Math.min(1, Math.abs(player.velocity.y) / FASTEST_DIVE);
     playAt(name, player.position, { gain: 0.25 + 0.75 * speed, pitch: 1.15 - 0.25 * speed });
   };
-  const collected = (source: "mined" | "pickup" | "gift") => {
+  const collected = (source: "mined" | "pickup" | "gift" | "loot") => {
     if (source !== "mined") {
       play("gift");
       return;
@@ -291,10 +305,13 @@ export const mountAudio: MountAudio = (game) => {
   };
 
   let frame = 0;
+  let conductedAt = 0;
   const update = () => {
     frame = requestAnimationFrame(update);
     if (!stage || context?.state !== "running") {
       heardLowering = null;
+      music?.halt();
+      conductedAt = performance.now();
       return;
     }
     const now = performance.now();
@@ -309,7 +326,15 @@ export const mountAudio: MountAudio = (game) => {
       stage.hush(isResting ? PAUSED : own?.blackout ? FAINT : isListening ? LISTENING : 1);
     }
     stage.radio(radioNoise === null || isResting ? 0 : 0.3 + 0.7 * radioNoise);
-    if (game.paused) return;
+    if (game.paused) {
+      music?.rest();
+      conductedAt = now;
+      return;
+    }
+    if (around && now - conductedAt > LISTEN_EVERY_MS) {
+      music?.update((now - conductedAt) / 1000, around, loweringTime(), radioNoise !== null);
+      conductedAt = now;
+    }
     move();
     murmur(now);
     strain();
@@ -325,7 +350,9 @@ export const mountAudio: MountAudio = (game) => {
       if (performance.now() - sampledAt < SAMPLE_GAP_MS) return;
       sampledAt = performance.now();
       if (channel === "radio") stage?.play("radio-on", { direct: "radio" });
-      else stage?.play("found", { direct: "world" });
+      else if (channel === "music") {
+        if (context?.state === "running") music?.sample();
+      } else stage?.play("found", { direct: "world" });
     },
     radio(noise, message) {
       if ((noise === null) !== (radioNoise === null)) play(noise === null ? "radio-off" : "radio-on", { direct: "radio" });
@@ -345,6 +372,7 @@ export const mountAudio: MountAudio = (game) => {
       void context?.close().catch(() => {});
       context = null;
       stage = null;
+      music = null;
     },
   };
 };

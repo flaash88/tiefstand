@@ -102,7 +102,7 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
   }, locate);
   const compass = createCompass(game, saves?.slot);
   const quests = createQuestList(game, compass, locate);
-  const savePanel = saves ? createSavePanel(game, saves, isTouch, () => pause.open()) : null;
+  const savePanel = saves ? createSavePanel(game, saves, isTouch, () => pause.open("saves")) : null;
   const savedSign = saves ? createSavedSign(game) : null;
   const blackout = createBlackout(game, () => {
     closeSide();
@@ -117,7 +117,7 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
   const bagButton = button("square bag-button", texts.hud.bag, pixelArt(drawGlyph("bag"), 3), el("kbd", "", texts.bag.keys.craft));
   onTap(bagButton, () => (isTouch() ? bag.open() : desk.toggle("craft")));
   const menuButton = button("square menu-button", texts.pause.menu, pixelArt(drawMenu(), 2), el("kbd", "", "Esc"));
-  onTap(menuButton, pause.open);
+  onTap(menuButton, () => pause.open());
 
   let steeredWith: Exclude<Hand, "touch"> = "letters";
   const hints = createHints(
@@ -156,8 +156,8 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
   const keyboard = createKeyboard(window, {
     presses,
     talk: (event) => {
-      if (intro?.handleKey(event) || loading.handleKey(event) || pause.handleKey(event) || dialog.handleKey(event) || sluice.handleKey(event) || desk.handleKey(event)) return true;
-      if (event.code !== "Tab" || !isSideOpen() || document.activeElement !== document.body) return false;
+      if (intro?.handleKey(event) || loading.handleKey(event) || (pause.isOpen() ? pause.handleKey(event) : dialog.handleKey(event) || sluice.handleKey(event) || desk.handleKey(event))) return true;
+      if (event.code !== "Tab" || pause.isOpen() || !isSideOpen() || document.activeElement !== document.body) return false;
       (radioWindow.isOpen() ? radioWindow : ownBag()).focus();
       return true;
     },
@@ -250,12 +250,12 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
   });
 
   const objects = new Map<string, MapObject>(content.map.objects.map((object) => [object.id, object]));
-  const objectLabels: Readonly<Record<MapObjectKind, string>> = texts.objects;
+  const objectLabels: Readonly<Partial<Record<MapObjectKind, string>>> = texts.objects;
   let shownPlaceable: string | null = null;
 
   const updateUse = (player: PlayerState, focus: PlayerFocus) => {
     const nearby = focus.nearbyObject === null ? undefined : objects.get(focus.nearbyObject);
-    const label = nearby ? objectLabels[nearby.kind] : null;
+    const label = (nearby && objectLabels[nearby.kind]) ?? null;
     const { interact } = pad.buttons;
     interact.node.classList.toggle("hidden", label === null);
     if (label !== null && label !== interact.label.textContent) {

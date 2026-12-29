@@ -33,7 +33,7 @@ html[data-cursor="none"] { cursor: none; }
 #ui[data-controls="keys"] .materials { right: calc(var(--right) + 142px); max-width: calc(50vw - 300px); }
 #ui[data-controls="keys"].side-open :is(.menu-button, .bag-button) { display: grid; }
 /* Im Craften-Fenster steht das Material selbst. */
-#ui[data-controls="keys"].side-open:not(:has(.desk:not(.hidden))) .materials { display: grid; }
+#ui[data-controls="keys"].side-open:not(.desk-open) .materials { display: grid; }
 
 /* ---- Schnellleiste ---- */
 
@@ -85,3 +85,17 @@ html[data-cursor="none"] { cursor: none; }
 .tooltip small { display: block; margin-top: 6px; font-size: 12.5px; color: var(--sea); }
 
 @keyframes appear { from { opacity: 0; } }
+
+@media (min-width: 1700px) and (min-height: 900px) {
+  .menu { width: 1236px; height: 700px; padding: 40px 42px 36px 60px; }
+  #ui .menu > .title { font-size: var(--t5); }
+  .menu > p { font-size: 20px; }
+  .parts { grid-template-columns: 330px minmax(0, 1fr); gap: 40px; margin-top: 30px; }
+  #ui .parts nav .main { min-height: 62px; padding: 0 24px; gap: 14px; }
+  .tabs-of-pause { gap: 10px; margin-top: 24px; }
+  #ui .tabs-of-pause .tab { min-height: 60px; padding: 0 24px; }
+  .quests-paused .quest p, .saves .status { font-size: 19px; }
+  #ui .page-of-pause .link { font-size: 17px; }
+  .controls dl { font-size: 17px; }
+  .volume { font-size: 18px; }
+}

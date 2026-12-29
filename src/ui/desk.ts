@@ -61,6 +61,7 @@ export function createDesk(game: GameHandle, tooltip: Tooltip, onToggle: (isOpen
   let isOpen = false;
   let sections: readonly Section[] = [];
   let selected: RecipeId | null = null;
+  let before: RecipeId | null = null;
   let seen: readonly unknown[] = [];
   let arranged = "";
   let inHarbor = false;
@@ -75,7 +76,7 @@ export function createDesk(game: GameHandle, tooltip: Tooltip, onToggle: (isOpen
       const { item, count } = recipe.result;
       const name = itemName(content, item);
       const star = art(drawSign("favourites", DULL), "sign favourite");
-      const node = button("recipe", name, icon(item, "picture"), el("strong", "", name), star, count > 1 ? el("span", "times", `×${count}`) : "");
+      const node = button("recipe", count > 1 ? `${name} ×${count}` : name, icon(item, "picture"), el("strong", "", name), star, count > 1 ? el("span", "times", `×${count}`) : "");
       node.dataset.recipe = recipe.id;
       node.id = `rezept-${recipe.id}`;
       // Durch die Liste geht es mit den Pfeiltasten. Tab springt an ihr vorbei.
@@ -85,13 +86,11 @@ export function createDesk(game: GameHandle, tooltip: Tooltip, onToggle: (isOpen
         const now = performance.now();
         const isSecond = lastTap?.recipe === recipe.id && now - lastTap.at < DOUBLE_MS;
         lastTap = isSecond ? null : { recipe: recipe.id, at: now };
-        leaveSearch();
-        select(recipe.id);
+        select(recipe.id, false);
         if (isSecond) craft(recipe);
       });
       onRightClick(node, () => {
-        leaveSearch();
-        select(recipe.id);
+        select(recipe.id, false);
         craftMany(recipe);
       });
       return [recipe.id, { recipe, node, star }] as const;
@@ -106,22 +105,36 @@ export function createDesk(game: GameHandle, tooltip: Tooltip, onToggle: (isOpen
     return head;
   };
   const list = el("div", "list");
+  list.id = "rezepte";
+  list.tabIndex = -1;
   list.setAttribute("role", "listbox");
+  /** Zeigt die Maus auf die Liste, bleibt sie, wie sie ist. Sonst träfe der nächste Klick ein anderes Rezept. */
+  const isHeld = () => list.matches(":hover");
+  list.addEventListener("pointerleave", () => {
+    if (isOpen) arrange();
+  });
   list.setAttribute("aria-label", texts.bag.tabs.craft);
   const nothing = el("p", "nothing", texts.desk.nothing);
 
   const search = el("input", "search");
   search.type = "text";
+  // Vorlesehilfen erfahren so beim Tippen, welcher Treffer gewählt ist.
+  search.setAttribute("role", "combobox");
+  search.setAttribute("aria-controls", list.id);
+  search.setAttribute("aria-expanded", "true");
   search.placeholder = texts.desk.searchFor;
   search.setAttribute("aria-label", texts.desk.search);
   search.autocomplete = "off";
   search.spellcheck = false;
   search.maxLength = 40;
+  const finder = el("label", "finder", art(drawSign("search", DULL), "sign"), search, el("kbd", "", texts.desk.keys.search));
   search.addEventListener("focus", release);
   search.addEventListener("input", () => {
+    if (selected !== null) before = selected;
     arrange();
     // Beim Tippen ist immer der erste Treffer gewählt.
     if (search.value.trim()) select(moved(sections, selected, "first"));
+    else settle();
   });
   search.addEventListener("keydown", (event) => {
     // Was hier getippt wird, ist Text. Nichts davon darf die Figur, die Tasche oder das Vollbild erreichen.
@@ -136,13 +149,23 @@ export function createDesk(game: GameHandle, tooltip: Tooltip, onToggle: (isOpen
     event.preventDefault();
   });
   const leaveSearch = () => {
-    if (document.activeElement === search) search.blur();
+    if (document.activeElement === search) list.focus({ preventScroll: true });
   };
+  /** Nach einer Suche ohne Treffer ist wieder gewählt, was es vorher war. */
+  const settle = () => {
+    if (selected === null) select(before ?? moved(sections, null, "first"));
+    else reveal();
+  };
+  // Wer neben das Feld klickt, will nicht mehr tippen. Knöpfe nehmen sich den Fokus nicht selbst.
+  const clickedAway = ({ target }: PointerEvent) => {
+    if (isOpen && target instanceof Node && !finder.contains(target)) leaveSearch();
+  };
+  window.addEventListener("pointerdown", clickedAway, { capture: true });
   const clearSearch = () => {
     if (!search.value) return;
     search.value = "";
     arrange();
-    reveal();
+    settle();
   };
 
   const craft = (recipe: RecipeDef) => game.dispatch({ type: "craft", recipe: recipe.id });
@@ -226,16 +249,19 @@ export function createDesk(game: GameHandle, tooltip: Tooltip, onToggle: (isOpen
     star.firstElementChild?.replaceChildren(art(isFavourite ? drawSign("favourites", AMBER) : drawSign("star", IVORY), "sign"));
   }
 
-  function select(id: RecipeId | null): void {
+  function select(id: RecipeId | null, isRevealed = true): void {
     selected = id;
     for (const [recipe, { node }] of rows) {
       node.classList.toggle("selected", recipe === id);
       node.setAttribute("aria-selected", String(recipe === id));
     }
-    if (id === null) list.removeAttribute("aria-activedescendant");
-    else list.setAttribute("aria-activedescendant", `rezept-${id}`);
+    for (const reader of [list, search]) {
+      if (id === null) reader.removeAttribute("aria-activedescendant");
+      else reader.setAttribute("aria-activedescendant", `rezept-${id}`);
+    }
     describe();
-    reveal();
+    // Unter der Maus rollt nichts weg, sonst ginge der zweite Klick daneben.
+    if (isRevealed) reveal();
   }
 
   /** Hält die Auswahl im Bild, samt der Überschrift darüber. */
@@ -247,15 +273,19 @@ export function createDesk(game: GameHandle, tooltip: Tooltip, onToggle: (isOpen
     node.scrollIntoView({ block: "nearest" });
   }
 
-  /** Stellt die Liste neu zusammen, wenn sich etwas verschoben hat. */
-  function arrange(): void {
+  function mark(): void {
     const player = ownPlayer(game);
     const liked = favourites.all();
-    sections = sectionsOf(content, player, inHarbor, liked, search.value);
-    for (const [id, { recipe, node, star: mark }] of rows) {
+    for (const [id, { recipe, node, star: sign }] of rows) {
       node.classList.toggle("ready", recipeView(content, recipe, player, inHarbor).status === "ready");
-      mark.classList.toggle("hidden", !liked.has(id));
+      sign.classList.toggle("hidden", !liked.has(id));
     }
+  }
+
+  /** Stellt die Liste neu zusammen, wenn sich etwas verschoben hat. */
+  function arrange(): void {
+    mark();
+    sections = sectionsOf(content, ownPlayer(game), inHarbor, favourites.all(), search.value);
     const order = JSON.stringify(sections.map(({ id, recipes }) => [id, recipes.map((recipe) => recipe.id)]));
     if (order === arranged) return;
     arranged = order;
@@ -283,7 +313,7 @@ export function createDesk(game: GameHandle, tooltip: Tooltip, onToggle: (isOpen
     tooltip.attach(node, () => [
       el("strong", "", itemName(content, id)),
       el("p", "", content.texts.items[id]?.description ?? ""),
-      ...(kind === "material" ? [] : [el("small", "", texts.desk[kind])]),
+      ...(kind !== "tool" && kind !== "placeable" ? [] : [el("small", "", texts.desk[kind])]),
     ]);
     return { id, node, count };
   });
@@ -294,7 +324,7 @@ export function createDesk(game: GameHandle, tooltip: Tooltip, onToggle: (isOpen
   const node = el(
     "section",
     "side desk framed ruled hidden",
-    el("header", "", el("strong", "title", texts.bag.tabs.craft), el("label", "finder", art(drawSign("search", DULL), "sign"), search, el("kbd", "", texts.desk.keys.search)), closeButton),
+    el("header", "", el("strong", "title", texts.bag.tabs.craft), finder, closeButton),
     el("div", "scale-line"),
     el("div", "workspace", list, detail),
     el("div", "scale-line"),
@@ -302,6 +332,10 @@ export function createDesk(game: GameHandle, tooltip: Tooltip, onToggle: (isOpen
   );
   node.setAttribute("aria-label", texts.hud.bag);
   keepConfirmKeys(node);
+  // Auch Material nimmt sich beim Klick keinen Fokus, sonst springt die Leertaste danach nicht mehr.
+  node.addEventListener("mousedown", (event) => {
+    if (event.target instanceof Node && !finder.contains(event.target)) event.preventDefault();
+  });
 
   const stopListening = game.events.on("itemCrafted", ({ player, recipe }) => {
     if (!isOpen || player !== game.localPlayer || recipe !== selected) return;
@@ -325,13 +359,15 @@ export function createDesk(game: GameHandle, tooltip: Tooltip, onToggle: (isOpen
     search.value = "";
     portrait.classList.remove("made");
     node.classList.remove("hidden", "on-left");
+    node.parentElement?.classList.add("desk-open");
+    list.focus({ preventScroll: true });
     onToggle(true);
   }
   function close(): void {
     if (!isOpen) return;
     isOpen = false;
     node.classList.add("hidden");
-    node.parentElement?.classList.remove("desk-left");
+    node.parentElement?.classList.remove("desk-left", "desk-open");
     tooltip.hide();
     dropFocus();
     onToggle(false);
@@ -347,8 +383,13 @@ export function createDesk(game: GameHandle, tooltip: Tooltip, onToggle: (isOpen
     focus: () => search.focus(),
     handleKey({ code, repeat }) {
       if (!isOpen) return false;
+      if (code === "Tab" && (document.activeElement === document.body || document.activeElement === list)) {
+        search.focus();
+        return true;
+      }
       const move = MOVES[code];
       if (move) {
+        arrange();
         select(moved(sections, selected, move));
         return true;
       }
@@ -357,7 +398,7 @@ export function createDesk(game: GameHandle, tooltip: Tooltip, onToggle: (isOpen
         if (recipe && !repeat) craft(recipe);
         return true;
       }
-      if (code === "KeyL") {
+      if (code === "KeyG") {
         if (!repeat) toggleFavourite();
         return true;
       }
@@ -381,14 +422,18 @@ export function createDesk(game: GameHandle, tooltip: Tooltip, onToggle: (isOpen
         setText(count, String(countOf(player.inventory, id)));
       }
       empty.classList.toggle("hidden", owned.some(({ id }) => countOf(player.inventory, id) > 0));
-      arrange();
+      if (isFirst || !isHeld()) arrange();
+      else mark();
       if (isFirst) select(selected ?? moved(sections, null, "first"));
       else {
         describe();
-        reveal();
+        if (!isHeld()) reveal();
       }
       tooltip.refresh();
     },
-    destroy: stopListening,
+    destroy() {
+      window.removeEventListener("pointerdown", clickedAway, { capture: true });
+      stopListening();
+    },
   };
 }

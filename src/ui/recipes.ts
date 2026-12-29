@@ -16,8 +16,17 @@ export interface Section {
 export function groupOf(content: GameContent, recipe: RecipeDef): RecipeGroup {
   if (recipe.group) return recipe.group;
   const item = itemDef(content, recipe.result.item);
-  if (item.kind !== "tool") return "building";
-  return item.airBonusSeconds === undefined ? "tool" : "diving";
+  switch (item.kind) {
+    case "weapon":
+    case "food":
+      return item.kind;
+    case "gadget":
+      return "tool";
+    case "tool":
+      return item.airBonusSeconds === undefined ? "tool" : "diving";
+    default:
+      return "building";
+  }
 }
 
 const plain = (text: string) => text.toLowerCase().replaceAll("ß", "ss").normalize("NFD").replace(/\p{M}/gu, "");

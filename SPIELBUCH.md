@@ -40,6 +40,7 @@ Du lebst auf einer Felsnadel im Meer und senkst es Stufe für Stufe ab. Was eben
 | Karte | M |
 | Pause | Esc |
 | Tauchlicht an und aus | L |
+| Im Craften-Fenster | Pfeile wählen, E craftet, G merkt einen Liebling, Tab sucht. Die Figur läuft solange mit WASD. |
 
 - **Strg und Alt bleiben frei.** Im Browser schließt Strg+W das Fenster, und W hält man ständig. Fünfmal Umschalt ruft unter Windows eine Rückfrage auf, darum geht Ausweichen auch ohne diese Taste, und jede Taste ist umlegbar.
 - **Leicht und schwer:** Beim Drücken holt die Figur aus. Früh loslassen schlägt leicht, halten schlägt schwer. So fühlt sich beides sofort an.
@@ -829,6 +830,7 @@ Jederzeit umstellbar, ohne Kommentar des Spiels. Dazu: Schriftgröße in drei St
 - **Bosse hört man, bevor man sie sieht.**
 - **19 Uhr:** Die Musik schweigt, bevor der Funk kommt.
 - **Titelmelodie:** eine eigene Melodie, die man nachsummen und pfeifen kann, auch ganz ohne Begleitung. Anfangs hört man nur Bruchstücke: am Funk, im Wind, von Veit gepfiffen. Ganz erklingt sie erst spät. **Gewählt ist „Gute Nacht da oben“** (Daniel, 29.12.2026), ein wiegender Dreier. Noten in `src/audio/music/drafts.ts`, zum Anhören in `docs/klang/m7/`.
+- **Bruchstücke im Riff:** vier Töne aus der ersten Hälfte, höchstens etwa zehn Sekunden mit Nachklang, rund dreimal am Tag. Dazwischen liegen fast drei bis fünf Minuten ohne Musik. Aus dem Funkgerät hört man sie nur in seiner Nähe, von Veit nur bei ihm, das erste Mal gleich nach dem Kennenlernen. Am Startbildschirm erklingt leise die erste Hälfte. Der Höhepunkt und der fremde Ton danach bleiben aufgehoben. Zum Anhören in `docs/klang/m7-riff/`. Freigegeben (Daniel, 29.12.2026).
 - **Vorgemerkt** sind die beiden anderen Entwürfe: „Lose Planke“ für Steg und Angeln, „Der Pegel sinkt“ für die Tiefe. Beide kommen erst später ins Spiel.
 - **Jede Tiefe klingt anders:** oben hell und lebendig, unten fast still.
 - **Klingt Musik aus Code auch nach drei Anläufen künstlich,** entscheidet Daniel über einen anderen Weg.

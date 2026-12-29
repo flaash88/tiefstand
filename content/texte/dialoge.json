@@ -574,8 +574,6 @@
           "id": "verletzt",
           "speaker": "veit",
           "mood": "laughing",
-          "mood": "laughing",
-          "mood": "silent",
           "lines": [
             "Nur in der Ehre. Ein Taucher, dem das Wasser abhandenkommt.",
             "Das passiert den Besten. Den anderen auch, aber die reden nicht darüber."
@@ -594,6 +592,7 @@
         {
           "id": "dosen",
           "speaker": "veit",
+          "mood": "laughing",
           "lines": [
             "Von Fisch. Getrocknet. Frag nicht, wie man hier unten etwas trocknet.",
             "Und da stehen noch drei Dosen Pfirsiche. Die ess ich nicht. Die schau ich an."
@@ -613,6 +612,7 @@
         {
           "id": "pegeldienst",
           "speaker": "veit",
+          "mood": "silent",
           "lines": [
             "Der Pegeldienst. Das Einzige, was hier unten pünktlich ist.",
             "Früher hat sie sich selbst geantwortet. Seit ein paar Wochen nicht mehr."

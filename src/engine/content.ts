@@ -2,6 +2,7 @@ import items from "../../content/gegenstaende.json";
 import tiles from "../../content/kacheln.json";
 import map from "../../content/karten/riff.json";
 import decisions from "../../content/entscheidungen.json";
+import species from "../../content/gegner.json";
 import quests from "../../content/quests.json";
 import recipes from "../../content/rezepte.json";
 import tuning from "../../content/spielwerte.json";
@@ -18,6 +19,7 @@ import type {
   QuestFile,
   RadioFile,
   RecipeFile,
+  SpeciesFile,
   TileFile,
   TuningFile,
 } from "../contracts";
@@ -44,8 +46,9 @@ export function loadContent(): GameContent {
   return {
     tiles: (tiles as TileFile).tiles,
     items: (items as ItemFile).items,
-    recipes: (recipes as RecipeFile).recipes,
-    tuning: tuning satisfies TuningFile,
+    ...(recipes as RecipeFile),
+    ...(species as SpeciesFile),
+    tuning: tuning as TuningFile,
     map: map as unknown as MapFile,
     quests: (quests as unknown as QuestFile).quests,
     decisions: decisions.decisions,

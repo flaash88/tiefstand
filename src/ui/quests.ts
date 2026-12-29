@@ -127,7 +127,6 @@ export function createQuestList(game: GameHandle, compass: Pick<Compass, "isOn" 
       // Wer mit der Tastatur wählt, bleibt auf seinem Knopf.
       const marked = document.activeElement instanceof HTMLElement && pauseNode.contains(document.activeElement) ? document.activeElement.dataset.quest : undefined;
       pauseNode.replaceChildren(
-        el("h2", "", texts.quests.title),
         ...(active.length > 0 ? active.map(choice) : [el("p", "", texts.quests.none)]),
         toggle(),
       );

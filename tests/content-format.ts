@@ -151,6 +151,7 @@ export const formats: Readonly<Record<string, Check>> = {
     material: {}, tool: {}, placeable: { places: checkId },
   }, { id: checkId }, {}, { tool: { miningPower: zeroOrMore, airBonusSeconds: zeroOrMore } }), 1) }),
   "rezepte.json": shape({ recipes: list(shape({ id: checkId, station: oneOf("anywhere", "harbor"), cost: list(stack), result: stack })) }),
+  "gegner.json": shape({ species: list(shape({ id: checkId })) }),
   "spielwerte.json": shape({
     player: shape({
       width: positive, height: positive, runSpeed: positive, climbSpeed: positive, swimSpeed: positive, jumpHeight: positive,

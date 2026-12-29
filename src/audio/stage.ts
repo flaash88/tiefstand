@@ -2,6 +2,7 @@ import type { SoundChannel } from "../contracts/modules";
 import { LOOP_RATE, RATE, type Loops } from "./library";
 import { levelOf, type SoundName } from "./sounds";
 import type { LoweringMix } from "./lowering";
+import { MUSIC_RATE, type RenderedMusic } from "./music/fragments";
 import type { Surroundings } from "./surroundings";
 import { createRandom, type Samples } from "./synth";
 
@@ -19,9 +20,19 @@ export interface Placement {
   readonly onAir?: boolean;
 }
 
+/** Ein laufendes Stück Musik. */
+export interface Playing {
+  /** Lautstärke und Seite, während man sich bewegt. */
+  move(gain: number, side: number): void;
+  /** Lässt es in so vielen Sekunden verklingen. */
+  stop(seconds: number): void;
+}
+
 /** Alle Klangquellen und ihr Weg zum Lautsprecher. Kennt das Spiel nicht, nur was gerade zu hören ist. */
 export interface Stage {
   play(name: SoundName, placement?: Placement): void;
+  /** `onAir`: aus einem Funkgerät. `muffled`: Unter Wasser wird es dumpf. Unabhängig davon gilt der Regler für Musik. */
+  music(piece: RenderedMusic, options: { readonly gain: number; readonly side?: number; readonly onAir?: boolean; readonly muffled?: boolean; readonly ended?: () => void }): Playing;
   /** Meer, Wind und Hall. `lowering` nur, solange das Absenken noch zu hören ist. */
   surround(surroundings: Surroundings, lowering: Pick<LoweringMix, "flow" | "rumble" | "calm">): void;
   /** Stärke des Funkrauschens, 0 ist aus. */
@@ -91,10 +102,14 @@ export function createStage(context: BaseAudioContext, loops: Loops, takes: Read
   limiter.release.value = 0.18;
   limiter.connect(context.destination);
   const master = gain(0, limiter);
-  const channels = { all: master, world: gain(0, master), radio: gain(0, master) };
+  const channels = { all: master, world: gain(0, master), radio: gain(0, master), music: gain(0, master) };
   const world = gain(1, channels.world);
   /** Hier geht alles durch, was über Wasser klingt. Unter Wasser bleibt davon ein dumpfer Rest. */
   const air = filter("lowpass", CLEAR, 0.4, world);
+
+  /** Musik, die in der Welt spielt, geht unter Wasser genauso unter. */
+  const musicAir = filter("lowpass", CLEAR, 0.4, channels.music);
+  const musicSet = filter("highpass", 420, 0.6, filter("lowpass", 2600, 0.6, musicAir));
 
   const echoSend = gain(0);
   const cave = context.createConvolver();
@@ -191,9 +206,33 @@ export function createStage(context: BaseAudioContext, loops: Loops, takes: Read
       source.addEventListener("ended", () => level.disconnect());
       source.start(context.currentTime + delay);
     },
+    music({ channels: samples }, { gain: share, side = 0, onAir: isFromSet = false, muffled = false, ended }) {
+      const source = context.createBufferSource();
+      source.buffer = bufferOf(samples, MUSIC_RATE);
+      const place = context.createStereoPanner();
+      place.pan.value = side;
+      const level = gain(share, isFromSet ? musicSet : muffled ? musicAir : channels.music);
+      const fade = gain(1, level);
+      source.connect(place).connect(fade);
+      source.addEventListener("ended", () => {
+        level.disconnect();
+        ended?.();
+      });
+      source.start();
+      return {
+        move(next, nextSide) {
+          glide(level.gain, next, 0.25);
+          glide(place.pan, nextSide, 0.25);
+        },
+        stop(seconds) {
+          glide(fade.gain, 0, seconds / 4);
+          source.stop(context.currentTime + seconds);
+        },
+      };
+    },
     surround({ isSubmerged, waves: near, wavesSide: side, wind: strength, enclosed }, { flow, rumble, calm }) {
       const pace = isSubmerged === wasSubmerged ? DRIFT : DIVE;
-      if (isSubmerged !== wasSubmerged) glide(air.frequency, isSubmerged ? MUFFLED : CLEAR, DIVE);
+      if (isSubmerged !== wasSubmerged) for (const { frequency } of [air, musicAir]) glide(frequency, isSubmerged ? MUFFLED : CLEAR, DIVE);
       wasSubmerged = isSubmerged;
       glide(waves.gain, near * calm, DRIFT);
       glide(wavesSide.pan, side, DRIFT);
