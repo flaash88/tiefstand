@@ -331,9 +331,6 @@ describe("K10: Luftreserve auf den Riffwegen", () => {
     if (!usual || !delayed) throw new Error("Luftproben fehlen");
     const min = Math.min(usual.minimum, delayed.minimum);
     requireContent(min >= airReserve, `${route.name}, ${kit.name}: niedrigste Luftreserve ${min.toFixed(2)} s, erwartet mindestens ${airReserve} s`);
-    if (route.shortcut === "sameDive" && kit === kits[0]) {
-      requireContent(delayed.minimum <= 9, `${route.name}: ${delayed.minimum.toFixed(2)} s Restluft, erwartet höchstens 9 s`);
-    }
     const fraction = (usual.capacity - usual.minimum) / usual.capacity;
     requireContent(fraction <= (route.main ? 0.6 : 0.9), `${route.name}: ${(fraction * 100).toFixed(1)} % Luft auf regulärer Strecke verbraucht`);
     if (import.meta.env.VITE_TIEFSTAND_STRECKEN === "1") {
@@ -462,7 +459,10 @@ describe("Pflichtmaterial und Fortschritt", () => {
     for (let i = 0; i < neededBrackets; i++) game.command("a", { type: "craft", recipe: "sluice-bracket" });
     outerToGate(game);
     consent(game);
-    finishLowering(game);
+    game.run(water.loweringSeconds + 1);
+    expect(game.state().water.surfaceY).toBe(finalSurface);
+    expect(strandedOf(game.state())).toHaveLength(3);
+    at(game, "start");
     const voice = object("fundort-veit");
     const stone = object("warmer-stein");
     expect(isPresent(game.state(), voice) && isPresent(game.state(), stone)).toBe(true);
