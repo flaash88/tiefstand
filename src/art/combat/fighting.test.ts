@@ -179,3 +179,47 @@ describe("Figur mit Hammer, Harpune und Eimer", () => {
     expect(new Set(shapes).size).toBe(shapes.length);
   });
 });
+
+/** Zeilen, in denen der Schal zu sehen ist, und ob er vor oder hinter ihr weht. */
+const scarfSide = ({ width, height, data }: PixelImage) => {
+  let sum = 0;
+  for (let i = 0; i < width * height; i++) {
+    const [r, g, b] = [data[i * 4] ?? 0, data[i * 4 + 1] ?? 0, data[i * 4 + 2] ?? 0];
+    if (data[i * 4 + 3] === 255 && r > 230 && g > 140 && g < 200 && b < 110) sum += (i % width) - width / 2;
+  }
+  return Math.sign(sum);
+};
+
+describe("Rückwärts gehen", () => {
+  const LOADS = [undefined, BOAT_HOOK, SALT_HAMMER, HARPOON, BUCKET];
+  const lookWith = (item: string | undefined): PlayerLook => ({ slot: 0, local: true, ...(item !== undefined && { holds: item }) });
+
+  it.each(LOADS)("mit %s: eigene Bilder, so viele und so groß wie vorwärts, der Schal weht zum Blick hin", (item) => {
+    for (const pose of ["run", "jump", "fall"] as const) {
+      const [forward, backward] = [art.drawPlayer(pose, lookWith(item)), art.drawPlayer(pose, { ...lookWith(item), backward: true })];
+      expect(backward.map(({ width, height }) => [width, height])).toEqual(forward.map(({ width, height }) => [width, height]));
+      const known = new Set(forward.map(({ data }) => String(data)));
+      for (const image of backward) {
+        expect(known.has(String(image.data))).toBe(false);
+        expect(scarfSide(image)).toBe(1);
+      }
+      for (const image of forward) expect(scarfSide(image)).toBe(-1);
+    }
+  });
+
+  it.each([BOAT_HOOK, SALT_HAMMER, HARPOON, BUCKET])("%s bleibt dabei vor ihr, auch in der Luft", (item) => {
+    for (const pose of ["run", "jump", "fall"] as const) {
+      for (const image of art.drawPlayer(pose, { ...lookWith(item), backward: true })) {
+        const { front, back } = extent(image);
+        expect(front).toBeGreaterThan(back);
+      }
+    }
+  });
+
+  it("zählt nur, wo sie geht: Stehen, Klettern und Schwimmen bleiben gleich", () => {
+    for (const pose of ["idle", "climb", "swim"] as const) {
+      const [plain, backward] = [art.drawPlayer(pose, LOOK), art.drawPlayer(pose, { ...LOOK, backward: true })];
+      expect(backward.map(({ data }) => String(data))).toEqual(plain.map(({ data }) => String(data)));
+    }
+  });
+});

@@ -2,6 +2,7 @@ import type { PlayerLook, SwimHeading, SwimTurn, Vec2 } from "../../contracts";
 import { Silhouette } from "../stilprobe/life";
 import { INK } from "../stilprobe/palette";
 import { Canvas, mix, smooth } from "../stilprobe/pixels";
+import { headShift, paintMask } from "./gaze";
 import { paintScarf, RIM, scarfOf, SWIM_SIZE, TILT, WET_RIM } from "./figure";
 
 /** Zusammen 0,15 Sekunden. */
@@ -99,7 +100,9 @@ function turnAt(heading: SwimHeading, look: PlayerLook, t: number) {
   }
   figure.limb(part(LYING.chest, STANDING.chest), part(LYING.waist, STANDING.waist), 3.6, 2.9);
   figure.limb(part(LYING.pack[0], STANDING.pack[0]), part(LYING.pack[1], STANDING.pack[1]), 1.9, 1.7);
-  const head = part(LYING.head, STANDING.head);
+  const straight = part(LYING.head, STANDING.head);
+  const shift = headShift(look.gaze, turned([1, 0]), turned([0, -1]));
+  const head = { x: straight.x + shift.x, y: straight.y + shift.y };
   figure.limb(head, head, 3.8, 3.8);
   figure.drawRimmed(canvas, INK, rim);
 
@@ -136,8 +139,13 @@ function turnAt(heading: SwimHeading, look: PlayerLook, t: number) {
   // Die Hände liegen über dem Schal, sonst sähe man den Griff nicht.
   if (look.breathless) paintArm(LYING.clutching, STANDING.clutching, 0);
 
+  const frame = mix(0x16303a, 0x2f4c55, t);
+  if (look.gaze) {
+    paintMask(canvas, look.gaze, head, frame, rim);
+    return canvas.toImage();
+  }
   const mask = part(LYING.mask, STANDING.mask);
-  canvas.sprite(Math.round(mask.x) - 2, Math.round(mask.y) - 2, ["iiir", "ighr", "iggr", "iiir"], { g: 0x82c9b5, h: 0xe8fbe4, i: mix(0x16303a, 0x2f4c55, t), r: rim });
+  canvas.sprite(Math.round(mask.x) - 2, Math.round(mask.y) - 2, ["iiir", "ighr", "iggr", "iiir"], { g: 0x82c9b5, h: 0xe8fbe4, i: frame, r: rim });
   return canvas.toImage();
 }
 

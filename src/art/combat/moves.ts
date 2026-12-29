@@ -229,11 +229,12 @@ export function drawEating(look: PlayerLook, pose: PlayerPose): readonly PixelIm
     const bowl = blendPoint(at(7, 3), at(6.5, -5.5 - gulp), raised);
     const wipe = isDone ? smooth(0.8, 0.88, t) - smooth(0.93, 1, t) : 0;
     const legs: Legs = pose === "run" ? [0, 0.5].map((offset) => {
-      const [forward, up] = [Math.cos((t * 2 + offset) * 2 * Math.PI), Math.max(0, -Math.sin((t * 2 + offset) * 2 * Math.PI))];
+      const step = (look.backward ? -1 : 1) * (t * 2 + offset) * 2 * Math.PI;
+      const [forward, up] = [Math.cos(step), Math.max(0, -Math.sin(step))];
       return [at(forward * 1.8 + up, 4.4), at(forward * 3.6, -up * 2)] as const;
     }) : [[at(-2, 4), at(-3, 0)], [at(2, 4), at(2, 0)]];
     const free = blendPoint(at(4, 5), at(5, -4), Math.max(raised, wipe));
-    return drawStanding({ bob, lean, legs: grounded(isInAir ? IN_AIR : legs, bob), arms: [[elbow(bowl), bowl], [elbow(free), free]], scarf: at(-7, 11), phase: t * 2 }, bare, RIM, {
+    return drawStanding({ bob, lean, legs: grounded(isInAir ? IN_AIR : legs, bob), arms: [[elbow(bowl), bowl], [elbow(free), free]], scarf: look.backward && pose === "run" ? at(8, 10) : at(-7, 11), phase: t * 2 }, bare, RIM, {
       after: (canvas) => {
         const shoulder = shoulderOf({ lean, bob });
         const spot = at(shoulder.x + bowl.x + 2, shoulder.y + bowl.y - 1);

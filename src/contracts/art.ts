@@ -29,11 +29,21 @@ export interface PlayerLook {
   readonly local: boolean;
   /** Die Luft wird knapp, siehe `airLow`: Die Figur greift sich an den Hals. */
   readonly breathless?: boolean;
+  /**
+   * Sie bewegt sich entgegen ihrem Blick. Zählt bei `run`, `jump` und `fall`, auch beim Essen im Gehen. Der Blick geht weiter nach
+   * rechts, die Bilder laufen vorwärts ab: Die Schritte rückwärts sind schon gemalt.
+   */
+  readonly backward?: boolean;
+  /** Wohin der Kopf beim Schwimmen schaut, liegend und aufrecht. Fehlt es: geradeaus. */
+  readonly gaze?: SwimGaze;
   /** Waffe in der Hand. Fehlt sie, hält die Figur keine. */
   readonly holds?: ItemId;
   /** Geht der Haltung vor. */
   readonly action?: FigureAction;
 }
+
+/** Richtung im Bild, also bevor die Engine spiegelt: `front` ist rechts, `back` links, egal wohin der Körper schwimmt. */
+export type SwimGaze = "front" | "front-up" | "up" | "back-up" | "back" | "back-down" | "down" | "front-down";
 
 /**
  * Was die Figur im Kampf tut. Die Bilder dazu laufen nicht im Kreis: Die Engine verteilt sie gleichmäßig über die Dauer, beim

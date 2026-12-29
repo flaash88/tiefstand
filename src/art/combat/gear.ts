@@ -174,9 +174,21 @@ const CARRY: Readonly<Record<ItemId, (pose: PlayerPose, phase: number) => Carry>
   },
 };
 
+/** Rückwärts zeigt jede Waffe dorthin, wohin sie schaut. Der Hammer schleift vor ihr nach. */
+const GUARD: Readonly<Record<ItemId, (phase: number) => Carry>> = {
+  [BOAT_HOOK]: (phase) => ({ angle: -0.1 + 0.05 * wave(phase * 2), behind: 24, arm: [at(2, 4), at(6 + wave(phase), 5)] }),
+  [SALT_HAMMER]: (phase) => ({ angle: 0.2 + 0.05 * wave(phase * 2), behind: 6, arm: [at(3, 3.5), at(6 + wave(phase), 5)] }),
+  [HARPOON]: (phase) => ({ angle: -0.06 + 0.05 * wave(phase * 2), behind: 18, arm: [at(2, 4), at(6 + wave(phase), 5)] }),
+  [BUCKET]: (phase) => ({ angle: 0.4 * wave(phase), behind: 3, arm: [at(3, 2), at(7 + wave(phase), 2)] }),
+};
+
+/** In der Luft bleibt der Hammer vor ihr, sonst spränge er beim Absprung auf die andere Seite. */
+const guarded = (item: ItemId, pose: PlayerPose, phase: number) =>
+  pose === "run" || (item === SALT_HAMMER && (pose === "jump" || pose === "fall")) ? GUARD[item]?.(phase) : CARRY[item]?.(pose, phase);
+
 /** `null`: Sie hat nichts in der Hand, oder etwas, das noch niemand gemalt hat. */
-export function carried(item: ItemId | undefined, pose: PlayerPose, phase: number): { readonly held: Held; readonly arm?: Arm } | null {
-  const carry = item === undefined ? undefined : CARRY[item]?.(pose, phase);
+export function carried(item: ItemId | undefined, pose: PlayerPose, phase: number, isBackward = false): { readonly held: Held; readonly arm?: Arm } | null {
+  const carry = item === undefined ? undefined : isBackward ? guarded(item, pose, phase) : CARRY[item]?.(pose, phase);
   if (!carry || item === undefined) return null;
   const { angle, behind, arm } = carry;
   return { held: { item, angle, behind, ...(pose === "climb" && { isStowed: true }) }, ...(arm && { arm }) };
