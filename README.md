@@ -83,7 +83,7 @@ step(Zustand, { Eingaben und Befehle mit Spieler-ID }) → { neuer Zustand, Erei
 - **Was sich nicht laden lässt:** `play` nennt den Grund und lässt den Stand liegen. Erst wer dort neu anfängt, legt ihn beiseite.
   Klappt das Speichern nirgends, kommt einmal `saveFailed`.
 - **Zwei Reiter:** Wer zurückkommt, übernimmt, was im anderen gespielt wurde. Die Datenbank nimmt einen Stand nur an, wenn der
-  Reiter den kennt, den er ersetzt.
+  Reiter den kennt, den er ersetzt. Ein geleerter Platz hinterlässt dort einen Vermerk, damit ein offener Reiter ihn nicht wieder füllt.
 - **Bild vom Hafen:** entsteht höchstens einmal in der Minute beim Speichern, wenn der Hafen gerade ganz zu sehen ist.
 - **Umziehen, zurückkehren, neu anfangen:** Die UI bekommt dafür `SaveControls`. In der Entwicklung liegt dasselbe als `saves` in
   der Konsole, die Plätze als `slots`.
