@@ -13,7 +13,7 @@
   background: rgb(11 30 42 / 0.9);
   animation: appear 0.2s ease-out;
 }
-.radio .speaker, .log .speaker { color: var(--brass); font-size: 13px; letter-spacing: 0.04em; }
+.radio .speaker, .log .speaker { display: block; margin-bottom: 4px; color: var(--brass); }
 #ui .radio p { min-height: 1.4em; font-size: 16px; line-height: 1.4; }
 #ui .radio .spoken { position: absolute; width: 1px; height: 1px; min-height: 0; overflow: hidden; clip-path: inset(50%); }
 .signal { position: absolute; right: 14px; top: 13px; display: flex; align-items: flex-end; gap: 3px; height: 14px; }
@@ -26,7 +26,7 @@
 .side-open .radio { left: calc(50vw - var(--side-width) / 2 + 47px); width: min(460px, calc(100vw - var(--side-width) - 146px)); }
 #ui[data-controls="keys"] .radio { top: calc(var(--top) + 60px); width: min(560px, calc(100vw - 420px)); }
 #ui[data-controls="keys"] .radio p { font-size: 17px; }
-#ui[data-controls="keys"].side-open .radio { left: calc(50vw - 180px); }
+#ui[data-controls="keys"].side-open:not(.desk-open) .radio { left: calc(50vw - 180px); }
 
 /* ---- Das Meer sinkt ---- */
 
@@ -68,9 +68,10 @@
 
 /* ---- Quests ---- */
 
-.quests { position: absolute; left: var(--left); top: calc(var(--top) + min(42vh, 170px * var(--hud, 1)) + 26px); width: 270px; display: grid; gap: 10px; }
-.quest { padding: 7px 11px 9px; background: rgb(11 30 42 / 0.72); border-left: 3px solid var(--brass); }
-.quest strong { color: var(--brass); }
+.quests { position: absolute; left: var(--left); top: calc(var(--top) + min(42vh, 170px * var(--hud, 1)) + 26px); width: 270px; display: grid; gap: 10px; transition: opacity 0.25s; }
+.quests.yielding { opacity: 0; }
+.quest { padding: 9px 12px 10px; background: rgb(11 30 42 / 0.92); border-left: 3px solid var(--brass); }
+.quest strong { display: block; margin-bottom: 4px; color: var(--brass); }
 .quest p { font-size: 14px; line-height: 1.35; }
 .quest.news { animation: news 1.4s ease-out; }
 .talking .quests { visibility: hidden; }
@@ -79,19 +80,19 @@
 #ui[data-controls="touch"] .quests.fresh { visibility: visible; }
 #ui[data-controls="touch"] .quest p { font-size: 12.5px; }
 #ui[data-controls="touch"]:is(.talking, .side-open) .quests, #ui[data-controls="touch"] .quests.covered { visibility: hidden; }
-.quests-paused { display: grid; gap: 10px; margin-top: 18px; }
+.quests-paused { display: grid; gap: 14px; }
 .quests-paused > p { color: var(--salt-dim); }
 
 /* Mehrere Aufgaben zugleich: Hell ist nur die, der der Kompass folgt. */
 .quests.led .quest:not(.chosen) { border-color: var(--salt-dim); }
 .quests.led .quest:not(.chosen) strong { color: var(--salt); }
-#ui .quests-paused .quest { place-items: start; grid-template-columns: 1fr auto; gap: 0 14px; padding: 7px 11px 9px; background: var(--ink-soft); border-left: 3px solid transparent; }
+#ui .quests-paused .quest { place-items: start; grid-template-columns: 1fr auto; gap: 0 14px; padding: 12px 16px 14px; text-align: left; background: var(--panel); border-left: 3px solid transparent; --frame: var(--line-dim); box-shadow: var(--edge); }
 #ui .quests-paused .quest strong { color: var(--salt); }
 #ui .quests-paused .quest[aria-pressed="true"] { border-color: var(--brass); }
 #ui .quests-paused .quest:focus-visible { outline-offset: 0; }
-#ui .quests-paused .quest[aria-pressed="true"] :is(strong, small) { color: var(--brass); }
-.quests-paused .quest small { font-size: 12.5px; }
-.quests-paused .quest p { grid-column: 1 / -1; }
+#ui .quests-paused .quest[aria-pressed="true"] small { color: var(--brass); }
+.quests-paused .quest small { font: 400 var(--t2)/1.05 var(--pixel); }
+.quests-paused .quest p { grid-column: 1 / -1; font-size: 16px; }
 #ui .quests-paused .link { justify-self: start; }
 
 /* ---- Kompass ---- */
@@ -109,7 +110,6 @@
 
 /* ---- Spielstand ---- */
 
-.saves { margin-top: 18px; }
 .saves .status { color: var(--salt-dim); text-wrap: pretty; }
 .saves .status.alert { color: var(--brass); }
 .saves .choices { margin-top: 10px; }
@@ -139,8 +139,6 @@
   .side-open .signal { display: none; }
   #ui .sound { font-size: 11px; }
 }
-
-.reading .clock { margin-top: 4px; letter-spacing: 0; }
 
 /* ---- Laden ---- */
 

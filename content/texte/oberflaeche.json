@@ -134,8 +134,33 @@
   "desk": {
     "tool": "Wirkt von selbst, solange du es hast.",
     "placeable": "Klick: in die Hand. Rechtsklick: gleich losbauen.",
-    "recipe": "Klick: eines craften. Rechtsklick: mehrere.",
-    "harborRecipe": "Entsteht nur im Haus. Klick: eines craften. Rechtsklick: mehrere."
+    "sections": {
+      "now": "Geht jetzt",
+      "favourites": "Lieblinge",
+      "tool": "Werkzeug",
+      "diving": "Luft und Tauchen",
+      "weapon": "Waffen",
+      "building": "Bauteile",
+      "furniture": "Einrichtung",
+      "food": "Essen",
+      "clothing": "Kleidung",
+      "named": "Heißt so",
+      "needing": "Braucht das"
+    },
+    "groups": "Nur eine Gruppe zeigen",
+    "search": "Rezepte suchen",
+    "searchFor": "Suchen, auch Zutaten",
+    "nothing": "Dazu fällt dir nichts ein. Dem Meer auch nicht.",
+    "missing": "{count} fehlt",
+    "missingMany": "{count} fehlen",
+    "favourite": "Liebling",
+    "harborOnly": "Geht nur im Haus.",
+    "many": "Rechtsklick: gleich mehrere.",
+    "keys": {
+      "craft": "E",
+      "favourite": "G",
+      "search": "Tab"
+    }
   },
   "hotbar": {
     "none": "Hast du gerade nicht.",
@@ -157,7 +182,8 @@
     "solo": "Das Meer wartet auf dich.",
     "coop": "Das Meer wartet nicht. Es ist noch jemand da.",
     "menu": "Pause",
-    "resume": "Weiter",
+    "resume": "Weiterspielen",
+    "sections": { "quests": "Aufgabe", "settings": "Einstellungen", "controls": "Steuerung", "saves": "Spielstand" },
     "fullscreen": "Vollbild",
     "window": "Zurück ins Fenster",
     "sound": "Ton",
@@ -170,6 +196,16 @@
           { "key": "Links halten", "does": "Abbauen" },
           { "key": "Rechts", "does": "Benutzen oder bauen" },
           { "key": "Rad", "does": "Bauteil wählen" }
+        ]
+      },
+      {
+        "title": "Beim Craften",
+        "keys": [
+          { "key": "Pfeile", "does": "Rezept oder Gruppe wählen" },
+          { "key": "E", "does": "Craften" },
+          { "key": "Rechtsklick", "does": "Gleich mehrere" },
+          { "key": "G", "does": "Liebling" },
+          { "key": "Tab", "does": "Suchen" }
         ]
       },
       {

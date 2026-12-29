@@ -38,6 +38,7 @@ import {
   type TilePos,
 } from "../contracts";
 import { fitBundles } from "./bundles";
+import { fitFighter } from "./fighter";
 import { lastTile } from "./geometry";
 import { overlapsSolid } from "./movement";
 import { spawnPoint } from "./objects";
@@ -95,10 +96,15 @@ function fitToContent(state: GameState, content: GameContent, worldOf: (state: G
       ...player,
       ...(isStuck && { position: spawnPoint(content.map), velocity: { x: 0, y: 0 } }),
       inventory: fitItems(player.inventory),
+      ...(player.fighter && { fighter: fitFighter(content, player.fighter) }),
       ...(player.gathered && { gathered: fitItems(player.gathered) }),
       selectedPlaceable: player.selectedPlaceable !== null && items.has(player.selectedPlaceable) ? player.selectedPlaceable : null,
     };
   };
+
+  // Solange es noch gar keine Arten gibt, bleibt jeder, wie er ist.
+  const isKnownSpecies = (id: string) => !content.species?.length || content.species.some((species) => species.id === id);
+  const isKnownActor = (actor: ActorState) => actor.kind !== "stranded" || isKnownSpecies(actor.species);
 
   const isOpen = (x: number, y: number) => world.isInside(x, y) && !world.isSolid(x, y);
   const harbor = spawnPoint(content.map);
@@ -119,7 +125,10 @@ function fitToContent(state: GameState, content: GameContent, worldOf: (state: G
     ...state,
     tileChanges,
     ...(state.bundles && { bundles: fitBundles(state.bundles, world, content) }),
-    ...(state.actors && { actors: state.actors.map(fitActor) }),
+    ...(state.actors && { actors: state.actors.filter(isKnownActor).map(fitActor) }),
+    ...(state.projectiles && {
+      projectiles: state.projectiles.filter((shot) => (shot.kind === "harpoon" ? items.has(shot.weapon) : isKnownSpecies(shot.species))),
+    }),
     ...(state.placed && { placed: state.placed.map(fitPlaced) }),
     players: state.players.map(fitPlayer),
     water: {
@@ -209,6 +218,7 @@ const isFighterAction = kinds<FighterAction>({
     weapon: isText,
     phase: oneOf("windup", "strike", "recover"),
     heavy: isFlag,
+    isReleased: orMissing(isFlag),
     aim: isPoint,
     struck: texts,
   }),
@@ -230,6 +240,8 @@ const isFighter = shape<FighterState>({
   eatCooldownSeconds: isPositiveOrZero,
   healing: orNull(shape<NonNullable<FighterState["healing"]>>({ amount: isPositiveOrZero, secondsLeft: isPositiveOrZero })),
   boost: orNull(shape<NonNullable<FighterState["boost"]>>({ food: isText, secondsLeft: isPositiveOrZero })),
+  queued: orMissing(orNull(shape<NonNullable<FighterState["queued"]>>({ kind: oneOf("attack", "gadget", "dodge"), secondsLeft: isPositiveOrZero }))),
+  shove: orMissing(orNull(shape<NonNullable<FighterState["shove"]>>({ speed: isNumber, secondsLeft: isPositiveOrZero }))),
   difficulty: oneOf("gentle", "normal", "harsh"),
 });
 
@@ -288,6 +300,8 @@ const isProjectile = kinds<ProjectileState>({
     heavy: isFlag,
     isReturning: isFlag,
     caught: orNull(isText),
+    outSeconds: orMissing(isPositiveOrZero),
+    hasHit: orMissing(isFlag),
   }),
   spit: shape<SpitState>({ ...projectileFields, actor: isText, species: isText }),
 });

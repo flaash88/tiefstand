@@ -12,6 +12,7 @@ import type {
 } from "../contracts";
 import { useUp } from "./bundles";
 import { handleDialogCommand, withdrawVotes } from "./dialogs";
+import { eat, equip, fillEmptySlot, setDifficulty, takeInHand } from "./fighting";
 import { addItems, hasItems } from "./inventory";
 import { isInHarbor, isInReach, isPresent } from "./objects";
 import { emit, findPlayer, updatePlayer, updateProgress, type Step } from "./step";
@@ -30,6 +31,8 @@ function execute(step: Step, player: PlayerState, command: GameCommand): Command
     setPresence(step, player, command.away ? "away" : "here");
     return null;
   }
+  // Umstellen darf man jederzeit, gerade auch, wenn es einem eben zu schwer war.
+  if (command.type === "setDifficulty") return setDifficulty(step, player, command.difficulty);
   if (player.presence === "away" || player.blackout) return "away";
   switch (command.type) {
     case "craft":
@@ -46,9 +49,11 @@ function execute(step: Step, player: PlayerState, command: GameCommand): Command
     case "tuneRadio":
       return tuneRadio(step, player, command);
     case "equip":
+      return equip(step, player, command.item);
     case "takeInHand":
+      return takeInHand(step, player, command.hand);
     case "eat":
-    case "setDifficulty":
+      return eat(step, player, command.item);
     case "buildStation":
       return "notImplemented";
   }
@@ -58,13 +63,16 @@ function craft(step: Step, player: PlayerState, id: RecipeId): CommandFailure | 
   const recipe = step.content.recipes.find((candidate) => candidate.id === id);
   if (!recipe) return "unknownId";
   if (recipe.station === "harbor" && !isInHarbor(step.content, step.state, player)) return "wrongPlace";
+  if (recipe.needs !== undefined && !(step.state.progress.stations ?? []).includes(recipe.needs)) return "wrongPlace";
+  const made = step.content.items.find((item) => item.id === recipe.result.item);
+  const isGear = made?.kind === "weapon" || made?.kind === "gadget";
   // Ein zweites gleiches Werkzeug bringt nichts und könnte Material kosten, das man noch braucht.
-  const isTool = step.content.items.some((item) => item.id === recipe.result.item && item.kind === "tool");
-  if (isTool && hasItems(player.inventory, { item: recipe.result.item, count: 1 })) return "alreadyDone";
+  if ((isGear || made?.kind === "tool") && hasItems(player.inventory, { item: recipe.result.item, count: 1 })) return "alreadyDone";
   const paid = useUp(player, recipe.cost);
   if (!paid) return "missingItems";
   updatePlayer(step, player.id, { ...paid, inventory: addItems(paid.inventory, recipe.result) });
   emit(step, "itemCrafted", { player: player.id, recipe: id, result: recipe.result });
+  if (isGear) fillEmptySlot(step, player.id, made);
   return null;
 }
 
@@ -74,6 +82,7 @@ function selectPlaceable(step: Step, player: PlayerState, id: ItemId | null): Co
     if (!hasItems(player.inventory, { item: id, count: 1 })) return "missingItems";
   }
   updatePlayer(step, player.id, { selectedPlaceable: id });
+  if (id !== null && player.fighter) takeInHand(step, player, "tool");
   return null;
 }
 

@@ -103,7 +103,7 @@ export interface PlayerFocus {
   readonly nearbyRestPlace?: PlacedId | null;
   /** Ein Gestrandeter hat es auf die Figur abgesehen oder ist nahe. Dann zeigt sich die Kerze, und Hinweise treten zurück. */
   readonly isThreatened?: boolean;
-  /** Flugbahn dessen, was die Figur gerade wirft oder schießt, von der Hand bis zum Ziel. `null`: Es fliegt nichts. */
+  /** Beim Ausholen mit Eimer oder Fernwaffe: So würde es fliegen, von der Hand bis zum Ziel. Sonst `null`. */
   readonly trajectory?: readonly Vec2[] | null;
   /** Steht die Figur im Hafen? Dann gehen auch Rezepte mit `station: "harbor"`. */
   readonly inHarbor: boolean;

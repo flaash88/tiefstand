@@ -4,9 +4,14 @@ import { button, dropFocus, el, keepConfirmKeys, onTap } from "./dom";
 import { createFullscreenButton, toggleFullscreen } from "./fullscreen";
 import type { SavePanel } from "./saves";
 
+const SECTIONS = ["quests", "settings", "controls", "saves"] as const;
+export type PauseSection = (typeof SECTIONS)[number];
+
 export interface PauseMenu {
   readonly node: HTMLElement;
-  open(): void;
+  /** Ohne Angabe beginnt es bei der Aufgabe, oder beim Spielstand, solange das Speichern nicht klappt. */
+  open(section?: PauseSection): void;
+  isOpen(): boolean;
   /** Liefert, ob das Menü die Taste genommen hat. */
   handleKey(event: KeyboardEvent): boolean;
   destroy(): void;
@@ -16,7 +21,7 @@ export interface PauseMenu {
 const RESTING = /^(?:Key[A-Z]|Digit\d|Numpad\d|Arrow\w+|Space)$/;
 
 /**
- * Pausenmenü mit Vollbild und Tastenübersicht. Es steht da, solange das Spiel pausiert, egal wer es angehalten hat.
+ * Pausenmenü: links die Bereiche, rechts der gewählte. Es steht da, solange das Spiel pausiert, egal wer es angehalten hat.
  * Im Koop läuft die Welt dahinter weiter.
  */
 export function createPauseMenu(
@@ -31,6 +36,7 @@ export function createPauseMenu(
   /** Im Koop gibt es keine Pause, dort weiß nur das Menü selbst, ob es offen ist. */
   let isWanted = false;
   let isShown = false;
+  let wanted: PauseSection | null = null;
 
   const resume = button("choice main", texts.pause.resume, el("kbd", "", "Esc"), texts.pause.resume);
   onTap(resume, close);
@@ -39,33 +45,104 @@ export function createPauseMenu(
   const keys = texts.pause.controls.map(({ title, keys: rows }) =>
     el("div", "", el("h2", "", title), el("dl", "", ...rows.flatMap(({ key, does }) => [el("dt", "", key), el("dd", "", does)]))),
   );
+  const contents: Readonly<Record<PauseSection, readonly HTMLElement[]>> = {
+    quests: [quests],
+    settings: [...(volume ? [volume] : []), el("div", "choices", fullscreen.node)],
+    controls: [el("div", "controls", ...keys)],
+    saves: saves ? [saves.node] : [],
+  };
+  const sections = SECTIONS.filter((id) => contents[id].length > 0).map((id) => {
+    const name = texts.pause.sections[id];
+    const tab = button("section-tab", name, name);
+    tab.id = `pause-${id}`;
+    tab.dataset.section = id;
+    tab.setAttribute("role", "tab");
+    const page = el("div", "page-of-pause", el("strong", "title", name), ...contents[id]);
+    page.setAttribute("role", "tabpanel");
+    page.setAttribute("aria-labelledby", tab.id);
+    onTap(tab, () => show(id));
+    return { id, tab, page };
+  });
+  const tabs = el("div", "tabs-of-pause", ...sections.map(({ tab }) => tab));
+  tabs.setAttribute("role", "tablist");
+  tabs.setAttribute("aria-orientation", "vertical");
   const box = el(
     "section",
-    "menu framed",
+    "menu framed ruled",
     el("strong", "title", texts.pause.title),
     el("p", "", game.mode === "solo" ? texts.pause.solo : texts.pause.coop),
-    el("div", "choices", resume, fullscreen.node),
-    ...(volume ? [volume] : []),
-    quests,
-    ...(saves ? [saves.node] : []),
-    el("div", "controls", ...keys),
+    el("div", "scale-line"),
+    el("div", "parts", el("nav", "", resume, tabs), ...sections.map(({ page }) => page)),
   );
   box.setAttribute("role", "dialog");
   box.setAttribute("aria-label", texts.pause.title);
   const node = el("div", "pause hidden", box);
   keepConfirmKeys(node);
 
+  let shown: PauseSection = "quests";
+  function show(id: PauseSection): void {
+    // Eine offene Frage bleibt nicht unsichtbar stehen, sonst nähme sie das nächste Esc.
+    if (id !== shown) saves?.dismiss();
+    shown = id;
+    for (const { id: other, tab, page } of sections) {
+      const isChosen = other === id;
+      tab.setAttribute("aria-selected", String(isChosen));
+      tab.tabIndex = isChosen ? 0 : -1;
+      page.classList.toggle("hidden", !isChosen);
+      if (isChosen) page.scrollTop = 0;
+    }
+  }
+  show(shown);
+
+  /** Pfeile: links und rechts zwischen Bereichen und Inhalt, auf und ab darin. Regler behalten ihre Pfeile für sich. */
+  function steer(code: string): void {
+    const at = sections.findIndex(({ id }) => id === shown);
+    const here = sections[at];
+    if (!here) return;
+    const { activeElement } = document;
+    const step = code === "ArrowDown" ? 1 : code === "ArrowUp" ? -1 : 0;
+    const inside = [...here.page.querySelectorAll<HTMLElement>("button, input")].filter((part) => part.offsetParent !== null);
+    const marked = inside.findIndex((part) => part === activeElement);
+    if (marked >= 0) {
+      if (code === "ArrowLeft") here.tab.focus();
+      else if (step !== 0) inside[Math.max(0, Math.min(inside.length - 1, marked + step))]?.focus();
+    } else if (code === "ArrowRight") {
+      inside[0]?.focus();
+    } else if (step !== 0) {
+      const usable = sections.filter(({ tab }) => tab.offsetParent !== null);
+      const next = usable[Math.max(0, Math.min(usable.length - 1, usable.indexOf(here) + step))];
+      if (!next) return;
+      show(next.id);
+      next.tab.focus();
+    }
+  }
+
+  /** Tab geht im Menü im Kreis, nie in ein Fenster dahinter. Liefert, ob der Schritt damit schon getan ist. */
+  function keepInside(isBack: boolean): boolean {
+    const stops = [...box.querySelectorAll<HTMLElement>("button, input")].filter((part) => part.offsetParent !== null && part.tabIndex >= 0);
+    const { activeElement } = document;
+    const [first, last] = isBack ? [stops.at(-1), stops[0]] : [stops[0], stops.at(-1)];
+    if (box.contains(activeElement) && activeElement !== last) return false;
+    first?.focus();
+    return true;
+  }
+
   const check = () => {
     const isOpen = isWanted || game.paused;
     if (isOpen === isShown) return;
     isShown = isOpen;
-    if (isOpen) saves?.reset();
+    if (isOpen) {
+      saves?.reset();
+      show(wanted ?? (saves?.isFailing() ? "saves" : "quests"));
+    }
+    wanted = null;
     node.classList.toggle("hidden", !isOpen);
     dropFocus();
     onToggle(isOpen);
   };
 
-  function open(): void {
+  function open(section?: PauseSection): void {
+    wanted = section ?? null;
     isWanted = true;
     game.setPaused(true);
     check();
@@ -82,7 +159,8 @@ export function createPauseMenu(
   return {
     node,
     open,
-    handleKey({ code, repeat }) {
+    isOpen: () => isShown,
+    handleKey({ code, repeat, shiftKey }) {
       if (!isShown) return false;
       if (code === "Escape") {
         if (!repeat && !saves?.dismiss()) close();
@@ -92,6 +170,8 @@ export function createPauseMenu(
         if (!repeat) toggleFullscreen();
         return true;
       }
+      if (code === "Tab") return keepInside(shiftKey);
+      if (code.startsWith("Arrow")) steer(code);
       return RESTING.test(code);
     },
     destroy() {

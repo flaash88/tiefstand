@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { DialogDef, VoiceObject } from "../contracts";
 import { gazeOf } from "./talks";
+import { fight, fightContent } from "./testCombat";
 import { testContent, testMap } from "./testContent";
 import { testGame } from "./testGame";
 
@@ -123,5 +124,38 @@ describe("Gespräch nebeneinander", () => {
     g.step();
     expect(g.state().dialogs).toHaveLength(1);
     expect(g.player().talk ?? null).toBeNull();
+  });
+
+  it("mit der Waffe in der Hand schlägt niemand zu, weicht nicht aus und schaut nicht der Maus nach", () => {
+    const content = fightContent(HALL, { x: 13, y: 3 }, [PERSON]);
+    const g = fight([], { ...content, texts: { ...content.texts, dialogs: [DIALOG] } });
+    g.patchPlayer("a", { position: { x: 13.4, y: 4 } });
+    g.press("a", { interact: true });
+    g.run(1.2);
+    const busy = { mine: true, build: true, dodge: true, moveX: -1, aim: { x: 3, y: 2 } };
+    g.run(0.5, { a: busy });
+    expect(g.heard("attackSwung")).toEqual([]);
+    expect(g.heard("playerDodged")).toEqual([]);
+    expect(g.player()).toMatchObject({ facing: "right", pose: "idle", talk: { with: "veit" } });
+    // Hält er die Tasten beim Auflegen noch, hat er sie nicht neu gedrückt.
+    g.patch({ dialogs: [] });
+    g.run(0.3, { a: { ...busy, moveX: 0 } });
+    expect(g.heard("attackSwung")).toEqual([]);
+    expect(g.heard("playerDodged")).toEqual([]);
+  });
+
+  it("ein Stoß schiebt auch beim Reden, danach geht die Figur zurück an ihren Platz", () => {
+    const content = fightContent(HALL, { x: 13, y: 3 }, [PERSON]);
+    const g = fight([], { ...content, texts: { ...content.texts, dialogs: [DIALOG] } });
+    g.patchPlayer("a", { position: { x: 13.4, y: 4 } });
+    g.press("a", { interact: true });
+    g.run(1.2);
+    const at = g.player().position.x;
+    g.patchPlayer("a", { fighter: { ...g.fighter(), shove: { speed: -8, secondsLeft: 0.15 } } });
+    g.run(0.1);
+    expect(g.player().position.x).toBeLessThan(at - 0.3);
+    g.run(1);
+    expect(g.player().position.x).toBeCloseTo(at, 2);
+    expect(g.player().facing).toBe("right");
   });
 });
