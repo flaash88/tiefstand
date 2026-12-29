@@ -1,6 +1,7 @@
 import { TICKS_PER_SECOND, type PlayerId, type PlayerState, type RadioMessageId } from "../contracts";
 import type { MountAudio, SoundControls } from "../contracts/modules";
 import { watchPresence } from "../engine/presence";
+import { createAmbience, type Spot } from "./ambience";
 import { beatsAt, dangerOf } from "./heartbeat";
 import { RATE, type Loops, type Rendered } from "./library";
 import { backgroundOf, cuesBetween, isDay, mixAt, type LoweringTime } from "./lowering";
@@ -41,8 +42,19 @@ const SCALE = [0, 2, 4, 7, 9, 12];
 const STREAK_MS = 1600;
 /** Der erste Schlag ist nur zu ahnen, die letzten hört man in den Ohren. */
 const QUIET_HEART = 0.4;
-/** Solange der Funk spricht, tritt das tosende Meer zurück. */
-const LISTENING = 0.5;
+/** Wer an der Oberfläche strampelt, taucht dabei immer wieder kurz ein. So oft hört man es höchstens, das Ein- und das Auftauchen für sich. */
+const DIVE_GAP_MS = 1500;
+/** So lange hält man nach dem Eintauchen den Atem an. */
+const HOLD_BREATH_MS = 1200;
+/** Mehrere Funde auf einmal kommen kurz nacheinander, in Sekunden. */
+const ARPEGGIO = 0.06;
+const AT_ONCE_MS = 20;
+/** Alle so viele Sekunden atmet man unter Wasser aus, mindestens und höchstens. Mit knapper Luft öfter. */
+const BREATHS = [2.6, 4.4] as const;
+/** So nah am Steg hört man den Hafen, in Feldern. */
+const HARBOR_NEARBY = 14;
+/** So viele Felder rechts vom linken Rand des Hafens steht der Mast. */
+const MAST = 1.5;
 /** Nach einer Ohnmacht ist es erst kurz still. */
 const WAKE_DELAY = 0.35;
 const FADE_OUT_MS = 180;
@@ -68,7 +80,7 @@ export const mountAudio: MountAudio = (game) => {
   let context: AudioContext | null = null;
   let stage: Stage | null = null;
   let loops: Loops | null = null;
-  const takes = new Map<SoundName, Samples[]>();
+  const takes = new Map<SoundName, Samples[][]>();
   let music: MusicPlayer | null = null;
   /** Fertige Musik, solange der Browser noch keinen Ton erlaubt. */
   const waitingMusic: RenderedMusic[] = [];
@@ -76,18 +88,27 @@ export const mountAudio: MountAudio = (game) => {
   let around: Surroundings | null = null;
   let listenedAt = -Infinity;
   let sampledAt = -Infinity;
-  let nextDrip = 0;
-  let nextBubbles = 0;
+  const ambience = createAmbience(random);
+  let nextBreath = 0;
+  let isUnder: boolean | null = null;
+  const dippedAt = { press: -Infinity, relief: -Infinity };
   let streak = 0;
   let foundAt = -Infinity;
+  let foundAtOnce = 0;
   let heartbeats = 0;
   let lastAir = Infinity;
   let hasGasped = false;
   let sleep = 0;
   let speaking: RadioMessageId | undefined;
   let nextBehind = 0;
-  /** Rechenschritt, in dem das Meer zur Ruhe kam. */
-  let settledAt = -Infinity;
+  /** Rechenschritt, in dem das Meer zur Ruhe kam. Wer in der Stille danach lädt, wartet noch auf ihren Funkspruch und findet sie so wieder. */
+  let settledAt = Math.max(
+    -Infinity,
+    ...game.state.progress.pendingMessages.flatMap(({ message, atTick }) => {
+      const spoken = game.content.texts.messages.find(({ id }) => id === message);
+      return spoken?.start?.on?.on === "waterLoweringFinished" ? [atTick - (spoken.delaySeconds ?? 0) * TICKS_PER_SECOND] : [];
+    }),
+  );
   let heardLowering: LoweringTime | null = null;
 
   const feet = new Map<PlayerId, Feet>();
@@ -129,7 +150,9 @@ export const mountAudio: MountAudio = (game) => {
   const renderer = new Worker(new URL("./render.worker.ts", import.meta.url), { type: "module" });
   renderer.addEventListener("message", ({ data }: MessageEvent<Rendered>) => {
     if (data.kind === "take") {
-      takes.set(data.name, [...(takes.get(data.name) ?? []), data.samples]);
+      const parts = takes.get(data.name) ?? [];
+      parts[data.part] = [...(parts[data.part] ?? []), data.samples];
+      takes.set(data.name, parts);
       return;
     }
     if (data.kind === "music") {
@@ -180,10 +203,11 @@ export const mountAudio: MountAudio = (game) => {
       return;
     }
     const now = performance.now();
+    foundAtOnce = now - foundAt < AT_ONCE_MS ? foundAtOnce + 1 : 0;
     streak = now - foundAt < STREAK_MS ? Math.min(streak + 1, SCALE.length - 1) : 0;
     foundAt = now;
     // Erst bricht der Stein, dann liegt er in der Hand.
-    play("found", { pitch: 2 ** ((SCALE[streak] ?? 0) / 12), delay: 0.09 });
+    play("found", { pitch: 2 ** ((SCALE[streak] ?? 0) / 12), delay: 0.09 + foundAtOnce * ARPEGGIO });
   };
 
   const { events } = game;
@@ -206,6 +230,7 @@ export const mountAudio: MountAudio = (game) => {
     events.on("itemCollected", ({ player, source }) => player === game.localPlayer && collected(source)),
     // Alles auf einmal wieder da, das klingt wie ein Geschenk.
     events.on("bundleCollected", ({ player }) => player === game.localPlayer && collected("gift")),
+    events.on("itemCrafted", ({ player }) => player === game.localPlayer && play("craft")),
     events.on("waterLoweringStarted", ({ sluice }) => {
       const gate = game.content.map.objects.find(({ id }) => id === sluice);
       if (gate) playAt("gate", { x: gate.x + 0.5, y: gate.y });
@@ -219,7 +244,12 @@ export const mountAudio: MountAudio = (game) => {
     events.on("playerWokeUp", ({ player }) => {
       // Im Hafen ist niemand aufgetaucht, dort platscht nichts.
       feetOf(player).splashedAt = performance.now();
-      if (player === game.localPlayer) play("wake", { direct: "world", delay: WAKE_DELAY });
+      if (player !== game.localPlayer) return;
+      // Was die Ohren zuletzt gehört haben, war noch am Unglücksort.
+      isUnder = null;
+      around = null;
+      listenedAt = -Infinity;
+      play("wake", { direct: "world", delay: WAKE_DELAY });
     }),
   ];
 
@@ -252,19 +282,48 @@ export const mountAudio: MountAudio = (game) => {
     }
   };
 
-  /** Tropfen in Höhlen, Luftblasen unter Wasser. */
-  const murmur = (now: number) => {
+  const harbors = game.content.map.objects.filter((object) => object.kind === "harbor");
+  const spotOf = ({ id, position, pose }: PlayerState, { isSubmerged, waves, wind, enclosed }: Surroundings): Spot => {
+    const { water, clock } = game.state;
+    const startsAt = game.content.map.startSurfaceY;
+    const time = loweringTime();
+    const { calm, dripping } = mixAt(time);
+    const isDriedUp = water.surfaceY > startsAt && position.y > startsAt && pose !== "swim" && !feetOf(id).isWet;
+    const isAtHarbor = harbors.some(
+      ({ x, y, width, height }) => Math.hypot(position.x - Math.max(x, Math.min(x + width, position.x)), position.y - Math.max(y, Math.min(y + height, position.y))) < HARBOR_NEARBY,
+    );
+    return { isSubmerged, isAtHarbor, isDriedUp, isDay: isDay(clock.minuteOfDay), waves, wind, enclosed, calm, dripping, since: time.since };
+  };
+
+  /** Was der Ort von selbst tut, und der eigene Atem unter Wasser. */
+  const murmur = (now: number, seconds: number) => {
     const own = playerOf(game.localPlayer);
     if (!own || !around) return;
-    if (now > nextDrip) {
-      const { dripping } = mixAt(loweringTime());
-      nextDrip = now + (900 + random() * 3200) * (1 - 0.88 * dripping);
+    const { position } = own;
+    const [harbor] = harbors;
+    for (const { sound, from, gain, pitch } of ambience.advance(seconds, spotOf(own, around))) {
       const aside = (random() * 2 - 1) * 9;
-      if (around.enclosed > 0.5 || (dripping > 0 && !around.isSubmerged)) playAt("drip", { x: own.position.x + aside, y: own.position.y - 3 }, { gain: 1.4 });
+      if (from === "far") play(sound, { gain, pitch, side: random() * 1.6 - 0.8 });
+      else if (from === "near" || !harbor) playAt(sound, { x: position.x + aside, y: position.y - 3 }, { gain, pitch });
+      else playAt(sound, from === "mast" ? { x: harbor.x + MAST, y: harbor.y } : { x: harbor.x + random() * harbor.width, y: harbor.y + harbor.height }, { gain, pitch });
     }
-    if (now > nextBubbles) {
-      nextBubbles = now + 1300 + random() * 2200;
-      if (around.isSubmerged) play("bubbles", { pitch: 0.8 + random() * 0.4 });
+    const danger = dangerOf(own.airSeconds, tuning.air.warningSeconds);
+    // Der Kopf geht unter oder kommt heraus. Beim ersten Mal weiß niemand, wo er vorher war.
+    if (isUnder !== around.isSubmerged) {
+      const moment = around.isSubmerged ? "press" : "relief";
+      const isMoment = isUnder !== null && now - dippedAt[moment] >= DIVE_GAP_MS && !own.blackout;
+      isUnder = around.isSubmerged;
+      if (isUnder) nextBreath = Math.max(nextBreath, now + HOLD_BREATH_MS);
+      // Wer nach Luft schnappt, atmet schon hörbar auf. Und wem das Meer davonläuft, der ist nicht aufgetaucht.
+      if (isMoment && (isUnder || (danger === 0 && !hasGasped && game.state.water.lowering === null))) {
+        dippedAt[moment] = now;
+        play(moment, { direct: "world" });
+      }
+    }
+    if (around.isSubmerged && !own.blackout && now > nextBreath) {
+      const [least, most] = BREATHS;
+      nextBreath = now + (least + random() * (most - least)) * 1000 * (1 - 0.45 * danger);
+      play("breath", { direct: "world", pitch: 0.92 + random() * 0.16 });
     }
   };
 
@@ -306,6 +365,7 @@ export const mountAudio: MountAudio = (game) => {
 
   let frame = 0;
   let conductedAt = 0;
+  let heardAt = 0;
   const update = () => {
     frame = requestAnimationFrame(update);
     if (!stage || context?.state !== "running") {
@@ -322,8 +382,9 @@ export const mountAudio: MountAudio = (game) => {
       const own = playerOf(game.localPlayer);
       if (own) around = listen(game.world, earOf(own), game.state.water.surfaceY);
       if (around) stage.surround(around, mixAt(loweringTime()));
-      const isListening = radioNoise !== null && game.state.water.lowering !== null;
-      stage.hush(isResting ? PAUSED : own?.blackout ? FAINT : isListening ? LISTENING : 1);
+      stage.hush(isResting ? PAUSED : own?.blackout ? FAINT : 1);
+      const isShort = own && !own.blackout && dangerOf(own.airSeconds, tuning.air.warningSeconds) > 0;
+      stage.giveWay(isShort ? "life" : radioNoise === null ? null : "voice");
     }
     stage.radio(radioNoise === null || isResting ? 0 : 0.3 + 0.7 * radioNoise);
     if (game.paused) {
@@ -336,7 +397,8 @@ export const mountAudio: MountAudio = (game) => {
       conductedAt = now;
     }
     move();
-    murmur(now);
+    murmur(now, Math.min(1, (now - heardAt) / 1000));
+    heardAt = now;
     strain();
     stageLowering(now);
   };

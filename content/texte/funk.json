@@ -362,7 +362,7 @@
           "sluice": "riffschleuse"
         }
       },
-      "delaySeconds": 6,
+      "delaySeconds": 8.5,
       "noise": 0.15,
       "lines": [
         "Still ist das. Ich hör mich reden. Tut mir leid, für uns beide.",
