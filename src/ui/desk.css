@@ -127,7 +127,7 @@
 .kind { flex: none; width: calc(4 * var(--cell) + 3 * var(--cell-gap)); }
 .kind.half { width: calc(2 * var(--cell) + var(--cell-gap)); }
 #ui .things h2 { margin: 0 0 8px; white-space: nowrap; }
-.kind.half .sign { display: none; }
+#ui .kind.half .sign { display: none; }
 .cells { display: flex; flex-wrap: wrap; gap: var(--cell-gap); }
 #ui .cell { --frame: var(--line-dim); --dot: 3px; position: relative; box-sizing: border-box; width: var(--cell); height: var(--cell); min-height: 0; display: grid; place-items: center; background: var(--panel); box-shadow: var(--edge); scroll-margin: 8px; }
 #ui .cell:hover:not(.selected, .wear) { background: var(--ink-soft); }
@@ -202,7 +202,7 @@ html.dragging #ui button:hover { filter: none; }
   .desk .scale-line { margin: 14px 0 20px; }
   .desk { --cell: 78px; }
   .things { row-gap: 20px; }
-  .kind.half .sign { display: block; }
+  #ui .kind.half .sign { display: block; }
   #ui .cell { --dot: 4px; }
   .cell .count { right: 3px; bottom: 2px; }
   .way { font-size: 16px; }

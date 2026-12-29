@@ -4,7 +4,6 @@ import texts from "../../content/texte/oberflaeche.json";
 import { isPresent } from "../core/objects";
 import { carriedGroups, stepped, usesOf, type Step } from "./carried";
 import { button, el, onRightClick, onTap, replay, setText, sizedArt } from "./dom";
-import { isHolding } from "./fight";
 import { NOTE_MS } from "./note";
 import type { Page, PageTools } from "./page";
 import { fits, placeOf, PLACES } from "./places";
@@ -307,7 +306,7 @@ export function createBagPage(game: GameHandle, { tooltip, hands, hotbar, search
         setText(count, isSingle(content, id) ? "" : String(countOf(player.inventory, id)));
         setText(number, place === null ? "" : String(place + 1));
         number.classList.toggle("hidden", place === null);
-        cell.classList.toggle("in-hand", itemDef(content, id).kind === "weapon" ? hands.isUsed(id) : isHolding(player, id));
+        cell.classList.toggle("in-hand", itemDef(content, id).kind !== "gadget" && hands.isUsed(id));
       }
       rearrange();
       if (isShown()) tooltip.refresh();

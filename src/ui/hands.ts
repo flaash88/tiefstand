@@ -1,6 +1,7 @@
 import type { GameHandle, Hand, ItemId } from "../contracts";
 import texts from "../../content/texte/oberflaeche.json";
 import { foodFor, isHolding, isRefusal, toHold, weaponOf, whyNotEat, type Grip } from "./fight";
+import { itemAt } from "./places";
 import { countOf, itemDef, itemName, ownPlayer } from "./views";
 
 /** In die Hand nehmen, bauen, tragen, essen: für die Schnellleiste und die Tasche dasselbe. */
@@ -48,7 +49,9 @@ export function createHands(game: GameHandle): Hands {
     const player = ownPlayer(game);
     const weapon = weaponOf(content, item);
     if (weapon) return player.fighter?.hand === weapon.slot && player.fighter.equipment[weapon.slot] === item;
-    return itemDef(content, item).kind === "gadget" ? player.fighter?.equipment.gadget === item : isHolding(player, item);
+    const { kind } = itemDef(content, item);
+    if (kind === "tool") return itemAt(content, player, 0) === item && (player.fighter?.hand ?? "tool") === "tool" && player.selectedPlaceable === null;
+    return kind === "gadget" ? player.fighter?.equipment.gadget === item : isHolding(player, item);
   };
 
   return {
