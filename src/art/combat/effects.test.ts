@@ -73,3 +73,42 @@ describe("Leuchtbild zum Treffer", () => {
     for (const kind of ["dust", "splash", "slime"] as const) expect(art.drawEffectLight?.(kind)).toEqual([]);
   });
 });
+
+describe("Mürber Kalk zerbricht", () => {
+  const frames = art.drawEffect?.("crumble") ?? [];
+
+  it("beginnt als Feld voller Trümmer und fliegt weit auseinander", () => {
+    const [first, later] = [spread(frames[0]!), spread(frames[5]!)];
+    expect(first.left + first.right).toBeGreaterThan(16);
+    expect(first.left + first.right).toBeLessThan(40);
+    expect(later.left + later.right).toBeGreaterThan(50);
+  });
+
+  it("dauert knapp eine Sekunde, wird am Ende dünn und strahlt nicht", () => {
+    expect(frames.length * 0.06).toBeGreaterThan(0.8);
+    expect(frames.length * 0.06).toBeLessThan(1.1);
+    const amounts = frames.map(visible);
+    expect(amounts.at(-1)).toBeLessThan(Math.max(...amounts) * 0.4);
+    expect(art.drawEffectLight?.("crumble")).toEqual([]);
+  });
+
+  it("ist eine Wolke, durch die man hindurchsieht, mit festen Trümmern darin", () => {
+    const { data } = frames[5]!;
+    const alphas = Array.from(data).filter((alpha, i) => i % 4 === 3 && alpha > 0);
+    const solid = alphas.filter((alpha) => alpha === 255).length;
+    expect(solid).toBeGreaterThan(80);
+    expect(alphas.length - solid).toBeGreaterThan(solid);
+  });
+
+  it("ist oben und seitlich nirgends abgeschnitten und nie im Weiß der Gefahr", () => {
+    for (const { width, height, data } of frames) {
+      let [onEdge, dangerous] = [0, 0];
+      for (let i = 0; i < width * height; i++) {
+        if ((data[i * 4 + 3] ?? 0) === 0) continue;
+        if (i < width || i % width === 0 || i % width === width - 1 || i >= width * (height - 1)) onEdge++;
+        if ((data[i * 4] ?? 0) * 65536 + (data[i * 4 + 1] ?? 0) * 256 + (data[i * 4 + 2] ?? 0) === DANGER) dangerous++;
+      }
+      expect([onEdge, dangerous]).toEqual([0, 0]);
+    }
+  });
+});

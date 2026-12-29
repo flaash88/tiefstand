@@ -1,6 +1,6 @@
 import type { EffectKind, PixelImage } from "../../contracts";
 import { RIM } from "../landscape/figure";
-import { DRY_ROCK, INK } from "../stilprobe/palette";
+import { DRY_LIME, DRY_ROCK, INK } from "../stilprobe/palette";
 import { Canvas, type Color, hash, pick, type Ramp } from "../stilprobe/pixels";
 import { SALT, SLIME, WATER } from "./beast";
 
@@ -92,10 +92,79 @@ function paintDrops(canvas: Canvas, age: number, index: number, seed: number, [l
   });
 }
 
+/** Eine Sekunde: Im Kampf wäre das zu lang, aber hier soll man zusehen, wie sie in sich zusammenfällt. */
+const CRUMBLE_FRAMES = 16;
+const CHALK: Ramp = [DRY_LIME[2] ?? 0, DRY_LIME[3] ?? 0, DRY_LIME[4] ?? 0, DRY_LIME[5] ?? 0];
+/** So tief unter der Mitte ist alles zerbröselt. Der Boden liegt nie weit darunter, und durch ihn soll nichts fallen. */
+const FALLEN = 22;
+/** Trümmer, die eben noch das Feld waren: Ort darin, Größe und Schwung in Bildpunkten. Wenige große und ungleiche, sonst sieht es aus wie Körner. */
+const RUBBLE = [
+  { from: [-3, 3], size: 9, speed: [-9, -14], spin: -2.2 },
+  { from: [4, -4], size: 8, speed: [24, -34], spin: 3.4 },
+  { from: [-4, -5], size: 7, speed: [-22, -40], spin: -4 },
+  { from: [4, 4], size: 6.5, speed: [36, -12], spin: 2.6 },
+  { from: [0, -1], size: 5, speed: [7, -52], spin: 5 },
+  { from: [6, 0], size: 4, speed: [54, -30], spin: -6 },
+  { from: [-6, 0], size: 4, speed: [-44, -20], spin: 6 },
+] as const;
+/** Lange, dünne Splitter fliegen am weitesten, die meisten vom Schlag weg. */
+const SPLINTERS = Array.from({ length: 11 }, (_, i) => ({ angle: -2.7 + (3.6 * (i + 0.5)) / 11 + (hash(i, 0, 971) - 0.5) * 0.3, speed: 55 + 65 * hash(i, 1, 971), long: 1.6 + 2.2 * hash(i, 2, 971), life: 0.25 + 0.4 * hash(i, 3, 971), spin: (hash(i, 4, 971) - 0.5) * 14 }));
+
+/** Eine kantige Scherbe: ein gedrehtes Rechteck, dem zwei Ecken fehlen. Oben hell, unten im Schatten. */
+function paintShard(canvas: Canvas, x: number, y: number, long: number, wide: number, turn: number): void {
+  const [cos, sin] = [Math.cos(turn), Math.sin(turn)];
+  for (let along = -long; along <= long; along += 0.4) {
+    for (let across = -wide; across <= wide; across += 0.4) {
+      const [a, b] = [along / long, across / wide];
+      if (a + b > 1.15 || a - b < -1.45) continue;
+      const [dx, dy] = [cos * along - sin * across, sin * along + cos * across];
+      canvas.set(x + dx, y + dy, pick(DRY_LIME, 0.66 - (dy / Math.max(long, wide)) * 0.3, 0, 0, 0));
+    }
+  }
+}
+
+/** Staub, der aus dem Bruch quillt: ein paar Ballen, die zu einer Wolke verschmelzen, aufsteigen und zerfasern. */
+const CLOUD = [[0, 0, 11], [-10, 3, 9], [11, 1, 10], [-6, -8, 9], [7, -9, 10], [16, 7, 7], [-15, -3, 6], [2, 9, 8]] as const;
+
+function paintCrumble(canvas: Canvas, age: number): void {
+  const out = 1 - (1 - age) ** 3;
+  canvas.each((x, y) => {
+    let thick = 0;
+    for (const [dx, dy, radius] of CLOUD) {
+      const far = Math.hypot(x - dx * (0.6 + 0.7 * out), y - dy * (0.6 + 0.6 * out) + 9 * age) / (radius * (0.8 + 0.6 * out));
+      if (far < 1) thick += (1 - far * far) ** 2;
+    }
+    if (thick <= 0) return;
+    // Mit der Zeit reißt sie auf, zuerst dort, wo sie dünn ist.
+    const frayed = Math.min(1, thick * 1.5) - 0.55 * age * (0.5 + hash(Math.floor((x + 200) / 3), Math.floor((y + 200 + age * 9) / 3), 973));
+    if (frayed > 0) canvas.wash(x, y, pick(CHALK, 0.62 - (y + 9 * age) / 60, x, y, 0.35), Math.min(0.86, frayed) * (1 - age * 0.85), 6);
+  });
+  const seconds = age * CRUMBLE_FRAMES * 0.06 + 0.06;
+  const fall = 75 * seconds * seconds;
+  for (const [i, { from, size, speed, spin }] of RUBBLE.entries()) {
+    const [x, y] = [from[0] + speed[0] * seconds, from[1] + speed[1] * seconds + fall];
+    const left = size * Math.min(1, (FALLEN - y) / 13);
+    if (left > 1.5) paintShard(canvas, x, y, left / 2, left * (0.32 + 0.1 * (i % 2)), i + spin * seconds);
+  }
+  for (const { angle, speed, long, life, spin } of SPLINTERS) {
+    const far = 3 + speed * seconds * (1 - 0.35 * age);
+    const y = Math.sin(angle) * far + fall;
+    if (age <= life && y < FALLEN - 6) paintShard(canvas, Math.cos(angle) * far, y, long, 0.6, angle + spin * seconds);
+  }
+  // Die Wolke ist nirgends ganz dicht, der dunkle Rand liegt darum nur um die Trümmer.
+  canvas.outline(INK, true);
+}
+
+const blankCrumble = () => new Canvas(128, 80, -64, -40);
 const blank = () => new Canvas(72, 56, -36, -28);
 
 export const drawEffect = (kind: EffectKind): readonly PixelImage[] =>
-  Array.from({ length: FRAMES }, (_, index) => {
+  Array.from({ length: kind === "crumble" ? CRUMBLE_FRAMES : FRAMES }, (_, index) => {
+    if (kind === "crumble") {
+      const canvas = blankCrumble();
+      paintCrumble(canvas, index / CRUMBLE_FRAMES);
+      return canvas.toImage();
+    }
     const canvas = blank();
     const age = index / FRAMES;
     if (kind === "chips") paintChips(canvas, age, index);
