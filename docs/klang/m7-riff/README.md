@@ -1,5 +1,7 @@
 # M7: So klingt die Titelmelodie im Spiel
 
+**Freigegeben am 29.12.2026.**
+
 `im-spiel.mp4` spielt alle Stellen nacheinander, 1:54 Minuten. Klänge, Mischung und Lautstärken sind die aus dem Spiel, mit den Reglern auf Vorgabe. Die ganze Datei ist um rund 10 dB angehoben, damit man sie auch am Handy hört. Was dazwischen fehlt, ist die Stille: Im Spiel liegen fast drei bis fünf Minuten zwischen zwei Stücken.
 
 | Ab | Wo | Wie |
