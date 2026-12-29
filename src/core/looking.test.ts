@@ -98,6 +98,16 @@ describe("Zur Maus schauen", () => {
     expect(sea.player()).toMatchObject({ facing: "right", pose: "swim" });
   });
 
+  it("im Gespräch zählt die Maus nicht, auch am Funk", () => {
+    const g = start();
+    g.patch({ dialogs: [{ dialog: "funk", node: "anfang", startedBy: "a", votes: {} }] });
+    g.step(moved(LEFT, { moveX: 1 }));
+    expect(g.player().facing).toBe("right");
+    g.patch({ dialogs: [] });
+    g.step(moved(LEFT, { moveX: 1 }));
+    expect(g.player().facing).toBe("left");
+  });
+
   it("beim Ausweichen zählt die Richtung des Ausweichens, danach wieder die Maus", () => {
     const g = fight();
     g.step(moved({ x: 18, y: 3 }));
