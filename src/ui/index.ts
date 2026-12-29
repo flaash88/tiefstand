@@ -70,7 +70,8 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
   const hud = createHud(game, tooltip);
   const prompt = createPrompt(game, locate);
   const sideBox = () => sideWindows().find((window) => window.isOpen())?.node.getBoundingClientRect() ?? null;
-  const notes = createNote(game, () => [breath.box(), prompt.box()], sideBox, locate);
+  const radioBottom = () => (radio.node.classList.contains("hidden") ? 0 : radio.node.getBoundingClientRect().bottom);
+  const notes = createNote(game, () => [breath.box(), prompt.box(), ...hints.boxes()], sideBox, radioBottom, locate);
   const hotbar = createHotbar(game, tooltip, notes.show);
   const trajectory = createTrajectory(locate);
   const lifebars = createLifebars(game, locate);
@@ -271,7 +272,7 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
     game.events.on("commandRejected", ({ player, command, reason }) => {
       if (player !== game.localPlayer) return;
       // Wer craftet, schaut auf den Knopf. Alles andere steht über der Figur.
-      if (command.type === "craft" && desk.isOpen()) desk.refuse(reason);
+      if (command.type === "craft" && desk.isOpen()) desk.refuse(command.recipe, reason);
       else notes.show(texts.notes[reason]);
     }),
   ];
@@ -291,7 +292,7 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
       interact.node.setAttribute("aria-label", label);
     }
     const isUnder = player.maxAirSeconds - player.airSeconds > UNDER_SECONDS;
-    prompt.update(!nearby || label === null || isSideOpen() || dialogView(game) ? null : { object: nearby, label, isAimed: usesObject(focus) }, isUnder ? [breath.box()] : []);
+    prompt.update(!nearby || label === null || isSideOpen() || dialogView(game) ? null : { object: nearby, label, isAimed: usesObject(focus) }, [isUnder ? breath.box() : null, ...hints.boxes()]);
   };
 
   const updatePad = (player: PlayerState, focus: PlayerFocus) => {

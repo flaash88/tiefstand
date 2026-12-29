@@ -7,6 +7,8 @@ import { ownPlayer } from "./views";
 export const NOTE_MS = 2200;
 /** So weit über dem Kopf, in Feldern. */
 const ABOVE = 0.55;
+/** So weit unter den Füßen, wenn oben kein Platz ist. */
+const BELOW = 0.4;
 /** So nah kommt er dem Bildrand oder einem Fenster, in CSS-Bildpunkten. */
 const MARGIN = 14;
 
@@ -21,8 +23,9 @@ export interface Note {
 /**
  * Was das Spiel zu einer Handlung sagt, steht über der Figur und geht mit ihr mit.
  * `inTheWay`: Was dort schon steht, etwa die Luftblasen. `side`: Das Fenster, das gerade neben ihr offen ist.
+ * `ceiling`: Bis hier herunter reicht der Funkspruch. Ist darunter kein Platz mehr, steht der Satz unter der Figur.
  */
-export function createNote(game: GameHandle, inTheWay: () => readonly (Box | null)[], side: () => Box | null, locate?: LocateWorld): Note {
+export function createNote(game: GameHandle, inTheWay: () => readonly (Box | null)[], side: () => Box | null, ceiling: () => number, locate?: LocateWorld): Note {
   const { height: figure } = game.content.tuning.player;
   const line = el("p", "note framed");
   line.setAttribute("role", "status");
@@ -40,7 +43,8 @@ export function createNote(game: GameHandle, inTheWay: () => readonly (Box | nul
     const middle = to - from < 2 * half ? (from + to) / 2 : Math.max(from + half, Math.min(to - half, x));
     const bottom = y - (figure / 2 + ABOVE) * tile;
     const lift = liftOver({ left: middle - half, right: middle + half, top: bottom - height, bottom }, inTheWay());
-    node.style.transform = `translate(${snap(middle)}px, ${snap(Math.max(height, bottom - lift))}px) translate(-50%, -100%)`;
+    const isBelow = bottom - lift - height < ceiling();
+    node.style.transform = `translate(${snap(middle)}px, ${snap(isBelow ? y + (figure / 2 + BELOW) * tile + height : bottom - lift)}px) translate(-50%, -100%)`;
   };
 
   return {

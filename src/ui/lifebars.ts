@@ -3,14 +3,12 @@ import type { LocateWorld } from "../contracts/modules";
 import { Canvas, mix } from "../art/stilprobe/pixels";
 import { el } from "./dom";
 import { liftOver, snap, toScreen, type Box } from "./place";
-import { createWounds, DRAIN_SECONDS, type WoundView } from "./wounds";
+import { createWounds, DRAIN_SECONDS, drainedAt, trailOf, type WoundView } from "./wounds";
 
 /** Abstand zum Kopf, in Bildpunkten der Welt. */
 const ABOVE = 5;
 /** Schmal, aber breit genug, dass man auch bei Kleinen einen Treffer sieht. */
 const [NARROW, WIDE] = [18, 64];
-/** So lange steht der verlorene Teil hell da, bevor er wegrinnt, in Sekunden. */
-const HOLD_SECONDS = 0.12;
 /** Ausschlag nach einem Treffer, in Bildpunkten der Welt, je Bild von so vielen Sekunden. */
 const SHAKE = [2, -2, 1, -1, 1];
 const SHAKE_SECONDS = 0.04;
@@ -47,10 +45,9 @@ export function drawLifebar({ width, health, max, before, crust, secondsSinceHit
 
   // Wer noch lebt, hat immer noch einen Punkt.
   const filled = health <= 0 ? 0 : Math.max(1, Math.round((health / max) * inner));
-  const drained = Math.min(1, Math.max(0, (secondsSinceHit - HOLD_SECONDS) / (DRAIN_SECONDS - HOLD_SECONDS)));
-  const trail = Math.round((Math.max(health, before - (before - health) * drained) / max) * inner);
+  const trail = Math.round((trailOf({ health, before, secondsSinceHit }) / max) * inner);
   canvas.rect(1, top, inner, 3, EMPTY);
-  if (trail > filled) canvas.rect(1 + filled, top, trail - filled, 3, mix(LOST, LIFE, drained * 0.6));
+  if (trail > filled) canvas.rect(1 + filled, top, trail - filled, 3, mix(LOST, LIFE, drainedAt(secondsSinceHit) * 0.6));
   if (filled > 0) {
     canvas.rect(1, top, filled, 3, LIFE);
     canvas.rect(1, top, filled, 1, LIFE_LIGHT);

@@ -1,7 +1,9 @@
 /* Tasche und Craften am PC. `--dot` ist die Größe eines Bildpunkts der Zeichen, immer ganzzahlig. */
 
 #ui { --desk-width: min(646px, calc(50vw - 44px)); }
+/* Was hier drin obenauf liegt, bleibt in diesem Fenster und legt sich nie über das Menü. */
 .desk {
+  isolation: isolate;
   --list: 262px;
   --row: 50px;
   --gap: 18px;

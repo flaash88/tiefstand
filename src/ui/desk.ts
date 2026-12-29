@@ -38,8 +38,8 @@ const MOVES: Readonly<Record<string, Move>> = {
 export interface Desk extends Bag {
   /** Liefert, ob das Fenster die Taste genommen hat. */
   handleKey(event: KeyboardEvent): boolean;
-  /** Sagt unter dem Knopf, warum das gewählte Rezept gerade nicht geht. */
-  refuse(reason: CommandFailure): void;
+  /** Sagt unter dem Knopf, warum es gerade nicht geht. Wer schon weitergeblättert hat, hört nichts mehr davon. */
+  refuse(id: RecipeId, reason: CommandFailure): void;
 }
 
 const onRightClick = (node: HTMLElement, act: () => void) =>
@@ -259,13 +259,15 @@ export function createDesk(game: GameHandle, tooltip: Tooltip, onToggle: (isOpen
   };
 
   /** Was unter dem Knopf steht, weil jemand etwas craften wollte, das nicht geht. */
-  let said: { readonly recipe: RecipeId; readonly text: string } | null = null;
+  let said: { readonly text: string; readonly stand: string } | null = null;
   let saidTimer = 0;
-  function refuse(reason: CommandFailure): void {
+  /** Ändert sich daran etwas, stimmt die Antwort nicht mehr. */
+  const standOf = (recipe: RecipeDef) => JSON.stringify([recipe.id, viewOf(recipe, ownPlayer(game)), wrongPlaceOf(recipe)]);
+  function refuse(id: RecipeId, reason: CommandFailure): void {
     const recipe = chosen();
-    if (!recipe) return;
+    if (recipe?.id !== id) return;
     const isOwned = viewOf(recipe, ownPlayer(game)).status === "owned";
-    said = { recipe: recipe.id, text: isOwned ? texts.desk.oneIsEnough : (wrongPlaceOf(recipe) ?? texts.notes[reason]) };
+    said = { stand: standOf(recipe), text: isOwned ? texts.desk.oneIsEnough : (wrongPlaceOf(recipe) ?? texts.notes[reason]) };
     describe();
     replay(hint, "nod");
     window.clearTimeout(saidTimer);
@@ -301,7 +303,7 @@ export function createDesk(game: GameHandle, tooltip: Tooltip, onToggle: (isOpen
     make.setAttribute("aria-disabled", String(status !== "ready"));
     const place = isOwned ? null : wrongPlaceOf(recipe);
     const canMakeMany = status === "ready" && !isSingle(content, recipe.result.item) && timesCraftable(recipe, player) > 1;
-    if (said?.recipe !== recipe.id) said = null;
+    if (said && said.stand !== standOf(recipe)) said = null;
     setText(hint, said?.text ?? place ?? (canMakeMany ? texts.desk.many : ""));
     hint.classList.toggle("answer", said !== null || place !== null);
     const isFavourite = favourites.all().has(recipe.id);

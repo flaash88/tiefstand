@@ -4,10 +4,17 @@ import { isCrusted, speciesOf, strandedOf } from "../core/stranded";
 
 /** So lange bleibt der Balken nach dem letzten Treffer, in Sekunden der Spielzeit. */
 export const SHOWN_SECONDS = 5;
-/** In dieser Zeit rinnt weg, was ein Treffer gekostet hat. */
+/** In dieser Zeit rinnt weg, was ein Treffer gekostet hat. Vorher steht es einen Augenblick hell da. */
 export const DRAIN_SECONDS = 0.45;
+const HOLD_SECONDS = 0.12;
 /** So lange sieht man noch, dass er leer ist. */
 export const EMPTY_SECONDS = 0.6;
+
+/** Wie weit es schon weggeronnen ist, von 0 bis 1. */
+export const drainedAt = (secondsSinceHit: number) => Math.min(1, Math.max(0, (secondsSinceHit - HOLD_SECONDS) / (DRAIN_SECONDS - HOLD_SECONDS)));
+/** Bis hierher reicht der helle Teil gerade. */
+export const trailOf = ({ health, before, secondsSinceHit }: Pick<WoundView, "health" | "before" | "secondsSinceHit">) =>
+  Math.max(health, before - (before - health) * drainedAt(secondsSinceHit));
 
 export interface WoundView {
   readonly id: ActorId;
@@ -28,6 +35,7 @@ interface Wound {
   readonly species: SpeciesId;
   readonly at: Vec2;
   readonly before: number;
+  readonly max: number;
   readonly hitAt: number;
   readonly isLast: boolean;
 }
@@ -40,8 +48,8 @@ export interface Wounds {
 
 export function createWounds(content: GameContent): Wounds {
   const wounds = new Map<ActorId, Wound>();
-  /** Zuletzt gesehenes Leben. Der Treffer selbst sagt nur, was er gekostet hat. */
-  const seen = new Map<ActorId, number>();
+  /** Zuletzt gesehenes Leben und das meiste, das er je hatte. Der Treffer selbst sagt nur, was er gekostet hat. */
+  const seen = new Map<ActorId, { readonly health: number; readonly max: number }>();
   const viewOf = (id: ActorId, wound: Wound, def: SpeciesDef, actor: StrandedState | undefined, seconds: number): WoundView => {
     const health = actor?.health ?? 0;
     const total = def.crustHits ?? 1;
@@ -51,7 +59,7 @@ export function createWounds(content: GameContent): Wounds {
       at: { x, y: y - def.height },
       width: def.width,
       health,
-      max: Math.max(def.health, wound.before),
+      max: Math.max(def.health, wound.max),
       before: Math.max(health, wound.before),
       crust: actor?.crust || def.crustHits ? { left: actor && isCrusted(actor) ? Math.max(1, total - (actor.crust?.hits ?? 0)) : 0, total } : null,
       secondsSinceHit: seconds - wound.hitAt,
@@ -61,9 +69,10 @@ export function createWounds(content: GameContent): Wounds {
   return {
     hit({ actor: id, species, at, damage, isLast }, seconds) {
       const last = wounds.get(id);
-      // Treffen mehrere kurz hintereinander, rinnt alles zusammen weg.
-      const before = last && seconds - last.hitAt < DRAIN_SECONDS ? last.before : (seen.get(id) ?? damage);
-      wounds.set(id, { species, at, before, hitAt: seconds, isLast });
+      const { health, max } = seen.get(id) ?? { health: damage, max: damage };
+      // Rinnt vom letzten Treffer noch etwas weg, geht es von dort weiter.
+      const before = last ? trailOf({ health, before: last.before, secondsSinceHit: seconds - last.hitAt }) : health;
+      wounds.set(id, { species, at, before, max, hitAt: seconds, isLast });
     },
     views(state, seconds) {
       const actors = new Map(strandedOf(state).map((actor) => [actor.id, actor]));
@@ -76,8 +85,8 @@ export function createWounds(content: GameContent): Wounds {
         if (!def || isOver) wounds.delete(id);
         else views.push(viewOf(id, wound, def, actor, seconds));
       }
-      seen.clear();
-      for (const { id, health } of actors.values()) seen.set(id, health);
+      for (const id of seen.keys()) if (!actors.has(id)) seen.delete(id);
+      for (const { id, health } of actors.values()) seen.set(id, { health, max: Math.max(health, seen.get(id)?.max ?? 0) });
       return views;
     },
   };

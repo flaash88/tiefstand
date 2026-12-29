@@ -73,13 +73,30 @@ describe("Lebensbalken", () => {
     expect(wounds.views(having(), 0)).toEqual([]);
   });
 
-  it("lässt bei zwei schnellen Treffern beides zusammen wegrinnen", () => {
+  it("lässt bei schnellen Treffern dort weiterrinnen, wo es gerade steht", () => {
     const wounds = createWounds(content);
-    wounds.views(having(crabAt()), 0);
-    wounds.hit(blow(), 0);
-    wounds.views(having(crabAt({ health: 20 })), 0.1);
-    wounds.hit(blow(), 0.2);
-    expect(wounds.views(having(crabAt({ health: 16 })), 0.2)[0]?.before).toBe(24);
+    let health = 24;
+    const befores = [0, 0.3, 0.6, 0.9].map((seconds) => {
+      wounds.views(having(crabAt({ health })), seconds);
+      wounds.hit(blow(), seconds);
+      health -= 4;
+      return wounds.views(having(crabAt({ health })), seconds)[0]?.before ?? 0;
+    });
+    expect(befores[0]).toBe(24);
+    // Vom ersten Treffer ist beim zweiten schon mehr als die Hälfte weg.
+    expect(befores[1]).toBeGreaterThan(20);
+    expect(befores[1]).toBeLessThan(22);
+    expect(befores[3]).toBeLessThan(16);
+  });
+
+  it("misst immer am meisten Leben, das jemand hatte, auch wenn es mehr ist als üblich", () => {
+    const wounds = createWounds(content);
+    wounds.views(having(crabAt({ health: 38 })), 0);
+    const maxima = [32, 26, 20].map((health, index) => {
+      wounds.hit(blow(), index);
+      return wounds.views(having(crabAt({ health })), index)[0]?.max;
+    });
+    expect(maxima).toEqual([38, 38, 38]);
   });
 });
 
