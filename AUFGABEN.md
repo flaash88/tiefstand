@@ -146,6 +146,7 @@ Voraussetzung: F9, F10. Regeln für F11 bis F13 in `SPIELBUCH.md`, Abschnitt 4 u
 Voraussetzung: F11
 
 - **Zuerst die Figur:** Ausweichen, Bootshaken, Salzhammer, Harpune, Schöpfeimer, Leben, Ohnmacht durch Treffer. Fühlt sich das ohne Gegner nicht gut an, geht es nicht weiter.
+- **Die Figur schaut zur Maus** (`SPIELBUCH.md`, Abschnitt 2), als eigener kleiner PR. Das Rückwärtsgehen malt Mira mit M13.
 - **Dann die drei Gestrandeten** mit Verhalten, Kruste, Nässe, Schwäche und Reaktion. Höchstens drei greifen zugleich an. Wer nicht heran kann, sucht Deckung.
 - Wasser wirkt überall gleich: Guss, Schwall, Restsee, Regen
 - Retten statt besiegen, mit derselben Beute. Wiederkommen nach 3 Tagen, nie nahe am Hafen oder Rastplatz.
