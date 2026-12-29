@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { InputFrame } from "../contracts";
-import { fight } from "./testCombat";
+import { fight, stranded } from "./testCombat";
 import { testContent, testMap } from "./testContent";
 import { testGame } from "./testGame";
 
@@ -34,6 +34,23 @@ describe("Zur Maus schauen", () => {
       return from - g.player().position.x;
     };
     expect(way(RIGHT)).toBeCloseTo(way(LEFT), 6);
+  });
+
+  it("lässt einen Gegner, der es auf sie abgesehen hat, auch mit ruhender Maus nicht aus den Augen", () => {
+    const hunter = (target: string | null) => stranded("crab", 16, 4, { action: { phase: "idle", elapsedSeconds: 0, target } });
+    const g = fight([hunter("a")]);
+    const aim = { x: 16, y: 3 };
+    g.step({ a: { aim, aimMoved: true } });
+    for (let i = 0; i < 8; i++) {
+      g.patch({ actors: [hunter("a")] });
+      g.run(0.5, { a: { aim } });
+    }
+    g.step({ a: { aim, moveX: -1 } });
+    expect(g.player("a").facing).toBe("right");
+    g.patch({ actors: [] });
+    g.run(3.1, { a: { aim } });
+    g.step({ a: { aim, moveX: -1 } });
+    expect(g.player("a").facing).toBe("left");
   });
 
   it("dreht sich erst, wenn die Maus deutlich auf der anderen Seite ist", () => {

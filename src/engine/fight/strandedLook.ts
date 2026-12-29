@@ -7,6 +7,8 @@ export const HURT_SECONDS = 0.18;
 export const CRACK_SECONDS = 0.1;
 /** So lange vorher zeigen matte Kristalle, dass die Kruste wiederkommt. */
 const FADING_SECONDS = 2;
+/** So weit kommt er mit einer Umdrehung, siehe `drawStranded`. */
+const ROLL_FIELDS = 4;
 /** Bilder pro Sekunde, solange er nur dasteht, liegt oder schwimmt. */
 const CALM_FPS = 6;
 
@@ -46,7 +48,7 @@ export const keyOf = (species: string, { phase, moving, crust, wet, clinging, hu
 /** `way`: zurückgelegter Weg in Feldern. `seconds`: irgendeine laufende Zeit. */
 export function frameAt(
   { phase, moving, rescued }: StrandedLook,
-  { behavior, width, attack }: Pick<SpeciesDef, "behavior" | "width" | "attack">,
+  { behavior, attack }: Pick<SpeciesDef, "behavior" | "attack">,
   { elapsedSeconds, way, seconds }: { readonly elapsedSeconds: number; readonly way: number; readonly seconds: number },
   frames: number,
 ): number {
@@ -54,7 +56,7 @@ export function frameAt(
   const circle = (turns: number) => Math.floor((turns % 1) * frames);
   if (phase === "announce") return once(attack.announceSeconds);
   if (phase === "open") return once(attack.openSeconds);
-  if (phase === "attack") return behavior === "roll" ? circle(way / (Math.PI * width)) : once(attack.attackSeconds);
+  if (phase === "attack") return behavior === "roll" ? circle(way / ROLL_FIELDS) : once(attack.attackSeconds);
   return moving && !rescued ? circle(way) : Math.floor(seconds * CALM_FPS) % frames;
 }
 

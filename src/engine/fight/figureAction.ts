@@ -1,0 +1,142 @@
+import type { AimDirection, FigureAction, GameContent, GameState, ItemId, PlayerId, PlayerPose, PlayerState, Vec2, WeaponDef } from "../../contracts";
+import { weaponInHand } from "../../core/fighter";
+import { harpoonOf } from "../../core/striking";
+import type { Guise } from "../figureLook";
+
+/** So lange sieht sie nach einem Treffer getroffen aus. */
+export const HURT_SECONDS = 0.18;
+/** So lange dauern die Bilder vom Wurf, danach hält sie die Leine. */
+const THROW_SECONDS = 0.25;
+/** So lange fängt sie die Harpune auf. Nur Anschein: Wer gleich weitermacht, wartet nicht darauf. */
+const CATCH_SECONDS = 0.15;
+/** Ab hier zielt sie nach oben oder unten statt geradeaus. */
+const STEEP = 0.35;
+
+/** Was nicht im Zustand steht. */
+export interface Facts {
+  /** So lange zuckt sie noch. */
+  readonly hurtSeconds: number;
+  /** Zeit, seit die Harpune zurück ist. `Infinity`: schon lange. */
+  readonly sinceCatch: number;
+  readonly isHarpoonOut: boolean;
+}
+
+export interface FigureNow {
+  readonly holds?: ItemId;
+  /** Geht der Haltung vor. `share`: So viel davon ist vorbei, 0 bis 1. */
+  readonly act: { readonly look: FigureAction; readonly share: number } | null;
+}
+
+/** Ist ihre Harpune unterwegs oder in diesem Bild zurückgekommen? `before` ist die Antwort vom letzten Bild. */
+export function watchHarpoon(state: GameState, id: PlayerId, before: Pick<Facts, "sinceCatch" | "isHarpoonOut">): Pick<Facts, "sinceCatch" | "isHarpoonOut"> {
+  const isHarpoonOut = harpoonOf(state, id) !== undefined;
+  return { isHarpoonOut, sinceCatch: before.isHarpoonOut && !isHarpoonOut ? 0 : before.sinceCatch };
+}
+
+/** Was hat die Figur in der Hand, und was tut sie damit? */
+export function figureOf(content: GameContent, player: PlayerState, { hurtSeconds, sinceCatch, isHarpoonOut }: Facts): FigureNow {
+  const { fighter, pose, blackout } = player;
+  const isFree = !blackout && pose !== "swim";
+  const weapon = isFree ? weaponInHand(content, player) : null;
+  const isShooter = weapon?.light.kind === "shot";
+  const holds = weapon && !(isShooter && isHarpoonOut) ? { holds: weapon.id } : {};
+  const action = fighter?.action ?? null;
+
+  // Der Wurf dauert im Zustand, bis die Harpune zurück ist. Zu sehen ist er nur am Anfang.
+  const isWaiting = isHarpoonOut && action?.kind === "attack" && action.phase === "strike" && action.elapsedSeconds >= THROW_SECONDS;
+  const isStriking = action?.kind === "attack" && action.phase === "strike" && !isWaiting;
+  if (hurtSeconds > 0 && isFree && pose !== "climb" && !isStriking) return { ...holds, act: { look: { kind: "hurt" }, share: 1 - hurtSeconds / HURT_SECONDS } };
+  // Im Stehen hält sie die Leine, unterwegs braucht sie ihre Beine.
+  if (isWaiting && pose !== "idle") return { ...holds, act: null };
+  if (action) return { ...holds, act: actOf(content, action) };
+  if (weapon && isShooter && sinceCatch < CATCH_SECONDS && pose !== "climb") {
+    return { ...holds, act: { look: { kind: "attack", weapon: weapon.id, heavy: false, phase: "recover", aim: "level" }, share: sinceCatch / CATCH_SECONDS } };
+  }
+  return { ...holds, act: null };
+}
+
+function actOf({ items, tuning }: GameContent, action: NonNullable<NonNullable<PlayerState["fighter"]>["action"]>): FigureNow["act"] {
+  const share = (seconds: number) => action.elapsedSeconds / seconds;
+  switch (action.kind) {
+    case "attack": {
+      const weapon = items.find(({ id }) => id === action.weapon);
+      if (weapon?.kind !== "weapon") return null;
+      const { heavy, phase } = action;
+      return { look: { kind: "attack", weapon: weapon.id, heavy, phase, aim: directionOf(action.aim) }, share: share(secondsOf(weapon, heavy, phase)) };
+    }
+    case "pour":
+    case "fill": {
+      const gadget = items.find(({ id }) => id === action.gadget);
+      if (gadget?.kind !== "gadget") return null;
+      const { windupSeconds, recoverSeconds, fillSeconds } = gadget.use;
+      if (action.kind === "fill") return { look: { kind: "fill", gadget: gadget.id }, share: share(fillSeconds) };
+      const { phase, aim } = action;
+      return { look: { kind: "pour", gadget: gadget.id, phase, aim: directionOf(aim) }, share: share(phase === "windup" ? windupSeconds : recoverSeconds) };
+    }
+    case "eat": {
+      const food = items.find(({ id }) => id === action.food);
+      return food?.kind === "food" ? { look: { kind: "eat", food: food.id }, share: share(food.eatSeconds) } : null;
+    }
+    case "dodge":
+      return tuning.combat ? { look: { kind: "dodge" }, share: share(tuning.combat.dodge.seconds) } : null;
+  }
+}
+
+/** Beim Ausholen steht noch nicht fest, ob es schwer wird: Es zählt immer die Dauer des schweren Schlags. */
+function secondsOf({ light, heavy }: WeaponDef, isHeavy: boolean, phase: "windup" | "strike" | "recover"): number {
+  if (phase === "windup") return heavy.windupSeconds;
+  const attack = isHeavy ? heavy : light;
+  if (attack.kind === "shot") return THROW_SECONDS;
+  return phase === "strike" ? attack.activeSeconds : attack.recoverSeconds;
+}
+
+const directionOf = ({ y }: Vec2): AimDirection => (y < -STEEP ? "up" : y > STEEP ? "down" : "level");
+
+/** Einmal durch und am Ende stehen bleiben. */
+export const frameOf = (share: number, frames: number): number => Math.max(0, Math.min(frames - 1, Math.floor(share * frames + 1e-6)));
+
+/** Nur was das Bild ändert, sonst entstünde dasselbe mehrmals. */
+export function guiseOf({ holds, act }: FigureNow, { breathless, backward }: { readonly breathless: boolean; readonly backward: boolean }): Guise {
+  if (!act) return { ...(breathless && { breathless }), ...(backward && { backward }), ...(holds !== undefined && { holds }) };
+  const { look: action } = act;
+  if (action.kind === "eat") return { action, ...(backward && { backward }) };
+  return { action, ...((action.kind === "dodge" || action.kind === "hurt") && holds !== undefined && { holds }) };
+}
+
+/** Alles, was mit dieser Ausrüstung gleich vorkommen kann, das Wichtigste zuerst. So ist es gemalt, bevor es jemand braucht. */
+export function likelyGuises({ items }: GameContent, { fighter }: PlayerState): readonly { readonly pose: PlayerPose; readonly guise: Guise }[] {
+  if (!fighter) return [];
+  const { melee, ranged, gadget } = fighter.equipment;
+  const defs = [melee, ranged].flatMap((id) => items.flatMap((item) => (item.id === id && item.kind === "weapon" ? [item] : [])));
+  const calm = { breathless: false, backward: false };
+  const now = (pose: PlayerPose, act: FigureAction | null, holds?: ItemId, backward = false) => ({
+    pose,
+    guise: guiseOf({ ...(holds !== undefined && { holds }), act: act && { look: act, share: 0 } }, { ...calm, backward }),
+  });
+  const attacks = (aim: AimDirection) =>
+    defs.flatMap(({ id: weapon, light }) =>
+      (
+        [
+          ["windup", false],
+          ["strike", false],
+          ["strike", true],
+          ["recover", false],
+          ...(light.kind === "strike" ? [["recover", true] as const] : []),
+        ] as const
+      ).flatMap(([phase, heavy]) => (["idle", "run"] as const).map((pose) => now(pose, { kind: "attack", weapon, heavy, phase, aim }))),
+    );
+  const pours = (aim: AimDirection) =>
+    gadget === null ? [] : (["windup", "recover"] as const).flatMap((phase) => (["idle", "run"] as const).map((pose) => now(pose, { kind: "pour", gadget, phase, aim })));
+  const hands = [undefined, ...defs.map(({ id }) => id)];
+  return [
+    ...hands.flatMap((holds) => [
+      ...(["idle", "run", "jump", "fall"] as const).map((pose) => now(pose, null, holds)),
+      ...(["run", "jump", "fall"] as const).map((pose) => now(pose, null, holds, true)),
+      ...(["idle", "run"] as const).flatMap((pose) => (["dodge", "hurt"] as const).map((kind) => now(pose, { kind }, holds))),
+    ]),
+    ...attacks("level"),
+    ...pours("level"),
+    ...(gadget === null ? [] : [now("idle", { kind: "fill", gadget })]),
+    ...(["up", "down"] as const).flatMap((aim) => [...attacks(aim), ...pours(aim)]),
+  ];
+}

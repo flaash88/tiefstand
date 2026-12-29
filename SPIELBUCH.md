@@ -47,7 +47,7 @@ Du lebst auf einer Felsnadel im Meer und senkst es Stufe für Stufe ab. Was eben
 - **Strg und Alt bleiben frei.** Im Browser schließt Strg+W das Fenster, und W hält man ständig. Fünfmal Umschalt ruft unter Windows eine Rückfrage auf, darum geht Ausweichen auch ohne diese Taste, und jede Taste ist umlegbar.
 - **Leicht und schwer:** Beim Drücken holt die Figur aus. Früh loslassen schlägt leicht, halten schlägt schwer. So fühlt sich beides sofort an.
 - **Die Figur schaut zur Maus,** im Stehen, Laufen und Springen. Wer nach links läuft und nach rechts zielt, geht rückwärts, gleich schnell. Sie dreht sich erst, wenn die Maus deutlich auf der anderen Seite ist, damit sie nicht zappelt.
-  - Wird die Maus 3 Sekunden nicht bewegt und keine Maustaste gehalten, schaut sie wieder dorthin, wohin sie läuft. Wer nur mit Tastatur spielt, merkt also nichts davon.
+  - Wird die Maus 3 Sekunden nicht bewegt und keine Maustaste gehalten, schaut sie wieder dorthin, wohin sie läuft. Hat es ein Gegner auf sie abgesehen, bleibt der Blick bei der Maus. Wer nur mit Tastatur spielt, merkt also nichts davon.
   - Beim Schwimmen zeigt der Körper, wohin man schwimmt, nur der Kopf dreht sich mit. Auf Leitern, beim Ausweichen und im Gespräch zählt die Maus nicht.
 - **Reichweiten:** abbauen und benutzen 2 Felder, bauen 6, Waffen laut Tabelle.
 - **Links ist immer „Hand benutzen“:** Mit der Hacke wird abgebaut, mit der Waffe zugeschlagen. Die Leiste zeigt, was man hält, und an ihren Enden, was die linke und die rechte Maustaste gerade tun.

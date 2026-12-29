@@ -45,10 +45,10 @@ describe("Welches Bild gerade dran ist", () => {
     expect(at("open", 0.69)).toBe(7);
   });
 
-  it("ein Durchgang der Gehbilder ist ein Feld Weg, eine Umdrehung beim Rollen ein Umfang", () => {
+  it("ein Durchgang der Gehbilder ist ein Feld Weg, eine Umdrehung beim Rollen sind vier", () => {
     expect(at("idle", 0, 0.5)).toBe(4);
     expect(at("idle", 0, 1.13)).toBe(1);
-    expect(at("attack", 1.5, Math.PI / 2, "urchin")).toBe(4);
+    expect(at("attack", 1.5, 2, "urchin")).toBe(4);
   });
 });
 
