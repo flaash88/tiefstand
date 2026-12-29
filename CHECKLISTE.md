@@ -28,7 +28,9 @@ Diese Liste sorgt dafür, dass nichts Übliches vergessen wird. Sie stammt vom 2
   Eingaben am PC geprüft. Die genauen Zeitgrenzen stammen aus dem Test mit festen Rechenschritten.
 - **Pause, Craften und Spielstände:** Chromium in 1366 × 768. Escape und die Fokusbehandlung
   wurden mit Browser-Ereignissen geprüft. Suche, Gruppen, Lieblinge, Fehlgrund und Craften
-  mehrerer Stücke wurden im Spiel ausprobiert.
+  mehrerer Stücke wurden im Spiel ausprobiert. Drei Spielplätze, Autosave, Neuladen,
+  Datei-Export und -Import sowie das Laden der Sicherung vor der Schleuse sind geprüft.
+  Der Browser wurde beim Start um dauerhaften Speicher gebeten.
 - **Kampf:** Die Gegenprobe mit den drei Gegnern, ihren Lebensbalken und den sechs Lagen folgt
   mit K8. Die Tasche mit frei belegbarer Schnellleiste steht als Entwurf, der Punkt bleibt offen.
 - **Wege:** Die geprüften Rifftauchgänge lassen auch mit acht Sekunden Umweg mindestens
