@@ -192,7 +192,7 @@ class Game:
         self.page.evaluate("""() => {
             window.k3Events=[];
             for(const type of ["objectUsed", "bundleDropped", "bundleCollected", "itemCrafted",
-                "tileMined", "tileBuilt", "airDepleted", "playerWokeUp", "commandRejected"]) {
+                "tileMined", "tileBuilt", "airDepleted", "playerWokeUp", "commandRejected", "gameSaved"]) {
                 session.events.on(type, payload => k3Events.push({type, ...payload}));
             }
         }""")
@@ -499,6 +499,9 @@ class Game:
         self.report("Das trockene Riff zu Fuß erkundet und die Seite bei Veit gelesen.")
 
     def save_check(self):
+        self.wait("!p.talk && p.pose==='idle'")
+        saves_seen=self.page.evaluate("k3Events.filter(event=>event.type==='gameSaved').length")
+        self.wait(f"k3Events.filter(event=>event.type==='gameSaved').length>{saves_seen}", 30000)
         pose_before=self.state()["position"]
         slot = self.page.evaluate("saves.slot")
         backups = self.page.evaluate("saves.backups()")
@@ -520,6 +523,7 @@ class Game:
             self.tap(self.button(".menu-button"))
         else:
             self.page.keyboard.press("Escape")
+            self.tap(self.button(".pause .section-tab[data-section=saves]"))
         backup=self.button(".pause .older button").first
         expect(backup).to_be_visible()
         self.tap(backup)
