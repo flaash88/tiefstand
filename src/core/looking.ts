@@ -1,7 +1,6 @@
 import { STEP_SECONDS, type InputFrame, type PlayerId, type PlayerState } from "../contracts";
 import { worksWithTool } from "./fighter";
 import { EPSILON } from "./geometry";
-import { isSwimming } from "./movement";
 import { aimedObject } from "./objects";
 import { findPlayer, updatePlayer, type Step } from "./step";
 import { isInDialog } from "./talks";
@@ -42,6 +41,5 @@ function lookLeft({ content, state, worldOf }: Step, player: PlayerState, input:
   return left > EPSILON ? left : 0;
 }
 
-/** Im Wasser, auf der Leiter und im Gespräch zählt die Maus nicht, solange man nicht arbeitet. */
-const isFreeToLook = ({ content, state, worldOf }: Step, id: PlayerId, player: PlayerState) =>
-  player.pose !== "climb" && !isInDialog(state, id) && !isSwimming(player, worldOf(state), content.tuning.player);
+/** Beim Schwimmen, auf der Leiter und im Gespräch zählt die Maus nicht, solange man nicht arbeitet. Am Meeresgrund steht und geht man wie an Land. */
+const isFreeToLook = ({ state }: Step, id: PlayerId, player: PlayerState) => player.pose !== "climb" && player.pose !== "swim" && !isInDialog(state, id);

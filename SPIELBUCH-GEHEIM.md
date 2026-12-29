@@ -99,25 +99,25 @@ Schwarz ist Ada. Es ist eine **geschriebene Partie mit Abzweigungen**, kein frei
 1. **Der Hügel:** Nur Beine und Scheren sichtbar. Er schlägt auf den Boden, Steine fallen. Beine treffen, bis er einknickt.
 2. **Das Boot:** Er rollt sich ein und walzt durch die Arena. Hinter Kalksäulen locken, jede bricht dabei. Drei Aufpraller öffnen den Rumpf. Fünf Säulen stehen da, danach fällt eine neue von der Decke.
 3. **Ohne Haus:** Klein, schnell, verängstigt. Er sucht den Rumpf. Links in der Arena liegt ein Restsee mit losem Randstein, den man schon ab Abschnitt 1 lösen kann. Im dritten macht das Wasser ihn langsam und ruhig. Bei jedem Neubeginn steht alles wieder da.
-- *Lehrt* die zweite Stufe für Bootshaken, Salzhammer und Harpune. *Erlegen:* Rumpfplatte (ein einfacher Schild, später hält das Bullauge damit auch Angriffe von oben). *Heimbringen:* ihm ein neues Haus bauen, 6 Stege genügen, und sie bleiben bei ihm. Er trägt es in Stufe 2 noch. Seine alte Schere lässt er da (der Salzhammer wirft auch Große um).
+- *Lehrt* die zweite Stufe für Bootshaken, Salzhammer, Harpune und Ruderblatt. *Erlegen:* Rumpfplatte (ein einfacher Schild, später hält das Bullauge damit auch Angriffe von oben). *Heimbringen:* ihm ein neues Haus bauen, 6 Stege genügen, und sie bleiben bei ihm. Er trägt es in Stufe 2 noch. Seine alte Schere lässt er da (der Salzhammer wirft auch Große um).
 
 ### Die Lange (2): Muräne, 700 Leben
 1. **Drei Löcher:** Sie stößt aus dem Morast, Blasen verraten, wo. Wer zuschlägt und wartet, trifft.
 2. **Der Ring:** Sie umschließt die Arena, der Boden sinkt. Man kämpft auf Bohlen, das sind flach gelegte Stege.
 3. **Das Licht:** Sie jagt alles, was leuchtet. Das Leuchtglas ablegen, sie beißt hinein. Ein Ersatzlicht hängt am Eingang. Vorher hat man an kleineren Tieren gesehen, dass Licht sie lockt.
-- *Lehrt* die zweite Stufe für Entermesser und Wurfnetz. *Erlegen:* Muränenleder (Tauchzeug: Berührungen kosten halb so viel Luft). *Heimbringen:* Kanal zum stillen Becken graben, 8 Felder, die erst nach dem Kampf weich werden. Dort liegt am nächsten Tag ihre abgestreifte Haut (Tauchzeug: ein Viertel schneller schwimmen).
+- *Lehrt* die zweite Stufe für Entermesser, Wurfnetz, Tangsichel und Schleuder. *Erlegen:* Muränenleder (Tauchzeug: Berührungen kosten halb so viel Luft). *Heimbringen:* Kanal zum stillen Becken graben, 8 Felder, die erst nach dem Kampf weich werden. Dort liegt am nächsten Tag ihre abgestreifte Haut (Tauchzeug: ein Viertel schneller schwimmen).
 
 ### Der Sammler (3): Krake in einem Tresorraum, 1000 Leben
 1. **Werkzeug:** Vier Arme mit Anker, Tür, Schiffsglocke, Klavierdeckel. Jeder lässt sich einzeln entwaffnen.
 2. **Diebstahl:** Er nimmt dem Spieler die Waffe weg und benutzt sie. Zurückholen mit Haken oder Köder, sonst lässt er sie nach einer Weile fallen. Nie nimmt er etwas, das zu einer Quest gehört. Er liebt Glänzendes.
 3. **Umräumen:** Er baut den Raum um, Wände verschieben sich. Sein Lieblingsstück, eine Spieluhr, beruhigt ihn.
-- *Lehrt* die zweite Stufe für Bullauge, Spritze und Leuchtpistole. *Erlegen:* Tintenbeutel (Leuchtpistole mit Nebel, in dem Gegner einen verlieren). *Heimbringen:* ihm die Spieluhr lassen. Er gibt einen Saugnapf her (der Wurfhaken hält auch an glatten Wänden). Zum Dank legt er dem Spieler ein Klavierteil vor die Füße.
+- *Lehrt* die zweite Stufe für Bullauge, Spritze, Leuchtpistole und Nietzange. *Erlegen:* Tintenbeutel (Leuchtpistole mit Nebel, in dem Gegner einen verlieren). *Heimbringen:* ihm die Spieluhr lassen. Er gibt einen Saugnapf her (der Wurfhaken hält auch an glatten Wänden). Zum Dank legt er dem Spieler ein Klavierteil vor die Füße.
 
 ### Der Glöckner (4): Pistolenkrebs im Kirchturm, 1400 Leben
 1. **Aufstieg:** Er schlägt die Schere, Schallwellen laufen die Treppe herunter. Im Takt springen.
 2. **Die Glocke:** Sie ist abgestürzt und hängt schief im Treppenhaus, darum sieht man von außen keine. Er schlägt sie, alle Gestrandeten des Ortes kommen. Mit den losen Balken im Turm verkeilen oder die Seile kappen. Ein Ersatzseil hängt an der Treppe.
 3. **Stille:** Ohne Glocke hört er nichts und ist hilflos. Wer nicht angreift und wartet, bis er sich beruhigt, bekommt das Ende ohne letzten Treffer.
-- *Lehrt* die zweite Stufe für die Ankerkette. *Erlegen:* Schallschere (die Ankerkette bricht Krusten). *Heimbringen:* Er lässt einen Klangstein zurück (jeder erste Treffer unterbricht). Beides nützt gleich in der Ruinenstadt, wo noch Türsteher und Schwärme warten. Dafür: das Läutwerk für ihn auf 19 Uhr stellen, man muss nicht dabei sein. Von da an schlägt die Uhr wieder. Gehen tut sie seit Schleuse 4 in jedem Fall.
+- *Lehrt* die zweite Stufe für Ankerkette und Spannarmbrust. *Erlegen:* Schallschere (die Ankerkette bricht Krusten). *Heimbringen:* Er lässt einen Klangstein zurück (jeder erste Treffer unterbricht). Beides nützt gleich in der Ruinenstadt, wo noch Türsteher und Schwärme warten. Dafür: das Läutwerk für ihn auf 19 Uhr stellen, man muss nicht dabei sein. Von da an schlägt die Uhr wieder. Gehen tut sie seit Schleuse 4 in jedem Fall.
 
 ### Stufe 5: Das Licht
 Kein Kampf. Ein Anglerfisch von der Größe eines Hauses, blind, folgt Wärme. Eine Flucht- und Schleichstrecke von sechs Minuten. Wie er auf Wärme reagiert, probiert man vorher in einem sicheren Stück aus. Am Ende leuchtet er den Weg zum Dammtor, ohne es zu wissen. Heimgebrachte Bosse kommen durch die gefluteten Stollen und lenken ihn kurz ab, jeder einmal. **Hat man einen erlegt, hilft an derselben Stelle sein Stück, genauso lange und auch einmal:** Die Rumpfplatte wirft die Wärme zurück, das Leder deckt eine heiße Leitung ab, der Tintenbeutel verbirgt einen, die Schallschere löst weit weg einen Ton im Rohr aus. Durch kommt man auch ohne beides, langsamer. Den letzten Haken schlägt man selbst.

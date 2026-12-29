@@ -2,6 +2,7 @@ import type { PixelImage, PlayerLook, PlayerPose, SwimHeading, Vec2 } from "../.
 import { INK } from "../stilprobe/palette";
 import { Canvas, mix } from "../stilprobe/pixels";
 import { Silhouette } from "../stilprobe/life";
+import { BOAT_HOOK, paintBoatHook } from "../combat/boatHook";
 
 /** Licht auf der Kante, damit man die Figur bei jedem Licht sieht. Links und rechts gleich, weil die Engine spiegelt. */
 export const RIM = 0xfaf0d6;
@@ -39,7 +40,7 @@ const HEAD = ["..iiii..", ".iiiiiii", "iiiiiiii", "iiiiiiii", "iiiiiiii", "iiiii
 /** Mit Tornister. Blick nach rechts. */
 const TORSO = ["...iiiiii.", ".iiiiiiiii", "iiiiiiiiii", "iiiiiiiiii", "iiiiiiiiii", "iiiiiiiii.", "iii.iiiii.", ".i.iiiiii."];
 
-interface Stance {
+export interface Stance {
   /** Um so viel sinkt der Körper ein. */
   readonly bob?: number;
   /** Beugt den Oberkörper nach vorn. */
@@ -50,21 +51,40 @@ interface Stance {
   readonly arms: readonly (readonly [Vec2, Vec2])[];
   readonly scarf: Vec2;
   readonly phase: number;
+  readonly hook?: HeldHook;
 }
 
-const at = (x: number, y: number): Vec2 => ({ x, y });
+/** Der Bootshaken in der vorderen Hand, also in der ersten aus `arms`. */
+export interface HeldHook {
+  /** Wohin die Spitze zeigt. 0: nach vorn, negativ: nach oben. */
+  readonly angle: number;
+  /** So viel Stange liegt hinter der Hand. */
+  readonly behind: number;
+  /** Quer über dem Rücken, wenn beide Hände gebraucht werden. */
+  readonly isStowed?: boolean;
+}
+
+export const at = (x: number, y: number): Vec2 => ({ x, y });
 const WIDTH = 48;
 const HEIGHT = 34;
+/** Mit dem Haken ragt die Figur weit über sich hinaus. */
+export const ARMED = { width: 136, height: 72 } as const;
 
 /** Beide Hände am Hals, die Ellbogen stehen ab. */
 const CLUTCHING: Stance["arms"] = [[at(5, 1.5), at(2.5, -2.5)], [at(-4.5, 2), at(1, -2)]];
 
 /** Füße mittig auf der Unterkante, Trefferfläche 12 × 28 Bildpunkte. Der Schal darf darüber hinauswehen. */
-function drawStanding({ bob = 0, lean = 0, legs, arms, scarf, phase }: Stance, look: PlayerLook, rim: number): PixelImage {
-  const canvas = new Canvas(WIDTH, HEIGHT, -WIDTH / 2, -HEIGHT);
+export function drawStanding({ bob = 0, lean = 0, legs, arms, scarf, phase, hook }: Stance, look: PlayerLook, rim: number, before?: (canvas: Canvas) => void): PixelImage {
+  const { width, height } = hook ? ARMED : { width: WIDTH, height: HEIGHT };
+  const canvas = new Canvas(width, height, -width / 2, -height);
+  before?.(canvas);
   const top = -28 + bob;
   const hip = at(0, top + 18);
   const shoulder = at(lean, top + 11);
+  const hand = arms[0]?.[1] ?? at(0, 0);
+  // Ohne Luft lässt sie los: Beide Hände sind am Hals.
+  const isStowed = hook?.isStowed || look.breathless;
+  if (hook && isStowed) paintBoatHook(canvas, at(-3, top + 13), hook.isStowed ? hook.angle : -1.15, 22);
   const figure = new Silhouette();
   for (const [knee, foot] of legs) {
     const [k, f] = [at(hip.x + knee.x, hip.y + knee.y), at(hip.x + foot.x, hip.y + foot.y)];
@@ -78,13 +98,14 @@ function drawStanding({ bob = 0, lean = 0, legs, arms, scarf, phase }: Stance, l
   figure.limb(at(-0.5, top + 14), hip, 3.4, 2.8);
   figure.drawRimmed(canvas, INK, rim);
   // Arme liegen vor dem Körper. Ohne eigene Kante gingen sie darin verloren.
-  const drawArm = ([elbow, hand]: Stance["arms"][number]) => {
+  const drawArm = ([elbow, wrist]: Stance["arms"][number]) => {
     const arm = new Silhouette();
-    const [e, h] = [at(shoulder.x + elbow.x, shoulder.y + elbow.y), at(shoulder.x + hand.x, shoulder.y + hand.y)];
+    const [e, h] = [at(shoulder.x + elbow.x, shoulder.y + elbow.y), at(shoulder.x + wrist.x, shoulder.y + wrist.y)];
     arm.limb(shoulder, e, 1.4, 1.2);
     arm.limb(e, h, 1.2, 0.9);
     arm.drawRimmed(canvas, INK, mix(INK, rim, 0.7));
   };
+  if (hook && !isStowed) paintBoatHook(canvas, at(shoulder.x + hand.x, shoulder.y + hand.y), hook.angle, hook.behind);
   if (!look.breathless) arms.forEach(drawArm);
   const colors = scarfOf(look);
   const neck = at(Math.round(lean) - 3, top + 7);
@@ -108,18 +129,26 @@ function runningLeg(phase: number): readonly [Vec2, Vec2] {
 }
 
 export function drawFigure(pose: PlayerPose, look: PlayerLook): readonly PixelImage[] {
+  const isArmed = look.holds === BOAT_HOOK;
+  /** Nimmt den Haken in die Hand. Ohne ihn bleibt alles, wie es ist. */
+  const armed = (stance: Stance, hook: HeldHook, arms = stance.arms): Stance => (isArmed ? { ...stance, hook, arms } : stance);
   switch (pose) {
     case "idle":
       // Zwei Sekunden für einen Atemzug, der Schal weht dabei zweimal durch.
       return cycle(16, (phase) =>
         drawStanding(
-          {
-            bob: swing(phase) > 0.3 ? 1 : 0,
-            legs: [[at(-2, 4), at(-3, 9)], [at(2, 4), at(2, 9)]],
-            arms: [[at(1, 4), at(3, 7)]],
-            scarf: at(-7, 11),
-            phase: phase * 2,
-          },
+          // Der Haken liegt auf der Schulter und zeigt nach hinten. Vorn bleibt frei, was gleich kommt.
+          armed(
+            {
+              bob: swing(phase) > 0.3 ? 1 : 0,
+              legs: [[at(-2, 4), at(-3, 9)], [at(2, 4), at(2, 9)]],
+              arms: [[at(1, 4), at(3, 7)]],
+              scarf: at(-7, 11),
+              phase: phase * 2,
+            },
+            { angle: -2.62, behind: 9 },
+            [[at(3, 3), at(6, 1)]],
+          ),
           look,
           RIM,
         ),
@@ -127,14 +156,18 @@ export function drawFigure(pose: PlayerPose, look: PlayerLook): readonly PixelIm
     case "run":
       return cycle(4, (phase) =>
         drawStanding(
-          {
-            bob: phase % 0.5 === 0 ? 1 : 0,
-            lean: 2,
-            legs: [runningLeg(phase), runningLeg(phase + 0.5)],
-            arms: [[at(-Math.cos(phase * TURN) * 3, 3.5), at(-Math.cos(phase * TURN) * 4 + 3, 5)]],
-            scarf: at(-17, -1),
-            phase,
-          },
+          armed(
+            {
+              bob: phase % 0.5 === 0 ? 1 : 0,
+              lean: 2,
+              legs: [runningLeg(phase), runningLeg(phase + 0.5)],
+              arms: [[at(-Math.cos(phase * TURN) * 3, 3.5), at(-Math.cos(phase * TURN) * 4 + 3, 5)]],
+              scarf: at(-17, -1),
+              phase,
+            },
+            { angle: -0.2 + 0.05 * swing(phase * 2), behind: 22 },
+            [[at(-1, 4), at(3 - Math.cos(phase * TURN), 6)]],
+          ),
           look,
           RIM,
         ),
@@ -142,7 +175,7 @@ export function drawFigure(pose: PlayerPose, look: PlayerLook): readonly PixelIm
     case "jump":
       return cycle(4, (phase) =>
         drawStanding(
-          { lean: 1, legs: [[at(-1, 5), at(-4, 9)], [at(4, 3), at(2, 7)]], arms: [[at(3, -2), at(6, -5)]], scarf: at(-11, 9), phase },
+          armed({ lean: 1, legs: [[at(-1, 5), at(-4, 9)], [at(4, 3), at(2, 7)]], arms: [[at(3, -2), at(6, -5)]], scarf: at(-11, 9), phase }, { angle: -0.55, behind: 22 }, [[at(3, 2), at(6, 2)]]),
           look,
           RIM,
         ),
@@ -150,7 +183,7 @@ export function drawFigure(pose: PlayerPose, look: PlayerLook): readonly PixelIm
     case "fall":
       return cycle(4, (phase) =>
         drawStanding(
-          { legs: [[at(-3, 4), at(-5, 8)], [at(3, 4), at(4, 9)]], arms: [[at(4, -1), at(7, -4)], [at(-4, -1), at(-7, -4)]], scarf: at(-9, -10), phase },
+          armed({ legs: [[at(-3, 4), at(-5, 8)], [at(3, 4), at(4, 9)]], arms: [[at(4, -1), at(7, -4)], [at(-4, -1), at(-7, -4)]], scarf: at(-9, -10), phase }, { angle: -0.35, behind: 22 }),
           look,
           RIM,
         ),
@@ -159,12 +192,15 @@ export function drawFigure(pose: PlayerPose, look: PlayerLook): readonly PixelIm
       return cycle(4, (phase) => {
         const reach = swing(phase) * 3;
         return drawStanding(
-          {
-            legs: [[at(3, 3 - reach * 0.6), at(3, 8 - reach)], [at(3, 3 + reach * 0.6), at(2, 8 + Math.min(1, reach))]],
-            arms: [[at(4, -1 + reach * 0.5), at(6, -4 + reach)], [at(4, -1 - reach * 0.5), at(6, -4 - reach)]],
-            scarf: at(-7, 10),
-            phase,
-          },
+          armed(
+            {
+              legs: [[at(3, 3 - reach * 0.6), at(3, 8 - reach)], [at(3, 3 + reach * 0.6), at(2, 8 + Math.min(1, reach))]],
+              arms: [[at(4, -1 + reach * 0.5), at(6, -4 + reach)], [at(4, -1 - reach * 0.5), at(6, -4 - reach)]],
+              scarf: at(-7, 10),
+              phase,
+            },
+            { angle: -1.7, behind: 18, isStowed: true },
+          ),
           look,
           RIM,
         );
