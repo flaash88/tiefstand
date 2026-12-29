@@ -5,6 +5,7 @@ import { isCrusted, strandedOf } from "../src/core/stranded";
 import { loadWorld } from "../src/engine/content";
 import { createBoutLog, HEARD } from "../src/engine/practice/boutLog";
 import { createPractice, ROOM, withPracticeRoom } from "../src/engine/practice/practiceRoom";
+import { requireContent } from "./content-format";
 
 const content = withPracticeRoom(loadWorld(), "?kampf");
 
@@ -62,5 +63,6 @@ describe("K8: Alle sechs Kämpfe im bestehenden Übungsraum", () => {
       bout.id === "all" ? ["boat-hook", "bucket", "harpoon"] : bout.gear.toSorted(),
     );
     expect(result?.seconds).toBeLessThanOrEqual(7);
+    if (bout.id === "crab-hook") requireContent((result?.seconds ?? 0) >= 3, "Der trockene Hakenkampf soll mindestens drei Sekunden dauern");
   });
 });

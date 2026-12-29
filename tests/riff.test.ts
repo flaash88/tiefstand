@@ -490,7 +490,8 @@ describe("K8: Gestrandete nach der ersten Schleuse", () => {
     game.run(1);
     expect(strandedOf(game.state())).toEqual([]);
     openEarly(game);
-    finishLowering(game);
+    at(game, gate.id);
+    game.run(water.loweringSeconds + 2 * STEP_SECONDS);
     game.run(1);
 
     const actors = strandedOf(game.state());
@@ -525,17 +526,17 @@ describe("K8: Gestrandete nach der ersten Schleuse", () => {
   it("weicht die erste Kruste mit dem Schwall aus dem Restsee auf", () => {
     const game = testGame(reef);
     openEarly(game);
-    finishLowering(game);
-    game.run(1);
+    at(game, gate.id);
+    game.run(water.loweringSeconds + 1);
     const crab = strandedOf(game.state()).find(({ species }) => species === "salt-crab");
     if (!crab) throw new Error("Die erste Salzkrabbe fehlt");
     expect(isCrusted(crab)).toBe(true);
-    expect(game.world().isWet(12, 24)).toBe(true);
-    expect(game.world().isWet(10, 24)).toBe(false);
-    game.patchPlayer("a", { position: { x: 10.1, y: 25 }, velocity: { x: 0, y: 0 } });
-    game.run(1, { a: { mine: true, aim: { x: 11.5, y: 24.5 } } });
-    expect(game.heard("tileMined")).toContainEqual({ player: "a", x: 11, y: 24, tile: "limestone" });
-    expect(game.heard("waterSpilled")).toContainEqual({ at: { x: 11, y: 24 }, cells: expect.any(Number) });
+    expect(game.world().isWet(73, 17)).toBe(true);
+    expect(game.world().isWet(71, 18)).toBe(false);
+    game.patchPlayer("a", { position: { x: 71.4, y: 19 }, velocity: { x: 0, y: 0 } });
+    game.run(1, { a: { mine: true, aim: { x: 72.5, y: 17.5 } } });
+    expect(game.heard("tileMined")).toContainEqual({ player: "a", x: 72, y: 17, tile: "limestone" });
+    expect(game.heard("waterSpilled")).toContainEqual({ at: { x: 72, y: 17 }, cells: expect.any(Number) });
     expect(game.heard("crustChanged")).toContainEqual(expect.objectContaining({ actor: crab.id, change: "dissolved" }));
     expect(game.heard("attackSwung")).toEqual([]);
   });
