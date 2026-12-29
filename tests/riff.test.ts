@@ -259,9 +259,20 @@ const kits = [
   { name: "Lufttasche und Algensuppe", items: { "air-pouch": 1, "algae-soup": 1 }, food: true },
 ] as const;
 const reefTrips = [
-  { name: "Schleuse am Riffhang", main: true, opensShortcut: false, out: outerToGate, back: upOutside },
-  { name: "Schleuse durch den vorbereiteten Hafenschacht", main: true, opensShortcut: true, out: (game: ReefGame) => { downShaft(game); toGate(game); }, back: upOutside },
-  { name: "Fund am Kielbogen", main: false, opensShortcut: false, out: (game: ReefGame) => {
+  { name: "Schleuse am Riffhang", main: true, shortcut: null, out: outerToGate, back: upOutside },
+  { name: "Schleuse durch den vorbereiteten Hafenschacht", main: true, shortcut: "prepared", out: (game: ReefGame) => { downShaft(game); toGate(game); }, back: upOutside },
+  { name: "Kalkrippe und Schleuse in einem Tauchgang", main: true, shortcut: "sameDive", out: (game: ReefGame) => {
+    downShaft(game);
+    openShortcut(game);
+    toGate(game);
+    const mined = game.heard("tileMined");
+    requireContent(mined.length === 2 && [21, 22].every((y) => mined.some((tile) => tile.x === ribX && tile.y === y)), "Beide Kacheln der Kalkrippe müssen beim Tauchgang abgebaut werden");
+    requireContent(game.focus().nearbyObject === gate.id, "Die Schleuse muss nach der Kalkrippe erreichbar sein");
+    game.step({ a: { interact: true, aim: { x: gate.x + 0.5, y: gate.y + 0.5 } } });
+    requireContent(game.heard("objectUsed").at(-1)?.object === gate.id, "Die Schleuse muss sich im selben Tauchgang benutzen lassen");
+    requireContent(game.heard("playerLeftWater").length === 0, "Vor der Schleuse darf die Figur noch nicht auftauchen");
+  }, back: upOutside },
+  { name: "Fund am Kielbogen", main: false, shortcut: null, out: (game: ReefGame) => {
     const target = object("treibholz-kielbogen");
     if (target.kind !== "pickup") throw new Error("Fund am Kielbogen fehlt");
     westToPickup(game, reef, target);
@@ -271,7 +282,7 @@ const reefTrips = [
     if (target.kind !== "pickup") throw new Error("Fund am Kielbogen fehlt");
     upOutside(game, target);
   } },
-  { name: "Fund in der Lotnische", main: false, opensShortcut: false, out: (game: ReefGame) => {
+  { name: "Fund in der Lotnische", main: false, shortcut: null, out: (game: ReefGame) => {
     const target = object("segel-lotnische");
     if (target.kind !== "pickup") throw new Error("Fund in der Lotnische fehlt");
     downShaft(game);
@@ -287,7 +298,7 @@ describe("K10: Luftreserve auf den Riffwegen", () => {
   it.each(reefTrips.flatMap((route) => kits.map((kit) => ({ route, kit }))))("$route.name mit $kit.name", ({ route, kit }) => {
     const probes = [0, wrongTurn].map((delay) => {
       const game = testGame(reef);
-      game.give("a", { ...(route.opensShortcut && { pickaxe: 1 }), ...kit.items });
+      game.give("a", { ...(route.shortcut !== null && { pickaxe: 1 }), ...kit.items });
       game.step();
       if (kit.food) {
         const soup = reef.items.find(({ id }) => id === "algae-soup");
@@ -297,7 +308,7 @@ describe("K10: Luftreserve auf den Riffwegen", () => {
       }
       game.run(air.refillSeconds);
       let minimum = game.player().airSeconds;
-      if (route.opensShortcut) {
+      if (route.shortcut === "prepared") {
         // Die Rippe lässt sich beim ersten Tauchgang öffnen. Danach oben volltanken und erst dann weiter.
         const preparation = measureAir(game);
         downShaft(preparation);
@@ -319,6 +330,9 @@ describe("K10: Luftreserve auf den Riffwegen", () => {
     if (!usual || !delayed) throw new Error("Luftproben fehlen");
     const min = Math.min(usual.minimum, delayed.minimum);
     requireContent(min >= airReserve, `${route.name}, ${kit.name}: niedrigste Luftreserve ${min.toFixed(2)} s, erwartet mindestens ${airReserve} s`);
+    if (route.shortcut === "sameDive" && kit === kits[0]) {
+      requireContent(delayed.minimum <= 9, `${route.name}: ${delayed.minimum.toFixed(2)} s Restluft, erwartet höchstens 9 s`);
+    }
     const fraction = (usual.capacity - usual.minimum) / usual.capacity;
     requireContent(fraction <= (route.main ? 0.6 : 0.9), `${route.name}: ${(fraction * 100).toFixed(1)} % Luft auf regulärer Strecke verbraucht`);
     if (import.meta.env.VITE_TIEFSTAND_STRECKEN === "1") {

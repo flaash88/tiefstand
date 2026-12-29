@@ -34,10 +34,9 @@ Diese Liste sorgt dafür, dass nichts Übliches vergessen wird. Sie stammt vom 2
 - **Kampf:** Die Gegenprobe mit den drei Gegnern, ihren Lebensbalken und den sechs Lagen folgt
   mit K8. Die Tasche mit frei belegbarer Schnellleiste steht als Entwurf, der Punkt bleibt offen.
 - **Wege:** Die geprüften Rifftauchgänge lassen auch mit acht Sekunden Umweg mindestens
-  8,13 Sekunden Luft. Für den kurzen Gang wird die Kalkrippe zuerst geöffnet und danach am
-  Hafen Luft geholt. Wer mit einfacher Ausrüstung im selben Tauchgang weitergeht und acht
-  Sekunden verliert, hat auf diesem Weg nur 6,53 Sekunden übrig. Der äußere Riffhang
-  bietet die kürzere Tauchzeit.
+  8 Sekunden Luft. Im kurzen Gang bleiben 8,02 Sekunden, wenn man mit der Spitzhacke die
+  Kalkrippe im selben Tauchgang öffnet, die Schleuse benutzt und außen auftaucht. Am
+  äußeren Riffhang bleiben 17,25 Sekunden.
 
 ## Bis zum Test des ganzen Riffs
 
