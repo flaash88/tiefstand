@@ -1,0 +1,85 @@
+# Checkliste: Was ein Spieler für selbstverständlich hält
+
+Diese Liste sorgt dafür, dass nichts Übliches vergessen wird. Sie stammt vom 29.12.2026, aus einer Recherche zu Vergleichsspielen und zwei unabhängigen Prüfungen. Die Regeln stehen im `SPIELBUCH.md`, die Arbeit in `AUFGABEN.md`.
+
+**So benutzt man sie:** Wer etwas baut, setzt den Haken im selben PR. Vor jeder Freigabe durch Daniel geht Kodo alles durch, was bis zu diesem Schritt da sein soll, und probiert es im Spiel aus. Ein Haken heißt: im Spiel und ausprobiert. Die ersten Haken sind aus Code und PRs übernommen, Kodo prüft sie mit K10 nach.
+
+## Bis zum Test der sechs Lagen
+
+- [x] Sprung verzeiht kurz nach der Kante und vor der Landung
+- [x] Pause bei Esc, beim Wechsel des Reiters und beim Verlust des Fokus
+- [x] Beim Tippen ins Suchfeld bewegt sich die Figur nicht
+- [x] Drei Spielstände, von selbst speichern, Sicherungen, Export und Import
+- [x] Der Browser wird gebeten, die Daten zu behalten
+- [x] Craften mit Gruppen, Suche, Lieblingen, fehlenden Mengen, mehreren auf einmal
+- [x] Der Grund steht dort, wo man hinschaut, wenn etwas nicht geht
+- [ ] Figur schaut zur Maus (F12, M13)
+- [ ] Treffer, die man sieht und spürt: Stillstand, Rückstoß, Splitter (F12, M13)
+- [ ] Dasselbe mit Ton (M11, M13)
+- [ ] Jeder Angriff kündigt sich an, auch nachts lesbar (F12, M13)
+- [ ] Nach einem Treffer kurz sicher, und man sieht es (F12, M13)
+- [ ] Lebensbalken nach dem ersten Treffer, mit Kruste (F12, M18)
+- [ ] Kleine Gestrandete lassen sich ohne Schaden retten (F12)
+- [ ] Tasche als Fenster, Schnellleiste durch Ziehen und mit Zahlen (M18)
+
+## Bis zum Test des ganzen Riffs
+
+- [ ] Durch Stege fallen und von unten hindurchspringen (F15)
+- [ ] Bauvorschau mit Grund, Halten baut weiter (F15, M19)
+- [ ] Rezept anheften, Punkt an Neuem (M19)
+- [ ] Wirkung vom Essen mit Restzeit, Füllstand am Hilfsmittel (M19)
+- [ ] Zeichen am Rand, bevor etwas von außen trifft (M19)
+- [ ] Großer Balken für den Boss (M16)
+- [ ] Gespräche und Funk nachlesen (M19)
+- [ ] „Ich stecke fest“ (F15, M19)
+- [ ] Karte mit Bündeln und eigenen Zeichen, Schlafen (F14, M15)
+- [ ] Erste gefundene Waffe: das Ruderblatt (F15, M19, K10)
+- [ ] „Musik aus“ neben dem Regler (M17)
+
+## Bis zum Test zu zweit
+
+- [ ] Raumcode, jederzeit beitreten, trennen und wiederkommen ohne Verlust (F5, K4)
+- [ ] Leben, Luft, Richtung und Verbindung des anderen (F5, M5)
+- [ ] Acht Rufe, Fingerzeig, gemeinsame Zeichen auf der Karte (F5, M5)
+- [ ] Zuwerfen, Luft teilen, Retten, Aufhelfen mit sichtbarer Zeit (F5, M5)
+- [ ] Zum Rastplatz beim anderen reisen (F5)
+- [ ] Truhen: Umschalt-Klick, Hälfte nehmen, schützen, Gleiches einräumen, Name und Farbe (F5, M5)
+- [ ] Man sieht, wenn der andere in eine Truhe greift (F5, M5)
+- [ ] Kein Ding lässt sich verdoppeln, auch nicht bei gleichzeitigem Craften (K4)
+- [ ] Das eigene Spiel läuft weiter, wenn der andere den Reiter wechselt (F5, K4)
+- [ ] Tasten selbst belegen (M5)
+
+## Mit dem Leben im Hafen
+
+Die Aufgaben dazu entstehen mit Schritt 4.
+
+- [ ] Rückwände, Bauteile spiegeln, Haus unterwegs
+- [ ] In alle nahen Truhen einräumen
+- [ ] Zutat auf den Kompass legen
+- [ ] Skizzenbuch als Lexikon
+- [ ] „Was bisher geschah“ nach langer Pause
+
+## Mit den Stufen 2 bis 4
+
+- [ ] Zweites Hilfsmittel mit X, sobald es das Netz gibt
+- [ ] Stufe 2: Wurfnetz, Tangsichel, Schleuder, Stolpertau, Rettungsring
+- [ ] Stufe 3: Entermesser, Bullauge, Spritze, Schwamm, Leuchtpistole, Nietzange, Nebelhorn
+- [ ] Stufe 4: Ankerkette, Spannarmbrust, Kippkübel
+- [ ] Zweite Verbesserung auch ohne Boss erreichbar
+
+## Im Feinschliff
+
+- [ ] Schriftgröße, Größe der Oberfläche, Kontrast, Farben für Farbfehlsichtige
+- [ ] Wackeln und Blitze aus, Untertitel für Geräusche, alle Tonregler
+- [ ] Weiterschlagen durch Halten
+- [ ] Große Tiere weniger unheimlich
+- [ ] Gamepad
+
+## Noch offen, Daniel entscheidet
+
+- Englische Fassung: ja oder nein, und wann
+- Statistik und kleine Erfolge, nur im eigenen Spielstand: ja oder nein
+
+## Mit Absicht nicht
+
+Hunger als Strafe, Haltbarkeit, begrenzte Tasche, Gewicht, Zufallsbeute mit Farben, Schadenszahlen, Konten, Käufe, tägliche Aufgaben, Handysteuerung, Textchat, Reisen mitten in die Wildnis zum anderen, Zoom (größere Bildschirme zeigen mehr Welt).

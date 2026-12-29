@@ -160,7 +160,7 @@
     "nothingCarried": "Nichts dabei. Man reist leichter so.",
     "nothingToBuild": "Noch nichts zum Hinstellen. Unter „Craften“ ändert sich das.",
     "make": "Craften",
-    "owned": "Hast du",
+    "owned": "Schon in der Tasche",
     "harborOnly": "Nur im Haus",
     "take": "Nehmen",
     "putAway": "Weglegen"
@@ -173,7 +173,7 @@
     "worn": "Trägst du.",
     "food": "Klick: essen.",
     "sections": {
-      "now": "Geht jetzt",
+      "now": "Sofort craftbar",
       "favourites": "Lieblinge",
       "tool": "Werkzeug",
       "diving": "Luft und Tauchen",
@@ -193,6 +193,8 @@
     "missingMany": "{count} fehlen",
     "favourite": "Liebling",
     "harborOnly": "Geht nur im Haus.",
+    "stationMissing": "Dafür fehlt im Haus noch der Werkplatz.",
+    "oneIsEnough": "Einmal genügt.",
     "many": "Rechtsklick: gleich mehrere.",
     "keys": {
       "craft": "E",
@@ -201,7 +203,8 @@
     }
   },
   "hotbar": {
-    "none": "Hast du gerade nicht.",
+    "none": "Keiner in der Tasche.",
+    "noneOf": { "ladder": "Keine in der Tasche." },
     "how": "Rechtsklick in die Welt: hinstellen.",
     "pickFirst": "Such dir erst ein Bauteil aus, unten in der Leiste oder mit dem Mausrad.",
     "makeFirst": "Zum Bauen brauchst du ein Bauteil. C öffnet die Tasche.",
@@ -371,7 +374,7 @@
   },
   "notes": {
     "missingItems": "Dafür fehlt dir etwas.",
-    "wrongPlace": "Nicht hier.",
+    "wrongPlace": "Zu weit weg.",
     "alreadyDone": "Schon erledigt.",
     "notReady": "So weit ist es noch nicht.",
     "away": "Komm erst einmal zurück.",

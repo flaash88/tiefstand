@@ -79,7 +79,8 @@ und `quests.json` hält den Ablauf zusammen.
   führt nach dem Absenken in die Grotte an seinem Fuß.
 - Für die Schleuse braucht man insgesamt sechs Kalk und zwei Wrackbleche, einschließlich der zwei
   Halterungen, die im Hafen gefertigt werden. Kalk und Wrackblech haben Vorräte auf beiden Seiten des Riffs.
-  Algenfasern für die Lufttasche sind nur nass und Korallenbruch für den Riffblock nur trocken verfügbar.
+  Für die Lufttasche findet man Algenfasern an lebenden Algen. Korallenbruch für den Riffblock gibt es
+  nur trocken.
 - „Herr Direktor“ beginnt am Riffbecken. Sobald die Schleuse offen ist, kann man den Fisch dort bergen und
   im Hafenbecken aussetzen. Die Quest trägt den gemeinsamen Fortschritt. Der Fisch belegt keinen Platz im
   Inventar. Am Ende ersetzt `direktor-im-hafen` das leere Becken.
@@ -94,3 +95,18 @@ eingetragen. Veits Funksprüche können auf den östlichen Felsbogen und die Lei
 Für M2 kommen die trockene Algenkachel `dry-algae` und die Objektvarianten `reef-basin`, `harbor-basin`,
 `director-in-harbor`, `chessboard-replied` und `warm-stone` hinzu. Die drei freien Fundorte haben
 `wreck-keel`, `sounding-niche` und `salt-window` als Objektvarianten.
+
+## Kampf und Materialkette im Riff
+
+- Das östliche Wrackblech reicht zusammen mit dem westlichen auch für die ersten Waffen und die Küche.
+  Salz hat einen Gegenstandseintrag. Eine Fundstelle braucht noch ihr eigenes Bild und gehört zu den
+  trockenen Riffinhalten. Algenfasern für die Suppe holt man aus lebenden Algen.
+- Küche und Rastplatz haben Kosten und Rezepte. Aufbau und Nutzung der Küche sowie Aufstellen und
+  Benutzen des Rastplatzes brauchen noch ihre Spielfunktionen. Der Materialtest bezahlt die Küche,
+  setzt ihren Zustand und gibt ein Salz für den anschließenden Test der Algensuppe.
+- Gestrandete und Beute sind definiert. Aufstellung und spielbare Begegnungen folgen mit K8.
+  Panzersplitter braucht man für Waffenverbesserungen und später die Panzerjacke. Scheren braucht
+  man für Scharfen Krebs mit Moorkraut und zum Einrichten. Giftblasen werden Köder, sobald man angeln
+  kann, und dienen später als Material für Waffenverbesserungen. Sehnen für die Harpune kommen im Moor.
+- Die Zahlenprobe in `tests/combat-balance.test.ts` rechnet die Ausrüstung anhand fester Situationen
+  durch. Die zweite Verbesserung und Scharfer Krebs sind dort Vergleichswerte für spätere Spielstufen.

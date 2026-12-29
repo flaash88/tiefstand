@@ -6,13 +6,12 @@ import { el, pixelArt, replay, setText, setVar } from "./dom";
 import type { Tooltip } from "./tooltip";
 import { countOf, itemDef, itemName, levelView, metersText } from "./views";
 
-const NOTE_MS = 2200;
+/** So lange steht da, was man bekommen hat. */
+const GAIN_MS = 2200;
 
 export interface Hud {
   readonly nodes: readonly HTMLElement[];
   update(player: PlayerState, isThreatened: boolean): void;
-  /** Kurzer Satz in der Bildmitte unten. Der neue ersetzt den alten. */
-  note(text: string): void;
   /** Zeigt auf der Messlatte, wohin das Meer sinken würde. `null` blendet es aus. */
   previewLevel(surfaceY: number | null): void;
   destroy(): void;
@@ -25,26 +24,15 @@ export function createHud(game: GameHandle, tooltip: Tooltip): Hud {
   const candle = createCandle(game, tooltip);
   level.node.append(candle.node);
 
-  const noteNode = el("p", "note framed");
-  noteNode.setAttribute("role", "status");
-  let noteTimer = 0;
-
   return {
-    nodes: [level.node, materials.node, el("div", "messages", noteNode)],
+    nodes: [level.node, materials.node],
     update(player, isThreatened) {
       level.update(player);
       candle.update(player, isThreatened);
       materials.update(player);
     },
-    note(text) {
-      setText(noteNode, text);
-      replay(noteNode, "shown");
-      window.clearTimeout(noteTimer);
-      noteTimer = window.setTimeout(() => noteNode.classList.remove("shown"), NOTE_MS);
-    },
     previewLevel: level.preview,
     destroy() {
-      window.clearTimeout(noteTimer);
       candle.destroy();
       materials.destroy();
     },
@@ -121,7 +109,7 @@ function createMaterials(game: GameHandle, tooltip: Tooltip) {
     entry.timer = window.setTimeout(() => {
       entry.line.remove();
       recent.delete(item);
-    }, NOTE_MS);
+    }, GAIN_MS);
     recent.set(item, entry);
   };
   const stopListening = [
