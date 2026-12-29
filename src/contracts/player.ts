@@ -31,6 +31,14 @@ export interface Blackout {
   readonly durationSeconds: number;
 }
 
+/** Im Gespräch geht die Figur von selbst neben die Person und bleibt dort, bis es endet. */
+export interface TalkState {
+  /** Die Person als Objekt der Karte. */
+  readonly with: ObjectId;
+  /** Dort steht die Figur am Ende, Mitte zwischen den Füßen. */
+  readonly standX: number;
+}
+
 /** Alles, was einem einzelnen Spieler gehört. */
 export interface PlayerState {
   readonly id: PlayerId;
@@ -57,6 +65,8 @@ export interface PlayerState {
   readonly fighter?: FighterState;
   /** Rastplatz, an dem die Figur nach einer Ohnmacht aufwacht. Fehlt er oder steht er nicht mehr, ist es der Hafen. */
   readonly restPlace?: PlacedId | null;
+  /** Fehlt oder `null`: Die Figur redet mit niemandem, der in der Welt steht. */
+  readonly talk?: TalkState | null;
   /** Bauteil, das `InputFrame.build` als Nächstes setzt. */
   readonly selectedPlaceable: ItemId | null;
   readonly control: PlayerControl;
