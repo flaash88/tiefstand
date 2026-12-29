@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { MINUTES_PER_DAY, STEP_SECONDS, type GameState, type InputFrame, type MapObject, type PickupObject } from "../src/contracts";
+import { MINUTES_PER_DAY, STEP_SECONDS, type GameContent, type GameState, type InputFrame, type MapObject, type PickupObject } from "../src/contracts";
 import { visibleChoices } from "../src/core/dialogs";
-import { isPresent } from "../src/core/objects";
+import { isHeadUnderWater } from "../src/core/movement";
+import { isInReach, isPresent } from "../src/core/objects";
 import { readSave, writeSave } from "../src/core/saves";
 import { SOLO_PLAYER } from "../src/core/soloSession";
 import { testGame } from "../src/core/testGame";
@@ -71,8 +72,9 @@ function follow(
   label: string,
   input: Partial<InputFrame> | (() => Partial<InputFrame>),
   arrived: () => boolean,
+  seconds = 12,
 ): void {
-  for (let elapsed = 0; elapsed < Math.ceil(12 / STEP_SECONDS); elapsed++) {
+  for (let elapsed = 0; elapsed < Math.ceil(seconds / STEP_SECONDS); elapsed++) {
     if (arrived()) return;
     game.step({ a: typeof input === "function" ? input() : input });
   }
@@ -139,6 +141,205 @@ function enterEastGrotto(game: ReefGame): void {
   climbSteps(game, 92.4);
   follow(game, "Leiter in die Grotte", { moveY: 1 }, () => yOf(game) > 26.9);
 }
+
+const airReserve = 8;
+const wrongTurn = 8;
+const underwater = (game: ReefGame) => isHeadUnderWater(game.player(), game.world(), tuning);
+
+function measureAir(game: ReefGame) {
+  const capacity = game.player().maxAirSeconds;
+  let minimum = game.player().airSeconds;
+  const step: ReefGame["step"] = (...args) => {
+    game.step(...args);
+    minimum = Math.min(minimum, game.player().airSeconds);
+  };
+  return {
+    ...game,
+    step,
+    waitUnderwater(seconds: number) {
+      requireContent(underwater(game), "Die Umwegprobe muss unter Wasser beginnen");
+      for (let i = 0; i < Math.round(seconds / STEP_SECONDS); i++) step();
+    },
+    get minimum() { return minimum; },
+    capacity,
+  };
+}
+
+function isReachable(game: ReefGame, content: GameContent, target: MapObject): boolean {
+  return isInReach(content, game.world(), game.player(), target);
+}
+
+/** Vom Hafen außen um den westlichen Hang. Start und Ziel kommen aus der Karte. */
+function westToPickup(game: ReefGame, content: GameContent, target: PickupObject): void {
+  const underKeel = isUnderKeel(target);
+  const column = underKeel ? keelWallX : target.x + 0.6;
+  follow(game, `Riffhang zu ${target.id}`, { moveX: -1 }, () => xOf(game) <= column || isReachable(game, content, target), 20);
+  if (underKeel) {
+    follow(game, "Westlich um die Kielkante tauchen", { moveY: 1 }, () => yOf(game) >= keel.y - 0.2);
+    follow(game, "Unter der Kielkante zum Fund", { moveX: 1 }, () => isReachable(game, content, target));
+  } else {
+    follow(game, `Tauchgang zu ${target.id}`, { moveY: 1 }, () => isReachable(game, content, target));
+  }
+}
+
+const keel = object("kielbogen");
+const keelWallX = keel.x - 1.55;
+const isUnderKeel = (target: PickupObject) => target.y >= keel.y - 1 && Math.abs(target.x - keel.x) <= 3;
+
+function upOutside(game: ReefGame, target?: PickupObject): void {
+  if (target && isUnderKeel(target)) {
+    follow(game, "Unter der Kielkante zurück nach Westen", { moveX: -1 }, () => xOf(game) <= keelWallX);
+  }
+  follow(game, "Zurück an die Wasseroberfläche", { moveY: -1 }, () => !underwater(game));
+}
+
+function collectAtReach(game: ReefGame, target: PickupObject): void {
+  game.step({ a: { interact: true, aim: { x: target.x + 0.5, y: target.y + 0.5 } } });
+  game.step();
+  requireContent(game.state().progress.collectedPickups.includes(target.id), `${target.id}: Aufheben war nicht möglich`);
+}
+
+function provePickup(content: GameContent, target: PickupObject, opened: readonly string[]): number {
+  const game = testGame(content);
+  for (const id of opened) {
+    const sluice = content.map.objects.find((candidate) => candidate.kind === "sluice" && candidate.id === id);
+    if (sluice?.kind !== "sluice") throw new Error(`Schleuse fehlt: ${id}`);
+    game.give("a", Object.fromEntries(sluice.repairCost.map(({ item, count }) => [item, count])));
+    at(game, id);
+    game.command("a", { type: "repairSluice", sluice: id });
+    game.command("a", { type: "setSluiceConsent", sluice: id, consent: true });
+    at(game, "start");
+    game.run(water.loweringSeconds + 2 * STEP_SECONDS);
+    requireContent(game.state().water.surfaceY === sluice.lowersToY, `${id}: Zielpegel wurde nicht erreicht`);
+  }
+  const phase = opened.at(-1) ?? "vor dem Absenken";
+  requireContent(isPresent(game.state(), target), `${target.id} fehlt im Abschnitt ${phase}`);
+  game.give("a", { "air-pouch": 1 });
+  game.run(air.refillSeconds);
+  const trip = measureAir(game);
+  // Für Funde an neuen Stellen kommt der dortige Weg hinzu. Die Suche prüft ihn mit Spielereingaben.
+  requireContent(target.x < object("start").x, `${target.id}: Tauchroute für den Fund ergänzen`);
+  westToPickup(trip, content, target);
+  collectAtReach(trip, target);
+  upOutside(trip, target);
+  requireContent(trip.minimum >= airReserve, `${target.id} (${phase}): nur ${trip.minimum.toFixed(2)} s Restluft`);
+  return game.counts()[target.contents.item] ?? 0;
+}
+
+const stages = reef.map.objects.filter((entry) => entry.kind === "sluice").toSorted((a, b) => a.lowersToY - b.lowersToY);
+const waterPhases = Array.from({ length: stages.length + 1 }, (_, index) => stages.slice(0, index).map(({ id }) => id));
+
+describe("K10: Funde bleiben nach dem Absenken erreichbar", () => {
+  it("prüft jede als Fund platzierte Waffe und jedes gefundene Hilfsmittel an allen Pegeln des Riffs", () => {
+    const equipment = new Set(reef.items.filter(({ kind }) => kind === "weapon" || kind === "gadget").map(({ id }) => id));
+    const pickups = reef.map.objects.filter((entry): entry is PickupObject => entry.kind === "pickup" && equipment.has(entry.contents.item));
+    expect(waterPhases[0]).toEqual([]);
+    for (const opened of waterPhases) {
+      for (const pickup of pickups) {
+        requireContent(provePickup(reef, pickup, opened) === pickup.contents.count, `${pickup.id}: falscher Ertrag`);
+      }
+    }
+  });
+
+  it("erreicht und hebt einen Probefund an einer bestehenden Fundstelle nass und trocken auf", () => {
+    const cache = object("wrackblech-west");
+    if (cache.kind !== "pickup") throw new Error("Probefund fehlt");
+    // Nur im Test wird eine fertige Waffe in den vorhandenen Fund gelegt.
+    const target = { ...cache, contents: { item: "boat-hook", count: 1 } };
+    const content = { ...reef, map: { ...reef.map, objects: reef.map.objects.map((entry) => entry.id === target.id ? target : entry) } };
+    expect(waterPhases.map((opened) => provePickup(content, target, opened))).toEqual(waterPhases.map(() => 1));
+    const lost = { ...target, when: [{ is: "not", condition: { is: "sluiceOpened", sluice: gate.id } }] } as const;
+    expect(() => provePickup(content, lost, [gate.id])).toThrow(`${target.id} fehlt im Abschnitt ${gate.id}`);
+  });
+});
+
+const kits = [
+  { name: "einfache Ausrüstung", items: {}, food: false },
+  { name: "Lufttasche", items: { "air-pouch": 1 }, food: false },
+  { name: "Lufttasche und Algensuppe", items: { "air-pouch": 1, "algae-soup": 1 }, food: true },
+] as const;
+const reefTrips = [
+  { name: "Schleuse am Riffhang", main: true, shortcut: null, out: outerToGate, back: upOutside },
+  { name: "Schleuse durch den vorbereiteten Hafenschacht", main: true, shortcut: "prepared", out: (game: ReefGame) => { downShaft(game); toGate(game); }, back: upOutside },
+  { name: "Kalkrippe und Schleuse in einem Tauchgang", main: true, shortcut: "sameDive", out: (game: ReefGame) => {
+    downShaft(game);
+    openShortcut(game);
+    toGate(game);
+    const mined = game.heard("tileMined");
+    requireContent(mined.length === 2 && [21, 22].every((y) => mined.some((tile) => tile.x === ribX && tile.y === y)), "Beide Kacheln der Kalkrippe müssen beim Tauchgang abgebaut werden");
+    requireContent(game.focus().nearbyObject === gate.id, "Die Schleuse muss nach der Kalkrippe erreichbar sein");
+    game.step({ a: { interact: true, aim: { x: gate.x + 0.5, y: gate.y + 0.5 } } });
+    requireContent(game.heard("objectUsed").at(-1)?.object === gate.id, "Die Schleuse muss sich im selben Tauchgang benutzen lassen");
+    requireContent(game.heard("playerLeftWater").length === 0, "Vor der Schleuse darf die Figur noch nicht auftauchen");
+  }, back: upOutside },
+  { name: "Fund am Kielbogen", main: false, shortcut: null, out: (game: ReefGame) => {
+    const target = object("treibholz-kielbogen");
+    if (target.kind !== "pickup") throw new Error("Fund am Kielbogen fehlt");
+    westToPickup(game, reef, target);
+    collectAtReach(game, target);
+  }, back: (game: ReefGame) => {
+    const target = object("treibholz-kielbogen");
+    if (target.kind !== "pickup") throw new Error("Fund am Kielbogen fehlt");
+    upOutside(game, target);
+  } },
+  { name: "Fund in der Lotnische", main: false, shortcut: null, out: (game: ReefGame) => {
+    const target = object("segel-lotnische");
+    if (target.kind !== "pickup") throw new Error("Fund in der Lotnische fehlt");
+    downShaft(game);
+    follow(game, "Vom Schacht zur Lotnische", { moveX: 1 }, () => isReachable(game, reef, target));
+    collectAtReach(game, target);
+  }, back: (game: ReefGame) => {
+    follow(game, "Von der Lotnische zurück zur Leiter", { moveX: -1 }, () => xOf(game) <= shaftX + 0.6);
+    upShaft(game);
+  } },
+] as const;
+
+describe("K10: Luftreserve auf den Riffwegen", () => {
+  it.each(reefTrips.flatMap((route) => kits.map((kit) => ({ route, kit }))))("$route.name mit $kit.name", ({ route, kit }) => {
+    const probes = [0, wrongTurn].map((delay) => {
+      const game = testGame(reef);
+      game.give("a", { ...(route.shortcut !== null && { pickaxe: 1 }), ...kit.items });
+      game.step();
+      if (kit.food) {
+        const soup = reef.items.find(({ id }) => id === "algae-soup");
+        if (soup?.kind !== "food") throw new Error("Algensuppe fehlt");
+        game.command("a", { type: "eat", item: soup.id });
+        game.run(soup.eatSeconds + 2 * STEP_SECONDS);
+      }
+      game.run(air.refillSeconds);
+      let minimum = game.player().airSeconds;
+      if (route.shortcut === "prepared") {
+        // Die Rippe lässt sich beim ersten Tauchgang öffnen. Danach oben volltanken und erst dann weiter.
+        const preparation = measureAir(game);
+        downShaft(preparation);
+        openShortcut(preparation);
+        preparation.waitUnderwater(delay);
+        upShaft(preparation);
+        minimum = preparation.minimum;
+        game.run(air.refillSeconds);
+      }
+      const trip = measureAir(game);
+      route.out(trip);
+      trip.waitUnderwater(delay);
+      route.back(trip);
+      expect(game.heard("airDepleted")).toEqual([]);
+      expect(underwater(game)).toBe(false);
+      return { minimum: Math.min(minimum, trip.minimum), capacity: trip.capacity };
+    });
+    const [usual, delayed] = probes;
+    if (!usual || !delayed) throw new Error("Luftproben fehlen");
+    const min = Math.min(usual.minimum, delayed.minimum);
+    requireContent(min >= airReserve, `${route.name}, ${kit.name}: niedrigste Luftreserve ${min.toFixed(2)} s, erwartet mindestens ${airReserve} s`);
+    if (route.shortcut === "sameDive" && kit === kits[0]) {
+      requireContent(delayed.minimum <= 9, `${route.name}: ${delayed.minimum.toFixed(2)} s Restluft, erwartet höchstens 9 s`);
+    }
+    const fraction = (usual.capacity - usual.minimum) / usual.capacity;
+    requireContent(fraction <= (route.main ? 0.6 : 0.9), `${route.name}: ${(fraction * 100).toFixed(1)} % Luft auf regulärer Strecke verbraucht`);
+    if (import.meta.env.VITE_TIEFSTAND_STRECKEN === "1") {
+      console.warn(`${route.name} · ${kit.name} · ${usual.minimum.toFixed(2)} s, mit Umweg ${delayed.minimum.toFixed(2)} s`);
+    }
+  });
+});
 
 describe("Wege und Luft im Riff", () => {
   it.each(["Riffhang", "Hafenschacht"] as const)("kommt nass über %s zur Schleuse und zurück an die Luft", (route) => {
