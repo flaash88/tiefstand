@@ -17,10 +17,12 @@ import { createHotbar } from "./hotbar";
 import { createHud } from "./hud";
 import { createIntro } from "./intro";
 import { createKeyboard } from "./keyboard";
+import { mountLettering } from "./lettering";
 import { createLoading } from "./loading";
 import { createMouse } from "./mouse";
 import { createPauseMenu } from "./pause";
 import pcStyles from "./pc.css?inline";
+import deskStyles from "./desk.css?inline";
 import { createPictures } from "./picture";
 import { defineCursors, drawMenu, type CursorName } from "./pixels";
 import { createPrompt } from "./prompt";
@@ -80,7 +82,7 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
   };
   const sideWindows = () => [bag, desk, sluice, radioWindow];
   const bag = createBag(game, (isOpen) => sideToggled(isOpen ? bag : null));
-  const desk = createDesk(game, tooltip, (isOpen) => sideToggled(isOpen ? desk : null));
+  const desk = createDesk(game, tooltip, (isOpen) => sideToggled(isOpen ? desk : null), releaseAll, locate);
   const sluice = createSluice(game, hud, (isOpen) => sideToggled(isOpen ? sluice : null));
   const radio = createRadio(game, sound);
   const breath = createBreath(game, isTouch, radio.node, locate);
@@ -97,10 +99,10 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
     mouse.release();
     presses.releaseAll();
     if (isOpen) closeSide();
-  });
+  }, locate);
   const compass = createCompass(game, saves?.slot);
-  const quests = createQuestList(game, compass);
-  const savePanel = saves ? createSavePanel(game, saves, isTouch, () => pause.open()) : null;
+  const quests = createQuestList(game, compass, locate);
+  const savePanel = saves ? createSavePanel(game, saves, isTouch, () => pause.open("saves")) : null;
   const savedSign = saves ? createSavedSign(game) : null;
   const blackout = createBlackout(game, () => {
     closeSide();
@@ -115,7 +117,7 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
   const bagButton = button("square bag-button", texts.hud.bag, pixelArt(drawGlyph("bag"), 3), el("kbd", "", texts.bag.keys.craft));
   onTap(bagButton, () => (isTouch() ? bag.open() : desk.toggle("craft")));
   const menuButton = button("square menu-button", texts.pause.menu, pixelArt(drawMenu(), 2), el("kbd", "", "Esc"));
-  onTap(menuButton, pause.open);
+  onTap(menuButton, () => pause.open());
 
   let steeredWith: Exclude<Hand, "touch"> = "letters";
   const hints = createHints(
@@ -154,8 +156,8 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
   const keyboard = createKeyboard(window, {
     presses,
     talk: (event) => {
-      if (intro?.handleKey(event) || loading.handleKey(event) || pause.handleKey(event) || dialog.handleKey(event) || sluice.handleKey(event)) return true;
-      if (event.code !== "Tab" || !isSideOpen() || document.activeElement !== document.body) return false;
+      if (intro?.handleKey(event) || loading.handleKey(event) || (pause.isOpen() ? pause.handleKey(event) : dialog.handleKey(event) || sluice.handleKey(event) || desk.handleKey(event))) return true;
+      if (event.code !== "Tab" || pause.isOpen() || !isSideOpen() || document.activeElement !== document.body) return false;
       (radioWindow.isOpen() ? radioWindow : ownBag()).focus();
       return true;
     },
@@ -187,8 +189,9 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
   });
 
   defineCursors(page);
+  mountLettering(root, signal);
   root.append(
-    el("style", "", styles, pcStyles, storyStyles),
+    el("style", "", styles, pcStyles, deskStyles, storyStyles),
     ...breath.nodes,
     ...prompt.nodes,
     hints.node,

@@ -99,8 +99,13 @@ export interface StationDef {
   readonly cost: readonly ItemStack[];
 }
 
+/** Ordnung im Craften-Fenster. `diving`: Luft und Tauchen, `building`: Bauteile. */
+export type RecipeGroup = "tool" | "diving" | "weapon" | "building" | "furniture" | "food" | "clothing";
+
 export interface RecipeDef {
   readonly id: RecipeId;
+  /** Fehlt sie, folgt sie aus der Art des Ergebnisses. */
+  readonly group?: RecipeGroup;
   /** `harbor`: an der Werkbank. */
   readonly station: "anywhere" | "harbor";
   /** Dazu muss dieser Werkplatz stehen. Dann ist `station` immer `harbor`. */
