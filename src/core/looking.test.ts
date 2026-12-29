@@ -98,6 +98,15 @@ describe("Zur Maus schauen", () => {
     expect(sea.player()).toMatchObject({ facing: "right", pose: "swim" });
   });
 
+  it("am Meeresgrund zählt die Maus wie an Land", () => {
+    const g = testGame(testContent(testMap(HALL, { x: 10, y: 2 }, 0)));
+    g.step();
+    g.step(moved(LEFT));
+    expect(g.player()).toMatchObject({ facing: "left", pose: "idle" });
+    g.step(moved(RIGHT, { moveX: -1 }));
+    expect(g.player()).toMatchObject({ facing: "right", pose: "run" });
+  });
+
   it("im Gespräch zählt die Maus nicht, auch am Funk", () => {
     const g = start();
     g.patch({ dialogs: [{ dialog: "funk", node: "anfang", startedBy: "a", votes: {} }] });
