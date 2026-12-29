@@ -293,7 +293,11 @@ export function createSaves(options: Options): SaveSlots {
     let savedState = initial;
     /** Gleich wird neu geladen. Ab da darf der alte Stand den neuen nicht mehr überschreiben. */
     let isLeaving = false;
-    /** Die Datenbank schreibt einen Stand nach dem anderen. Kommt inzwischen ein neuerer, ersetzt er den wartenden. */
+    /**
+     * Die Datenbank bekommt eines nach dem anderen, sonst hielte sich dieser Reiter selbst für einen fremden. Sicherungen und
+     * Bilder warten in der Schlange, beim Stand ersetzt ein neuerer den wartenden.
+     */
+    const queue: (() => Promise<void>)[] = [];
     let next: (() => Promise<void>) | null = null;
     let writing: Promise<void> | null = null;
 
@@ -331,18 +335,29 @@ export function createSaves(options: Options): SaveSlots {
       return instead;
     }
 
-    /** Der Platz wurde in einem anderen Reiter geleert. Was dieser hier noch geschrieben hat, darf ihn nicht wieder füllen. */
-    function giveUp(own: string | null): void {
-      if (own !== null && read(key) === own) forget(key);
-      if (!isLeaving) restart(null);
+    /** Ein anderer Reiter war hier. Hat er den Platz geleert, darf ihn auch die Kopie `own` von diesem nicht wieder füllen. */
+    function giveWay(to: SlotVersion, own: string | null): void {
+      if (!to.head && own !== null && read(key) === own) forget(key);
+      if (!isLeaving) restart(to.head ? slot : null);
     }
 
     async function drain(): Promise<void> {
-      for (let job = next; job; job = next) {
-        next = null;
+      for (;;) {
+        let job = queue.shift();
+        if (!job && next) [job, next] = [next, null];
+        if (!job) break;
         await job();
       }
       writing = null;
+    }
+
+    /** Stellt `work` hinten an. Wirft, wenn `work` wirft. */
+    function inTurn<T>(work: () => Promise<T>): Promise<T> {
+      const done = new Promise<T>((resolve, reject) => {
+        queue.push(() => work().then(resolve, reject));
+      });
+      writing ??= drain();
+      return done;
     }
 
     function save(): void {
@@ -361,10 +376,8 @@ export function createSaves(options: Options): SaveSlots {
       next = async () => {
         try {
           const instead = await storeGame(text);
-          if (instead && !instead.head) giveUp(text);
-          else if (instead) {
-            if (!isLeaving) restart();
-          } else if (!isCopied) succeeded(state, savedAt);
+          if (instead) giveWay(instead, text);
+          else if (!isCopied) succeeded(state, savedAt);
         } catch (error) {
           console.warn("Die Datenbank hat den Spielstand nicht genommen.", error);
           if (!isCopied) failed();
@@ -404,13 +417,11 @@ export function createSaves(options: Options): SaveSlots {
       async secure(before) {
         const text = writeSave(before, stamp());
         try {
-          const version = await store.version(slot);
-          if (version && !version.head && version.savedAt !== base) {
-            giveUp(copy);
-            return false;
-          }
-          backups = [...backups, await store.addBackup(slot, backupHeadOf(headOf(text)), await pack(text))];
-          return true;
+          const data = await pack(text);
+          const { backup, instead } = await inTurn(() => store.addBackup(slot, backupHeadOf(headOf(text)), data, base));
+          if (instead) giveWay(instead, copy);
+          else backups = [...backups, backup];
+          return !instead;
         } catch (error) {
           console.warn("Die Sicherung ist misslungen. Die Schleuse bleibt zu.", error);
           return false;
@@ -423,7 +434,10 @@ export function createSaves(options: Options): SaveSlots {
         restart(stored.startsWith(REMOVED) ? null : slot);
         return true;
       },
-      storePicture: (picture) => ask(store.putPicture(slot, picture), undefined),
+      async storePicture(picture) {
+        // Ist inzwischen ein anderer Reiter dran, gehört das Bild niemandem mehr. Das Umschalten übernimmt das Speichern.
+        await ask(inTurn(() => store.putPicture(slot, picture, base)), null);
+      },
       exportSave() {
         const savedAt = now().toISOString();
         return new File([writeSave(running().state, savedAt)], `tiefstand-${savedAt.slice(0, 10)}.json`, { type: "application/json" });

@@ -35,10 +35,17 @@ describe("Datenbank der Spielstände", () => {
 
   it("legt dieselbe Sicherung nur einmal an, zwei verschiedene vom selben Zeitpunkt aber beide", async () => {
     const store = createSaveStore(() => new IDBFactory());
-    const add = (text: string) => store.addBackup(1, { savedAt: "a", day: 1, stage: 1 }, data(text));
+    const add = (text: string) => store.addBackup(1, { savedAt: "a", day: 1, stage: 1 }, data(text)).then(({ backup }) => backup);
     const [one, two] = [await add("eins"), await add("zwei")];
     expect(await add("eins")).toEqual(one);
-    expect((await store.backups(1)).map(({ id }) => id)).toEqual([one.id, two.id]);
+    expect((await store.backups(1)).map(({ id }) => id)).toEqual([one?.id, two?.id]);
+  });
+
+  it("leert keinen Platz, auf dem inzwischen etwas Neueres liegt", async () => {
+    const store = createSaveStore(() => new IDBFactory());
+    await store.putGame(1, { head: head("b"), data: data("neu") }, null);
+    await store.clearGame(1, "a");
+    expect(textOf((await store.game(1))?.data)).toBe("neu");
   });
 
   it("wartet nur einmal auf eine Datenbank, die nicht antwortet", async () => {

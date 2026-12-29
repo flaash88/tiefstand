@@ -20,6 +20,8 @@ function browser(entries: Record<string, string> = {}) {
   const data = new Map(Object.entries(entries));
   const factory = new IDBFactory();
   const state = { isCopyFull: false, isCopyDenied: false, isDatabaseBroken: false, minute: 0 };
+  /** Hält Sicherungen und Bilder kurz vor der Datenbank auf, als wäre das Packen langsam. */
+  const held: { until: Promise<unknown> } = { until: Promise.resolve() };
   const guard = () => {
     if (state.isCopyDenied) throw new Error("verboten");
   };
@@ -47,11 +49,15 @@ function browser(entries: Record<string, string> = {}) {
   const store = () => {
     const real = createSaveStore(() => factory);
     return new Proxy(real, {
-      get: (target, name: keyof typeof real) =>
-        state.isDatabaseBroken ? () => Promise.reject(new Error("kaputt")) : target[name],
+      get: (target, name: keyof typeof real) => {
+        if (state.isDatabaseBroken) return () => Promise.reject(new Error("kaputt"));
+        if (name === "addBackup") return (...args: Parameters<typeof target.addBackup>) => held.until.then(() => target.addBackup(...args));
+        if (name === "putPicture") return (...args: Parameters<typeof target.putPicture>) => held.until.then(() => target.putPicture(...args));
+        return target[name];
+      },
     });
   };
-  return { data, state, storage, now, store, database: createSaveStore(() => factory) };
+  return { data, state, held, storage, now, store, database: createSaveStore(() => factory) };
 }
 type Browser = ReturnType<typeof browser>;
 
@@ -408,6 +414,36 @@ describe("Löschen", () => {
     expect((await openTab(own)).saves.backups()).toEqual([]);
   });
 
+  it.each(["leer", "schon mit einem neuen Spiel"])("lässt keine Sicherung und kein Bild mehr herein, die gerade unterwegs sind (Platz %s)", async (then) => {
+    const own = browser();
+    own.state.isCopyDenied = true;
+    const tab = await openTab(own);
+    tab.walk(1);
+    tab.saves.save();
+    await settle();
+    let release = () => {};
+    own.held.until = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const secured = tab.saves.secure(tab.session.state);
+    const pictured = tab.saves.storePicture(new Blob(["alt"]));
+    await settle();
+    await openPage(own).slots.remove(1);
+    if (then !== "leer") {
+      own.state.minute++;
+      const fresh = await openTab(own);
+      fresh.walk(3);
+      fresh.saves.save();
+      await settle();
+    }
+    release();
+    expect(await secured).toBe(false);
+    await pictured;
+    expect(tab.reload).toHaveBeenCalledExactlyOnceWith(then === "leer" ? null : 1);
+    expect(await own.database.backups(1)).toEqual([]);
+    expect(await own.database.picture(1)).toBeNull();
+  });
+
   it("gilt auch für eine alte Kopie, die erst später wieder lesbar ist", async () => {
     const own = browser();
     const tab = await openTab(own);
@@ -725,6 +761,20 @@ describe("Bevor das Meer sank", () => {
     await pullLever();
     expect(saved).toHaveLength(1);
     expect((await openTab(own)).session.state.progress.openedSluices).toEqual(["tor"]);
+  });
+
+  it("wartet, bis der letzte Stand gespeichert ist, und hält ihn nicht für einen fremden", async () => {
+    const own = browser();
+    const { saves, session, walk, reload } = await openTab(own);
+    walk(1);
+    saves.save();
+    walk(1);
+    const secured = saves.secure(session.state);
+    saves.save();
+    expect(await secured).toBe(true);
+    await settle();
+    expect(reload).not.toHaveBeenCalled();
+    expect((await openTab(own)).session.state).toEqual(session.state);
   });
 
   it("überschreibt nie eine ältere, auch wenn dieselbe Schleuse noch einmal geöffnet oder neu angefangen wird", async () => {
