@@ -10,7 +10,7 @@ Ziel: ein Riff, eine Schleuse, eine Stimme. Zuerst allein, dann zu zweit. Regeln
 4. **Daniel testet am PC** und gibt frei oder schickt Feedback
 5. **Nachbessern:** F8, M8, M9, K5. Dann gleichzeitig **Sehen und Hören:** M7 (vorgezogen), M10, M11, M12, K6 und **Fundament:** F9, F10. Danach **Kampf im Riff** mit der Karte, in zwei Hälften:
    - **5a Die drei kleinen Gegner:** F11, dann gleichzeitig F12, K7, M13, M14, danach K8. **Daniel testet die sechs Lagen.** Der Boss beginnt erst, wenn sich der Kampf gut anfühlt.
-   - **5b Der Kalkrücken und die Karte:** F13, F14, M15, M16, K9. Daniel testet das ganze Riff.
+   - **5b Der Kalkrücken und die Karte:** F13, F14, M15, M16, M17, K9. Daniel testet das ganze Riff.
 6. **Koop:** F5, dann M6, M5 und K4
 7. **Daniel testet zu zweit** und gibt frei. Danach geht es nach `SPIELBUCH.md`, Abschnitt 22, weiter.
 
@@ -162,10 +162,11 @@ Voraussetzung: **Daniels Freigabe der sechs Lagen.** Ablauf in `SPIELBUCH-GEHEIM
 - Die Wahl am Ende, beide Wege vollständig, mit Arbeitsfläche zum Bauen
 - Bündel liegt vor dem Eingang. Ablauf so anlegen, dass die nächsten Bosse ihn wiederverwenden.
 
-### F14: Karte, was man gesehen hat
+### F14: Karte und Schlafen
 Voraussetzung: F9. Regeln in `SPIELBUCH.md`, Abschnitt 6.
 
 - Gesehene Felder je Welt, sparsam gespeichert. Eigene Zeichen setzen und löschen.
+- **Schlafen** nach `SPIELBUCH.md`, Abschnitt 5: Bett im Pegelhaus, dösen am Rastplatz
 - Bündel, Rastplätze, Gegend der Aufgaben, frühere Wasserstände mit ihrem Tag
 
 ### F5: Koop
@@ -308,6 +309,7 @@ Voraussetzung: M7. Regeln in `SPIELBUCH.md`, Abschnitt 19.
 Voraussetzung: M8, M9. Regeln in `SPIELBUCH.md`, Abschnitt 18.
 
 - Zuerst ein Bild von Craften, Pause und Gespräch im neuen Stil, mit „Daniel entscheidet:“. Dann erst der Rest.
+- Craften: Gruppen, „Geht jetzt“, Lieblinge und Suche von Anfang an (`SPIELBUCH.md`, Abschnitt 9). Mit 60 erfundenen Rezepten geprüft, nur mit Tastatur bedienbar. Solange man im Suchfeld tippt, bewegt sich die Figur nicht.
 - Craften: gewähltes Rezept groß, Fehlendes mit Menge, größere Symbole, mehr Luft dazwischen
 - Pause in Bereichen: Weiterspielen, Aufgabe, Einstellungen, Steuerung, Spielstand
 - Gespräch: Figuren stehen auseinander und schauen sich an, kleines Bild der Person, größere Schrift
@@ -332,6 +334,14 @@ Voraussetzung: F11, M12. Fenster-Chat. Regeln in `SPIELBUCH.md`, Abschnitt 2, 4 
 - Zielen mit der Maus und nur mit Tastatur. Feine Linie für die Flugbahn von Eimer und Harpune.
 - Hinweise treten im Kampf zurück. Schwierigkeit in den Einstellungen.
 - Texte: neue Dinge, Sätze beim Aufwachen, Veits Bemerkungen zu den ersten Gestrandeten
+
+### M17: Musik über den Tag
+Voraussetzung: M13. Grafik-Chat. Regeln in `SPIELBUCH.md`, Abschnitt 19.
+
+- Ein ruhiges Stück für den Morgen und eines für den Abend im Hafen, dazu je eines fürs Riff nass und trocken
+- „Lose Planke“ für Steg und Angeln, „Der Pegel sinkt“ für die Tiefe
+- Zusammen klingt ungefähr ein Drittel der Zeit Musik, nie zwei Stücke zugleich, nie um 19 Uhr
+- Datei zum Anhören, mit „Daniel entscheidet:“
 
 ### M15: Die Karte
 Voraussetzung: F14. Fenster-Chat. Regeln in `SPIELBUCH.md`, Abschnitt 6.
