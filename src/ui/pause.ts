@@ -9,7 +9,7 @@ export type PauseSection = (typeof SECTIONS)[number];
 
 export interface PauseMenu {
   readonly node: HTMLElement;
-  /** Ohne Angabe beginnt es bei der Aufgabe. */
+  /** Ohne Angabe beginnt es bei der Aufgabe, oder beim Spielstand, solange das Speichern nicht klappt. */
   open(section?: PauseSection): void;
   isOpen(): boolean;
   /** Liefert, ob das Menü die Taste genommen hat. */
@@ -36,7 +36,7 @@ export function createPauseMenu(
   /** Im Koop gibt es keine Pause, dort weiß nur das Menü selbst, ob es offen ist. */
   let isWanted = false;
   let isShown = false;
-  let wanted: PauseSection = "quests";
+  let wanted: PauseSection | null = null;
 
   const resume = button("choice main", texts.pause.resume, el("kbd", "", "Esc"), texts.pause.resume);
   onTap(resume, close);
@@ -117,22 +117,32 @@ export function createPauseMenu(
     }
   }
 
+  /** Tab geht im Menü im Kreis, nie in ein Fenster dahinter. Liefert, ob der Schritt damit schon getan ist. */
+  function keepInside(isBack: boolean): boolean {
+    const stops = [...box.querySelectorAll<HTMLElement>("button, input")].filter((part) => part.offsetParent !== null && part.tabIndex >= 0);
+    const { activeElement } = document;
+    const [first, last] = isBack ? [stops.at(-1), stops[0]] : [stops[0], stops.at(-1)];
+    if (box.contains(activeElement) && activeElement !== last) return false;
+    first?.focus();
+    return true;
+  }
+
   const check = () => {
     const isOpen = isWanted || game.paused;
     if (isOpen === isShown) return;
     isShown = isOpen;
     if (isOpen) {
       saves?.reset();
-      show(wanted);
+      show(wanted ?? (saves?.isFailing() ? "saves" : "quests"));
     }
-    wanted = "quests";
+    wanted = null;
     node.classList.toggle("hidden", !isOpen);
     dropFocus();
     onToggle(isOpen);
   };
 
-  function open(section: PauseSection = "quests"): void {
-    wanted = section;
+  function open(section?: PauseSection): void {
+    wanted = section ?? null;
     isWanted = true;
     game.setPaused(true);
     check();
@@ -150,7 +160,7 @@ export function createPauseMenu(
     node,
     open,
     isOpen: () => isShown,
-    handleKey({ code, repeat }) {
+    handleKey({ code, repeat, shiftKey }) {
       if (!isShown) return false;
       if (code === "Escape") {
         if (!repeat && !saves?.dismiss()) close();
@@ -160,11 +170,7 @@ export function createPauseMenu(
         if (!repeat) toggleFullscreen();
         return true;
       }
-      // Von außen führt Tab ins Menü, nicht in ein Fenster, das dahinter noch offen ist.
-      if (code === "Tab" && !box.contains(document.activeElement)) {
-        resume.focus();
-        return true;
-      }
+      if (code === "Tab") return keepInside(shiftKey);
       if (code.startsWith("Arrow")) steer(code);
       return RESTING.test(code);
     },
