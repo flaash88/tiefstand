@@ -110,8 +110,15 @@ export function createPauseMenu(
     const inside = [...here.page.querySelectorAll<HTMLElement>("button, input")].filter((part) => part.offsetParent !== null);
     const marked = inside.findIndex((part) => part === activeElement);
     if (marked >= 0) {
-      if (code === "ArrowLeft") here.tab.focus();
-      else if (step !== 0) inside[Math.max(0, Math.min(inside.length - 1, marked + step))]?.focus();
+      // Was nebeneinander zur Auswahl steht, ist eine Zeile: seitlich zum Nachbarn, auf und ab daran vorbei.
+      const group = activeElement?.closest("[role=radiogroup]") ?? null;
+      const neighbour = inside[marked + (code === "ArrowRight" ? 1 : -1)];
+      if (step !== 0) {
+        const next = (step > 0 ? inside.slice(marked + 1) : inside.slice(0, marked).toReversed()).find((part) => !group?.contains(part));
+        const chosen = next?.closest("[role=radiogroup]")?.querySelector<HTMLElement>("[aria-checked=true]");
+        (chosen ?? next)?.focus();
+      } else if (group && neighbour && group.contains(neighbour)) neighbour.focus();
+      else if (code === "ArrowLeft") here.tab.focus();
     } else if (code === "ArrowRight") {
       inside[0]?.focus();
     } else if (step !== 0) {

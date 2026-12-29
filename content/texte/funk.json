@@ -470,7 +470,7 @@
         "when": [
           {
             "is": "messageReceived",
-            "message": "veit-erster-ruf"
+            "message": "veit-weg"
           }
         ]
       },
@@ -492,7 +492,7 @@
         "when": [
           {
             "is": "messageReceived",
-            "message": "veit-erster-ruf"
+            "message": "veit-weg"
           }
         ]
       },
@@ -514,14 +514,14 @@
         "when": [
           {
             "is": "messageReceived",
-            "message": "veit-erster-ruf"
+            "message": "veit-weg"
           }
         ]
       },
       "delaySeconds": 5,
       "noise": 0.15,
       "lines": [
-        "Da rollt etwas. Sag bitte, dass es an mir vorbeirollt.",
+        "Da ist etwas gerollt. An mir vorbei. Danke, wer immer das war.",
         "Ein Igel, oder? Im Wasser waren die langsam. Es hat ihnen nur nie wer ein Gefälle gezeigt."
       ]
     },
@@ -536,14 +536,14 @@
         "when": [
           {
             "is": "messageReceived",
-            "message": "veit-erster-ruf"
+            "message": "veit-weg"
           }
         ]
       },
-      "delaySeconds": 5,
+      "delaySeconds": 25,
       "noise": 0.1,
       "lines": [
-        "Du hast ihn zurückgetragen? Ins Wasser?",
+        "Du trägst Tiere zurück ins Wasser? Einzeln?",
         "Mich hat noch nie wer getragen. Ich sag das nur so, in den Raum hinein."
       ]
     },

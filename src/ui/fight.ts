@@ -1,5 +1,5 @@
 /** Was die Anzeige über Leben, Hände und Essen wissen muss. Ohne Browser, damit es sich testen lässt. */
-import type { EquipmentSlot, FighterState, FoodDef, GadgetDef, GameContent, GameState, Hand, ItemId, PlayerState, WeaponDef } from "../contracts";
+import type { EquipmentSlot, FighterState, FoodDef, GadgetDef, GameCommand, GameContent, GameState, Hand, ItemId, PlayerState, WeaponDef } from "../contracts";
 import { countOf, hotbarView } from "./views";
 
 /** Darunter wird die Kerze klein, siehe Ereignis `healthLow`. */
@@ -101,6 +101,17 @@ export function rightView(content: GameContent, player: PlayerState, isPointing:
 export interface Grip {
   readonly hand: Hand;
   readonly placeable: ItemId | null;
+}
+
+/** Hält die Figur gerade dieses Bauteil? Es bleibt gewählt, während sie eine Waffe hält. */
+export const isHolding = ({ fighter, selectedPlaceable }: PlayerState, item: ItemId) => selectedPlaceable === item && (fighter?.hand ?? "tool") === "tool";
+
+/** Was dafür zu befehlen ist. */
+export function toHold({ fighter, selectedPlaceable }: PlayerState, { hand, placeable }: Grip): readonly GameCommand[] {
+  return [
+    ...(fighter && fighter.hand !== hand ? [{ type: "takeInHand", hand } as const] : []),
+    ...(hand === "tool" && placeable !== selectedPlaceable ? [{ type: "selectPlaceable", item: placeable } as const] : []),
+  ];
 }
 
 /** Das Mausrad geht der Reihe nach durch alles, was man hat. `null`: Es gibt nichts anderes. */

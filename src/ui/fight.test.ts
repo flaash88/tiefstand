@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { FighterState, GameContent, PlayerState } from "../contracts";
 import { createSoloSession } from "../core/soloSession";
 import { testContent, testMap } from "../core/testContent";
-import { candleView, createAlarm, createDoubleTap, foodFor, leftView, nextGrip, numberOfPart, rightView, slotOf, usesGadget } from "./fight";
+import { candleView, createAlarm, createDoubleTap, foodFor, isHolding, leftView, nextGrip, numberOfPart, rightView, slotOf, toHold, usesGadget } from "./fight";
 import { ownPlayer } from "./views";
 
 const strike = { kind: "strike", windupSeconds: 0.1, damage: 10, reach: 3, knockback: 2, activeSeconds: 0.1, recoverSeconds: 0.2 } as const;
@@ -109,6 +109,14 @@ describe("Auswählen", () => {
   it("findet zurück, wenn das gewählte Bauteil gerade aus ist, und bietet ohne alles nichts an", () => {
     expect(nextGrip(content, player({}, { selectedPlaceable: "leiter" }), 1)).toEqual({ hand: "melee", placeable: null });
     expect(nextGrip(content, player({ equipment: { melee: null, ranged: null, gadget: null } }), 1)).toBeNull();
+  });
+
+  it("nimmt für ein Bauteil zuerst wieder das Werkzeug, und merkt es sich neben einer Waffe", () => {
+    const armed = player({ hand: "melee" }, { selectedPlaceable: "leiter" });
+    expect(isHolding(armed, "leiter")).toBe(false);
+    expect(toHold(armed, { hand: "tool", placeable: "leiter" })).toEqual([{ type: "takeInHand", hand: "tool" }]);
+    expect(toHold(player({}, { selectedPlaceable: "leiter" }), { hand: "melee", placeable: null })).toEqual([{ type: "takeInHand", hand: "melee" }]);
+    expect(toHold(player(null), { hand: "tool", placeable: "leiter" })).toEqual([{ type: "selectPlaceable", item: "leiter" }]);
   });
 
   it("gibt Bauteilen mit Waffen die Zahlen ab 4", () => {

@@ -63,7 +63,7 @@ html[data-cursor="none"] { cursor: none; }
 .prompt .hidden { display: none; }
 
 /* Das Bauteil liegt bereit, jetzt gehört es in die Hand. */
-#ui .hotbar.wanted .slot:not(.none) { filter: drop-shadow(0 0 5px var(--brass)); animation: beckon 1.1s ease-in-out infinite; }
+#ui .hotbar.wanted .parts-in-reach .slot:not(.none) { filter: drop-shadow(0 0 5px var(--brass)); animation: beckon 1.1s ease-in-out infinite; }
 
 /* Schleuse und Gespräch rücken am PC näher an die Figur. */
 #ui[data-controls="keys"] .sluice { top: 50%; right: auto; left: calc(50% + 190px); width: min(440px, calc(50vw - 190px - var(--right))); transform: translateY(-50%); animation-name: appear; }
@@ -106,7 +106,7 @@ html[data-cursor="none"] { cursor: none; }
 @media (min-width: 1200px) and (min-height: 700px) {
   .candle { --dot: 4px; }
 }
-.candle.shown { opacity: 1; visibility: visible; transition: opacity 0.12s; }
+.candle.shown { opacity: 1; visibility: inherit; transition: opacity 0.12s; }
 .candle .pixels { filter: drop-shadow(0 0 1px var(--ink)); }
 .candle.hit .pixels { animation: flinch 0.32s steps(4) both; }
 @keyframes flinch {
@@ -147,7 +147,7 @@ html[data-cursor="none"] { cursor: none; }
 .plate .amount:empty { display: none; }
 .plate .drop { display: inline-block; width: 8px; height: 8px; margin: 2px 5px 0 0; background: transparent; box-shadow: inset 0 0 0 2px var(--salt-dim); }
 .plate .drop.full { background: var(--sea); box-shadow: none; }
-.plate.nothing :is(.picture, .words) { opacity: 0.45; }
+.plate.idle :is(.picture, .words) { opacity: 0.45; }
 .plate.busy :is(.picture, .words) { opacity: 0.55; }
 .press { display: grid; place-items: center; min-width: 24px; }
 #ui .hotbar[data-aims="mouse"] .press kbd, #ui .hotbar[data-aims="keys"] .press .mouse { display: none; }
@@ -180,9 +180,14 @@ html[data-cursor="none"] { cursor: none; }
 /* ---- Schwierigkeit ---- */
 
 .difficulty { margin-bottom: 18px; }
-.level-choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 15px; margin: 9px 3px 0; }
+.level-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 15px; margin: 9px 3px 0; }
 #ui .level-choice { --frame: var(--line-dim); display: grid; place-items: start; align-content: start; gap: 4px; min-height: 48px; padding: 9px 12px; text-align: left; background: var(--panel); box-shadow: var(--edge); }
 #ui .level-choice:hover { background: var(--ink-soft); }
 #ui .level-choice strong { font-size: 17px; }
 #ui .level-choice span { font-weight: 500; font-size: 14px; line-height: 1.35; color: var(--salt-dim); }
 #ui .level-choice[aria-checked="true"] { color: var(--salt); background: var(--picked); --frame: var(--salt); }
+/* Auf niedrigen Bildschirmen passt sonst der letzte Knopf nicht mehr ins Bild. */
+@media (max-height: 800px) {
+  #ui[data-controls="keys"] .volume { min-height: 36px; }
+  .difficulty, #ui[data-controls="keys"] .volumes { margin-bottom: 10px; }
+}

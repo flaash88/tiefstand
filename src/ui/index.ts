@@ -361,7 +361,7 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
     hud.update(player, isFighting);
     trajectory.update(focus);
     compass.update(player);
-    hotbar.update(player, mouse.pointer() ? "mouse" : "keys", usesObject(focus) ? labelOf(focus.aimedObject ?? focus.nearbyObject) : null);
+    hotbar.update(player, mouse.isResting() ? "keys" : "mouse", usesObject(focus) ? labelOf(focus.aimedObject ?? focus.nearbyObject) : null);
     answerMining(player, focus);
     updateUse(player, focus);
     updatePad(player, focus);

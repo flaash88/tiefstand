@@ -2,7 +2,7 @@ import type { EquipmentSlot, GameHandle, ItemId, PixelImage, PlayerState } from 
 import { drawGlyph, drawItem } from "../art/icons";
 import texts from "../../content/texte/oberflaeche.json";
 import { button, el, onTap, pixelArt, replay, setText, setVar } from "./dom";
-import { foodFor, gadgetOf, isRefusal, leftView, nextGrip, numberOfPart, rightView, type Grip, type LeftView, type RightView } from "./fight";
+import { foodFor, gadgetOf, isRefusal, leftView, nextGrip, numberOfPart, rightView, toHold, type Grip, type LeftView, type RightView } from "./fight";
 import { drawMouse } from "./pixels";
 import { drawPlace } from "./signs";
 import type { Tooltip } from "./tooltip";
@@ -55,11 +55,8 @@ export function createHotbar(game: GameHandle, tooltip: Tooltip, note: (text: st
 
   /* ---- Auswählen ---- */
 
-  const grip = ({ hand, placeable }: Grip) => {
-    const { fighter, selectedPlaceable } = ownPlayer(game);
-    if (fighter && fighter.hand !== hand) game.dispatch({ type: "takeInHand", hand });
-    // Das Bauteil bleibt gewählt, während man eine Waffe hält.
-    if (hand === "tool" && placeable !== selectedPlaceable) game.dispatch({ type: "selectPlaceable", item: placeable });
+  const grip = (next: Grip) => {
+    for (const command of toHold(ownPlayer(game), next)) game.dispatch(command);
   };
   const pickPart = (index: number) => {
     const player = ownPlayer(game);
@@ -147,7 +144,7 @@ export function createHotbar(game: GameHandle, tooltip: Tooltip, note: (text: st
     if (item) showItem(right.picture, item, 2);
     else show(right.picture, does === "interact" ? "interact" : "", () => drawGlyph(does === "interact" ? "interact" : "build"), 2);
     setText(right.label, does === "interact" && objectLabel ? objectLabel : words.does[does]);
-    right.node.classList.toggle("nothing", does === "none" || (does === "build" && count === 0));
+    right.node.classList.toggle("idle", does === "none" || (does === "build" && count === 0));
     const amount = does === "build" ? `×${count}` : total > 0 ? `${count}/${total}` : "";
     if (right.amount.dataset.shown !== amount) {
       right.amount.dataset.shown = amount;

@@ -5,13 +5,15 @@
         "Hier oben liegt die Luft einfach herum.",
         "Von oben hat es seichter ausgesehen.",
         "Im linken Ohr ist noch Meer.",
-        "Das Brett hat zwei Astlöcher. Dein Rücken kennt beide.",
         "Für jemanden ohne Kiemen war das ganz ordentlich.",
         "Nur noch schnell um die Ecke. Es war eine lange Ecke.",
         "Dem Meer ist noch nicht aufgefallen, dass du weg bist.",
         "Du wolltest ohnehin gerade hinauf.",
         "Deine Ärmel haben mehr getrunken als du.",
-        "Luft führt das Meer nicht. Du hast überall gefragt.",
+        "Luft führt das Meer nicht. Du hast überall gefragt."
+      ],
+      "home": [
+        "Das Brett hat zwei Astlöcher. Dein Rücken kennt beide.",
         "Das Pegelhaus steht. Du liegst einstweilen."
       ],
       "bundle": [
@@ -34,7 +36,6 @@
         "Alles noch dran. Nur anders sortiert.",
         "Du hast einen Abdruck am Schienbein. Er hat zwei Seiten.",
         "Das Tier war zuerst da. Das hat es auch gesagt.",
-        "Die Tür geht noch. Die hast du als Erstes probiert.",
         "Es war nur ein Kleiner. Davon aber die spitze Seite.",
         "Dein Ellbogen möchte nicht darüber reden.",
         "Aufstehen kannst du schon. Hinsetzen wird schwieriger.",
@@ -42,11 +43,14 @@
         "Salz in der Wunde ist hier kein Sprichwort.",
         "Du hast gewonnen. Der Boden war dagegen."
       ],
+      "home": [
+        "Die Tür geht noch. Die hast du als Erstes probiert."
+      ],
       "bundle": [
         "Deine Funde liegen noch dort. Das Tier kann nichts damit anfangen.",
         "Einiges ist dir aus der Hand gefallen. Du warst beschäftigt.",
         "Dein Bündel leuchtet draußen. Eine Kralle hat es nicht verdient.",
-        "Leichter bist du heimgekommen. Fast alles war draußen im Weg.",
+        "Du bist leichter geworden. Der Rest liegt noch, wo du gelegen bist.",
         "Dort liegt noch etwas von dir. Diesmal weißt du, wer daneben sitzt.",
         "Was du gesammelt hast, wartet. Es hat ja niemanden gereizt."
       ],
@@ -199,7 +203,7 @@
   "hotbar": {
     "none": "Hast du gerade nicht.",
     "how": "Rechtsklick in die Welt: hinstellen.",
-    "pickFirst": "Such dir erst ein Bauteil aus: Mausrad oder 1 bis 9.",
+    "pickFirst": "Such dir erst ein Bauteil aus, unten in der Leiste oder mit dem Mausrad.",
     "makeFirst": "Zum Bauen brauchst du ein Bauteil. C öffnet die Tasche.",
     "tool": { "name": "Werkzeug", "how": "Links in die Welt: abbauen.", "bare": "Nur die Hände. Für Algen reicht es." },
     "places": {
@@ -259,8 +263,8 @@
     "fight": {
       "title": "Im Kampf",
       "keys": [
-        { "key": "Links", "does": "Kurz: leicht. Halten: schwer" },
-        { "key": "Rechts", "does": "Hilfsmittel" },
+        { "key": "Links, J", "does": "Kurz: leicht. Halten: schwer" },
+        { "key": "Rechts, K", "does": "Hilfsmittel" },
         { "key": "1, 2, 3", "does": "Werkzeug, Nahkampf, Fernwaffe" },
         { "key": "Umschalt", "does": "Ausweichen" },
         { "key": "A A, D D", "does": "Auch ausweichen" },
@@ -294,7 +298,7 @@
           { "key": "WASD, Pfeile", "does": "Laufen, klettern, tauchen" },
           { "key": "Leertaste", "does": "Springen" },
           { "key": "E", "does": "Benutzen" },
-          { "key": "J, K", "does": "Wie Links und Rechts" },
+          { "key": "J, K", "does": "Abbauen, bauen" },
           { "key": "1 bis 9", "does": "In die Hand nehmen" },
           { "key": "C", "does": "Tasche und Craften" }
         ]

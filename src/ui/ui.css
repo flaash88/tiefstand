@@ -428,7 +428,7 @@ kbd {
 /* ---- Pause ---- */
 
 .pause { position: absolute; inset: 0; pointer-events: auto; touch-action: none; display: grid; place-items: center; background: rgb(6 18 27 / 0.62); }
-.menu { position: relative; box-sizing: border-box; display: flex; flex-direction: column; width: min(900px, calc(100vw - var(--left) - var(--right) - 6px)); height: min(620px, calc(100vh - 24px)); touch-action: pan-y; padding: 22px 26px 22px 40px; }
+.menu { position: relative; box-sizing: border-box; display: flex; flex-direction: column; width: min(900px, calc(100vw - var(--left) - var(--right) - 6px)); height: min(662px, calc(100vh - 24px)); touch-action: pan-y; padding: 22px 26px 22px 40px; }
 .menu > * { flex: none; }
 #ui .menu .title { align-self: auto; display: block; padding: 0; font-size: var(--t4); }
 .menu > p { margin: 6px 0 10px !important; font-size: 16px; color: var(--salt-dim); }
