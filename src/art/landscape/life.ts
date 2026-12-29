@@ -1,5 +1,5 @@
 import { type Condition, TILE_SIZE } from "../../contracts";
-import { DRY_ROCK, FOAM, IRON, LIGHT, RUST, STRAW, TURF, WATER } from "../stilprobe/palette";
+import { CRAB, DRY_ROCK, FOAM, IRON, LIGHT, RUST, STRAW, TURF, WATER } from "../stilprobe/palette";
 import { hash, mix, pick } from "../stilprobe/pixels";
 import { sink } from "../stilprobe/terrain";
 import { openWater, type Prop, type Props, SHORE } from "./props";
@@ -58,6 +58,10 @@ const kelp = ({ x, y }: Spot, height: number, stalks: number, only: "wet" | "alw
   };
 };
 
+/** Kalk auf dem Panzer. Er fängt jedes Licht, auch das wenige in der Höhle. */
+/** Licht auf rotem Panzer. */
+const CRAB_RIM = 0xffb8a6;
+
 const SMALL_FISH = [[".bb.b", "bbbb.", ".dd.b"], [".bb..", "bbbbb", ".dd.."]];
 const LARGE_FISH = [[".......b", "..bbbbb.", "bbbbbb.b", ".ddd...."], ["........", "..bbbbbb", "bbbbbbb.", ".ddd...b"]];
 
@@ -81,7 +85,7 @@ const shoal = ({ x, y }: Spot, count: number, isRight: boolean, only: "wet" | "a
         const isLarge = hash(cx, i, 713) > 0.72;
         const beat = (Math.round(phase * 12) + i) % 4 < 2 ? 0 : 1;
         const rows = (isLarge ? LARGE_FISH : SMALL_FISH)[beat] ?? [];
-        const colors = { b: sink(isLarge ? 0xd6ecd0 : 0x9fdcc6, fx, fy, wet, -0.3), d: sink(0x28767b, fx, fy, wet, -0.2) };
+        const colors = { b: sink(isLarge ? 0xe6f7e0 : 0xb4ecd6, fx, fy, wet, -0.7), d: sink(0x28767b, fx, fy, wet, -0.2) };
         const drift = Math.round(Math.sin(phase * TURN + i * 2) * 1.4);
         canvas.sprite(fx + drift, fy, isRight ? rows.map((row) => [...row].toReversed().join("")) : rows, colors);
       }
@@ -104,13 +108,15 @@ const crab = ({ x, y }: Spot, seconds: number, reach = 1.1): Prop => {
       const claws = frame > 9 ? ["c..........c", "cc.e.ee.e.cc"] : ["............", "cc.e.ee.e.cc"];
       const legs = frame % 2 === 0 ? ["l.l.dddd.l.l", "l...l..l...l"] : [".ll.dddd.ll.", ".l.l....l.l."];
       canvas.sprite(cx - 6, floor - 6, [...claws, ".cbbbbbbbbc.", "..bhbbbbbb..", ...legs].map((row) => row.replace(".e.ee.e.", "..e..e..")), {
-        c: RUST[4] ?? 0,
-        b: RUST[3] ?? 0,
-        h: RUST[5] ?? 0,
-        d: RUST[1] ?? 0,
-        l: RUST[2] ?? 0,
+        c: CRAB[3] ?? 0,
+        b: CRAB[2] ?? 0,
+        h: CRAB[4] ?? 0,
+        d: CRAB[0] ?? 0,
+        l: CRAB[1] ?? 0,
         e: 0xf6efda,
       });
+      // Harmlos, darum kein Weiß: Das gehört der Gefahr. Das Licht streift nur seinen eigenen Panzer.
+      canvas.outline(CRAB_RIM);
     },
   };
 };
@@ -141,9 +147,9 @@ const vent = ({ x, y }: Spot, height: number, only: "wet" | "always" = "wet"): P
 const gull = ({ x, y }: Spot, isLeft: boolean, only?: "dry"): Prop => {
   const [cx, foot] = [Math.round(x * TILE_SIZE), Math.round(y * TILE_SIZE)];
   const poses = {
-    look: [".ww.....", "oiw.....", ".wwggg..", "..wwgggi", "..wwww..", "...o.o.."],
-    away: [".ww.....", ".wio....", ".wwggg..", "..wwgggi", "..wwww..", "...o.o.."],
-    preen: ["........", "...ww...", ".wwiwog.", "..wwgggi", "..wwww..", "...o.o.."],
+    look: [".ww.....", "oiw.....", ".wwggg..", "..wwggig", "..wwww..", "...o.o.."],
+    away: [".ww.....", ".wio....", ".wwggg..", "..wwggig", "..wwww..", "...o.o.."],
+    preen: ["........", "...ww...", ".wwiwog.", "..wwggig", "..wwww..", "...o.o.."],
   };
   return {
     def: { place: "behindFigures", framesPerSecond: 2, ...(only && { only }) },
@@ -157,7 +163,9 @@ const gull = ({ x, y }: Spot, isLeft: boolean, only?: "dry"): Prop => {
       const frame = Math.round(phase * 16);
       const pose = frame > 12 ? poses.preen : frame > 6 && frame < 10 ? poses.away : poses.look;
       const rows = isLeft ? pose : pose.map((row) => [...row].toReversed().join(""));
-      canvas.sprite(cx - 4, foot - 6, rows, { w: 0xf6efda, g: 0x8b9294, i: 0x2a2f36, o: 0xc9722f });
+      canvas.sprite(cx - 4, foot - 6, rows, { w: 0xf6efda, g: 0xdde2e0, i: 0x2a2f36, o: 0xa8693f });
+      // Weiß vor hellem Himmel verschwindet, darum trägt sie ihre Kontur selbst.
+      canvas.outline(0x1f282f);
     },
   };
 };

@@ -4,6 +4,7 @@ import { jellyfishAt, JELLYFISH } from "../stilprobe/growth";
 import { paintFloat, paintGauge, paintHouse, paintLantern } from "../stilprobe/harbor";
 import { Canvas } from "../stilprobe/pixels";
 import { RUNOFF } from "./draining";
+import { AFTERMATH } from "./drying";
 import { LIFE } from "./life";
 import { PLACES } from "./places";
 import { openAir, openWater, type Prop, SHORE, world } from "./props";
@@ -83,6 +84,8 @@ const PROPS: ReadonlyMap<string, Prop> = new Map<string, Prop>([
     "schwimmer-trocken",
     { def: { place: "behindFigures", only: "dry" }, left: 732, right: 756, top: 176, bottom: 192, paint: (canvas) => paintFloat(canvas, world, 185) },
   ],
+  // Zuunterst: Was herumliegt, liegt auf dem nassen Fels.
+  ...AFTERMATH,
   ...jellyfish,
   ...PLACES,
   ...LIFE,

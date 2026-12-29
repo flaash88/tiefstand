@@ -86,8 +86,8 @@ export function layerAlpha(id: string, { dryness, minuteOfDay }: Moment): number
     case "finds":
       return night * dryness;
     case "sea":
-      // Darunter liegt die dunkle Wasserfarbe aus `atmosphere`.
-      return 1 - 0.5 * night;
+      // Dunkel wird das Wasser hinter der Welt, nicht davor: Darunter liegt die Nachtfarbe aus `atmosphere`. So bleibt die Figur hell.
+      return 1 - 0.8 * night;
     case "dawn":
       return dawn;
     case "mist-wet":
