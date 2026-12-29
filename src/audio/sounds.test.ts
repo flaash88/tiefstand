@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import species from "../../content/gegner.json";
 import tiles from "../../content/kacheln.json";
 import spielwerte from "../../content/spielwerte.json";
 import { CUES } from "./lowering";
@@ -71,6 +72,73 @@ describe("Klänge", () => {
     const short = SOUND_NAMES.filter((name) => !single.has(name) && Math.max(...partsOf(name).map(({ at = 0, seconds }) => at + seconds)) < 1.5);
     expect(short).toContain("found");
     expect(short.filter((name) => partsOf(name).length !== 3)).toEqual([]);
+  });
+
+  describe("Kampf", () => {
+    const loudness = (name: SoundName) => Math.sqrt(energy(whole(name)));
+    /** Was zugleich klingt, addiert sich nach Leistung. */
+    const together = (...parts: readonly (readonly [SoundName, number])[]) => Math.hypot(...parts.map(([name, gain]) => loudness(name) * levelOf(name) * gain));
+    const WARNINGS = [
+      ["warn-crab", "salt-crab"],
+      ["warn-star", "spitting-star"],
+      ["warn-urchin", "lime-urchin"],
+    ] as const;
+    const announceSeconds = (id: string) => species.species.find((entry) => entry.id === id)?.attack.announceSeconds ?? NaN;
+
+    it.each(WARNINGS)("%s ist fast ganz vorbei, wenn der Angriff kommt, und beginnt sofort", (name, id) => {
+      const samples = whole(name);
+      const until = Math.round(announceSeconds(id) * RATE);
+      expect(energy(samples.subarray(0, until))).toBeGreaterThan(energy(samples) * 0.97);
+      // Man hört sie im selben Augenblick, in dem sich die Haltung ändert.
+      expect(peakOf(samples.subarray(0, 0.06 * RATE))).toBeGreaterThan(peakOf(samples) * 0.25);
+    });
+
+    it("die drei Ankündigungen liegen in verschiedenen Lagen", () => {
+      const middle = (name: SoundName) => {
+        const bands = [120, 240, 480, 960, 1920, 3840];
+        const shares = bands.map((hertz) => share(whole(name), hertz) ** 2);
+        return shares.reduce((sum, value, index) => sum + value * index, 0) / shares.reduce((sum, value) => sum + value, 0);
+      };
+      const [crab, star, urchin] = WARNINGS.map(([name]) => middle(name)) as [number, number, number];
+      expect(crab).toBeGreaterThan(star + 1);
+      expect(Math.abs(crab - urchin)).toBeGreaterThan(0.4);
+      expect(Math.abs(star - urchin)).toBeGreaterThan(0.4);
+    });
+
+    it("eine Warnung ist lauter als Beine, Stacheln und jedes Ausholen", () => {
+      for (const [warning] of WARNINGS) {
+        for (const other of ["scuttle", "roll", "raise-hook", "raise-hammer", "raise-harpoon", "strain"] as const) {
+          expect(together([warning, 1]), `${warning} gegen ${other}`).toBeGreaterThan(together([other, 1]));
+        }
+      }
+    });
+
+    it("auf der Kruste bleibt vom Treffer hörbar weniger, und er klingt nicht nach", () => {
+      for (const bite of ["bite-hook", "bite-hammer", "bite-harpoon"] as const) {
+        expect(together([bite, 0.7], ["blow-crust", 1])).toBeLessThan(together([bite, 1], ["blow-shell", 1]) * 0.85);
+      }
+      // Anteil, der nach einer Zehntelsekunde noch kommt.
+      const late = (name: SoundName) => energy(whole(name).subarray(0.1 * RATE)) / energy(whole(name));
+      expect(late("blow-crust")).toBeLessThan(late("blow-shell"));
+      expect(late("blow-crust")).toBeLessThan(late("blow-soft"));
+    });
+
+    it("der letzte Treffer wirkt doppelt so stark", () => {
+      for (const bite of ["bite-hook", "bite-hammer", "bite-harpoon"] as const) {
+        for (const blow of ["blow-soft", "blow-shell"] as const) {
+          const normal = together([bite, 1], [blow, 1]);
+          expect(together([bite, 1], [blow, 1], ["last", 1]), `${bite} auf ${blow}`).toBeGreaterThan(normal * 1.5);
+        }
+      }
+    });
+
+    it("ein Fehlschlag ist leiser als jeder Treffer, der Hammer wiegt mehr als Haken und Harpune", () => {
+      for (const tool of ["hook", "hammer", "harpoon"] as const) {
+        expect(together([`miss-${tool}`, 1])).toBeLessThan(together([`bite-${tool}`, 0.7], ["blow-crust", 1]) * 0.7);
+      }
+      expect(share(whole("bite-hammer"), 120)).toBeGreaterThan(share(whole("bite-hook"), 120) * 2);
+      expect(share(whole("bite-hammer"), 120)).toBeGreaterThan(share(whole("bite-harpoon"), 120) * 1.3);
+    });
   });
 
   it("nach dem einen Schlag ist fast nichts, bis der Fels ächzt", () => {

@@ -1,5 +1,5 @@
 import { LOOP_RATE, RATE, type Loops } from "./library";
-import { createCrowd, rankOf } from "./crowd";
+import { createCrowd, rankOf, type Rank } from "./crowd";
 import { levelOf, partsOf, type SoundName } from "./sounds";
 import type { LoweringMix } from "./lowering";
 import { MUSIC_RATE, type RenderedMusic } from "./music/fragments";
@@ -30,11 +30,19 @@ export interface Playing {
   stop(seconds: number): void;
 }
 
+/** Ein Ton, der sich noch abbrechen lässt. */
+export interface Sounding {
+  cut(): void;
+}
+
 /** Alle Klangquellen und ihr Weg zum Lautsprecher. Kennt das Spiel nicht, nur was gerade zu hören ist. */
 export interface Stage {
-  play(name: SoundName, placement?: Placement): void;
-  /** `onAir`: aus einem Funkgerät. `muffled`: Unter Wasser wird es dumpf. Unabhängig davon gilt der Regler für Musik. */
-  music(piece: RenderedMusic, options: { readonly gain: number; readonly side?: number; readonly onAir?: boolean; readonly muffled?: boolean; readonly ended?: () => void }): Playing;
+  /** `null`: Es ist nichts zu hören, weil es zu voll ist oder der Klang noch fehlt. */
+  play(name: SoundName, placement?: Placement): Sounding | null;
+  /** Die Uhr des Tongeräts, in Sekunden. */
+  now(): number;
+  /** `at`: beginnt genau dann, nach der Uhr aus `now`. `onAir`: aus einem Funkgerät. `muffled`: Unter Wasser wird es dumpf. Unabhängig davon gilt der Regler für Musik. */
+  music(piece: Pick<RenderedMusic, "channels">, options: { readonly gain: number; readonly at?: number; readonly side?: number; readonly onAir?: boolean; readonly muffled?: boolean; readonly ended?: () => void }): Playing;
   /** Meer, Wind und Hall. `lowering` nur, solange das Absenken noch zu hören ist. */
   surround(surroundings: Surroundings, lowering: Pick<LoweringMix, "flow" | "rumble" | "calm">): void;
   /** Stärke des Funkrauschens, 0 ist aus. */
@@ -47,14 +55,18 @@ export interface Stage {
   hush(share: number): void;
 }
 
-/** Was Vorrang vor allem Übrigen hat, siehe `Rank` in crowd.ts: die eigene Luft, dann eine Stimme. */
-export type Urgent = "life" | "voice";
+/** Was Vorrang vor allem Übrigen hat, siehe `Rank` in crowd.ts: ein Angriff, der gleich kommt, die eigene Luft, dann eine Stimme. */
+export type Urgent = "warning" | "life" | "voice";
 /** So viel bleibt dann vom Rest. Wer weiter unten steht, macht mehr Platz. */
-const YIELDING: Readonly<Record<Urgent, Readonly<Record<"voice" | "own" | "music" | "ambience", number>>>> = {
-  life: { voice: 0.75, own: 0.75, music: 0.5, ambience: 0.5 },
-  voice: { voice: 1, own: 0.75, music: 0.5, ambience: 0.5 },
+const YIELDING: Readonly<Record<Urgent, Readonly<Record<"voice" | "own" | "foes" | "music" | "ambience", number>>>> = {
+  warning: { voice: 0.75, own: 0.75, foes: 0.6, music: 0.5, ambience: 0.5 },
+  life: { voice: 0.75, own: 0.75, foes: 0.65, music: 0.5, ambience: 0.5 },
+  voice: { voice: 1, own: 0.75, foes: 0.65, music: 0.5, ambience: 0.5 },
 };
-const FREE = { voice: 1, own: 1, music: 1, ambience: 1 };
+const FREE = { voice: 1, own: 1, foes: 1, music: 1, ambience: 1 };
+/** So schnell machen alle Platz, in Sekunden. Eine Warnung ist schon halb vorbei, bis das andere so weit wäre. */
+const MAKES_WAY: Readonly<Record<Urgent, number>> = { warning: 0.03, life: 0.2, voice: 0.2 };
+const COMES_BACK = 0.2;
 /** So schnell verstummt, wer für etwas Wichtigeres Platz macht, in Sekunden. */
 const CUT = 0.03;
 
@@ -123,8 +135,12 @@ export function createStage(context: BaseAudioContext, loops: Loops, takes: Read
   const air = filter("lowpass", CLEAR, 0.4, world);
   /** Wer wem Platz macht, siehe `YIELDING`. Die Umgebung hat zwei Wege, weil manches am dumpfen Filter vorbeigeht. */
   const own = gain(1, air);
+  const foes = gain(1, air);
+  /** Eine Warnung geht am dumpfen Filter vorbei. Auch mit dem Kopf unter Wasser muss man sie erkennen. */
+  const warnings = gain(1, world);
   const ambience = gain(1, air);
   const ground = gain(1, world);
+  const busOf: Readonly<Record<Rank, GainNode>> = { warning: warnings, life: own, own, foe: foes, world: ambience };
   const radio = gain(1, channels.radio);
   const score = gain(1, channels.music);
 
@@ -202,6 +218,13 @@ export function createStage(context: BaseAudioContext, loops: Loops, takes: Read
   const crowd = createCrowd();
   const voices = new Map<number, { readonly level: GainNode; readonly sources: readonly AudioBufferSourceNode[] }>();
 
+  const cut = (id: number) => {
+    const leaving = voices.get(id);
+    if (!leaving) return;
+    glide(leaving.level.gain, 0, CUT / 3);
+    for (const source of leaving.sources) source.stop(context.currentTime + CUT);
+  };
+
   let urgent: Urgent | null = null;
   let wasSubmerged = false;
 
@@ -209,17 +232,13 @@ export function createStage(context: BaseAudioContext, loops: Loops, takes: Read
     play(name, { gain: share = 1, pitch = 1, side = 0, delay = 0, direct, onAir: isOnAir = false } = {}) {
       const parts = takes.get(name) ?? [];
       const ready = partsOf(name).map((_, part) => parts[part]?.length ?? 0);
-      if (ready.includes(0)) return;
+      if (ready.includes(0)) return null;
       const start = context.currentTime + delay;
       const loudness = share * levelOf(name);
       const verdict = crowd.admit(name, isOnAir ? "radio" : direct ? "ear" : "world", start, loudness);
-      if (verdict.kind === "skip") return;
+      if (verdict.kind === "skip") return null;
       const plans = variation.plan(name, ready);
-      const leaving = verdict.instead === undefined ? undefined : voices.get(verdict.instead);
-      if (leaving) {
-        glide(leaving.level.gain, 0, CUT / 3);
-        for (const source of leaving.sources) source.stop(context.currentTime + CUT);
-      }
+      if (verdict.instead !== undefined) cut(verdict.instead);
       const { id } = verdict;
       const place = context.createStereoPanner();
       place.pan.value = Math.max(-1, Math.min(1, side));
@@ -228,7 +247,7 @@ export function createStage(context: BaseAudioContext, loops: Loops, takes: Read
       if (isOnAir) level.connect(receiver);
       else if (direct) level.connect(direct === "radio" ? radio : direct === "music" ? score : channels[direct]);
       else {
-        level.connect(rankOf(name) === "world" ? ambience : own);
+        level.connect(busOf[rankOf(name)]);
         level.connect(echoSend);
       }
       let sounding = plans.length;
@@ -249,8 +268,10 @@ export function createStage(context: BaseAudioContext, loops: Loops, takes: Read
         return [source];
       });
       voices.set(id, { level, sources });
+      return { cut: () => cut(id) };
     },
-    music({ channels: samples }, { gain: share, side = 0, onAir: isFromSet = false, muffled = false, ended }) {
+    now: () => context.currentTime,
+    music({ channels: samples }, { gain: share, at = 0, side = 0, onAir: isFromSet = false, muffled = false, ended }) {
       const source = context.createBufferSource();
       source.buffer = bufferOf(samples, MUSIC_RATE);
       const place = context.createStereoPanner();
@@ -262,7 +283,7 @@ export function createStage(context: BaseAudioContext, loops: Loops, takes: Read
         level.disconnect();
         ended?.();
       });
-      source.start();
+      source.start(at);
       return {
         move(next, nextSide) {
           glide(level.gain, next, 0.25);
@@ -296,10 +317,12 @@ export function createStage(context: BaseAudioContext, loops: Loops, takes: Read
       if (to === urgent) return;
       urgent = to;
       const share = to ? YIELDING[to] : FREE;
-      for (const node of [ambience, ground]) glide(node.gain, share.ambience, 0.2);
-      glide(own.gain, share.own, 0.2);
-      glide(radio.gain, share.voice, 0.2);
-      glide(score.gain, share.music, 0.2);
+      const pace = to ? MAKES_WAY[to] : COMES_BACK;
+      for (const node of [ambience, ground]) glide(node.gain, share.ambience, pace);
+      glide(own.gain, share.own, pace);
+      glide(foes.gain, share.foes, pace);
+      glide(radio.gain, share.voice, pace);
+      glide(score.gain, share.music, pace);
     },
     hush: (share) => glide(world.gain, share, 0.25),
   };

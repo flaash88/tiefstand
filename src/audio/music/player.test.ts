@@ -6,8 +6,9 @@ import type { LoweringTime } from "../lowering";
 import type { Stage } from "../stage";
 import type { Surroundings } from "../surroundings";
 import { createRandom } from "../synth";
-import { PIECE_NAMES, PLACES, type RenderedMusic } from "./fragments";
+import { BAR_SECONDS, LAND, PIECE_NAMES, PLACES, type RenderedMusic } from "./fragments";
 import { createMusicPlayer, LEVELS } from "./player";
+import { LAYERS, PHRASES } from "./rhythm";
 
 const content = loadContent();
 const session = createSoloSession(content, { seed: 1 });
@@ -21,10 +22,12 @@ const still: LoweringTime = { share: null, since: Infinity };
 /** Ein Spiel, das stillsteht, und eine Bühne, die nur mitschreibt. */
 function setup(at: { readonly x: number; readonly y: number }, change: Partial<GameState> = {}) {
   let state: GameState = { ...session.state, clock: { day: 2, minuteOfDay: NOON }, players: playersAt(at), ...change };
-  const played: { readonly music: RenderedMusic; readonly options: Parameters<Stage["music"]>[1]; gain: number; side: number; stoppedIn: number | null }[] = [];
+  const played: { readonly music: RenderedMusic; readonly options: Parameters<Stage["music"]>[1]; gain: number; side: number; stoppedIn: number | null; readonly at: number }[] = [];
+  let clock = 0;
   const stage = {
+    now: () => clock,
     music(music: RenderedMusic, options: Parameters<Stage["music"]>[1]) {
-      const entry: (typeof played)[number] = { music, options, gain: options.gain, side: options.side ?? 0, stoppedIn: null };
+      const entry: (typeof played)[number] = { music, options, gain: options.gain, side: options.side ?? 0, stoppedIn: null, at: clock };
       played.push(entry);
       return {
         move: (gain: number, side: number) => Object.assign(entry, { gain, side }),
@@ -36,9 +39,20 @@ function setup(at: { readonly x: number; readonly y: number }, change: Partial<G
   const player = createMusicPlayer(game, stage, createRandom(5));
   for (const piece of PIECE_NAMES) for (const place of PLACES) player.add({ place, piece, channels: [] });
   const pass = (seconds: number, around = outside, isOnAir = false, lowering = still) => {
-    for (let time = 0; time < seconds; time += 0.5) player.update(0.5, around, lowering, isOnAir);
+    for (let time = 0; time < seconds; time += 0.5) {
+      clock += 0.5;
+      player.update(0.5, around, lowering, isOnAir);
+    }
   };
-  return { played, player, pass, change: (next: Partial<GameState>) => (state = { ...state, ...next }) };
+  /** Jemand hat es auf die Figur abgesehen. */
+  const fight = (seconds: number, around = outside) => {
+    for (const phrase of PHRASES) for (const layer of LAYERS) player.addRhythm({ layer, phrase, channels: [] });
+    for (let time = 0; time < seconds; time += 0.1) {
+      clock += 0.1;
+      player.update(0.1, around, still, false, { isThreatened: true, isUrgent: false });
+    }
+  };
+  return { played, player, pass, fight, change: (next: Partial<GameState>) => (state = { ...state, ...next }) };
 }
 
 describe("Musik im Spiel", () => {
@@ -112,6 +126,28 @@ describe("Musik im Spiel", () => {
     const { played, pass } = setup({ x: 30, y: 8 });
     pass(40, { ...outside, wind: 0.6 });
     expect(played[0]?.music.place).toBe("wind");
+  });
+
+  it("im Kampf macht ein Bruchstück dem Rhythmus Platz, und es beginnt kein neues", () => {
+    const { played, pass, fight } = setup(HARBOR);
+    pass(40);
+    expect(played).toHaveLength(1);
+    fight(400);
+    expect(played[0]?.stoppedIn).toBeLessThan(2);
+    expect(played.slice(1).every(({ options }) => options.at !== undefined)).toBe(true);
+  });
+
+  it("spielt an Land schon Musik, setzt der Rhythmus auf ihrer Eins ein", () => {
+    const { played, pass, fight } = setup({ x: 30, y: 27 });
+    while (played.length === 0) pass(0.5);
+    expect(played[0]?.music.place).toBe("land");
+    pass(0.5);
+    fight(3);
+    expect(played[0]?.stoppedIn).toBeNull();
+    const [first] = played.slice(1).map(({ options }) => options.at ?? NaN);
+    const begun = played[0]?.at ?? NaN;
+    const bars = ((first ?? NaN) - begun - LAND.lead) / BAR_SECONDS;
+    expect(bars).toBeCloseTo(Math.round(bars), 6);
   });
 
   it("ist nirgends laut", () => {

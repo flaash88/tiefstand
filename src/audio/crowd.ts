@@ -1,15 +1,19 @@
+import type { FightSound } from "./fightSounds";
 import type { SoundName } from "./sounds";
 
 /**
  * Wer Vorrang hat, wenn vieles zugleich klingt, siehe SPIELBUCH.md, Abschnitt 19: Warnung, Luft und Leben, Stimme, eigene
- * Treffer, Gegner, Musik, Umgebung. Stimme und Musik haben eigene Kanäle, Gegner gibt es noch keine.
+ * Treffer, Gegner, Musik, Umgebung. Stimme und Musik haben eigene Kanäle.
  */
-export type Rank = "life" | "own" | "world";
-const ORDER: readonly Rank[] = ["world", "own", "life"];
+export type Rank = "warning" | "life" | "own" | "foe" | "world";
+const ORDER: readonly Rank[] = ["world", "foe", "own", "life", "warning"];
 
-const LIFE: ReadonlySet<SoundName> = new Set(["heart", "gasp", "faint", "wake"]);
+const WARNING: ReadonlySet<SoundName> = new Set<FightSound>(["warn-crab", "warn-star", "warn-urchin"]);
+const LIFE: ReadonlySet<SoundName> = new Set(["heart", "gasp", "faint", "wake", "hurt", "wheeze"]);
+const FOE: ReadonlySet<SoundName> = new Set<FightSound>(["snap-crab", "spit-star", "roll", "spit", "scuttle", "topple", "defeated", "rescued", "crust-returned", "crust-dissolved"]);
 const WORLD: ReadonlySet<SoundName> = new Set(["drip", "creak", "rope", "lap", "tick", "trickle", "gull", "groan", "shift", "gurgle", "slosh"]);
-export const rankOf = (name: SoundName): Rank => (LIFE.has(name) ? "life" : WORLD.has(name) ? "world" : "own");
+export const rankOf = (name: SoundName): Rank => 
+  WARNING.has(name) ? "warning" : LIFE.has(name) ? "life" : FOE.has(name) ? "foe" : WORLD.has(name) ? "world" : "own";
 
 /** Gleiche Töne so kurz nacheinander hört niemand als zwei, sie werden nur lauter und klirren. In Sekunden. */
 const SAME_MOMENT = 0.045;

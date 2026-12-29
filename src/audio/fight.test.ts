@@ -1,0 +1,203 @@
+import { describe, expect, it } from "vitest";
+import { STEP_SECONDS, type FighterAction, type GameEventMap, type GameEventName, type GameHandle, type GameState, type StrandedState } from "../contracts";
+import { createSoloSession } from "../core/soloSession";
+import { loadContent } from "../engine/content";
+import { createFight, weaknessOf } from "./fight";
+import type { SoundName } from "./sounds";
+
+const content = loadContent();
+const session = createSoloSession(content, { seed: 1 });
+const me = session.localPlayer;
+
+const crab: StrandedState = {
+  id: "krabbe",
+  kind: "stranded",
+  species: "salt-crab",
+  position: { x: 34, y: 27 },
+  velocity: { x: 0, y: 0 },
+  facing: "left",
+  home: { x: 34, y: 27 },
+  health: 24,
+  wetSeconds: 0,
+  crust: { hits: 0, brokenSeconds: 0 },
+  action: { phase: "announce", elapsedSeconds: 0, target: me },
+};
+const named = { actor: crab.id, species: crab.species, at: crab.position };
+const hit = { ...named, player: me, weapon: "boat-hook", heavy: false, damage: 12, crusted: false, weakSpot: false, isLast: false };
+
+function setup(actors: readonly StrandedState[] = [crab], change: { readonly action?: FighterAction | null; readonly health?: number } = {}) {
+  let state: GameState = {
+    ...session.state,
+    actors,
+    players: session.state.players.map((player) => ({ ...player, position: { x: 30, y: 27 }, fighter: player.fighter && { ...player.fighter, action: change.action ?? null, health: change.health ?? player.fighter.health } })),
+  };
+  const handlers = new Map<string, (payload: never) => void>();
+  const game = {
+    content,
+    localPlayer: me,
+    get state() {
+      return state;
+    },
+    events: {
+      on(name: string, handler: (payload: never) => void) {
+        handlers.set(name, handler);
+        return () => handlers.delete(name);
+      },
+    },
+  } as unknown as GameHandle;
+  const heard: { readonly name: SoundName; readonly gain: number; readonly atLeast: number; readonly tick: number; isCut: boolean }[] = [];
+  const warned: number[] = [];
+  const say = (name: SoundName, { gain = 1, atLeast = 0 }: { readonly gain?: number; readonly atLeast?: number } = {}) => {
+    const entry = { name, gain, atLeast, tick: state.tick, isCut: false };
+    heard.push(entry);
+    return { cut: () => void (entry.isCut = true) };
+  };
+  const fight = createFight(game, { at: (name, _place, placement) => say(name, placement), own: say, warn: (seconds) => warned.push(seconds) });
+  const emit = <K extends GameEventName>(name: K, payload: GameEventMap[K]) => handlers.get(name)?.(payload as never);
+  const pass = (seconds: number, step: (state: GameState) => GameState = (same) => same, isSubmerged = false) => {
+    for (let time = 0; time < seconds; time += STEP_SECONDS) {
+      state = step({ ...state, tick: state.tick + 1 });
+      fight.update(isSubmerged);
+    }
+  };
+  const names = () => heard.map(({ name }) => name);
+  const doing = (next: (elapsed: number) => FighterAction | null) => {
+    let elapsed = 0;
+    return (current: GameState): GameState => ({ ...current, players: current.players.map((player) => ({ ...player, fighter: player.fighter && { ...player.fighter, action: next((elapsed += STEP_SECONDS)) } })) });
+  };
+  return { fight, heard, warned, emit, pass, names, doing, handlers };
+}
+
+describe("Kampf hören", () => {
+  it.each([
+    ["salt-crab", "warn-crab"],
+    ["spitting-star", "warn-star"],
+    ["lime-urchin", "warn-urchin"],
+  ] as const)("%s kündigt sich mit eigenem Ton an, auch vom Bildrand hörbar", (species, sound) => {
+    const { heard, warned, emit } = setup([{ ...crab, species }]);
+    emit("strandedAnnounced", { ...named, species, seconds: 0.5 });
+    expect(heard).toMatchObject([{ name: sound }]);
+    expect(heard[0]?.atLeast).toBeGreaterThan(0.5);
+    expect(warned).toEqual([0.5]);
+  });
+
+  it("meint der Angriff jemand anderen, warnt er leiser und nimmt niemandem den Platz", () => {
+    const { heard, warned, emit } = setup([{ ...crab, action: { ...crab.action, target: "jemand" } }]);
+    emit("strandedAnnounced", { ...named, seconds: 0.5 });
+    expect(heard).toMatchObject([{ name: "warn-crab", atLeast: 0 }]);
+    expect(warned).toEqual([]);
+  });
+
+  it("wer umgeworfen wird, droht nicht weiter", () => {
+    const { heard, emit } = setup();
+    emit("strandedAnnounced", { ...named, seconds: 0.5 });
+    emit("strandedDowned", { ...named });
+    expect(heard).toMatchObject([{ name: "warn-crab", isCut: true }, { name: "topple" }]);
+  });
+
+  it("kommt der Angriff, klingt die Warnung aus und wird nicht abgeschnitten", () => {
+    const { heard, emit } = setup();
+    emit("strandedAnnounced", { ...named, seconds: 0.5 });
+    emit("strandedAttacked", { ...named });
+    emit("strandedDowned", { ...named });
+    expect(heard).toMatchObject([{ name: "warn-crab", isCut: false }, { name: "snap-crab" }, { name: "topple" }]);
+  });
+
+  it.each([
+    [{}, ["bite-hook", "blow-shell"]],
+    [{ species: "spitting-star" }, ["bite-hook", "blow-soft"]],
+    [{ crusted: true, damage: 4 }, ["bite-hook", "blow-crust"]],
+    [{ weapon: "salt-hammer", weakSpot: true }, ["bite-hammer", "blow-shell", "weak"]],
+    [{ weapon: "harpoon", isLast: true }, ["bite-harpoon", "blow-shell", "last"]],
+    // Ein Nasser wird nur mitgezogen.
+    [{ damage: 0 }, ["bite-hook"]],
+  ] as const)("ein Treffer sagt, womit und worauf: %o", (difference, expected) => {
+    const { emit, names } = setup();
+    emit("strandedHit", { ...hit, ...difference });
+    expect(names()).toEqual(expected);
+  });
+
+  it("auf der Kruste ist die Waffe leiser", () => {
+    const [free, crusted] = [false, true].map((isCrusted) => {
+      const { emit, heard } = setup();
+      emit("strandedHit", { ...hit, crusted: isCrusted });
+      return heard[0]?.gain ?? 0;
+    });
+    expect(crusted).toBeLessThan((free ?? 0) * 0.8);
+  });
+
+  it("den letzten Treffer hört man, auch wenn er schon nicht mehr da ist", () => {
+    const { emit, names } = setup([]);
+    emit("strandedHit", { ...hit, isLast: true });
+    emit("strandedSettled", { ...named, outcome: "defeated" });
+    expect(names()).toEqual(["bite-hook", "blow-shell", "last", "defeated"]);
+  });
+
+  it("Schlag in den Fels klingt nach Fels und nicht zusätzlich nach Fehlschlag", () => {
+    const { emit, names } = setup();
+    const swing = { player: me, weapon: "salt-hammer", heavy: false };
+    emit("attackSwung", swing);
+    emit("groundStruck", { ...swing, at: { x: 31, y: 27 }, tile: "coral" });
+    emit("attackMissed", swing);
+    emit("attackSwung", swing);
+    emit("attackMissed", swing);
+    expect(names()).toEqual(["swing-hammer", "bite-hammer", "hit-coral", "swing-hammer", "miss-hammer"]);
+  });
+
+  it("wer weiter hält, hört es einmal knarren, wer gleich loslässt, nicht", () => {
+    const winding = (isReleased: boolean) => (elapsedSeconds: number): FighterAction => ({ kind: "attack", weapon: "salt-hammer", phase: "windup", heavy: false, isReleased, elapsedSeconds, aim: { x: 1, y: 0 }, struck: [] });
+    const held = setup([]);
+    held.pass(0.58, held.doing(winding(false)));
+    expect(held.names()).toEqual(["strain"]);
+    held.emit("attackWoundUp", { player: me, weapon: "salt-hammer" });
+    held.pass(0.58, held.doing(winding(false)));
+    expect(held.names()).toEqual(["strain", "raise-hammer", "strain"]);
+    const quick = setup([]);
+    quick.pass(0.58, quick.doing(winding(true)));
+    expect(quick.names()).toEqual([]);
+  });
+
+  it("Beine und Stacheln hört man nur, solange sie sich bewegen, und nur in der Nähe", () => {
+    const walking = { ...crab, velocity: { x: -4, y: 0 }, action: { phase: "idle", elapsedSeconds: 0, target: me } } as const;
+    const count = (actor: StrandedState) => {
+      const { pass, names } = setup([actor]);
+      pass(1.2);
+      return names();
+    };
+    expect(count(walking).length).toBeGreaterThan(5);
+    expect(new Set(count(walking))).toEqual(new Set(["scuttle"]));
+    expect(count({ ...walking, velocity: { x: 0, y: 0 } })).toEqual([]);
+    expect(count({ ...walking, position: { x: 60, y: 27 } })).toEqual([]);
+    const rolling = count({ ...walking, species: "lime-urchin", velocity: { x: -9, y: 0 }, action: { phase: "attack", elapsedSeconds: 0, target: me } });
+    expect(new Set(rolling)).toEqual(new Set(["roll"]));
+  });
+
+  it("wenig Leben hört man am Atem, je weniger, desto öfter, unter Wasser nicht zusätzlich", () => {
+    const breaths = (health: number, isSubmerged = false) => {
+      const { pass, names } = setup([], { health });
+      pass(12, undefined, isSubmerged);
+      return names().filter((name) => name === "wheeze").length;
+    };
+    expect(breaths(26)).toBe(0);
+    expect(breaths(24)).toBeGreaterThan(3);
+    expect(breaths(4)).toBeGreaterThan(breaths(24));
+    expect(breaths(4, true)).toBe(0);
+    expect(session.state.players.map(weaknessOf)).toEqual([0]);
+  });
+
+  it("ein Treffer an sich selbst klingt, ein abgewehrter nicht", () => {
+    const { emit, names } = setup();
+    const from = { x: 32, y: 27 };
+    emit("playerHurt", { player: me, by: "salt-crab", damage: 0, health: 100, from });
+    expect(names()).toEqual([]);
+    emit("playerHurt", { player: me, by: "salt-crab", damage: 12, health: 88, from });
+    expect(names()).toEqual(["hurt"]);
+  });
+
+  it("hört danach auf nichts mehr", () => {
+    const { fight, handlers } = setup();
+    expect(handlers.size).toBeGreaterThan(15);
+    fight.stop();
+    expect(handlers.size).toBe(0);
+  });
+});
