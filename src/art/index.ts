@@ -1,7 +1,8 @@
 import { TILE_SIZE, type ArtProvider, type MapObjectKind, type PixelImage } from "../contracts";
 import { drawBundle } from "./bundle";
-import { drawEffect, drawProjectile } from "./combat/effects";
+import { drawEffect } from "./combat/effects";
 import { drawAction } from "./combat/fighting";
+import { drawProjectile } from "./combat/projectiles";
 import { drawDanger, drawStranded } from "./combat/stranded";
 import { drawItem } from "./icons";
 import { landscape } from "./landscape";

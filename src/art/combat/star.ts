@@ -1,7 +1,7 @@
 import type { StrandedLook, Vec2 } from "../../contracts";
 import { INK } from "../stilprobe/palette";
 import { hash, mix, noise, pick, type Ramp, smooth } from "../stilprobe/pixels";
-import { at, Beast, blendPoint, DANGER, type Eyes, GLOSS, HURT, lerp, paintEye, paintTuft, point, TURN } from "./beast";
+import { at, Beast, blendPoint, DANGER, type Eyes, GLOSS, HURT, lerp, paintEye, paintTuft, point, SLIME, TURN } from "./beast";
 import { Body, type Spot } from "./body";
 
 /**
@@ -12,7 +12,6 @@ import { Body, type Spot } from "./body";
 
 const DRY: Ramp = [0x1c1026, 0x432347, 0x74406f, 0xa66a94, 0xd6a3bb];
 const WET: Ramp = [0x160d2b, 0x35205a, 0x5f3694, 0x9159c4, 0xc79bee];
-const SAC: Ramp = [0x2b3a30, 0x4f7a4c, 0x86b062, 0xbedb84, 0xe9f4bd];
 const FLABBY: Ramp = [0x2a1f33, 0x573f58, 0x8a6a80, 0xb996a0, 0xe0c5c2];
 const BARE = 0xf1d9e4;
 
@@ -201,7 +200,7 @@ function drawFrame(look: StrandedLook, t: number): Beast {
     const fold = full < 0.4 && Math.round(across) % 3 === 0 ? 0.22 : 0;
     // Adern ziehen sich über die gespannte Haut.
     const vein = full > 0.6 && Math.abs(noise(along / 4 + 9, across / 4 + 9, 922) - 0.5) < 0.05;
-    const color = mix(pick(FLABBY, level * 0.9 - fold, x, y, 0.25), pick(SAC, level * 0.75 + 0.2 * full, x, y, 0.35), fluid);
+    const color = mix(pick(FLABBY, level * 0.9 - fold, x, y, 0.25), pick(SLIME, level * 0.75 + 0.2 * full, x, y, 0.35), fluid);
     const done = vein ? mix(color, skin[2] ?? 0, 0.55) : wet && level > 0.95 ? GLOSS : color;
     return hurt ? mix(done, HURT, 0.45) : done;
   });

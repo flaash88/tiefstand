@@ -11,6 +11,10 @@ export const SALT: Ramp = [0x3f363c, 0x655a5b, 0x8d8079, 0xb0a392, 0xcfc2aa];
 export const GLOSS = 0xd8faec;
 const DROP = 0x9fdccd;
 const RIM = { salt: 0xe6d8c0, wet: 0xc4f0e2, hurt: 0xffd9cc };
+/** Was der Seestern spuckt. */
+export const SLIME: Ramp = [0x2b3a30, 0x4f7a4c, 0x86b062, 0xbedb84, 0xe9f4bd];
+/** Was aus dem Eimer kommt und spritzt. */
+export const WATER = { light: 0xc4f0e2, main: 0x6fc4b8, dark: 0x2f7f86 };
 export const HURT = 0xff5a50;
 export const TURN = 2 * Math.PI;
 

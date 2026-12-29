@@ -1,7 +1,7 @@
 import type { ItemId, PlayerPose, Vec2 } from "../../contracts";
 import { ALGAE, INK, IRON, WOOD } from "../stilprobe/palette";
 import { type Canvas, hash, mix, pick } from "../stilprobe/pixels";
-import { SALT } from "./beast";
+import { SALT, WATER } from "./beast";
 import { BOAT_HOOK, paintBoatHook } from "./boatHook";
 
 /** Was die Figur in der Hand haben kann. Kennungen wie in content/gegenstaende.json. */
@@ -12,7 +12,6 @@ export const BUCKET = "bucket";
 const at = (x: number, y: number): Vec2 => ({ x, y });
 const SHAFT = { light: mix(WOOD[5] ?? 0, 0xfaf0d6, 0.35), dark: WOOD[2] ?? 0 };
 const STEEL = { light: 0xd5e2da, middle: IRON[4] ?? 0, dark: IRON[2] ?? 0 };
-export const WATER = { light: 0xc4f0e2, main: 0x6fc4b8, dark: 0x2f7f86 };
 
 export const HAMMER_LENGTH = 33;
 const HARPOON_LENGTH = 38;

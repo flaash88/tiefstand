@@ -110,8 +110,9 @@ function drawAttack({ phase, heavy, aim }: Attack, look: PlayerLook, pose: Playe
       // Die Bilder laufen über das ganze schwere Ausholen. Ein leichter Schlag bricht nach einem knappen Drittel ab, bis dahin liegt der Haken schon hinten.
       return frames(8, (t, i) => i === 0 && isShouldered ? drawSwingOver(look, -1.35, t) : draw(t < 0.25 ? blend(READY, DRAWN, smooth(-0.1, 0.25, t)) : blend(DRAWN, COILED, smooth(0.25, 0.75, t)), t));
     case "strike": {
-      const [from, to] = heavy ? [COILED, FAR_LUNGE] : [DRAWN, LUNGE];
-      return frames(heavy ? 4 : 3, (t, i) => draw(i === 0 ? blend(from, to, 0.7) : to, t, i === 0 ? 1 : 0.8 - t * 0.7));
+      // Schon das erste Bild ist der Treffer, denn genau dieses steht beim Anhalten still. Den Weg dorthin zeigt die Spur.
+      const to = heavy ? FAR_LUNGE : LUNGE;
+      return frames(heavy ? 4 : 3, (t) => draw(to, t, 1 - t * 0.8));
     }
     case "recover":
       return frames(heavy ? 8 : 5, (t, i) => {

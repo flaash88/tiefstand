@@ -1,9 +1,8 @@
-import type { EffectKind, PixelImage, ProjectileKind } from "../../contracts";
+import type { EffectKind, PixelImage } from "../../contracts";
 import { RIM } from "../landscape/figure";
 import { DRY_ROCK, INK } from "../stilprobe/palette";
-import { Canvas, type Color, hash, mix, pick, type Ramp } from "../stilprobe/pixels";
-import { SALT } from "./beast";
-import { HARPOON, paintHeld, WATER } from "./gear";
+import { Canvas, type Color, hash, pick, type Ramp } from "../stilprobe/pixels";
+import { SALT, SLIME, WATER } from "./beast";
 
 /**
  * Kurze Effekte. Schon das erste Bild zeigt sie voll da, denn genau dieses steht beim Anhalten still. Danach werden es schnell
@@ -11,7 +10,6 @@ import { HARPOON, paintHeld, WATER } from "./gear";
  */
 
 const FRAMES = 5;
-const SLIME: Ramp = [0x2b3a30, 0x4f7a4c, 0x86b062, 0xbedb84, 0xe9f4bd];
 const DUST: Ramp = [DRY_ROCK[3] ?? 0, DRY_ROCK[4] ?? 0, DRY_ROCK[5] ?? 0, DRY_ROCK[6] ?? 0, DRY_ROCK[7] ?? 0];
 
 /** Ein fliegendes Teil: gerade los, von der Schwerkraft gebogen. `age` läuft von 0 bis 1. */
@@ -79,21 +77,3 @@ export const drawEffect = (kind: EffectKind): readonly PixelImage[] =>
     else paintDrops(canvas, age, index, 963, [SLIME[4] ?? 0, SLIME[3] ?? 0, SLIME[1] ?? 0], true);
     return canvas.toImage();
   });
-
-export function drawProjectile(kind: ProjectileKind): PixelImage {
-  if (kind === "harpoon") {
-    const canvas = new Canvas(44, 11, -22, -5);
-    paintHeld(canvas, { item: HARPOON, angle: 0, behind: 19 }, { x: 0, y: 0 });
-    return canvas.toImage();
-  }
-  // Ein zäher Klumpen, vorn dick, hinten zieht er Fäden.
-  const canvas = new Canvas(19, 11, -10, -5);
-  canvas.each((x, y) => {
-    const half = x > 0 ? Math.sqrt(Math.max(0, 1 - (x / 6) ** 2)) * 4 : 4 - (-x / 8) ** 0.8 * 3.4;
-    if (x > -8 && Math.abs(y) < half) canvas.set(x, y, pick(SLIME, 0.75 - y * 0.12 - x * 0.02, x, y, 0.2));
-  });
-  canvas.rect(1, -2, 2, 1, mix(SLIME[4] ?? 0, RIM, 0.6));
-  canvas.set(-9, 1, SLIME[2] ?? 0);
-  canvas.outline(INK, true);
-  return canvas.toImage();
-}

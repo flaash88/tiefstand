@@ -307,6 +307,18 @@ function paintSlash(glow: Canvas, shell: Vec2, [from, to]: readonly [number, num
   });
 }
 
+/** Getroffen: Sie kippt nach hinten, die Augen gehen zu, die Scheren fliegen auf. Holt sie gerade aus, bleibt die Schere oben, das muss man weiter sehen. */
+function struck(pose: Pose): Pose {
+  const { shell, tilt, eyes, claw, small, danger } = pose;
+  return {
+    ...pose,
+    shell: at(shell.x - 3, shell.y + 1),
+    tilt: tilt - 0.24,
+    eyes: { ...eyes, state: "shut", lean: eyes.lean - 0.5 },
+    ...(danger === 0 && { claw: { wrist: at(claw.wrist.x - 1, claw.wrist.y - 5), angle: -0.5, open: 0.9 }, small: { wrist: at(small.wrist.x + 1, small.wrist.y - 3), angle: -0.7, open: 0.9 } }),
+  };
+}
+
 function drawFrame(look: StrandedLook, t: number): Beast {
   const beast = new Beast(CRAB_WIDTH, CRAB_HEIGHT);
   const { canvas, danger: glow } = beast;
@@ -315,8 +327,7 @@ function drawFrame(look: StrandedLook, t: number): Beast {
   const crust = rescued ? "none" : look.crust;
   const skin: Skin = { shell: rescued ? CRAB : wet ? WET : DRY, crust, wet, hurt };
   const posed = poseOf(look, t);
-  // Ein Treffer staucht sie und reißt die Augen zu. Holt sie gerade aus, sieht man das trotzdem weiter.
-  const pose: Pose = hurt ? { ...posed, shell: at(posed.shell.x - 2, posed.shell.y + 1), tilt: posed.tilt - 0.12, eyes: { ...posed.eyes, state: "shut" } } : posed;
+  const pose = hurt ? struck(posed) : posed;
   const { shell, tilt, claw, small, danger } = pose;
   const front = at(shell.x + Math.cos(tilt) * 7, shell.y + 1 + Math.sin(tilt) * 7);
   if (look.phase === "down") paintFallen(canvas, skin, t);

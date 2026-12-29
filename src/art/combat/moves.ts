@@ -2,7 +2,8 @@ import type { AimDirection, FigureAction, PixelImage, PlayerLook, PlayerPose, Ve
 import { at, drawStanding, RIM, type Stance } from "../landscape/figure";
 import { ALGAE } from "../stilprobe/palette";
 import { type Canvas, hash, mix, smooth } from "../stilprobe/pixels";
-import { BUCKET, HAMMER_LENGTH, HARPOON, type Held, paintBowl, SALT_HAMMER, WATER } from "./gear";
+import { WATER } from "./beast";
+import { BUCKET, HAMMER_LENGTH, HARPOON, type Held, paintBowl, SALT_HAMMER } from "./gear";
 
 /**
  * Hammer, Harpune, Eimer und Essen. Jedes Ausholen hat einen eigenen Umriss: der Haken liegt flach zurückgezogen, der Hammer steht
@@ -114,12 +115,9 @@ export function drawHammer({ phase, heavy, aim }: Attack, look: PlayerLook, pose
         return draw(t > 0.75 ? { ...key, angle: key.angle + (i % 2 === 0 ? 0.05 : -0.05) } : key, t);
       });
     case "strike": {
-      const from = heavy ? HEAVED : LIFTED;
-      return frames(heavy ? 4 : 3, (t, i) => {
-        const key = i === 0 ? { ...blend(from, down, 0.65), angle: lerp(from.angle, down.angle, 0.72) } : down;
-        const strength = i === 0 ? 0.75 : 0.95 - t;
-        return draw(key, t, { before: (canvas) => paintSwoosh(canvas, key, Math.max(from.angle, key.angle - (heavy ? 2.4 : 1.9)), key.angle - 0.1, strength) });
-      });
+      // Schon das erste Bild ist der Treffer, denn genau dieses steht beim Anhalten still. Den Weg dorthin zeigt der Bogen.
+      const from = Math.max(heavy ? HEAVED.angle : LIFTED.angle, down.angle - (heavy ? 2.4 : 1.9));
+      return frames(heavy ? 4 : 3, (t) => draw(down, t, { before: (canvas) => paintSwoosh(canvas, down, from, down.angle - 0.1, 1 - t * 0.8) }));
     }
     case "recover":
       // Er bleibt liegen, dann stemmt sie ihn über den Kopf zurück auf die Schulter.
