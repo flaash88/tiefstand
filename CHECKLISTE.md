@@ -15,7 +15,7 @@ Diese Liste sorgt dafür, dass nichts Übliches vergessen wird. Sie stammt vom 2
 - [x] Der Grund steht dort, wo man hinschaut, wenn etwas nicht geht
 - [x] Figur schaut zur Maus (F12, M13)
 - [x] Treffer, die man sieht und spürt: Stillstand, Rückstoß, Splitter (F12, M13)
-- [ ] Dasselbe mit Ton (M11, M13)
+- [x] Dasselbe mit Ton (M11, M13)
 - [x] Jeder Angriff kündigt sich an, auch nachts lesbar (F12, M13)
 - [x] Nach einem Treffer kurz sicher, und man sieht es (F12, M13)
 - [x] Lebensbalken nach dem ersten Treffer, mit Kruste (F12, M18)
