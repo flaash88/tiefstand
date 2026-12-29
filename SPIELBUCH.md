@@ -117,7 +117,14 @@ Damit das Testen nichts anderes verschiebt, hängen Kampf, Luft und Essen an Min
 | 18 bis 21 | warm, lange Schatten | 19 Uhr Pegeldienst, alle Bewohner kommen zum Haus |
 | 21 bis 5 | dunkelblau, Lampen, Quallenlicht | Andere Fische, mehr und stärkere Gegner, nächtliche Funksender, Leuchtalgen sammeln |
 
-**Schlafen** im eigenen Bett: bis zum Morgen oder bis kurz vor 19 Uhr.
+**Schlafen** geht in jedem Bett in einem geschlossenen Raum: im Hafen, im selbst gebauten Haus, in der Unterwasserbasis.
+
+- **Zwei Möglichkeiten:** bis zum Morgen oder bis kurz vor 19 Uhr. Den Pegeldienst verschläft man nie aus Versehen.
+- **Das Bett** heilt ganz. **Am Rastplatz** kann man bis zum Morgen dösen, das heilt zur Hälfte. So sitzt niemand eine Nacht fest, auch weit draußen.
+- **Nie Pflicht:** Es gibt keine Müdigkeit und keinen Nachteil, wenn man durchmacht.
+- **Nicht,** solange ein Gegner einen verfolgt.
+- **Zu zweit** legen sich beide hin, dann springt die Zeit. Liegt nur einer, läuft die Uhr normal weiter, und er ruht sich aus.
+- Was in der Nacht geschehen ist, geschieht trotzdem: Pflanzen wachsen, das Tonband hat aufgenommen, jemand hat etwas vor die Tür gelegt.
 
 | Wetter | Wirkung |
 |---|---|
@@ -209,6 +216,17 @@ Wer einziehen soll, braucht ein Zimmer: rundum geschlossen, mindestens 6 × 4 Fe
 **Niemand wartet auf ein Zimmer:** Die vier Hauptfiguren schlafen bis dahin in der Stube, und die Geschichte geht sofort weiter. Sie hängt nie am Zimmerbau. Wer lieber anderswo wohnt, etwa auf dem eigenen Schiff, gilt trotzdem als eingezogen und bekommt auf Wunsch eine Kammer für Besuche.
 
 Bewohner richten sich danach selbst weiter ein: Wäsche, Töpfe, Bilder, Gerümpel. Der Hafen wird voller und lauter.
+
+### Ein Haus unterwegs
+
+**Man darf überall ein eigenes Haus bauen,** so viele man will, an Land und unter Wasser. Der Hafen bleibt das Zuhause der anderen, das eigene Haus gehört dem Spieler.
+
+- **Ab wann es zählt:** geschlossener Raum mit Tür, Licht und Bett. Dann kann man darin schlafen und nach einer Ohnmacht dort aufwachen, wenn man es so gewählt hat.
+- **Mit Lager und ausgebautem Rastplatz** wird daraus ein Stützpunkt: craften, einlagern und zu jedem anderen Stützpunkt oder in den Hafen reisen.
+- **Man kommt immer heim:** Wer weit draußen ist, stellt einen einfachen Rastplatz auf (3 Kalk, 1 Segeltuch). Ausgebaut führt er zurück.
+- **Auf der Karte** hat jedes Haus ein eigenes Zeichen und einen Namen, den man selbst vergibt. Der Kompass kann dorthin zeigen.
+- Gegner kommen nicht hinein und machen nichts kaputt. Bewohner schauen manchmal vorbei und sagen etwas dazu.
+- **Nie Pflicht.**
 
 **Der Hafen wächst in fünf Zuständen:** verlassen, bewohnt, belebt, Dorf, Zuhause. Jeder ändert Licht, Geräusche und Musik.
 
@@ -322,6 +340,8 @@ Das meiste baut man ab. Je Stufe verlangt mindestens ein Stoff einen eigenen Han
 | Werkstatt | 6 Eisen, 4 Moorholz |
 
 Die Esse lohnt sich sofort: Dort verbessert man die ersten Waffen mit Beute aus dem Kalkgebirge. Die Eisenrezepte zeigt sie erst, wenn man Eisen kennt.
+
+**Finden statt suchen:** Die Rezepte sind von Anfang an in Gruppen geordnet: Werkzeug, Luft und Tauchen, Waffen, Bauteile, Einrichtung, Essen, Kleidung. Jede Gruppe hat ein eigenes Zeichen und erscheint erst, wenn es darin etwas gibt. Dazu „Geht jetzt“ ganz oben, ein Stern für eigene Lieblinge und ein **Suchfeld,** das auch Zutaten findet: Wer „Kalk“ tippt, sieht alles, wofür man Kalk braucht. Dieselben Gruppen gelten für Tasche und Lager.
 
 **Zu jeder fehlenden Zutat steht da, wo man sie zuletzt gefunden hat.** Kennt man sie noch nicht, steht dort die Stufe.
 
@@ -802,6 +822,8 @@ Jederzeit umstellbar, ohne Kommentar des Spiels. Dazu: Schriftgröße in drei St
 - **Im Kampf** hat jede Waffe ein eigenes Ausholen, einen Schwung, einen Fehlschlag und einen Treffer je Material: weich, Schale, Kruste, Metall, Schild. Man hört, ob es gewirkt hat. Jeder Gegner kündigt sich mit einem eigenen Ton an, zugleich mit der sichtbaren Bewegung.
 - **Wer Vorrang hat, wenn vieles zugleich klingt:** Warnung, Luft und Leben, Stimme, eigene Treffer, Gegner, Musik, Umgebung. Gleiche Töne im selben Augenblick werden zu einem.
 - **Musik** hält sich zurück und reagiert auf Stufe, Tageszeit, Pegel und Gefahr. Jede Hauptfigur hat ein Motiv aus fünf Tönen. Kommen im Hafen neue Leute dazu, kommen Instrumente dazu. Sie wechseln einander ab, nie spielen alle zugleich. Bei kleinen Gegnern kommt nur ein Rhythmus dazu, erst ein Boss bekommt eigene Musik. Oft ist gar keine Musik.
+- **Musik über den Tag:** Ungefähr ein Drittel der Zeit klingt etwas, sonst gehört die Welt den Geräuschen. Ein ruhiges Stück am Morgen, eines am Abend im Hafen nach dem Pegeldienst, nachts nur einzelne Töne. Unterwegs setzt ab und zu ein Stück ein, das zum Gebiet passt, und hört von selbst wieder auf. Die **Titelmelodie** bleibt selten, damit sie besonders ist.
+- **Musik lässt sich ganz ausschalten,** mit einem Klick neben ihrem Regler. Dann hört man nur die Geräusche, und es fehlt nichts: Kein Hinweis und keine Warnung steckt nur in der Musik.
 - **Nass und trocken** ist dieselbe Melodie, anders gespielt: nass schwebend mit viel Raum, trocken kurz, hölzern, mit Lücken.
 - **Instrumente** dürfen klingen wie gebaut, nicht wie ein nachgemachtes Orchester: verstimmtes Klavier, Harmonium, gezupfte Saiten, Glas, Metall, Pfeifen.
 - **Bosse hört man, bevor man sie sieht.**
@@ -851,7 +873,7 @@ Hunger und Durst, Haltbarkeit von Werkzeug, Taschenplatz-Rätsel, Zufallsbeute m
 2. **Davor, als kleiner eigener Schritt:** die Nachbesserungen aus Daniels Test (12-Minuten-Tag, Spielstände, Kompass, der Grund fürs Absenken), dann Titelmelodie und Stimmprobe (Abschnitt 19), Lesbarkeit bei Nacht (Abschnitt 18), die zweite Fassung der Geräusche und die Oberfläche. **Ohne lesbare Nacht beginnt kein Kampftest.** Danach **Kampf im trockenen Riff:** Ausweichen, Bootshaken, Harpune, Salzhammer, drei Gegner, der Kalkrücken. Wasser gegen Hammer abstimmen. Dazu die **Karte**. **Zuerst** kommen zwei Dinge ohne Grafik: der Test für die Materialkette (Abschnitt 8) und die Kampfzahlen aus Abschnitt 11 als Daten, mit einer Probe, die jede Waffe gegen jeden Gegner durchrechnet, auch voll verbessert und mit Essen. **Dann sechs Lagen spielen,** bevor der Boss dazukommt: Krabbe mit Haken, Krabbe mit Haken und Eimer, Krabbe mit schwerem Hammer, Seestern mit Harpune und Haken, Igel mit Wand und Wasser, alle drei zusammen. Beim Spielen misst das Spiel mit, wie lange ein Kampf dauert, was man benutzt und wie oft man isst. Daniel testet.
 3. **Koop im selben Riff:** alles aus Abschnitt 16, außer Klavier und Porträt. Dazu die eigene Figur in der ersten Fassung (Abschnitt 26). Daniel testet zu zweit.
 4. **Leben im Hafen,** in drei Teilen. Jeder ist für sich spielbar, und nach jedem testet Daniel:
-   - **4a Menschen:** Einzug, Tagesablauf, Veit und die erste Funkwahl, Angeln, Tonband, Wetterglas, dazu das **Weltgedächtnis** (Abschnitt 23)
+   - **4a Menschen:** Einzug, **das Haus unterwegs** mit Wänden, Tür, Dach, Bett und Lager (Abschnitt 7), Tagesablauf, Veit und die erste Funkwahl, Angeln, Tonband, Wetterglas, dazu das **Weltgedächtnis** (Abschnitt 23)
    - **4b Unter Wasser wohnen:** die **Unterwasserbasis** in der ersten Fassung (Raum, Luke, Pumpe, Fenster, Licht), Baupläne, Kommentare zu Bauten, Tiere mit Eigenleben, **wehren und jagen** mit der Harpune (Abschnitt 3)
    - **4c Erinnern und feiern:** Erinnerungswand, Skizzenbuch mit Vorher und Nachher, Wasserstände auf der Karte, die **Hafenstube**, die ersten sechs **Begebenheiten**, der erste Kirtag, die ersten zwei seltenen Ereignisse und die volle Auswahl für die eigene Figur
 5. **Der rote Faden bis zum Ende:** Die Hauptgeschichte aller Stufen wird grob begehbar gebaut, mit beiden Enden, einfacher Grafik und ohne Nebenquests. Nur das Team spielt sie, automatisch und von Hand. So zeigt sich früh, ob Tempo und Logik halten. Sie ist nie auf der öffentlichen Seite zu sehen, und **Daniel spielt sie nicht.** Er erfährt nur das Ergebnis, ohne Spoiler. Eine unabhängige Prüfung der Geschichte gehört dazu.
