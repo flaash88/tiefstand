@@ -1,5 +1,6 @@
 import { IDLE_INPUT, type InputSource, type MapObject, type MapObjectKind, type PlayerFocus, type PlayerState } from "../contracts";
 import type { MountUi } from "../contracts/modules";
+import { art } from "../art";
 import { drawGlyph, drawItem } from "../art/icons";
 import texts from "../../content/texte/oberflaeche.json";
 import { createActionPresses, type Action } from "./actions";
@@ -20,6 +21,7 @@ import { createLoading } from "./loading";
 import { createMouse } from "./mouse";
 import { createPauseMenu } from "./pause";
 import pcStyles from "./pc.css?inline";
+import { createPictures } from "./picture";
 import { defineCursors, drawMenu, type CursorName } from "./pixels";
 import { createPrompt } from "./prompt";
 import { createQuestList } from "./quests";
@@ -126,12 +128,24 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
     locate,
   );
 
+  const isOnPicture = createPictures(art);
+  /**
+   * Zeigt die Maus auf ein Ding? Auf seinem Feld weiß es das Spiel. Vor dem nächsten zählt auch, was von seinem Bild
+   * übersteht, aber nur, wo sich nichts bauen oder abbauen lässt.
+   */
+  const pointsAtObject = ({ aimedObject, nearbyObject, targetTile }: PlayerFocus) => {
+    if (aimedObject) return true;
+    if (targetTile) return false;
+    const aim = ownPlayer(game).control.lastInput.aim;
+    const nearby = nearbyObject === null ? undefined : objects.get(nearbyObject);
+    return Boolean(aim && nearby && isOnPicture(nearby, aim));
+  };
   const mouse = createMouse(window, {
     now: () => performance.now(),
     presses,
     isWorld,
     tick: () => game.state.tick,
-    rightAction: () => (game.focusOf(game.localPlayer).aimedObject ? "interact" : "build"),
+    rightAction: () => (pointsAtObject(game.focusOf(game.localPlayer)) ? "interact" : "build"),
     turnWheel: (direction) => {
       if (!loading.isOpen()) hotbar.turn(direction);
     },
@@ -245,7 +259,7 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
       setText(interact.label, label);
       interact.node.setAttribute("aria-label", label);
     }
-    prompt.update(!nearby || label === null || isSideOpen() || dialogView(game) ? null : { object: nearby, label, isAimed: Boolean(focus.aimedObject), isUnder: player.maxAirSeconds - player.airSeconds > UNDER_SECONDS });
+    prompt.update(!nearby || label === null || isSideOpen() || dialogView(game) ? null : { object: nearby, label, isAimed: pointsAtObject(focus), isUnder: player.maxAirSeconds - player.airSeconds > UNDER_SECONDS });
   };
 
   const updatePad = (player: PlayerState, focus: PlayerFocus) => {
@@ -269,7 +283,7 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
   /** Der Zeiger sagt, was ein Klick hier bewirkt. Ruht die Maus, verschwindet er. */
   const updateCursor = (focus: PlayerFocus) => {
     let cursor: CursorName | "none" = "none";
-    if (mouse.pointer()) cursor = focus.aimedObject ? "use" : focus.targetTile ? "aim" : "far";
+    if (mouse.pointer()) cursor = pointsAtObject(focus) ? "use" : focus.targetTile ? "aim" : "far";
     if (page.dataset.cursor !== cursor) page.dataset.cursor = cursor;
   };
 
