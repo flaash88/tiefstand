@@ -5,9 +5,10 @@ import type { Rect } from "./backdrop";
 /** So weit reicht eine Kulisse höchstens von der Mitte ihrer Unterkante weg, in Feldern. Genau weiß man es erst nach dem Malen. */
 const REACH = { side: 11, up: 9 } as const;
 
-/** Sieht man von dieser Ebene in diesem Ausschnitt gerade etwas? Alles in Bildpunkten der Welt. */
-export function isLayerInView({ visible }: LayerDef, alpha: number, view: Rect, seaY: number): boolean {
+/** Sieht man von dieser Ebene in diesem Ausschnitt gerade etwas? Alles in Bildpunkten der Welt, `section` wie bei `placeLayer`. */
+export function isLayerInView({ visible }: LayerDef, alpha: number, view: Rect, seaY: number, section?: Pick<Rect, "x" | "width">): boolean {
   if (alpha <= 0) return false;
+  if (section && (view.x + view.width <= section.x || view.x >= section.x + section.width)) return false;
   if (visible === "aboveSea") return view.y < seaY;
   return visible === "everywhere" || view.y + view.height > seaY;
 }

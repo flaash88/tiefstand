@@ -13,6 +13,11 @@ describe("Was gleich zu sehen ist", () => {
     expect(isLayerInView(layer("everywhere"), 0.1, view, 200)).toBe(true);
   });
 
+  it("lässt Ebenen aus, deren Abschnitt woanders liegt", () => {
+    const isSeen = (x: number) => isLayerInView(layer("everywhere"), 1, view, 200, { x, width: 300 });
+    expect([isSeen(-300), isSeen(-299), isSeen(399), isSeen(400)]).toEqual([false, true, true, false]);
+  });
+
   it("lässt über Wasser die Tiefe aus und tief unten den Himmel", () => {
     const seen = (seaY: number) => (["aboveSea", "belowSea", "everywhere"] as const).filter((visible) => isLayerInView(layer(visible), 1, view, seaY));
     expect(seen(200)).toEqual(["aboveSea", "belowSea", "everywhere"]);

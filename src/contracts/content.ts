@@ -129,7 +129,10 @@ export interface TuningFile {
   };
 }
 
-/** content/karten/<id>.json */
+/**
+ * content/karten/<id>.json. Jede Datei ist ein Abschnitt und zählt ab ihrer eigenen linken oberen Ecke, auch Objekte, Zonen und
+ * Wasserstände. Das Spiel bekommt daraus eine einzige Karte in den Koordinaten der Welt.
+ */
 export interface MapFile {
   readonly id: MapId;
   readonly name: string;
@@ -144,6 +147,11 @@ export interface MapFile {
   /** Oberkante der Salzschicht zu Beginn, in derselben Zählung wie `startSurfaceY`. Fehlt sie, gibt es keine. */
   readonly saltY?: number;
   readonly zones?: readonly MapZone[];
+  /** Wo der Abschnitt in der Welt beginnt, nur nach links und oben negativ. Fehlt es, bei 0. Einmal veröffentlicht, bleibt es so. */
+  readonly x?: number;
+  readonly y?: number;
+  /** Nur in der zusammengesetzten Karte: die Abschnitte, wie sie in ihren Dateien stehen. */
+  readonly sections?: readonly MapFile[];
 }
 
 /** Rechteck ab (x,y) nach rechts unten, in dem eigene Regeln fürs Graben, Bauen und für das Wasser gelten. */

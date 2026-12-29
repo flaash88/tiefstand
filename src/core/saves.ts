@@ -1,4 +1,5 @@
 import {
+  CAVE_VERSION,
   MINUTES_PER_DAY,
   SAVE_VERSION,
   type ActorAction,
@@ -47,9 +48,10 @@ export function readSave(text: string, content: GameContent): LoadResult {
   try {
     const save: unknown = JSON.parse(text);
     if (!isRecord(save) || save.game !== "tiefstand" || !isCount(save.version)) return { problem: "damaged" };
-    // Was Version 2 und 3 dazugebracht haben, darf fehlen. Darum ist nichts umzuwandeln.
+    // Was ab Version 2 dazugekommen ist, darf fehlen. Darum ist nichts umzuwandeln.
     if (save.version > SAVE_VERSION) return { problem: "newer" };
     if (!isGameState(save.state) || save.state.mapId !== content.map.id) return { problem: "damaged" };
+    if ((save.state.caveVersion ?? 1) > CAVE_VERSION) return { problem: "newer" };
 
     const simulation = createSimulation(content);
     const state = fitToContent(save.state, content, simulation.worldOf);
@@ -280,6 +282,7 @@ const checkState = shape<GameState>({
   players: (value) => Array.isArray(value) && value.length === 1 && value.every(isPlayer),
   water: isWater,
   tileChanges: listOf(shape<ElementOf<GameState["tileChanges"]>>({ ...tilePos, tile: orNull(isText), day: orMissing(isCount) })),
+  caveVersion: orMissing(isCount),
   bundles: orMissing(
     listOf(
       shape<BundleState>({

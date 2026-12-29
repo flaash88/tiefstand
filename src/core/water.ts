@@ -1,4 +1,5 @@
 import { STEP_SECONDS, type DrainedPool, type GameContent, type GameState, type MapFile, type RemnantPool, type TileChange, type TilePos, type WaterLowering } from "../contracts";
+import { settle } from "./basins";
 import { EPSILON } from "./geometry";
 import { emit, type Step } from "./step";
 import type { World } from "./world";
@@ -78,10 +79,17 @@ function refill(step: Step, due: readonly DrainedPool[]): void {
 /** Was wieder ganz voll ist, muss sich niemand mehr merken. */
 function stillMissing(world: World, drained: readonly DrainedPool[], pools: readonly RemnantPool[]): readonly DrainedPool[] {
   const full = cellsOf(world, pools);
-  return drained.filter(({ cells }) => cells.some(({ x, y }) => !world.holdsWater(x, y) && !full.has(world.indexOf(x, y))));
+  return drained.filter(({ cells }) => cells.some(({ x, y }) => !world.holdsWater(x, y) && full[world.indexOf(x, y)] === 0));
 }
 
-const cellsOf = (world: World, pools: readonly Pick<RemnantPool, "cells">[]) => new Set(pools.flatMap(({ cells }) => cells.map(({ x, y }) => world.indexOf(x, y))));
+/** 1 für jedes Feld dieser Seen, nach `indexOf`. */
+function cellsOf(world: World, pools: readonly Pick<RemnantPool, "cells">[]): Uint8Array {
+  const marked = new Uint8Array(world.tight().length);
+  for (const { cells } of pools) for (const { x, y } of cells) marked[world.indexOf(x, y)] = 1;
+  return marked;
+}
+
+const sizeOf = (pools: readonly RemnantPool[]) => pools.reduce((sum, { cells }) => sum + cells.length, 0);
 
 function startLowering(step: Step): void {
   const { state, content } = step;
@@ -107,14 +115,19 @@ function sink(step: Step, lowering: WaterLowering): void {
 
   // Reihe für Reihe, damit jedes Becken genau an seinem Rand abgeschnitten wird.
   for (let row = Math.floor(step.state.water.surfaceY); row < Math.floor(surfaceY); row++) {
-    const before = step.worldOf(step.state);
-    setWater(step, { surfaceY: row + 1 });
-    flow(step, before, row + 1, [], row);
+    leaveRow(step, row);
   }
   setWater(step, { surfaceY });
   setWater(step, { lowering: done ? null : { ...lowering, elapsedSeconds } });
   emit(step, "waterLevelChanged", { surfaceY, progress });
   if (done) emit(step, "waterLoweringFinished", { sluice, surfaceY });
+}
+
+/** Das Meer verlässt diese Reihe. */
+function leaveRow(step: Step, row: number): void {
+  const before = step.worldOf(step.state);
+  setWater(step, { surfaceY: row + 1 });
+  flow(step, before, row + 1, [], row);
 }
 
 /** Wie die Welt aussieht, sobald das laufende Absenken fertig ist. Damit kann die Grafik das trockene Riff vorbereiten. */
@@ -126,6 +139,22 @@ export function afterLowering(content: GameContent, worldOf: Step["worldOf"], st
   return step.state;
 }
 
+/**
+ * Dasselbe in kleinen Schritten: liefert die Welt, sobald das Meer die nächste Reihe verlassen hat, und zuletzt die fertige. In
+ * einer großen Welt dauert alles zusammen länger als ein Bild.
+ */
+export function* lowerRowByRow(content: GameContent, worldOf: Step["worldOf"], state: GameState): Generator<GameState, void> {
+  const { lowering } = state.water;
+  if (!lowering) return;
+  const step: Step = { content, worldOf, events: [], state };
+  for (let row = Math.floor(state.water.surfaceY); row < Math.floor(lowering.toY); row++) {
+    leaveRow(step, row);
+    yield step.state;
+  }
+  setWater(step, { surfaceY: lowering.toY, lowering: null });
+  yield step.state;
+}
+
 function setWater(step: Step, change: Partial<GameState["water"]>): void {
   step.state = { ...step.state, water: { ...step.state.water, ...change } };
 }
@@ -135,30 +164,27 @@ function setWater(step: Step, change: Partial<GameState["water"]>): void {
  * `level`: Ab dieser Reihe war das Meer voll. `driedRow`: Reihe, die das Meer gerade verlassen hat.
  */
 function flow(step: Step, before: World, level: number, changes: readonly TileChange[], driedRow?: number): void {
-  const seaBefore = before.sea();
+  const { map } = step.content;
   const after = step.worldOf(step.state);
   const sea = after.sea();
-  const { width, height } = after;
+  // Geschützte Orte laufen leer, was auch immer jemand ringsum gebaut hat.
+  const mustDrain = (at: TilePos) => driedRow !== undefined && alwaysDrains(map, at);
 
-  /** Felder, in denen noch Wasser steht, jeweils mit der Oberfläche ihres Sees. */
+  /** Was gerade vom Meer abgeschnitten wurde. */
+  const cut = driedRow !== undefined || changes.some(({ x, y }) => after.holdsWater(x, y)) ? cutOff(before, after, level).filter((index) => !mustDrain(after.tileOf(index))) : [];
+  const poolsBefore = step.state.water.pools;
+  const touched = poolsAt(after, poolsBefore, [...cut, ...changes.map(({ x, y }) => after.indexOf(x, y))], (at) => sea[after.indexOf(at.x, at.y)] === 1 || mustDrain(at));
+
+  /** Felder, in denen noch Wasser steht, jeweils mit der Oberfläche ihres Sees. Alle anderen Seen bleiben, wie sie sind. */
   const water = new Map<number, number>();
   const keep = (x: number, y: number, surfaceY: number) => {
     const index = after.indexOf(x, y);
-    if (after.holdsWater(x, y) || sea[index] !== 0) return;
-    // Geschützte Orte laufen leer, was auch immer jemand ringsum gebaut hat.
-    if (driedRow !== undefined && alwaysDrains(step.content.map, { x, y })) return;
-    water.set(index, surfaceY);
+    if (!after.holdsWater(x, y) && sea[index] === 0 && !mustDrain({ x, y })) water.set(index, surfaceY);
   };
-  const poolsBefore = step.state.water.pools;
-  for (const { surfaceY, cells } of poolsBefore) {
-    for (const { x, y } of cells) keep(x, y, surfaceY);
-  }
-  if (driedRow !== undefined || changes.some(({ x, y }) => after.holdsWater(x, y))) {
-    for (let index = Math.max(0, level) * width; index < width * height; index++) {
-      if (seaBefore[index] === 1 && sea[index] === 0) keep(index % width, Math.floor(index / width), level);
-    }
-  }
-  const volume = water.size;
+  for (const { surfaceY, cells } of touched) for (const { x, y } of cells) keep(x, y, surfaceY);
+  for (const index of cut) water.set(index, level);
+  const volume = sizeOf(poolsBefore) - sizeOf([...touched]) + water.size;
+
   // Ein aufgebrochenes Feld läuft voll, wenn es an einen See grenzt und nicht über dessen Oberfläche liegt.
   const openings: Opening[] = [];
   for (const { x, y } of changes) {
@@ -170,10 +196,36 @@ function flow(step: Step, before: World, level: number, changes: readonly TileCh
     openings.push({ at: { x, y }, surfaceY });
   }
 
-  const pools = settle(after, [...water.keys()]);
-  if (pools.length > 0 || step.state.water.pools.length > 0) setWater(step, { pools });
+  if (touched.size > 0 || water.size > 0) setWater(step, { pools: replaced(after, poolsBefore, touched, [...water.keys()]) });
   spill(step, poolsBefore, volume, openings);
   dryOut(step, [...water.keys()], driedRow);
+}
+
+/** Alle Felder ab der Reihe `level`, in denen eben noch Meer war und jetzt keines mehr ist. */
+function cutOff(before: World, after: World, level: number): number[] {
+  const [seaBefore, sea, tight] = [before.sea(), after.sea(), after.tight()];
+  const cut: number[] = [];
+  for (let index = after.indexOf(after.left, Math.max(after.top, level)); index < sea.length; index++) {
+    if (seaBefore[index] === 1 && sea[index] === 0 && tight[index] === 0) cut.push(index);
+  }
+  return cut;
+}
+
+/** Alle Seen, die eines dieser Felder enthalten oder daran grenzen, und alle, in denen `isMeant` für ein Feld gilt. */
+function poolsAt(world: World, pools: readonly RemnantPool[], indices: readonly number[], isMeant: (at: TilePos) => boolean): ReadonlySet<RemnantPool> {
+  if (pools.length === 0) return new Set();
+  const columns = world.width - world.left;
+  const near = new Uint8Array(world.tight().length);
+  // Über den Rand hinaus trifft es schlimmstenfalls einen See zu viel. Der bleibt dann nur nicht derselbe.
+  for (const index of indices) for (const at of [index, index - 1, index + 1, index - columns, index + columns]) near[at] = 1;
+  return new Set(pools.filter(({ cells }) => cells.some((at) => near[world.indexOf(at.x, at.y)] === 1 || isMeant(at))));
+}
+
+/** Dieselben Seen, nur statt `old` das, was von diesen nassen Feldern stehen bleibt. */
+function replaced(world: World, pools: readonly RemnantPool[], old: ReadonlySet<RemnantPool>, wet: readonly number[]): readonly RemnantPool[] {
+  const first = ({ cells: [cell] }: RemnantPool) => (cell ? world.indexOf(cell.x, cell.y) : 0);
+  // Feste Reihenfolge, damit gleiche Welten gleiche Spielstände ergeben.
+  return [...pools.filter((pool) => !old.has(pool)), ...settle(world, wet)].toSorted((a, b) => first(a) - first(b));
 }
 
 interface Opening {
@@ -188,28 +240,31 @@ interface Opening {
  */
 function spill(step: Step, poolsBefore: readonly RemnantPool[], volume: number, openings: readonly Opening[]): void {
   const [lowest] = openings.toSorted((a, b) => b.at.y - a.at.y);
+  if (!lowest) return;
   const world = step.worldOf(step.state);
-  const kept = cellsOf(world, step.state.water.pools);
-  const lost = volume - kept.size;
-  if (!lowest || lost <= 0) return;
+  const kept = step.state.water.pools;
+  const lost = volume - sizeOf(kept);
+  if (lost <= 0) return;
 
-  const covered = pour(world, kept, lowest.at, lost, Math.min(...openings.map(({ surfaceY }) => surfaceY)));
-  const pools = settle(world, [...kept, ...covered]);
+  const covered = pour(world, cellsOf(world, kept), lowest.at, lost, Math.min(...openings.map(({ surfaceY }) => surfaceY)));
+  const joined = poolsAt(world, kept, covered, () => false);
+  const wet = [...joined].flatMap(({ cells }) => cells.map(({ x, y }) => world.indexOf(x, y)));
+  const pools = replaced(world, kept, joined, [...wet, ...covered]);
   const standing = cellsOf(world, pools);
-  const seeping = covered.filter((index) => !standing.has(index)).toSorted((a, b) => a - b);
+  const seeping = covered.filter((index) => standing[index] === 0).toSorted((a, b) => a - b);
   const { spills = [], drained = [] } = step.state.water;
   const remembered = cellsOf(world, drained);
-  const emptied = poolsBefore.filter(({ cells }) => cells.some(({ x, y }) => !remembered.has(world.indexOf(x, y))));
+  const emptied = poolsBefore.filter(({ cells }) => cells.some(({ x, y }) => remembered[world.indexOf(x, y)] === 0));
   setWater(step, {
     pools,
     ...(seeping.length > 0 && {
-      spills: [...spills, { cells: seeping.map((index) => ({ x: index % world.width, y: Math.floor(index / world.width) })), secondsLeft: SPILL_SECONDS }],
+      spills: [...spills, { cells: seeping.map(world.tileOf), secondsLeft: SPILL_SECONDS }],
     }),
     drained: stillMissing(world, [...drained, ...emptied.map((pool) => ({ ...pool, day: step.state.clock.day }))], pools),
   });
 
   const inside = cellsOf(world, poolsBefore);
-  const cells = lost - covered.filter((index) => inside.has(index)).length;
+  const cells = lost - covered.filter((index) => inside[index] === 1).length;
   if (cells > 0) emit(step, "waterSpilled", { at: lowest.at, cells });
 }
 
@@ -217,33 +272,31 @@ function spill(step: Step, poolsBefore: readonly RemnantPool[], volume: number, 
  * Lässt `count` Felder Wasser an einer Stelle los: Es fällt, breitet sich am Boden aus und steigt erst, wenn darunter alles voll
  * ist, höchstens bis `top`. Erreicht es das Meer oder den Kartenrand, ist der Rest fort. Liefert die bedeckten Felder.
  */
-function pour(world: World, standing: ReadonlySet<number>, from: TilePos, count: number, top: number): number[] {
-  const { width } = world;
+function pour(world: World, standing: Uint8Array, from: TilePos, count: number, top: number): number[] {
   const sea = world.sea();
   const covered: number[] = [];
   const seen = new Set<number>();
   const fallen = new Set<number>();
   /** Je Reihe, was als Nächstes nass werden kann. Das tiefste zuerst. */
-  const rows: number[][] = Array.from({ length: world.height }, () => []);
+  const rows: number[][] = Array.from({ length: world.height - world.top }, () => []);
   const reach = (x: number, y: number) => {
     const index = world.indexOf(x, y);
-    if (y < top || world.holdsWater(x, y) || standing.has(index) || seen.has(index)) return false;
+    if (y < top || world.holdsWater(x, y) || standing[index] === 1 || seen.has(index)) return false;
     seen.add(index);
-    rows[y]?.push(index);
+    rows[y - world.top]?.push(index);
     return true;
   };
   reach(from.x, from.y);
   while (covered.length < count) {
     const index = rows.findLast((row) => row.length > 0)?.shift();
     if (index === undefined) break;
-    const x = index % width;
-    const y = Math.floor(index / width);
-    if (x === 0 || x === width - 1 || sea[index] === 1) break;
+    const { x, y } = world.tileOf(index);
+    if (isAtSide(world, x) || sea[index] === 1) break;
     if (!fallen.has(index)) {
       fallen.add(index);
       if (reach(x, y + 1)) {
         // Kommt erst wieder dran, wenn darunter alles voll ist.
-        rows[y]?.unshift(index);
+        rows[y - world.top]?.unshift(index);
         continue;
       }
     }
@@ -255,58 +308,15 @@ function pour(world: World, standing: ReadonlySet<number>, from: TilePos, count:
   return covered;
 }
 
-/** Senkt jedes Becken so weit, dass nichts mehr ausläuft. Wasser wird dabei nie mehr, was wegläuft, versickert. */
-function settle(world: World, wet: readonly number[]): readonly RemnantPool[] {
-  const { width } = world;
-  const rowOf = (index: number) => Math.floor(index / width);
-  const pools: RemnantPool[] = [];
-  const open = connected(world, wet);
-  for (let basin = open.pop(); basin; basin = open.pop()) {
-    const surfaceY = basin.reduce((top, index) => Math.min(top, rowOf(index)), Infinity);
-    const inside = new Set(basin);
-    const leaks = basin.some((index) => {
-      const x = index % width;
-      // Am Kartenrand beginnt das offene Meer.
-      if (x === 0 || x === width - 1) return true;
-      return neighbors(x, rowOf(index)).some(
-        (next) => next.y >= surfaceY && !world.holdsWater(next.x, next.y) && !inside.has(world.indexOf(next.x, next.y)),
-      );
-    });
-    if (leaks) open.push(...connected(world, basin.filter((index) => rowOf(index) > surfaceY)));
-    else pools.push({ surfaceY, cells: basin.toSorted((a, b) => a - b).map((index) => ({ x: index % width, y: rowOf(index) })) });
-  }
-  // Feste Reihenfolge, damit gleiche Welten gleiche Spielstände ergeben.
-  const first = ({ cells: [cell] }: RemnantPool) => (cell ? world.indexOf(cell.x, cell.y) : 0);
-  return pools.toSorted((a, b) => first(a) - first(b));
-}
-
-/** Teilt Felder in zusammenhängende Gruppen. */
-function connected(world: World, cells: readonly number[]): number[][] {
-  const left = new Set(cells);
-  const groups: number[][] = [];
-  for (const start of cells) {
-    if (!left.delete(start)) continue;
-    const group = [start];
-    for (const index of group) {
-      for (const { x, y } of neighbors(index % world.width, Math.floor(index / world.width))) {
-        if (world.isInside(x, y) && left.delete(world.indexOf(x, y))) group.push(world.indexOf(x, y));
-      }
-    }
-    groups.push(group);
-  }
-  return groups;
-}
-
 function dryOut(step: Step, wasWet: readonly number[], driedRow: number | undefined): void {
   const world = step.worldOf(step.state);
   const { surfaceY } = step.state.water;
   const candidates = new Set<number>();
-  if (driedRow !== undefined && driedRow >= 0 && driedRow < world.height) {
-    for (let x = 0; x < world.width; x++) candidates.add(world.indexOf(x, driedRow));
+  if (driedRow !== undefined && driedRow >= world.top && driedRow < world.height) {
+    for (let x = world.left; x < world.width; x++) candidates.add(world.indexOf(x, driedRow));
   }
   for (const index of wasWet) {
-    const x = index % world.width;
-    const y = Math.floor(index / world.width);
+    const { x, y } = world.tileOf(index);
     if (world.isWet(x, y)) continue;
     candidates.add(index);
     for (const next of neighbors(x, y)) if (world.isInside(next.x, next.y)) candidates.add(world.indexOf(next.x, next.y));
@@ -314,13 +324,14 @@ function dryOut(step: Step, wasWet: readonly number[], driedRow: number | undefi
 
   const dried: TileChange[] = [];
   for (const index of candidates) {
-    const x = index % world.width;
-    const y = Math.floor(index / world.width);
+    const { x, y } = world.tileOf(index);
     const tile = world.defAt(x, y)?.whenDry;
     if (tile !== undefined && y < surfaceY && !world.isInPool(x, y)) dried.push({ x, y, tile });
   }
   if (dried.length > 0) changeTiles(step, dried);
 }
+
+const isAtSide = ({ left, width }: World, x: number) => x === left || x === width - 1;
 
 const neighbors = (x: number, y: number) => [
   { x: x - 1, y },

@@ -12,7 +12,7 @@ export function roomAt(world: World, start: TilePos): readonly TilePos[] | null 
   const room: TilePos[] = [{ x: start.x, y: start.y }];
   for (const { x, y } of room) {
     // Am Rand der Karte beginnen Himmel und Meer.
-    if (x === 0 || y === 0 || x === world.width - 1) return null;
+    if (x === world.left || y === world.top || x === world.width - 1) return null;
     for (const next of [{ x: x - 1, y }, { x: x + 1, y }, { x, y: y - 1 }, { x, y: y + 1 }]) {
       const index = world.indexOf(next.x, next.y);
       if (world.holdsWater(next.x, next.y) || seen.has(index)) continue;
