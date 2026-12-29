@@ -244,6 +244,17 @@ describe("Harpune", () => {
     expect(g.state().projectiles).toHaveLength(1);
   });
 
+  it("zwei Harpunen im selben Tier kommen beide zurück", () => {
+    const g = fight([stranded("crab", 15, 4)], undefined, ["a", "b"]);
+    for (const id of ["a", "b"]) g.command(id, { type: "takeInHand", hand: "ranged" });
+    const input = { mine: true, aim: { x: 15, y: 3.5 } };
+    const caught = () => g.state().projectiles?.filter((shot) => shot.kind === "harpoon" && shot.caught !== null).length ?? 0;
+    g.runUntil(() => caught() === 1, { a: input });
+    g.runUntil(() => caught() === 2, { b: input });
+    g.run(5);
+    expect(g.state().projectiles).toEqual([]);
+  });
+
   it("lässt einen ausweichen, während sie unterwegs ist, aber nicht noch einmal schießen", () => {
     const g = armed();
     g.press("a", { mine: true });

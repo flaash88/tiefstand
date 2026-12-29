@@ -7,6 +7,8 @@ import type { World } from "./world";
 const STRIDE = 0.5;
 /** So hoch kommt ein Gestrandeter mit einem Satz. */
 export const STEP_UP = 1;
+/** So viel Luft braucht er über sich, um mit einem Satz in einen Spalt über einer Stufe zu kommen. */
+const HEADROOM = 0.1;
 /** So tief geht er freiwillig hinunter. */
 const DROP = 3;
 /** So nah am Boden gilt er als stehend. */
@@ -33,7 +35,7 @@ export function* walkway(world: World, body: Body, from: Vec2, side: number, mos
       if (isBlocked({ x: at.x, y }) || isBlocked({ x, y })) return;
       // Nur ganze Stufen haben oben einen Boden. Auf ihn stellt er sich.
       y = Math.ceil(y - EPSILON);
-      if (isBlocked({ x, y })) return;
+      if (isBlocked({ x, y }) || isBlocked({ x, y: y - HEADROOM })) return;
     }
     const landing = landingBelow(world, body, { x, y });
     if (landing === null) return;
