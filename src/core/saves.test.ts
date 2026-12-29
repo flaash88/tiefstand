@@ -333,6 +333,12 @@ describe("Spielstand nach einem Update der Inhalte", () => {
     expect(state.players[0]).toMatchObject({ position: { x: 1.5, y: 4 }, velocity: { x: 0, y: 0 }, inventory: full.players[0]?.inventory });
   });
 
+  it("wer dabei mitten im Gespräch war, läuft vom Hafen nicht allein los", () => {
+    const talking = { ...full, players: [{ ...full.players[0], talk: { with: "veit", standX: 5.5 } }] };
+    expect(loaded(talking).players[0]?.talk).toEqual({ with: "veit", standX: 5.5 });
+    expect(loaded(talking, withRows(["........", "........", "......#.", "...##.#.", "########"])).players[0]?.talk).toBeNull();
+  });
+
   it("lässt eine Figur stehen, die nur an einer Wand lehnt", () => {
     const leaning = { ...full, players: [{ ...full.players[0], position: { x: 7.6, y: 4 } }] };
     expect(loaded(leaning).players[0]?.position).toEqual({ x: 7.6, y: 4 });

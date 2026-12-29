@@ -94,7 +94,7 @@ function fitToContent(state: GameState, content: GameContent, worldOf: (state: G
     const isStuck = overlapsSolid(player.position, world, content.tuning.player);
     return {
       ...player,
-      ...(isStuck && { position: spawnPoint(content.map), velocity: { x: 0, y: 0 } }),
+      ...(isStuck && { position: spawnPoint(content.map), velocity: { x: 0, y: 0 }, talk: null }),
       inventory: fitItems(player.inventory),
       ...(player.fighter && { fighter: fitFighter(content, player.fighter) }),
       ...(player.gathered && { gathered: fitItems(player.gathered) }),
