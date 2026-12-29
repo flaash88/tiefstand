@@ -288,7 +288,7 @@ describe("Bauen", () => {
   it("und Abbauen heben sich auf, ohne Spuren im Spielstand", () => {
     const g = builder(FLAT, { x: 2, y: 2 }, "block", 1);
     g.press("a", { build: true });
-    expect(g.state().tileChanges).toEqual([{ x: 3, y: 2, tile: "chalk" }]);
+    expect(g.state().tileChanges).toEqual([{ x: 3, y: 2, tile: "chalk", day: 1 }]);
     g.run(0.52, { a: { mine: true } });
     expect(g.state().tileChanges).toEqual([]);
   });

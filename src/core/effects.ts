@@ -3,18 +3,24 @@ import { useUp } from "./bundles";
 import { addItems, hasItems } from "./inventory";
 import { emit, findPlayer, updatePlayer, updateProgress, type Step } from "./step";
 
-/** Führt Folgen der Reihe nach aus. `actor` ist der auslösende Spieler, null, wenn es keinen gibt. */
-export function applyEffects(step: Step, effects: readonly Effect[] | undefined, actor: PlayerId | null): void {
-  for (const effect of effects ?? []) applyEffect(step, effect, actor);
+/**
+ * Führt Folgen der Reihe nach aus. `actor` ist der auslösende Spieler, null, wenn es keinen gibt.
+ * `together`: Wer gemeinsam entschieden hat, sonst nur er.
+ */
+export function applyEffects(step: Step, effects: readonly Effect[] | undefined, actor: PlayerId | null, together: readonly PlayerId[] = actor === null ? [] : [actor]): void {
+  for (const effect of effects ?? []) applyEffect(step, effect, actor, together);
 }
 
-function applyEffect(step: Step, effect: Effect, actor: PlayerId | null): void {
+function applyEffect(step: Step, effect: Effect, actor: PlayerId | null, together: readonly PlayerId[]): void {
   switch (effect.do) {
     case "decide": {
       const { decision, option } = effect;
-      const { decisions } = step.state.progress;
+      const { decisions, memories = [] } = step.state.progress;
       if (decisions[decision] !== undefined) return;
-      updateProgress(step, { decisions: { ...decisions, [decision]: option } });
+      const { clock, water } = step.state;
+      const position = actor === null ? null : (findPlayer(step.state, actor)?.position ?? null);
+      const memory = { decision, option, day: clock.day, surfaceY: water.surfaceY, position, players: together };
+      updateProgress(step, { decisions: { ...decisions, [decision]: option }, memories: [...memories, memory] });
       emit(step, "decisionMade", { decision, option });
       return;
     }

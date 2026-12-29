@@ -1,3 +1,4 @@
+export type * from "./actors";
 export * from "./art";
 export type * from "./content";
 export type * from "./events";
@@ -5,6 +6,7 @@ export type * from "./game";
 export * from "./input";
 export type * from "./inventory";
 export * from "./landscape";
+export type * from "./placed";
 export * from "./player";
 export * from "./save";
 export type * from "./story";

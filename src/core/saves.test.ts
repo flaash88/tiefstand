@@ -70,10 +70,45 @@ const full = {
 } satisfies GameState;
 
 /** Derselbe Stand, wie ihn Version 2 schreibt: mit Ohnmacht und Bündeln. */
-const fullToday = {
+const fullTwo = {
   ...full,
   players: [{ ...diver, gathered: { counts: { chalk: 2 } }, blackout: { cause: "air", elapsedSeconds: 0.5, durationSeconds: 1 } }],
   bundles: [{ id: "solo-900", owner: "solo", position: { x: 6.5, y: 3 }, items: [{ item: "chalk", count: 2 }, { item: "ore", count: 1 }] }],
+} satisfies GameState;
+
+const actor = { position: { x: 5.5, y: 2 }, velocity: { x: 0, y: 0 }, facing: "left" } as const;
+/** Derselbe Stand, wie ihn Version 3 schreibt, mit allem, was dazugekommen ist. */
+const fullToday = {
+  ...fullTwo,
+  water: {
+    ...full.water,
+    spills: [{ cells: [{ x: 1, y: 3 }], secondsLeft: 1.5 }],
+    drained: [{ surfaceY: 1, cells: [{ x: 2, y: 1 }, { x: 2, y: 2 }], day: 1 }],
+  },
+  tileChanges: [
+    { x: 4, y: 3, tile: null, day: 1 },
+    { x: 5, y: 3, tile: "chalk" },
+  ],
+  actors: [
+    {
+      ...actor,
+      id: "krabbe-1",
+      kind: "stranded",
+      species: "salzkrabbe",
+      home: { x: 5.5, y: 2 },
+      health: 12,
+      wetSeconds: 0,
+      crust: { hits: 1, brokenSeconds: 4 },
+      action: { phase: "announce", elapsedSeconds: 0.2, target: "solo" },
+    },
+    { ...actor, id: "veit", kind: "resident", voice: "veit" },
+  ],
+  placed: [
+    { id: "pumpe-1", kind: "pump", item: "bottle", x: 0, y: 3, isRunning: true },
+    { id: "lager-1", kind: "storage", item: "bottle", x: 1, y: 3, inventory: { counts: { ore: 5 } } },
+    { id: "rast-1", kind: "restPlace", item: "bottle", x: 2, y: 3, isUpgraded: false },
+  ],
+  progress: { ...full.progress, memories: [{ decision: "weg", option: "links", day: 1, surfaceY: 2, position: { x: 1.5, y: 4 }, players: ["solo"] }] },
 } satisfies GameState;
 
 const SAVED_AT = "2026-12-25T13:00:00.000Z";
@@ -103,6 +138,14 @@ describe("Spielstand", () => {
     g.run(3);
     expect(g.counts("solo")).toEqual({ chalk: 3, bottle: 1 });
     expect(g.state().bundles).toMatchObject([{ items: [{ item: "chalk", count: 1 }] }]);
+  });
+
+  it("lädt einen Stand aus Version 2 unverändert und rechnet damit weiter", () => {
+    expect(load(fullTwo, content, { version: 2 })).toEqual({ state: fullTwo, savedAt: SAVED_AT });
+    const g = testGame(content, ["solo"]);
+    g.patch(loaded(fullTwo));
+    g.run(1);
+    expect(g.state().clock.day).toBe(2);
   });
 
   it("lädt auch aus einem frisch begonnenen Spiel", () => {
@@ -203,9 +246,22 @@ describe("Spielstand nach einem Update der Inhalte", () => {
     expect(without("chalk").players[0]?.gathered).toEqual({ counts: {} });
   });
 
+  it("behält Wesen, Aufgestelltes und den Inhalt von Lagern, auch wenn ihr Platz jetzt Fels ist", () => {
+    const rock = withRows(["........", "........", ".....#..", "..###...", "########"]);
+    const state = loaded({ ...fullToday, actors: fullToday.actors.map((other) => ({ ...other, position: { x: 5.5, y: 3 } })) }, rock);
+    // Wer eine Heimat hat, wartet dort. Alle anderen stehen am Hafen, ebenso das Aufgestellte.
+    expect(state.actors?.map(({ position }) => position)).toEqual([{ x: 5.5, y: 2 }, { x: 1.5, y: 4 }]);
+    expect(state.placed).toMatchObject([{ x: 0, y: 3 }, { x: 1, y: 3, inventory: { counts: { ore: 5 } } }, { x: 1, y: 3, kind: "restPlace" }]);
+    const withoutOre = loaded(fullToday, { ...content, items: content.items.filter(({ id }) => id !== "ore") });
+    expect(withoutOre.placed?.[1]).toMatchObject({ inventory: { counts: {} } });
+  });
+
   it("lässt kein Restwasser im Fels zurück", () => {
     const pools = [{ surfaceY: 2, cells: [{ x: 2, y: 2 }, { x: 3, y: 3 }, { x: 99, y: 2 }] }, { surfaceY: 3, cells: [{ x: 3, y: 3 }] }];
     expect(loaded({ ...full, water: { ...full.water, pools } }).water.pools).toEqual([{ surfaceY: 2, cells: [{ x: 2, y: 2 }] }]);
+    const { water } = loaded({ ...full, water: { ...full.water, spills: [{ cells: [{ x: 3, y: 3 }], secondsLeft: 1 }], drained: [{ surfaceY: 2, day: 1, cells: [{ x: 2, y: 2 }, { x: 99, y: 2 }] }] } });
+    expect(water.spills).toEqual([]);
+    expect(water.drained).toEqual([{ surfaceY: 2, day: 1, cells: [{ x: 2, y: 2 }] }]);
   });
 
   it("beendet Gespräche und Funksprüche, deren Text fehlt, damit niemand darin hängen bleibt", () => {
