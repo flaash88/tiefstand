@@ -81,7 +81,7 @@ function pressed(input: InputFrame, last: InputFrame, hand: Hand): NonNullable<N
   return input.build && !last.build ? "gadget" : null;
 }
 
-/** Im Hafen heilt man von selbst, sonst nur, was vom Essen noch kommt. */
+/** Im Hafen heilt man von selbst, am Rastplatz beim Ausruhen, sonst nur, was vom Essen noch kommt. */
 function heal(step: Step, id: PlayerId): void {
   const player = findPlayer(step.state, id);
   const { combat } = step.content.tuning;
@@ -89,7 +89,8 @@ function heal(step: Step, id: PlayerId): void {
   const { health, maxHealth, healing } = player.fighter;
   const share = healing ? Math.min(1, STEP_SECONDS / healing.secondsLeft) : 0;
   const eaten = healing ? healing.amount * share : 0;
-  const resting = isInHarbor(step.content, step.state, player) ? combat.harborHealPerSecond * STEP_SECONDS : 0;
+  const pace = player.resting ? combat.restHealPerSecond : isInHarbor(step.content, step.state, player) ? combat.harborHealPerSecond : 0;
+  const resting = pace * STEP_SECONDS;
   if (eaten + resting === 0) return;
   const rest = healing && { amount: healing.amount - eaten, secondsLeft: healing.secondsLeft - STEP_SECONDS };
   const isOver = !rest || rest.secondsLeft <= EPSILON;
@@ -330,7 +331,8 @@ export interface Injury {
 export function hurtPlayer(step: Step, id: PlayerId, { by, damage: strength, from, knockback }: Injury): boolean {
   const player = findPlayer(step.state, id);
   const { combat } = step.content.tuning;
-  if (!player?.fighter || !combat || isSafe(player)) return false;
+  // Im Hafen ist man sicher, auch vor einem Angriff, der draußen begonnen hat.
+  if (!player?.fighter || !combat || isSafe(player) || isInHarbor(step.content, step.state, player)) return false;
   const { health: before, maxHealth } = player.fighter;
   const health = Math.max(0, Math.round(before - strength * hurtFactorOf(step.content, player)));
   const side = player.position.x < from.x ? -1 : 1;

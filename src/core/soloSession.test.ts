@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { IDLE_INPUT, type GameState, type InputFrame } from "../contracts";
 import { createSoloSession } from "./soloSession";
+import { fightContent } from "./testCombat";
 import { testContent, testMap } from "./testContent";
 
 function setup() {
@@ -113,6 +114,52 @@ describe("Allein spielen", () => {
     expect(session.paused).toBe(true);
     session.setSuspended(false);
     expect(heard).toEqual(["pause", "weiter"]);
+  });
+});
+
+describe("Schwierigkeit in der Pause", () => {
+  function atRest() {
+    const session = createSoloSession(fightContent(["......", "......", "......", "######"], { x: 1, y: 2 }), { seed: 1 });
+    const heard: string[] = [];
+    session.events.on("difficultyChanged", ({ difficulty }) => heard.push(difficulty));
+    session.step(IDLE_INPUT);
+    return { session, heard, level: () => session.state.players[0]?.fighter?.difficulty };
+  }
+
+  it("gilt sofort, ohne dass Zeit vergeht, und wird genau einmal gemeldet", () => {
+    const { session, heard, level } = atRest();
+    session.setPaused(true);
+    const { tick, clock } = session.state;
+    session.dispatch({ type: "setDifficulty", difficulty: "harsh" });
+    expect([level(), heard]).toEqual(["harsh", ["harsh"]]);
+    expect(session.state).toMatchObject({ tick, clock });
+    session.setPaused(false);
+    session.step(IDLE_INPUT);
+    expect([level(), heard]).toEqual(["harsh", ["harsh"]]);
+  });
+
+  it("die letzte Wahl gilt, auch wenn die erste noch unterwegs war", () => {
+    const { session, level } = atRest();
+    session.dispatch({ type: "setDifficulty", difficulty: "harsh" });
+    session.setPaused(true);
+    expect(level()).toBe("harsh");
+    session.dispatch({ type: "setDifficulty", difficulty: "gentle" });
+    session.setPaused(false);
+    session.step(IDLE_INPUT);
+    expect(level()).toBe("gentle");
+  });
+
+  it("alles andere wartet weiter auf das Ende der Pause", () => {
+    const { session } = atRest();
+    const reasons: string[] = [];
+    session.events.on("commandRejected", ({ reason }) => reasons.push(reason));
+    session.setPaused(true);
+    session.dispatch({ type: "craft", recipe: "x" });
+    session.dispatch({ type: "setDifficulty", difficulty: "harsh" });
+    expect(reasons).toEqual([]);
+    session.setPaused(false);
+    session.step(IDLE_INPUT);
+    expect(reasons).toEqual(["unknownId"]);
   });
 });
 

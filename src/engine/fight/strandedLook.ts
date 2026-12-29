@@ -1,0 +1,91 @@
+import type { SpeciesDef, StrandedLook, StrandedState } from "../../contracts";
+import { isCrusted } from "../../core/stranded";
+
+/** So lange sieht er nach einem Treffer getroffen aus. */
+export const HURT_SECONDS = 0.18;
+/** Bricht die Kruste, sieht man so lange die Risse, bevor er fällt. */
+export const CRACK_SECONDS = 0.1;
+/** So lange vorher zeigen matte Kristalle, dass die Kruste wiederkommt. */
+const FADING_SECONDS = 2;
+/** Bilder pro Sekunde, solange er nur dasteht, liegt oder schwimmt. */
+const CALM_FPS = 6;
+
+/** Was sich nicht aus dem Zustand ablesen lässt. Zeiten in Sekunden, `Infinity`: noch nie. */
+export interface Facts {
+  readonly isMoving: boolean;
+  readonly isClinging: boolean;
+  readonly sinceHit: number;
+  readonly sinceBroken: number;
+}
+
+export function lookOf(actor: StrandedState, { isMoving, isClinging, sinceHit, sinceBroken }: Facts): StrandedLook {
+  if (actor.isRescued) return { phase: "idle", moving: true, crust: "none", wet: false, clinging: false, hurt: false, rescued: true };
+  const isCracking = sinceBroken < CRACK_SECONDS;
+  const phase = isCracking ? "idle" : actor.action.phase;
+  return {
+    phase,
+    moving: phase === "idle" && isMoving && !isCracking,
+    crust: isCracking ? "cracked" : crustOf(actor),
+    wet: actor.wetSeconds > 0,
+    clinging: isClinging,
+    hurt: !isCracking && sinceHit < HURT_SECONDS,
+    rescued: false,
+  };
+}
+
+function crustOf(actor: StrandedState): StrandedLook["crust"] {
+  const { crust, wetSeconds } = actor;
+  if (!crust) return "none";
+  if (isCrusted(actor)) return crust.hits > 0 ? "cracked" : "whole";
+  return Math.max(wetSeconds, crust.brokenSeconds) <= FADING_SECONDS ? "fading" : "none";
+}
+
+export const keyOf = (species: string, { phase, moving, crust, wet, clinging, hurt, rescued }: StrandedLook): string =>
+  ["stranded", species, phase, moving, crust, wet, clinging, hurt, rescued].join("-");
+
+/** `way`: zurückgelegter Weg in Feldern. `seconds`: irgendeine laufende Zeit. */
+export function frameAt(
+  { phase, moving, rescued }: StrandedLook,
+  { behavior, width, attack }: Pick<SpeciesDef, "behavior" | "width" | "attack">,
+  { elapsedSeconds, way, seconds }: { readonly elapsedSeconds: number; readonly way: number; readonly seconds: number },
+  frames: number,
+): number {
+  const once = (duration: number) => Math.min(frames - 1, Math.floor((elapsedSeconds / duration) * frames + 1e-6));
+  const circle = (turns: number) => Math.floor((turns % 1) * frames);
+  if (phase === "announce") return once(attack.announceSeconds);
+  if (phase === "open") return once(attack.openSeconds);
+  if (phase === "attack") return behavior === "roll" ? circle(way / (Math.PI * width)) : once(attack.attackSeconds);
+  return moving && !rescued ? circle(way) : Math.floor(seconds * CALM_FPS) % frames;
+}
+
+/** Alles, was in einem Kampf vorkommen kann, das Wichtigste zuerst. So ist es gemalt, bevor es jemand braucht. */
+export function likelyLooks({ behavior, crustHits }: Pick<SpeciesDef, "behavior" | "crustHits">): readonly StrandedLook[] {
+  const shells: readonly Pick<StrandedLook, "crust" | "wet">[] =
+    crustHits === undefined
+      ? [{ crust: "none", wet: false }, { crust: "none", wet: true }]
+      : [
+          { crust: "whole", wet: false },
+          { crust: "none", wet: true },
+          { crust: "none", wet: false },
+          { crust: "cracked", wet: false },
+          { crust: "fading", wet: false },
+          { crust: "fading", wet: true },
+        ];
+  const poses: readonly Pick<StrandedLook, "phase" | "moving">[] = [
+    { phase: "idle", moving: false },
+    { phase: "idle", moving: true },
+    { phase: "announce", moving: false },
+    { phase: "attack", moving: false },
+    { phase: "open", moving: false },
+    { phase: "down", moving: false },
+  ];
+  // Nass oder umgeworfen hält ihn nichts an der Decke.
+  const places = behavior === "cling" ? [true, false] : [false];
+  return shells.flatMap((shell) =>
+    [false, true].flatMap((hurt) =>
+      places.flatMap((clinging) =>
+        poses.filter(({ phase }) => !clinging || (!shell.wet && phase !== "down")).map((pose) => ({ ...pose, ...shell, clinging, hurt, rescued: false })),
+      ),
+    ),
+  );
+}
