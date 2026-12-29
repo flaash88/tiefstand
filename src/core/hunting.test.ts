@@ -95,11 +95,12 @@ describe("Wer nicht herankommt", () => {
 });
 
 describe("Umdrehen", () => {
-  /** So oft dreht er in dieser Zeit um. */
-  const turnsOf = (g: ReturnType<typeof fight>, seconds: number) => {
+  /** So oft dreht er in dieser Zeit um. `place`: Hier hängt die Figur solange in der Luft. */
+  const turnsOf = (g: ReturnType<typeof fight>, seconds: number, place?: { x: number; y: number }) => {
     let turns = 0;
     let last = g.actor()?.facing;
     for (let i = 0; i < seconds / STEP_SECONDS; i++) {
+      if (place) g.patchPlayer("a", { position: place, velocity: { x: 0, y: 0 } });
       g.step();
       const now = g.actor()?.facing;
       if (now !== last) turns++;
@@ -116,6 +117,44 @@ describe("Umdrehen", () => {
         g.patch({ seed });
         expect(turnsOf(g, 60), `${species}, Startwert ${seed}`).toBeLessThan(25);
         expect(Math.abs(g.actor()!.position.x - 26)).toBeLessThan(3);
+      }
+    }
+  });
+
+  it("wer Deckung vor einer Stufe findet, bleibt bei seinem Weg, auch wenn sie weit weg oder schmal ist", () => {
+    const rows = [".", ".", ".", ".", "."].map((free) => free.repeat(30)).concat(`${".".repeat(12)}#${".".repeat(17)}`, "#".repeat(30));
+    for (const species of ["crab", "urchin"]) {
+      for (const x of [6, 7.86, 8.79]) {
+        const g = hunt([stranded(species, 20, 6, { coverSeconds: 5, action: { phase: "idle", elapsedSeconds: 0, target: "a" } })], rows, { x: 6, y: 6 });
+        expect(turnsOf(g, 4, { x, y: 1.6 }), `${species}, Figur bei ${x}`).toBeLessThan(3);
+      }
+    }
+  });
+
+  it("unter einer Figur, die genau über ihm in der Luft ist, zittert keiner", () => {
+    const rows = [HALL[0] ?? "", HALL[0] ?? "", ...HALL];
+    for (const species of ["crab", "urchin"]) {
+      const g = hunt([stranded(species, 15, 6)], rows, { x: 15.1, y: 2 });
+      expect(turnsOf(g, 1, { x: 15.1, y: 2.8 }), `${species}`).toBeLessThan(2);
+      // Kommt sie auf der anderen Seite herunter, dreht er sich ihr wieder zu.
+      g.patchPlayer("a", { position: { x: 13, y: 6 } });
+      g.step();
+      expect(g.actor()?.facing, `${species}`).toBe("left");
+    }
+  });
+
+  it("wer gerettet ist, dreht erst am Rand des Beckens um und nicht schon beim Eintauchen", () => {
+    const rows = [".".repeat(30), ".".repeat(30), ".".repeat(30), ...[1, 2, 3].map(() => `${"#".repeat(8)}${".".repeat(12)}${"#".repeat(10)}`), "#".repeat(30)];
+    const cells = [3, 4, 5].flatMap((y) => Array.from({ length: 12 }, (_, i) => ({ x: 8 + i, y })));
+    for (const species of ["crab", "urchin", "star"]) {
+      for (const facing of ["left", "right"] as const) {
+        const g = hunt([stranded(species, 14, 3.1, { facing })], rows, { x: 2, y: 2 });
+        g.patch({ water: { ...g.state().water, pools: [{ surfaceY: 3, cells }] } });
+        g.step();
+        expect(g.actor()?.isRescued, `${species}`).toBe(true);
+        // Bis zum Rand sind es gut 6 Felder, also mehr als 6 Sekunden.
+        expect(turnsOf(g, 5), `${species}`).toBe(0);
+        expect(turnsOf(g, 25), `${species}`).toBeLessThan(4);
       }
     }
   });

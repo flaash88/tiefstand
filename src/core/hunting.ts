@@ -51,6 +51,10 @@ const middleOf = ({ position: { x, y } }: Pick<StrandedState, "position">, { hei
 const sideOf = (from: number, to: number) => (to < from ? -1 : 1);
 const facingOf = (side: number) => (side < 0 ? "left" : "right");
 const forward = ({ facing }: StrandedState) => (facing === "left" ? -1 : 1);
+/** Steht jemand genau über oder unter ihm? Dann schaut er weiter, wohin er schaut, und bleibt stehen. Sonst liefe er immer hin und her. */
+const isAlignedWith = ({ position }: StrandedState, x: number) => Math.abs(x - position.x) < ALIGNED;
+const ALIGNED = 0.2;
+const sideTo = (actor: StrandedState, x: number) => (isAlignedWith(actor, x) ? forward(actor) : sideOf(actor.position.x, x));
 
 /** Lässt er sich gerade auf diese Figur ein? Im Hafen, im Wasser und ohnmächtig ist sie sicher vor ihm. */
 function isPrey({ content, state }: Pick<Step, "content" | "state">, world: World, player: PlayerState): boolean {
@@ -243,7 +247,7 @@ function roam(step: Step, before: StrandedState, def: SpeciesDef, world: World):
   else if (unreachedSeconds !== (actor.unreachedSeconds ?? 0)) updateStranded(step, id, { unreachedSeconds });
   if (givesUp || (actor.coverSeconds ?? 0) > 0) return hide(step, actor, def, world, prey, isHanging);
 
-  const side = sideOf(actor.position.x, prey.position.x);
+  const side = sideTo(actor, prey.position.x);
   turn(step, actor, side);
   // Nass kann der Igel nicht rollen.
   const isUnable = def.behavior === "roll" && actor.wetSeconds > 0;
@@ -254,7 +258,7 @@ function roam(step: Step, before: StrandedState, def: SpeciesDef, world: World):
     }
     return STILL;
   }
-  if (can.now || isUnable || can.stays) return STILL;
+  if (can.now || isUnable || can.stays || isAlignedWith(actor, prey.position.x)) return STILL;
   return advanceBy(step, actor, def, world, side, isHanging);
 }
 
@@ -282,7 +286,7 @@ function reachFrom(step: Step, actor: StrandedState, def: SpeciesDef, world: Wor
   const { content } = step;
   const { position } = actor;
   const target = prey.position;
-  const side = sideOf(position.x, target.x);
+  const side = sideTo(actor, target.x);
   const chest = { x: target.x, y: target.y - content.tuning.player.height / 2 };
   const eye = middleOf(actor, def);
   const reach = def.attack.reach * EAGER;
@@ -363,8 +367,13 @@ function hide(step: Step, actor: StrandedState, def: SpeciesDef, world: World, p
   const away = sideOf(eye.x, actor.position.x);
   if (isHanging) return advanceBy(step, actor, def, world, away, true);
   const wayTo = (side: number) => {
+    // Zwei Stellen nebeneinander, sonst liefe er über eine zu schmale hinaus und kehrte um. Direkt vor einer Wand genügt eine.
+    let found: number | null = null;
     for (const at of closely(world, def, actor.position, side, walkway(world, def, actor.position, side, WAY, closedTo(step)))) {
-      if (isHidden(at)) return Math.abs(at.x - actor.position.x);
+      const isCover = isHidden(at);
+      const way = Math.abs(at.x - actor.position.x);
+      if (isCover && (found !== null || at.isLast)) return found ?? way;
+      found = isCover ? way : null;
     }
     return Infinity;
   };
@@ -376,26 +385,29 @@ function hide(step: Step, actor: StrandedState, def: SpeciesDef, world: World, p
 }
 
 /**
- * Derselbe Weg in feinen, festen Stellen, bis dicht an die Wand am Ende. Von überall auf dem Weg aus sind es dieselben. Sonst
- * fände er einen Platz von hier aus, einen Schritt weiter nicht mehr, und kehrte immer wieder um.
+ * Derselbe Weg in feinen, festen Stellen, bis dicht an die Stufe oder Wand davor. Von überall auf dem Weg aus sind es dieselben.
+ * Sonst fände er einen Platz von hier aus, einen Schritt weiter nicht mehr, und kehrte immer wieder um.
  */
-function* closely(world: World, def: SpeciesDef, from: Vec2, side: number, way: Iterable<Vec2>): Generator<Vec2, void> {
-  const between = function* (start: Vec2, end: number, y: number): Generator<Vec2, void> {
+function* closely(world: World, def: SpeciesDef, from: Vec2, side: number, way: Iterable<Vec2>): Generator<Vec2 & { readonly isLast?: boolean }, void> {
+  const fits = (at: Vec2) => !overlapsSolid(at, world, def) && isStandingAt(world, def, at);
+  const between = function* (start: Vec2, { x: end, y }: Vec2): Generator<Vec2, void> {
     for (let i = Math.floor((start.x * side) / FINE + EPSILON) + 1; i * FINE <= end * side + EPSILON; i++) {
-      const at = { x: i * FINE * side, y };
-      if (overlapsSolid(at, world, def) || !isStandingAt(world, def, at)) return;
-      yield at;
+      const x = i * FINE * side;
+      // Solange er unten Platz hat, ist er noch nicht auf der Stufe.
+      const at = [{ x, y: start.y }, { x, y }].find(fits);
+      if (at) yield at;
     }
   };
   let last = from;
   for (const at of way) {
-    if (at.y === last.y) yield* between(last, at.x, at.y);
-    else yield at;
+    yield* between(last, at);
     last = at;
   }
   // Nur vor einer Wand geht es noch ein Stück weiter, nicht vor Wasser, Löchern oder dem Hafen.
-  const end = last.x + side * WALL;
-  if (overlapsSolid({ x: end, y: last.y }, world, def)) yield* between(last, end, last.y);
+  const end = { x: last.x + side * WALL, y: last.y };
+  if (!overlapsSolid(end, world, def) || !walkway(world, def, last, side, WALL, () => false).next().done) return;
+  const rest = [...between(last, end)];
+  for (const [i, at] of rest.entries()) yield { ...at, isLast: i === rest.length - 1 };
 }
 /** Abstand der Stellen. */
 const FINE = 0.1;
@@ -456,7 +468,8 @@ export function swim(step: Step, actor: StrandedState, def: SpeciesDef, world: W
     !overlapsSolid(at, world, def) && world.isUnderWater(at.x + (side * def.width) / 2, at.y - def.height / 2);
   let side = forward(actor);
   const wayOf = (to: number) => ({ x: x + to * SWIM_SPEED * STEP_SECONDS, y });
-  if (!fits(wayOf(side), side)) side = -side;
+  // Beim Eintauchen passt noch keine Seite, dann bleibt er bei seiner.
+  if (!fits(wayOf(side), side) && fits(wayOf(-side), -side)) side = -side;
   const next = fits(wayOf(side), side) ? wayOf(side) : { x, y };
   // Er hält sich knapp unter der Oberfläche, solange der Grund es zulässt.
   const isTooHigh = !world.isUnderWater(x, y - def.height - SWIM_DEPTH);
