@@ -152,7 +152,7 @@ export class WorldScene extends Phaser.Scene {
     if (!this.isWaiting) {
       const { ranSeconds, pendingSeconds } = this.clock;
       const { paused } = this.session;
-      this.fight.update(paused ? 0 : deltaMs / 1000, ranSeconds, paused ? 0 : pendingSeconds);
+      this.fight.update(paused ? 0 : deltaMs / 1000, ranSeconds, pendingSeconds);
     }
     this.moveCurtain(now, area);
     if (this.isWaiting) return;

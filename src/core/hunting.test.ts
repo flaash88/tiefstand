@@ -170,6 +170,34 @@ describe("Kalkigel", () => {
   });
 });
 
+describe("Kalkigel im Gelände", () => {
+  const EDGE = [".".repeat(40), "#" + ".".repeat(38) + "#", "#" + ".".repeat(38) + "#", "#" + ".".repeat(38) + "#", "#".repeat(40)];
+
+  it("kündigt sich erst an, wenn er die Figur aus der Nähe sieht", () => {
+    // Sichtweite 10. Bemerkt hat er sie schon, darum verfolgt er sie auch von weiter weg.
+    const g = hunt([stranded("urchin", 24, 4, { action: { phase: "idle", elapsedSeconds: 0, target: "a" } })], EDGE);
+    g.runUntil(() => g.heard("strandedAnnounced").length > 0);
+    const distance = g.actor()!.position.x - g.player().position.x;
+    expect(distance).toBeLessThanOrEqual(10);
+    expect(distance).toBeGreaterThan(9);
+  });
+
+  it("kommt auf eine Stufe herauf, statt unten davor abzuprallen", () => {
+    const rows = [...HALL.slice(0, 3), `${".".repeat(9)}###${".".repeat(18)}`, "#".repeat(30)];
+    const g = hunt([stranded("urchin", 17, 4)], rows, { x: 10, y: 2 });
+    g.runUntil(() => g.heard("playerHurt").length > 0);
+    expect(g.heard("strandedCrashed")).toEqual([]);
+    expect(g.actor()?.position.y).toBeLessThan(3.1);
+  });
+
+  it("sucht Deckung, wenn die Stufe zu hoch für ihn ist", () => {
+    const rows = [...HALL.slice(0, 2), `${".".repeat(9)}###${".".repeat(18)}`, `${".".repeat(9)}###${".".repeat(18)}`, "#".repeat(30)];
+    const g = hunt([stranded("urchin", 15, 4)], rows, { x: 10, y: 1 });
+    g.runUntil(() => (g.actor()?.coverSeconds ?? 0) > 0);
+    expect(g.heard("strandedAnnounced")).toEqual([]);
+  });
+});
+
 describe("Mehrere", () => {
   it("höchstens drei greifen zugleich an", () => {
     const g = hunt([12.5, 13, 13.5, 8.2, 7.8, 7.4].map((x, i) => floor(x, { id: `k${i}` })));

@@ -86,10 +86,14 @@ function startle(step: Step, actor: StrandedState): void {
   }
 }
 
-/** Wirft um, holt herunter oder hält fest, wenn er nicht gerade dagegen gefeit ist. Meldet, ob es gewirkt hat. */
+/**
+ * Wirft um, holt herunter oder hält fest, wenn er nicht gerade dagegen gefeit ist. Wer schon liegt, bleibt deshalb nicht länger
+ * liegen. Meldet, ob es gewirkt hat.
+ */
 export function knockDown(step: Step, actor: StrandedState): boolean {
   if ((actor.steadySeconds ?? 0) > 0) return false;
-  if (actor.action.phase !== "down") emit(step, "strandedDowned", nameOf(actor));
+  if (actor.action.phase === "down") return true;
+  emit(step, "strandedDowned", nameOf(actor));
   updateStranded(step, actor.id, { action: { phase: "down", elapsedSeconds: 0, target: null } });
   return true;
 }
