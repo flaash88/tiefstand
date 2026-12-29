@@ -18,8 +18,8 @@ Diese Liste sorgt dafür, dass nichts Übliches vergessen wird. Sie stammt vom 2
 - [ ] Dasselbe mit Ton (M11, M13)
 - [ ] Jeder Angriff kündigt sich an, auch nachts lesbar (F12, M13)
 - [ ] Nach einem Treffer kurz sicher, und man sieht es (F12, M13)
-- [ ] Lebensbalken nach dem ersten Treffer, mit Kruste (F12, M18)
-- [ ] Kleine Gestrandete lassen sich ohne Schaden retten (F12)
+- [x] Lebensbalken nach dem ersten Treffer, mit Kruste (F12, M18)
+- [x] Kleine Gestrandete lassen sich ohne Schaden retten (F12)
 - [ ] Tasche als Fenster, Schnellleiste durch Ziehen und mit Zahlen (M18)
 
 ## Bis zum Test des ganzen Riffs
