@@ -25,11 +25,15 @@ import { distanceTo, isLayerInView } from "./decor";
 import type { Painter, Urgency } from "./painter";
 import { createParticles } from "./particles";
 import { createPhases, type Phases } from "./phases";
-import { isSceneryShown, placeScenery } from "./scenery";
+import { isSceneryShown, placeScenery, sceneryOf } from "./scenery";
 import { type BlockVersions, coversRow, dryLine, sliceBlock } from "./split";
-import { patchAt, readTerrain, type Terrain } from "./terrain";
+import { areaOfBlocks, patchAt, readTerrain, type Terrain } from "./terrain";
 
 const BLOCK_SIZE = BLOCK_TILES * TILE_SIZE;
+/** So viele Blöcke um das Bild herum werden schon gemalt. */
+const AHEAD = 1;
+/** So viele Blöcke um das Bild herum bleiben im Speicher. Wer kurz umkehrt, soll nicht auf den Maler warten. */
+const KEPT = 6;
 /** Weiter weg als alles, was im Bild sein kann, in Feldern. */
 const OUT_OF_VIEW = 1000;
 const SIDES = ["back", "front"] as const;
@@ -70,7 +74,7 @@ export class Landscape {
   private readonly blocks;
   private readonly phasesOf;
   private readonly particles;
-  private readonly terrains: Record<Phase, { readonly from: unknown; readonly terrain: Terrain } | null> = { now: null, after: null };
+  private readonly terrains: Record<Phase, { readonly from: unknown; readonly range: string; readonly terrain: Terrain } | null> = { now: null, after: null };
   private readonly blockImages = new Map<string, Phaser.GameObjects.Image>();
   private readonly far: readonly LayerDef[];
   private readonly layers = new Map<string, Layer>();
@@ -80,12 +84,13 @@ export class Landscape {
   private readonly surfaceSprites: Phaser.GameObjects.TileSprite[] = [];
   private surface: SurfaceArt | null = null;
   private readonly startSurfaceY: number;
+  /** Wo die Abschnitte der Karte liegen, in Bildpunkten der Welt. */
+  private readonly sections: ReadonlyMap<string, Pick<Rect, "x" | "width">>;
   private readonly deepSea: Phaser.GameObjects.Rectangle;
   private pictures = 0;
   /** So viele Ebenen und Kulissen fehlen noch, die schon im ersten Bild zu sehen sind. `null`: noch nichts bestellt. */
   private decorLeft: number | null = null;
   private lastSeconds = 0;
-  private wanted = "";
   /** Bis zu dieser Reihe zeigt das Gelände die trockene Fassung. */
   private dryY = 0;
   private isSinking = false;
@@ -101,6 +106,9 @@ export class Landscape {
   ) {
     this.far = stage.blendsLayers ? farLayers(art) : [];
     this.startSurfaceY = content.map.startSurfaceY;
+    this.sections = new Map(
+      (content.map.sections ?? [content.map]).map(({ id, x = 0, rows }) => [id, { x: x * TILE_SIZE, width: (rows[0]?.length ?? 0) * TILE_SIZE }]),
+    );
     this.phasesOf = createPhases(content, worldOf);
     this.blocks = createBlocks<Picture>({
       // Bei jedem Maler liegt schon der nächste bereit, sonst rutscht Unwichtiges dazwischen.
@@ -157,7 +165,7 @@ export class Landscape {
     const phases = this.phasesOf(state);
     this.wantBlocks(area, world, phases);
     const seaY = this.snap(state.water.surfaceY * TILE_SIZE);
-    this.dryY = dryLine(state.water, world.height);
+    this.dryY = dryLine(state.water, Math.max(state.water.lowering?.toY ?? 0, area.bottom + 1));
     this.isSinking = phases.after !== null;
     this.showBlocks(area, world, this.snap(this.dryY * TILE_SIZE));
     const far = this.far.map((def) => this.farLayer(def, view, seaY));
@@ -179,33 +187,36 @@ export class Landscape {
   }
 
   private wantBlocks(area: TileArea, world: World, { now, after }: Phases): void {
-    const isNew = [this.readPhase("now", now), this.readPhase("after", after)].includes(true);
-    const near = [...blocksIn(area, world, 1)];
-    const range = `${near[0]?.index}-${near.at(-1)?.index}`;
-    if (isNew || range !== this.wanted) {
-      this.wanted = range;
+    const near = [...blocksIn(area, world, AHEAD)];
+    const isNew = [this.readPhase("now", now, near), this.readPhase("after", after, near)].includes(true);
+    if (isNew) {
       for (const phase of ["now", "after"] as const) {
         const terrain = this.terrains[phase]?.terrain;
         if (!terrain) this.blocks.forget(phase);
         else for (const { index, column, row } of near) this.blocks.want(index, phase, patchAt(terrain, column, row));
       }
+      const kept = new Set(Array.from(blocksIn(area, world, KEPT), ({ index }) => index));
+      this.blocks.keep((index) => kept.has(index));
     }
     // Zuerst, was im Bild ist, von der Mitte nach außen: Dort steht die Figur, dort wird abgebaut.
     const inView = new Set(Array.from(blocksIn(area, world, 0), ({ index }) => index));
     const middle = { x: (area.left + area.right + 1) / 2, y: (area.top + area.bottom + 1) / 2 };
-    const columns = Math.ceil(world.width / BLOCK_TILES);
     this.blocks.work((index) => {
-      const x = ((index % columns) + 0.5) * BLOCK_TILES;
-      const y = (Math.floor(index / columns) + 0.5) * BLOCK_TILES;
+      const { column, row } = blockAt(index, world);
+      const x = (column + 0.5) * BLOCK_TILES;
+      const y = (row + 0.5) * BLOCK_TILES;
       return Math.hypot(x - middle.x, y - middle.y) + (inView.has(index) ? 0 : OUT_OF_VIEW);
     });
   }
 
-  /** Liefert, ob sich das Gelände dieser Fassung geändert hat. */
-  private readPhase(phase: Phase, ground: Phases["after"]): boolean {
+  /** Liest das Gelände dieser Fassung unter diesen Blöcken. Liefert, ob es ein anderes ist als zuletzt. */
+  private readPhase(phase: Phase, ground: Phases["after"], blocks: readonly BlockPlace[]): boolean {
     const known = this.terrains[phase];
-    if ((known?.from ?? null) === ground) return false;
-    this.terrains[phase] = ground && { from: ground, terrain: readTerrain(this.worldOf(ground), ground.water, this.startSurfaceY) };
+    const [first, last] = [blocks[0], blocks.at(-1)];
+    const range = `${first?.index}-${last?.index}`;
+    if ((known?.from ?? null) === ground && (!known || known.range === range)) return false;
+    this.terrains[phase] =
+      ground && first && last ? { from: ground, range, terrain: readTerrain(this.worldOf(ground), ground.water, this.startSurfaceY, areaOfBlocks(first, last)) } : null;
     return true;
   }
 
@@ -245,7 +256,11 @@ export class Landscape {
   }
 
   private placeOf({ def, height }: Layer, { rect, seconds }: Pick<LandscapeView, "rect" | "seconds">, seaY: number, alpha: number): LayerPlace | null {
-    return alpha > 0 ? placeLayer(def, height, rect, seaY, this.startSurfaceY * TILE_SIZE, seconds) : null;
+    return alpha > 0 ? placeLayer(def, height, rect, seaY, this.startSurfaceY * TILE_SIZE, seconds, this.sectionOf(def)) : null;
+  }
+
+  private sectionOf({ section, inFront }: LayerDef) {
+    return section !== undefined && inFront ? this.sections.get(section) : undefined;
   }
 
   private farLayer({ id }: LayerDef, view: LandscapeView, seaY: number): FarLayer {
@@ -340,10 +355,10 @@ export class Landscape {
     const jobs: { readonly distance: number; readonly load: (urgency: Urgency) => Promise<void> }[] = [
       { distance: 0, load: () => this.loadSurface() },
       ...this.art.layers.map((def, order) => ({
-        distance: isLayerInView(def, this.art.layerAlpha(def.id, moment), rect, surfaceY * TILE_SIZE) ? 0 : Infinity,
+        distance: isLayerInView(def, this.art.layerAlpha(def.id, moment), rect, surfaceY * TILE_SIZE, this.sectionOf(def)) ? 0 : Infinity,
         load: (urgency: Urgency) => this.loadLayer(def, order, urgency),
       })),
-      ...this.art.scenery(this.content.map).map((def, order, all) => ({
+      ...sceneryOf(this.content.map, this.art).map((def, order, all) => ({
         distance: Math.max(distanceTo(def, area, surfaceY), allHold(state, def.when, null) && isSceneryShown(def, surfaceY, world) ? 0 : 1),
         load: (urgency: Urgency) => this.loadScenery(def, order / all.length, urgency),
       })),
@@ -393,12 +408,24 @@ const wholePixels = ({ x, y, width, height }: Rect): Rect => ({
 });
 
 const blockOf = (tile: number) => Math.floor(tile / BLOCK_TILES);
-const blockIndex = (column: number, row: number, world: World) => row * Math.ceil(world.width / BLOCK_TILES) + column;
+/** Laufende Nummer eines Blocks, zeilenweise ab dem Block mit dem linken oberen Feld der Welt. */
+const blockIndex = (column: number, row: number, world: World) => (row - blockOf(world.top)) * blockColumns(world) + column - blockOf(world.left);
+const blockAt = (index: number, world: World) => ({
+  column: blockOf(world.left) + (index % blockColumns(world)),
+  row: blockOf(world.top) + Math.floor(index / blockColumns(world)),
+});
+const blockColumns = ({ left, width }: World) => blockOf(width - 1) - blockOf(left) + 1;
+
+interface BlockPlace {
+  readonly index: number;
+  readonly column: number;
+  readonly row: number;
+}
 
 /** Blöcke, die der Ausschnitt berührt, dazu `margin` Blöcke ringsum. */
-function* blocksIn(area: TileArea, world: World, margin: number) {
-  for (let row = Math.max(0, blockOf(area.top) - margin); row <= Math.min(blockOf(world.height - 1), blockOf(area.bottom) + margin); row++) {
-    for (let column = Math.max(0, blockOf(area.left) - margin); column <= Math.min(blockOf(world.width - 1), blockOf(area.right) + margin); column++) {
+function* blocksIn(area: TileArea, world: World, margin: number): Generator<BlockPlace, void> {
+  for (let row = Math.max(blockOf(world.top), blockOf(area.top) - margin); row <= Math.min(blockOf(world.height - 1), blockOf(area.bottom) + margin); row++) {
+    for (let column = Math.max(blockOf(world.left), blockOf(area.left) - margin); column <= Math.min(blockOf(world.width - 1), blockOf(area.right) + margin); column++) {
       yield { index: blockIndex(column, row, world), column, row };
     }
   }

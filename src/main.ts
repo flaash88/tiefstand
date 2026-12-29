@@ -2,7 +2,7 @@ import { art } from "./art";
 import { mountAudio } from "./audio";
 import type { MountedStart, WorldShown } from "./contracts/modules";
 import { createSoloSession } from "./core/soloSession";
-import { loadContent } from "./engine/content";
+import { loadWorld } from "./engine/content";
 import { withDayLength } from "./engine/dayLength";
 import { createDisplay } from "./engine/display";
 import { startEngine, type Engine } from "./engine/engine";
@@ -11,6 +11,7 @@ import { watchPresence } from "./engine/presence";
 import { createResume } from "./engine/resume";
 import { createSaves, latestSlot, type Saves } from "./engine/saves";
 import { createSaveStore } from "./engine/saveStore";
+import { createMemoryStorage, isTestWorld, playTestWorld, withTestWorld } from "./engine/testWorld";
 import { mountStart, mountUi } from "./ui";
 
 /** So viel geht höchstens verloren, wenn der Browser abstürzt. Beim Verlassen des Spiels wird immer gespeichert. */
@@ -38,14 +39,18 @@ const painter =
 let markShown = () => {};
 const worldShown: WorldShown = new Promise((resolve) => (markShown = resolve));
 
-const content = withDayLength(loadContent(), window.location.search);
+const { search } = window.location;
+/** Die Testkarte hat ihren eigenen Speicher und fängt bei jedem Öffnen neu an. Die echten Spielstände bleiben unberührt. */
+const isTest = isTestWorld(search);
+const content = withTestWorld(withDayLength(loadWorld(), search), search);
 const root = element("ui");
 const resume = createResume(() => window.sessionStorage);
 let startScreen: MountedStart | null = null;
+const testStorage = createMemoryStorage();
 const slots = createSaves({
   content,
-  storage: () => window.localStorage,
-  store: createSaveStore(() => window.indexedDB),
+  storage: () => (isTest ? testStorage : window.localStorage),
+  store: createSaveStore(() => window.indexedDB, isTest ? "tiefstand-testkarte" : undefined),
   now: () => new Date(),
   reload(slot) {
     resume.remember(slot);
@@ -59,7 +64,9 @@ const slots = createSaves({
 if (import.meta.env.DEV) Object.assign(window, { slots });
 
 const resumed = resume.take();
-if (mountStart) {
+if (isTest) {
+  await playTestWorld(slots, resumed);
+} else if (mountStart) {
   if (resumed === null || (await slots.play(resumed)) !== null) startScreen = mountStart(root, slots);
 } else {
   const slot = resumed ?? latestSlot(await slots.list()) ?? 1;

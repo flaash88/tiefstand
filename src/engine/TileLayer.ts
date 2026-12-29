@@ -19,6 +19,9 @@ export interface Cover {
   covers(x: number, y: number, world: World): boolean;
 }
 
+/** Welche Fassung der Kachel hier liegt, auch links von 0 und über 0. */
+const variantAt = (x: number, y: number) => (((x * 7 + y * 13) % TILE_VARIANTS) + TILE_VARIANTS) % TILE_VARIANTS;
+
 /** Zeichnet nur die Kacheln im Bild. Bilder, die hinausrutschen, werden auf der anderen Seite wiederverwendet. */
 export class TileLayer {
   private readonly shown = new Map<number, Phaser.GameObjects.Image>();
@@ -42,8 +45,7 @@ export class TileLayer {
     this.drawnPools = water.pools;
 
     for (const [index, image] of this.shown) {
-      const x = index % world.width;
-      const y = Math.floor(index / world.width);
+      const { x, y } = world.tileOf(index);
       const visible = x >= area.left && x <= area.right && y >= area.top && y <= area.bottom;
       if (!visible || world.tileAt(x, y) === null || this.cover?.covers(x, y, world)) this.release(index, image);
     }
@@ -51,9 +53,9 @@ export class TileLayer {
       for (let x = area.left; x <= area.right; x++) {
         const tile = world.tileAt(x, y);
         if (tile === null || this.cover?.covers(x, y, world)) continue;
-        const image = this.imageAt(y * world.width + x);
+        const image = this.imageAt(world.indexOf(x, y));
         const wet = world.isInPool(x, y) || (world.isSolid(x, y) ? y >= firstWetRow : world.isWet(x, y));
-        image.setPosition(x * TILE_SIZE, y * TILE_SIZE).setFrame(tileFrame(tile, wet, (x * 7 + y * 13) % TILE_VARIANTS));
+        image.setPosition(x * TILE_SIZE, y * TILE_SIZE).setFrame(tileFrame(tile, wet, variantAt(x, y)));
       }
     }
   }

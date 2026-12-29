@@ -87,12 +87,12 @@ function patiently<T>(work: Promise<T>): Promise<T> {
   return Promise.race([work, late]).finally(() => clearTimeout(timer));
 }
 
-function open(factory: IDBFactory, closed: () => void): Promise<IDBDatabase> {
-  const request = factory.open(NAME, VERSION);
+function open(factory: IDBFactory, name: string, closed: () => void): Promise<IDBDatabase> {
+  const request = factory.open(name, VERSION);
   request.addEventListener("upgradeneeded", () => {
     const db = request.result;
-    for (const name of ["heads", "games", "pictures", "backups"]) db.createObjectStore(name);
-    for (const name of ["backupHeads", "aside"]) db.createObjectStore(name, { autoIncrement: true });
+    for (const store of ["heads", "games", "pictures", "backups"]) db.createObjectStore(store);
+    for (const store of ["backupHeads", "aside"]) db.createObjectStore(store, { autoIncrement: true });
   });
   return answerOf(request).then((db) => {
     // Eine neuere Fassung in einem anderen Reiter will umbauen, oder der Browser hat die Verbindung verloren.
@@ -132,7 +132,7 @@ async function backupsIn(store: IDBObjectStore, slot: SaveSlotId): Promise<{ key
 }
 
 /** `factory` als Funktion, weil manche Browser schon den Zugriff auf `indexedDB` verweigern. */
-export function createSaveStore(factory: () => IDBFactory): SaveStore {
+export function createSaveStore(factory: () => IDBFactory, title = NAME): SaveStore {
   let opened: Promise<IDBDatabase> | null = null;
 
   function database(): Promise<IDBDatabase> {
@@ -140,7 +140,7 @@ export function createSaveStore(factory: () => IDBFactory): SaveStore {
       opened = null;
     };
     if (!opened) {
-      opened = patiently(open(factory(), forget));
+      opened = patiently(open(factory(), title, forget));
       // Wer schweigt, wird nicht noch einmal gefragt, sonst wartet jeder weitere Schritt genauso lang. Ein Fehler kann vergehen.
       opened.catch((error: unknown) => error instanceof Silence || forget());
     }

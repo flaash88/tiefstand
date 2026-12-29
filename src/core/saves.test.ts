@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { IDLE_INPUT, SAVE_VERSION, type GameContent, type GameState, type MapFile, type PlayerState } from "../contracts";
+import { CAVE_VERSION, IDLE_INPUT, SAVE_VERSION, type GameContent, type GameState, type MapFile, type PlayerState } from "../contracts";
 import { readSave, writeSave } from "./saves";
+import { joinSections } from "./sections";
 import { testContent, testMap } from "./testContent";
 import type { Step } from "./step";
 import { testGame } from "./testGame";
@@ -79,9 +80,10 @@ const fullTwo = {
 } satisfies GameState;
 
 const actor = { position: { x: 5.5, y: 2 }, velocity: { x: 0, y: 0 }, facing: "left" } as const;
-/** Derselbe Stand, wie ihn Version 3 schreibt, mit allem, was dazugekommen ist. */
+/** Derselbe Stand, wie ihn Version 4 schreibt, mit allem, was dazugekommen ist. */
 const fullToday = {
   ...fullTwo,
+  caveVersion: 1,
   water: {
     ...full.water,
     spills: [{ cells: [{ x: 1, y: 3 }], secondsLeft: 1.5 }],
@@ -169,6 +171,16 @@ describe("Spielstand", () => {
     expect(load({ ganz: "anders" }, content, { version: SAVE_VERSION + 1 })).toEqual({ problem: "newer" });
   });
 
+  it("kennt Zufallshöhlen aus einer neueren Fassung nicht und lässt sie lieber, als andere zu graben", () => {
+    expect(load({ ...full, caveVersion: CAVE_VERSION + 1 })).toEqual({ problem: "newer" });
+    expect(load({ ...full, caveVersion: 0 })).toEqual({ problem: "damaged" });
+  });
+
+  it("schreibt neuen Welten die Fassung ihrer Höhlen ein und ändert alten nichts daran", () => {
+    expect(testGame(content).state().caveVersion).toBe(CAVE_VERSION);
+    expect(loaded(full).caveVersion).toBeUndefined();
+  });
+
   it("lehnt eine unsinnige Version ab", () => {
     for (const version of [0, 1.5, "1", undefined]) expect(load(full, content, { version })).toEqual({ problem: "damaged" });
   });
@@ -206,6 +218,24 @@ describe("Spielstand", () => {
     expect(spoiled(["clock", "minuteOfDay"], 1440)).toEqual({ problem: "damaged" });
     expect(spoiled(["players", 0, "inventory", "counts", "chalk"], -2)).toEqual({ problem: "damaged" });
     expect(readSave(writeSave(full, SAVED_AT).replace('"surfaceY":3.25', '"surfaceY":1e999'), content)).toEqual({ problem: "damaged" });
+  });
+});
+
+describe("Spielstand in einer gewachsenen Welt", () => {
+  const west = testMap(["....", "....", "....", "....", "####"], { x: 1, y: 3 });
+  const grown = { ...content, map: joinSections([map, { ...west, id: "west", objects: [], x: -4 }], 30) };
+
+  it("bleibt Feld für Feld derselbe, wenn links und oben etwas dazukommt", () => {
+    expect(loaded(fullToday, grown)).toEqual(loaded(fullToday));
+    expect(testGame(grown).world().tileAt(3, 3)).toBe("rock");
+  });
+
+  it("behält auch, was jemand links von 0 und über 0 gebaut hat", () => {
+    const tileChanges = [{ x: -4, y: 4, tile: null, day: 1 }, { x: 2, y: -7, tile: "ladder", day: 1 }];
+    const position = { x: -2.5, y: 4 };
+    const state = loaded({ ...full, tileChanges, players: [{ ...diver, position }] }, grown);
+    expect(state.tileChanges).toEqual(tileChanges);
+    expect(state.players[0]?.position).toEqual(position);
   });
 });
 

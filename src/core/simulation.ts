@@ -1,4 +1,5 @@
 import {
+  CAVE_VERSION,
   IDLE_INPUT,
   MAX_PLAYERS,
   type GameContent,
@@ -84,6 +85,7 @@ export function createSimulation(content: GameContent): Simulation {
         bundles: [],
         actors: [],
         placed: [],
+        caveVersion: CAVE_VERSION,
         dialogs: [],
         progress: {
           repairedSluices: [],
