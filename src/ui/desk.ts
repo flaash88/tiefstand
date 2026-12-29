@@ -336,6 +336,7 @@ export function createDesk(game: GameHandle, tooltip: Tooltip, onToggle: (isOpen
 
   /* ---- Was man dabeihat ---- */
 
+  const isWorn = (item: ItemId) => Object.values(ownPlayer(game).fighter?.equipment ?? {}).includes(item);
   const owned = content.items.map(({ id, kind }) => {
     const count = el("span", "count");
     const node = button("owned", itemName(content, id), icon(id, "picture"), count);
@@ -346,11 +347,12 @@ export function createDesk(game: GameHandle, tooltip: Tooltip, onToggle: (isOpen
         game.dispatch({ type: "selectPlaceable", item: id });
         close();
       });
-    }
+    } else if (kind === "weapon" || kind === "gadget") onTap(node, () => !isWorn(id) && ownPlayer(game).fighter && game.dispatch({ type: "equip", item: id }));
+    else if (kind === "food") onTap(node, () => ownPlayer(game).fighter && game.dispatch({ type: "eat", item: id }));
     tooltip.attach(node, () => [
       el("strong", "", itemName(content, id)),
       el("p", "", content.texts.items[id]?.description ?? ""),
-      ...(kind !== "tool" && kind !== "placeable" ? [] : [el("small", "", texts.desk[kind])]),
+      ...(kind === "material" || kind === "fixture" ? [] : [el("small", "", texts.desk[isWorn(id) ? "worn" : kind])]),
     ]);
     return { id, node, count };
   });

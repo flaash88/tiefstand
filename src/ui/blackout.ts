@@ -33,7 +33,7 @@ export function createBlackout(game: GameHandle, onFaint: () => void): BlackoutV
     game.events.on("playerWokeUp", ({ player, cause }) => {
       if (!isOwn(player)) return;
       replay(dark, "lifting");
-      if (cause !== "air") return;
+      if (cause !== "air" && cause !== "health") return;
       const { clock, tick } = game.state;
       const next = wakingLine({ cause, hasBundle, minuteOfDay: clock.minuteOfDay }, told, tick);
       told = [...told.filter((other) => other !== next), next];

@@ -16,8 +16,14 @@ function wakeUp(waking: Waking, times: number): string[] {
 }
 
 describe("Aufwachen nach der Ohnmacht", () => {
-  it("kennt rund 20 verschiedene, kurze Sätze", () => {
-    const all = [...always, ...bundle, ...night];
+  it("kennt für jede Ursache eigene Sätze", () => {
+    const { air, health } = texts.waking;
+    expect(Object.values(air).flat().filter((line) => Object.values(health).flat().includes(line))).toEqual([]);
+    expect(wakingLine({ ...DAY, cause: "health", hasBundle: true }, [], 0)).toBe(health.bundle[0]);
+  });
+
+  it.each(["air", "health"] as const)("kennt rund 20 verschiedene, kurze Sätze: %s", (cause) => {
+    const all: string[] = Object.values(texts.waking[cause]).flat();
     expect(new Set(all).size).toBe(20);
     expect(all.filter((line) => line.length > 70)).toEqual([]);
   });

@@ -45,7 +45,8 @@ Du lebst auf einer Felsnadel im Meer und senkst es Stufe für Stufe ab. Was eben
 - **Strg und Alt bleiben frei.** Im Browser schließt Strg+W das Fenster, und W hält man ständig. Fünfmal Umschalt ruft unter Windows eine Rückfrage auf, darum geht Ausweichen auch ohne diese Taste, und jede Taste ist umlegbar.
 - **Leicht und schwer:** Beim Drücken holt die Figur aus. Früh loslassen schlägt leicht, halten schlägt schwer. So fühlt sich beides sofort an.
 - **Reichweiten:** abbauen und benutzen 2 Felder, bauen 6, Waffen laut Tabelle.
-- **Links ist immer „Hand benutzen“:** Mit der Hacke wird abgebaut, mit der Waffe zugeschlagen. Die Leiste zeigt, was man hält.
+- **Links ist immer „Hand benutzen“:** Mit der Hacke wird abgebaut, mit der Waffe zugeschlagen. Die Leiste zeigt, was man hält, und an ihren Enden, was die linke und die rechte Maustaste gerade tun.
+- **Zahlen:** Sobald man kämpfen kann, ist 1 das Werkzeug, 2 die Nahkampfwaffe, 3 die Fernwaffe, ab 4 kommen die Bauteile. Dieselbe Zahl noch einmal nimmt wieder das Werkzeug.
 - **Verzeihen:** Sprung zählt kurz nach der Kante und kurz vor der Landung noch. Ausweichen bricht das Ausholen ab, aber nicht das Nachschwingen nach einem Schlag.
 - **Sprache der Oberfläche:** Der Knopf heißt **Craften**, der Reiter ebenso. Nicht „Machen“, nicht „Herstellen“.
 

@@ -460,6 +460,94 @@
       ]
     },
     {
+      "id": "veit-krabbe",
+      "voice": "veit",
+      "start": {
+        "on": {
+          "on": "strandedSettled",
+          "behavior": "scuttle"
+        },
+        "when": [
+          {
+            "is": "messageReceived",
+            "message": "veit-erster-ruf"
+          }
+        ]
+      },
+      "delaySeconds": 5,
+      "noise": 0.15,
+      "lines": [
+        "Hat da gerade wer seitlich geschimpft? Dann war es eine Krabbe.",
+        "Früher haben die einem Platz gemacht. Da war auch noch welcher."
+      ]
+    },
+    {
+      "id": "veit-seestern",
+      "voice": "veit",
+      "start": {
+        "on": {
+          "on": "strandedSettled",
+          "behavior": "cling"
+        },
+        "when": [
+          {
+            "is": "messageReceived",
+            "message": "veit-erster-ruf"
+          }
+        ]
+      },
+      "delaySeconds": 5,
+      "noise": 0.15,
+      "lines": [
+        "Schau manchmal hinauf. Die Seesterne kleben noch dort, wo das Wasser war.",
+        "Einer spuckt. Ich nehm das nicht persönlich. Er schon."
+      ]
+    },
+    {
+      "id": "veit-igel",
+      "voice": "veit",
+      "start": {
+        "on": {
+          "on": "strandedSettled",
+          "behavior": "roll"
+        },
+        "when": [
+          {
+            "is": "messageReceived",
+            "message": "veit-erster-ruf"
+          }
+        ]
+      },
+      "delaySeconds": 5,
+      "noise": 0.15,
+      "lines": [
+        "Da rollt etwas. Sag bitte, dass es an mir vorbeirollt.",
+        "Ein Igel, oder? Im Wasser waren die langsam. Es hat ihnen nur nie wer ein Gefälle gezeigt."
+      ]
+    },
+    {
+      "id": "veit-zurueckgetragen",
+      "voice": "veit",
+      "start": {
+        "on": {
+          "on": "strandedSettled",
+          "outcome": "rescued"
+        },
+        "when": [
+          {
+            "is": "messageReceived",
+            "message": "veit-erster-ruf"
+          }
+        ]
+      },
+      "delaySeconds": 5,
+      "noise": 0.1,
+      "lines": [
+        "Du hast ihn zurückgetragen? Ins Wasser?",
+        "Mich hat noch nie wer getragen. Ich sag das nur so, in den Raum hinein."
+      ]
+    },
+    {
       "id": "schwimmkurs-sitzen",
       "voice": "schwimmkurs",
       "start": {

@@ -3,6 +3,7 @@
  * Ausgewertet werden sie nur in src/core, die Oberfläche zeigt das Ergebnis an.
  */
 
+import type { EncounterState, SpeciesBehavior } from "./combat";
 import type { ItemStack } from "./inventory";
 import type {
   DecisionId,
@@ -37,7 +38,9 @@ export type Trigger =
   | { readonly on: "waterLoweringFinished"; readonly sluice: ObjectId }
   | { readonly on: "voiceFound"; readonly voice: VoiceId }
   | { readonly on: "messageReceived"; readonly message: RadioMessageId }
-  | { readonly on: "dialogEnded"; readonly dialog: DialogId };
+  | { readonly on: "dialogEnded"; readonly dialog: DialogId }
+  /** Ein Gestrandeter ist besiegt oder gerettet. Ohne Angabe zählt jede Art und jeder Ausgang. Nennt die Art beim Verhalten, siehe `SpeciesDef.behavior`. */
+  | { readonly on: "strandedSettled"; readonly behavior?: SpeciesBehavior; readonly outcome?: EncounterState["outcome"] };
 
 /** Etwas ist gerade so. Lässt sich jederzeit aus dem Zustand beantworten. */
 export type Condition =

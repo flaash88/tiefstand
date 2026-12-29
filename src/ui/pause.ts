@@ -1,8 +1,10 @@
 import type { GameHandle } from "../contracts";
 import texts from "../../content/texte/oberflaeche.json";
 import { button, dropFocus, el, keepConfirmKeys, onTap } from "./dom";
+import { createDifficultyPanel } from "./difficulty";
 import { createFullscreenButton, toggleFullscreen } from "./fullscreen";
 import type { SavePanel } from "./saves";
+import { ownPlayer } from "./views";
 
 const SECTIONS = ["quests", "settings", "controls", "saves"] as const;
 export type PauseSection = (typeof SECTIONS)[number];
@@ -19,6 +21,9 @@ export interface PauseMenu {
 
 /** Tasten der Figur und der Fenster, die in der Pause nichts tun. */
 const RESTING = /^(?:Key[A-Z]|Digit\d|Numpad\d|Arrow\w+|Space)$/;
+
+const keysOf = ({ title, keys: rows }: { readonly title: string; readonly keys: readonly { readonly key: string; readonly does: string }[] }) =>
+  el("div", "", el("h2", "", title), el("dl", "", ...rows.flatMap(({ key, does }) => [el("dt", "", key), el("dd", "", does)])));
 
 /**
  * Pausenmenü: links die Bereiche, rechts der gewählte. Es steht da, solange das Spiel pausiert, egal wer es angehalten hat.
@@ -42,12 +47,13 @@ export function createPauseMenu(
   onTap(resume, close);
   const fullscreen = createFullscreenButton();
 
-  const keys = texts.pause.controls.map(({ title, keys: rows }) =>
-    el("div", "", el("h2", "", title), el("dl", "", ...rows.flatMap(({ key, does }) => [el("dt", "", key), el("dd", "", does)]))),
-  );
+  const difficulty = createDifficultyPanel(game);
+
+  const fight = keysOf(texts.pause.fight);
+  const keys = [...texts.pause.controls.map(keysOf), fight];
   const contents: Readonly<Record<PauseSection, readonly HTMLElement[]>> = {
     quests: [quests],
-    settings: [...(volume ? [volume] : []), el("div", "choices", fullscreen.node)],
+    settings: [difficulty.node, ...(volume ? [volume] : []), el("div", "choices", fullscreen.node)],
     controls: [el("div", "controls", ...keys)],
     saves: saves ? [saves.node] : [],
   };
@@ -133,6 +139,8 @@ export function createPauseMenu(
     isShown = isOpen;
     if (isOpen) {
       saves?.reset();
+      difficulty.refresh();
+      fight.classList.toggle("hidden", !ownPlayer(game).fighter);
       show(wanted ?? (saves?.isFailing() ? "saves" : "quests"));
     }
     wanted = null;
@@ -176,6 +184,7 @@ export function createPauseMenu(
     },
     destroy() {
       fullscreen.destroy();
+      difficulty.destroy();
       for (const stop of stopListening) stop();
     },
   };
