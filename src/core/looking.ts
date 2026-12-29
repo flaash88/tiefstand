@@ -22,7 +22,8 @@ export function look(step: Step, before: PlayerState, input: InputFrame): void {
   const lookSeconds = lookLeft(step, player, input);
   if (lookSeconds !== (player.control.lookSeconds ?? 0)) updatePlayer(step, id, { control: { ...player.control, lookSeconds } });
   const { aim } = input;
-  if (!aim) return;
+  // Beim Ausweichen zählt, wohin es geht, auch mit gehaltener Maustaste.
+  if (!aim || player.fighter?.action?.kind === "dodge") return;
 
   const side = aim.x - player.position.x;
   const isWorking = (input.mine || input.build) && worksWithTool(player);
@@ -41,6 +42,6 @@ function lookLeft({ content, state, worldOf }: Step, player: PlayerState, input:
   return left > EPSILON ? left : 0;
 }
 
-/** Im Wasser, auf der Leiter, beim Ausweichen und im Gespräch zählt die Maus nicht. */
+/** Im Wasser, auf der Leiter und im Gespräch zählt die Maus nicht, solange man nicht arbeitet. */
 const isFreeToLook = ({ content, state, worldOf }: Step, id: PlayerId, player: PlayerState) =>
-  player.pose !== "climb" && player.fighter?.action?.kind !== "dodge" && !isInDialog(state, id) && !isSwimming(player, worldOf(state), content.tuning.player);
+  player.pose !== "climb" && !isInDialog(state, id) && !isSwimming(player, worldOf(state), content.tuning.player);
