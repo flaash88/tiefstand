@@ -21,7 +21,7 @@ import { aimedObject, isInHarbor, nearbyObject, spawnPoint } from "./objects";
 import { createPlayer, stepPlayer } from "./players";
 import { findPlayer, type Step } from "./step";
 import { advanceStory } from "./story";
-import { advanceProjectiles } from "./striking";
+import { advanceProjectiles } from "./projectiles";
 import { advanceWater } from "./water";
 import { createWorld, type World } from "./world";
 

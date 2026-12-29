@@ -83,6 +83,8 @@ export interface GameEventMap {
   attackSwung: ByPlayer & { weapon: ItemId; heavy: boolean };
   /** Der Schlag oder Schuss ist vorbei und hat niemanden getroffen. */
   attackMissed: ByPlayer & { weapon: ItemId; heavy: boolean };
+  /** Der Schlag trifft Fels oder Boden. `at` ist die Stelle, `tile` was dort ist. Fels am Rand der Welt hat keine Kachel. */
+  groundStruck: ByPlayer & { weapon: ItemId; heavy: boolean; at: Vec2; tile: TileId | null };
   playerDodged: ByPlayer;
   /** `by` hat getroffen. `from` ist die Stelle, von der der Stoß kommt. `health` ist, was bleibt. */
   playerHurt: ByPlayer & { by: SpeciesId; damage: number; health: number; from: Vec2 };

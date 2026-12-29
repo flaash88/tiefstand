@@ -59,6 +59,30 @@ describe("Treffer", () => {
   });
 });
 
+describe("Schlag gegen Fels", () => {
+  const wall = fightContent(["....................", "...........k........", "...........k........", "...........k........", "####################"], { x: 9, y: 3 });
+  it("meldet, wo er trifft und was dort ist, nur wenn niemand dazwischen steht", () => {
+    const g = fight([], wall);
+    g.tap({ x: 13, y: 3 });
+    expect(g.heard("groundStruck")).toMatchObject([{ weapon: "hook", heavy: false, tile: "chalk" }]);
+    expect(g.heard("groundStruck")[0]?.at.x).toBeCloseTo(11, 0);
+    const free = fight();
+    free.tap();
+    expect(free.heard("groundStruck")).toEqual([]);
+    const guarded = fight([stranded("crab", 10.4, 4)], wall);
+    guarded.tap();
+    expect(guarded.heard("groundStruck")).toEqual([]);
+  });
+
+  it("der schwere Hammer trifft den Boden vor den Füßen", () => {
+    const g = fight();
+    g.command("a", { type: "equip", item: "hammer" });
+    g.hold();
+    expect(g.heard("groundStruck")).toMatchObject([{ heavy: true, at: { y: 4 }, tile: "rock" }]);
+    expect(g.heard("groundStruck")[0]?.at.x).toBeGreaterThan(11);
+  });
+});
+
 describe("Besiegt", () => {
   it("ist weg, lässt ein Stück zurück und wird gemerkt", () => {
     const g = fight([stranded("crab", 12, 4, { ...soft, health: 5, spawn: "bucht" })]);

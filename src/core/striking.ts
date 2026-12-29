@@ -77,6 +77,20 @@ export function aimOfFighter(content: GameContent, state: GameState, world: Worl
   return vertical === 0 ? { x: forward, y: 0 } : { x: 0, y: vertical };
 }
 
+/** Trifft der Schlag Fels? Der schwere, der rundherum wirkt, geht vor den Füßen in den Boden. */
+export function strikeGround(step: Step, id: PlayerId, { weapon, heavy, aim }: Extract<FighterAction, { kind: "attack" }>, { reach, around }: StrikeDef): void {
+  const player = findPlayer(step.state, id);
+  if (!player) return;
+  const world = step.worldOf(step.state);
+  const hand = handOf(player, step.content);
+  const [column, row] = [Math.floor(hand.x + (player.facing === "right" ? 1 : -1)), Math.floor(player.position.y + SHOT_STRIDE)];
+  const at = around
+    ? { x: column + 0.5, y: player.position.y }
+    : (shotPath(world, hand, aim, reach + SHOT_STRIDE).at(-1) ?? hand);
+  const beyond = around ? { x: column, y: row } : { x: Math.floor(at.x + aim.x * SHOT_STRIDE), y: Math.floor(at.y + aim.y * SHOT_STRIDE) };
+  if (world.isSolid(beyond.x, beyond.y)) emit(step, "groundStruck", { player: id, weapon, heavy, at, tile: world.tileAt(beyond.x, beyond.y) });
+}
+
 /** Trifft alle in Reichweite, die dieser Schlag noch nicht getroffen hat, und liefert, wen er bisher traf. */
 export function sweep(step: Step, id: PlayerId, action: Extract<FighterAction, { kind: "attack" }>, attack: StrikeDef): readonly string[] {
   const player = findPlayer(step.state, id);
@@ -174,12 +188,8 @@ function updateShot(step: Step, id: string, change: Partial<HarpoonState> | null
   step.state = { ...step.state, projectiles };
 }
 
-/** Lässt alle Geschosse fliegen und zurückkommen. */
-export function advanceProjectiles(step: Step): void {
-  for (const shot of step.state.projectiles ?? []) if (shot.kind === "harpoon") advanceHarpoon(step, shot);
-}
-
-function advanceHarpoon(step: Step, before: HarpoonState): void {
+/** Lässt sie fliegen, halten und zurückkommen. */
+export function advanceHarpoon(step: Step, before: HarpoonState): void {
   const player = findPlayer(step.state, before.player);
   const weapon = step.content.items.find(({ id }) => id === before.weapon);
   const attack = weapon?.kind === "weapon" ? weapon[before.heavy ? "heavy" : "light"] : undefined;

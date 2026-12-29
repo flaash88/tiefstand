@@ -26,7 +26,7 @@ import { isSwimming, type Drive } from "./movement";
 import { isInHarbor } from "./objects";
 import { aimsAtWater, hasWaterNear, pour, pourPath } from "./pouring";
 import { emit, findPlayer, updatePlayer, type Step } from "./step";
-import { aimOfFighter, harpoonOf, shoot, shotPath, sweep } from "./striking";
+import { aimOfFighter, harpoonOf, shoot, shotPath, strikeGround, sweep } from "./striking";
 import type { World } from "./world";
 
 /** So lange merkt sich die Figur einen etwas zu frühen Druck. */
@@ -264,7 +264,12 @@ function attack(step: Step, id: PlayerId, before: AttackAction): void {
     if (isDue(action.elapsedSeconds, def.activeSeconds)) {
       if (action.struck.length === 0) emit(step, "attackMissed", { player: id, weapon: weapon.id, heavy: action.heavy });
       action = { ...action, phase: "recover", elapsedSeconds: 0 };
-    } else action = { ...action, struck: sweep(step, id, action, def) };
+    } else {
+      const struck = sweep(step, id, action, def);
+      // Nur im ersten Augenblick, sonst hagelt es Funken.
+      if (action.elapsedSeconds === 0 && struck.length === 0) strikeGround(step, id, action, def);
+      action = { ...action, struck };
+    }
   } else if (isDue(action.elapsedSeconds, def.recoverSeconds)) return updateFighter(step, id, { action: null });
   updateFighter(step, id, { action });
 }
