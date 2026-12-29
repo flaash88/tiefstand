@@ -36,6 +36,21 @@ export interface StrandedState extends ActorBase {
   readonly isOutwitted?: boolean;
   /** Es ist wieder im Wasser, bleibt friedlich und lässt sich nicht mehr treffen. */
   readonly isRescued?: boolean;
+  /**
+   * Rechenschritt des letzten Treffers durch einen Spieler. Die Zeit seither ist `(GameState.tick - hitAtTick) * STEP_SECONDS`.
+   * Fehlt es, wurde es noch nie getroffen.
+   */
+  readonly hitAtTick?: number;
+  /** So lange kündigt es keinen neuen Angriff an. Fehlt es: 0. */
+  readonly pauseSeconds?: number;
+  /** So lange kommt es schon nicht an sein Ziel heran. Fehlt es: 0. */
+  readonly unreachedSeconds?: number;
+  /** So lange hat es sein Ziel schon nicht mehr gesehen. Fehlt es: 0. */
+  readonly unseenSeconds?: number;
+  /** So lange sucht es noch Deckung. Fehlt es: 0. */
+  readonly coverSeconds?: number;
+  /** Hängt am Haken: Nach `waitSeconds` geht es in `seconds` Sekunden `way` Felder zur Seite, nach rechts positiv. */
+  readonly pull?: { readonly waitSeconds: number; readonly seconds: number; readonly way: number } | null;
 }
 
 export interface Crust {
@@ -54,6 +69,8 @@ export interface ActorAction {
   readonly elapsedSeconds: number;
   /** Auf wen er es abgesehen hat. */
   readonly target: PlayerId | null;
+  /** Wen dieser Angriff schon getroffen hat. */
+  readonly struck?: readonly PlayerId[];
 }
 
 /** Jemand, der im Hafen lebt oder zu Gast ist. Name und Texte hängen an der Stimme. */

@@ -3,7 +3,7 @@ import { dropBundle } from "./bundles";
 import { breakOffDialog } from "./dialogs";
 import { lossesOf, rested } from "./fighter";
 import { EPSILON } from "./geometry";
-import { spawnPoint } from "./objects";
+import { wakingPlace } from "./resting";
 import { emit, findPlayer, updatePlayer, type Step } from "./step";
 
 /** So lange wird das Bild dunkel, siehe SPIELBUCH.md, Abschnitt 4. */
@@ -36,7 +36,7 @@ export function comeRound(step: Step, id: PlayerId): void {
   updatePlayer(step, id, {
     airSeconds: player.maxAirSeconds,
     blackout: null,
-    position: spawnPoint(step.content.map),
+    position: wakingPlace(step, player),
     velocity: { x: 0, y: 0 },
     pose: "idle",
     ...(player.fighter && { fighter: rested(player.fighter) }),

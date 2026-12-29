@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { STEP_SECONDS } from "../contracts";
 import { pourPath } from "./pouring";
 import { isCrusted } from "./stranded";
 import { fight, fightContent, stranded } from "./testCombat";
@@ -129,6 +130,31 @@ describe("Schwere Schläge", () => {
     expect(g.heard("strandedHit")).toHaveLength(2);
   });
 
+  it("wer schon liegt, bleibt nicht länger liegen, auch wenn man ihn ohne Pause trifft", () => {
+    // Nass schadet ihm der Haken nicht, er kommt nur mit.
+    const g = fight([stranded("crab", 12, 4, { wetSeconds: 15 })]);
+    const lying: number[] = [0];
+    for (let i = 0; i < Math.round(8 / STEP_SECONDS); i++) {
+      // Immer wieder schwer, so schnell es geht.
+      const { action } = g.fighter();
+      g.step({ a: { mine: action?.kind !== "attack" || action.phase === "windup" } });
+      const last = lying.length - 1;
+      if (g.actor()?.action.phase === "down") lying[last] = (lying[last] ?? 0) + STEP_SECONDS;
+      else if (lying[last] !== 0) lying.push(0);
+    }
+    expect(g.heard("strandedHit").length).toBeGreaterThan(5);
+    expect(lying.length).toBeGreaterThan(1);
+    // Umgeworfen liegt man in diesen Tests eine Sekunde.
+    expect(Math.max(...lying)).toBeLessThan(1.1);
+  });
+
+  it("der Haken holt auch einen heran, der schon liegt", () => {
+    const g = fight([stranded("crab", 13, 4, { action: { phase: "down", elapsedSeconds: 0, target: null } })]);
+    g.hold();
+    g.run(0.3);
+    expect(g.actor()!.position.x).toBeLessThan(12.5);
+  });
+
   it("der Haken holt heran", () => {
     const g = fight([stranded("crab", 13, 4)]);
     g.hold();
@@ -202,6 +228,31 @@ describe("Harpune", () => {
     g.run(0.5);
     expect(g.actor()?.action.phase).toBe("idle");
     expect(g.actor()?.steadySeconds).toBeGreaterThan(3);
+  });
+
+  it("kommt zurück, sobald der Getroffene an der Leine gerettet ist", () => {
+    const g = armed([stranded("crab", 15, 4)]);
+    const input = { a: { mine: true, aim: { x: 15, y: 3.5 } } };
+    g.runUntil(() => g.state().projectiles?.some((shot) => shot.kind === "harpoon" && shot.caught !== null) ?? false, input);
+    g.patch({ water: { ...g.state().water, pools: [{ cells: [14, 15, 16].map((x) => ({ x, y: 3 })), surfaceY: 3 }] } });
+    g.runUntil(() => g.actor()?.isRescued === true);
+    g.run(2);
+    expect(g.state().projectiles).toEqual([]);
+    expect(g.actor()?.isRescued).toBe(true);
+    g.press("a", { mine: true });
+    g.run(0.4);
+    expect(g.state().projectiles).toHaveLength(1);
+  });
+
+  it("zwei Harpunen im selben Tier kommen beide zurück", () => {
+    const g = fight([stranded("crab", 15, 4)], undefined, ["a", "b"]);
+    for (const id of ["a", "b"]) g.command(id, { type: "takeInHand", hand: "ranged" });
+    const input = { mine: true, aim: { x: 15, y: 3.5 } };
+    const caught = () => g.state().projectiles?.filter((shot) => shot.kind === "harpoon" && shot.caught !== null).length ?? 0;
+    g.runUntil(() => caught() === 1, { a: input });
+    g.runUntil(() => caught() === 2, { b: input });
+    g.run(5);
+    expect(g.state().projectiles).toEqual([]);
   });
 
   it("lässt einen ausweichen, während sie unterwegs ist, aber nicht noch einmal schießen", () => {

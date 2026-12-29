@@ -53,10 +53,11 @@ export const fightingItems: readonly ItemDef[] = [
 ];
 
 const attack = { damage: 12, reach: 1.5, announceSeconds: 0.5, attackSeconds: 0.2, openSeconds: 0.7, pauseSeconds: 1.2, knockback: 5 };
+/** Sie sehen niemanden und tun nichts, bis ein Test sie weckt. */
 export const testSpecies: readonly SpeciesDef[] = [
-  { id: "crab", behavior: "scuttle", width: 1, height: 0.8, health: 40, speed: 4, wetSpeedFactor: 0.4, sight: 8, crustHits: 1, hide: "shell", weakness: "back", attack, drops: [{ item: "claw", count: 1 }] },
-  { id: "star", behavior: "cling", width: 1, height: 0.6, health: 18, speed: 1, sight: 10, hide: "soft", weakness: "down", attack, drops: [{ item: "claw", count: 1 }] },
-  { id: "urchin", behavior: "roll", width: 1, height: 1, health: 100, speed: 9, sight: 10, crustHits: 2, hide: "shell", weakness: "down", attack, drops: [{ item: "claw", count: 1 }] },
+  { id: "crab", behavior: "scuttle", width: 1, height: 0.8, health: 40, speed: 4, wetSpeedFactor: 0.4, sight: 0, crustHits: 1, hide: "shell", weakness: "back", attack, drops: [{ item: "claw", count: 1 }] },
+  { id: "star", behavior: "cling", width: 1, height: 0.6, health: 18, speed: 1, sight: 0, hide: "soft", weakness: "down", attack, drops: [{ item: "claw", count: 1 }] },
+  { id: "urchin", behavior: "roll", width: 1, height: 1, health: 100, speed: 9, sight: 0, crustHits: 2, hide: "shell", weakness: "down", attack, drops: [{ item: "claw", count: 1 }] },
 ];
 
 /** Ein Wesen, das niemandem etwas tut und in Laufrichtung der Figur schaut, also mit der Schwachstelle woanders. */

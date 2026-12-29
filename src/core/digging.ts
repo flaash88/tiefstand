@@ -1,5 +1,6 @@
 import {
   STEP_SECONDS,
+  type FixtureDef,
   type GameContent,
   type GameState,
   type InputFrame,
@@ -13,11 +14,15 @@ import { EPSILON, firstTile, lastTile, stickDirection } from "./geometry";
 import { bestTool, payItems } from "./inventory";
 import { occupiesTile, spawnPoint } from "./objects";
 import { holdsPlaced } from "./placed";
+import { holdsStranded, isContested } from "./stranded";
 import { canReachTo } from "./sight";
 import { emit, findPlayer, updatePlayer, type Step } from "./step";
 import { changeTiles } from "./water";
 import type { World } from "./world";
-import { mayChange } from "./zones";
+import { isReserved, mayChange } from "./zones";
+
+/** Näher an einem Angreifenden lässt sich nichts setzen, siehe SPIELBUCH.md, Abschnitt 7. */
+const CONTESTED = 3;
 
 interface Aim {
   readonly column: number;
@@ -117,8 +122,10 @@ function mineTarget(content: GameContent, state: GameState, world: World, player
 
 /** Wo das gewählte Bauteil landen würde. */
 export function buildTarget(content: GameContent, state: GameState, world: World, player: PlayerState): TilePos | null {
+  const item = content.items.find(({ id }) => id === player.selectedPlaceable);
   const tile = placedTile(content, player);
-  if (!tile) return null;
+  if (!tile && item?.kind !== "fixture") return null;
+  const isSolid = tile?.solid ?? false;
   const { width, height, reach: usualReach, buildReach = usualReach } = content.tuning.player;
   const { column, headRow, footRow, forward, vertical, lean, reach } = aimOf(content, player, buildReach);
 
@@ -136,19 +143,21 @@ export function buildTarget(content: GameContent, state: GameState, world: World
     world.isInside(at.x, at.y) &&
     world.tileAt(at.x, at.y) === null &&
     at.y < world.saltY &&
-    mayChange(content.map, at, tile.id) &&
+    // Ein Ding mit eigenem Zustand braucht festen Boden und trockene Füße. Eine Kachel braucht nur einen Nachbarn.
+    (tile ? mayChange(content.map, at, tile.id) : world.isSolid(at.x, at.y + 1) && !world.isWet(at.x, at.y) && !isReserved(content.map, at)) &&
     !holdsPlaced(state, at) &&
+    !isContested(state, at, CONTESTED) &&
     [[0, 1], [-1, 0], [1, 0], [0, -1]].some(([dx = 0, dy = 0]) => world.tileAt(at.x + dx, at.y + dy) !== null) &&
     !content.map.objects.some((object) => object.x === at.x && object.y === at.y && occupiesTile(state, object)) &&
-    !(tile.solid && (isKeptFree(at) || holdsBundle(state, at))) &&
+    !(isSolid && (isKeptFree(at) || holdsBundle(state, at) || holdsStranded(content, state, at))) &&
     canReachTo(world, player, at, content.tuning.player);
   const aimed = aimedTile(content, world, player, buildReach);
   if (aimed !== undefined) return aimed && isFree(aimed) ? aimed : null;
 
   // Festes braucht Platz neben der Figur, Leitern dürfen direkt daneben oder am eigenen Platz stehen.
   const edge = player.position.x + (forward * width) / 2;
-  const front = tile.solid ? (forward > 0 ? lastTile(edge) + 1 : firstTile(edge) - 1) : column + forward;
-  const own = tile.solid ? [] : rowsBetween(footRow, headRow).map((y) => ({ x: column, y }));
+  const front = isSolid ? (forward > 0 ? lastTile(edge) + 1 : firstTile(edge) - 1) : column + forward;
+  const own = isSolid ? [] : rowsBetween(footRow, headRow).map((y) => ({ x: column, y }));
 
   let candidates: TilePos[];
   if (vertical < 0) {
@@ -229,6 +238,8 @@ export function build(step: Step, id: PlayerId): void {
   if (!player || !item) return;
   const world = step.worldOf(step.state);
   const target = buildTarget(step.content, step.state, world, player);
+  const def = step.content.items.find((candidate) => candidate.id === item);
+  if (target && def?.kind === "fixture") return setUp(step, player, def, target);
   const tile = placedTile(step.content, player);
   const inventory = payItems(player.inventory, [{ item, count: 1 }]);
   if (!target || !tile || !inventory) return;
@@ -236,6 +247,17 @@ export function build(step: Step, id: PlayerId): void {
   changeTiles(step, [{ ...target, tile: tile.id, day: step.state.clock.day }]);
   updatePlayer(step, id, { inventory, selectedPlaceable: inventory.counts[item] === undefined ? null : item });
   emit(step, "tileBuilt", { player: id, ...target, tile: tile.id });
+}
+
+/** Stellt etwas mit eigenem Zustand auf. Am eigenen Rastplatz wacht man auch auf, ohne sich erst hinzusetzen. */
+function setUp(step: Step, player: PlayerState, { id: item, sets }: FixtureDef, at: TilePos): void {
+  const paid = payItems(player.inventory, [{ item, count: 1 }]);
+  // Pumpe und Lager kommen mit ihren eigenen Aufgaben.
+  if (!paid || sets !== "restPlace") return;
+  const id = `${sets}-${player.id}-${step.state.tick}`;
+  step.state = { ...step.state, placed: [...(step.state.placed ?? []), { id, kind: sets, item, ...at, isUpgraded: false }] };
+  updatePlayer(step, player.id, { inventory: paid, restPlace: id, selectedPlaceable: paid.counts[item] === undefined ? null : item });
+  emit(step, "fixtureBuilt", { player: player.id, ...at, placed: id, item });
 }
 
 function placedTile(content: GameContent, player: PlayerState): TileDef | undefined {
