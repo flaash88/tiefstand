@@ -1,3 +1,4 @@
+import { renderFragments, type RenderedMusic } from "./music/fragments";
 import { renderSound, SOUND_NAMES, TAKES, takesOf, type SoundName } from "./sounds";
 import { caveEcho, noiseLoop, staticLoop, type Samples } from "./synth";
 
@@ -21,9 +22,10 @@ export interface Loops {
 /** Ein fertig gerechnetes Stück. Bis alles da ist, dauert es einen Moment, darum kommen sie einzeln. */
 export type Rendered =
   | { readonly kind: "loops"; readonly loops: Loops }
-  | { readonly kind: "take"; readonly name: SoundName; readonly samples: Samples };
+  | { readonly kind: "take"; readonly name: SoundName; readonly samples: Samples }
+  | { readonly kind: "music"; readonly music: RenderedMusic };
 
-/** Rechnet alles. Zuerst die Dauerklänge, dann von jedem Klang eine Fassung, danach die übrigen. */
+/** Rechnet alles. Zuerst die Dauerklänge, dann von jedem Klang eine Fassung, danach die übrigen. Musik hat Zeit. */
 export function* renderLibrary(): Generator<Rendered> {
   yield {
     kind: "loops",
@@ -37,4 +39,5 @@ export function* renderLibrary(): Generator<Rendered> {
   for (let take = 0; take < TAKES; take++) {
     for (const name of SOUND_NAMES) if (take < takesOf(name)) yield { kind: "take", name, samples: renderSound(name, take, RATE) };
   }
+  for (const music of renderFragments()) yield { kind: "music", music };
 }

@@ -94,8 +94,8 @@ export interface DisplayControls {
   showFrameRate(shown: boolean): void;
 }
 
-/** Was sich einzeln lauter und leiser stellen lässt. `all` gilt für alles zusammen. Musik kommt dazu, sobald es welche gibt. */
-export type SoundChannel = "all" | "world" | "radio";
+/** Was sich einzeln lauter und leiser stellen lässt. `all` gilt für alles zusammen. */
+export type SoundChannel = "all" | "world" | "radio" | "music";
 
 /** Was die Oberfläche am Klang steuert. Betrifft nur dieses Gerät, nicht das Spiel. */
 export interface SoundControls {

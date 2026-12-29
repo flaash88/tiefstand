@@ -1,0 +1,206 @@
+import { describe, expect, it } from "vitest";
+import type { GameHandle, GameState } from "../../contracts";
+import { createSoloSession } from "../../core/soloSession";
+import { loadContent } from "../../engine/content";
+import type { LoweringTime } from "../lowering";
+import type { Stage } from "../stage";
+import type { Surroundings } from "../surroundings";
+import { createRandom } from "../synth";
+import { PIECE_NAMES, PLACES, type RenderedMusic } from "./fragments";
+import { createMusicPlayer, LEVELS } from "./player";
+
+const content = loadContent();
+const session = createSoloSession(content, { seed: 1 });
+const playersAt = (position: { readonly x: number; readonly y: number }) => session.state.players.map((player) => ({ ...player, position }));
+
+const HARBOR = { x: 56, y: 8 };
+const NOON = 12 * 60;
+const outside: Surroundings = { isSubmerged: false, waves: 0.5, wavesSide: 0, wind: 0.2, enclosed: 0 };
+const still: LoweringTime = { share: null, since: Infinity };
+
+/** Ein Spiel, das stillsteht, und eine Bühne, die nur mitschreibt. */
+function setup(at: { readonly x: number; readonly y: number }, change: Partial<GameState> = {}) {
+  let state: GameState = { ...session.state, clock: { day: 2, minuteOfDay: NOON }, players: playersAt(at), ...change };
+  const played: { readonly music: RenderedMusic; readonly options: Parameters<Stage["music"]>[1]; gain: number; side: number; stoppedIn: number | null }[] = [];
+  const stage = {
+    music(music: RenderedMusic, options: Parameters<Stage["music"]>[1]) {
+      const entry: (typeof played)[number] = { music, options, gain: options.gain, side: options.side ?? 0, stoppedIn: null };
+      played.push(entry);
+      return {
+        move: (gain: number, side: number) => Object.assign(entry, { gain, side }),
+        stop: (seconds: number) => Object.assign(entry, { stoppedIn: seconds }),
+      };
+    },
+  } as unknown as Stage;
+  const game = { content, localPlayer: session.localPlayer, get state() { return state; } } as unknown as GameHandle;
+  const player = createMusicPlayer(game, stage, createRandom(5));
+  for (const piece of PIECE_NAMES) for (const place of PLACES) player.add({ place, piece, channels: [] });
+  const pass = (seconds: number, around = outside, isOnAir = false, lowering = still) => {
+    for (let time = 0; time < seconds; time += 0.5) player.update(0.5, around, lowering, isOnAir);
+  };
+  return { played, player, pass, change: (next: Partial<GameState>) => (state = { ...state, ...next }) };
+}
+
+describe("Musik im Spiel", () => {
+  it("kommt am Hafen zuerst leise aus dem Funkgerät", () => {
+    const { played, pass } = setup(HARBOR);
+    pass(40);
+    expect(played).toHaveLength(1);
+    expect(played[0]?.music.place).toBe("radio");
+    expect(played[0]?.options.onAir).toBe(true);
+    expect(played[0]?.gain).toBeLessThan(0.45);
+  });
+
+  it("wird leiser und wandert zur Seite, wenn man weggeht", () => {
+    const { played, pass, change } = setup(HARBOR);
+    pass(40);
+    const near = played[0]?.gain ?? 0;
+    change({ players: playersAt({ x: 76, y: 8 }) });
+    pass(1);
+    expect(played[0]?.gain).toBeLessThan(near / 3);
+    expect(played[0]?.side).toBeLessThan(-0.5);
+  });
+
+  it("weicht dem Funk sofort", () => {
+    const { played, pass } = setup(HARBOR);
+    pass(40);
+    pass(1, outside, true);
+    expect(played[0]?.stoppedIn).toBeLessThan(2);
+  });
+
+  it("schweigt um 19 Uhr", () => {
+    const { played, pass } = setup(HARBOR, { clock: { day: 2, minuteOfDay: 19 * 60 - 5 } });
+    pass(600);
+    expect(played).toHaveLength(0);
+  });
+
+  it("klingt unter Wasser anders als an Land und wird nicht zusätzlich dumpf", () => {
+    const { played, pass } = setup({ x: 30, y: 18 });
+    pass(40, { ...outside, isSubmerged: true });
+    pass(400);
+    expect(played[0]?.music.place).toBe("water");
+    expect(played[0]?.options.muffled).toBe(false);
+    expect(played[1]?.music.place).toBe("land");
+    expect(played[1]?.options.muffled).toBe(true);
+  });
+
+  it("Veit pfeift erst, wenn man ihn kennt, und nur in seiner Nähe", () => {
+    const dry = { progress: { ...session.state.progress, openedSluices: ["riffschleuse"], foundVoices: ["veit"] } };
+    const at = (x: number, change: Partial<GameState>) => {
+      const { played, pass } = setup({ x, y: 27 }, change);
+      pass(40);
+      return played[0]?.music.place;
+    };
+    expect(at(80, {})).toBe("land");
+    expect(at(80, { progress: { ...dry.progress, foundVoices: [] } })).toBe("land");
+    expect(at(80, dry)).toBe("veit");
+    expect(at(40, dry)).toBe("land");
+  });
+
+  it("sein Pfeifen kommt aus seiner Richtung und bleibt zurück", () => {
+    const { played, pass, change } = setup({ x: 80, y: 27 }, { progress: { ...session.state.progress, openedSluices: ["riffschleuse"], foundVoices: ["veit"] } });
+    pass(3);
+    const near = played[0]?.gain ?? 0;
+    expect(played[0]?.music.place).toBe("veit");
+    change({ players: playersAt({ x: 50, y: 27 }) });
+    pass(1);
+    expect(played[0]?.gain).toBeLessThan(near / 3);
+    expect(played[0]?.side).toBeGreaterThan(0.5);
+  });
+
+  it("kommt im Freien aus dem Wind", () => {
+    const { played, pass } = setup({ x: 30, y: 8 });
+    pass(40, { ...outside, wind: 0.6 });
+    expect(played[0]?.music.place).toBe("wind");
+  });
+
+  it("ist nirgends laut", () => {
+    for (const level of Object.values(LEVELS)) expect(level).toBeLessThan(0.45);
+  });
+
+  it.each<readonly [string, Partial<GameState>, LoweringTime]>([
+    ["knapper Luft", { players: session.state.players.map((player) => ({ ...player, position: HARBOR, airSeconds: 1 })) }, still],
+    ["einem Gespräch", { dialogs: [{ startedBy: session.localPlayer }] as unknown as GameState["dialogs"] }, still],
+    ["dem Absenken", {}, { share: 0.3, since: Infinity }],
+    ["der Stille danach", {}, { share: null, since: 5 }],
+    ["19 Uhr, zehn Sekunden vorher", { clock: { day: 2, minuteOfDay: 19 * 60 - 20 } }, still],
+  ])("verklingt bei %s", (_, change, lowering) => {
+    const game = setup(HARBOR);
+    game.pass(40);
+    game.change(change);
+    game.pass(1, outside, false, lowering);
+    expect(game.played[0]?.stoppedIn).toBeLessThan(2);
+  });
+
+  it("beginnt beim Tauchen nur, wenn die Luft für das ganze Stück reicht", () => {
+    const { played, player, change } = setup({ x: 75, y: 15 });
+    const { baseSeconds } = content.tuning.air;
+    const beneath = { ...outside, isSubmerged: true };
+    // Immer wieder hinunter, bis die Warnung kommt, dann vier Sekunden Luft holen.
+    const dive = baseSeconds - content.tuning.air.warningSeconds + 2;
+    const begun: { readonly place: string; readonly air: number }[] = [];
+    for (let time = 0; time < 3000; time += 0.5) {
+      const under = time % (dive + 4);
+      const air = under < dive ? baseSeconds - under : baseSeconds;
+      change({ players: playersAt({ x: 75, y: 15 }).map((own) => ({ ...own, airSeconds: air })) });
+      const before = played.length;
+      player.update(0.5, under < dive ? beneath : outside, still, false);
+      const [latest] = played.slice(before);
+      if (latest) begun.push({ place: latest.music.place, air });
+    }
+    expect(begun.length).toBeGreaterThan(8);
+    expect(begun.filter(({ place }) => place === "water").length).toBeGreaterThan(begun.length / 2);
+    for (const { air } of begun) expect(air).toBeGreaterThanOrEqual(content.tuning.air.warningSeconds + 10);
+  });
+
+  it("ist vorbei, wenn der Ton zwischendurch schlief", () => {
+    const { played, player, pass } = setup(HARBOR);
+    pass(40);
+    player.halt();
+    expect(played[0]?.stoppedIn).toBe(0);
+  });
+
+  it("macht am Regler der Probe Platz", () => {
+    const { played, player, pass } = setup(HARBOR);
+    pass(40);
+    player.rest();
+    player.sample();
+    expect(played[0]?.stoppedIn).toBeLessThan(1);
+    expect(played[1]?.stoppedIn).toBeNull();
+  });
+
+  it("lässt beim Einstellen immer nur eine Probe hören", () => {
+    const { played, player } = setup(HARBOR);
+    player.sample();
+    player.sample();
+    expect(played.map(({ stoppedIn }) => stoppedIn)).toEqual([0.1, null]);
+  });
+
+  it("beendet die Probe, sobald man weiterspielt", () => {
+    const { played, player, pass } = setup(HARBOR);
+    player.sample();
+    pass(0.5);
+    expect(played[0]?.stoppedIn).toBeLessThan(2);
+  });
+
+  it("tritt in der Pause zurück und kommt danach wieder", () => {
+    const { played, player, pass } = setup(HARBOR);
+    pass(40);
+    const before = played[0]?.gain ?? 0;
+    player.rest();
+    expect(played[0]?.gain).toBeLessThan(before / 2);
+    pass(0.5);
+    expect(played[0]?.gain).toBeCloseTo(before);
+  });
+
+  it("wird durch die Pause auch aus der Ferne nicht lauter und springt nicht zur Mitte", () => {
+    const { played, player, pass, change } = setup(HARBOR);
+    pass(40);
+    change({ players: playersAt({ x: 80, y: 8 }) });
+    pass(1);
+    const [gain = 0, side] = [played[0]?.gain, played[0]?.side];
+    player.rest();
+    expect(played[0]?.gain).toBeLessThan(gain);
+    expect(played[0]?.side).toBe(side);
+  });
+});
