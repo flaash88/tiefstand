@@ -1,7 +1,7 @@
 import type { SoundChannel } from "../contracts/modules";
 
 const STORAGE_KEY = "tiefstand.ton";
-const DEFAULTS: Readonly<Record<SoundChannel, number>> = { all: 0.7, world: 1, radio: 1 };
+const DEFAULTS: Readonly<Record<SoundChannel, number>> = { all: 0.7, world: 1, radio: 1, music: 0.8 };
 export const CHANNELS = Object.keys(DEFAULTS) as readonly SoundChannel[];
 
 /** Lautstärken dieses Geräts, 0 bis 1. Ohne Speicher (privates Fenster) gelten sie eben nur bis zum Neuladen. */

@@ -6,7 +6,7 @@ const STEPS = 10;
 /** Tasten, die ein Regler selbst braucht. Alles andere gehört weiter dem Pausenmenü. */
 const OWN_KEYS = /^(?:Arrow\w+|Home|End|Page(?:Up|Down))$/;
 
-const ROWS: readonly SoundChannel[] = ["all", "world", "radio"];
+const ROWS: readonly SoundChannel[] = ["all", "world", "radio", "music"];
 
 /** Abschnitt „Ton“ im Pausenmenü: je Kanal ein Regler für Maus, Finger oder Tab und Pfeiltasten. */
 export function createVolumePanel(sound: SoundControls): HTMLElement {
