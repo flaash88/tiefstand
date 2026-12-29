@@ -9,7 +9,7 @@ Ziel: ein Riff, eine Schleuse, eine Stimme. Zuerst allein, dann zu zweit. Regeln
 3. **Zusammenführen:** F4, M4, K3
 4. **Daniel testet am PC** und gibt frei oder schickt Feedback
 5. **Nachbessern:** F8, M8, M9, K5. Dann gleichzeitig **Sehen und Hören:** M7 (vorgezogen), M10, M11, M12, K6 und **Fundament:** F9, F10. Danach **Kampf im Riff** mit der Karte, in zwei Hälften:
-   - **5a Die drei kleinen Gegner:** F11, dann gleichzeitig F12, K7, M13, M14, danach K8 und M18. **Daniel testet die sechs Lagen.** Der Boss beginnt erst, wenn sich der Kampf gut anfühlt.
+   - **5a Die drei kleinen Gegner:** F11, dann gleichzeitig F12, K7, M13, M14, danach K8 und M18, nebenbei M20 (die Eröffnung). **Daniel testet die sechs Lagen.** Der Boss beginnt erst, wenn sich der Kampf gut anfühlt.
    - **5b Der Kalkrücken, die Karte und was noch fehlt:** F13, F14, F15, M15, M16, M17, M19, K9, K10. Daniel testet das ganze Riff.
 6. **Koop:** F5, dann M6, M5 und K4
 7. **Daniel testet zu zweit** und gibt frei. Danach geht es nach `SPIELBUCH.md`, Abschnitt 22, weiter.
@@ -337,6 +337,16 @@ Voraussetzung: F11, M11. Grafik-Chat. Regeln in `SPIELBUCH.md`, Abschnitt 11, 18
 - Töne für Ausholen, Schwung, Fehlschlag, Treffer je Material, dazu ein Ton je Ankündigung
 - Bei kleinen Gegnern nur ein Rhythmus zur Musik
 - Zuerst ein kurzer Clip mit einer Krabbe und dem Bootshaken, mit „Daniel entscheidet:“. Dann der Rest.
+
+### M20: Die Eröffnung
+Voraussetzung: die Bilder aus M13, die sind in `main`. Grafik-Chat. **Der Kampftest wartet nicht darauf,** und die Kampftöne gehen vor, sobald sie möglich sind. Regeln in `SPIELBUCH.md`, Abschnitt 19 und 20, Vorgehen in `.claude/skills/tiefstand-intro/`.
+
+- Vorlage ist der Film in `docs/entwurf/eroeffnung/`, den Daniel ausgewählt hat. Ablauf, Bildaufbau, Farben und Zeiten gelten. Zimmer, Boot und Meer sollen mindestens so fein werden wie dort.
+- Ersetzt die vier Textseiten in `src/ui/intro.ts`. Der Text bleibt wörtlich, wo er steht.
+- Läuft im Spiel, nicht als Videodatei: Bildpunkte so groß wie im Spiel, scharf in jeder Fenstergröße, 60 Bilder in 1920 × 1080
+- Der letzte Augenblick ist die echte Spielansicht um 16:30 Uhr, ohne Schnitt und ohne Blende. Das Boot im Hafen passt in Größe und Lage dazu. Fertigschauen und Überspringen führen genau einmal dorthin.
+- Die Funkstimme bekommt ihren Platz. Bis es eine Aufnahme gibt, läuft das Funkgeräusch.
+- Clip im PR, mit „Daniel entscheidet:“
 
 ### M14: Bedienung im Kampf
 Voraussetzung: F11, M12. Fenster-Chat. Regeln in `SPIELBUCH.md`, Abschnitt 2, 4 und 11.
