@@ -83,6 +83,7 @@ const xOf = (game: ReefGame) => game.player().position.x;
 const yOf = (game: ReefGame) => game.player().position.y;
 const shaftX = 61;
 const tunnelFloor = gate.y + 1;
+const ribX = 54;
 
 function downShaft(game: ReefGame): void {
   follow(game, "Leiter im Hafen", { moveX: 1 }, () => xOf(game) >= shaftX + 0.35);
@@ -90,8 +91,26 @@ function downShaft(game: ReefGame): void {
   follow(game, "Gang unter dem Hafen", { moveY: 1 }, () => yOf(game) >= tunnelFloor - 0.02);
 }
 
+function openShortcut(game: ReefGame): void {
+  follow(game, "Kalkrippe vom Hafenschacht", { moveX: -1 }, () => xOf(game) <= ribX + 1.65);
+  for (const y of [21, 22]) {
+    follow(
+      game,
+      "Kalkrippe abbauen",
+      { mine: true, aim: { x: ribX + 0.5, y: y + 0.5 } },
+      () => game.world().tileAt(ribX, y) === null,
+    );
+    game.step();
+  }
+}
+
 function toGate(game: ReefGame): void {
   follow(game, "Schleuse vom Gang aus", { moveX: -1 }, () => game.focus().nearbyObject === gate.id);
+}
+
+function outerToGate(game: ReefGame): void {
+  follow(game, "Über den äußeren Riffhang", { moveX: -1 }, () => xOf(game) <= gate.x + 0.65);
+  follow(game, "Am äußeren Riffhang zur Schleuse tauchen", { moveY: 1 }, () => game.focus().nearbyObject === gate.id);
 }
 
 function upShaft(game: ReefGame): void {
@@ -122,29 +141,50 @@ function enterEastGrotto(game: ReefGame): void {
 }
 
 describe("Wege und Luft im Riff", () => {
-  it.each(["Riffhang", "Hafenschacht"])("kommt nass über %s zur Schleuse und über den Schacht zurück", (route) => {
+  it.each(["Riffhang", "Hafenschacht"] as const)("kommt nass über %s zur Schleuse und zurück an die Luft", (route) => {
     const game = testGame(reef);
     if (route === "Hafenschacht") {
+      game.give("a", { pickaxe: 1 });
       downShaft(game);
+      openShortcut(game);
       toGate(game);
     } else {
-      follow(game, "Schleuse vom äußeren Riffhang", { moveX: -1, moveY: 1 }, () => xOf(game) <= gate.x + 0.65);
+      outerToGate(game);
     }
     expect(game.focus().nearbyObject).toBe(gate.id);
     const arrived = game.player().airSeconds;
     expect(arrived).toBeGreaterThan(air.warningSeconds);
-    upShaft(game);
+    if (route === "Hafenschacht") upShaft(game);
+    else follow(game, "Luft am äußeren Riffhang", { moveY: -1 }, () => game.player().airSeconds > arrived);
     expect(game.heard("airDepleted")).toEqual([]);
     expect(game.player().airSeconds).toBeGreaterThan(0);
     game.run(air.refillSeconds);
     expect(game.player().airSeconds).toBe(air.baseSeconds);
   });
 
+  it("sperrt den kurzen Gang ohne Spitzhacke und bietet zwei Stücke losen Kalk an", () => {
+    const game = testGame(reef);
+    downShaft(game);
+    expect(game.world().isWet(ribX + 1, 22)).toBe(true);
+    for (const id of ["kalk-an-der-rippe-ost", "kalk-an-der-rippe-west"]) use(game, id);
+    expect(game.counts()).toEqual({ limestone: 2 });
+    const aim = { x: ribX + 0.5, y: 22.5 };
+    game.run(2, { a: { moveX: -1, aim, mine: true } });
+    expect(xOf(game)).toBeGreaterThan(ribX + 1);
+    expect(game.world().tileAt(ribX, 22)).toBe("brittle-limestone");
+    game.give("a", { pickaxe: 1 });
+    openShortcut(game);
+    toGate(game);
+    expect(game.focus().nearbyObject).toBe(gate.id);
+  });
+
   it("geht nach dem Absenken trocken durch den Gang und wieder zum Hafen", () => {
     const game = testGame(reef);
     openEarly(game);
     finishLowering(game);
+    game.give("a", { pickaxe: 1 });
     downShaft(game);
+    openShortcut(game);
     toGate(game);
     upShaft(game);
     expect(game.heard("playerEnteredWater")).toEqual([]);
@@ -218,23 +258,32 @@ describe("Pflichtmaterial und Fortschritt", () => {
     mineLimestone(game, rawCosts.limestone ?? 0, cache);
     at(game, "start");
     for (let i = 0; i < neededBrackets; i++) game.command("a", { type: "craft", recipe: "sluice-bracket" });
-    downShaft(game);
-    toGate(game);
+    outerToGate(game);
     consent(game);
     finishLowering(game);
     const voice = object("fundort-veit");
+    const stone = object("warmer-stein");
+    expect(isPresent(game.state(), voice) && isPresent(game.state(), stone)).toBe(true);
+    expect(Math.hypot(voice.x - stone.x, voice.y - stone.y)).toBeLessThan(4);
     expect(game.world().isWet(voice.x, voice.y)).toBe(false);
     enterEastGrotto(game);
     climbSteps(game, voice.x + 0.6);
     expect(game.focus().nearbyObject).toBe(voice.id);
-    game.press("a", { interact: true });
-    expect(game.state().progress.foundVoices).toEqual(["veit"]);
+    use(game, voice.id);
+    endDialogs(game);
+    use(game, voice.id);
+    endDialogs(game);
+    expect(game.state().progress.foundVoices).toContain("veit");
+    expect(game.state().progress.endedDialogs).toContain("veit-handschuh");
+    expect(status(game, loweringQuest)).toMatchObject({ status: "done", step: null });
     expect(game.heard("airDepleted")).toEqual([]);
   });
 });
 
 const director = "herr-direktor";
 const chess = "ein-zug-pro-tag";
+const repairQuest = "riffschleuse-reparieren";
+const loweringQuest = "riffschleuse-absenken";
 const status = (game: ReefGame, id: string) => game.state().progress.quests.find(({ quest }) => quest === id);
 
 function chessMove(game: ReefGame, choice: "bauer" | "springer"): void {
@@ -263,6 +312,44 @@ function endDialogs(game: ReefGame): void {
   }
   throw new Error("Das Gespräch endet nicht");
 }
+
+describe("Die Aufgabe am Funk und an der Schleuse", () => {
+  it("führt vom Funkgerät über die Reparatur bis in die Gegend von Veit", () => {
+    const game = testGame(reef);
+    game.step();
+    expect(status(game, repairQuest)?.step).toBe("funkgeraet");
+    use(game, "funkgeraet");
+    expect(status(game, repairQuest)?.step).toBe("funkgeraet");
+    endDialogs(game);
+    game.runUntil(() => status(game, repairQuest)?.step === "reparieren");
+
+    game.give("a", repairCounts);
+    at(game, gate.id);
+    game.command("a", { type: "repairSluice", sluice: gate.id });
+    expect(status(game, repairQuest)?.status).toBe("done");
+    expect(status(game, loweringQuest)?.step).toBe("absenken");
+    game.command("a", { type: "setSluiceConsent", sluice: gate.id, consent: true });
+    expect(status(game, loweringQuest)?.step).toBe("veit-suchen");
+    expect(reef.quests.find(({ id }) => id === loweringQuest)?.steps.at(-1)?.target?.to).toBe("area");
+  });
+
+  it("holt den Suchschritt mit einem alten Spielstand nach bereits geöffneter Schleuse nach", () => {
+    const game = testGame(reef);
+    openEarly(game);
+    finishLowering(game);
+    const old = {
+      ...game.state(),
+      players: [{ ...game.player(), id: SOLO_PLAYER }],
+      progress: { ...game.state().progress, quests: [{ quest: repairQuest, status: "done", step: null }] },
+    } satisfies GameState;
+    const restored = readSave(writeSave(old, "2026-01-01T00:00:00.000Z"), reef);
+    if (!("state" in restored)) throw new Error(`Spielstand ist ${restored.problem}`);
+    const resumed = testGame(reef, [SOLO_PLAYER]);
+    resumed.patch(restored.state);
+    resumed.step();
+    expect(status(resumed, loweringQuest)?.step).toBe("veit-suchen");
+  });
+});
 
 const questCases = [
   ["vorher", "bauer"],

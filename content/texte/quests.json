@@ -3,7 +3,15 @@
     "riffschleuse-reparieren": {
       "title": "Die Schleuse reparieren",
       "steps": {
+        "funkgeraet": "Auf dem Tisch im Pegelhaus steht ein Funkgerät. Vielleicht hörst du hier draußen noch jemanden.",
         "reparieren": "Im Riff sitzt einer fest. Sinkt das Meer, kann er gehen. Die Schleuse steht links unter dem Hafen, am Schott siehst du, was ihr fehlt."
+      }
+    },
+    "riffschleuse-absenken": {
+      "title": "Das Meer absenken",
+      "steps": {
+        "absenken": "Die Schleuse ist repariert. Am Schott wartet der Hebel.",
+        "veit-suchen": "Veit wartet unter dem östlichen Felsbogen. Vom Vorsprung führt eine Leiter hinunter."
       }
     },
     "herr-direktor": {

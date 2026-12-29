@@ -255,6 +255,7 @@ class Game:
         self.wait("s.progress.quests.some(q=>q.quest==='ein-zug-pro-tag' && q.step==='abwarten')")
         self.walk(58.1)
         self.use("funkgeraet")
+        self.dialogue()
         self.wait("s.progress.receivedMessages.includes('veit-schleuse')")
         self.report("Schachzug gespielt, Funkspruch zur Schleuse empfangen.")
 
@@ -379,7 +380,10 @@ class Game:
             self.move(0,1,f"p.position.y>{y-0.1}",timeout=6500)
 
     def down_shaft(self):
-        self.line_up(61.5)
+        x = self.state()["position"]["x"]
+        if x < 61 or x >= 62:
+            direction = 1 if x < 61 else -1
+            self.move(direction, 1, "p.pose==='climb' && p.position.y>8.3")
         self.move(0,1,"p.position.y>=22.95")
 
     def up_shaft(self):
@@ -387,7 +391,26 @@ class Game:
         self.move(0,-1,"p.position.y<=8.03")
 
     def lower(self):
+        if not self.state()["bag"].get("pickaxe"):
+            self.craft("pickaxe")
         self.down_shaft()
+        for x, pickup in [(56, "kalk-an-der-rippe-ost"), (55, "kalk-an-der-rippe-west")]:
+            if not self.page.evaluate("id=>session.state.progress.collectedPickups.includes(id)", pickup):
+                self.move(-1, 0, f"f.nearbyObject==={json.dumps(pickup)}")
+                if not self.mobile:
+                    self.aim(x, 22)
+                self.use(pickup)
+        if self.mobile:
+            self.move(-1, 0, "p.position.x<53.5", "mine")
+        else:
+            if self.state()["position"]["x"] > 55.55:
+                self.move(-1, 0, "p.position.x<55.55")
+            for y in (21, 22):
+                if self.page.evaluate("y=>session.world.tileAt(54,y)==='brittle-limestone'", y):
+                    self.aim(54, y)
+                    with self.hold(action="mine"):
+                        self.wait(f"session.world.tileAt(54,{y})===null")
+        self.report("Losen Kalk aufgenommen und die Rippe mit der Spitzhacke geöffnet.")
         self.move(-1,0,"f.nearbyObject==='riffschleuse'")
         self.use("riffschleuse")
         panel=self.button(".sluice")
@@ -457,11 +480,14 @@ class Game:
         self.line_up(92.5)
         self.move(0,1,"p.position.y>26.9")
         self.walk_steps(87.55)
-        self.use("fundort-veit")
-        self.wait("s.progress.foundVoices.includes('veit') && !session.world.isUnderWater(p.position.x,p.position.y-1)")
-        if self.button(".dialog").is_visible():
+        for _ in range(2):
+            if self.page.evaluate("session.state.progress.endedDialogs.includes('veit-handschuh')"):
+                break
+            self.use("fundort-veit")
             self.dialogue()
-        self.report("Das trockene Riff zu Fuß erkundet und die Funkstimme gefunden.")
+        self.wait("s.progress.foundVoices.includes('veit') && !session.world.isUnderWater(p.position.x,p.position.y-1)")
+        self.wait("s.progress.endedDialogs.includes('veit-handschuh') && s.progress.quests.some(q=>q.quest==='riffschleuse-absenken' && q.status==='done')")
+        self.report("Das trockene Riff zu Fuß erkundet und die Seite bei Veit gelesen.")
 
     def save_check(self):
         pose_before=self.state()["position"]
