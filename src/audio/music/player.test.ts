@@ -150,6 +150,15 @@ describe("Musik im Spiel", () => {
     expect(bars).toBeCloseTo(Math.round(bars), 6);
   });
 
+  it("in der Pause hört auch der Rhythmus auf", () => {
+    const { player, played, fight } = setup({ x: 30, y: 27 });
+    fight(3);
+    const layers = played.filter(({ options }) => options.at !== undefined);
+    expect(layers.length).toBeGreaterThan(0);
+    player.rest();
+    for (const { stoppedIn } of layers) expect(stoppedIn).toBeLessThan(1);
+  });
+
   it("ist nirgends laut", () => {
     for (const level of Object.values(LEVELS)) expect(level).toBeLessThan(0.45);
   });

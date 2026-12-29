@@ -25,7 +25,7 @@ const crab: StrandedState = {
 const named = { actor: crab.id, species: crab.species, at: crab.position };
 const hit = { ...named, player: me, weapon: "boat-hook", heavy: false, damage: 12, crusted: false, weakSpot: false, isLast: false };
 
-function setup(actors: readonly StrandedState[] = [crab], change: { readonly action?: FighterAction | null; readonly health?: number } = {}) {
+function setup(actors: readonly StrandedState[] = [crab], change: { readonly action?: FighterAction | null; readonly health?: number; readonly refuses?: (name: SoundName, count: number) => boolean } = {}) {
   let state: GameState = {
     ...session.state,
     actors,
@@ -35,6 +35,7 @@ function setup(actors: readonly StrandedState[] = [crab], change: { readonly act
   const game = {
     content,
     localPlayer: me,
+    world: { isSolid: (x: number) => x >= 40, tileAt: (x: number) => (x >= 40 ? "coral" : "ladder") },
     get state() {
       return state;
     },
@@ -46,13 +47,13 @@ function setup(actors: readonly StrandedState[] = [crab], change: { readonly act
     },
   } as unknown as GameHandle;
   const heard: { readonly name: SoundName; readonly gain: number; readonly atLeast: number; readonly tick: number; isCut: boolean }[] = [];
-  const warned: number[] = [];
   const say = (name: SoundName, { gain = 1, atLeast = 0 }: { readonly gain?: number; readonly atLeast?: number } = {}) => {
+    if (change.refuses?.(name, heard.filter((other) => other.name === name).length)) return null;
     const entry = { name, gain, atLeast, tick: state.tick, isCut: false };
     heard.push(entry);
     return { cut: () => void (entry.isCut = true) };
   };
-  const fight = createFight(game, { at: (name, _place, placement) => say(name, placement), own: say, warn: (seconds) => warned.push(seconds) });
+  const fight = createFight(game, { at: (name, _place, placement) => say(name, placement), own: say });
   const emit = <K extends GameEventName>(name: K, payload: GameEventMap[K]) => handlers.get(name)?.(payload as never);
   const pass = (seconds: number, step: (state: GameState) => GameState = (same) => same, isSubmerged = false) => {
     for (let time = 0; time < seconds; time += STEP_SECONDS) {
@@ -65,7 +66,7 @@ function setup(actors: readonly StrandedState[] = [crab], change: { readonly act
     let elapsed = 0;
     return (current: GameState): GameState => ({ ...current, players: current.players.map((player) => ({ ...player, fighter: player.fighter && { ...player.fighter, action: next((elapsed += STEP_SECONDS)) } })) });
   };
-  return { fight, heard, warned, emit, pass, names, doing, handlers };
+  return { fight, heard, emit, pass, names, doing, handlers };
 }
 
 describe("Kampf hören", () => {
@@ -74,18 +75,18 @@ describe("Kampf hören", () => {
     ["spitting-star", "warn-star"],
     ["lime-urchin", "warn-urchin"],
   ] as const)("%s kündigt sich mit eigenem Ton an, auch vom Bildrand hörbar", (species, sound) => {
-    const { heard, warned, emit } = setup([{ ...crab, species }]);
+    const { fight, heard, emit } = setup([{ ...crab, species }]);
     emit("strandedAnnounced", { ...named, species, seconds: 0.5 });
     expect(heard).toMatchObject([{ name: sound }]);
     expect(heard[0]?.atLeast).toBeGreaterThan(0.5);
-    expect(warned).toEqual([0.5]);
+    expect(fight.isWarned()).toBe(true);
   });
 
   it("meint der Angriff jemand anderen, warnt er leiser und nimmt niemandem den Platz", () => {
-    const { heard, warned, emit } = setup([{ ...crab, action: { ...crab.action, target: "jemand" } }]);
+    const { fight, heard, emit } = setup([{ ...crab, action: { ...crab.action, target: "jemand" } }]);
     emit("strandedAnnounced", { ...named, seconds: 0.5 });
     expect(heard).toMatchObject([{ name: "warn-crab", atLeast: 0 }]);
-    expect(warned).toEqual([]);
+    expect(fight.isWarned()).toBe(false);
   });
 
   it("wer umgeworfen wird, droht nicht weiter", () => {
@@ -157,19 +158,100 @@ describe("Kampf hören", () => {
     expect(quick.names()).toEqual([]);
   });
 
-  it("Beine und Stacheln hört man nur, solange sie sich bewegen, und nur in der Nähe", () => {
-    const walking = { ...crab, velocity: { x: -4, y: 0 }, action: { phase: "idle", elapsedSeconds: 0, target: me } } as const;
-    const count = (actor: StrandedState) => {
+  it("Beine und Stacheln hört man nur, solange sie sich bewegen, im Takt und nur in der Nähe", () => {
+    const walking: StrandedState = { ...crab, action: { phase: "idle", elapsedSeconds: 0, target: me } };
+    /** Läuft auf der Stelle hin und her, damit die Entfernung stimmt. */
+    const count = (actor: StrandedState, tilesPerSecond: number) => {
       const { pass, names } = setup([actor]);
-      pass(1.2);
+      pass(1.2, (state) => ({ ...state, actors: (state.actors ?? []).map((other) => ({ ...other, position: { ...other.position, x: actor.position.x + (state.tick % 2) * tilesPerSecond * STEP_SECONDS } }) as StrandedState) }));
       return names();
     };
-    expect(count(walking).length).toBeGreaterThan(5);
-    expect(new Set(count(walking))).toEqual(new Set(["scuttle"]));
-    expect(count({ ...walking, velocity: { x: 0, y: 0 } })).toEqual([]);
-    expect(count({ ...walking, position: { x: 60, y: 27 } })).toEqual([]);
-    const rolling = count({ ...walking, species: "lime-urchin", velocity: { x: -9, y: 0 }, action: { phase: "attack", elapsedSeconds: 0, target: me } });
+    const steps = count(walking, 4);
+    expect(new Set(steps)).toEqual(new Set(["scuttle"]));
+    expect(steps.length).toBeGreaterThanOrEqual(7);
+    expect(steps.length).toBeLessThanOrEqual(9);
+    expect(count(walking, 0)).toEqual([]);
+    // Wer gestoßen wird, läuft nicht.
+    expect(count({ ...walking, velocity: { x: 6, y: 0 } }, 4)).toEqual([]);
+    expect(count({ ...walking, position: { x: 42.5, y: 27 } }, 4).length).toBeGreaterThan(5);
+    expect(count({ ...walking, position: { x: 43.5, y: 27 } }, 4)).toEqual([]);
+    const rolling = count({ ...walking, species: "lime-urchin", action: { phase: "attack", elapsedSeconds: 0, target: me } }, 9);
     expect(new Set(rolling)).toEqual(new Set(["roll"]));
+    expect(rolling.length).toBeGreaterThanOrEqual(5);
+    expect(rolling.length).toBeLessThanOrEqual(7);
+  });
+
+  it("löst sich der Seestern erst einen Augenblick später, ist das noch kein Aufschlag", () => {
+    const star: StrandedState = { ...crab, species: "spitting-star", action: { phase: "down", elapsedSeconds: 0, target: null } };
+    const { emit, pass, names } = setup([star]);
+    const sink = (state: GameState): GameState => ({ ...state, actors: (state.actors ?? []).map((other) => ({ ...other, position: { ...other.position, y: other.position.y + 0.1 } }) as StrandedState) });
+    pass(0.1);
+    emit("strandedDowned", { ...named, species: "spitting-star" });
+    pass(0.04);
+    pass(0.3, sink);
+    expect(names()).toEqual([]);
+    pass(0.1);
+    expect(names()).toEqual(["topple"]);
+  });
+
+  it("zwei Gleiche, die zugleich ankündigen, teilen sich eine Warnung. Fällt einer weg, warnt sie weiter vor dem anderen", () => {
+    const { heard, emit } = setup([crab, { ...crab, id: "zweite" }], { refuses: (name, count) => name === "warn-crab" && count > 0 });
+    emit("strandedAnnounced", { ...named, seconds: 0.5 });
+    emit("strandedAnnounced", { ...named, actor: "zweite", seconds: 0.5 });
+    emit("strandedSettled", { ...named, outcome: "defeated" });
+    expect(heard).toMatchObject([{ name: "warn-crab", isCut: false }, { name: "defeated" }]);
+    emit("strandedDowned", { ...named, actor: "zweite" });
+    expect(heard[0]?.isCut).toBe(true);
+  });
+
+  it("in der Pause schweigt die Warnung, danach kommt sie noch einmal und endet mit dem Angriff", () => {
+    const { heard, emit } = setup();
+    emit("strandedAnnounced", { ...named, seconds: 0.5 });
+    emit("gamePaused", {});
+    expect(heard).toMatchObject([{ name: "warn-crab", isCut: true }]);
+    emit("gameResumed", {});
+    expect(heard).toMatchObject([{ isCut: true }, { name: "warn-crab", isCut: false }]);
+    emit("strandedAttacked", { ...named });
+    expect(heard).toMatchObject([{ isCut: true }, { isCut: true }, { name: "snap-crab" }]);
+  });
+
+  it("der Eimer gluckert, während er sich füllt, und bricht ab, wenn sie aufhört", () => {
+    const filling = (): FighterAction => ({ kind: "fill", gadget: "bucket", elapsedSeconds: 0.1 });
+    const { heard, emit, pass, doing } = setup([]);
+    pass(0.4, doing(filling));
+    expect(heard).toMatchObject([{ name: "fill", isCut: false }]);
+    emit("gadgetFilled", { player: me, gadget: "bucket" });
+    pass(0.1, doing(() => null));
+    expect(heard).toMatchObject([{ name: "fill", isCut: false }]);
+    pass(0.2, doing(filling));
+    pass(0.1, doing(() => null));
+    expect(heard).toMatchObject([{ isCut: false }, { name: "fill", isCut: true }]);
+  });
+
+  it("die Harpune klingt nach dem, worin sie steckt", () => {
+    const { emit, names } = setup([]);
+    emit("projectileLanded", { projectile: "harpoon", at: { x: 39.9, y: 27 }, on: "ground" });
+    expect(names()).toEqual(["bite-harpoon", "hit-coral"]);
+    emit("projectileLanded", { projectile: "spit", at: { x: 39.9, y: 27 }, on: "player" });
+    expect(names().at(-1)).toBe("spit");
+  });
+
+  it.each(["cracked", "broken", "dissolved", "returned"] as const)("Kruste: %s hat einen eigenen Ton", (change) => {
+    const { emit, names } = setup();
+    emit("crustChanged", { ...named, change });
+    expect(names()).toEqual([`crust-${change}`]);
+  });
+
+  it("ein schwerer Treffer ist lauter, eine Schale hat drei Schlucke", () => {
+    const gain = (heavy: boolean) => {
+      const { emit, heard } = setup();
+      emit("strandedHit", { ...hit, heavy });
+      return heard[0]!.gain;
+    };
+    expect(gain(true)).toBeGreaterThan(gain(false));
+    const eating = setup([]);
+    eating.pass(1.2, eating.doing((elapsedSeconds) => ({ kind: "eat", food: "algae-soup", elapsedSeconds })));
+    expect(eating.names()).toEqual(["sip", "sip", "sip"]);
   });
 
   it("wenig Leben hört man am Atem, je weniger, desto öfter, unter Wasser nicht zusätzlich", () => {

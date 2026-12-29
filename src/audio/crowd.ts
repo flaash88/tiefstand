@@ -10,7 +10,7 @@ const ORDER: readonly Rank[] = ["world", "foe", "own", "life", "warning"];
 
 const WARNING: ReadonlySet<SoundName> = new Set<FightSound>(["warn-crab", "warn-star", "warn-urchin"]);
 const LIFE: ReadonlySet<SoundName> = new Set(["heart", "gasp", "faint", "wake", "hurt", "wheeze"]);
-const FOE: ReadonlySet<SoundName> = new Set<FightSound>(["snap-crab", "spit-star", "roll", "spit", "scuttle", "topple", "defeated", "rescued", "crust-returned", "crust-dissolved"]);
+const FOE: ReadonlySet<SoundName> = new Set<FightSound>(["snap-crab", "spit-star", "roll", "spit", "scuttle", "topple", "crash", "defeated", "rescued", "crust-returned", "crust-dissolved"]);
 const WORLD: ReadonlySet<SoundName> = new Set(["drip", "creak", "rope", "lap", "tick", "trickle", "gull", "groan", "shift", "gurgle", "slosh"]);
 export const rankOf = (name: SoundName): Rank => 
   WARNING.has(name) ? "warning" : LIFE.has(name) ? "life" : FOE.has(name) ? "foe" : WORLD.has(name) ? "world" : "own";

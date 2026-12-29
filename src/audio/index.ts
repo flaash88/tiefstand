@@ -88,7 +88,6 @@ export const mountAudio: MountAudio = (game) => {
   const waitingMusic: RenderedMusic[] = [];
   const waitingRhythm: RenderedRhythm[] = [];
   /** Bis dahin steht ein Angriff bevor, der einen selbst meint. */
-  let warnedUntil = -Infinity;
   let radioNoise: number | null = null;
   let around: Surroundings | null = null;
   let listenedAt = -Infinity;
@@ -262,14 +261,7 @@ export const mountAudio: MountAudio = (game) => {
     }),
   ];
 
-  const fight = createFight(game, {
-    at: playAt,
-    own: play,
-    warn(seconds) {
-      warnedUntil = performance.now() + seconds * 1000;
-      stage?.giveWay("warning");
-    },
-  });
+  const fight = createFight(game, { at: playAt, own: play });
   /** Wie ernst es gerade ist. Danach richtet sich der Rhythmus. */
   const threatOf = (own: PlayerState | undefined): Threat => {
     const isThreatened = game.focusOf(game.localPlayer).isThreatened ?? false;
@@ -387,6 +379,11 @@ export const mountAudio: MountAudio = (game) => {
     play(behind.sound, { gain: behind.gain, pitch: behind.pitch, onAir: true });
   };
 
+  const isShortOfAir = () => {
+    const own = playerOf(game.localPlayer);
+    return own !== undefined && !own.blackout && dangerOf(own.airSeconds, tuning.air.warningSeconds) > 0;
+  };
+
   let frame = 0;
   let conductedAt = 0;
   let heardAt = 0;
@@ -407,9 +404,8 @@ export const mountAudio: MountAudio = (game) => {
       if (own) around = listen(game.world, earOf(own), game.state.water.surfaceY);
       if (around) stage.surround(around, mixAt(loweringTime()));
       stage.hush(isResting ? PAUSED : own?.blackout ? FAINT : 1);
-      const isShort = own && !own.blackout && dangerOf(own.airSeconds, tuning.air.warningSeconds) > 0;
-      stage.giveWay(now < warnedUntil ? "warning" : isShort ? "life" : radioNoise === null ? null : "voice");
     }
+    stage.giveWay(!isResting && fight.isWarned() ? "warning" : isShortOfAir() ? "life" : radioNoise === null ? null : "voice");
     stage.radio(radioNoise === null || isResting ? 0 : 0.3 + 0.7 * radioNoise);
     if (game.paused) {
       music?.rest();

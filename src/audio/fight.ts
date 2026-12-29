@@ -14,13 +14,13 @@ export interface Ears {
   at(name: SoundName, place: Vec2, placement?: Placement & { readonly atLeast?: number }): Sounding | null;
   /** Ganz nah, am eigenen Ohr. */
   own(name: SoundName, placement?: Placement): Sounding | null;
-  /** Gleich kommt ein Angriff. So viele Sekunden macht alles andere Platz. */
-  warn(seconds: number): void;
 }
 
 export interface Fight {
   /** Jedes Bild einmal, solange das Spiel läuft. `isSubmerged`: die eigenen Ohren. */
   update(isSubmerged: boolean): void;
+  /** Gleich greift jemand den eigenen Spieler an. Solange macht alles andere Platz. */
+  isWarned(): boolean;
   stop(): void;
 }
 
@@ -42,6 +42,10 @@ const ON_CRUST = 0.7;
 /** So lange nach dem leichten Ausholen spannt es sich für den schweren. */
 const HOLDS = 0.06;
 const STRAIN_PITCH: Readonly<Record<Tool, number>> = { hook: 1.15, hammer: 0.72, harpoon: 1 };
+/** So weit von der Harpunenspitze liegt das Feld, in dem sie steckt. */
+const TIP = 0.25;
+/** So viele Rechenschritte hat ein Seestern, um sich von der Decke zu lösen. Sinkt er dann noch nicht, lag er schon. */
+const LETS_GO = 6;
 /** So weit hört man Beine und Stacheln, in Feldern. Weiter weg nähmen sie nur Wichtigerem den Platz. */
 const FOOTFALL = 13;
 /** Alle so viele Sekunden trippelt eine Krabbe in vollem Lauf, dreht sich ein Igel weiter, nimmt man einen Schluck. */
@@ -49,6 +53,8 @@ const SCUTTLE = 0.15;
 const ROLL = 0.2;
 const SIP = 0.42;
 const MOVING = 0.4;
+/** Ein Igel geht auf vielen Stacheln: tiefer und leiser als eine Krabbe. */
+const ON_SPINES = { gain: 0.7, pitch: 0.7 } as const;
 /** Darunter hört man das Leben am Atem, als Anteil. Dieselbe Schwelle wie bei `healthLow`. */
 export const LOW_HEALTH = 0.25;
 /** Abstand der Atemzüge an der Schwelle und kurz vor dem Ende, in Sekunden. */
@@ -62,9 +68,23 @@ export function weaknessOf({ fighter, blackout }: PlayerState): number {
   return Math.max(0, 1 - fighter.health / (fighter.maxHealth * LOW_HEALTH));
 }
 
+interface Warning {
+  /** Kündigen zwei Gleiche im selben Augenblick an, ist es ein einziger Klang für beide. */
+  readonly sounding: Sounding;
+  readonly name: FightSound;
+  /** Nach einer Pause neu begonnen und darum zu lang für den Rest der Ankündigung. */
+  readonly isLate: boolean;
+}
+
 export function createFight(game: Game, ears: Ears): Fight {
-  const { content, events } = game;
-  const warnings = new Map<ActorId, Sounding>();
+  const { content, events, world } = game;
+  const warnings = new Map<ActorId, Warning>();
+  /** Wo jemand zuletzt war. Das eigene Laufen steht nicht in `velocity`, dort stehen nur Stöße. */
+  let lastSeen = new Map<ActorId, { readonly position: Vec2; readonly tick: number }>();
+  /** Wer sich gerade von der Decke löst. Der Aufschlag kommt erst, wenn er unten ist. */
+  const falling = new Map<ActorId, { readonly since: number; readonly hasSunk: boolean }>();
+  /** Wer gerade den Eimer füllt. */
+  const filling = new Map<PlayerId, Sounding | null>();
   /** Wer zuletzt in Fels geschlagen hat, hat das schon gehört und braucht keinen Fehlschlag dazu. */
   const inRock = new Set<PlayerId>();
   /** Wann jemand zuletzt zu hören war, in Rechenschritten. */
@@ -77,14 +97,30 @@ export function createFight(game: Game, ears: Ears): Fight {
   const playerOf = (id: PlayerId) => game.state.players.find((player) => player.id === id);
   const handOf = ({ position }: PlayerState): Vec2 => ({ x: position.x, y: position.y - content.tuning.player.height / 2 });
 
-  const byPlayer = (id: PlayerId, name: SoundName, placement?: Placement) => {
+  const byPlayer = (id: PlayerId, name: SoundName, placement?: Placement): Sounding | null => {
     const player = playerOf(id);
-    if (player) ears.at(name, handOf(player), placement);
+    return player ? ears.at(name, handOf(player), placement) : null;
   };
-  /** Der Angriff kommt nicht mehr, also warnt auch nichts mehr davor. */
+
+  const announce = ({ id, species, position, action }: Pick<StrandedState, "id" | "species" | "position" | "action">, isLate = false) => {
+    const behavior = speciesOf(species)?.behavior;
+    if (!behavior) return;
+    callOff(id);
+    const name = WARNINGS[behavior];
+    const sounding = ears.at(name, position, action.target === game.localPlayer ? { atLeast: AIMED_AT_ME } : undefined) ?? [...warnings.values()].findLast((other) => other.name === name)?.sounding;
+    if (sounding) warnings.set(id, { sounding, name, isLate });
+  };
+  /** Der Angriff kommt nicht mehr, also warnt auch nichts mehr davor. Es sei denn, derselbe Klang warnt noch vor einem anderen. */
   const callOff = (id: ActorId) => {
-    warnings.get(id)?.cut();
+    const warning = warnings.get(id);
     warnings.delete(id);
+    if (warning && ![...warnings.values()].some(({ sounding }) => sounding === warning.sounding)) warning.sounding.cut();
+  };
+  /** Woraus ist, worin die Harpune steckt? Gemeldet wird nur der Ort ihrer Spitze, knapp davor. */
+  const materialAt = ({ x, y }: Vec2) => {
+    const spots = [[0, 0], [TIP, 0], [-TIP, 0], [0, TIP], [0, -TIP]].map(([dx = 0, dy = 0]) => [Math.floor(x + dx), Math.floor(y + dy)] as const);
+    const [column, row] = spots.find((spot) => world.isSolid(...spot)) ?? spots[0]!;
+    return materialOf(world.tileAt(column, row));
   };
 
   /** So oft und nicht öfter. */
@@ -134,21 +170,17 @@ export function createFight(game: Game, ears: Ears): Fight {
       else if (projectile === "spit") ears.at("spit", at);
       else if (on === "ground") {
         ears.at("bite-harpoon", at, { gain: 0.9 });
-        ears.at("hit-stone", at, { gain: 0.5, pitch: 1.1 });
+        ears.at(`hit-${materialAt(at)}`, at, { gain: 0.5, pitch: 1.1 });
       }
     }),
 
-    events.on("strandedAnnounced", ({ actor, species, at, seconds }) => {
-      const behavior = speciesOf(species)?.behavior;
-      if (!behavior) return;
-      callOff(actor);
-      const isAimedAtMe = stranded().some(({ id, action }) => id === actor && action.target === game.localPlayer);
-      const sounding = ears.at(WARNINGS[behavior], at, isAimedAtMe ? { atLeast: AIMED_AT_ME } : undefined);
-      if (sounding) warnings.set(actor, sounding);
-      if (isAimedAtMe) ears.warn(seconds);
+    events.on("strandedAnnounced", ({ actor, at }) => {
+      const found = stranded().find(({ id }) => id === actor);
+      if (found) announce({ ...found, position: at });
     }),
     events.on("strandedAttacked", ({ actor, species, at }) => {
-      warnings.delete(actor);
+      if (warnings.get(actor)?.isLate) callOff(actor);
+      else warnings.delete(actor);
       const behavior = speciesOf(species)?.behavior;
       if (behavior === "scuttle") ears.at("snap-crab", at);
       if (behavior === "cling") ears.at("spit-star", at);
@@ -157,10 +189,13 @@ export function createFight(game: Game, ears: Ears): Fight {
     events.on("strandedDried", ({ at }) => ears.at("tick", at)),
     events.on("strandedDowned", ({ actor, species, at }) => {
       callOff(actor);
-      ears.at("topple", at, { pitch: speciesOf(species)?.hide === "soft" ? 0.8 : 1 });
+      if (speciesOf(species)?.behavior === "cling") falling.set(actor, { since: game.state.tick, hasSunk: false });
+      else ears.at("topple", at);
     }),
+    events.on("strandedCrashed", ({ at }) => ears.at("crash", at)),
     events.on("strandedSettled", ({ actor, outcome, at }) => {
       callOff(actor);
+      falling.delete(actor);
       ears.at(outcome === "rescued" ? "rescued" : "defeated", at, { delay: outcome === "rescued" ? 0 : 0.12 });
     }),
 
@@ -172,23 +207,61 @@ export function createFight(game: Game, ears: Ears): Fight {
     }),
     events.on("foodEaten", ({ player }) => byPlayer(player, "eaten")),
     events.on("waterPoured", ({ at }) => ears.at("pour", at)),
-    events.on("gadgetFilled", ({ player }) => byPlayer(player, "fill")),
+    // Voll. Der Klang dazu läuft schon und darf ausklingen.
+    events.on("gadgetFilled", ({ player }) => void filling.delete(player)),
     events.on("gadgetEmpty", ({ player }) => byPlayer(player, "empty")),
+
+    // In der Pause steht die Ankündigung still. Danach muss man sie noch einmal hören, sonst käme der Angriff ohne Ton.
+    events.on("gamePaused", () => [...warnings.keys()].forEach(callOff)),
+    events.on("gameResumed", () => {
+      for (const actor of stranded()) if (actor.action.phase === "announce") announce(actor, true);
+    }),
   ];
 
-  /** Beine und Stacheln, solange sie sich bewegen. */
+  /** Nicht jeder Abbruch meldet sich: Ein Guss lässt den Igel gleich aufgehen, und im Übungsraum sind plötzlich andere da. */
+  const checkWarnings = () => {
+    const announcing = new Set(stranded().flatMap(({ id, action }) => (action.phase === "announce" ? [id] : [])));
+    for (const id of warnings.keys()) if (!announcing.has(id)) callOff(id);
+  };
+
+  /** Wer von der Decke fällt, schlägt auf, sobald er nicht mehr sinkt. */
+  const land = ({ id, position }: StrandedState, sunk: number) => {
+    const fall = falling.get(id);
+    if (!fall) return;
+    if (sunk > 0) falling.set(id, { ...fall, hasSunk: true });
+    else if (fall.hasSunk || game.state.tick - fall.since > LETS_GO) {
+      falling.delete(id);
+      ears.at("topple", position, { pitch: 0.8 });
+    }
+  };
+
+  /** Beine und Stacheln, solange sie sich bewegen, und der Aufschlag von oben. */
   const footfalls = () => {
     const own = playerOf(game.localPlayer);
-    if (!own) return;
-    for (const { id, species, action, velocity, position, isRescued } of stranded()) {
+    const { tick } = game.state;
+    const seen: typeof lastSeen = new Map();
+    for (const actor of stranded()) {
+      const { id, species, action, velocity, position, isRescued } = actor;
+      const last = lastSeen.get(id);
+      // Zwischen zwei Rechenschritten steht alles still, auch wenn es rennt.
+      if (last?.tick === tick) {
+        seen.set(id, last);
+        continue;
+      }
+      seen.set(id, { position, tick });
+      if (!last || tick < last.tick) continue;
+      land(actor, position.y - last.position.y);
       const def = speciesOf(species);
-      if (!def || isRescued || Math.hypot(position.x - own.position.x, position.y - own.position.y) > FOOTFALL) continue;
-      const speed = Math.abs(velocity.x);
+      if (!own || !def || isRescued || Math.hypot(position.x - own.position.x, position.y - own.position.y) > FOOTFALL) continue;
+      // Wer gestoßen oder gezogen wird, läuft nicht.
+      const speed = velocity.x === 0 ? Math.abs(position.x - last.position.x) / ((tick - last.tick) * STEP_SECONDS) : 0;
       if (speed < MOVING) continue;
-      if (def.behavior === "roll" && action.phase === "attack") {
-        if (isDue(id, ROLL)) ears.at("roll", position);
-      } else if (def.behavior === "scuttle" && action.phase === "idle" && isDue(id, SCUTTLE * Math.min(3, def.speed / speed))) ears.at("scuttle", position);
+      if (action.phase === "attack") {
+        if (def.behavior === "roll" && isDue(id, ROLL)) ears.at("roll", position);
+      } else if (def.behavior !== "cling" && action.phase === "idle" && isDue(id, SCUTTLE * Math.min(3, def.speed / speed))) ears.at("scuttle", position, def.behavior === "roll" ? ON_SPINES : undefined);
     }
+    lastSeen = seen;
+    for (const id of falling.keys()) if (!seen.has(id)) falling.delete(id);
   };
 
   /** Was man an der Figur hört, ohne dass es ein Ereignis dafür gibt. */
@@ -202,6 +275,12 @@ export function createFight(game: Game, ears: Ears): Fight {
         byPlayer(id, "strain", { pitch: STRAIN_PITCH[toolOf(action.weapon)] });
       }
     }
+    if (action?.kind === "fill") {
+      if (!filling.has(id)) filling.set(id, byPlayer(id, "fill"));
+    } else if (filling.has(id)) {
+      filling.get(id)?.cut();
+      filling.delete(id);
+    }
     if (action?.kind !== "eat") {
       sips.delete(id);
       return;
@@ -214,6 +293,7 @@ export function createFight(game: Game, ears: Ears): Fight {
 
   return {
     update(isSubmerged) {
+      checkWarnings();
       footfalls();
       for (const player of game.state.players) if (player.presence !== "gone") efforts(player);
       const own = playerOf(game.localPlayer);
@@ -222,6 +302,7 @@ export function createFight(game: Game, ears: Ears): Fight {
       // Unter Wasser atmet man ohnehin hörbar aus, dort wird nur der Abstand kürzer.
       if (weakness > 0 && !isSubmerged && isDue("wheeze", calm + (last - calm) * weakness)) ears.own("wheeze", { gain: 0.7 + 0.5 * weakness, direct: "world" });
     },
+    isWarned: () => stranded().some(({ action }) => action.phase === "announce" && action.target === game.localPlayer),
     stop() {
       for (const stop of listeners) stop();
     },

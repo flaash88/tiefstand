@@ -622,6 +622,31 @@ export const FIGHT_SOUNDS = {
       { at: 0.27, seconds: 0.16, level: 0.4, paint: (track) => bubble(track, 0, 1, 1150) },
     ],
   },
+  // Ein Igel in vollem Lauf gegen die Wand: Stein auf Stein, dann bröckelt es, und er kippelt aus.
+  crash: {
+    takes: 3,
+    level: 0.66,
+    parts: [
+      {
+        seconds: 0.3,
+        level: 1,
+        paint: (track) => {
+          track.tone({ from: track.vary(190), to: 58, decay: 0.17, attack: 0.002, gain: 1 });
+          track.hiss({ from: 2300, to: 700, decay: 0.06, gain: 0.7 });
+          track.ring({ gain: 0.9, strike: 0.0012, modes: [[track.vary(290), 0.1, 1], [track.vary(720), 0.07, 0.8], [track.vary(1480), 0.04, 0.5]] });
+        },
+      },
+      { at: 0.03, seconds: 0.55, level: 0.6, paint: (track) => debris(track, { over: 0.36, count: 16, low: 420, high: 2000, decay: 0.05 }) },
+      {
+        at: 0.3,
+        seconds: 0.5,
+        level: 0.4,
+        paint: (track) => {
+          for (let index = 0; index < 4; index++) track.ring({ at: index * track.vary(0.1 - index * 0.013, 0.1), gain: 1 - index * 0.2, strike: 0.002, modes: [[track.vary(520, 0.08), 0.05, 1], [track.vary(1130, 0.08), 0.03, 0.6]] });
+        },
+      },
+    ],
+  },
 } satisfies Readonly<Record<string, Recipe>>;
 
 export type FightSound = keyof typeof FIGHT_SOUNDS;
