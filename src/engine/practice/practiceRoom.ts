@@ -104,11 +104,12 @@ function commandsOf(content: GameContent, { gear }: Bout, player: PlayerId, diff
     const slot = item?.kind === "weapon" ? item.slot : item?.kind === "gadget" ? "gadget" : null;
     if (slot && !first.has(slot)) first.set(slot, id);
   }
+  const [hand = "melee"] = [...first.keys()].filter((slot) => slot !== "gadget");
   return [
     { player, command: { type: "setDifficulty", difficulty } as const },
     ...[...first.values()].map((item) => ({ player, command: { type: "equip", item } as const })),
     { player, command: { type: "selectPlaceable", item: ROOM.placeable } as const },
-    { player, command: { type: "takeInHand", hand: first.has("ranged") && !first.has("melee") ? "ranged" : "melee" } as const },
+    { player, command: { type: "takeInHand", hand } as const },
   ];
 }
 

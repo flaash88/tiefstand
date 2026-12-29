@@ -89,6 +89,22 @@ describe("Übungsraum über die Adresse", () => {
     expect(hurt).toHaveBeenCalled();
   });
 
+  it("Seestern: Mit der Harpune geht es los, und aus dem Sprung holt ihn der Haken herunter", () => {
+    const { session, practice, run, player } = enter();
+    practice.choose(3);
+    run(STEP_SECONDS);
+    expect(player().fighter.hand).toBe("ranged");
+    session.dispatch({ type: "takeInHand", hand: "melee" });
+    const star = () => strandedOf(session.state)[0];
+    for (let n = 0; n < 60 && Math.abs((star()?.position.x ?? 0) - player().position.x) > 0.5; n++) run(0.1, { moveX: 1 });
+    const downed = vi.fn<() => void>();
+    session.events.on("strandedDowned", downed);
+    const aim = star()?.position ?? { x: 0, y: 0 };
+    run(0.15, { mine: true, aim });
+    run(0.6, { mine: true, jump: true, aim });
+    expect(downed).toHaveBeenCalledTimes(1);
+  });
+
   it("hat Wasser für den Eimer und zum Retten gleich hinter dem Start", () => {
     const { session } = enter();
     expect(session.world.isWet(26, 17)).toBe(true);

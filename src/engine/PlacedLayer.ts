@@ -69,7 +69,7 @@ export class PlacedLayer {
       const [image, glow] = this.shown.get(id) ?? this.add(id);
       const [middle, ground] = [(x + 0.5) * TILE_SIZE, (y + 1) * TILE_SIZE];
       image.setPosition(middle, ground);
-      glow.setPosition(middle + LANTERN.x, ground - LANTERN.y + 5).setAlpha(0.7 + 0.12 * Math.sin((seconds / FLICKER_SECONDS) * 2 * Math.PI) + 0.06 * Math.sin(seconds * 11));
+      glow.setPosition(middle + LANTERN.x, ground - LANTERN.y + 5).setAlpha(0.45 + 0.1 * Math.sin((seconds / FLICKER_SECONDS) * 2 * Math.PI) + 0.06 * Math.sin(seconds * 11));
     }
     for (const [id, images] of this.shown) {
       if (places.some((place) => place.id === id)) continue;
