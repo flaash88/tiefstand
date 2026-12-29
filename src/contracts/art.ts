@@ -37,7 +37,9 @@ export interface PlayerLook {
 
 /**
  * Was die Figur im Kampf tut. Die Bilder dazu laufen nicht im Kreis: Die Engine verteilt sie gleichmäßig über die Dauer, beim
- * Angriff über die der Phase. So passt jede Haltung zum Treffer, auch wenn sich die Zahlen ändern.
+ * Angriff über die der Phase. So passt jede Haltung zum Treffer, auch wenn sich die Zahlen ändern. Beim Ausholen steht noch nicht
+ * fest, ob der Schlag schwer wird: Es zählt immer die Dauer des schweren, der leichte bricht früher ab. Fliegt ein Geschoss, bleibt
+ * in `strike` das letzte Bild stehen.
  */
 export type FigureAction =
   | {
@@ -58,10 +60,10 @@ export type AimDirection = "up" | "level" | "down";
 
 /** Zustand eines Gestrandeten, soweit er das Bild ändert. */
 export interface StrandedLook {
-  /** Bei `idle` laufen die Bilder im Kreis, sonst verteilt die Engine sie über die Dauer der Phase. */
+  /** Bei `idle`, `down` und beim Rollen (`attack` der Art `roll`) laufen die Bilder im Kreis, sonst verteilt die Engine sie über die Dauer der Phase. */
   readonly phase: ActorAction["phase"];
   readonly moving: boolean;
-  /** `cracked`: Haarrisse. `fading`: Sie kommt gleich wieder, matte Kristalle. `none`: Es ist gerade keine da. */
+  /** `cracked`: Haarrisse, bei Kleinen kurz im Augenblick des Brechens. `fading`: Sie kommt gleich wieder, matte Kristalle. `none`: Es ist gerade keine da. */
   readonly crust: "whole" | "cracked" | "fading" | "none";
   readonly wet: boolean;
   /** Hängt an der Decke. Das Bild steht dann mit der Oberkante an ihr. */

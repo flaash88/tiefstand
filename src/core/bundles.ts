@@ -1,6 +1,7 @@
 import {
   STEP_SECONDS,
   type BundleState,
+  type DifficultyTuning,
   type GameContent,
   type GameState,
   type InventoryState,
@@ -58,11 +59,14 @@ export function secure(step: Step, { id, gathered }: PlayerState): void {
   if (gathered && Object.keys(gathered.counts).length > 0) updatePlayer(step, id, { gathered: NOTHING });
 }
 
-/** Lässt alles Ungesicherte dort liegen, wo die Figur gerade ist. */
-export function dropBundle(step: Step, id: PlayerId): void {
+/** Lässt alles Ungesicherte dort liegen, wo die Figur gerade ist, je nach Schwierigkeit auch nichts oder alles Material. */
+export function dropBundle(step: Step, id: PlayerId, loses: DifficultyTuning["loses"] = "gathered"): void {
   const player = findPlayer(step.state, id);
   if (!player) return;
-  const items = Object.entries(player.gathered?.counts ?? {})
+  if (loses === "nothing") return secure(step, player);
+  const isMaterial = (name: string) => step.content.items.some((item) => item.id === name && item.kind === "material");
+  const lost = loses === "materials" ? Object.entries(player.inventory.counts).filter(([item]) => isMaterial(item)) : Object.entries(player.gathered?.counts ?? {});
+  const items = lost
     .map(([item, count]) => ({ item, count: Math.min(count, player.inventory.counts[item] ?? 0) }))
     .filter(({ count }) => count > 0);
   const inventory = payItems(player.inventory, items);
