@@ -1,7 +1,8 @@
 import { TILE_SIZE, type ArtProvider, type MapObjectKind, type PixelImage } from "../contracts";
 import { drawBundle } from "./bundle";
-import { drawCrab } from "./combat/crab";
+import { drawEffect } from "./combat/effects";
 import { drawAction } from "./combat/fighting";
+import { drawDanger, drawStranded } from "./combat/stranded";
 import { drawItem } from "./icons";
 import { landscape } from "./landscape";
 import { daylightAt } from "./landscape/daylight";
@@ -81,8 +82,9 @@ export const art: ArtProvider = {
 
   drawPlayer: (pose, look) => drawAction(pose, look) ?? drawFigure(pose, look),
 
-  // Spuckseestern und Kalkigel kommen noch.
-  drawStranded: ({ behavior }, look) => (behavior === "scuttle" ? drawCrab(look) : []),
+  drawStranded,
+  drawDanger,
+  drawEffect,
 
   drawObject(object) {
     if (isScenic(object)) return null;

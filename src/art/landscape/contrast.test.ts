@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { BLOCK_TILES, TILE_SIZE, type PixelImage, type StrandedLook } from "../../contracts";
 import { loadContent } from "../../engine/content";
 import { BOAT_HOOK } from "../combat/boatHook";
-import { drawCrab } from "../combat/crab";
+import { drawStranded } from "../combat/stranded";
 import { art } from "../index";
 import { FOSSILS } from "../stilprobe/strata";
 import { drawDummyShot } from "./dummies";
@@ -49,6 +49,7 @@ const isFree = (column: number, row: number) => at(column, row) === "." && at(co
 const spots = Array.from({ length: COLUMNS * ROWS }, (_, i) => [i % COLUMNS, Math.floor(i / COLUMNS)] as const).filter(([column, row]) => row > 1 && column > 0 && column < COLUMNS - 1);
 
 const CALM = { phase: "idle", moving: false, crust: "whole", wet: false, clinging: false, hurt: false, rescued: false } as const satisfies StrandedLook;
+const drawCrab = (state: StrandedLook) => drawStranded({ behavior: "scuttle" }, state);
 const CRABS = (["idle", "announce", "attack", "open", "down"] as const).flatMap((phase) =>
   (["whole", "cracked", "fading", "none", "wet", "hurt"] as const).map((skin) => {
     const isBare = skin === "wet" || skin === "hurt";

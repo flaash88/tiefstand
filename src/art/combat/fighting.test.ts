@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { TILE_SIZE, type AimDirection, type FigureAction, type PixelImage, type PlayerLook, type PlayerPose } from "../../contracts";
 import { art } from "../index";
 import { BOAT_HOOK } from "./boatHook";
-import { DANGER } from "./crab";
+import { DANGER } from "./beast";
 
 const LOOK: PlayerLook = { slot: 0, local: true, holds: BOAT_HOOK };
 const POSES: readonly PlayerPose[] = ["idle", "run", "jump", "fall", "climb", "swim"];
@@ -55,6 +55,16 @@ describe("Figur mit Bootshaken", () => {
     // Ein leichter Schlag bricht das Ausholen nach 0,12 von 0,4 Sekunden ab. Schon da muss man es sehen.
     const windup = draw(attack("windup"));
     expect(extent(windup[Math.floor((0.12 / 0.4) * windup.length)] ?? last(windup)).front).toBeLessThan(reach * 0.55);
+  });
+
+  it("schon das erste Bild des Schlags ist der Treffer, denn genau dieses steht beim Anhalten still", () => {
+    for (const heavy of [false, true]) {
+      const [hit, ...rest] = draw(attack("strike", heavy)).map((image) => extent(image).front);
+      expect(hit).toBeGreaterThanOrEqual(Math.max(...rest));
+    }
+    // Auch getroffen ist sie sofort ganz: Danach richtet sie sich nur noch auf.
+    const lows = draw({ kind: "hurt" }, "idle", { slot: 0, local: true }).map((image) => extent(image).back);
+    expect(lows[0]).toBe(Math.max(...lows));
   });
 
   it("vom Haken auf der Schulter springt kein Bild auf die andere Seite", () => {
