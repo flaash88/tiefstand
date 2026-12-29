@@ -202,7 +202,8 @@ function drawFrame(look: StrandedLook, t: number): Beast {
     const vein = full > 0.6 && Math.abs(noise(along / 4 + 9, across / 4 + 9, 922) - 0.5) < 0.05;
     const color = mix(pick(FLABBY, level * 0.9 - fold, x, y, 0.25), pick(SLIME, level * 0.75 + 0.2 * full, x, y, 0.35), fluid);
     const done = vein ? mix(color, skin[2] ?? 0, 0.55) : wet && level > 0.95 ? GLOSS : color;
-    return hurt ? mix(done, HURT, 0.45) : done;
+    // Grün und Rot gäben Bernstein, und der gehört dem Menschen. Getroffen läuft der Magen darum violett an.
+    return hurt ? mix(mix(done, skin[3] ?? 0, 0.6), HURT, 0.4) : done;
   });
   // Das Maul sitzt am Ende des Sacks: ein dunkler Ring, beim Spucken weit offen.
   const mouth = point(center, angle, sac.length - 0.6);

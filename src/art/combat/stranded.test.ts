@@ -113,3 +113,22 @@ describe("Effekte und Geschosse", () => {
     expect(harpoon.width).toBeGreaterThan(spit.width * 2);
   });
 });
+
+describe("Bernstein gehört dem Menschen", () => {
+  it.each(BEASTS)("$name hat ihn in keinem Zustand, auch getroffen nicht", ({ behavior, base }) => {
+    for (const phase of PHASES) {
+      for (const skin of [...SKINS, { crust: "none", wet: true, hurt: true }] as const) {
+        for (const { data } of drawStranded({ behavior }, { ...base, ...skin, phase })) {
+          let amber = 0;
+          for (let i = 0; i < data.length; i += 4) {
+            const [red, green, blue] = [data[i] ?? 0, data[i + 1] ?? 0, data[i + 2] ?? 0];
+            const hue = (60 * (green - blue)) / Math.max(1, red - blue);
+            // Kräftig, hell und zwischen Rot und Gelb. Haut liegt bei 20 Grad, Bernstein bei 35.
+            if ((data[i + 3] ?? 0) > 200 && red > 170 && red >= green && green >= blue && (red - blue) / red > 0.4 && hue > 23 && hue < 48) amber++;
+          }
+          expect(amber).toBeLessThan(6);
+        }
+      }
+    }
+  });
+});

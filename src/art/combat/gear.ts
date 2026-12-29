@@ -10,7 +10,7 @@ export const HARPOON = "harpoon";
 export const BUCKET = "bucket";
 
 const at = (x: number, y: number): Vec2 => ({ x, y });
-export const SHAFT = { light: mix(WOOD[5] ?? 0, 0xfaf0d6, 0.35), dark: WOOD[2] ?? 0 };
+export const SHAFT = { light: mix(WOOD[5] ?? 0, 0xfaf0d6, 0.45), dark: WOOD[3] ?? 0 };
 export const STEEL = { light: 0xd5e2da, middle: IRON[4] ?? 0, dark: IRON[2] ?? 0 };
 
 export const HAMMER_LENGTH = 33;
@@ -65,7 +65,7 @@ function paintHammer(canvas: Canvas, grip: Vec2, angle: number, behind: number):
   const light = (a: number, c: number) => 0.55 + 0.06 * (-(a - end + 5) * (Math.cos(angle) + Math.sin(angle)) - c * (Math.cos(angle) - Math.sin(angle)));
   fill(canvas, spot, [end - 9, end - 1, 7], (a, c) => {
     const isRing = Math.abs(Math.abs(c) - 3.5) < 0.8;
-    if (isRing) return light(a, c) > 0.55 ? STEEL.light : STEEL.middle;
+    if (isRing) return light(a, c) > 0.5 ? STEEL.light : STEEL.middle;
     // Auch der Schatten bleibt hell genug, dass man den Kopf nachts sieht.
     return pick(SALT, Math.max(0.82, light(a, c) + 0.32) + 0.3 * (hash(Math.round(a / 2), Math.round(c / 2), 941) - 0.5), a, c, 0);
   });
@@ -158,7 +158,8 @@ const CARRY: Readonly<Record<ItemId, (pose: PlayerPose, phase: number) => Carry>
   // Er ist schwer: Im Stehen liegt er auf der Schulter, im Lauf zieht sie ihn hinter sich her.
   [SALT_HAMMER]: (pose, phase) => {
     if (pose === "run") return { angle: 2.96 + 0.05 * wave(phase * 2), behind: 5, arm: [at(-3, 4), at(-5 - Math.cos(phase * TURN), 6)] };
-    if (pose === "jump") return { angle: 2.75, behind: 5, arm: [at(-2, 4), at(-4, 6)] };
+    // Höher als im Lauf, sonst ragte der Kopf unter die Füße.
+    if (pose === "jump") return { angle: 3.05, behind: 5, arm: [at(-3, 3), at(-5, 4)] };
     if (pose === "fall") return { angle: -2.2, behind: 5 };
     return pose === "climb" ? { angle: -1.7, behind: 14 } : { angle: -2.5, behind: 8, arm: [at(3, 3), at(6, 1)] };
   },
@@ -186,8 +187,10 @@ const GUARD: Readonly<Record<ItemId, (phase: number) => Carry>> = {
 };
 
 /** In der Luft bleibt der Hammer vor ihr, sonst spränge er beim Absprung auf die andere Seite. */
-const guarded = (item: ItemId, pose: PlayerPose, phase: number) =>
-  pose === "run" || (item === SALT_HAMMER && (pose === "jump" || pose === "fall")) ? GUARD[item]?.(phase) : CARRY[item]?.(pose, phase);
+const guarded = (item: ItemId, pose: PlayerPose, phase: number): Carry | undefined => {
+  if (pose === "run") return GUARD[item]?.(phase);
+  return item === SALT_HAMMER && (pose === "jump" || pose === "fall") ? { angle: 0.04, behind: 6, arm: [at(3, 3), at(6, 4)] } : CARRY[item]?.(pose, phase);
+};
 
 /** `null`: Sie hat nichts in der Hand, oder etwas, das noch niemand gemalt hat. */
 export function carried(item: ItemId | undefined, pose: PlayerPose, phase: number, isBackward = false): { readonly held: Held; readonly arm?: Arm } | null {

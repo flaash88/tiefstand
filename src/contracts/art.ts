@@ -34,7 +34,7 @@ export interface PlayerLook {
    * rechts, die Bilder laufen vorwärts ab: Die Schritte rückwärts sind schon gemalt.
    */
   readonly backward?: boolean;
-  /** Wohin der Kopf beim Schwimmen schaut, liegend und aufrecht. Fehlt es: geradeaus. */
+  /** Wohin der Kopf beim Schwimmen schaut, liegend und aufrecht. Fehlt es: geradeaus. Mit Boden unter den Füßen dreht sich die ganze Figur, auch unter Wasser. */
   readonly gaze?: SwimGaze;
   /** Waffe in der Hand. Fehlt sie, hält die Figur keine. */
   readonly holds?: ItemId;
@@ -117,6 +117,7 @@ export interface ArtProvider {
   /**
    * Gestrandeter, Blick nach rechts, alle Bilder gleich groß, Füße mittig auf der Unterkante. Fehlt es oder ist die Liste leer,
    * zeigt die Engine einen Umriss. Beim Gehen passt ein Durchgang der Bilder zu einem Feld Weg, sonst rutschen die Füße.
+   * Beim Rollen (`attack` der Art `roll`) ist er eine Umdrehung, das sind vier Felder.
    */
   drawStranded?(species: SpeciesDef, look: StrandedLook): readonly PixelImage[];
   /** Fliegt nach rechts, die Engine dreht es in die Flugrichtung. Die Leine zeichnet sie selbst. */

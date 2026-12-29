@@ -128,7 +128,7 @@ describe("Figur mit Hammer, Harpune und Eimer", () => {
   const strikeWith = (weapon: string, phase: "windup" | "strike" | "recover", heavy = false, aim: AimDirection = "level") => holding(weapon, { kind: "attack", weapon, heavy, phase, aim });
   const pour = (phase: "windup" | "recover", aim: AimDirection = "level"): FigureAction => ({ kind: "pour", gadget: BUCKET, phase, aim });
 
-  it("jede Haltung ist gemalt, gleich groß, nirgends abgeschnitten und frei vom Weiß der Gefahr", () => {
+  it("jede Haltung ist gemalt, gleich groß, oben und seitlich ganz und frei vom Weiß der Gefahr", () => {
     const aims = ["up", "level", "down"] as const;
     const drawn = [
       ...[SALT_HAMMER, HARPOON].flatMap((weapon) => aims.flatMap((aim) => (["windup", "strike", "recover"] as const).flatMap((phase) => [false, true].map((heavy) => strikeWith(weapon, phase, heavy, aim))))),
@@ -189,6 +189,32 @@ const scarfSide = ({ width, height, data }: PixelImage) => {
   }
   return Math.sign(sum);
 };
+
+describe("Alles, was sie in der Hand hält", () => {
+  const ITEMS = [BOAT_HOOK, SALT_HAMMER, HARPOON, BUCKET];
+  const AIMS = ["up", "level", "down"] as const;
+  const act = (item: string, aim: AimDirection, phase: "windup" | "strike" | "recover", heavy = false): FigureAction =>
+    item === BUCKET ? { kind: "pour", gadget: BUCKET, phase: phase === "strike" ? "recover" : phase, aim } : { kind: "attack", weapon: item, heavy, phase, aim };
+
+  it.each(ITEMS)("%s: In der Luft ist nichts an der Unterkante abgeschnitten, dort liegt kein Boden. Berühren darf er sie", (item) => {
+    const held: PlayerLook = { ...LOOK, holds: item };
+    const drawn = [
+      ...(["jump", "fall"] as const).flatMap((pose) => [art.drawPlayer(pose, held), art.drawPlayer(pose, { ...held, backward: true })]),
+      ...AIMS.flatMap((aim) => (["windup", "strike", "recover"] as const).flatMap((phase) => [false, true].map((heavy) => art.drawPlayer("jump", { ...held, action: act(item, aim, phase, heavy) })))),
+    ];
+    for (const { width, height, data } of drawn.flat()) {
+      const row = Array.from({ length: width }, (_, x) => data[((height - 1) * width + x) * 4 + 3] ?? 0);
+      expect(row.filter((alpha) => alpha === 255).length).toBeLessThanOrEqual(13);
+    }
+  });
+
+  it.each(ITEMS)("%s: gezielt nach oben, geradeaus und unten sieht verschieden aus, bei der Harpune schon beim Zielen", (item) => {
+    for (const phase of item === HARPOON ? (["windup", "strike"] as const) : (["strike"] as const)) {
+      const drawn = AIMS.map((aim) => art.drawPlayer("idle", { ...LOOK, holds: item, action: act(item, aim, phase) }).map(({ data }) => String(data)).join("|"));
+      expect(new Set(drawn).size).toBe(3);
+    }
+  });
+});
 
 describe("Rückwärts gehen", () => {
   const LOADS = [undefined, BOAT_HOOK, SALT_HAMMER, HARPOON, BUCKET];

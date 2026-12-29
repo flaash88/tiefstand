@@ -68,7 +68,9 @@ const armed = (weapon: ItemId): Named => {
   return [
     ...(["idle", "run", "jump", "fall"] as const).map((pose) => [pose, art.drawPlayer(pose, held)] as const),
     ...(["run", "jump", "fall"] as const).map((pose) => [`${pose} rückwärts`, art.drawPlayer(pose, { ...held, backward: true })] as const),
-    ...(["windup", "strike", "recover"] as const).map((phase) => [phase, art.drawPlayer("idle", { ...held, action: { kind: "attack", weapon, heavy: phase === "recover", phase, aim: "level" } })] as const),
+    ...(["windup", "strike", "recover"] as const).flatMap((phase) =>
+      [false, true].map((heavy) => [`${phase}${heavy ? " schwer" : ""}`, art.drawPlayer("idle", { ...held, action: { kind: "attack", weapon, heavy, phase, aim: "level" } })] as const),
+    ),
     ...(["dodge", "hurt"] as const).map((kind) => [kind, art.drawPlayer("idle", { ...held, action: { kind } })] as const),
   ];
 };
@@ -83,10 +85,16 @@ const HANDLING: Named = [
 const EMPTY_HANDED: Named = (["run", "jump", "fall"] as const).map((pose) => [`${pose} rückwärts`, art.drawPlayer(pose, { ...look, backward: true })] as const);
 const CARRIED = { "Nichts, rückwärts": EMPTY_HANDED, Bootshaken: armed(BOAT_HOOK), Salzhammer: armed(SALT_HAMMER), Harpune: armed(HARPOON), "Eimer und Schale": HANDLING } as const;
 
-/** Reihum eine andere Haltung und ein anderes Bild, so kommen alle dran. */
-const turnOf = (named: Named, count: number) => {
-  const [name, frames] = named[count % named.length] ?? raise("Haltung fehlt");
-  return { name, image: frames[(Math.floor(count / named.length) * 3 + count) % frames.length] ?? raise(name) };
+/** Nur, was ganz deckt. Schwungspuren und Schatten sind durchscheinend und gehören nicht zum Umriss. */
+const solid = (image: PixelImage): PixelImage => {
+  const data = image.data.slice();
+  for (let i = 3; i < data.length; i += 4) if ((data[i] ?? 0) < 255) data[i] = 0;
+  return { ...image, data };
+};
+/** Geht reihum durch jedes einzelne Bild aller Haltungen. Jedes Licht beginnt woanders, so kommen auch lange Reihen ganz dran. */
+const turnOf = (named: Named, count: number, light: number) => {
+  const all = named.flatMap(([name, frames]) => frames.map((image, frame) => ({ name: `${name} ${frame}`, image })));
+  return all[(count + light * 78) % all.length] ?? raise("Haltung fehlt");
 };
 const GAZES = ["front", "front-up", "up", "back-up", "back", "back-down", "down", "front-down"] as const satisfies readonly SwimGaze[];
 
@@ -114,7 +122,8 @@ const LIGHTS: readonly (readonly [string, Tide, number])[] = (["nass", "trocken"
   ([["Morgen", DAWN], ["Tag", DAY], ["Abend", DUSK], ["Nacht", NIGHT]] as const).map(([name, minute]) => [`${name}, ${tide}`, tide, minute] as const),
 );
 
-describe.each(LIGHTS)("%s", (_, tide, minute) => {
+describe.each(LIGHTS)("%s", (lightName, tide, minute) => {
+  const light = LIGHTS.findIndex(([name]) => name === lightName);
   let known: Scene | null = null;
   const riff = () => (known ??= new Scene(tide, minute, whole));
 
@@ -146,9 +155,9 @@ describe.each(LIGHTS)("%s", (_, tide, minute) => {
   it.each(Object.entries(CARRIED))("die Figur mit etwas in der Hand, auch im Kampf: %s", (_name, poses) => {
     const tally = new Tally();
     for (const [count, [column, row]] of arenas().entries()) {
-      const { name, image } = turnOf(poses, count);
+      const { name, image } = turnOf(poses, count, light);
       const [x, y] = [column * TILE_SIZE + 8 - image.width / 2, (row + 1) * TILE_SIZE - image.height];
-      tally.add(`${name} ${column},${row}`, riff().outlineOf(image, x, y, (color, up) => isScarf(color) || up < 2, undefined, 2));
+      tally.add(`${name} ${column},${row}`, riff().outlineOf(solid(image), x, y, (color, up) => isScarf(color) || up < 2, undefined, 2));
     }
     expect(tally.complaints(50, 0.8)).toEqual([]);
   });
@@ -156,7 +165,7 @@ describe.each(LIGHTS)("%s", (_, tide, minute) => {
   it.each(Object.entries(ON_FLOOR))("Gestrandete in jedem Zustand: %s", (_name, states) => {
     const tally = new Tally();
     for (const [count, [column, row]] of arenas().entries()) {
-      const { name, image } = turnOf(states, count);
+      const { name, image } = turnOf(states, count, light);
       tally.add(`${name} ${column},${row}`, riff().outlineOf(image, column * TILE_SIZE + 8 - image.width / 2, (row + 1) * TILE_SIZE - image.height, isSole));
     }
     expect(tally.complaints(50, 0.8)).toEqual([]);
@@ -167,7 +176,7 @@ describe.each(LIGHTS)("%s", (_, tide, minute) => {
     const isRock = (column: number, row: number) => !".H".includes(at(column, row) ?? ".");
     const ceilings = spots.filter(([column, row]) => row > 2 && [-1, 0, 1].every((dx) => at(column + dx, row) === "." && at(column + dx, row + 1) === "." && isRock(column + dx, row - 1)));
     for (const [count, [column, row]] of ceilings.entries()) {
-      const { name, image } = turnOf(ON_CEILING, count);
+      const { name, image } = turnOf(ON_CEILING, count, light);
       // Oben hält sie sich fest, dort gibt es keinen Umriss.
       tally.add(`${name} ${column},${row}`, riff().outlineOf(image, column * TILE_SIZE + 8 - image.width / 2, row * TILE_SIZE, (_color, up) => up > image.height - 5));
     }
@@ -180,7 +189,7 @@ describe.each(LIGHTS)("%s", (_, tide, minute) => {
     for (const { least, named } of [{ least: 0.95, named: ["Attrappe", [drawDummyShot()]] }, { least: 0.95, named: ["Spucke", flying("spit")] }, { least: 0.8, named: ["Harpune", flying("harpoon")] }] as const) {
       const tally = new Tally();
       for (const [count, [column, row]] of arenas().entries()) {
-        const { name, image } = turnOf([named], count);
+        const { name, image } = turnOf([named], count, light);
         tally.add(`${name} ${column},${row}`, riff().outlineOf(image, column * TILE_SIZE + 8 - Math.floor(image.width / 2), (row + 1) * TILE_SIZE - 14 - Math.floor(image.height / 2), undefined, undefined, 2));
       }
       expect(tally.complaints(50, least)).toEqual([]);
