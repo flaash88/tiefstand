@@ -101,10 +101,7 @@ function fitToContent(state: GameState, content: GameContent, worldOf: (state: G
     ...(!isOpen(thing.x, thing.y) && { x: Math.floor(harbor.x), y: lastTile(harbor.y) }),
     ...(thing.kind === "storage" && { inventory: fitItems(thing.inventory) }),
   });
-  const fitCells = <T extends { readonly cells: readonly TilePos[] }>(waters: readonly T[]): T[] =>
-    waters
-      .map((water) => ({ ...water, cells: water.cells.filter(({ x, y }) => !world.holdsWater(x, y)) }))
-      .filter(({ cells }) => cells.length > 0);
+  const canBeWet = (x: number, y: number) => !world.holdsWater(x, y);
 
   return {
     ...state,
@@ -115,9 +112,10 @@ function fitToContent(state: GameState, content: GameContent, worldOf: (state: G
     players: state.players.map(fitPlayer),
     water: {
       ...state.water,
-      pools: fitCells(state.water.pools),
-      ...(state.water.spills && { spills: fitCells(state.water.spills) }),
-      ...(state.water.drained && { drained: fitCells(state.water.drained) }),
+      pools: fitCells(state.water.pools, canBeWet),
+      ...(state.water.spills && { spills: fitCells(state.water.spills, canBeWet) }),
+      // Der frühere Stand gilt auch unter dem, was gerade im leeren Becken steht. Was davon nass werden kann, prüft der Regen.
+      ...(state.water.drained && { drained: fitCells(state.water.drained, world.isInside) }),
     },
     dialogs: state.dialogs.filter(
       ({ dialog, node, startedBy }) =>
@@ -301,3 +299,9 @@ const checkState = shape<GameState>({
   progress: isProgress,
 });
 const isGameState = (value: unknown): value is GameState => checkState(value);
+
+/** Lässt von jedem Wasser nur die Felder übrig, die passen. */
+const fitCells = <T extends { readonly cells: readonly TilePos[] }>(waters: readonly T[], fits: (x: number, y: number) => boolean): T[] =>
+  waters
+    .map((water) => ({ ...water, cells: water.cells.filter(({ x, y }) => fits(x, y)) }))
+    .filter((water) => water.cells.length > 0);
