@@ -1,8 +1,9 @@
-import type { PixelImage, PlayerLook, PlayerPose, SwimHeading, Vec2 } from "../../contracts";
+import type { PixelImage, PlayerLook, PlayerPose, SwimGaze, SwimHeading, Vec2 } from "../../contracts";
 import { INK } from "../stilprobe/palette";
 import { Canvas, mix } from "../stilprobe/pixels";
 import { Silhouette } from "../stilprobe/life";
-import { BOAT_HOOK, paintBoatHook } from "../combat/boatHook";
+import { BUCKET, carried, type Held, paintHeld } from "../combat/gear";
+import { headShift, paintMask } from "./gaze";
 
 /** Licht auf der Kante, damit man die Figur bei jedem Licht sieht. Links und rechts gleich, weil die Engine spiegelt. */
 export const RIM = 0xfaf0d6;
@@ -51,40 +52,37 @@ export interface Stance {
   readonly arms: readonly (readonly [Vec2, Vec2])[];
   readonly scarf: Vec2;
   readonly phase: number;
-  readonly hook?: HeldHook;
-}
-
-/** Der Bootshaken in der vorderen Hand, also in der ersten aus `arms`. */
-export interface HeldHook {
-  /** Wohin die Spitze zeigt. 0: nach vorn, negativ: nach oben. */
-  readonly angle: number;
-  /** So viel Stange liegt hinter der Hand. */
-  readonly behind: number;
-  /** Quer über dem Rücken, wenn beide Hände gebraucht werden. */
-  readonly isStowed?: boolean;
+  /** In der vorderen Hand, also in der ersten aus `arms`. */
+  readonly held?: Held;
+  /** Fehlt er, schaut sie nach vorn und die Maske sitzt auf der Stirn. */
+  readonly gaze?: SwimGaze;
 }
 
 export const at = (x: number, y: number): Vec2 => ({ x, y });
 const WIDTH = 48;
 const HEIGHT = 34;
-/** Mit dem Haken ragt die Figur weit über sich hinaus. */
+/** Mit etwas in der Hand ragt die Figur weit über sich hinaus. */
 export const ARMED = { width: 136, height: 72 } as const;
 
 /** Beide Hände am Hals, die Ellbogen stehen ab. */
 const CLUTCHING: Stance["arms"] = [[at(5, 1.5), at(2.5, -2.5)], [at(-4.5, 2), at(1, -2)]];
 
 /** Füße mittig auf der Unterkante, Trefferfläche 12 × 28 Bildpunkte. Der Schal darf darüber hinauswehen. */
-export function drawStanding({ bob = 0, lean = 0, legs, arms, scarf, phase, hook }: Stance, look: PlayerLook, rim: number, before?: (canvas: Canvas) => void): PixelImage {
-  const { width, height } = hook ? ARMED : { width: WIDTH, height: HEIGHT };
+export function drawStanding({ bob = 0, lean = 0, legs, arms, scarf, phase, held, gaze }: Stance, look: PlayerLook, rim: number, paint: { readonly before?: (canvas: Canvas) => void; readonly after?: (canvas: Canvas) => void } = {}): PixelImage {
+  const { width, height } = held || paint.before || paint.after ? ARMED : { width: WIDTH, height: HEIGHT };
   const canvas = new Canvas(width, height, -width / 2, -height);
-  before?.(canvas);
+  paint.before?.(canvas);
   const top = -28 + bob;
   const hip = at(0, top + 18);
   const shoulder = at(lean, top + 11);
   const hand = arms[0]?.[1] ?? at(0, 0);
   // Ohne Luft lässt sie los: Beide Hände sind am Hals.
-  const isStowed = hook?.isStowed || look.breathless;
-  if (hook && isStowed) paintBoatHook(canvas, at(-3, top + 13), hook.isStowed ? hook.angle : -1.15, 22);
+  const isStowed = held?.isStowed || look.breathless;
+  if (held && isStowed) {
+    // Der Eimer hängt am Tornister, alles andere steckt quer darin.
+    if (held.item === BUCKET) paintHeld(canvas, { ...held, angle: 0.1, behind: 2 }, at(-9, top + 11));
+    else paintHeld(canvas, { ...held, angle: held.isStowed ? held.angle : -1.15, behind: Math.max(held.behind, held.isStowed ? 0 : 16) }, at(-3, top + 13));
+  }
   const figure = new Silhouette();
   for (const [knee, foot] of legs) {
     const [k, f] = [at(hip.x + knee.x, hip.y + knee.y), at(hip.x + foot.x, hip.y + foot.y)];
@@ -105,16 +103,18 @@ export function drawStanding({ bob = 0, lean = 0, legs, arms, scarf, phase, hook
     arm.limb(e, h, 1.2, 0.9);
     arm.drawRimmed(canvas, INK, mix(INK, rim, 0.7));
   };
-  if (hook && !isStowed) paintBoatHook(canvas, at(shoulder.x + hand.x, shoulder.y + hand.y), hook.angle, hook.behind);
+  if (held && !isStowed) paintHeld(canvas, held, at(shoulder.x + hand.x, shoulder.y + hand.y));
   if (!look.breathless) arms.forEach(drawArm);
   const colors = scarfOf(look);
   const neck = at(Math.round(lean) - 3, top + 7);
-  paintScarf(canvas, colors, neck, scarf, Math.ceil(Math.hypot(scarf.x, scarf.y)) + 1, phase, 2.2);
+  // Weht er nach vorn, beginnt er an der Kehle.
+  paintScarf(canvas, colors, scarf.x > 9 ? at(neck.x + 6, neck.y) : neck, scarf, Math.ceil(Math.hypot(scarf.x, scarf.y)) + 1, phase, 2.2);
   canvas.sprite(neck.x, neck.y, [".hhhhhh.", "aaaaaaaa", ".rrrrrr."], { h: colors.light, a: colors.main, r: colors.dark });
   // Die Hände liegen über dem Schal, sonst sähe man den Griff nicht.
   if (look.breathless) CLUTCHING.forEach(drawArm);
-  // Die Maske sitzt auf der Stirn.
-  canvas.sprite(Math.round(lean * 1.3), top + 1, [".ssr", "sghr", ".gg."], { g: 0x82c9b5, h: 0xe8fbe4, s: 0x2f4c55, r: rim });
+  if (gaze) paintMask(canvas, gaze, at(Math.round(lean * 1.3), top + 3.5), 0x2f4c55, rim);
+  else canvas.sprite(Math.round(lean * 1.3), top + 1, [".ssr", "sghr", ".gg."], { g: 0x82c9b5, h: 0xe8fbe4, s: 0x2f4c55, r: rim });
+  paint.after?.(canvas);
   return canvas.toImage();
 }
 
@@ -128,16 +128,27 @@ function runningLeg(phase: number): readonly [Vec2, Vec2] {
   return [at(forward * 3.6 + lift * 2, 4.6 - lift * 0.8), at(forward * 6.5 - lift * 2.5, 9 - lift * 4.5)];
 }
 
+/** Ein Bein rückwärts: Vorn hebt sie das Knie, setzt die Zehen weit hinten auf und zieht den Körper darüber. */
+export function backwardLeg(phase: number): readonly [Vec2, Vec2] {
+  const forward = -Math.cos(phase * TURN);
+  const lift = Math.max(0, swing(phase, 0.5));
+  return [at(forward * 2.6 + 1 + lift * 2.6, 4.6 - lift * 1.2), at(forward * 6.5 + lift * 1.5, 9 - lift * 3.6)];
+}
+
+/** Weht nach vorn: Der Schal zeigt, wohin sie geht, der Blick, worauf sie achtet. */
+const BACKWARD_SCARF = at(14, 2);
+
 export function drawFigure(pose: PlayerPose, look: PlayerLook): readonly PixelImage[] {
-  const isArmed = look.holds === BOAT_HOOK;
-  /** Nimmt den Haken in die Hand. Ohne ihn bleibt alles, wie es ist. */
-  const armed = (stance: Stance, hook: HeldHook, arms = stance.arms): Stance => (isArmed ? { ...stance, hook, arms } : stance);
+  /** Nimmt in die Hand, was sie hält. Ohne etwas bleibt alles, wie es ist. */
+  const armed = (stance: Stance, phase: number): Stance => {
+    const carry = carried(look.holds, pose, phase, look.backward);
+    return carry ? { ...stance, held: carry.held, arms: carry.arm ? [carry.arm] : stance.arms } : stance;
+  };
   switch (pose) {
     case "idle":
       // Zwei Sekunden für einen Atemzug, der Schal weht dabei zweimal durch.
       return cycle(16, (phase) =>
         drawStanding(
-          // Der Haken liegt auf der Schulter und zeigt nach hinten. Vorn bleibt frei, was gleich kommt.
           armed(
             {
               bob: swing(phase) > 0.3 ? 1 : 0,
@@ -146,14 +157,33 @@ export function drawFigure(pose: PlayerPose, look: PlayerLook): readonly PixelIm
               scarf: at(-7, 11),
               phase: phase * 2,
             },
-            { angle: -2.62, behind: 9 },
-            [[at(3, 3), at(6, 1)]],
+            phase,
           ),
           look,
           RIM,
         ),
       );
     case "run":
+      if (look.backward) {
+        return cycle(4, (phase) =>
+          drawStanding(
+            armed(
+              {
+                bob: phase % 0.5 === 0 ? 2 : 1,
+                lean: -1,
+                legs: [backwardLeg(phase), backwardLeg(phase + 0.5)],
+                // Die Hände bleiben vorn, sie weicht zurück und läuft nicht davon.
+                arms: [[at(3, 3), at(6, 1 + swing(phase))], [at(-3, 3.5), at(-5, 6)]],
+                scarf: BACKWARD_SCARF,
+                phase,
+              },
+              phase,
+            ),
+            look,
+            RIM,
+          ),
+        );
+      }
       return cycle(4, (phase) =>
         drawStanding(
           armed(
@@ -165,8 +195,7 @@ export function drawFigure(pose: PlayerPose, look: PlayerLook): readonly PixelIm
               scarf: at(-17, -1),
               phase,
             },
-            { angle: -0.2 + 0.05 * swing(phase * 2), behind: 22 },
-            [[at(-1, 4), at(3 - Math.cos(phase * TURN), 6)]],
+            phase,
           ),
           look,
           RIM,
@@ -175,7 +204,12 @@ export function drawFigure(pose: PlayerPose, look: PlayerLook): readonly PixelIm
     case "jump":
       return cycle(4, (phase) =>
         drawStanding(
-          armed({ lean: 1, legs: [[at(-1, 5), at(-4, 9)], [at(4, 3), at(2, 7)]], arms: [[at(3, -2), at(6, -5)]], scarf: at(-11, 9), phase }, { angle: -0.55, behind: 22 }, [[at(3, 2), at(6, 2)]]),
+          armed(
+            look.backward
+              ? { lean: -1, legs: [[at(-3, 3), at(-7, 6)], [at(3, 4), at(4, 9)]], arms: [[at(4, 1), at(7, -2)]], scarf: at(11, 8), phase }
+              : { lean: 1, legs: [[at(-1, 5), at(-4, 9)], [at(4, 3), at(2, 7)]], arms: [[at(3, -2), at(6, -5)]], scarf: at(-11, 9), phase },
+            phase,
+          ),
           look,
           RIM,
         ),
@@ -183,7 +217,7 @@ export function drawFigure(pose: PlayerPose, look: PlayerLook): readonly PixelIm
     case "fall":
       return cycle(4, (phase) =>
         drawStanding(
-          armed({ legs: [[at(-3, 4), at(-5, 8)], [at(3, 4), at(4, 9)]], arms: [[at(4, -1), at(7, -4)], [at(-4, -1), at(-7, -4)]], scarf: at(-9, -10), phase }, { angle: -0.35, behind: 22 }),
+          armed({ legs: [[at(-3, 4), at(-5, 8)], [at(3, 4), at(4, 9)]], arms: [[at(4, -1), at(7, -4)], [at(-4, -1), at(-7, -4)]], scarf: look.backward ? at(10, -7) : at(-9, -10), phase }, phase),
           look,
           RIM,
         ),
@@ -199,7 +233,7 @@ export function drawFigure(pose: PlayerPose, look: PlayerLook): readonly PixelIm
               scarf: at(-7, 10),
               phase,
             },
-            { angle: -1.7, behind: 18, isStowed: true },
+            phase,
           ),
           look,
           RIM,
@@ -214,6 +248,7 @@ export function drawFigure(pose: PlayerPose, look: PlayerLook): readonly PixelIm
             arms: [[at(4, 1), at(7, -tread * 0.7)], [at(-4, 2), at(-7, tread * 0.7)]],
             scarf: at(-10, -6),
             phase,
+            ...(look.gaze && look.gaze !== "front" && { gaze: look.gaze }),
           },
           look,
           WET_RIM,
@@ -231,6 +266,9 @@ export function drawSwimmer(heading: SwimHeading, look: PlayerLook): readonly Pi
   const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
   /** Längs der Schwimmrichtung und quer dazu, Bauch nach unten. */
   const turned = (along: number, across: number): Vec2 => at(along * cos - across * sin, along * sin + across * cos);
+  const shift = headShift(look.gaze, at(cos, sin), turned(0, -1));
+  const head = turned(12.2, -0.8);
+  const [skull, brow] = [at(head.x + shift.x, head.y + shift.y), turned(12.5, -0.8)];
   return cycle(8, (phase) => {
     const canvas = new Canvas(SWIM_SIZE, SWIM_SIZE, -SWIM_SIZE / 2, -SWIM_SIZE / 2);
     const figure = new Silhouette();
@@ -248,7 +286,7 @@ export function drawSwimmer(heading: SwimHeading, look: PlayerLook): readonly Pi
       figure.limb(turned(6, 1), turned(12, 4 + pull), 1.5, 1.1);
       figure.limb(turned(12, 4 + pull), turned(18, 3 + pull * 1.6), 1.1, 0.9);
     }
-    figure.limb(turned(12, -0.8), turned(12.5, -0.8), 3.7, 3.7);
+    figure.limb(look.gaze ? skull : turned(12, -0.8), look.gaze ? skull : brow, look.gaze ? 3.85 : 3.7, 3.7);
     figure.drawRimmed(canvas, INK, WET_RIM);
 
     const colors = scarfOf(look);
@@ -262,6 +300,10 @@ export function drawSwimmer(heading: SwimHeading, look: PlayerLook): readonly Pi
       arm.limb(turned(4, 1.5), turned(7.5, 7 + pull * 0.6), 1.5, 1.2);
       arm.limb(turned(7.5, 7 + pull * 0.6), turned(9.5, 1.5), 1.2, 1.1);
       arm.drawRimmed(canvas, INK, mix(INK, WET_RIM, 0.85));
+    }
+    if (look.gaze) {
+      paintMask(canvas, look.gaze, skull, 0x16303a, WET_RIM);
+      return canvas.toImage();
     }
     const eye = turned(14.5, -0.5);
     canvas.sprite(Math.round(eye.x) - 2, Math.round(eye.y) - 2, ["iiir", "ighr", "iggr", "iiir"], { g: 0x82c9b5, h: 0xe8fbe4, i: 0x16303a, r: WET_RIM });

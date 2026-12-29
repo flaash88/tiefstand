@@ -1,9 +1,11 @@
 import type { PixelImage, SpeciesDef, StrandedLook } from "../../contracts";
 import type { Beast } from "./beast";
 import { drawCrab } from "./crab";
+import { drawStar } from "./star";
+import { drawUrchin } from "./urchin";
 
-/** Je Verhalten ein Tier. Spuckseestern und Kalkigel kommen noch, bis dahin zeigt die Engine einen Umriss. */
-const BEASTS: Readonly<Partial<Record<SpeciesDef["behavior"], (look: StrandedLook) => readonly Beast[]>>> = { scuttle: drawCrab };
+/** Je Verhalten ein Tier. Wer noch keines hat, bekommt von der Engine einen Umriss. */
+const BEASTS: Readonly<Partial<Record<SpeciesDef["behavior"], (look: StrandedLook) => readonly Beast[]>>> = { scuttle: drawCrab, cling: drawStar, roll: drawUrchin };
 
 export const drawStranded = ({ behavior }: Pick<SpeciesDef, "behavior">, look: StrandedLook): readonly PixelImage[] => BEASTS[behavior]?.(look).map(({ canvas }) => canvas.toImage()) ?? [];
 
