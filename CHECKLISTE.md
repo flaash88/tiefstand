@@ -74,11 +74,11 @@ Die Aufgaben dazu entstehen mit Schritt 4.
 - [ ] Weiterschlagen durch Halten
 - [ ] Große Tiere weniger unheimlich
 - [ ] Gamepad
-- [ ] Statistik und kleine Erfolge, nur im eigenen Spielstand
 
 ## Noch offen, Daniel entscheidet
 
 - Englische Fassung: ja oder nein, und wann
+- Statistik und kleine Erfolge, nur im eigenen Spielstand: ja oder nein
 
 ## Mit Absicht nicht
 
