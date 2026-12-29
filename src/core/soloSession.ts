@@ -22,6 +22,8 @@ interface SoloOptions {
    * Misslingt es, bleibt die Schleuse zu. Fehlt es, öffnet sie ohne Sicherung.
    */
   readonly secure?: ((before: GameState) => Promise<boolean>) | undefined;
+  /** Der Übungsraum stellt vor jedem Schritt um, was er braucht. Im echten Spiel fehlt es. */
+  readonly before?: ((state: GameState) => GameState) | undefined;
 }
 
 /** Kennung des einzigen Spielers. Sie steht so auch in jedem Spielstand. */
@@ -30,7 +32,7 @@ export const SOLO_PLAYER = "solo";
 const opensSluice = ({ command }: PlayerCommand) => command.type === "setSluiceConsent" && command.consent;
 
 /** Ein Spieler, alles im Browser, ohne Server. */
-export function createSoloSession(content: GameContent, { seed, saved, secure }: SoloOptions): GameSession {
+export function createSoloSession(content: GameContent, { seed, saved, secure, before }: SoloOptions): GameSession {
   const simulation = createSimulation(content);
   const events = createEventBus();
   let state = saved ?? simulation.start({ seed, players: [SOLO_PLAYER] });
@@ -42,9 +44,9 @@ export function createSoloSession(content: GameContent, { seed, saved, secure }:
 
   const isHalted = () => paused || suspended;
   const change = (apply: () => void) => {
-    const before = isHalted();
+    const wasHalted = isHalted();
     apply();
-    if (isHalted() !== before) events.emit({ name: before ? "gameResumed" : "gamePaused", payload: {} });
+    if (isHalted() !== wasHalted) events.emit({ name: wasHalted ? "gameResumed" : "gamePaused", payload: {} });
   };
 
   return {
@@ -73,6 +75,7 @@ export function createSoloSession(content: GameContent, { seed, saved, secure }:
     },
     step(input) {
       if (isHalted() || securing === "running") return;
+      if (before) state = before(state);
       const refused = securing === "failed" ? waiting.filter(opensSluice) : [];
       const commands = waiting.filter((command) => !refused.includes(command));
       const result = simulation.step(state, { inputs: [{ player: SOLO_PLAYER, input }], commands });

@@ -1,6 +1,8 @@
 import type { Vec2 } from "../contracts";
 
-export type Action = "jump" | "mine" | "build" | "interact";
+export type Action = "jump" | "mine" | "build" | "interact" | "dodge";
+/** Für Ausweichen gibt es keinen Knopf am Bildschirm. */
+export type PadAction = Exclude<Action, "dodge">;
 
 /**
  * So lange zählt auch der kürzeste Tipp als gedrückt. Die Spiellogik fragt nur einmal pro Bild nach,
@@ -44,7 +46,7 @@ export function createActionPresses(now: () => number, onPress: (action: Action)
 }
 
 export interface ActionTarget extends Vec2 {
-  readonly action: Action;
+  readonly action: PadAction;
   readonly radius: number;
 }
 
@@ -52,8 +54,8 @@ export interface ActionTarget extends Vec2 {
 const THUMB_SLACK = 22;
 
 /** Der Knopf, der dem Daumen am nächsten ist. Gemessen wird vom Rand, damit kleine Knöpfe nicht untergehen. */
-export function nearestAction(thumb: Vec2, targets: readonly ActionTarget[]): Action | null {
-  let best: Action | null = null;
+export function nearestAction(thumb: Vec2, targets: readonly ActionTarget[]): PadAction | null {
+  let best: PadAction | null = null;
   let bestGap = THUMB_SLACK;
   for (const { action, x, y, radius } of targets) {
     const gap = Math.hypot(thumb.x - x, thumb.y - y) - radius;

@@ -1,4 +1,4 @@
-import type { InputFrame, PlayerPose, PlayerState, TuningFile } from "../contracts";
+import type { InputFrame, PlayerPose, PlayerState, TuningFile, Vec2 } from "../contracts";
 import { approach, clamp, EPSILON, firstTile, lastTile, stickDirection } from "./geometry";
 import type { World } from "./world";
 
@@ -38,7 +38,7 @@ export const isHeadUnderWater = (player: PlayerState, world: World, tuning: Play
   wetAt(player, BREATH_LINE, world, tuning);
 
 /** Steckt eine Figur mit den Füßen an diesem Punkt in etwas Festem? Bloßes Berühren zählt nicht. */
-export function overlapsSolid({ x, y }: PlayerState["position"], world: World, { width, height }: PlayerTuning): boolean {
+export function overlapsSolid({ x, y }: Vec2, world: World, { width, height }: Pick<PlayerTuning, "width" | "height">): boolean {
   for (let ty = firstTile(y - height); ty <= lastTile(y); ty++) {
     for (let tx = firstTile(x - width / 2); tx <= lastTile(x + width / 2); tx++) {
       if (world.isSolid(tx, ty)) return true;
@@ -47,13 +47,22 @@ export function overlapsSolid({ x, y }: PlayerState["position"], world: World, {
   return false;
 }
 
-/** Bewegt die Figur um einen Schritt: an Land, auf der Leiter oder im Wasser. */
+/** Etwas trägt die Figur zur Seite, statt dass sie läuft. */
+export interface Drive {
+  /** Felder pro Sekunde, nach rechts positiv. */
+  readonly speed: number;
+  /** Hält vor Kanten an, statt hinunterzufallen. */
+  readonly staysOnGround: boolean;
+}
+
+/** Bewegt die Figur um einen Schritt: an Land, auf der Leiter oder im Wasser. Mit `drive` lenkt sie nicht selbst. */
 export function movePlayer(
   player: PlayerState,
   input: InputFrame,
   world: World,
   tuning: PlayerTuning,
   dt: number,
+  drive: Drive | null = null,
 ): MovementResult {
   const { control } = player;
   const halfWidth = tuning.width / 2;
@@ -61,8 +70,8 @@ export function movePlayer(
 
   let { x, y } = player.position;
   let { x: vx, y: vy } = player.velocity;
-  const stickX = clamp(input.moveX, -1, 1);
-  const stickY = clamp(input.moveY, -1, 1);
+  const stickX = drive ? 0 : clamp(input.moveX, -1, 1);
+  const stickY = drive ? 0 : clamp(input.moveY, -1, 1);
   const vertical = stickDirection(stickY);
 
   const climbable = (row: number) => world.isClimbable(Math.floor(x), row);
@@ -104,9 +113,11 @@ export function movePlayer(
   } else if (swimming) {
     vx = approach(vx, stickX * tuning.swimSpeed, tuning.gravity * dt);
   } else {
-    vx = stickX * tuning.runSpeed;
+    vx = drive ? drive.speed : stickX * tuning.runSpeed;
   }
+  const fromX = x;
   x += vx * dt;
+  if (drive?.staysOnGround && isSupported()) x = lastFooting(fromX, x);
   const pushesWall = blocked(x, y);
   if (pushesWall) {
     x = vx > 0 ? lastTile(x + halfWidth) - halfWidth : firstTile(x - halfWidth) + 1 + halfWidth;
@@ -115,7 +126,7 @@ export function movePlayer(
 
   // Senkrecht
   let grounded = !climbing && !floating && vy >= 0 && isSupported();
-  const canJump = swimming ? breathing : grounded || control.airborneSeconds <= tuning.jumpGraceSeconds;
+  const canJump = !drive && (swimming ? breathing : grounded || control.airborneSeconds <= tuning.jumpGraceSeconds);
   if (!climbing && !jumped && wantsJump && canJump) jump();
   if (!jumped && pushesWall && vertical !== 1 && vy >= 0) climbOut();
   if (jumped) grounded = false;
@@ -171,6 +182,20 @@ export function movePlayer(
     jumped,
     landingSpeed,
   };
+
+  /** So weit kommt man von `from` nach `to`, ohne dass die Mitte der Figur über eine Kante hinausragt. */
+  function lastFooting(from: number, to: number): number {
+    const side = Math.sign(to - from);
+    const row = Math.floor(y + CONTACT);
+    const holds = (column: number) => world.isSolid(column, row) || isLadderTop(row) || world.isClimbable(column, row);
+    if (side === 0) return to;
+    for (let column = Math.floor(from); ; column += side) {
+      const edge = side > 0 ? column + 1 : column;
+      if (!holds(column)) return from;
+      if (side > 0 ? to < edge : to >= edge) return to;
+      if (!holds(column + side)) return edge - side * CONTACT;
+    }
+  }
 
   /** Wer an der Oberfläche oder oben auf der Leiter gegen eine Kante drängt, will hinauf. */
   function climbOut(): void {

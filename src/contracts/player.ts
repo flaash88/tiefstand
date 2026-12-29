@@ -31,6 +31,14 @@ export interface Blackout {
   readonly durationSeconds: number;
 }
 
+/** Im Gespräch geht die Figur von selbst neben die Person und bleibt dort, bis es endet. */
+export interface TalkState {
+  /** Die Person als Objekt der Karte. */
+  readonly with: ObjectId;
+  /** Dort steht die Figur am Ende, Mitte zwischen den Füßen. */
+  readonly standX: number;
+}
+
 /** Alles, was einem einzelnen Spieler gehört. */
 export interface PlayerState {
   readonly id: PlayerId;
@@ -57,6 +65,8 @@ export interface PlayerState {
   readonly fighter?: FighterState;
   /** Rastplatz, an dem die Figur nach einer Ohnmacht aufwacht. Fehlt er oder steht er nicht mehr, ist es der Hafen. */
   readonly restPlace?: PlacedId | null;
+  /** Fehlt oder `null`: Die Figur redet mit niemandem, der in der Welt steht. */
+  readonly talk?: TalkState | null;
   /** Bauteil, das `InputFrame.build` als Nächstes setzt. */
   readonly selectedPlaceable: ItemId | null;
   readonly control: PlayerControl;
@@ -93,7 +103,7 @@ export interface PlayerFocus {
   readonly nearbyRestPlace?: PlacedId | null;
   /** Ein Gestrandeter hat es auf die Figur abgesehen oder ist nahe. Dann zeigt sich die Kerze, und Hinweise treten zurück. */
   readonly isThreatened?: boolean;
-  /** Flugbahn dessen, was die Figur gerade wirft oder schießt, von der Hand bis zum Ziel. `null`: Es fliegt nichts. */
+  /** Beim Ausholen mit Eimer oder Fernwaffe: So würde es fliegen, von der Hand bis zum Ziel. Sonst `null`. */
   readonly trajectory?: readonly Vec2[] | null;
   /** Steht die Figur im Hafen? Dann gehen auch Rezepte mit `station: "harbor"`. */
   readonly inHarbor: boolean;

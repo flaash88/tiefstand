@@ -13,6 +13,8 @@ export interface SavePanel {
   reset(): void;
   /** Liefert, ob eine Frage offen war. Esc verneint sie. */
   dismiss(): boolean;
+  /** Das Speichern klappt gerade nicht. */
+  isFailing(): boolean;
   destroy(): void;
 }
 
@@ -52,7 +54,7 @@ export function createSavePanel(game: GameHandle, saves: SaveControls, isTouch: 
   const seldom = el("div", "seldom");
   const backupList = el("div", "choices");
   const older = el("div", "older hidden", el("h2", "", words.backups), backupList);
-  const node = el("div", "saves", el("h2", "", words.title), status, row, seldom, older);
+  const node = el("div", "saves", status, row, seldom, older);
 
   const warning = button("choice save-warning hidden", `${words.failedShort}. ${words.failedHow}`, el("strong", "", words.failedShort), el("span", "", words.failedHow));
   warning.setAttribute("role", "alert");
@@ -200,6 +202,7 @@ export function createSavePanel(game: GameHandle, saves: SaveControls, isTouch: 
     if (next === isFailing) return;
     isFailing = next;
     warning.classList.toggle("hidden", !next);
+    node.classList.toggle("failing", next);
     if (!isAsking) rest();
   };
   const stopListening = [game.events.on("saveFailed", () => failing(true)), game.events.on("gameSaved", () => failing(false))];
@@ -208,6 +211,7 @@ export function createSavePanel(game: GameHandle, saves: SaveControls, isTouch: 
   return {
     node,
     warning,
+    isFailing: () => isFailing,
     reset() {
       askedFrom = null;
       listBackups();

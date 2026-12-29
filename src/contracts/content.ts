@@ -4,6 +4,7 @@ import type { SpeciesId } from "./actors";
 import type { CombatTuning, FoodDef, GadgetDef, SpeciesDef, WeaponDef } from "./combat";
 import type { ItemStack } from "./inventory";
 import type { PlacedKind } from "./placed";
+import type { Facing } from "./player";
 import type { Condition, Cue, DecisionDef, DialogDef, QuestDef } from "./story";
 import type {
   ItemId,
@@ -99,8 +100,13 @@ export interface StationDef {
   readonly cost: readonly ItemStack[];
 }
 
+/** Ordnung im Craften-Fenster. `diving`: Luft und Tauchen, `building`: Bauteile. */
+export type RecipeGroup = "tool" | "diving" | "weapon" | "building" | "furniture" | "food" | "clothing";
+
 export interface RecipeDef {
   readonly id: RecipeId;
+  /** Fehlt sie, folgt sie aus der Art des Ergebnisses. */
+  readonly group?: RecipeGroup;
   /** `harbor`: an der Werkbank. */
   readonly station: "anywhere" | "harbor";
   /** Dazu muss dieser Werkplatz stehen. Dann ist `station` immer `harbor`. */
@@ -244,6 +250,8 @@ export interface SluiceObject extends MapObjectBase {
 export interface VoiceObject extends MapObjectBase {
   readonly kind: "voice";
   readonly voice: VoiceId;
+  /** Dorthin schaut die Person, wenn niemand mit ihr redet. Fehlt es, nach rechts. */
+  readonly facing?: Facing;
 }
 
 /** Einmalig aufzuheben, im Koop von einem der Spieler. */

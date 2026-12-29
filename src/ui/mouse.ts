@@ -38,6 +38,8 @@ export interface Mouse {
   pointer(): Vec2 | null;
   /** Jemand arbeitet mit Tasten: Das Spiel zielt selbst, bis sich die Maus wieder bewegt. */
   rest(): void;
+  /** Zielt gerade das Spiel selbst? Über einem Fenster zielt niemand, gespielt wird trotzdem mit der Maus. */
+  isResting(): boolean;
   /** Einmal pro Bild: entscheidet wartende Rechtsklicks. */
   update(): void;
   release(): void;
@@ -102,6 +104,7 @@ export function createMouse(target: Window, { now, presses, isWorld, tick, right
 
   return {
     pointer: () => click?.at ?? (at && !isResting && (isOverWorld || working !== 0) ? at : null),
+    isResting: () => isResting,
     rest() {
       if (working === 0) isResting = true;
     },

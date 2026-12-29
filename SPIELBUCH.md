@@ -40,11 +40,13 @@ Du lebst auf einer Felsnadel im Meer und senkst es Stufe für Stufe ab. Was eben
 | Karte | M |
 | Pause | Esc |
 | Tauchlicht an und aus | L |
+| Im Craften-Fenster | Pfeile wählen, E craftet, G merkt einen Liebling, Tab sucht. Die Figur läuft solange mit WASD. |
 
 - **Strg und Alt bleiben frei.** Im Browser schließt Strg+W das Fenster, und W hält man ständig. Fünfmal Umschalt ruft unter Windows eine Rückfrage auf, darum geht Ausweichen auch ohne diese Taste, und jede Taste ist umlegbar.
 - **Leicht und schwer:** Beim Drücken holt die Figur aus. Früh loslassen schlägt leicht, halten schlägt schwer. So fühlt sich beides sofort an.
 - **Reichweiten:** abbauen und benutzen 2 Felder, bauen 6, Waffen laut Tabelle.
-- **Links ist immer „Hand benutzen“:** Mit der Hacke wird abgebaut, mit der Waffe zugeschlagen. Die Leiste zeigt, was man hält.
+- **Links ist immer „Hand benutzen“:** Mit der Hacke wird abgebaut, mit der Waffe zugeschlagen. Die Leiste zeigt, was man hält, und an ihren Enden, was die linke und die rechte Maustaste gerade tun.
+- **Zahlen:** Sobald man kämpfen kann, ist 1 das Werkzeug, 2 die Nahkampfwaffe, 3 die Fernwaffe, ab 4 kommen die Bauteile. Dieselbe Zahl noch einmal nimmt wieder das Werkzeug.
 - **Verzeihen:** Sprung zählt kurz nach der Kante und kurz vor der Landung noch. Ausweichen bricht das Ausholen ab, aber nicht das Nachschwingen nach einem Schlag.
 - **Sprache der Oberfläche:** Der Knopf heißt **Craften**, der Reiter ebenso. Nicht „Machen“, nicht „Herstellen“.
 
@@ -445,7 +447,8 @@ Drei Sätze zu je zwei Teilen, Jacke und Helm. Man sieht sie an der Figur, der S
 
 - **Jeder Angriff kündigt sich an:** mindestens 0,4 Sekunden, mit Haltung, Ton und einem hellen Rand. Wer aufpasst, wird nie unfair getroffen.
 - **Ausweichen:** kurzer Satz über 3 Felder, 0,3 Sekunden unverwundbar, danach 0,8 Sekunden Pause. Man kommt durch Gegner hindurch, nicht durch Wände, und fällt nicht von Kanten. Keine Ausdaueranzeige.
-- **Wucht:** Treffer halten das Bild für 0,05 Sekunden an, dazu Splitter, Rückstoß, ein Ton je Panzerung. Der letzte Treffer wirkt doppelt so stark.
+- **Wucht:** Treffer halten das Bild für 0,05 Sekunden an, dazu Splitter, Rückstoß, ein Ton je Panzerung. Stillstand, Rückstoß und Splitter beginnen im selben Bild. Der letzte Treffer wirkt doppelt so stark.
+- **Gefahr leuchtet:** Was einen Angriff anzeigt oder treffen kann, dunkeln Nacht und Nebel nicht ab.
 - **Höchstens drei Gegner** greifen gleichzeitig an, alle anderen lauern.
 - **Nach einem Treffer** ist man 0,6 Sekunden sicher.
 - **Das Besondere: Wasser als Waffe.** Wer verkrustet ist, schluckt 70 % des Schadens. Es gibt zwei Wege hindurch:
