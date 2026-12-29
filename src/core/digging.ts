@@ -12,10 +12,12 @@ import { gather, holdsBundle } from "./bundles";
 import { EPSILON, firstTile, lastTile, stickDirection } from "./geometry";
 import { bestTool, payItems } from "./inventory";
 import { occupiesTile, spawnPoint } from "./objects";
+import { holdsPlaced } from "./placed";
 import { canReachTo } from "./sight";
 import { emit, findPlayer, updatePlayer, type Step } from "./step";
 import { changeTiles } from "./water";
 import type { World } from "./world";
+import { mayChange } from "./zones";
 
 interface Aim {
   readonly column: number;
@@ -30,8 +32,8 @@ interface Aim {
   readonly reach: number;
 }
 
-function aimOf(content: GameContent, player: PlayerState): Aim {
-  const { height, reach } = content.tuning.player;
+function aimOf(content: GameContent, player: PlayerState, reach = content.tuning.player.reach): Aim {
+  const { height } = content.tuning.player;
   const { lastInput } = player.control;
   return {
     column: Math.floor(player.position.x),
@@ -51,11 +53,11 @@ function rowsBetween(from: number, to: number): number[] {
 }
 
 /** Das Feld unter dem freien Zielpunkt, soweit die Figur hinkommt. `undefined`, wenn die Logik selbst zielen soll. */
-function aimedTile(content: GameContent, world: World, player: PlayerState): TilePos | null | undefined {
+function aimedTile(content: GameContent, world: World, player: PlayerState, tiles: number): TilePos | null | undefined {
   const { aim } = player.control.lastInput;
   if (!aim) return undefined;
   const at = { x: Math.floor(aim.x), y: Math.floor(aim.y) };
-  const { column, headRow, footRow, reach } = aimOf(content, player);
+  const { column, headRow, footRow, reach } = aimOf(content, player, tiles);
   const isNear = Math.abs(at.x - column) <= reach && at.y >= headRow - reach && at.y <= footRow + reach;
   return isNear && world.isInside(at.x, at.y) && canReachTo(world, player, at, content.tuning.player) ? at : null;
 }
@@ -70,12 +72,18 @@ interface MineTarget {
 function mineTarget(content: GameContent, state: GameState, world: World, player: PlayerState): MineTarget | null {
   const { column, headRow, footRow, forward, vertical, lean, reach } = aimOf(content, player);
   const carriesObject = ({ x, y }: TilePos) =>
+    holdsPlaced(state, { x, y: y - 1 }) ||
     content.map.objects.some((object) => object.x === x && object.y === y - 1 && occupiesTile(state, object));
   const isLadder = ({ x, y }: TilePos) => world.isClimbable(x, y);
   // Leitern aus der Karte sind fest. Ohne sie wäre mancher Ort nicht mehr zu erreichen.
   const isFixed = (at: TilePos) => isLadder(at) && world.originalAt(at.x, at.y) === world.tileAt(at.x, at.y);
-  const isMineable = (at: TilePos) => world.defAt(at.x, at.y)?.mining !== undefined && !carriesObject(at) && !isFixed(at);
-  const aimed = aimedTile(content, world, player);
+  const isMineable = (at: TilePos) => {
+    const def = world.defAt(at.x, at.y);
+    if (!def?.mining || at.y >= world.saltY || carriesObject(at) || isFixed(at)) return false;
+    // Mit dem Boden geht auch der Bewuchs, also darf er ebenfalls nicht geschützt sein.
+    return [{ at, def }, ...growthOn(world, at)].every((loosened) => mayChange(content.map, loosened.at, loosened.def.id));
+  };
+  const aimed = aimedTile(content, world, player, content.tuning.player.reach);
   if (aimed !== undefined) return aimed && isMineable(aimed) ? { at: aimed, needsPress: isLadder(aimed) } : null;
 
   // Jeder Strahl ist eine Reihe von Feldern, die nächsten zuerst.
@@ -111,8 +119,8 @@ function mineTarget(content: GameContent, state: GameState, world: World, player
 export function buildTarget(content: GameContent, state: GameState, world: World, player: PlayerState): TilePos | null {
   const tile = placedTile(content, player);
   if (!tile) return null;
-  const { column, headRow, footRow, forward, vertical, lean, reach } = aimOf(content, player);
-  const { width, height } = content.tuning.player;
+  const { width, height, reach: usualReach, buildReach = usualReach } = content.tuning.player;
+  const { column, headRow, footRow, forward, vertical, lean, reach } = aimOf(content, player, buildReach);
 
   // Auch der Rückkehrpunkt bleibt frei, sonst wacht jemand mitten in einer Planke auf.
   const keepFree = [spawnPoint(content.map), ...state.players.filter(({ presence }) => presence !== "gone").map(({ position }) => position)];
@@ -127,11 +135,14 @@ export function buildTarget(content: GameContent, state: GameState, world: World
   const isFree = (at: TilePos) =>
     world.isInside(at.x, at.y) &&
     world.tileAt(at.x, at.y) === null &&
+    at.y < world.saltY &&
+    mayChange(content.map, at, tile.id) &&
+    !holdsPlaced(state, at) &&
     [[0, 1], [-1, 0], [1, 0], [0, -1]].some(([dx = 0, dy = 0]) => world.tileAt(at.x + dx, at.y + dy) !== null) &&
     !content.map.objects.some((object) => object.x === at.x && object.y === at.y && occupiesTile(state, object)) &&
     !(tile.solid && (isKeptFree(at) || holdsBundle(state, at))) &&
     canReachTo(world, player, at, content.tuning.player);
-  const aimed = aimedTile(content, world, player);
+  const aimed = aimedTile(content, world, player, buildReach);
   if (aimed !== undefined) return aimed && isFree(aimed) ? aimed : null;
 
   // Festes braucht Platz neben der Figur, Leitern dürfen direkt daneben oder am eigenen Platz stehen.
@@ -191,7 +202,7 @@ export function mine(step: Step, id: PlayerId, input: InputFrame, isNewPress: bo
 
   setMining(null);
   const loosened = [{ at: target, def: tile }, ...growthOn(world, target)];
-  changeTiles(step, loosened.map(({ at }) => ({ ...at, tile: null })));
+  changeTiles(step, loosened.map(({ at }) => ({ ...at, tile: null, day: step.state.clock.day })));
   for (const { at, def } of loosened) {
     emit(step, "tileMined", { player: id, ...at, tile: def.id });
     for (const drop of def.mining?.drops ?? []) {
@@ -222,7 +233,7 @@ export function build(step: Step, id: PlayerId): void {
   const inventory = payItems(player.inventory, [{ item, count: 1 }]);
   if (!target || !tile || !inventory) return;
 
-  changeTiles(step, [{ ...target, tile: tile.id }]);
+  changeTiles(step, [{ ...target, tile: tile.id, day: step.state.clock.day }]);
   updatePlayer(step, id, { inventory, selectedPlaceable: inventory.counts[item] === undefined ? null : item });
   emit(step, "tileBuilt", { player: id, ...target, tile: tile.id });
 }

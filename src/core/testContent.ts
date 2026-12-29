@@ -17,6 +17,8 @@ export const testTiles: readonly TileDef[] = [
   { id: "dead-coral", solid: true, climbable: false },
   { id: "weed", solid: false, climbable: false, growth: true, whenDry: "dry-weed" },
   { id: "dry-weed", solid: false, climbable: false, growth: true },
+  { id: "hatch", solid: false, holdsWater: true, climbable: false, mining: { seconds: 0.2, power: 0, drops: [{ item: "hatch", count: 1 }] } },
+  { id: "grate", solid: true, holdsWater: false, climbable: false },
 ];
 
 export const testItems: readonly ItemDef[] = [
@@ -25,6 +27,7 @@ export const testItems: readonly ItemDef[] = [
   { id: "fiber", kind: "material" },
   { id: "ladder", kind: "placeable", places: "ladder" },
   { id: "block", kind: "placeable", places: "chalk" },
+  { id: "hatch", kind: "placeable", places: "hatch" },
   { id: "pickaxe", kind: "tool", miningPower: 1 },
   { id: "bottle", kind: "tool", airBonusSeconds: 10 },
   { id: "tank", kind: "tool", airBonusSeconds: 25 },
@@ -67,7 +70,7 @@ export function testMap(
     name: "Test",
     stage: 1,
     startSurfaceY,
-    legend: { "#": "rock", k: "chalk", o: "ore", H: "ladder", a: "algae", b: "bush", c: "coral", w: "weed" },
+    legend: { "#": "rock", k: "chalk", o: "ore", H: "ladder", a: "algae", b: "bush", c: "coral", w: "weed", h: "hatch", g: "grate" },
     rows,
     objects: [{ id: "start", kind: "spawn", ...spawn }, ...objects],
   };

@@ -77,7 +77,7 @@ Du lebst auf einer Felsnadel im Meer und senkst es Stufe für Stufe ab. Was eben
 
 **Unter jeder Stufe liegt eine Schicht aus schwerem Salzwasser.** Man sieht sie flimmern, und darunter schon Lichter und Umrisse. Wer hineintaucht, wird sanft wieder hinaufgetragen wie ein Korken.
 
-- Sie hält auch, was man baut oder wirft: Alles treibt wieder herauf. So gibt es keinen Umweg mit Räumen, Leitern oder einem Partner am Seil.
+- Sie hält auch, was man baut oder wirft: Alles treibt wieder herauf. Auch graben kann man darunter nicht. So gibt es keinen Umweg mit Stollen, Räumen, Leitern oder einem Partner am Seil.
 - Beim Absenken zieht die Schleuse zuerst das schwere Wasser ab. Danach liegt die Schicht eine Stufe tiefer.
 - Keine unsichtbare Wand, kein Verbotsschild. Man versteht sie beim ersten Versuch.
 
@@ -806,7 +806,8 @@ Jederzeit umstellbar, ohne Kommentar des Spiels. Dazu: Schriftgröße in drei St
 - **Instrumente** dürfen klingen wie gebaut, nicht wie ein nachgemachtes Orchester: verstimmtes Klavier, Harmonium, gezupfte Saiten, Glas, Metall, Pfeifen.
 - **Bosse hört man, bevor man sie sieht.**
 - **19 Uhr:** Die Musik schweigt, bevor der Funk kommt.
-- **Titelmelodie:** eine eigene Melodie, die man nachsummen und pfeifen kann, auch ganz ohne Begleitung. Anfangs hört man nur Bruchstücke: am Funk, im Wind, von Veit gepfiffen. Ganz erklingt sie erst spät.
+- **Titelmelodie:** eine eigene Melodie, die man nachsummen und pfeifen kann, auch ganz ohne Begleitung. Anfangs hört man nur Bruchstücke: am Funk, im Wind, von Veit gepfiffen. Ganz erklingt sie erst spät. **Gewählt ist „Gute Nacht da oben“** (Daniel, 29.12.2026), ein wiegender Dreier. Noten in `src/audio/music/drafts.ts`, zum Anhören in `docs/klang/m7/`.
+- **Vorgemerkt** sind die beiden anderen Entwürfe: „Lose Planke“ für Steg und Angeln, „Der Pegel sinkt“ für die Tiefe. Beide kommen erst später ins Spiel.
 - **Jede Tiefe klingt anders:** oben hell und lebendig, unten fast still.
 - **Klingt Musik aus Code auch nach drei Anläufen künstlich,** entscheidet Daniel über einen anderen Weg.
 

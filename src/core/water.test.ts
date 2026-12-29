@@ -1,16 +1,18 @@
 import { describe, expect, it } from "vitest";
-import type { MapObject, TileId, TilePos } from "../contracts";
+import type { MapObject, MapZone, TileId, TilePos } from "../contracts";
 import { testContent, testMap } from "./testContent";
 import { testGame } from "./testGame";
 import type { Step } from "./step";
-import { afterLowering, changeTiles, drynessOf } from "./water";
+import { afterLowering, changeTiles, drynessOf, fillWithRain } from "./water";
 
 const sluice = (lowersToY: number, id = "tor"): MapObject => ({ id, kind: "sluice", x: 1, y: 0, repairCost: [], lowersToY });
 
 /** `surfaceY` am Anfang, gesenkt wird auf `lowersToY`. Die Figur steht oben links außer Reichweite des Wassers. */
-function sea(rows: string[], surfaceY: number, lowersToY = surfaceY) {
-  const content = testContent(testMap(rows, { x: 0, y: 0 }, surfaceY, [sluice(lowersToY)]));
+function sea(rows: string[], surfaceY: number, lowersToY = surfaceY, zones: readonly MapZone[] = []) {
+  const content = testContent({ ...testMap(rows, { x: 0, y: 0 }, surfaceY, [sluice(lowersToY)]), zones });
   const g = testGame(content);
+  const spilled: Step["events"] = [];
+  const begin = (): Step => ({ content, worldOf: g.simulation.worldOf, events: [], state: g.state() });
   const open = (...ids: string[]) => g.patch({ progress: { ...g.state().progress, openedSluices: ids } });
   return {
     ...g,
@@ -24,11 +26,20 @@ function sea(rows: string[], surfaceY: number, lowersToY = surfaceY) {
     /** Ändert Kacheln wie Abbauen und Bauen, nur ohne Figur in der Nähe. */
     set(tile: TileId | null, ...at: TilePos[]) {
       for (const { x, y } of at) {
-        const step: Step = { content, worldOf: g.simulation.worldOf, events: [], state: g.state() };
+        const step = begin();
         changeTiles(step, [{ x, y, tile }]);
         g.patch(step.state);
+        spilled.push(...step.events);
       }
     },
+    rain() {
+      const step = begin();
+      fillWithRain(step);
+      g.patch(step.state);
+    },
+    spilled,
+    /** Wo gerade Wasser versickert, von oben nach unten. */
+    puddles: () => (g.state().water.spills ?? []).flatMap(({ cells }) => cells.map(({ x, y }) => `${x},${y}`)),
     /** Die Karte mit `~` für jedes nasse Feld. */
     picture: () => rows.map((row, y) => [...row].map((_, x) => (g.world().isWet(x, y) ? "~" : g.world().isSolid(x, y) ? "#" : ".")).join("")),
   };
@@ -93,13 +104,13 @@ describe("Restseen", () => {
     expect(g.state().water.pools).toEqual([]);
   });
 
-  it("füllen eine Grube im eigenen Grund und laufen in eine Höhle darunter aus", () => {
+  it("füllen eine Grube im eigenen Grund und laufen in eine Höhle darunter, bis beide gleich hoch stehen", () => {
     const g = basin();
     g.set(null, { x: 4, y: 4 });
     expect(g.picture().slice(1, 5)).toEqual([".#~~~#..", ".#~~~#..", ".#~~~#..", ".###~##."]);
     g.set(null, { x: 2, y: 4 });
-    // Die Höhle liegt trocken. Das Wasser verteilt sich dort und versickert, statt sich zu vermehren.
-    expect(g.state().water.pools).toEqual([{ surfaceY: 4, cells: [{ x: 4, y: 4 }] }]);
+    // Zehn Felder Wasser bleiben zehn: Höhle und Loch nehmen drei, dafür fehlt oben eine Reihe.
+    expect(g.picture().slice(1, 6)).toEqual([".#...#..", ".#~~~#..", ".#~~~#..", ".#~#~##.", ".#~~###."]);
   });
 
   it("werden durch eine gebaute Wand geteilt und durch deren Abbau wieder eins", () => {
@@ -138,6 +149,137 @@ describe("Restseen", () => {
     const g = sea(["....", "..#.", "..#.", "####", "....", "####"], 1, 4);
     g.lower();
     expect(g.state().water.pools).toEqual([]);
+  });
+});
+
+describe("Was Wasser hält", () => {
+  it("ist nicht dasselbe wie das, was die Figur aufhält: Eine Luke ist offen und dicht, ein Gitter fest und durchlässig", () => {
+    const hatch = sea([".....", ".#.#.", ".#h#.", ".....", "#####"], 1);
+    expect(hatch.world().isSolid(2, 2)).toBe(false);
+    expect([hatch.world().isWet(2, 1), hatch.world().isWet(2, 2), hatch.world().isWet(2, 3)]).toEqual([false, false, true]);
+    const room = sea([".....", "###..", "#.h..", "###..", "#####"], 0);
+    expect([room.world().isWet(1, 2), room.world().isWet(3, 2)]).toEqual([false, true]);
+    const grate = sea([".....", "###..", "#.g..", "###..", "#####"], 0);
+    expect(grate.world().isSolid(2, 2)).toBe(true);
+    expect([grate.world().isWet(1, 2), grate.world().isWet(2, 2)]).toEqual([true, true]);
+  });
+
+  it("behält beim Absenken ein Becken hinter einer Luke und lässt es durch ein Gitter auslaufen", () => {
+    const rows = (gate: string) => [".......", ".#...#.", `.#...${gate}.`, ".#####.", ".......", "#######"];
+    const closed = sea(rows("h"), 0, 5);
+    closed.lower();
+    expect(closed.state().water.pools).toMatchObject([{ surfaceY: 1 }]);
+    const leaky = sea(rows("g"), 0, 5);
+    leaky.lower();
+    expect(leaky.state().water.pools).toEqual([]);
+  });
+});
+
+describe("Schwall", () => {
+  const TOWER = ["............", "..#..#......", "..#..#......", "..####......", "............", "............", "############", "############"];
+  const tower = () => {
+    const g = sea(TOWER, 0, 7);
+    g.lower();
+    expect(g.state().water.pools).toMatchObject([{ surfaceY: 1, cells: { length: 4 } }]);
+    return g;
+  };
+
+  it("fällt an der Öffnung hinunter und bedeckt unten drei Sekunden lang ebenso viele Felder", () => {
+    const g = tower();
+    g.set(null, { x: 4, y: 3 });
+    expect(g.state().water.pools).toEqual([]);
+    expect(g.puddles()).toEqual(["2,5", "3,5", "4,5", "5,5"]);
+    expect(g.spilled).toContainEqual({ name: "waterSpilled", payload: { at: { x: 4, y: 3 }, cells: 4 } });
+    // Es ist kein Becken: Niemand schwimmt darin.
+    expect(g.world().isWet(4, 5)).toBe(false);
+    g.run(2.9);
+    expect(g.puddles()).toHaveLength(4);
+    g.run(0.2);
+    expect(g.puddles()).toEqual([]);
+  });
+
+  it("bleibt unten stehen, wenn die Mulde dicht ist, und wird dabei nicht mehr", () => {
+    const g = sea(["............", "..#..#......", "..#..#......", "..####......", "............", "...#..#.....", "...#..#.....", "############"], 0, 7);
+    g.lower();
+    // Unten stand schon Wasser. Ohne es ist die Mulde leer, wie nach dem Schöpfen mit einer Pumpe.
+    g.patch({ water: { ...g.state().water, pools: g.state().water.pools.filter(({ surfaceY }) => surfaceY === 1) } });
+    g.set(null, { x: 4, y: 3 });
+    expect(g.state().water.pools).toEqual([{ surfaceY: 5, cells: [4, 5].flatMap((x) => [{ x, y: 5 }, { x, y: 6 }]).toSorted((a, b) => a.y - b.y || a.x - b.x) }]);
+    expect(g.puddles()).toEqual([]);
+  });
+
+  it("verschwindet im Meer, ohne etwas nass zu machen", () => {
+    const g = sea(["......", ".#..#.", ".####.", "......", "......", "######"], 0, 4);
+    g.lower();
+    g.set(null, { x: 2, y: 2 });
+    expect(g.state().water.pools).toEqual([]);
+    expect(g.puddles()).toEqual([]);
+  });
+
+  it("entsteht nicht beim Absenken selbst", () => {
+    const g = sea(TOWER, 0, 7);
+    g.lower();
+    expect(g.heard("waterSpilled")).toEqual([]);
+    expect(g.state().water.spills ?? []).toEqual([]);
+  });
+});
+
+describe("Regen", () => {
+  const ROOF = ["........", ".#...#..", ".#...#..", ".#...#..", ".#####..", "........", "########"];
+  const roof = (zones: readonly MapZone[] = []) => {
+    const g = sea(ROOF, 0, 6, zones);
+    g.lower();
+    return { ...g, full: g.state().water.pools };
+  };
+
+  it("füllt ein geflicktes Becken bis zum früheren Stand und eines mit Loch bis zum Loch", () => {
+    const g = roof();
+    g.set(null, { x: 5, y: 3 });
+    expect(g.state().water.pools).toEqual([]);
+    g.rain();
+    expect(g.state().water.pools).toEqual([]);
+    g.set("chalk", { x: 5, y: 3 });
+    g.rain();
+    expect(g.state().water.pools).toEqual(g.full);
+    g.set(null, { x: 5, y: 2 });
+    g.rain();
+    expect(g.state().water.pools).toMatchObject([{ surfaceY: 3 }]);
+  });
+
+  it("macht aus trockenen Mulden keine neuen Becken", () => {
+    const g = sea(["......", ".#..#.", ".####.", "......", "######"], 3);
+    g.rain();
+    expect(g.state().water.pools).toEqual([]);
+  });
+
+  it("wird nicht gebraucht, wo ein Kampf oder eine Quest das Becken braucht: Nach zwei Tagen ist es wieder voll", () => {
+    const later = (zones: readonly MapZone[]) => {
+      const g = roof(zones);
+      g.set(null, { x: 5, y: 3 });
+      g.set("chalk", { x: 5, y: 3 });
+      const day = g.state().clock.day;
+      return [1, 2].map((days) => {
+        g.patch({ clock: { day: day + days - 1, minuteOfDay: 1439.999 } });
+        g.step();
+        return g.state().water.pools.length;
+      });
+    };
+    expect(later([{ id: "arena", kind: "basin", x: 2, y: 1, width: 3, height: 3 }])).toEqual([0, 1]);
+    expect(later([])).toEqual([0, 0]);
+  });
+});
+
+describe("Fester Kern", () => {
+  const rows = ["........", ".#...#..", ".#...#..", ".#####..", "........", "########"];
+
+  it("läuft beim Absenken leer, außer eine Quest will es anders", () => {
+    const core = { id: "ort", kind: "core", x: 2, y: 1, width: 3, height: 2 } as const;
+    const dry = sea(rows, 0, 5, [core]);
+    dry.lower();
+    expect(dry.state().water.pools).toEqual([]);
+    const wet = sea(rows, 0, 5, [{ ...core, keepsWater: true }]);
+    wet.lower();
+    expect(wet.state().water.pools).toHaveLength(1);
   });
 });
 
@@ -260,7 +402,15 @@ describe("Zufällige Welten", () => {
       g.open("tor");
       for (let i = 0; i < 45; i++) {
         g.run(0.5);
-        g.set(next() < 0.6 ? null : "chalk", { x: pick(width), y: 2 + pick(height - 2) });
+        const volume = () => g.state().water.pools.reduce((sum, { cells }) => sum + cells.length, 0);
+        const before = volume();
+        const isDigging = next() < 0.6;
+        g.set(isDigging ? null : "chalk", { x: pick(width), y: 2 + pick(height - 2) });
+        // Beim Graben kommt höchstens das aufgebrochene Feld selbst dazu, beim Bauen kann das Meer ein Becken hinterlassen.
+        expect(volume(), `Startwert ${seed}, Runde ${i}`).toBeLessThanOrEqual(isDigging ? before + 1 : Infinity);
+        const dry = volume();
+        if (i % 5 === 4) g.rain();
+        expect(volume()).toBeGreaterThanOrEqual(dry);
         const { water } = g.state();
         const world = g.world();
         const inPool = new Set(water.pools.flatMap(({ cells }) => cells.map(({ x, y }) => `${x},${y}`)));
@@ -280,6 +430,7 @@ describe("Zufällige Welten", () => {
             expect(world.isWet(x, y), `Startwert ${seed}, Runde ${i}, Feld ${x},${y}`).toBe(isSea || inPool.has(`${x},${y}`));
           }
         }
+        for (const { x, y } of (water.spills ?? []).flatMap(({ cells }) => cells)) expect(world.isSolid(x, y)).toBe(false);
         for (const { surfaceY, cells } of water.pools) {
           for (const { x, y } of cells) {
             expect(world.isSolid(x, y) || flooded.has(`${x},${y}`) || y < surfaceY || x === 0 || x === width - 1).toBe(false);

@@ -14,6 +14,10 @@ export interface WaterState {
   /** Läuft gerade ein Absenken, steht hier wohin. Sonst null. */
   readonly lowering: WaterLowering | null;
   readonly pools: readonly RemnantPool[];
+  /** Wasser, das gerade irgendwo hinuntergefallen ist und gleich versickert. Man schwimmt nicht darin, es macht nur nass. */
+  readonly spills?: readonly Spill[];
+  /** So standen Becken, bevor sie ausgelaufen sind. Bis dorthin füllt sie der Regen wieder. */
+  readonly drained?: readonly DrainedPool[];
 }
 
 export interface WaterLowering {
@@ -28,4 +32,26 @@ export interface WaterLowering {
 export interface RemnantPool {
   readonly surfaceY: number;
   readonly cells: readonly TilePos[];
+}
+
+/** Schwall aus einem geöffneten Becken. */
+export interface Spill {
+  readonly cells: readonly TilePos[];
+  readonly secondsLeft: number;
+}
+
+export interface DrainedPool extends RemnantPool {
+  /** Tag, an dem es ausgelaufen ist. */
+  readonly day: number;
+}
+
+/**
+ * Das Manometer an der Pumpe. Wird berechnet und nie gespeichert.
+ * Trocken ist nicht dasselbe wie frisch: Ein dichter Raum bleibt trocken, auch wenn niemand darin ist.
+ */
+export interface RoomAir {
+  /** Rundum geschlossen und nicht zu groß. */
+  readonly isTight: boolean;
+  /** Eine Pumpe läuft, und gerade ist jemand hier. */
+  readonly isFresh: boolean;
 }

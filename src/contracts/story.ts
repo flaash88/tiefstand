@@ -18,6 +18,7 @@ import type {
   RadioMessageId,
   RecipeId,
   TilePos,
+  Vec2,
   VoiceId,
 } from "./world";
 
@@ -84,6 +85,19 @@ export type Effect =
 export interface DecisionDef {
   readonly id: DecisionId;
   readonly options: readonly DecisionOptionId[];
+}
+
+/** Der Augenblick, in dem eine Entscheidung gefallen ist. Darauf kommen Gespräche, Erinnerungswand und Epiloge zurück. */
+export interface DecisionMemory {
+  readonly decision: DecisionId;
+  readonly option: DecisionOptionId;
+  readonly day: number;
+  /** Damaliger Pegel, siehe `WaterState.surfaceY`. */
+  readonly surfaceY: number;
+  /** Wo die Figur stand, die es ausgelöst hat. `null`, wenn es ohne jemanden geschah, etwa weil es zu spät war. */
+  readonly position: Vec2 | null;
+  /** Wer es entschieden hat. Bei gemeinsamen Entscheidungen alle, die zugestimmt haben. */
+  readonly players: readonly PlayerId[];
 }
 
 /** `missed`: Es ist zu spät dafür. Auch das ist ein Ausgang und darf Folgen haben. */
