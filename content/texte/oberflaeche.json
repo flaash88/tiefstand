@@ -227,11 +227,12 @@
   },
   "hotbar": {
     "none": "Keiner in der Tasche.",
-    "noneOf": { "ladder": "Keine in der Tasche." },
+    "noneOf": { "ladder": "Keine in der Tasche.", "harpoon": "Keine in der Tasche.", "algae-soup": "Keine in der Tasche." },
     "how": "Rechtsklick in die Welt: hinstellen.",
     "free": { "name": "Freier Platz", "how": "Hier ist noch frei. Zieh etwas aus der Tasche herunter." },
     "pickFirst": "Such dir erst ein Bauteil aus, unten in der Leiste oder mit dem Mausrad.",
-    "makeFirst": "Zum Bauen brauchst du ein Bauteil. C öffnet die Tasche.",
+    "layFirst": "Dein Bauteil steckt noch in der Tasche. I öffnet sie.",
+    "makeFirst": "Zum Bauen brauchst du ein Bauteil. Craften geht mit C.",
     "tool": { "name": "Werkzeug", "how": "Links in die Welt: abbauen.", "bare": "Nur die Hände. Für Algen reicht es." },
     "places": {
       "melee": { "name": "Nahkampf", "how": "Kurz drücken schlägt leicht, halten schlägt schwer.", "empty": "Für die Nähe hast du noch nichts." },
@@ -318,9 +319,10 @@
           { "key": "Tab", "does": "Tasche oder Craften" },
           { "key": "Pfeile", "does": "Wählen" },
           { "key": "E", "does": "Craften, in die Hand" },
-          { "key": "Rechtsklick", "does": "Gleich mehrere" },
+          { "key": "Rechtsklick", "does": "Mehrere craften, losbauen" },
           { "key": "1 bis 9", "does": "Auf die Leiste legen" },
           { "key": "Entf", "does": "Von der Leiste nehmen" },
+          { "key": "N", "does": "Zum nächsten Knopf" },
           { "key": "G", "does": "Liebling" },
           { "key": "R", "does": "Suchen" }
         ]

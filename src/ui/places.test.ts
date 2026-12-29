@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { FighterState, GameContent, ItemId, PlayerState } from "../contracts";
 import { createSoloSession } from "../core/soloSession";
 import { testContent, testMap } from "../core/testContent";
-import { clear, itemAt, placeOf, put, settled, shift, takes } from "./places";
+import { clear, itemAt, placeOf, put, settled, shift, takes, wear } from "./places";
 import { ownPlayer } from "./views";
 
 const strike = { kind: "strike", windupSeconds: 0.1, damage: 10, reach: 3, knockback: 2, activeSeconds: 0.1, recoverSeconds: 0.2 } as const;
@@ -76,6 +76,11 @@ describe("Schnellleiste ordnen", () => {
   it("legt dabei keine Waffe auf zwei eigene Plätze", () => {
     expect(put(content, player(["haken", "hammer"]), "hammer", 1)).toEqual([{ type: "equip", item: "hammer" }, laid("haken")]);
   });
+  it("zieht eine getragene Waffe auf ein Bauteil, und das Bauteil weicht auf einen freien Platz aus", () => {
+    expect(shift(content, player(["leiter", "steg"]), 1, 3)).toEqual([laid("haken", "steg", "leiter")]);
+    expect(shift(content, player(["leiter", "steg", "suppe", "hammer", "harpune", "x"]), 1, 3)).toEqual([]);
+    expect(shift(content, player(["leiter", "haken"]), 1, 3)).toEqual([laid("haken", "leiter")]);
+  });
   it("leert nur eigene Plätze", () => {
     expect(clear(player(["leiter", "steg"]), 3)).toEqual([laid(null, "steg")]);
     expect([clear(player(), 5), clear(player(), 0), clear(player(), 1)]).toEqual([[], [], []]);
@@ -84,6 +89,23 @@ describe("Schnellleiste ordnen", () => {
     const now = player(["haken", "leiter"]);
     expect(["hacke", "haken", "leiter", "steg"].map((item) => placeOf(content, now, item))).toEqual([0, 1, 4, null]);
     expect(itemAt(content, { ...now, inventory: { counts: {} } }, 0)).toBeNull();
+  });
+});
+
+describe("Andere Waffe in die Hand", () => {
+  const equip = (item: ItemId) => ({ type: "equip", item });
+  it("legt die alte auf den ersten freien Platz, und alle Zahlen bleiben", () => {
+    expect(wear(player(["hammer", "leiter"], ALL, true), "hammer", "melee")).toEqual([equip("hammer"), laid("hammer", "leiter", "haken")]);
+    expect(wear(player(["hammer"]), "hammer", "melee")[1]).toMatchObject({ hotbar: { isArranged: false } });
+  });
+  it("tauscht bei voller Leiste, damit man zurückwechseln kann", () => {
+    const full = ["hammer", "leiter", "steg", "suppe", "x", "y"];
+    expect(wear(player(full, ALL, true), "hammer", "melee")).toEqual([equip("hammer"), laid("haken", ...full.slice(1))]);
+    expect(wear(player(["z", ...full.slice(1)], ALL, true), "hammer", "melee")).toEqual([equip("hammer")]);
+  });
+  it("ändert nichts an den Plätzen, wenn beide schon einen haben oder man noch keine trägt", () => {
+    expect(wear(player(["hammer", "haken"]), "hammer", "melee")).toEqual([equip("hammer")]);
+    expect(wear(player(["harpune"]), "harpune", "ranged")).toEqual([equip("harpune")]);
   });
 });
 

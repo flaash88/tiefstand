@@ -58,6 +58,20 @@ export function put(content: GameContent, player: PlayerState, id: ItemId, place
   return place < FIXED ? [{ type: "equip", item: id }, ...own] : own;
 }
 
+/**
+ * Trägt eine andere Waffe oder ein anderes Hilfsmittel. Die Zahlen bleiben, wie sie sind. Nur was bisher getragen wurde und noch
+ * keinen eigenen Platz hat, bekommt einen freien, sonst den des neuen. Sonst käme man im Kampf nicht mehr zurück.
+ */
+export function wear(player: PlayerState, id: ItemId, slot: EquipmentSlot): readonly GameCommand[] {
+  const before = player.fighter?.equipment[slot] ?? null;
+  const { places, isArranged } = hotbarOf(player);
+  const equip: GameCommand = { type: "equip", item: id };
+  if (before === null || before === id || places.includes(before)) return [equip];
+  const place = places.includes(null) ? places.indexOf(null) : places.indexOf(id);
+  if (place < 0) return [equip];
+  return [equip, { type: "arrangeHotbar", hotbar: { places: places.map((held, index) => (index === place ? before : held)), isArranged } }];
+}
+
 /** Zieht, was auf einem Platz liegt, auf einen anderen. */
 export function shift(content: GameContent, player: PlayerState, from: number, to: number): readonly GameCommand[] {
   const id = itemAt(content, player, from);
@@ -65,6 +79,17 @@ export function shift(content: GameContent, player: PlayerState, from: number, t
   // Eine Waffe von Platz 2 auf eine andere: Dann trägt man die andere, und die alte liegt dort.
   const other = itemAt(content, player, to);
   if (from < FIXED && to >= FIXED && other !== null && takes(content, player, other, from)) return put(content, player, other, from);
+  // Passt es nicht nach vorn, weicht es auf einen freien Platz aus. Verdrängt wird nichts.
+  if (from < FIXED && to >= FIXED && other !== null && !hotbarOf(player).places.includes(id)) {
+    if (!takes(content, player, id, to)) return [];
+    const { places } = hotbarOf(player);
+    const free = places.indexOf(null);
+    if (free < 0) return [];
+    return arrange({ places, isArranged: true }, (next) => {
+      next[free] = other;
+      next[to - FIXED] = id;
+    });
+  }
   return put(content, player, id, to);
 }
 

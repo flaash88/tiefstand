@@ -16,6 +16,9 @@ import type { Tooltip } from "./tooltip";
 const HALF_FIGURE = 0.45;
 const DULL = [203, 178, 135] as const;
 
+/** Diese Tasten wählen etwas aus. */
+const CHOOSES = /^(?:Arrow|Home|End|Page)/;
+
 type Tab = "carried" | "craft";
 
 export interface Desk extends Bag {
@@ -41,6 +44,10 @@ export function createDesk(game: GameHandle, { tooltip, hands, hotbar, onToggle,
   let isOpen = false;
   /** C öffnet wieder, was zuletzt vorn war. */
   let tab: Tab = "craft";
+  /** Zuletzt haben Pfeile oder Suche gewählt. Eine Maus, die nur daliegt, zählt dann nicht. */
+  let byKeys = false;
+  /** R hat das Suchfeld geöffnet und ist noch gedrückt. */
+  let isStillR = false;
   let latest: { readonly player: PlayerState; readonly inHarbor: boolean } | null = null;
 
   /* ---- Suchen ---- */
@@ -55,11 +62,16 @@ export function createDesk(game: GameHandle, { tooltip, hands, hotbar, onToggle,
   search.maxLength = 40;
   const finder = el("label", "finder", sizedArt(drawSign("search", DULL), "sign"), search, el("kbd", "", texts.desk.keys.search));
   search.addEventListener("focus", release);
-  search.addEventListener("input", () => pages[tab].searched());
+  search.addEventListener("input", () => {
+    byKeys = search.value.trim() !== "";
+    pages[tab].searched();
+  });
   search.addEventListener("keydown", (event) => {
     // Was hier getippt wird, ist Text. Nichts davon darf die Figur, die Tasche oder das Vollbild erreichen.
     event.stopPropagation();
     if (event.isComposing) return;
+    // Wer R etwas länger hält, will suchen und nicht „rrrr“ schreiben.
+    if (isStillR && event.repeat && event.code === "KeyR") return event.preventDefault();
     if (event.key === "Escape") {
       clearSearch();
       leaveSearch();
@@ -68,6 +80,10 @@ export function createDesk(game: GameHandle, { tooltip, hands, hotbar, onToggle,
     else return;
     event.preventDefault();
   });
+  const releasedR = ({ code }: KeyboardEvent) => {
+    if (code === "KeyR") isStillR = false;
+  };
+  window.addEventListener("keyup", releasedR, { capture: true });
   const leaveSearch = () => {
     if (document.activeElement === search) pages[tab].list.focus({ preventScroll: true });
   };
@@ -81,6 +97,10 @@ export function createDesk(game: GameHandle, { tooltip, hands, hotbar, onToggle,
     if (isOpen && target instanceof Node && !finder.contains(target)) leaveSearch();
   };
   window.addEventListener("pointerdown", clickedAway, { capture: true });
+  const movedMouse = ({ movementX, movementY }: PointerEvent) => {
+    if (movementX !== 0 || movementY !== 0) byKeys = false;
+  };
+  window.addEventListener("pointermove", movedMouse, { capture: true, passive: true });
 
   /* ---- Reiter ---- */
 
@@ -110,7 +130,7 @@ export function createDesk(game: GameHandle, { tooltip, hands, hotbar, onToggle,
     tab = next;
     tooltip.hide();
     for (const { id, node: head } of tabs) head.setAttribute("aria-selected", String(id === next));
-    for (const [id, page] of Object.entries(pages)) page.node.classList.toggle("hidden", id !== next);
+    stage.replaceChildren(pages[next].node);
     const isBag = next === "carried";
     search.placeholder = isBag ? texts.carried.searchFor : texts.desk.searchFor;
     search.setAttribute("aria-label", isBag ? texts.carried.search : texts.desk.search);
@@ -122,13 +142,22 @@ export function createDesk(game: GameHandle, { tooltip, hands, hotbar, onToggle,
     if (next === tab) return;
     hotbar.cancelDrag();
     bringUp(next);
-    if (search.value) pages[next].searched();
+    byKeys = search.value.trim() !== "";
+    if (byKeys) pages[next].searched();
     if (document.activeElement !== search) pages[next].list.focus({ preventScroll: true });
   }
 
+  /** Reihum durch die Knöpfe des Reiters, die sonst nur die Maus erreicht. Tab wechselt ja schon den Reiter, und Umschalt weicht aus. */
+  function nextButton(): void {
+    const buttons = [...stage.querySelectorAll<HTMLButtonElement>("button:not([role=option], .cell)")].filter((node) => node.checkVisibility());
+    const at = buttons.findIndex((node) => node === document.activeElement);
+    buttons[(at + 1) % buttons.length]?.focus();
+  }
+
+  const stage = el("div", "stage");
   const closeButton = button("square leave", texts.bag.close, el("kbd", "", texts.bag.keys.craft), texts.bag.close);
   onTap(closeButton, () => close());
-  const node = el("section", "side desk framed ruled hidden", el("header", "", tabRow, finder, closeButton), el("div", "scale-line"), ...Object.values(pages).map((page) => page.node));
+  const node = el("section", "side desk framed ruled hidden", el("header", "", tabRow, finder, closeButton), el("div", "scale-line"), stage);
   node.setAttribute("aria-label", texts.hud.bag);
   keepConfirmKeys(node);
   // Auch Material nimmt sich beim Klick keinen Fokus, sonst springt die Leertaste danach nicht mehr.
@@ -151,6 +180,7 @@ export function createDesk(game: GameHandle, { tooltip, hands, hotbar, onToggle,
     isOpen = true;
     latest = null;
     search.value = "";
+    byKeys = false;
     node.classList.remove("hidden", "on-left");
     node.parentElement?.classList.add("desk-open");
     bringUp(next);
@@ -190,20 +220,38 @@ export function createDesk(game: GameHandle, { tooltip, hands, hotbar, onToggle,
         if (!repeat) switchTo(otherTab());
         return true;
       }
+      if (code === "KeyN") {
+        nextButton();
+        return true;
+      }
       if (code === "KeyR") {
+        isStillR = true;
         search.focus();
         search.select();
         return true;
       }
-      const item = pages[tab].pointed();
+      // Steht die Maus auf der Schnellleiste, geht es um den Platz dort.
+      const held = byKeys ? null : hotbar.pointed();
+      const item = pages[tab].pointed(byKeys);
       const place = /^(?:Digit|Numpad)([1-9])$/.exec(code)?.[1];
       // Passt es dort nicht hin oder liegt schon da, nimmt die Zahl den Platz in die Hand, wie sonst auch.
-      if (place) return item !== null && !repeat && hotbar.put(item, Number(place) - 1);
+      if (place) {
+        if (repeat) return true;
+        return held !== null ? hotbar.shift(held, Number(place) - 1) : item !== null && hotbar.put(item, Number(place) - 1);
+      }
       if (code === "Delete" || code === "Backspace") {
-        if (item !== null && !repeat) hotbar.clear(item);
+        if (repeat) return true;
+        if (held !== null) hotbar.clearPlace(held);
+        else if (item !== null) hotbar.clear(item);
         return true;
       }
-      if (pages[tab].handleKey(event)) return true;
+      if (pages[tab].handleKey(event)) {
+        if (!CHOOSES.test(code)) return true;
+        byKeys = true;
+        // Danach meint Enter wieder das Gewählte und nicht den Knopf von vorhin.
+        if (document.activeElement !== pages[tab].list) pages[tab].list.focus({ preventScroll: true });
+        return true;
+      }
       if (code === "Escape" && search.value) {
         clearSearch();
         return true;
@@ -218,6 +266,8 @@ export function createDesk(game: GameHandle, { tooltip, hands, hotbar, onToggle,
     },
     destroy() {
       window.removeEventListener("pointerdown", clickedAway, { capture: true });
+      window.removeEventListener("pointermove", movedMouse, { capture: true });
+      window.removeEventListener("keyup", releasedR, { capture: true });
       for (const page of Object.values(pages)) page.destroy();
     },
   };

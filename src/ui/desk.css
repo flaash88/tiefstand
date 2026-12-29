@@ -21,6 +21,7 @@
 #ui[data-controls="touch"] .desk { display: none; }
 
 .desk header { align-items: center; gap: 16px; }
+.stage { display: contents; }
 .desk .page { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; }
 .desk-tabs { flex: none; display: flex; align-items: flex-end; gap: 14px; }
 /* Der Strich gehört zum Reiter vorn. Tab steht am anderen, dorthin führt die Taste. */
@@ -150,11 +151,14 @@
 /* Hier liegt es schon. */
 .way .here { background: var(--brass); }
 #ui .used-for h2 { margin: 16px 0 6px; }
-#ui .use { width: 100%; min-height: 44px; display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 2px 6px 2px 0; text-align: left; --dot: 3px; }
+#ui .use { box-sizing: border-box; justify-items: start; width: 100%; min-height: 44px; display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 2px 6px 2px 0; text-align: left; --dot: 3px; }
 #ui button.use:hover { background: var(--ink-soft); }
 .use strong, .use b { font: 400 var(--t2)/1.05 var(--pixel); color: var(--salt); overflow-wrap: anywhere; hyphens: auto; }
 
 /* ---- Ziehen ---- */
+
+/* Sonst fiele, was in einer Lücke landet, durch die Leiste in die Welt. */
+html.dragging .hotbar { pointer-events: auto; }
 
 .carried-along { position: absolute; left: 0; top: 0; z-index: 9; pointer-events: none; filter: drop-shadow(0 6px 0 rgb(0 0 0 / 0.35)); }
 html.dragging .tooltip { display: none; }

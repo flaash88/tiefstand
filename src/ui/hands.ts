@@ -1,7 +1,7 @@
-import type { GameHandle, Hand, ItemId } from "../contracts";
+import type { EquipmentSlot, GameHandle, Hand, ItemId } from "../contracts";
 import texts from "../../content/texte/oberflaeche.json";
 import { foodFor, isHolding, isRefusal, toHold, weaponOf, whyNotEat, type Grip } from "./fight";
-import { itemAt } from "./places";
+import { itemAt, wear } from "./places";
 import { countOf, itemDef, itemName, ownPlayer } from "./views";
 
 /** In die Hand nehmen, bauen, tragen, essen: für die Schnellleiste und die Tasche dasselbe. */
@@ -27,10 +27,13 @@ export function createHands(game: GameHandle): Hands {
   const grip = (next: Grip) => {
     for (const command of toHold(ownPlayer(game), next)) game.dispatch(command);
   };
+  const putOn = (item: ItemId, slot: EquipmentSlot) => {
+    for (const command of wear(ownPlayer(game), item, slot)) game.dispatch(command);
+  };
   const holdWeapon = (item: ItemId, hand: Exclude<Hand, "tool">) => {
     const { fighter, selectedPlaceable } = ownPlayer(game);
     const isWorn = fighter?.equipment[hand] === item;
-    if (!isWorn) game.dispatch({ type: "equip", item });
+    if (!isWorn) putOn(item, hand);
     grip({ hand: isWorn && fighter.hand === hand ? "tool" : hand, placeable: selectedPlaceable });
     return null;
   };
@@ -38,7 +41,7 @@ export function createHands(game: GameHandle): Hands {
   const holdGadget = (item: ItemId) => {
     const { fighter } = ownPlayer(game);
     if (!fighter) return null;
-    if (fighter.equipment.gadget !== item) game.dispatch({ type: "equip", item });
+    if (fighter.equipment.gadget !== item) putOn(item, "gadget");
     if (fighter.hand !== "tool") return null;
     const weapon = (["melee", "ranged"] as const).find((slot) => fighter.equipment[slot] !== null);
     if (!weapon) return words.needsWeapon;

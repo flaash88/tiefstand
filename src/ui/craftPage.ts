@@ -50,8 +50,6 @@ export function createCraftPage(game: GameHandle, { tooltip, search, hands, hotb
   let seen: readonly unknown[] = [];
   let arranged = "";
   let inHarbor = false;
-  /** Jemand hat mit den Pfeiltasten gewählt. Dann meint auch eine Zahl dieses Rezept. */
-  let isChosenByKey = false;
   let lastTap: { readonly recipe: RecipeId; readonly at: number } | null = null;
 
   const icon = (id: ItemId, className: string) => art(drawItem(itemDef(content, id)), className);
@@ -344,12 +342,9 @@ export function createCraftPage(game: GameHandle, { tooltip, search, hands, hotb
     el("div", "scale-line"),
     el("footer", "", el("h2", "", texts.bag.tabs.carried), empty, ...owned.map((entry) => entry.node)),
   );
-  node.addEventListener("pointermove", () => {
-    isChosenByKey = false;
-  });
-  /** Mit den Pfeiltasten gewählt, sonst unter der Maus: ein Rezept oder etwas, das man schon dabeihat. */
-  const pointed = (): ItemId | null => {
-    if (isChosenByKey) return chosen()?.result.item ?? null;
+  /** Mit den Tasten gewählt, sonst unter der Maus: ein Rezept oder etwas, das man schon dabeihat. */
+  const pointed = (byKeys: boolean): ItemId | null => {
+    if (byKeys) return chosen()?.result.item ?? null;
     return [...rows.values()].find(isUnder)?.recipe.result.item ?? owned.find(isUnder)?.id ?? null;
   };
 
@@ -374,14 +369,12 @@ export function createCraftPage(game: GameHandle, { tooltip, search, hands, hotb
       seen = [];
       said = null;
       only = null;
-      isChosenByKey = false;
       portrait.classList.remove("made");
     },
     handleKey({ code, repeat }) {
       const move = MOVES[code];
       if (move) {
         arrange();
-        isChosenByKey = true;
         select(moved(sections, selected, move));
         return true;
       }

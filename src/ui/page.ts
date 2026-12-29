@@ -25,8 +25,8 @@ export interface Page {
   /** Das Suchwort ist ein anderes. */
   searched(): void;
   handleKey(event: KeyboardEvent): boolean;
-  /** Welches Ding gerade gemeint ist: unter der Maus, sonst das gewählte. Eine Zahl legt es auf die Leiste. */
-  pointed(): ItemId | null;
+  /** Welches Ding eine Zahl auf die Leiste legt. `byKeys`: Zuletzt haben die Pfeile oder die Suche gewählt, die Maus liegt nur da. */
+  pointed(byKeys: boolean): ItemId | null;
   update(player: PlayerState, inHarbor: boolean): void;
   destroy(): void;
 }

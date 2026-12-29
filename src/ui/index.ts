@@ -256,8 +256,12 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
     const refusal = miningRefusal(game, focus, player);
     if (refusal) notes.show(texts.notes[refusal]);
   };
-  /** Liegt auf der Schnellleiste ein Bauteil, das man auch hat? */
-  const hasPart = ({ hotbar: shelf, inventory }: PlayerState) => (shelf?.places ?? []).some((id) => id !== null && itemDef(content, id).kind === "placeable" && countOf(inventory, id) > 0);
+  /** Was vor dem Bauen fehlt: die Wahl, der Platz auf der Leiste oder das Bauteil selbst. */
+  const whyNoPart = ({ hotbar: shelf, inventory }: PlayerState) => {
+    const parts = content.items.filter(({ id, kind }) => kind === "placeable" && countOf(inventory, id) > 0);
+    if (parts.some(({ id }) => shelf?.places.includes(id))) return texts.hotbar.pickFirst;
+    return parts.length > 0 ? texts.hotbar.layFirst : texts.hotbar.makeFirst;
+  };
   function pressed(action: Action): void {
     if (loading.isOpen()) return;
     const player = ownPlayer(game);
@@ -271,7 +275,7 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
     if (player.selectedPlaceable !== null) {
       if (countOf(player.inventory, player.selectedPlaceable) === 0) notes.show(texts.notes.usedUp);
     } else if (isTouch()) bag.open("build");
-    else notes.show(hasPart(player) ? texts.hotbar.pickFirst : texts.hotbar.makeFirst);
+    else notes.show(whyNoPart(player));
   }
   const stopListening = [
     game.events.on("commandRejected", ({ player, command, reason }) => {

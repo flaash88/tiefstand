@@ -100,11 +100,6 @@ export function createBagPage(game: GameHandle, { tooltip, hands, hotbar, search
   list.setAttribute("role", "listbox");
   list.setAttribute("aria-label", texts.carried.title);
   const nothing = el("p", "nothing");
-  /** Jemand hat zuletzt mit den Pfeiltasten gewählt. Eine Maus, die nur daliegt, zählt dann nicht. */
-  let isChosenByKey = false;
-  list.addEventListener("pointermove", () => {
-    isChosenByKey = false;
-  });
 
   /** Stellt die Felder zusammen. Wer nichts sucht, sieht auch die Plätze für das, was man anzieht. */
   function arrange(): void {
@@ -125,15 +120,16 @@ export function createBagPage(game: GameHandle, { tooltip, hands, hotbar, search
   }
 
   /** Gewählt ist immer etwas, das zu sehen ist. Ist das Letzte davon weg, rückt das Nächste nach. */
-  function settle(before: readonly ItemId[]): void {
-    if (selected !== null && shown.includes(selected)) return select(selected);
+  function settle(before: readonly ItemId[], isRevealed: boolean): void {
+    // Wer nur zusieht oder weiterblättert, dem rutscht die Liste nicht weg.
+    if (selected !== null && shown.includes(selected)) return select(selected, isRevealed);
     const at = selected === null ? 0 : Math.max(0, before.indexOf(selected));
-    select(shown[Math.min(at, shown.length - 1)] ?? null);
+    select(shown[Math.min(at, shown.length - 1)] ?? null, isRevealed || !list.matches(":hover"));
   }
-  const rearrange = () => {
+  const rearrange = (isRevealed: boolean) => {
     const before = shown;
     arrange();
-    settle(before);
+    settle(before, isRevealed);
   };
 
   /* ---- Das gewählte Ding ---- */
@@ -272,15 +268,15 @@ export function createBagPage(game: GameHandle, { tooltip, hands, hotbar, search
       said = null;
     },
     searched() {
+      if (!search.value.trim()) return rearrange(true);
       arrange();
       // Beim Tippen ist immer der erste Treffer gewählt.
       select(shown[0] ?? null);
     },
-    pointed: () => (isChosenByKey ? undefined : shown.find((id) => cells.get(id)?.node.matches(":hover"))) ?? selected,
+    pointed: (byKeys) => (byKeys ? undefined : shown.find((id) => cells.get(id)?.node.matches(":hover"))) ?? selected,
     handleKey({ code, repeat }) {
       const step = STEPS[code];
       if (step) {
-        isChosenByKey = true;
         const spots = shown.map((id) => {
           const { left, top, width, height } = cells.get(id)?.node.getBoundingClientRect() ?? new DOMRect();
           return { x: left + width / 2, y: top + height / 2 };
@@ -300,6 +296,7 @@ export function createBagPage(game: GameHandle, { tooltip, hands, hotbar, search
       const { progress } = game.state;
       const now = [player.inventory, player.selectedPlaceable, player.hotbar, player.fighter?.equipment, player.fighter?.hand, progress.repairedSluices, progress.openedSluices];
       if (now.every((value, index) => value === seen[index])) return;
+      const isFirst = seen.length === 0;
       seen = now;
       for (const [id, { node: cell, count, number }] of cells) {
         const place = placeOf(content, player, id);
@@ -308,7 +305,7 @@ export function createBagPage(game: GameHandle, { tooltip, hands, hotbar, search
         number.classList.toggle("hidden", place === null);
         cell.classList.toggle("in-hand", itemDef(content, id).kind !== "gadget" && hands.isUsed(id));
       }
-      rearrange();
+      rearrange(isFirst);
       if (isShown()) tooltip.refresh();
     },
     destroy: () => window.clearTimeout(saidTimer),

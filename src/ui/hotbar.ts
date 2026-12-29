@@ -31,6 +31,11 @@ export interface Hotbar {
   put(item: ItemId, place: number): boolean;
   /** Nimmt ein Ding von der Leiste. Liefert `false`, wenn es dort nicht oder fest liegt. */
   clear(item: ItemId): boolean;
+  /** Der Platz unter der Maus, ab 0. `null`: Sie ist nicht auf der Leiste. */
+  pointed(): number | null;
+  /** Legt, was auf einem Platz liegt, auf einen anderen. */
+  shift(from: number, to: number): boolean;
+  clearPlace(place: number): void;
   /** Bricht das Ziehen ab. Liefert, ob gerade jemand zieht. */
   cancelDrag(): boolean;
   destroy(): void;
@@ -135,8 +140,7 @@ export function createHotbar(game: GameHandle, tooltip: Tooltip, hands: Hands, n
       const item = itemAt(content, ownPlayer(game), place);
       return item ? [...about(item, howTo(item, place)), ...boostLine(item)] : [el("strong", "", words.free.name), el("p", "", words.free.how)];
     });
-    const quick = el("kbd", "quick hidden", words.food.key);
-    slot.node.append(quick);
+    const quick = el("kbd", "quick", words.food.key);
     return { ...slot, place, quick };
   });
   const food = createSlot(words.food.name, words.food.key, eat, () => {
@@ -269,7 +273,11 @@ export function createHotbar(game: GameHandle, tooltip: Tooltip, hands: Hands, n
     const boosting = fighter?.boost?.food ?? null;
     for (const { place: at, node: slot, quick } of own) {
       slot.classList.toggle("boosted", boosting !== null && itemAt(content, player, at) === boosting);
-      quick.classList.toggle("hidden", shown === null || at !== place);
+      const isNext = shown !== null && at === place;
+      if (isNext !== quick.isConnected) {
+        if (isNext) slot.append(quick);
+        else quick.remove();
+      }
       if (eating && hadFood !== eating && itemAt(content, player, at) === eating) replay(slot, "eaten");
     }
     // Liegt es schon auf einem Platz, steht Q dort dabei. Ein zweites Bild davon braucht niemand.
@@ -314,6 +322,12 @@ export function createHotbar(game: GameHandle, tooltip: Tooltip, hands: Hands, n
       const place = own.find((slot) => itemAt(content, player, slot.place) === item)?.place;
       return place !== undefined && order(clear(player, place));
     },
+    pointed() {
+      const place = numbered.findIndex((slot) => slot.node.matches(":hover"));
+      return place < 0 ? null : place;
+    },
+    shift: (from, to) => order(shift(content, ownPlayer(game), from, to)),
+    clearPlace: (place) => void order(clear(ownPlayer(game), place)),
     cancelDrag() {
       const wasActive = drags.isActive();
       drags.cancel();
