@@ -16,9 +16,11 @@ import type { World } from "./world";
 /** So lange bleibt nass, was Schwall, Guss oder Becken berührt hat, siehe SPIELBUCH.md, Abschnitt 7. */
 const WET_SECONDS = 15;
 /** So schnell kommt ein Gestoßener wieder zum Stehen, in Feldern pro Sekunde im Quadrat. */
-export const FRICTION = 30;
+const FRICTION = 30;
 /** So nah an der Decke klebt er noch. */
 const CLING = 2 * EPSILON;
+/** So lange sucht die Krabbe nach dem ersten Guss Schutz. */
+const WET_COVER_SECONDS = 3;
 
 export const speciesOf = ({ species = [] }: GameContent, { species: id }: Pick<StrandedState, "species">): SpeciesDef | undefined =>
   species.find((def) => def.id === id);
@@ -47,6 +49,23 @@ export function soak(step: Step, actor: StrandedState): void {
   if (actor.wetSeconds === 0) emit(step, "strandedSoaked", nameOf(actor));
   if (isCrusted(actor)) emit(step, "crustChanged", { ...nameOf(actor), change: "dissolved" });
   updateStranded(step, actor.id, { wetSeconds });
+  if (actor.wetSeconds === 0) startle(step, actor);
+}
+
+/** Was der erste Guss mit ihm macht: Der eine sucht Schutz, der andere fällt, der dritte kann nicht mehr rollen. */
+function startle(step: Step, actor: StrandedState): void {
+  const def = speciesOf(step.content, actor);
+  const { phase, target } = actor.action;
+  if (!def || actor.isRescued || phase === "down") return;
+  const isBusy = phase === "announce" || phase === "attack";
+  if (def.behavior === "scuttle") {
+    updateStranded(step, actor.id, { coverSeconds: WET_COVER_SECONDS, ...(phase === "announce" && { action: { phase: "idle", elapsedSeconds: 0, target } }) });
+  }
+  if (def.behavior === "roll" && isBusy) updateStranded(step, actor.id, { action: { phase: "open", elapsedSeconds: 0, target } });
+  if (def.behavior === "cling" && isClinging(actor, def, step.worldOf(step.state))) {
+    updateStranded(step, actor.id, { action: { phase: "down", elapsedSeconds: 0, target: null } });
+    emit(step, "strandedDowned", nameOf(actor));
+  }
 }
 
 /** Wirft um, holt herunter oder hält fest, wenn er nicht gerade dagegen gefeit ist. Meldet, ob es gewirkt hat. */
@@ -78,23 +97,10 @@ export function settle(step: Step, actor: StrandedState, outcome: "defeated" | "
   else step.state = { ...step.state, actors: (step.state.actors ?? []).filter(({ id }) => id !== actor.id) };
 }
 
-const countDown = (seconds: number) => (seconds <= STEP_SECONDS + EPSILON ? 0 : seconds - STEP_SECONDS);
+export const countDown = (seconds: number) => (seconds <= STEP_SECONDS + EPSILON ? 0 : seconds - STEP_SECONDS);
 
-/** Lässt trocknen, verkrusten, fallen und wieder aufstehen. */
-export function advanceStranded(step: Step, before: StrandedState, world: World, splashed: ReadonlySet<number>): void {
-  const [x, y] = [Math.floor(before.position.x), lastTile(before.position.y)];
-  if (splashed.has(world.indexOf(x, y)) || world.isWet(x, y)) soak(step, before);
-  else weather(step, before);
-
-  const def = speciesOf(step.content, before);
-  const actor = findStranded(step.state, before.id);
-  if (!def || !actor) return;
-  recover(step, actor);
-  const next = findStranded(step.state, before.id);
-  if (next) move(step, next, def, world);
-}
-
-function weather(step: Step, actor: StrandedState): void {
+/** Lässt trocknen und wieder verkrusten. */
+export function weather(step: Step, actor: StrandedState): void {
   const { crust } = actor;
   const wetSeconds = countDown(actor.wetSeconds);
   const brokenSeconds = countDown(crust?.brokenSeconds ?? 0);
@@ -107,7 +113,7 @@ function weather(step: Step, actor: StrandedState): void {
 }
 
 /** Wer liegt, steht nach einer Weile auf und ist danach eine Zeit lang dagegen gefeit. An der Leine wartet er, bis sie loslässt. */
-function recover(step: Step, actor: StrandedState): void {
+export function recover(step: Step, actor: StrandedState): void {
   const { combat } = step.content.tuning;
   if (!combat) return;
   const { action, steadySeconds = 0 } = actor;
@@ -128,24 +134,39 @@ export function getUp(step: Step, { id }: StrandedState): void {
 export const isClinging = ({ position, wetSeconds, action }: StrandedState, { behavior, height }: SpeciesDef, world: World): boolean =>
   behavior === "cling" && wetSeconds === 0 && action.phase !== "down" && world.isSolid(Math.floor(position.x), Math.floor(position.y - height - CLING));
 
-/** Stöße und Schwerkraft. Wer ruhig steht, kostet nichts. */
-function move(step: Step, actor: StrandedState, def: SpeciesDef, world: World): void {
+/** Was ihn in diesem Schritt trägt: eigene Beine, ein Stoß, der Haken und die Schwerkraft. */
+export interface Travel {
+  /** Felder pro Sekunde, nach rechts positiv. */
+  readonly walk: number;
+  /** Anfangstempo eines Sprungs nach oben. */
+  readonly leap?: number;
+}
+
+/** Bewegt ihn um einen Schritt und meldet, auf welcher Seite er gegen etwas Festes lief. Wer ruhig steht, kostet nichts. */
+export function move(step: Step, actor: StrandedState, def: SpeciesDef, world: World, { walk, leap }: Travel, climbs: boolean): -1 | 0 | 1 {
   const { gravity, maxFallSpeed } = step.content.tuning.player;
+  const { pull = null } = actor;
   const isHeld = isClinging(actor, def, world);
   const isBlocked = (at: Vec2) => overlapsSolid(at, world, def);
   const isStanding = isBlocked({ x: actor.position.x, y: actor.position.y + CLING });
   let { x, y } = actor.position;
   let { x: vx, y: vy } = actor.velocity;
-  if ((isHeld || isStanding) && vx === 0 && vy === 0) return;
+  if ((isHeld || isStanding) && vx === 0 && vy === 0 && walk === 0 && leap === undefined && !pull) return 0;
 
-  x += vx * STEP_SECONDS;
-  vx = approach(vx, 0, FRICTION * STEP_SECONDS);
-  if (isBlocked({ x, y })) {
-    const isRight = x > actor.position.x;
-    x = isRight ? lastTile(x + def.width / 2) - def.width / 2 : firstTile(x - def.width / 2) + 1 + def.width / 2;
+  const isPulled = pull !== null && pull.waitSeconds <= EPSILON;
+  const drive = isPulled ? pull.way / pull.seconds : vx === 0 ? walk : vx;
+  let bumped: -1 | 0 | 1 = 0;
+  x += drive * STEP_SECONDS;
+  if (!isPulled) vx = approach(vx, 0, FRICTION * STEP_SECONDS);
+  if (drive !== 0 && isBlocked({ x, y })) {
+    // Vor einer Stufe macht er einen Satz hinauf, sonst geht es hier nicht weiter.
+    if (climbs && isStanding && walk !== 0) vy = -Math.sqrt(2 * gravity * STEP_HOP);
+    bumped = drive > 0 ? 1 : -1;
+    x = bumped > 0 ? lastTile(x + def.width / 2) - def.width / 2 : firstTile(x - def.width / 2) + 1 + def.width / 2;
     vx = 0;
   }
-  if (isHeld) vy = 0;
+  if (leap !== undefined) vy = -leap;
+  if (isHeld && vy >= 0) vy = 0;
   else {
     vy = clamp(vy + gravity * STEP_SECONDS, -maxFallSpeed, maxFallSpeed);
     y += vy * STEP_SECONDS;
@@ -154,5 +175,14 @@ function move(step: Step, actor: StrandedState, def: SpeciesDef, world: World): 
       vy = 0;
     }
   }
-  updateStranded(step, actor.id, { position: { x, y }, velocity: { x: vx, y: vy } });
+  updateStranded(step, actor.id, { position: { x, y }, velocity: { x: vx, y: vy }, ...(pull && { pull: isPulled && bumped !== 0 ? null : pullOn(pull) }) });
+  return bumped;
+}
+/** So hoch springt er vor einer Stufe. */
+const STEP_HOP = 1.15;
+
+function pullOn({ waitSeconds, seconds, way }: NonNullable<StrandedState["pull"]>): StrandedState["pull"] {
+  if (waitSeconds > EPSILON) return { waitSeconds: countDown(waitSeconds), seconds, way };
+  const left = countDown(seconds);
+  return left === 0 ? null : { waitSeconds: 0, seconds: left, way: way * (left / seconds) };
 }

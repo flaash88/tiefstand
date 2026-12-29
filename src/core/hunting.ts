@@ -1,0 +1,415 @@
+import { STEP_SECONDS, type ActorAction, type GameContent, type GameState, type PlayerState, type SpeciesDef, type SpitState, type StrandedState, type Vec2 } from "../contracts";
+import { isSafe } from "./fighter";
+import { hurtPlayer } from "./fighting";
+import { EPSILON } from "./geometry";
+import { isInHarborAt, isInHarbor } from "./objects";
+import { overlapsSolid } from "./movement";
+import { isStandingAt, walkway } from "./paths";
+import { randomAt } from "./random";
+import { isLineOpen } from "./sight";
+import { spitAt } from "./spit";
+import { emit, type Step } from "./step";
+import { countDown, findStranded, isClinging, nameOf, speciesOf, strandedOf, updateStranded } from "./stranded";
+import type { World } from "./world";
+
+/** Wen er einmal bemerkt hat, den verliert er erst so viel weiter weg aus den Augen. */
+const MEMORY = 1.5;
+/** So weit sucht er einen Weg. */
+const WAY = 14;
+/** Näher als dieser Anteil seiner Reichweite kommt er zum Zuschlagen, damit ein halber Schritt zurück nicht schon genügt. */
+const EAGER = 0.9;
+/** So lange versucht er es, bevor er sich zurückzieht. */
+const PATIENCE = 5;
+/** So lange bleibt er dann in Deckung. */
+export const COVER_SECONDS = 5;
+/** So lange nach dem letzten Treffer beginnt er sich dort zu erholen, und zwar um diesen Anteil seines Lebens je Sekunde. */
+const CALM_SECONDS = 2;
+const RECOVERY = 0.1;
+/** Wer gerade nicht drankommt, hält diesen Abstand. */
+const LURK = 3.5;
+/** So weit ist noch jemand da, für den es sich zu bewegen lohnt. Weiter weg zählt niemand mit. */
+export const AWAKE = 40;
+/** So weit streift er ohne Ziel um seinen Platz, und so lange überlegt er dazwischen. */
+const STROLL = 2.5;
+const STROLL_SECONDS = 3;
+const STROLL_PACE = 0.35;
+/** So hoch springt der Seestern zurück an die Decke. */
+const LEAP = 9;
+/** Die Schere reicht ein Stück über seinen Rücken hinaus. */
+const CLAW_ABOVE = 0.6;
+
+/** Was er in diesem Schritt mit seinen Beinen macht, in Feldern pro Sekunde, nach rechts und nach unten positiv. */
+export interface Stride {
+  readonly walk: number;
+  readonly leap?: number;
+}
+const STILL: Stride = { walk: 0 };
+
+const middleOf = ({ position: { x, y } }: Pick<StrandedState, "position">, { height }: Pick<SpeciesDef, "height">): Vec2 => ({ x, y: y - height / 2 });
+const sideOf = (from: number, to: number) => (to < from ? -1 : 1);
+const facingOf = (side: number) => (side < 0 ? "left" : "right");
+const forward = ({ facing }: StrandedState) => (facing === "left" ? -1 : 1);
+
+/** Lässt er sich gerade auf diese Figur ein? Im Hafen, im Wasser und ohnmächtig ist sie sicher vor ihm. */
+function isPrey({ content, state }: Pick<Step, "content" | "state">, world: World, player: PlayerState): boolean {
+  const { x, y } = player.position;
+  if (player.presence !== "here" || player.blackout || !player.fighter) return false;
+  return !world.isUnderWater(x, y - content.tuning.player.height / 2) && !isInHarbor(content, state, player);
+}
+
+/** Hat es gerade jemand auf diese Figur abgesehen? Dann ist es hier nicht sicher. */
+export const isThreatened = (state: GameState, id: string): boolean => strandedOf(state).some(({ action, isRescued }) => !isRescued && action.target === id);
+
+/** Kann hier gerade nichts gebaut werden, weil jemand angreift? */
+export const isContested = (state: GameState, { x, y }: Vec2, radius: number): boolean =>
+  strandedOf(state).some(
+    ({ action, position }) => (action.phase === "announce" || action.phase === "attack") && Math.hypot(position.x - x - 0.5, position.y - y - 0.5) < radius,
+  );
+
+/** Sucht sich den Nächsten, den er sieht. Wer ihm schon aufgefallen ist, bleibt es eine Weile auch hinter Fels. */
+function choosePrey(step: Step, world: World, actor: StrandedState, def: SpeciesDef): PlayerState | null {
+  const eye = middleOf(actor, def);
+  const { height } = step.content.tuning.player;
+  let nearest: PlayerState | null = null;
+  let best = Infinity;
+  for (const player of step.state.players) {
+    if (!isPrey(step, world, player)) continue;
+    const chest = { x: player.position.x, y: player.position.y - height / 2 };
+    const distance = Math.hypot(chest.x - eye.x, chest.y - eye.y);
+    const isKnown = actor.action.target === player.id && distance <= def.sight * MEMORY;
+    const sees = distance <= def.sight && isLineOpen(world, eye, chest);
+    // Wen er sieht, der geht vor.
+    const rank = distance + (sees ? 0 : def.sight * MEMORY);
+    if ((sees || isKnown) && rank < best) [nearest, best] = [player, rank];
+  }
+  return nearest;
+}
+
+/** Trifft die Schere von hier aus jemanden an dieser Stelle? Gemessen ab der Vorderkante. */
+function pinches(content: GameContent, at: Vec2, side: number, def: SpeciesDef, target: Vec2, reach: number): boolean {
+  const { width, height } = content.tuning.player;
+  const gap = (target.x - at.x) * side - width / 2 - def.width / 2;
+  const isAhead = (target.x - at.x) * side + width / 2 > 0;
+  const isLevel = target.y > at.y - def.height - CLAW_ABOVE && target.y - height < at.y;
+  return isAhead && gap <= reach && isLevel;
+}
+
+const touches = (content: GameContent, actor: StrandedState, def: SpeciesDef, { x, y }: Vec2) => {
+  const { width, height } = content.tuning.player;
+  return Math.abs(x - actor.position.x) < (width + def.width) / 2 && y > actor.position.y - def.height && y - height < actor.position.y;
+};
+
+const inPhase = (phase: ActorAction["phase"], target: string | null): ActorAction => ({ phase, elapsedSeconds: 0, target });
+
+/** Ist noch einer der wenigen Plätze zum Angreifen frei? */
+function hasTurn(step: Step, id: string): boolean {
+  const busy = strandedOf(step.state).filter((other) => other.id !== id && (other.action.phase === "announce" || other.action.phase === "attack"));
+  return busy.length < (step.content.tuning.combat?.attackers ?? 1);
+}
+
+/** Was er als Nächstes tut. Liefert, wohin ihn seine Beine tragen. */
+export function decide(step: Step, id: string, world: World): Stride {
+  const actor = findStranded(step.state, id);
+  const def = actor && speciesOf(step.content, actor);
+  // Wer nichts sieht, tut nichts.
+  if (!actor || !def || def.sight <= 0 || actor.action.phase === "down") return STILL;
+  tire(step, actor);
+  const { action } = actor;
+  const elapsedSeconds = action.elapsedSeconds + STEP_SECONDS;
+  const isOver = (seconds: number) => elapsedSeconds >= seconds - EPSILON;
+  const carryOn = () => updateStranded(step, id, { action: { ...action, elapsedSeconds } });
+  const { attack } = def;
+
+  switch (action.phase) {
+    case "announce":
+      if (!isOver(attack.announceSeconds)) carryOn();
+      else {
+        updateStranded(step, id, { action: { ...inPhase("attack", action.target), struck: [] } });
+        emit(step, "strandedAttacked", nameOf(actor));
+        if (def.behavior === "cling") spit(step, actor, def);
+      }
+      return STILL;
+    case "attack":
+      return strike(step, actor, def, isOver(attack.attackSeconds), elapsedSeconds);
+    case "open":
+      if (isOver(attack.openSeconds)) updateStranded(step, id, { action: inPhase("idle", action.target), pauseSeconds: attack.pauseSeconds });
+      else carryOn();
+      return STILL;
+    default:
+      return roam(step, actor, def, world);
+  }
+}
+
+function tire(step: Step, { id, pauseSeconds = 0, coverSeconds = 0 }: StrandedState): void {
+  if (pauseSeconds > 0) updateStranded(step, id, { pauseSeconds: countDown(pauseSeconds) });
+  if (coverSeconds > 0) updateStranded(step, id, { coverSeconds: countDown(coverSeconds) });
+}
+
+// ---- Angriff ----
+
+function strike(step: Step, actor: StrandedState, def: SpeciesDef, isOver: boolean, elapsedSeconds: number): Stride {
+  const { attack } = def;
+  const side = forward(actor);
+  if (def.behavior !== "cling") {
+    for (const player of step.state.players) {
+      if (actor.action.struck?.includes(player.id) || isSafe(player)) continue;
+      const isHit =
+        def.behavior === "roll"
+          ? touches(step.content, actor, def, player.position)
+          : pinches(step.content, actor.position, side, def, player.position, attack.reach) &&
+            isLineOpen(step.worldOf(step.state), middleOf(actor, def), { x: player.position.x, y: player.position.y - step.content.tuning.player.height / 2 });
+      if (!isHit) continue;
+      const hasHit = hurtPlayer(step, player.id, { by: def.id, damage: attack.damage, from: actor.position, knockback: attack.knockback });
+      const { action } = findStranded(step.state, actor.id) ?? actor;
+      if (hasHit) updateStranded(step, actor.id, { action: { ...action, struck: [...(action.struck ?? []), player.id] } });
+    }
+  }
+  const { action } = findStranded(step.state, actor.id) ?? actor;
+  updateStranded(step, actor.id, { action: isOver ? inPhase("open", action.target) : { ...action, elapsedSeconds } });
+  return def.behavior === "roll" && !isOver ? { walk: side * (attack.speed ?? def.speed) } : STILL;
+}
+
+/** Gegen eine Wand gerollt: Er prallt ab, schaut in die andere Richtung und liegt offen. */
+export function crash(step: Step, actor: StrandedState, side: -1 | 1): void {
+  emit(step, "strandedCrashed", { ...nameOf(actor), side });
+  updateStranded(step, actor.id, {
+    action: inPhase("open", actor.action.target),
+    facing: facingOf(-side),
+    velocity: { x: -side * BOUNCE, y: -BOUNCE },
+  });
+}
+/** So schnell springt er zurück. */
+const BOUNCE = 4;
+
+function spit(step: Step, actor: StrandedState, def: SpeciesDef): void {
+  const target = step.state.players.find(({ id }) => id === actor.action.target);
+  if (!target) return;
+  const from = middleOf(actor, def);
+  const to = { x: target.position.x, y: target.position.y - step.content.tuning.player.height / 2 };
+  const shot: SpitState = {
+    id: `${actor.id}-${step.state.tick}`,
+    kind: "spit",
+    actor: actor.id,
+    species: actor.species,
+    position: from,
+    velocity: spitAt(from, to, def.attack.speed ?? def.speed),
+    flown: 0,
+  };
+  step.state = { ...step.state, projectiles: [...(step.state.projectiles ?? []), shot] };
+}
+
+// ---- Dazwischen ----
+
+function roam(step: Step, before: StrandedState, def: SpeciesDef, world: World): Stride {
+  const { id } = before;
+  const actor = findStranded(step.state, id) ?? before;
+  const prey = choosePrey(step, world, actor, def);
+  if ((prey?.id ?? null) !== actor.action.target) updateStranded(step, id, { action: inPhase("idle", prey?.id ?? null) });
+  const isHanging = isClinging(actor, def, world);
+  const isStanding = isStandingAt(world, def, actor.position);
+  // In der Luft geht es dorthin weiter, wohin er schaut. Der Seestern fällt gerade hinunter.
+  if (!isStanding && !isHanging) return actor.velocity.x === 0 && def.behavior !== "cling" ? { walk: forward(actor) * paceOf(actor, def) } : STILL;
+
+  if (def.behavior === "cling" && !isHanging && actor.wetSeconds === 0) {
+    const back = climbBack(step, actor, def, world);
+    if (back) return back;
+  }
+  if (!prey) {
+    settleDown(step, actor);
+    return stroll(step, actor, def, world);
+  }
+
+  const can = reachFrom(step, actor, def, world, prey, isHanging);
+  const unreachedSeconds = can.reaches ? 0 : (actor.unreachedSeconds ?? 0) + STEP_SECONDS;
+  const wasJustHit = actor.hitAtTick !== undefined && step.state.tick - actor.hitAtTick <= 1;
+  // Ein Sprung zählt noch nicht als unerreichbarer Platz.
+  const isFirmlyThere = prey.pose !== "jump" && prey.pose !== "fall";
+  const givesUp = unreachedSeconds >= PATIENCE || (wasJustHit && !can.reaches && isFirmlyThere);
+  if (givesUp) updateStranded(step, id, { coverSeconds: COVER_SECONDS, unreachedSeconds: 0 });
+  else if (unreachedSeconds !== (actor.unreachedSeconds ?? 0)) updateStranded(step, id, { unreachedSeconds });
+  if (givesUp || (actor.coverSeconds ?? 0) > 0) return hide(step, actor, def, world, prey, isHanging);
+
+  const side = sideOf(actor.position.x, prey.position.x);
+  turn(step, actor, side);
+  // Nass kann der Igel nicht rollen.
+  const isUnable = def.behavior === "roll" && actor.wetSeconds > 0;
+  if (can.now && !isUnable && (actor.pauseSeconds ?? 0) === 0) {
+    if (hasTurn(step, id)) {
+      updateStranded(step, id, { action: inPhase("announce", prey.id) });
+      emit(step, "strandedAnnounced", { ...nameOf(actor), seconds: def.attack.announceSeconds });
+    }
+    return STILL;
+  }
+  if (can.now || isUnable || can.stays) return STILL;
+  return advanceBy(step, actor, def, world, side, isHanging);
+}
+
+/** Vergisst, was ihn aufgehalten hat. */
+function settleDown(step: Step, { id, unreachedSeconds = 0 }: StrandedState): void {
+  if (unreachedSeconds > 0) updateStranded(step, id, { unreachedSeconds: 0 });
+}
+
+function turn(step: Step, actor: StrandedState, side: number): void {
+  if (forward(actor) !== side) updateStranded(step, actor.id, { facing: facingOf(side) });
+}
+
+const paceOf = ({ wetSeconds }: StrandedState, { speed, wetSpeedFactor = 1 }: SpeciesDef) => speed * (wetSeconds > 0 ? wetSpeedFactor : 1);
+
+interface Reach {
+  /** Kann er von hier aus zuschlagen? */
+  readonly now: boolean;
+  /** Käme er überhaupt an die Figur heran? */
+  readonly reaches: boolean;
+  /** Er wartet lieber, wo er ist. */
+  readonly stays: boolean;
+}
+
+function reachFrom(step: Step, actor: StrandedState, def: SpeciesDef, world: World, prey: PlayerState, isHanging: boolean): Reach {
+  const { content } = step;
+  const { position } = actor;
+  const target = prey.position;
+  const side = sideOf(position.x, target.x);
+  const chest = { x: target.x, y: target.y - content.tuning.player.height / 2 };
+  const eye = middleOf(actor, def);
+  const reach = def.attack.reach * EAGER;
+  if (def.behavior === "cling") {
+    const now = Math.hypot(chest.x - eye.x, chest.y - eye.y) <= def.attack.reach && isLineOpen(world, eye, chest);
+    return { now, reaches: now, stays: !isHanging };
+  }
+  const isClosed = closedTo(step);
+  if (def.behavior === "roll") {
+    const isThere = (at: Vec2) => touches(content, { ...actor, position: at }, def, target);
+    const reaches = isThere(position) || some(walkway(world, def, position, side, WAY, isClosed), isThere);
+    return { now: reaches && isLineOpen(world, eye, chest), reaches, stays: false };
+  }
+  const now = pinches(content, position, side, def, target, reach) && isLineOpen(world, eye, chest);
+  const reaches =
+    now ||
+    some(walkway(world, def, position, side, WAY, isClosed), (at) => pinches(content, at, side, def, target, reach) && isLineOpen(world, middleOf({ position: at }, def), chest));
+  const gap = Math.abs(target.x - position.x) - def.width / 2;
+  return { now, reaches, stays: gap < LURK && !isAmongFirst(step, actor, target) };
+}
+
+/** Gehört er zu den Nächsten, die herandürfen? Alle anderen lauern. */
+function isAmongFirst(step: Step, actor: StrandedState, target: Vec2): boolean {
+  const own = Math.abs(actor.position.x - target.x);
+  const nearer = strandedOf(step.state).filter(
+    (other) => other.id !== actor.id && other.action.target === actor.action.target && !other.isRescued && Math.abs(other.position.x - target.x) < own,
+  );
+  return nearer.length < (step.content.tuning.combat?.attackers ?? 1);
+}
+
+function some(way: Iterable<Vec2>, isIt: (at: Vec2) => boolean): boolean {
+  for (const at of way) if (isIt(at)) return true;
+  return false;
+}
+
+/** In den Hafen geht keiner. */
+const closedTo = ({ content, state }: Step) => (at: Vec2) => isInHarborAt(content, state, { x: at.x, y: at.y - EPSILON });
+
+/** Ein Stück zu dieser Seite, wenn es dort weitergeht. */
+function advanceBy(step: Step, actor: StrandedState, def: SpeciesDef, world: World, side: number, isHanging: boolean, pace = 1): Stride {
+  const { position } = actor;
+  if (isHanging) {
+    const ahead = { x: position.x + side * 0.1, y: position.y };
+    const edge = ahead.x + (side * def.width) / 2;
+    const hasHold = world.isSolid(Math.floor(edge), Math.floor(position.y - def.height - 0.1)) && !overlapsSolid(ahead, world, def);
+    if (!hasHold) return STILL;
+  } else {
+    if (walkway(world, def, position, side, 0.5, closedTo(step)).next().done) return STILL;
+    const isCrowded = strandedOf(step.state).some((other) => {
+      const way = (other.position.x - position.x) * side;
+      return other.id !== actor.id && !other.isRescued && way > 0.05 && way < def.width / 2 && Math.abs(other.position.y - position.y) < 1;
+    });
+    if (isCrowded) return STILL;
+  }
+  turn(step, actor, side);
+  return { walk: side * paceOf(actor, def) * pace };
+}
+
+/** Zum nächsten Platz, den die Figur nicht sieht. Gibt es keinen, einfach fort von ihr. Dort erholt er sich. */
+function hide(step: Step, actor: StrandedState, def: SpeciesDef, world: World, prey: PlayerState, isHanging: boolean): Stride {
+  const eye = { x: prey.position.x, y: prey.position.y - step.content.tuning.player.height / 2 };
+  const isHidden = (at: Vec2) => !isLineOpen(world, eye, middleOf({ position: at }, def));
+  if (isHidden(actor.position)) {
+    const { tick } = step.state;
+    const isCalm = actor.hitAtTick === undefined || (tick - actor.hitAtTick) * STEP_SECONDS > CALM_SECONDS;
+    if (isCalm && actor.health < def.health) updateStranded(step, actor.id, { health: Math.min(def.health, actor.health + def.health * RECOVERY * STEP_SECONDS) });
+    return STILL;
+  }
+  const away = sideOf(eye.x, actor.position.x);
+  if (isHanging) return advanceBy(step, actor, def, world, away, true);
+  const wayTo = (side: number) => {
+    let steps = 0;
+    for (const at of walkway(world, def, actor.position, side, WAY, closedTo(step))) {
+      steps++;
+      if (isHidden(at)) return steps;
+    }
+    return Infinity;
+  };
+  // An der Figur vorbei nur, wenn es dort viel näher ist.
+  const [back, past] = [wayTo(away), wayTo(-away) * 2];
+  return advanceBy(step, actor, def, world, past < back ? -away : away, false);
+}
+
+/** Der Seestern springt vom Boden zurück an die Decke, wenn eine in der Nähe ist. */
+function climbBack(step: Step, actor: StrandedState, def: SpeciesDef, world: World): Stride | null {
+  const { x, y } = actor.position;
+  const ceiling = ceilingAbove(world, def, { x, y });
+  if (ceiling !== null) return { walk: 0, leap: Math.sqrt(2 * step.content.tuning.player.gravity * (y - def.height - ceiling + 0.3)) };
+  for (const side of [sideOf(x, actor.home.x), -sideOf(x, actor.home.x)]) {
+    if (some(walkway(world, def, { x, y }, side, WAY, closedTo(step)), (at) => ceilingAbove(world, def, at) !== null)) return advanceBy(step, actor, def, world, side, false);
+  }
+  return null;
+}
+
+/** Unterkante der Decke über ihm. */
+function ceilingAbove(world: World, def: SpeciesDef, { x, y }: Vec2): number | null {
+  const column = Math.floor(x);
+  for (let row = Math.floor(y - def.height - EPSILON); row > y - def.height - LEAP; row--) {
+    if (world.isSolid(column, row)) return overlapsSolid({ x, y: row + 1 + def.height + EPSILON }, world, def) ? null : row + 1;
+  }
+  return null;
+}
+
+/** Ohne Ziel: heim, und dort ein wenig hin und her. */
+function stroll(step: Step, actor: StrandedState, def: SpeciesDef, world: World): Stride {
+  const isHanging = isClinging(actor, def, world);
+  if (def.behavior === "cling") return STILL;
+  const home = actor.home.x - actor.position.x;
+  if (Math.abs(home) > STROLL) return advanceBy(step, actor, def, world, Math.sign(home), isHanging, STROLL_PACE * 2);
+  const turnOf = Math.floor((step.state.tick * STEP_SECONDS) / STROLL_SECONDS);
+  const mood = randomAt({ seed: step.state.seed, tick: turnOf }, `stroll-${actor.id}`);
+  if (mood < 0.5) return STILL;
+  return advanceBy(step, actor, def, world, mood < 0.75 ? -1 : 1, isHanging, STROLL_PACE);
+}
+
+/** Wer weit weg von allen ist, ist schon wieder zu Hause und erholt, wenn jemand kommt. */
+export function isForgotten({ state }: Step, { position }: StrandedState): boolean {
+  return state.players.every((player) => player.presence === "gone" || Math.hypot(player.position.x - position.x, player.position.y - position.y) > AWAKE);
+}
+
+// ---- Gerettet ----
+
+const SWIM_SPEED = 0.8;
+/** So tief unter der Oberfläche schwimmt er am liebsten. */
+const SWIM_DEPTH = 0.25;
+
+/** Schwimmt gemächlich hin und her. Ist kein Wasser mehr da, liegt er ruhig, wo er ist. */
+export function swim(step: Step, actor: StrandedState, def: SpeciesDef, world: World): boolean {
+  const { x, y } = actor.position;
+  if (!world.isUnderWater(x, y - EPSILON * 10)) return false;
+  const fits = (at: Vec2, side: number) =>
+    !overlapsSolid(at, world, def) && world.isUnderWater(at.x + (side * def.width) / 2, at.y - def.height / 2);
+  let side = forward(actor);
+  const wayOf = (to: number) => ({ x: x + to * SWIM_SPEED * STEP_SECONDS, y });
+  if (!fits(wayOf(side), side)) side = -side;
+  const next = fits(wayOf(side), side) ? wayOf(side) : { x, y };
+  // Er hält sich knapp unter der Oberfläche, solange der Grund es zulässt.
+  const isTooHigh = !world.isUnderWater(x, y - def.height - SWIM_DEPTH);
+  const deeper = { x: next.x, y: y + (isTooHigh ? 1 : -1) * SWIM_SPEED * 0.4 * STEP_SECONDS };
+  const canRise = isTooHigh || world.isUnderWater(x, deeper.y - def.height - SWIM_DEPTH);
+  const position = canRise && !overlapsSolid(deeper, world, def) ? deeper : next;
+  updateStranded(step, actor.id, { position, velocity: { x: 0, y: 0 }, facing: facingOf(side) });
+  return true;
+}

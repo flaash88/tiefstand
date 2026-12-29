@@ -45,6 +45,8 @@ export interface Simulation {
   start(options: { readonly seed: number; readonly players: readonly PlayerId[] }): GameState;
   /** Rechnet genau STEP_SECONDS weiter und lässt den übergebenen Zustand unverändert. */
   step(state: GameState, request: StepRequest): StepResult;
+  /** Führt nur Befehle aus. Dabei vergeht keine Zeit, und niemand bewegt sich. */
+  obey(state: GameState, commands: readonly PlayerCommand[]): StepResult;
   worldOf(state: GameState): World;
   focusOf(state: GameState, player: PlayerId): PlayerFocus;
 }
@@ -105,6 +107,12 @@ export function createSimulation(content: GameContent): Simulation {
           memories: [],
         },
       };
+    },
+
+    obey(state, commands) {
+      const step: Step = { content, worldOf, events: [], state };
+      for (const command of commands) runCommand(step, command);
+      return step;
     },
 
     step(before, { inputs, commands }) {

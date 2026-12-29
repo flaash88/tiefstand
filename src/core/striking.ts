@@ -17,7 +17,7 @@ import { boostOf, handOf, updateFighter } from "./fighter";
 import { clamp, stickDirection } from "./geometry";
 import { isLineOpen } from "./sight";
 import { emit, findPlayer, type Step } from "./step";
-import { findStranded, FRICTION, isCrusted, knockDown, nameOf, settle, speciesOf, strandedOf, updateStranded, getUp } from "./stranded";
+import { findStranded, isCrusted, knockDown, nameOf, settle, speciesOf, strandedOf, updateStranded, getUp } from "./stranded";
 import type { World } from "./world";
 
 /** So weit nach beiden Seiten des Ziels trifft ein Schlag, als Kosinus des Winkels: rund 60 Grad. */
@@ -26,6 +26,8 @@ const SWEEP = 0.5;
 const TOUCH = 0.5;
 /** Auf diesen Abstand holt einen der Haken heran, von Mitte zu Mitte. */
 const PULLED_TO = 1.2;
+/** So viel vom Zurückholen dauert das Heranziehen. */
+const PULL_SHARE = 0.4;
 /** Halbe Dicke eines Geschosses. */
 const SHOT_RADIUS = 0.15;
 /** In so kleinen Stücken fliegt es, damit es durch nichts hindurchrutscht. */
@@ -128,15 +130,19 @@ function hitStranded(step: Step, player: PlayerState, actor: StrandedState, atta
   const weakSpot = def.weakness === "back" ? isBehind : isLying;
   const crusted = isCrusted(actor);
   const strength = attack.damage * factor * (boostOf(step.content, player)?.damageFactor ?? 1);
-  const damage = strength * (weakSpot ? combat.weakSpotFactor : 1) * (crusted ? combat.crust.damageFactor : 1);
+  // Nasse zieht der Haken nur. So bringt man sie lebend zum Wasser.
+  const isCarried = attack.kind === "strike" && attack.pulls === true && actor.wetSeconds > 0;
+  const damage = isCarried ? 0 : strength * (weakSpot ? combat.weakSpotFactor : 1) * (crusted ? combat.crust.damageFactor : 1);
   const health = Math.max(0, Math.round(actor.health - damage));
   const isLast = health === 0;
 
   emit(step, "strandedHit", { ...nameOf(actor), player: player.id, weapon, heavy, damage: actor.health - health, crusted, weakSpot, isLast });
-  updateStranded(step, actor.id, { health, isOutwitted: actor.isOutwitted || weakSpot });
+  updateStranded(step, actor.id, { health, isOutwitted: actor.isOutwitted || weakSpot, hitAtTick: step.state.tick });
   const hit = findStranded(step.state, actor.id);
   if (!hit) return;
   if (isLast) return settle(step, hit, "defeated");
+  // Wer getroffen wird, weiß, von wem.
+  if (hit.action.target === null && hit.action.phase === "idle") updateStranded(step, actor.id, { action: { ...hit.action, target: player.id } });
 
   updateStranded(step, actor.id, { velocity: { x: side * attack.knockback, y: hit.velocity.y } });
   if (attack.kind !== "strike") return;
@@ -144,8 +150,9 @@ function hitStranded(step: Step, player: PlayerState, actor: StrandedState, atta
   const falls = (attack.knocksDown || attack.pulls) && knockDown(step, findStranded(step.state, actor.id) ?? hit);
   if (!falls || !attack.pulls) return;
   const way = player.position.x + side * PULLED_TO - actor.position.x;
-  // Genau so viel Schwung, dass er vor den Füßen liegen bleibt.
-  if (way * side < 0) updateStranded(step, actor.id, { velocity: { x: Math.sign(way) * Math.sqrt(2 * FRICTION * Math.abs(way)), y: 0 } });
+  // Im Augenblick des Treffers zuckt er nur. Heran geht es, während die Figur den Haken zurückholt.
+  const pull = { waitSeconds: attack.activeSeconds, seconds: attack.recoverSeconds * PULL_SHARE, way };
+  if (way * side < 0) updateStranded(step, actor.id, { pull, velocity: { x: 0, y: hit.velocity.y } });
 }
 
 function crack(step: Step, actor: StrandedState, needed: number): void {

@@ -65,6 +65,8 @@ export interface PlayerState {
   readonly fighter?: FighterState;
   /** Rastplatz, an dem die Figur nach einer Ohnmacht aufwacht. Fehlt er oder steht er nicht mehr, ist es der Hafen. */
   readonly restPlace?: PlacedId | null;
+  /** Ruht sich gerade an diesem Rastplatz aus und heilt. Jede Bewegung und jeder Treffer beendet es. Fehlt oder `null`: nein. */
+  readonly resting?: PlacedId | null;
   /** Fehlt oder `null`: Die Figur redet mit niemandem, der in der Welt steht. */
   readonly talk?: TalkState | null;
   /** Bauteil, das `InputFrame.build` als Nächstes setzt. */
