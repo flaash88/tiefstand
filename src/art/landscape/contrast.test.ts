@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { BLOCK_TILES, TILE_SIZE, type PixelImage, type StrandedLook } from "../../contracts";
 import { loadContent } from "../../engine/content";
+import { BOAT_HOOK } from "../combat/boatHook";
 import { drawCrab } from "../combat/crab";
 import { art } from "../index";
 import { FOSSILS } from "../stilprobe/strata";
@@ -55,6 +56,13 @@ const CRABS = (["idle", "announce", "attack", "open", "down"] as const).flatMap(
   }),
 );
 
+const HOOKED = { ...look, holds: BOAT_HOOK };
+const ARMED_LOOKS = [
+  ...(["idle", "run", "jump", "fall"] as const).map((pose) => [pose, art.drawPlayer(pose, HOOKED)] as const),
+  ...(["windup", "strike", "recover"] as const).map((phase) => [phase, art.drawPlayer("idle", { ...HOOKED, action: { kind: "attack", weapon: BOAT_HOOK, heavy: phase === "recover", phase, aim: "level" } })] as const),
+  ...(["dodge", "hurt"] as const).map((kind) => [kind, art.drawPlayer("idle", { ...HOOKED, action: { kind } })] as const),
+];
+
 /** Sammelt Messungen an vielen Stellen. Einzelne Punkte dürfen vor etwas Gleichhellem liegen, der Umriss als Ganzes nirgends. */
 class Tally {
   private readonly shares: number[] = [];
@@ -105,6 +113,20 @@ describe.each(LIGHTS)("%s", (_, tide, minute) => {
     expect(tally.complaints(80, 0.8)).toEqual([]);
   });
 
+  it("die Figur mit dem Bootshaken, auch im Kampf", () => {
+    const tally = new Tally();
+    let count = 0;
+    for (const [column, row] of spots) {
+      if (!isFree(column, row) || at(column - 1, row) !== "." || at(column + 1, row) !== "." || !riff().isFloor(column, row + 1)) continue;
+      const [name, frames] = ARMED_LOOKS[count % ARMED_LOOKS.length] ?? raise("Haltung fehlt");
+      const image = frames[(Math.floor(count / ARMED_LOOKS.length) * 3 + count) % frames.length] ?? raise(name);
+      count++;
+      const [x, y] = [column * TILE_SIZE + 8 - image.width / 2, (row + 1) * TILE_SIZE - image.height];
+      tally.add(`${name} ${column},${row}`, riff().outlineOf(image, x, y, (color, up) => isScarf(color) || up < 2, undefined, 2));
+    }
+    expect(tally.complaints(50, 0.8)).toEqual([]);
+  });
+
   it("die Salzkrabbe in jedem Zustand, Geschosse an einer Attrappe", () => {
     const shot = drawDummyShot();
     const [crabs, shots] = [new Tally(), new Tally()];
@@ -113,8 +135,9 @@ describe.each(LIGHTS)("%s", (_, tide, minute) => {
       if (!isFree(column, row) || at(column - 1, row) !== "." || at(column + 1, row) !== "." || !riff().isFloor(column, row + 1)) continue;
       const [x, y] = [column * TILE_SIZE, (row + 1) * TILE_SIZE];
       // Reihum ein anderer Zustand und ein anderes Bild, so kommen alle dran.
-      const [name, frames] = CRABS[count++ % CRABS.length] ?? raise("Zustand fehlt");
-      const crab = frames[count % frames.length] ?? raise(name);
+      const [name, frames] = CRABS[count % CRABS.length] ?? raise("Zustand fehlt");
+      const crab = frames[(Math.floor(count / CRABS.length) * 3 + count) % frames.length] ?? raise(name);
+      count++;
       crabs.add(`Krabbe ${name} ${column},${row}`, riff().outlineOf(crab, x + 8 - crab.width / 2, y - crab.height, isSole));
       shots.add(`Geschoss ${column},${row}`, riff().outlineOf(shot, x + 4, y - 18));
     }

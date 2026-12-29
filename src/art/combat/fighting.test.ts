@@ -28,7 +28,7 @@ const ACTIONS: readonly FigureAction[] = [
 ];
 
 describe("Figur mit Bootshaken", () => {
-  it("jede Handlung ist gemalt, gleich groß, stößt nirgends an und bleibt frei vom Weiß der Gefahr", () => {
+  it("jede Handlung ist gemalt, gleich groß, oben und seitlich ganz und bleibt frei vom Weiß der Gefahr", () => {
     for (const action of ACTIONS) {
       for (const pose of ["idle", "jump"] as const) {
         const frames = draw(action, pose);
@@ -49,11 +49,34 @@ describe("Figur mit Bootshaken", () => {
   });
 
   it("die Spitze reicht beim Schlag 3 Felder weit, beim Ausholen liegt sie zurück", () => {
-    const reach = 3 * TILE_SIZE;
+    // Gerechnet ab der Vorderkante der Figur, wie bei der Krabbe.
+    const reach = 0.375 * TILE_SIZE + 3 * TILE_SIZE;
     for (const heavy of [false, true]) expect(Math.abs(extent(last(draw(attack("strike", heavy)))).front - reach)).toBeLessThanOrEqual(6);
     // Ein leichter Schlag bricht das Ausholen nach 0,12 von 0,4 Sekunden ab. Schon da muss man es sehen.
     const windup = draw(attack("windup"));
     expect(extent(windup[Math.floor((0.12 / 0.4) * windup.length)] ?? last(windup)).front).toBeLessThan(reach * 0.55);
+  });
+
+  it("vom Haken auf der Schulter springt kein Bild auf die andere Seite", () => {
+    const side = (image: PixelImage) => { const { front, back } = extent(image); return front - back; };
+    const rest = side(art.drawPlayer("idle", LOOK)[0]!);
+    for (const between of [draw(attack("windup"))[0]!, last(draw(attack("recover"))), last(draw(attack("recover", true)))]) {
+      expect(side(between)).toBeGreaterThan(rest);
+      expect(extent(between).top).toBeGreaterThan(45);
+    }
+    // Im Lauf zeigt er schon nach vorn, da kommt nichts dazwischen.
+    expect(extent(draw(attack("windup"), "run")[0]!).top).toBeLessThan(45);
+  });
+
+  it("in der Luft schneidet die Unterkante weder Füße noch Stange ab, höchstens berührt sie der Haken", () => {
+    for (const aim of ["up", "level", "down"] as const) {
+      for (const action of [attack("windup", false, aim), attack("strike", true, aim), attack("recover", false, aim), attack("recover", true, aim)]) {
+        for (const { width, height, data } of draw(action, "jump")) {
+          const row = Array.from({ length: width }, (_, x) => data[((height - 1) * width + x) * 4 + 3] ?? 0);
+          expect(row.filter((alpha) => alpha === 255).length).toBeLessThanOrEqual(aim === "up" ? 4 : 12);
+        }
+      }
+    }
   });
 
   it("gezielt nach oben, geradeaus und unten sieht verschieden aus", () => {

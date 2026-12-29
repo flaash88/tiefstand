@@ -46,14 +46,14 @@ const blend = (a: Thrust, b: Thrust, t: number): Thrust => ({
   scarf: blendPoint(a.scarf, b.scarf, t),
 });
 
-/** Nach unten kommt die Stange von oben, sonst steckte sie im Boden. */
+/** Schräg gehalten steckte das Ende im Boden. Darum fasst sie nach oben weiter hinten an, und nach unten kommt die Stange von oben. */
 const AIM: Readonly<Record<AimDirection, { readonly angle: number; readonly lift: Vec2; readonly slide: number }>> = {
-  up: { angle: -0.95, lift: at(-2, -2), slide: 0 },
+  up: { angle: -0.95, lift: at(-2, -2), slide: -8 },
   level: { angle: 0.1, lift: at(0, 0), slide: 0 },
   down: { angle: 0.62, lift: at(-3, -6), slide: 8 },
 };
 
-const IN_AIR: Stance["legs"] = [[at(-2, 4), at(-6, 7)], [at(4, 2), at(3, 6)]];
+const IN_AIR: Thrust["legs"] = [[at(-2, 4), at(-6, -2)], [at(4, 2), at(3, -3)]];
 
 const elbow = (hand: Vec2) => at(hand.x * 0.5 - 0.5, hand.y * 0.5 + 2.4);
 
@@ -68,8 +68,8 @@ function drawThrust(thrust: Thrust, aim: AimDirection, look: PlayerLook, isInAir
   const stance: Stance = {
     bob,
     lean,
-    // Die Füße bleiben auf dem Boden, auch wenn der Körper tief geht.
-    legs: isInAir ? IN_AIR : legs.map(([knee, foot]) => [at(knee.x, knee.y - bob * 0.4), at(foot.x, 9 - bob + foot.y)] as const),
+    // Die Füße bleiben auf ihrer Höhe, auch wenn der Körper tief geht.
+    legs: (isInAir ? IN_AIR : legs).map(([knee, foot]) => [at(knee.x, knee.y - bob * 0.4), at(foot.x, 9 - bob + foot.y)] as const),
     arms: [[elbow(front), front], [elbow(rear), rear]],
     scarf,
     phase,
@@ -90,23 +90,32 @@ function drawThrust(thrust: Thrust, aim: AimDirection, look: PlayerLook, isInAir
   });
 }
 
+/** Im Stehen liegt der Haken auf der Schulter. Mit diesem Bild kommt er über den Kopf nach vorn und danach wieder zurück. */
+const drawSwingOver = (look: PlayerLook, angle: number, phase: number) =>
+  drawStanding({ bob: 1, legs: [[at(-3, 4), at(-4, 8)], [at(3, 4), at(3, 8)]], arms: [[at(4, 1), at(6, -2)]], scarf: at(-8, 9), phase, hook: { angle, behind: 13 } }, look, RIM);
+
 type Attack = Extract<FigureAction, { readonly kind: "attack" }>;
 const frames = (count: number, paint: (t: number, index: number) => PixelImage) => Array.from({ length: count }, (_, i) => paint(i / count, i));
 
-function drawAttack({ phase, heavy, aim }: Attack, look: PlayerLook, isInAir: boolean): readonly PixelImage[] {
+function drawAttack({ phase, heavy, aim }: Attack, look: PlayerLook, pose: PlayerPose): readonly PixelImage[] {
+  const isInAir = pose !== "idle" && pose !== "run";
+  /** Im Lauf und in der Luft zeigt er schon nach vorn. */
+  const isShouldered = pose === "idle";
   const draw = (thrust: Thrust, wave: number, streak?: number) => drawThrust(thrust, aim, look, isInAir, wave, streak);
   switch (phase) {
     case "windup":
       // Die Bilder laufen über das ganze schwere Ausholen. Ein leichter Schlag bricht nach einem knappen Drittel ab, bis dahin liegt der Haken schon hinten.
-      return frames(8, (t) => draw(t < 0.25 ? blend(READY, DRAWN, smooth(-0.1, 0.25, t)) : blend(DRAWN, COILED, smooth(0.25, 0.75, t)), t));
+      return frames(8, (t, i) => i === 0 && isShouldered ? drawSwingOver(look, -1.35, t) : draw(t < 0.25 ? blend(READY, DRAWN, smooth(-0.1, 0.25, t)) : blend(DRAWN, COILED, smooth(0.25, 0.75, t)), t));
     case "strike": {
       const [from, to] = heavy ? [COILED, FAR_LUNGE] : [DRAWN, LUNGE];
       return frames(heavy ? 4 : 3, (t, i) => draw(i === 0 ? blend(from, to, 0.7) : to, t, i === 0 ? 1 : 0.8 - t * 0.7));
     }
     case "recover":
-      return heavy
-        ? frames(8, (t) => draw(t < 0.4 ? blend(FAR_LUNGE, HAUL, smooth(-0.1, 0.36, t)) : blend(HAUL, READY, smooth(0.55, 1, t)), t, t > 0 && t < 0.4 ? -0.8 : 0))
-        : frames(5, (t) => draw(blend(LUNGE, READY, smooth(-0.1, 0.9, t)), t));
+      return frames(heavy ? 8 : 5, (t, i) => {
+        if (isShouldered && i === (heavy ? 7 : 4)) return drawSwingOver(look, -1.05, t);
+        if (!heavy) return draw(blend(LUNGE, READY, smooth(-0.1, 0.75, t)), t);
+        return draw(t < 0.4 ? blend(FAR_LUNGE, HAUL, smooth(-0.1, 0.36, t)) : blend(HAUL, READY, smooth(0.5, 0.85, t)), t, t > 0 && t < 0.4 ? -0.8 : 0);
+      });
   }
 }
 
@@ -178,7 +187,7 @@ function drawHurt(look: PlayerLook): readonly PixelImage[] {
         arms: [[at(4 * force + 1, 1), at(8 * force + 3, 5 - 8 * force)], [at(-4, 1), at(-8 * force - 1, 5 - 6 * force)]],
         scarf: at(lerp(-7, 13, force), lerp(10, -2, force)),
         phase: t,
-        ...(look.holds === BOAT_HOOK && { hook: { angle: -1.1 - 0.5 * force, behind: 20 } }),
+        ...(look.holds === BOAT_HOOK && { hook: { angle: -2.62 + 0.45 * force, behind: 9 } }),
       },
       look,
       RIM,
@@ -191,7 +200,7 @@ export function drawAction(pose: PlayerPose, look: PlayerLook): readonly PixelIm
   const { action } = look;
   switch (action?.kind) {
     case "attack":
-      return action.weapon === BOAT_HOOK ? drawAttack(action, { ...look, holds: BOAT_HOOK, breathless: false }, pose !== "idle" && pose !== "run") : null;
+      return action.weapon === BOAT_HOOK ? drawAttack(action, { ...look, holds: BOAT_HOOK, breathless: false }, pose) : null;
     case "dodge":
       return DASH.map((dash, i) => drawDash(look, dash, i / DASH.length));
     case "hurt":

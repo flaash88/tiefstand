@@ -18,7 +18,7 @@ const DRY: Ramp = [0x240c14, 0x511a22, 0x84272b, 0xb53f37, 0xd56a55];
 /** Nass, dunkler und satter. */
 const WET: Ramp = [0x1f0a14, 0x450d1e, 0x7a1424, 0xb82430, 0xe8493f];
 const BELLY: Ramp = [0x4a1a20, 0x7c3b36, 0xb06a55, 0xd99c7c, 0xf0c6a2];
-const RIM = { bare: 0xffb8a6, salt: 0xe6d8c0, wet: 0xc4f0e2, hurt: 0xffd9cc };
+const RIM = { bare: 0xffded4, salt: 0xe6d8c0, wet: 0xc4f0e2, hurt: 0xffd9cc };
 const GLOSS = 0xd8faec;
 const DROP = 0x9fdccd;
 const TURN = 2 * Math.PI;
@@ -117,7 +117,8 @@ function poseOf({ phase, moving }: StrandedLook, t: number): Pose {
         // Seitlich: Je zwei Beine gehen gegengleich, der Panzer bleibt fast ruhig. Ein Durchgang passt zu einem Feld Weg.
         const legs = REST.legs.map((_, i) => {
           const step = t * TURN + (i % 2) * Math.PI + (i > 2 ? 0.6 : 0);
-          return at(Math.cos(step) * 3.6, -Math.max(0, Math.sin(step)) * 3);
+          // Am Boden wandert der Fuß unter dem Panzer nach hinten, in der Luft wieder nach vorn.
+          return at(-Math.cos(step) * 3.6, -Math.max(0, Math.sin(step)) * 3);
         });
         const bob = Math.abs(wave) * 1.2;
         return { ...REST, shell: at(-2, -8.4 - bob), tilt: 0.1, claw: { wrist: at(7.5, -1.5 + bob * 0.5), angle: 0.05, open: 0.3 + 0.15 * wave }, legs, eyes: { ...REST.eyes, lean: 0.5 } };
@@ -335,13 +336,16 @@ function paintGlint(canvas: Canvas, { shell, tilt, claw }: Pose, amount: number)
   const center = point(at(front.x + claw.wrist.x, front.y + claw.wrist.y), claw.angle - 0.12, 21);
   const [cx, cy] = [Math.round(center.x), Math.round(center.y)];
   canvas.each((x, y) => {
-    const near = 1 - Math.hypot(x - cx, y - cy) / (6 + amount * 4);
+    const near = 1 - Math.hypot(x - cx, y - cy) / (7 + amount * 6);
     if (near > 0) canvas.wash(x, y, DANGER, near * 0.55 * amount, 6);
   });
-  const reach = Math.round(2 + amount * 4);
+  const reach = Math.round(3 + amount * 6);
   canvas.line(cx - reach, cy, cx + reach, cy, DANGER);
   canvas.line(cx, cy - reach, cx, cy + reach, DANGER);
-  canvas.rect(cx - 1, cy - 1, 3, 3, DANGER);
+  // Innen dicker: Nachts dämpft der Schleier das Weiß, dann muss die Größe es tragen.
+  const core = Math.round(1 + amount * 2);
+  canvas.rect(cx - core, cy - 1, core * 2 + 1, 3, DANGER);
+  canvas.rect(cx - 1, cy - core, 3, core * 2 + 1, DANGER);
 }
 
 function drawFrame(look: StrandedLook, t: number): PixelImage {

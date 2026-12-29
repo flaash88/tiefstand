@@ -200,8 +200,9 @@ export class Scene {
   /**
    * Wie gut sich ein Bild an dieser Stelle abhebt: je Punkt am Umriss das Verhältnis zum Hintergrund gleich daneben. Vor
    * Hellem trägt der dunkle Körper den Umriss, vor Dunklem die Lichtkante, darum zählt der bessere der beiden äußersten Punkte.
+   * `depth`: so viele Punkte tief. Eine Stange mit dunkler Haut ist erst im zweiten hell.
    */
-  outlineOf({ width, height, data }: PixelImage, left: number, top: number, isLeftOut: (color: Rgb, up: number) => boolean = () => false, failed?: (x: number, y: number) => void): readonly number[] {
+  outlineOf({ width, height, data }: PixelImage, left: number, top: number, isLeftOut: (color: Rgb, up: number) => boolean = () => false, failed?: (x: number, y: number) => void, depth = 1): readonly number[] {
     const isFilled = (x: number, y: number) => x >= 0 && y >= 0 && x < width && y < height && (data[(y * width + x) * 4 + 3] ?? 0) > 200;
     const shown = (x: number, y: number) => {
       const at = (y * width + x) * 4;
@@ -237,7 +238,8 @@ export class Scene {
         }
         const at = (y * width + x) * 4;
         if (count === 0 || isLeftOut([data[at] ?? 0, data[at + 1] ?? 0, data[at + 2] ?? 0], height - 1 - y)) continue;
-        const own = [shown(x, y), ...sides.filter(([dx, dy]) => isFilled(x + dx, y + dy)).map(([dx, dy]) => shown(x + dx, y + dy))];
+        const inner = Array.from({ length: depth }, (_, i) => sides.map(([dx, dy]) => [x + dx * (i + 1), y + dy * (i + 1)] as const)).flat();
+        const own = [shown(x, y), ...inner.filter(([ix, iy]) => isFilled(ix, iy)).map(([ix, iy]) => shown(ix, iy))];
         const best = Math.max(...own.map((value) => contrast(value, sum / count)));
         found.push(best);
         if (best < 3) failed?.(left + x, top + y);

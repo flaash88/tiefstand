@@ -30,7 +30,7 @@ const extent = (image: PixelImage) => {
 const most = (images: readonly PixelImage[], of: (image: PixelImage) => number) => Math.max(...images.map(of));
 
 describe("Salzkrabbe", () => {
-  it("jeder Zustand ist gemalt, alle Bilder gleich groß, und keines stößt an den Rand", () => {
+  it("jeder Zustand ist gemalt, alle Bilder gleich groß, und oben und seitlich ist nichts abgeschnitten", () => {
     const sizes = new Set<string>();
     for (const phase of PHASES) {
       for (const skin of [...SKINS, { moving: true }, { rescued: true }]) {
@@ -46,6 +46,13 @@ describe("Salzkrabbe", () => {
       }
     }
     expect(sizes.size).toBe(1);
+  });
+
+  it("läuft vorwärts: Am Boden wandern die Füße unter ihr nach hinten", () => {
+    // Der hinterste Fuß steht allein, an ihm lässt es sich ablesen. Ein halber Durchgang am Boden, ein halber in der Luft.
+    const feet = drawCrab({ ...CALM, moving: true, crust: "none" }).map((image) => Array.from({ length: image.width }, (_, x) => x).find((x) => alphaAt(image, x, image.height - 1) === 255) ?? 0);
+    const moves = feet.map((x, i) => (feet[(i + 1) % feet.length] ?? 0) - x);
+    expect(moves.filter((move) => move < 0).length).toBeGreaterThan(moves.filter((move) => move > 0).length);
   });
 
   it("Zustände unterscheiden sich, gleiche Eingabe gibt gleiche Pixel", () => {

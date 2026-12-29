@@ -140,8 +140,9 @@ export class Canvas {
     const found: number[] = [];
     for (let y = 0; y < height; y++) {
       for (let x = 0; x < width; x++) {
-        if (isFilled(x, y) || isGap(x, y)) continue;
-        if (isFilled(x, y + 1) || isFilled(x - 1, y) || isFilled(x + 1, y) || (under && isFilled(x, y - 1))) found.push(y * width + x);
+        if (isFilled(x, y)) continue;
+        const isBeside = isFilled(x, y + 1) || isFilled(x - 1, y) || isFilled(x + 1, y) || (under && isFilled(x, y - 1));
+        if (isBeside && !isGap(x, y)) found.push(y * width + x);
       }
     }
     for (const index of found) pixels[index] = OPAQUE | color;

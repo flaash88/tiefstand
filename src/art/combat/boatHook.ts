@@ -2,7 +2,7 @@ import type { Vec2 } from "../../contracts";
 import { INK, IRON, WOOD } from "../stilprobe/palette";
 import { type Canvas, mix } from "../stilprobe/pixels";
 
-/** Kennung in content/gegenstaende.json. */
+/** Kennung, unter der ihn content/gegenstaende.json mit K7 bekommt. */
 export const BOAT_HOOK = "boat-hook";
 /** Von Ende zu Spitze. Mit gestrecktem Arm reicht sie so 3 Felder weit, wie es der Kampf rechnet. */
 export const HOOK_LENGTH = 46;

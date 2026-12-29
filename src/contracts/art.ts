@@ -99,7 +99,10 @@ export interface ArtProvider {
   drawObject(object: MapObject, condition: ObjectCondition): PixelImage | null;
   /** Bündel nach einer Ohnmacht, steht mittig auf der Unterkante. Den Schein ringsum legt die Engine dazu. Fehlt es, zeigt sie ein eigenes. */
   drawBundle?(): PixelImage;
-  /** Gestrandeter, Blick nach rechts, alle Bilder gleich groß, Füße mittig auf der Unterkante. Fehlt es oder ist die Liste leer, zeigt die Engine einen Umriss. */
+  /**
+   * Gestrandeter, Blick nach rechts, alle Bilder gleich groß, Füße mittig auf der Unterkante. Fehlt es oder ist die Liste leer,
+   * zeigt die Engine einen Umriss. Beim Gehen passt ein Durchgang der Bilder zu einem Feld Weg, sonst rutschen die Füße.
+   */
   drawStranded?(species: SpeciesDef, look: StrandedLook): readonly PixelImage[];
   /** Fliegt nach rechts, die Engine dreht es in die Flugrichtung. Die Leine zeichnet sie selbst. */
   drawProjectile?(kind: ProjectileKind): PixelImage;
