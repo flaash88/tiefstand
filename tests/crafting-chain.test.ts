@@ -89,10 +89,12 @@ describe("Materialkette im Riff", () => {
     game.give("a", { ...stock, salt: 1 });
     game.patch({ progress: { ...game.state().progress, stations: [kitchen.id] } });
     for (const id of beforeCombat) craft(id);
+    const beforeMealAir = game.player().airSeconds;
     game.command("a", { type: "eat", item: "algae-soup" });
-    game.run(1.3);
+    game.run(1.3 + reef.tuning.air.refillSeconds);
     expect(game.counts()["algae-soup"] ?? 0).toBe(0);
     expect(game.player().fighter?.boost).toMatchObject({ food: "algae-soup" });
+    expect(game.player().airSeconds).toBeCloseTo(beforeMealAir + 10);
   });
 
   it("nennt für jedes Beutestück einen Verwendungszweck und den fehlenden Teil im Riff", () => {
