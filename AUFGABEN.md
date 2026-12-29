@@ -341,6 +341,7 @@ Voraussetzung: M13. Grafik-Chat. Regeln in `SPIELBUCH.md`, Abschnitt 19.
 - Ein ruhiges Stück für den Morgen und eines für den Abend im Hafen, dazu je eines fürs Riff nass und trocken
 - „Lose Planke“ für Steg und Angeln, „Der Pegel sinkt“ für die Tiefe
 - Zusammen klingt ungefähr ein Drittel der Zeit Musik, nie zwei Stücke zugleich, nie um 19 Uhr
+- Schalter „Musik aus“ neben dem Regler. Test: Ohne Musik fehlt kein Hinweis.
 - Datei zum Anhören, mit „Daniel entscheidet:“
 
 ### M15: Die Karte

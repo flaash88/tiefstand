@@ -823,6 +823,7 @@ Jederzeit umstellbar, ohne Kommentar des Spiels. Dazu: Schriftgröße in drei St
 - **Wer Vorrang hat, wenn vieles zugleich klingt:** Warnung, Luft und Leben, Stimme, eigene Treffer, Gegner, Musik, Umgebung. Gleiche Töne im selben Augenblick werden zu einem.
 - **Musik** hält sich zurück und reagiert auf Stufe, Tageszeit, Pegel und Gefahr. Jede Hauptfigur hat ein Motiv aus fünf Tönen. Kommen im Hafen neue Leute dazu, kommen Instrumente dazu. Sie wechseln einander ab, nie spielen alle zugleich. Bei kleinen Gegnern kommt nur ein Rhythmus dazu, erst ein Boss bekommt eigene Musik. Oft ist gar keine Musik.
 - **Musik über den Tag:** Ungefähr ein Drittel der Zeit klingt etwas, sonst gehört die Welt den Geräuschen. Ein ruhiges Stück am Morgen, eines am Abend im Hafen nach dem Pegeldienst, nachts nur einzelne Töne. Unterwegs setzt ab und zu ein Stück ein, das zum Gebiet passt, und hört von selbst wieder auf. Die **Titelmelodie** bleibt selten, damit sie besonders ist.
+- **Musik lässt sich ganz ausschalten,** mit einem Klick neben ihrem Regler. Dann hört man nur die Geräusche, und es fehlt nichts: Kein Hinweis und keine Warnung steckt nur in der Musik.
 - **Nass und trocken** ist dieselbe Melodie, anders gespielt: nass schwebend mit viel Raum, trocken kurz, hölzern, mit Lücken.
 - **Instrumente** dürfen klingen wie gebaut, nicht wie ein nachgemachtes Orchester: verstimmtes Klavier, Harmonium, gezupfte Saiten, Glas, Metall, Pfeifen.
 - **Bosse hört man, bevor man sie sieht.**
