@@ -8,7 +8,7 @@ Ziel: ein Riff, eine Schleuse, eine Stimme. Zuerst allein, dann zu zweit. Regeln
 2. **Alle parallel:** F2 bis F3, M1 bis M3, K1 bis K2
 3. **Zusammenführen:** F4, M4, K3
 4. **Daniel testet am PC** und gibt frei oder schickt Feedback
-5. **Nachbessern:** F8, M8, M9, K5. Dann gleichzeitig **Sehen und Hören:** M7, M10, M11, M12, K6 und **Fundament:** F9, F10. Danach **Kampf im Riff** mit der Karte: wird nach der Freigabe aus `SPIELBUCH.md`, Abschnitt 11, in Aufgaben zerlegt. Daniel testet.
+5. **Nachbessern:** F8, M8, M9, K5. Dann gleichzeitig **Sehen und Hören:** M7 (vorgezogen), M10, M11, M12, K6 und **Fundament:** F9, F10. Danach **Kampf im Riff** mit der Karte: wird nach der Freigabe aus `SPIELBUCH.md`, Abschnitt 11, in Aufgaben zerlegt. Daniel testet.
 6. **Koop:** F5, dann M6, M5 und K4
 7. **Daniel testet zu zweit** und gibt frei. Danach geht es nach `SPIELBUCH.md`, Abschnitt 22, weiter.
 
@@ -244,12 +244,12 @@ Voraussetzung: Verträge aus F8, Ziele aus K5. Regeln in `SPIELBUCH.md`, Abschni
 - Probe: Jemand liest nur die Texte der ersten zehn Minuten und sagt in einem Satz, warum man das Meer senkt.
 
 ### M7: Titelmelodie und Stimmprobe
-Voraussetzung: M9. Den Prototyp hat Daniel am 28.12.2026 freigegeben. Regeln in `SPIELBUCH.md`, Abschnitt 19.
+Voraussetzung: keine. Daniel hat M7 am 29.12.2026 vorgezogen, es wartet nicht mehr auf M9. Regeln in `SPIELBUCH.md`, Abschnitt 19.
 
-- Drei Entwürfe für die Titelmelodie, aus Code, zum Anhören in einer Datei. Daniel wählt.
-- Die gewählte Melodie in Bruchstücken im Riff
+- Drei Entwürfe für die Titelmelodie, aus Code, zum Anhören in einer Datei. Daniel hat am 29.12.2026 „Gute Nacht da oben“ gewählt.
+- Die gewählte Melodie in Bruchstücken im Riff, in einem eigenen PR. Mit „Daniel entscheidet:“.
 - Für jede Stimme des Prototyps eine Beschreibung in drei Sätzen: Alter, Klang, Eigenheit. Dazu drei Zeilen aus dem Prototyp als Probe, ohne Spoiler.
-- Aufgenommen wird noch nichts. Mit „Daniel entscheidet:“.
+- Aufgenommen wird noch nichts.
 
 ### M10: Lesbar bei Nacht
 Voraussetzung: keine, kann sofort beginnen. **Muss vor dem ersten Kampftest in `main` sein.** Regeln in `SPIELBUCH.md`, Abschnitt 18.
