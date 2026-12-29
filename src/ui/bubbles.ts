@@ -58,11 +58,21 @@ export interface BubblesView {
   readonly pops: readonly { readonly index: number; readonly age: number }[];
 }
 
-/** Mitte einer Blase, von der Mitte der Figur aus. */
-export function bubbleAt(index: number, { shell, scale, facing }: Pick<BubblesView, "shell" | "scale" | "facing">): Vec2 {
+function arcOf({ shell, scale }: Pick<BubblesView, "shell" | "scale">) {
   const radius = SHELLS[shell].radius * scale;
   const pitch = 2 * radius + GAP * scale;
-  const ring = Math.max(FIGURE + radius + GAP, ((BUBBLES - 1) * pitch) / LONGEST_ARC);
+  return { radius, pitch, ring: Math.max(FIGURE + radius + GAP, ((BUBBLES - 1) * pitch) / LONGEST_ARC) };
+}
+
+/** So weit reicht der Bogen von der Mitte der Figur weg, samt Wippen und Saum. */
+export function reachOf(view: Pick<BubblesView, "shell" | "scale">): number {
+  const { radius, ring } = arcOf(view);
+  return ring + radius + 2;
+}
+
+/** Mitte einer Blase, von der Mitte der Figur aus. */
+export function bubbleAt(index: number, { shell, scale, facing }: Pick<BubblesView, "shell" | "scale" | "facing">): Vec2 {
+  const { pitch, ring } = arcOf({ shell, scale });
   const angle = facing * (START + (index * pitch) / ring);
   return { x: -Math.sin(angle) * ring, y: -Math.cos(angle) * ring };
 }

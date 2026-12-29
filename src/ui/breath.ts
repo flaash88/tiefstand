@@ -3,9 +3,9 @@ import type { LocateWorld } from "../contracts/modules";
 import { TILE_SIZE } from "../contracts";
 import texts from "../../content/texte/oberflaeche.json";
 import { pulseAt } from "../audio/heartbeat";
-import { BUBBLES_SIZE, drawBubbles, POP_SECONDS } from "./bubbles";
+import { BUBBLES_SIZE, drawBubbles, POP_SECONDS, reachOf, type Shell } from "./bubbles";
 import { el, replay, setVar } from "./dom";
-import { figureOnScreen, snap } from "./place";
+import { figureOnScreen, snap, type Box } from "./place";
 import { airView } from "./views";
 
 const TOUCH_SCALE = 1.5;
@@ -33,6 +33,8 @@ export interface Breath {
   readonly nodes: readonly HTMLElement[];
   /** Gerade steht der Satz zur Luft da. Dann soll nichts anderes dazwischenreden. */
   isTelling(): boolean;
+  /** Wo die Blasen gerade stehen, samt dem Satz darüber. `null`: Es sind keine da. */
+  box(): Box | null;
   update(player: PlayerState): void;
 }
 
@@ -64,10 +66,11 @@ export function createBreath(game: GameHandle, isTouch: () => boolean, radio: HT
   let visibleAt = -Infinity;
   let shownDanger = -1;
   let lineWidth = 0;
+  let box: Box | null = null;
 
   const isTelling = () => performance.now() - toldAt < TOLD_MS;
 
-  const follow = (player: PlayerState, delta: number) => {
+  const follow = (player: PlayerState, delta: number, shell: Shell) => {
     const { x, y, tile } = figureOnScreen(locate, player, tuning.player.height);
     const share = 1 - 0.5 ** (delta / FOLLOW_MS);
     if (!at || Math.hypot(x - at.x, y - at.y) > TELEPORT * tile) at = { x, y };
@@ -78,11 +81,17 @@ export function createBreath(game: GameHandle, isTouch: () => boolean, radio: HT
     setVar(vignette, "--x", `${Math.round(at.x - window.innerWidth / 2)}px`);
     setVar(vignette, "--y", `${Math.round(at.y - window.innerHeight / 2)}px`);
     // Am Kartenrand steht die Figur am Bildrand. Der Satz soll dort ganz zu lesen sein.
-    const reach = lineWidth / 2 + LINE_MARGIN;
-    setVar(line, "--shift", `${Math.round(Math.max(reach, Math.min(window.innerWidth - reach, at.x)) - at.x)}px`);
+    const half = lineWidth / 2 + LINE_MARGIN;
+    setVar(line, "--shift", `${Math.round(Math.max(half, Math.min(window.innerWidth - half, at.x)) - at.x)}px`);
     if (isTelling()) {
       const top = at.y - size / 2 + size * (1 - LINE_ABOVE) - line.offsetHeight;
       line.classList.toggle("below", top < radio.getBoundingClientRect().bottom);
+    }
+    const reach = (reachOf({ shell, scale: isTouch() ? TOUCH_SCALE : 1 }) * tile) / TILE_SIZE;
+    box = { left: at.x - reach, right: at.x + reach, top: at.y - reach, bottom: at.y + reach };
+    if (isTelling() && !line.classList.contains("below")) {
+      const { left, right, top } = line.getBoundingClientRect();
+      box = { left: Math.min(box.left, left), right: Math.max(box.right, right), top: Math.min(box.top, top), bottom: box.bottom };
     }
     const side = player.facing === "right" ? 1 : -1;
     facing = calm.matches ? side : side + (facing - side) * 0.5 ** (delta / TURN_MS);
@@ -91,6 +100,7 @@ export function createBreath(game: GameHandle, isTouch: () => boolean, radio: HT
   return {
     nodes: [vignette, node],
     isTelling,
+    box: () => box,
     update(player) {
       const now = performance.now();
       const delta = Math.min(MAX_FRAME_MS, now - last);
@@ -110,11 +120,12 @@ export function createBreath(game: GameHandle, isTouch: () => boolean, radio: HT
       if (view.visible) visibleAt = now;
       if (now - visibleAt > FADE_MS) {
         at = null;
+        box = null;
         pops = [];
         filled = view.bubbles.length;
         return;
       }
-      follow(player, delta);
+      follow(player, delta, view.shell);
 
       const count = view.bubbles.filter((fill) => fill > 0).length;
       if (count === filled - 1 && !calm.matches) pops.push({ index: count, since: now });
