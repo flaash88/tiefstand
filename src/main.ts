@@ -1,6 +1,6 @@
 import { art } from "./art";
-import { mountAudio } from "./audio";
-import type { MountedStart, WorldShown } from "./contracts/modules";
+import { mountAudio, mountTitleMusic } from "./audio";
+import type { MountedAudio, MountedStart, WorldShown } from "./contracts/modules";
 import { createSoloSession } from "./core/soloSession";
 import { loadContent } from "./engine/content";
 import { withDayLength } from "./engine/dayLength";
@@ -42,6 +42,7 @@ const content = withDayLength(loadContent(), window.location.search);
 const root = element("ui");
 const resume = createResume(() => window.sessionStorage);
 let startScreen: MountedStart | null = null;
+let titleMusic: MountedAudio | null = null;
 const slots = createSaves({
   content,
   storage: () => window.localStorage,
@@ -53,6 +54,7 @@ const slots = createSaves({
   },
   begin(saves) {
     startScreen?.destroy();
+    titleMusic?.destroy();
     play(saves);
   },
 });
@@ -60,7 +62,10 @@ if (import.meta.env.DEV) Object.assign(window, { slots });
 
 const resumed = resume.take();
 if (mountStart) {
-  if (resumed === null || (await slots.play(resumed)) !== null) startScreen = mountStart(root, slots);
+  if (resumed === null || (await slots.play(resumed)) !== null) {
+    startScreen = mountStart(root, slots);
+    titleMusic = mountTitleMusic();
+  }
 } else {
   const slot = resumed ?? latestSlot(await slots.list()) ?? 1;
   // Ohne Startbildschirm kann niemand gefragt werden. Was sich nicht laden lässt, wird beiseitegelegt.
