@@ -319,21 +319,21 @@ describe("Bevor das Meer sank", () => {
     return { saves, session, reload, failed, saved, openGate };
   }
 
-  it("sichert den Stand unmittelbar vor dem Öffnen", () => {
+  it("sichert den Stand unmittelbar vor dem Öffnen", async () => {
     const storage = storageOf();
     const { saves, openGate } = openHarbor(storage);
     expect(saves.backups()).toEqual([]);
     const before = openGate();
     const [backup] = saves.backups();
     expect(saves.backups()).toEqual([{ id: expect.any(String), savedAt: "2026-12-25T13:00:00.000Z", stage: 1, day: 1 }]);
-    expect(saves.loadBackup(backup?.id ?? "")).toBeNull();
+    expect(await saves.loadBackup(backup?.id ?? "")).toBeNull();
     expect(openHarbor(storage).session.state).toEqual(before);
   });
 
-  it("lädt nach der Rückkehr die Seite neu und überschreibt die Sicherung nicht mehr mit dem alten Spiel", () => {
+  it("lädt nach der Rückkehr die Seite neu und überschreibt die Sicherung nicht mehr mit dem alten Spiel", async () => {
     const { saves, session, reload, openGate } = openHarbor(storageOf());
     openGate();
-    saves.loadBackup(saves.backups()[0]?.id ?? "");
+    await saves.loadBackup(saves.backups()[0]?.id ?? "");
     expect(reload).toHaveBeenCalledOnce();
     const [stored] = saves.backups();
     session.step(IDLE_INPUT);
@@ -341,12 +341,12 @@ describe("Bevor das Meer sank", () => {
     expect(saves.backups()).toEqual([stored]);
   });
 
-  it("überschreibt nie eine ältere, auch wenn dieselbe Schleuse noch einmal geöffnet oder neu angefangen wird", () => {
+  it("überschreibt nie eine ältere, auch wenn dieselbe Schleuse noch einmal geöffnet oder neu angefangen wird", async () => {
     const storage = storageOf();
     const first = openHarbor(storage);
     first.openGate();
     const [oldest] = [...storage.data.values()];
-    first.saves.loadBackup(first.saves.backups()[0]?.id ?? "");
+    await first.saves.loadBackup(first.saves.backups()[0]?.id ?? "");
     const second = openHarbor(storage);
     second.session.step(IDLE_INPUT);
     second.session.dispatch({ type: "setSluiceConsent", sluice: "tor", consent: true });
@@ -361,7 +361,7 @@ describe("Bevor das Meer sank", () => {
     expect(third.saves.backups()[2]).toEqual(first.saves.backups()[2]);
   });
 
-  it("holt eine Sicherung nach, für die gerade kein Platz war, und meldet es", () => {
+  it("holt eine Sicherung nach, für die gerade kein Platz war, und meldet es", async () => {
     const storage = storageOf();
     let isFull = true;
     const tab = openHarbor({
@@ -377,7 +377,7 @@ describe("Bevor das Meer sank", () => {
     isFull = false;
     for (let i = 0; i < 30; i++) tab.session.step(IDLE_INPUT);
     tab.saves.save();
-    tab.saves.loadBackup(tab.saves.backups()[0]?.id ?? "");
+    await tab.saves.loadBackup(tab.saves.backups()[0]?.id ?? "");
     expect(openHarbor(storage).session.state).toEqual(before);
   });
 
@@ -408,15 +408,15 @@ describe("Bevor das Meer sank", () => {
     expect(openHarbor(storage).session.state).toEqual(tab.session.state);
   });
 
-  it("zeigt Verdorbenes nicht an und lässt es liegen", () => {
+  it("zeigt Verdorbenes nicht an und lässt es liegen", async () => {
     const storage = storageOf();
     openHarbor(storage).openGate();
     const [key] = [...storage.data.keys()].filter((name) => name.includes("sicherung"));
     storage.data.set(key ?? "", "kaputt");
     const tab = openHarbor(storage);
     expect(tab.saves.backups()).toEqual([]);
-    expect(tab.saves.loadBackup(key ?? "")).toBe("damaged");
-    expect(tab.saves.loadBackup("gibt es nicht")).toBe("damaged");
+    expect(await tab.saves.loadBackup(key ?? "")).toBe("damaged");
+    expect(await tab.saves.loadBackup("gibt es nicht")).toBe("damaged");
     expect(tab.reload).not.toHaveBeenCalled();
     expect(storage.data.get(key ?? "")).toBe("kaputt");
   });

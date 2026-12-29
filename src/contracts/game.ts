@@ -61,6 +61,8 @@ export type CommandFailure =
   /** Abwesende Spieler können nur zurückkommen, Ohnmächtige nur aufwachen. */
   | "away"
   | "unknownId"
+  /** Vor dem Öffnen einer Schleuse ließ sich der Stand nicht sichern. Sie bleibt zu, und die Zustimmung gilt nicht. */
+  | "notStored"
   /** Vertrag steht, Spiellogik dafür fehlt noch. */
   | "notImplemented";
 
