@@ -71,14 +71,22 @@ step(Zustand, { Eingaben und Befehle mit Spieler-ID }) → { neuer Zustand, Erei
 
 - **Wann:** alle 10 Sekunden, wenn sich etwas getan hat, und immer, wenn man das Spiel verlässt (`src/engine/presence.ts`).
   Solange niemand am Spiel sitzt, steht es. Eine selbst eingelegte Pause (`setPaused`) bleibt davon unberührt.
-- **Wo:** im `localStorage` des Browsers unter `tiefstand.spielstand`. Ein Stand, der sich nicht laden lässt, wandert nach
-  `tiefstand.unlesbar`, und das Spiel beginnt neu. Ist für die Kopie kein Platz, bleibt er liegen, und das neue Spiel
-  speichert nicht. Klappt das Speichern nicht, kommt einmal `saveFailed`.
-- **Bevor das Meer sank:** Vor jeder Schleusenöffnung entsteht ein eigener Stand unter `tiefstand.sicherung.1`, `.2` und so
-  weiter. Er wird nie überschrieben und bleibt auch nach „Neu anfangen“. Fehlt dafür der Platz, bleibt der Stand vor dem
-  Öffnen gespeichert, das Spiel warnt und versucht es bei jedem Speichern wieder.
-- **Sichern, laden, neu anfangen:** Die UI bekommt dafür `SaveControls` (`contracts/modules.ts`). In der Entwicklung liegt
-  dasselbe als `saves` in der Konsole.
+- **Wo:** in der IndexedDB `tiefstand`, gepackt, mit einem kleinen Kopf je Stand für die Liste (`src/engine/saveStore.ts`).
+  Der laufende Stand liegt zusätzlich ungepackt im `localStorage`, weil nur der sofort schreibt, wenn der Reiter zugeht:
+  `tiefstand.spielstand` für Platz 1, dahinter `.2` und `.3`. Beim nächsten Start zählt der jüngere von beiden.
+- **Drei Plätze:** `SaveSlots` (`contracts/modules.ts`) listet, öffnet und löscht sie, `src/engine/saves.ts` steckt dahinter.
+  Der Stand aus der Zeit davor wird samt Sicherungen Platz 1.
+- **Startbildschirm:** Exportiert `src/ui/index.ts` ein `mountStart`, steht er vor dem Spiel. Bei `null` geht es gleich ins
+  zuletzt gespielte Spiel. Lädt sich die Seite selbst neu, geht es ohne ihn weiter (`src/engine/resume.ts`).
+- **Bevor das Meer sank:** Vor jeder Schleusenöffnung entsteht eine Sicherung, die nie überschrieben wird. Bis sie liegt, steht
+  das Spiel für ein paar Bilder. **Ohne Sicherung öffnet die Schleuse nicht**, dann kommt `commandRejected` mit `notStored`.
+- **Was sich nicht laden lässt:** `play` nennt den Grund und lässt den Stand liegen. Erst wer dort neu anfängt, legt ihn beiseite.
+  Klappt das Speichern nirgends, kommt einmal `saveFailed`.
+- **Zwei Reiter:** Wer zurückkommt, übernimmt, was im anderen gespielt wurde. Die Datenbank nimmt einen Stand nur an, wenn der
+  Reiter den kennt, den er ersetzt. Ein geleerter Platz hinterlässt dort einen Vermerk, damit ein offener Reiter ihn nicht wieder füllt.
+- **Bild vom Hafen:** entsteht höchstens einmal in der Minute beim Speichern, wenn der Hafen gerade ganz zu sehen ist.
+- **Umziehen, zurückkehren, neu anfangen:** Die UI bekommt dafür `SaveControls`. In der Entwicklung liegt dasselbe als `saves` in
+  der Konsole, die Plätze als `slots`.
 - **Inhalte ändern:** Alte Stände laden weiter. Was es nicht mehr gibt, fällt weg, und wer im Fels stecken würde, steht
   wieder im Hafen (`src/core/saves.ts`). Verschieben sich Felder der Karte, etwa weil links Spalten dazukommen, braucht es
   eine Umwandlung alter Stände.

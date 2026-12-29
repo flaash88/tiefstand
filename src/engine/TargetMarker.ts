@@ -57,6 +57,11 @@ export class TargetMarker {
     ];
   }
 
+  /** Bis zum nächsten `update`. */
+  hide(): void {
+    for (const { shape } of [...this.mining, ...this.building]) shape.setVisible(false);
+  }
+
   /** `building` ist die Kachel, die dort entstünde. `null`: Es wird abgebaut. */
   update({ targetTile, miningProgress, aimedObject }: PlayerFocus, building: { readonly tile: TileId; readonly isWet: boolean } | null): void {
     // Trifft die Hand ein Objekt, benutzt ein Klick dieses und baut nichts.
