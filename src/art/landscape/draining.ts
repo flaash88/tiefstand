@@ -29,11 +29,12 @@ export function drainingAlpha(id: string, dryness: number): number | null {
 }
 
 /** Felder, aus denen das Meer abläuft. In den Restseen bleibt es stehen, dort gibt es nichts Nasses zu zeigen. */
-function drained(): ReadonlySet<number> {
+export function drained(): ReadonlySet<number> {
   const found = new Set<number>();
-  for (let level = 0; level < ROWS; level++) {
-    // Ein Feld läuft leer, wenn ein Weg zum Kartenrand führt, der nirgends höher liegt als es selbst.
-    const reached = new Set<number>();
+  // Ein Feld läuft leer, wenn ein Weg zum Kartenrand führt, der nirgends höher liegt als es selbst. Darum von unten nach oben:
+  // Jede Reihe öffnet neue Wege, die alten bleiben.
+  const reached = new Set<number>();
+  for (let level = ROWS - 1; level >= 0; level--) {
     const next: number[] = [];
     const visit = (column: number, row: number) => {
       const at = row * COLUMNS + column;
@@ -41,12 +42,13 @@ function drained(): ReadonlySet<number> {
       reached.add(at);
       next.push(at);
     };
-    for (let row = level; row < ROWS; row++) for (const column of [0, COLUMNS - 1]) visit(column, row);
+    for (const column of [0, COLUMNS - 1]) visit(column, level);
+    for (let column = 0; column < COLUMNS; column++) if (reached.has((level + 1) * COLUMNS + column)) visit(column, level);
     for (let at = next.pop(); at !== undefined; at = next.pop()) {
       const [column, row] = [at % COLUMNS, Math.floor(at / COLUMNS)];
       for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) visit(column + dx, row + dy);
     }
-    for (const at of reached) if (Math.floor(at / COLUMNS) === level) found.add(at);
+    for (let column = 0; column < COLUMNS; column++) if (reached.has(level * COLUMNS + column)) found.add(level * COLUMNS + column);
   }
   return found;
 }

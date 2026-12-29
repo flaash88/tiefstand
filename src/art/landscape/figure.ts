@@ -3,9 +3,10 @@ import { INK } from "../stilprobe/palette";
 import { Canvas, mix } from "../stilprobe/pixels";
 import { Silhouette } from "../stilprobe/life";
 
-/** Licht auf der Kante, damit man die Figur vor dunklem Fels sieht. Links und rechts gleich, weil die Engine spiegelt. */
-export const RIM = 0xf1e6c6;
-export const WET_RIM = 0x86cdbb;
+/** Licht auf der Kante, damit man die Figur bei jedem Licht sieht. Links und rechts gleich, weil die Engine spiegelt. */
+export const RIM = 0xfaf0d6;
+/** So hell, dass davon auch hinter der Nacht genug übrig bleibt. */
+export const WET_RIM = 0xd8faec;
 /** Ein Farbakzent je Spielerplatz. Der Schal ist der Farbfleck, an dem man sich selbst immer findet. */
 const ACCENTS = [0xffb347, 0x7fd6c2, 0xe07a8b, 0xc7b8ff] as const;
 const TURN = 2 * Math.PI;
@@ -75,14 +76,14 @@ function drawStanding({ bob = 0, lean = 0, legs, arms, scarf, phase }: Stance, l
   for (const [i, row] of TORSO.entries()) figure.stamp(-6 + Math.round(lean * (1 - i / TORSO.length)), top + 9 + i, [row]);
   figure.stamp(-3 + Math.round(lean), top + 8, ["iiiiii"]);
   figure.limb(at(-0.5, top + 14), hip, 3.4, 2.8);
-  figure.drawLit(canvas, INK, rim, rim, Math.round(hip.y) + 1);
+  figure.drawRimmed(canvas, INK, rim);
   // Arme liegen vor dem Körper. Ohne eigene Kante gingen sie darin verloren.
   const drawArm = ([elbow, hand]: Stance["arms"][number]) => {
     const arm = new Silhouette();
     const [e, h] = [at(shoulder.x + elbow.x, shoulder.y + elbow.y), at(shoulder.x + hand.x, shoulder.y + hand.y)];
     arm.limb(shoulder, e, 1.4, 1.2);
     arm.limb(e, h, 1.2, 0.9);
-    arm.draw(canvas, INK, mix(INK, rim, 0.55));
+    arm.drawRimmed(canvas, INK, mix(INK, rim, 0.7));
   };
   if (!look.breathless) arms.forEach(drawArm);
   const colors = scarfOf(look);
@@ -92,7 +93,7 @@ function drawStanding({ bob = 0, lean = 0, legs, arms, scarf, phase }: Stance, l
   // Die Hände liegen über dem Schal, sonst sähe man den Griff nicht.
   if (look.breathless) CLUTCHING.forEach(drawArm);
   // Die Maske sitzt auf der Stirn.
-  canvas.sprite(Math.round(lean * 1.3), top + 1, [".sss", "sghs", ".gg."], { g: 0x82c9b5, h: 0xe8fbe4, s: 0x2f4c55 });
+  canvas.sprite(Math.round(lean * 1.3), top + 1, [".ssr", "sghr", ".gg."], { g: 0x82c9b5, h: 0xe8fbe4, s: 0x2f4c55, r: rim });
   return canvas.toImage();
 }
 
@@ -212,7 +213,7 @@ export function drawSwimmer(heading: SwimHeading, look: PlayerLook): readonly Pi
       figure.limb(turned(12, 4 + pull), turned(18, 3 + pull * 1.6), 1.1, 0.9);
     }
     figure.limb(turned(12, -0.8), turned(12.5, -0.8), 3.7, 3.7);
-    figure.draw(canvas, INK, WET_RIM);
+    figure.drawRimmed(canvas, INK, WET_RIM);
 
     const colors = scarfOf(look);
     const neck = turned(8, -2.5);
@@ -224,10 +225,10 @@ export function drawSwimmer(heading: SwimHeading, look: PlayerLook): readonly Pi
       const arm = new Silhouette();
       arm.limb(turned(4, 1.5), turned(7.5, 7 + pull * 0.6), 1.5, 1.2);
       arm.limb(turned(7.5, 7 + pull * 0.6), turned(9.5, 1.5), 1.2, 1.1);
-      arm.draw(canvas, INK, mix(INK, WET_RIM, 0.75));
+      arm.drawRimmed(canvas, INK, mix(INK, WET_RIM, 0.85));
     }
     const eye = turned(14.5, -0.5);
-    canvas.sprite(Math.round(eye.x) - 2, Math.round(eye.y) - 2, ["iiii", "ighi", "iggi", "iiii"], { g: 0x82c9b5, h: 0xe8fbe4, i: 0x16303a });
+    canvas.sprite(Math.round(eye.x) - 2, Math.round(eye.y) - 2, ["iiir", "ighr", "iggr", "iiir"], { g: 0x82c9b5, h: 0xe8fbe4, i: 0x16303a, r: WET_RIM });
     return canvas.toImage();
   });
 }

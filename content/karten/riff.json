@@ -65,6 +65,8 @@
       "when": [{ "is": "messageReceived", "message": "schwimmkurs-morgen" }]
     },
     {"id": "funkgeraet", "kind": "radio", "x": 58, "y": 7},
+    {"id": "pegelhaus-hebel", "kind": "prop", "x": 56, "y": 7, "look": "tide-lever", "usable": true, "when": [{"is": "any", "conditions": []}]},
+    {"id": "peilnadel", "kind": "prop", "x": 59, "y": 7, "look": "bearing-needle", "usable": true, "when": [{"is": "any", "conditions": []}]},
     {"id": "schachbrett", "kind": "prop", "x": 55, "y": 7, "look": "chessboard", "usable": true, "when": [{"is": "not", "condition": {"is": "quest", "quest": "ein-zug-pro-tag", "status": "done"}}]},
     {"id": "schachbrett-nach-gegenzug", "kind": "prop", "x": 55, "y": 7, "look": "chessboard-replied", "usable": true, "when": [{"is": "quest", "quest": "ein-zug-pro-tag", "status": "done"}]},
     {"id": "direktor-hafenbecken", "kind": "prop", "x": 63, "y": 7, "look": "harbor-basin", "usable": true, "when": [{"is": "not", "condition": {"is": "quest", "quest": "herr-direktor", "status": "done"}}]},

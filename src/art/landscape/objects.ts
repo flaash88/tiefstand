@@ -1,6 +1,6 @@
 import type { MapObject, PixelImage } from "../../contracts";
 import { paintChess, paintCloth, paintCrate, paintRadio, paintSheet } from "../stilprobe/harbor";
-import { AMBER, FOAM, INK, IRON, RUST, WATER, WOOD } from "../stilprobe/palette";
+import { AMBER, FOAM, GOLDFISH, INK, IRON, RUST, WATER, WOOD } from "../stilprobe/palette";
 import { Canvas, type Color, hash, pick } from "../stilprobe/pixels";
 
 /** Linke Kante und Boden des Felds, auf dem das Objekt steht. */
@@ -71,7 +71,7 @@ function paintDirector(canvas: Canvas): void {
     2,
     4,
     ["....ff......", "..ddddd...f.", ".dbbbbbd.ff.", "dkkbbbbbbbf.", "dwkbbsbsbbf.", "mbbbbbsbd.f.", "bmmbbbbd..f.", ".bbbbdd.....", "...ff......."],
-    { d: RUST[3] ?? 0, b: RUST[4] ?? 0, s: RUST[2] ?? 0, f: RUST[5] ?? 0, k: INK, w: 0xfff3c8, m: RUST[1] ?? 0 },
+    { d: GOLDFISH[3] ?? 0, b: GOLDFISH[4] ?? 0, s: GOLDFISH[2] ?? 0, f: GOLDFISH[5] ?? 0, k: INK, w: 0xfff3c8, m: GOLDFISH[1] ?? 0 },
   );
 }
 

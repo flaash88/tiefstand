@@ -3,7 +3,7 @@ import type { SaveBackup, SaveControls, SaveSlot, SaveSlotId, SaveSlots, SaveSum
 import { readSave, writeSave } from "../core/saves";
 import type { GameSession } from "../core/soloSession";
 import { pack, unpack } from "./packing";
-import type { SaveHead, SaveStore, StoredGame } from "./saveStore";
+import type { SaveHead, SaveStore, SlotVersion } from "./saveStore";
 
 export const SLOT_IDS: readonly SaveSlotId[] = [1, 2, 3];
 
@@ -59,7 +59,7 @@ interface Place {
   readonly initial: GameState | undefined;
   /** Ein unlesbarer Stand, für dessen Kopie noch kein Platz war. */
   readonly unsecured: string | null;
-  /** `savedAt` des Stands in der Datenbank. */
+  /** `savedAt` der letzten Fassung in der Datenbank. */
   readonly base: string | null;
   readonly backups: readonly SaveBackup[];
 }
@@ -183,10 +183,10 @@ export function createSaves(options: Options): SaveSlots {
   async function settle(slot: SaveSlotId): Promise<void> {
     const copy = copyOf(slot);
     if (!copy) return;
-    const head = await store.head(slot);
-    if (head && head.savedAt >= copy.savedAt) return;
+    const version = await store.version(slot);
+    if (version && version.savedAt >= copy.savedAt) return;
     if (!copy.isGame) {
-      if (head) await store.clearGame(slot);
+      if (version?.head) await store.clearGame(slot, copy.savedAt);
       return;
     }
     const before = await store.game(slot);
@@ -194,7 +194,7 @@ export function createSaves(options: Options): SaveSlots {
       const text = await unpack(before.data).catch(() => "");
       if (!continues(text, copy.text)) await store.setAside(slot, before.data);
     }
-    await store.putGame(slot, { head: headOf(copy.text), data: await pack(copy.text) }, head?.savedAt ?? null);
+    await store.putGame(slot, { head: headOf(copy.text), data: await pack(copy.text) }, version?.savedAt ?? null);
   }
 
   /** Die Sicherungen von früher gehören zu Platz 1. Erst wenn eine in der Datenbank liegt, verschwindet das Original. */
@@ -231,19 +231,21 @@ export function createSaves(options: Options): SaveSlots {
     await settled;
     return Promise.all(
       SLOT_IDS.map(async (id): Promise<SaveSlot> => {
-        const [stored, picture] = await Promise.all([ask(store.head(id), null), ask(store.picture(id), null)]);
+        const [version, picture] = await Promise.all([ask(store.version(id), null), ask(store.picture(id), null)]);
         const copy = copyOf(id);
-        const isAhead = copy !== null && (!stored || copy.savedAt > stored.savedAt);
+        const isAhead = copy !== null && (!version || copy.savedAt > version.savedAt);
         const copied = copy?.isGame ? headOf(copy.text) : null;
-        const head = isAhead ? copied : stored;
+        const head = isAhead ? copied : version?.head;
         return { id, summary: head ? ({ ...head, picture } satisfies SaveSummary) : null };
       }),
     );
   }
 
   /** Was auf dem Platz liegt, das Neueste zuerst. Meist zweimal dasselbe. */
-  async function textsOf(slot: SaveSlotId, stored: StoredGame | null): Promise<string[]> {
+  async function textsOf(slot: SaveSlotId): Promise<string[]> {
+    const [stored, version] = await Promise.all([ask(store.game(slot), null), ask(store.version(slot), null)]);
     const copy = copyOf(slot);
+    if (version && !version.head && version.savedAt >= (copy?.savedAt ?? "")) return [];
     if (copy && !copy.isGame && copy.savedAt > (stored?.head.savedAt ?? "")) return [];
     const texts = stored ? [{ savedAt: stored.head.savedAt, text: await unpack(stored.data).catch(() => "") }] : [];
     if (copy?.isGame) texts.push(copy);
@@ -252,21 +254,22 @@ export function createSaves(options: Options): SaveSlots {
 
   /** Leert den Platz. Die Sicherungen bleiben. */
   async function vacate(slot: SaveSlotId): Promise<void> {
-    const head = await ask(store.head(slot), null);
-    write(COPY_KEYS[slot], STARTED_OVER + stampAfter(head?.savedAt, copyOf(slot)?.savedAt));
-    await ask(store.clearGame(slot), undefined);
+    const version = await ask(store.version(slot), null);
+    const emptiedAt = stampAfter(version?.savedAt, copyOf(slot)?.savedAt);
+    write(COPY_KEYS[slot], STARTED_OVER + emptiedAt);
+    await ask(store.clearGame(slot, emptiedAt), undefined);
   }
 
   async function start(slot: SaveSlotId, initial: GameState | undefined, unsecured: string | null): Promise<void> {
-    const [head, backups] = await Promise.all([ask(store.head(slot), null), ask(store.backups(slot), [])]);
+    const [version, backups] = await Promise.all([ask(store.version(slot), null), ask(store.backups(slot), [])]);
     // Nur der Platz, auf dem gespielt wird, braucht die schnelle Kopie. Die anderen liegen sicher in der Datenbank.
     for (const other of SLOT_IDS) {
       if (other === slot) continue;
-      const [copy, stored] = [copyOf(other), await ask(store.head(other), null)];
+      const [copy, stored] = [copyOf(other), await ask(store.version(other), null)];
       if (copy?.isGame && stored && stored.savedAt >= copy.savedAt) forget(COPY_KEYS[other]);
     }
     hasBegun = true;
-    begin(createGame({ slot, initial, unsecured, base: head?.savedAt ?? null, backups }));
+    begin(createGame({ slot, initial, unsecured, base: version?.savedAt ?? null, backups }));
   }
 
   /** Eines nach dem anderen. Ein zweiter Klick, während der erste noch lädt, startet kein zweites Spiel. */
@@ -281,7 +284,7 @@ export function createSaves(options: Options): SaveSlots {
     let session: GameSession | undefined;
     /** Was dieser Reiter zuletzt gelesen oder geschrieben hat. Steht dort etwas anderes, war es ein anderer Reiter. */
     let copy = read(key);
-    /** Zeitpunkt des Stands in der Datenbank, den dieser Reiter kennt. */
+    /** Zeitpunkt der letzten Fassung in der Datenbank, die dieser Reiter kennt. */
     let base = known;
     let last = [copyOf(slot)?.savedAt ?? "", base ?? ""].toSorted().at(-1) ?? "";
     let unsecured = unread;
@@ -290,7 +293,11 @@ export function createSaves(options: Options): SaveSlots {
     let savedState = initial;
     /** Gleich wird neu geladen. Ab da darf der alte Stand den neuen nicht mehr überschreiben. */
     let isLeaving = false;
-    /** Die Datenbank schreibt einen Stand nach dem anderen. Kommt inzwischen ein neuerer, ersetzt er den wartenden. */
+    /**
+     * Die Datenbank bekommt eines nach dem anderen, sonst hielte sich dieser Reiter selbst für einen fremden. Sicherungen und
+     * Bilder warten in der Schlange, beim Stand ersetzt ein neuerer den wartenden.
+     */
+    const queue: (() => Promise<void>)[] = [];
     let next: (() => Promise<void>) | null = null;
     let writing: Promise<void> | null = null;
 
@@ -320,20 +327,37 @@ export function createSaves(options: Options): SaveSlots {
       hasFailed = true;
     }
 
-    /** `false`: Ein anderer Reiter hat hier weitergespielt. Wirft, wenn die Datenbank nicht will. */
-    async function storeGame(text: string): Promise<boolean> {
+    /** Nennt, was ein anderer Reiter hier inzwischen getan hat. Dann ist nichts gespeichert. Wirft, wenn die Datenbank nicht will. */
+    async function storeGame(text: string): Promise<SlotVersion | null> {
       const head = headOf(text);
-      if (!(await store.putGame(slot, { head, data: await pack(text) }, base))) return false;
-      base = head.savedAt;
-      return true;
+      const instead = await store.putGame(slot, { head, data: await pack(text) }, base);
+      if (!instead) base = head.savedAt;
+      return instead;
+    }
+
+    /** Ein anderer Reiter war hier. Hat er den Platz geleert, darf ihn auch die Kopie `own` von diesem nicht wieder füllen. */
+    function giveWay(to: SlotVersion, own: string | null): void {
+      if (!to.head && own !== null && read(key) === own) forget(key);
+      if (!isLeaving) restart(to.head ? slot : null);
     }
 
     async function drain(): Promise<void> {
-      for (let job = next; job; job = next) {
-        next = null;
+      for (;;) {
+        let job = queue.shift();
+        if (!job && next) [job, next] = [next, null];
+        if (!job) break;
         await job();
       }
       writing = null;
+    }
+
+    /** Stellt `work` hinten an. Wirft, wenn `work` wirft. */
+    function inTurn<T>(work: () => Promise<T>): Promise<T> {
+      const done = new Promise<T>((resolve, reject) => {
+        queue.push(() => work().then(resolve, reject));
+      });
+      writing ??= drain();
+      return done;
     }
 
     function save(): void {
@@ -351,9 +375,9 @@ export function createSaves(options: Options): SaveSlots {
       }
       next = async () => {
         try {
-          if (!(await storeGame(text))) {
-            if (!isLeaving) restart();
-          } else if (!isCopied) succeeded(state, savedAt);
+          const instead = await storeGame(text);
+          if (instead) giveWay(instead, text);
+          else if (!isCopied) succeeded(state, savedAt);
         } catch (error) {
           console.warn("Die Datenbank hat den Spielstand nicht genommen.", error);
           if (!isCopied) failed();
@@ -371,7 +395,7 @@ export function createSaves(options: Options): SaveSlots {
       await writing;
       const replacement = writeSave(result.state, stamp());
       const isCopied = write(key, replacement);
-      const isStored = await ask(storeGame(replacement), false);
+      const isStored = await ask(storeGame(replacement).then((instead) => !instead), false);
       if (!isCopied && !isStored) {
         isLeaving = false;
         return "notStored";
@@ -393,8 +417,11 @@ export function createSaves(options: Options): SaveSlots {
       async secure(before) {
         const text = writeSave(before, stamp());
         try {
-          backups = [...backups, await store.addBackup(slot, backupHeadOf(headOf(text)), await pack(text))];
-          return true;
+          const data = await pack(text);
+          const { backup, instead } = await inTurn(() => store.addBackup(slot, backupHeadOf(headOf(text)), data, base));
+          if (instead) giveWay(instead, copy);
+          else backups = [...backups, backup];
+          return !instead;
         } catch (error) {
           console.warn("Die Sicherung ist misslungen. Die Schleuse bleibt zu.", error);
           return false;
@@ -407,7 +434,10 @@ export function createSaves(options: Options): SaveSlots {
         restart(stored.startsWith(REMOVED) ? null : slot);
         return true;
       },
-      storePicture: (picture) => ask(store.putPicture(slot, picture), undefined),
+      async storePicture(picture) {
+        // Ist inzwischen ein anderer Reiter dran, gehört das Bild niemandem mehr. Das Umschalten übernimmt das Speichern.
+        await ask(inTurn(() => store.putPicture(slot, picture, base)), null);
+      },
       exportSave() {
         const savedAt = now().toISOString();
         return new File([writeSave(running().state, savedAt)], `tiefstand-${savedAt.slice(0, 10)}.json`, { type: "application/json" });
@@ -433,7 +463,7 @@ export function createSaves(options: Options): SaveSlots {
         // Klappt beides nicht, ist der Speicher gesperrt, und dort liegt auch nichts.
         if (write(key, STARTED_OVER + stamp())) return restart();
         void Promise.resolve(writing)
-          .then(() => ask(store.clearGame(slot), undefined))
+          .then(() => ask(store.clearGame(slot, stamp()), undefined))
           .then(() => restart());
       },
     };
@@ -443,9 +473,8 @@ export function createSaves(options: Options): SaveSlots {
     list,
     play: (slot) =>
       choose(async () => {
-        const stored = await ask(store.game(slot), null);
         let problem: ReturnType<typeof problemOf> = null;
-        for (const text of await textsOf(slot, stored)) {
+        for (const text of await textsOf(slot)) {
           const result = readSave(text, content);
           if ("state" in result) {
             await start(slot, result.state, null);
@@ -460,7 +489,7 @@ export function createSaves(options: Options): SaveSlots {
       }, null),
     playNew: (slot) =>
       choose(async () => {
-        const [text] = await textsOf(slot, await ask(store.game(slot), null));
+        const [text] = await textsOf(slot);
         const isLost = text !== undefined && problemOf(text) !== null;
         const isSecured = !isLost || (await setAside(slot, text));
         if (isSecured) await vacate(slot);
@@ -469,10 +498,10 @@ export function createSaves(options: Options): SaveSlots {
     async remove(slot) {
       await settled;
       try {
-        const head = await store.head(slot);
-        const savedAt = stampAfter(head?.savedAt, copyOf(slot)?.savedAt);
-        await store.remove(slot);
-        if (!write(COPY_KEYS[slot], REMOVED + savedAt)) forget(COPY_KEYS[slot]);
+        const version = await store.version(slot);
+        const emptiedAt = stampAfter(version?.savedAt, copyOf(slot)?.savedAt);
+        await store.remove(slot, emptiedAt);
+        if (!write(COPY_KEYS[slot], REMOVED + emptiedAt)) forget(COPY_KEYS[slot]);
         return true;
       } catch (error) {
         console.warn("Der Spielstand ließ sich nicht löschen.", error);

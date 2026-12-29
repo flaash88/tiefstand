@@ -20,6 +20,8 @@ function browser(entries: Record<string, string> = {}) {
   const data = new Map(Object.entries(entries));
   const factory = new IDBFactory();
   const state = { isCopyFull: false, isCopyDenied: false, isDatabaseBroken: false, minute: 0 };
+  /** Hält Sicherungen und Bilder kurz vor der Datenbank auf, als wäre das Packen langsam. */
+  const held: { until: Promise<unknown> } = { until: Promise.resolve() };
   const guard = () => {
     if (state.isCopyDenied) throw new Error("verboten");
   };
@@ -38,17 +40,24 @@ function browser(entries: Record<string, string> = {}) {
       if (state.isCopyFull) throw new Error("voll");
       data.set(key, value);
     },
-    removeItem: (key: string) => void data.delete(key),
+    removeItem(key: string) {
+      guard();
+      data.delete(key);
+    },
   };
   const now = () => new Date(Date.parse(NOW) + state.minute * 60_000);
   const store = () => {
     const real = createSaveStore(() => factory);
     return new Proxy(real, {
-      get: (target, name: keyof typeof real) =>
-        state.isDatabaseBroken ? () => Promise.reject(new Error("kaputt")) : target[name],
+      get: (target, name: keyof typeof real) => {
+        if (state.isDatabaseBroken) return () => Promise.reject(new Error("kaputt"));
+        if (name === "addBackup") return (...args: Parameters<typeof target.addBackup>) => held.until.then(() => target.addBackup(...args));
+        if (name === "putPicture") return (...args: Parameters<typeof target.putPicture>) => held.until.then(() => target.putPicture(...args));
+        return target[name];
+      },
     });
   };
-  return { data, state, storage, now, store, database: createSaveStore(() => factory) };
+  return { data, state, held, storage, now, store, database: createSaveStore(() => factory) };
 }
 type Browser = ReturnType<typeof browser>;
 
@@ -225,7 +234,7 @@ describe("Ein Stand, der sich nicht laden lässt", () => {
     expect(setAside).toHaveBeenCalledOnce();
     expect(begun[0]?.initial).toBeUndefined();
     expect(own.data.get("tiefstand.spielstand")).not.toBe("kaputt");
-    expect(await own.database.head(1)).toBeNull();
+    expect((await own.database.version(1))?.head).toBeNull();
   });
 
   it("bleibt unberührt, solange für seine Kopie nirgends Platz ist", async () => {
@@ -358,6 +367,125 @@ describe("Löschen", () => {
     tab.saves.save();
     await settle();
     expect(await summaryOf(own, 1)).toBeNull();
+  });
+
+  it("gilt auch ohne die schnelle Kopie: Das Spiel kommt aus einem zweiten Reiter nicht zurück", async () => {
+    const own = browser();
+    own.state.isCopyDenied = true;
+    const tab = await openTab(own);
+    tab.walk(5);
+    tab.saves.save();
+    await settle();
+    expect(await openPage(own).slots.remove(1)).toBe(true);
+    own.state.minute++;
+    tab.walk(5);
+    tab.saves.save();
+    await vi.waitFor(() => expect(tab.reload).toHaveBeenCalledExactlyOnceWith(null));
+    expect(tab.saved).toHaveLength(1);
+    expect(await summaryOf(own, 1)).toBeNull();
+  });
+
+  it("nimmt auch die Kopie mit, die der zweite Reiter gerade noch geschrieben hat", async () => {
+    const own = browser();
+    const tab = await openTab(own);
+    tab.walk(5);
+    tab.saves.save();
+    await settle();
+    await openPage(own).slots.remove(1);
+    own.state.minute++;
+    tab.walk(5);
+    tab.saves.save();
+    await vi.waitFor(() => expect(tab.reload).toHaveBeenCalledExactlyOnceWith(null));
+    expect(await summaryOf(own, 1)).toBeNull();
+    expect((await openTab(own)).session.state.tick).toBe(0);
+  });
+
+  it("lässt den zweiten Reiter keine Schleuse mehr öffnen und keine Sicherung mehr anlegen", async () => {
+    const own = browser();
+    own.state.isCopyDenied = true;
+    const tab = await openTab(own);
+    tab.walk(1);
+    tab.saves.save();
+    await settle();
+    await openPage(own).slots.remove(1);
+    await tab.pullLever();
+    expect(tab.session.state.progress.openedSluices).toEqual([]);
+    expect(tab.reload).toHaveBeenCalledExactlyOnceWith(null);
+    expect((await openTab(own)).saves.backups()).toEqual([]);
+  });
+
+  it.each(["leer", "schon mit einem neuen Spiel"])("lässt keine Sicherung und kein Bild mehr herein, die gerade unterwegs sind (Platz %s)", async (then) => {
+    const own = browser();
+    own.state.isCopyDenied = true;
+    const tab = await openTab(own);
+    tab.walk(1);
+    tab.saves.save();
+    await settle();
+    let release = () => {};
+    own.held.until = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const secured = tab.saves.secure(tab.session.state);
+    const pictured = tab.saves.storePicture(new Blob(["alt"]));
+    await settle();
+    await openPage(own).slots.remove(1);
+    if (then !== "leer") {
+      own.state.minute++;
+      const fresh = await openTab(own);
+      fresh.walk(3);
+      fresh.saves.save();
+      await settle();
+    }
+    release();
+    expect(await secured).toBe(false);
+    await pictured;
+    expect(tab.reload).toHaveBeenCalledExactlyOnceWith(then === "leer" ? null : 1);
+    expect(await own.database.backups(1)).toEqual([]);
+    expect(await own.database.picture(1)).toBeNull();
+  });
+
+  it("gilt auch für eine alte Kopie, die erst später wieder lesbar ist", async () => {
+    const own = browser();
+    const tab = await openTab(own);
+    tab.walk(5);
+    tab.saves.save();
+    await settle();
+    own.state.isCopyDenied = true;
+    await openPage(own).slots.remove(1);
+    own.state.isCopyDenied = false;
+    expect(await summaryOf(own, 1)).toBeNull();
+    expect((await openTab(own)).session.state.tick).toBe(0);
+  });
+
+  it("hält niemanden davon ab, dort noch eine Datei zu laden", async () => {
+    const own = browser();
+    const tab = await openTab(own);
+    tab.walk(5);
+    tab.saves.save();
+    await settle();
+    await openPage(own).slots.remove(1);
+    expect(await tab.saves.importSave(new File([writeSave(other, NOW)], "stand.json"))).toBeNull();
+    expect((await openTab(own)).session.state).toEqual(other);
+  });
+
+  it("macht den Platz frei für ein neues Spiel, auch ohne die schnelle Kopie", async () => {
+    const own = browser();
+    own.state.isCopyDenied = true;
+    const tab = await openTab(own);
+    tab.walk(5);
+    tab.saves.save();
+    await settle();
+    await openPage(own).slots.remove(1);
+    const fresh = await openTab(own);
+    fresh.walk(9);
+    fresh.saves.save();
+    await vi.waitFor(() => expect(fresh.saved).toHaveLength(1));
+    await fresh.pullLever();
+    await settle();
+    expect(fresh.reload).not.toHaveBeenCalled();
+    const again = await openTab(own);
+    expect(again.session.state).toEqual(fresh.session.state);
+    expect(again.saves.backups()).toHaveLength(1);
   });
 });
 
@@ -635,6 +763,20 @@ describe("Bevor das Meer sank", () => {
     expect((await openTab(own)).session.state.progress.openedSluices).toEqual(["tor"]);
   });
 
+  it("wartet, bis der letzte Stand gespeichert ist, und hält ihn nicht für einen fremden", async () => {
+    const own = browser();
+    const { saves, session, walk, reload } = await openTab(own);
+    walk(1);
+    saves.save();
+    walk(1);
+    const secured = saves.secure(session.state);
+    saves.save();
+    expect(await secured).toBe(true);
+    await settle();
+    expect(reload).not.toHaveBeenCalled();
+    expect((await openTab(own)).session.state).toEqual(session.state);
+  });
+
   it("überschreibt nie eine ältere, auch wenn dieselbe Schleuse noch einmal geöffnet oder neu angefangen wird", async () => {
     const own = browser();
     const first = await openTab(own);
@@ -707,6 +849,14 @@ describe("Umzug aus der Zeit mit einem Spielstand", () => {
     await Promise.all([openPage(own).slots.list(), openPage(own).slots.list()]);
     own.data.set("tiefstand.sicherung.1", old["tiefstand.sicherung.1"]);
     expect((await openTab(own)).saves.backups()).toHaveLength(3);
+  });
+
+  it("behält zwei verschiedene Sicherungen, auch wenn beide denselben Zeitpunkt tragen", async () => {
+    const savedAt = "2026-12-18T10:00:00.000Z";
+    const own = browser({ "tiefstand.sicherung.1": backup(10, savedAt), "tiefstand.sicherung.2": backup(20, savedAt) });
+    const backups = (await openTab(own)).saves.backups();
+    const states = await Promise.all(backups.map(async ({ id }) => JSON.parse(await unpack((await own.database.backup(id)) ?? new ArrayBuffer())).state));
+    expect(states.map(({ tick }) => tick)).toEqual([20, 10]);
   });
 
   it("versteht den Vermerk, mit dem eine frühere Fassung neu angefangen hat", async () => {

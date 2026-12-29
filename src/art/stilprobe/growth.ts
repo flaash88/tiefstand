@@ -212,7 +212,7 @@ export function jellyfishAt(canvas: Canvas, x: number, y: number, size: number, 
   for (let dy = -radius; dy <= radius; dy++) {
     for (let dx = -radius; dx <= radius; dx++) {
       const near = 1 - Math.hypot(dx, dy) / radius;
-      if (near > 0) canvas.wash(x + dx, y + dy, 0x4fc3b0, near * near * (isSolid(x + dx, y + dy) ? 0.3 : 0.55));
+      if (near > 0) canvas.wash(x + dx, y + dy, 0x4fc3b0, near * near * (isSolid(x + dx, y + dy) ? 0.2 : 0.28));
     }
   }
   for (let dx = -size + 1; dx < size; dx += 2) {
@@ -227,7 +227,7 @@ export function jellyfishAt(canvas: Canvas, x: number, y: number, size: number, 
       if (dy === 1 && (dx + 40 + Math.round(phase * 4)) % 4 < 2) continue;
       const isRim = dy === crown || Math.abs(dx) === half;
       const isShine = size > 4 && dy < crown / 2 && dx < 0 && dx > -half * 0.7;
-      canvas.set(x + dx, y + dy, isRim ? 0xc9f6df : isShine ? 0xa6ecd2 : 0x62cdb8);
+      canvas.set(x + dx, y + dy, isRim ? 0xe8fff2 : isShine ? 0xa6ecd2 : 0x62cdb8);
     }
   }
 }

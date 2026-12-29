@@ -12,38 +12,59 @@ interface BackupRecord extends Omit<SaveBackup, "id"> {
   readonly slot: SaveSlotId;
 }
 
+/** Was zuletzt mit einem Platz geschah. Ohne `head` wurde er geleert, und `savedAt` sagt, wann. */
+export interface SlotVersion {
+  readonly savedAt: string;
+  readonly head: SaveHead | null;
+}
+
+/** Bleibt anstelle des Kopfs liegen, damit ein Reiter, in dem das Spiel noch offen ist, es nicht zurückbringt. */
+interface Emptied {
+  readonly emptiedAt: string;
+}
+
 export interface StoredGame {
   readonly head: SaveHead;
   readonly data: ArrayBuffer;
 }
 
+/** Das eine oder das andere: angelegt, oder die Fassung, die dagegen sprach. */
+export type AddedBackup = { readonly backup: SaveBackup; readonly instead?: never } | { readonly backup?: never; readonly instead: SlotVersion };
+
 /**
  * Die Datenbank des Browsers. Jede Methode ist ganz oder gar nicht geschehen und wirft, wenn sie misslingt. Alle Daten sind
  * mit `pack` gepackt.
+ *
+ * Wer etwas zu einem laufenden Spiel schreibt, nennt mit `base` das `savedAt` der letzten Fassung, die er kennt. Gilt inzwischen
+ * eine andere, hat ein zweiter Reiter gespielt oder den Platz geleert. Dann bleibt alles, wie es ist, und die Antwort ist diese
+ * Fassung. War auf dem Platz nie etwas, passt jede `base`.
  */
 export interface SaveStore {
-  head(slot: SaveSlotId): Promise<SaveHead | null>;
+  /** `null`, wenn auf dem Platz noch nie etwas lag. */
+  version(slot: SaveSlotId): Promise<SlotVersion | null>;
   picture(slot: SaveSlotId): Promise<Blob | null>;
   game(slot: SaveSlotId): Promise<StoredGame | null>;
   /**
-   * Ersetzt den Stand, aber nur den, den der Aufrufer kennt: `base` ist dessen `savedAt`. Liegt dort ein anderer, war es ein
-   * zweiter Reiter. Dann bleibt alles, wie es ist, und die Antwort ist `false`. Liegt dort nichts, passt jede `base`. Liegt
-   * genau dieser schon dort, ist auch das recht: Dann hat ihn ein anderer Reiter von der Kopie übernommen.
+   * Ersetzt den Stand. Liegt genau dieser schon dort, ist auch das recht: Dann hat ihn ein anderer Reiter von der Kopie
+   * übernommen.
    */
-  putGame(slot: SaveSlotId, game: StoredGame, base: string | null): Promise<boolean>;
-  /** Entfernt Stand und Bild. Die Sicherungen bleiben. */
-  clearGame(slot: SaveSlotId): Promise<void>;
-  putPicture(slot: SaveSlotId, picture: Blob): Promise<void>;
+  putGame(slot: SaveSlotId, game: StoredGame, base: string | null): Promise<SlotVersion | null>;
+  /** Entfernt Stand und Bild, wenn sie älter sind als `emptiedAt`. Die Sicherungen bleiben. */
+  clearGame(slot: SaveSlotId, emptiedAt: string): Promise<void>;
+  putPicture(slot: SaveSlotId, picture: Blob, base: string | null): Promise<SlotVersion | null>;
   clearPicture(slot: SaveSlotId): Promise<void>;
   /** Älteste zuerst. */
   backups(slot: SaveSlotId): Promise<readonly SaveBackup[]>;
   backup(id: SaveBackup["id"]): Promise<ArrayBuffer | null>;
-  /** Legt immer etwas Neues an. Liegt auf dem Platz schon eine Sicherung mit demselben `savedAt`, ist es dieselbe. */
-  addBackup(slot: SaveSlotId, head: Omit<SaveBackup, "id">, data: ArrayBuffer): Promise<SaveBackup>;
+  /**
+   * Überschreibt nie etwas. Liegt auf dem Platz schon genau diese Sicherung, bleibt es bei der einen. Ohne `base` gehört sie zu
+   * keinem laufenden Spiel und darf immer dazu.
+   */
+  addBackup(slot: SaveSlotId, head: Omit<SaveBackup, "id">, data: ArrayBuffer, base?: string | null): Promise<AddedBackup>;
   /** Für Stände, die sich nicht laden lassen. Das Spiel liest sie nie wieder, aber vielleicht eine spätere Fassung. */
   setAside(slot: SaveSlotId, data: ArrayBuffer): Promise<void>;
   /** Entfernt alles, was zu diesem Platz gehört. */
-  remove(slot: SaveSlotId): Promise<void>;
+  remove(slot: SaveSlotId, emptiedAt: string): Promise<void>;
 }
 
 const STORES = ["heads", "games", "pictures", "backupHeads", "backups", "aside"] as const;
@@ -82,6 +103,23 @@ function open(factory: IDBFactory, closed: () => void): Promise<IDBDatabase> {
     db.addEventListener("close", closed);
     return db;
   });
+}
+
+async function versionIn(heads: IDBObjectStore, slot: SaveSlotId): Promise<SlotVersion | null> {
+  const found = await answerOf(heads.get(slot) as IDBRequest<SaveHead | Emptied | undefined>);
+  if (!found) return null;
+  return "emptiedAt" in found ? { savedAt: found.emptiedAt, head: null } : { savedAt: found.savedAt, head: found };
+}
+
+async function conflictIn(heads: IDBObjectStore, slot: SaveSlotId, base: string | null): Promise<SlotVersion | null> {
+  const there = await versionIn(heads, slot);
+  return there && there.savedAt !== base ? there : null;
+}
+
+function isSame(a: ArrayBuffer | undefined, b: ArrayBuffer): boolean {
+  if (a?.byteLength !== b.byteLength) return false;
+  const [left, right] = [new Uint8Array(a), new Uint8Array(b)];
+  return left.every((byte, i) => byte === right[i]);
 }
 
 /** Kennung und Kopf jeder Sicherung eines Platzes, älteste zuerst. */
@@ -133,46 +171,60 @@ export function createSaveStore(factory: () => IDBFactory): SaveStore {
     run("readwrite", names, async (of) => work(of));
 
   return {
-    head: (slot) => read("heads", slot),
+    version: (slot) => run("readonly", ["heads"], (of) => versionIn(of("heads"), slot)),
     picture: (slot) => read("pictures", slot),
     game: (slot) =>
       run("readonly", ["heads", "games"], async (of) => {
-        const [head, data] = await Promise.all([
-          answerOf(of("heads").get(slot) as IDBRequest<SaveHead | undefined>),
+        const [version, data] = await Promise.all([
+          versionIn(of("heads"), slot),
           answerOf(of("games").get(slot) as IDBRequest<ArrayBuffer | undefined>),
         ]);
-        return head && data ? { head, data } : null;
+        return version?.head && data ? { head: version.head, data } : null;
       }),
     putGame: (slot, { head, data }, base) =>
       run("readwrite", ["heads", "games"], async (of) => {
-        const there = await answerOf(of("heads").get(slot) as IDBRequest<SaveHead | undefined>);
-        if (there && there.savedAt !== base && there.savedAt !== head.savedAt) return false;
+        const instead = await conflictIn(of("heads"), slot, base);
+        if (instead && instead.savedAt !== head.savedAt) return instead;
         of("heads").put(head, slot);
         of("games").put(data, slot);
-        return true;
+        return null;
       }),
-    clearGame: (slot) =>
-      change(["heads", "games", "pictures"], (of) => {
-        for (const name of ["heads", "games", "pictures"] as const) of(name).delete(slot);
+    clearGame: (slot, emptiedAt) =>
+      run("readwrite", ["heads", "games", "pictures"], async (of) => {
+        const there = await versionIn(of("heads"), slot);
+        if (there && there.savedAt >= emptiedAt) return;
+        of("heads").put({ emptiedAt } satisfies Emptied, slot);
+        for (const name of ["games", "pictures"] as const) of(name).delete(slot);
       }),
-    putPicture: (slot, picture) => change(["pictures"], (of) => void of("pictures").put(picture, slot)),
+    putPicture: (slot, picture, base) =>
+      run("readwrite", ["heads", "pictures"], async (of) => {
+        const instead = await conflictIn(of("heads"), slot, base);
+        if (!instead) of("pictures").put(picture, slot);
+        return instead;
+      }),
     clearPicture: (slot) => change(["pictures"], (of) => void of("pictures").delete(slot)),
     backups: (slot) =>
       run("readonly", ["backupHeads"], async (of) => (await backupsIn(of("backupHeads"), slot)).map(({ backup }) => backup)),
     backup: (id) => read("backups", Number(id)),
-    addBackup: (slot, head, data) =>
-      run("readwrite", ["backupHeads", "backups"], async (of) => {
-        const known = (await backupsIn(of("backupHeads"), slot)).find(({ backup }) => backup.savedAt === head.savedAt);
-        if (known) return known.backup;
+    addBackup: (slot, head, data, base) =>
+      run("readwrite", ["heads", "backupHeads", "backups"], async (of) => {
+        const instead = base === undefined ? null : await conflictIn(of("heads"), slot, base);
+        if (instead) return { instead };
+        // Der Zeitpunkt allein genügt nicht: Zwei verschiedene Sicherungen dürfen denselben tragen.
+        const alike = (await backupsIn(of("backupHeads"), slot)).filter(({ backup }) => backup.savedAt === head.savedAt);
+        for (const known of alike) {
+          if (isSame(await answerOf(of("backups").get(known.key) as IDBRequest<ArrayBuffer | undefined>), data)) return { backup: known.backup };
+        }
         const key = await answerOf(of("backupHeads").add({ slot, ...head } satisfies BackupRecord));
         of("backups").add(data, key);
-        return { id: String(key), ...head };
+        return { backup: { id: String(key), ...head } };
       }),
     setAside: (slot, data) => change(["aside"], (of) => void of("aside").add({ slot, data })),
-    remove: (slot) =>
+    remove: (slot, emptiedAt) =>
       run("readwrite", STORES, async (of) => {
         const backups = await backupsIn(of("backupHeads"), slot);
-        for (const name of ["heads", "games", "pictures"] as const) of(name).delete(slot);
+        of("heads").put({ emptiedAt } satisfies Emptied, slot);
+        for (const name of ["games", "pictures"] as const) of(name).delete(slot);
         for (const { key } of backups) for (const name of ["backupHeads", "backups"] as const) of(name).delete(key);
       }),
   };

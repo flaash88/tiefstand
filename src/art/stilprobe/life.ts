@@ -53,17 +53,33 @@ export class Silhouette {
     }
   }
 
-  /** Licht von oben. `sides`: wie hell auch die senkrechten Kanten sind, 0 bis 1, ab `hip` nur ganz außen. Damit nähert es sich `drawLit`. */
-  draw(canvas: Canvas, body: number, edge: number, sides = 0, hip = 0): void {
+  /** Licht von oben, nur auf den Kanten, die dorthin zeigen. */
+  draw(canvas: Canvas, body: number, edge: number): void {
+    for (const key of this.filled) {
+      const x = (key % 4096) - 512;
+      const y = Math.floor(key / 4096) - 512;
+      const isFree = (dx: number, dy: number) => !this.filled.has(this.key(x + dx, y + dy));
+      canvas.set(x, y, isFree(0, -1) ? edge : isFree(-1, 0) && isFree(-1, -1) ? mix(body, edge, 0.4) : body);
+    }
+  }
+
+  /**
+   * Ein feiner Umriss ohne Lücke, einen Bildpunkt breit: oben voll im Licht, an den Seiten fast, unten vom Boden
+   * zurückgeworfen. Nachts färbt ihn der Schleier davor, bei der Laterne bleibt er warm. Wo ein Glied so dünn ist, dass
+   * nur noch Kante übrig wäre, bleibt innen ein dunkler Kern, der es vor hellem Himmel trägt.
+   */
+  drawRimmed(canvas: Canvas, body: number, edge: number): void {
     const outer = this.outline();
     for (const key of this.filled) {
       const x = (key % 4096) - 512;
       const y = Math.floor(key / 4096) - 512;
       const isFree = (dx: number, dy: number) => !this.filled.has(this.key(x + dx, y + dy));
       const span = outer.get(y + 512);
-      const isSide = y < hip ? isFree(-1, 0) || isFree(1, 0) : x + 512 === span?.left || x + 512 === span?.right;
-      const side = isSide ? sides : 0;
-      canvas.set(x, y, isFree(0, -1) ? edge : mix(body, edge, isFree(-1, 0) && isFree(-1, -1) ? Math.max(0.4, side) : side));
+      const isOuter = x + 512 === span?.left || x + 512 === span?.right;
+      const isSide = isFree(-1, 0) || isFree(1, 0);
+      const isThin = isFree(-1, 0) && isFree(1, 0);
+      const light = isFree(0, -1) ? 1 : isSide ? (isOuter || isThin ? 0.94 : 0.45) : isFree(0, 1) ? 0.88 : 0;
+      canvas.set(x, y, mix(body, edge, light));
     }
   }
 }
