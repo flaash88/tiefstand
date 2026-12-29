@@ -83,7 +83,8 @@ function craft(step: Step, player: PlayerState, id: RecipeId): CommandFailure | 
 
 function selectPlaceable(step: Step, player: PlayerState, id: ItemId | null): CommandFailure | null {
   if (id !== null) {
-    if (step.content.items.find((item) => item.id === id)?.kind !== "placeable") return "unknownId";
+    const kind = step.content.items.find((item) => item.id === id)?.kind;
+    if (kind !== "placeable" && kind !== "fixture") return "unknownId";
     if (!hasItems(player.inventory, { item: id, count: 1 })) return "missingItems";
   }
   updatePlayer(step, player.id, { selectedPlaceable: id });

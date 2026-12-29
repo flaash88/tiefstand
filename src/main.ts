@@ -10,7 +10,7 @@ import { createPainter } from "./engine/landscape/painter";
 import { watchPresence } from "./engine/presence";
 import { listenForPractice } from "./engine/practice/practiceKeys";
 import { showPracticePanel } from "./engine/practice/practicePanel";
-import { createPractice, isPracticeRoom, practiceActions, withPracticeRoom } from "./engine/practice/practiceRoom";
+import { createPractice, isPracticeRoom, withPracticeRoom } from "./engine/practice/practiceRoom";
 import { createResume } from "./engine/resume";
 import { createSaves, latestSlot, type Saves } from "./engine/saves";
 import { createSaveStore } from "./engine/saveStore";
@@ -112,10 +112,11 @@ function play(saves: Saves): void {
   // Nur in der Entwicklung: Zustand ansehen, Befehle geben und Spielstände laden, solange Fenster dafür fehlen.
   if (import.meta.env.DEV) Object.assign(window, { session, saves });
 
-  const { dispatch, localPlayer } = session;
-  const input = practice ? listenForPractice(window, ui.input, practiceActions({ dispatch, state: () => session.state }, practice, localPlayer)) : ui.input;
-  if (practice) showPracticePanel(root, session, practice);
-  engine = startEngine(stage, { session, input, art, painter: painter ?? null, frameDrawn: display.frameDrawn, worldShown: markShown });
+  if (practice) {
+    listenForPractice(window, practice);
+    showPracticePanel(root, session, practice);
+  }
+  engine = startEngine(stage, { session, input: ui.input, art, painter: painter ?? null, frameDrawn: display.frameDrawn, worldShown: markShown });
 
   let picturedAt = -Infinity;
   session.events.on("gameSaved", async () => {

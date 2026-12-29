@@ -1,54 +1,57 @@
 import {
-  STEP_SECONDS,
   type Difficulty,
+  type EquipmentSlot,
   type GameContent,
   type GameState,
-  type Hand,
+  type ItemDef,
   type ItemId,
   type MapFile,
   type PlayerId,
-  type SpitState,
+  type RemnantPool,
+  type SpeciesDef,
+  type SpeciesId,
+  type StrandedState,
   type TuningFile,
   type Vec2,
-  type ItemDef,
-  type SpeciesDef,
 } from "../../contracts";
 import { joinSections } from "../../core/sections";
 import { createSimulation } from "../../core/simulation";
-import { SOLO_PLAYER, type GameSession } from "../../core/soloSession";
-import { spitAt } from "../../core/spit";
+import { SOLO_PLAYER } from "../../core/soloSession";
 import { SKY_ROWS } from "../content";
-import type { PracticeActions } from "./practiceKeys";
 import file from "./raum.json";
+
+export interface Bout {
+  readonly id: string;
+  readonly name: string;
+  /** Damit wird gekämpft, das Erste je Platz ist ausgerüstet. */
+  readonly gear: readonly ItemId[];
+  readonly actors: readonly (Vec2 & { readonly species: SpeciesId })[];
+}
 
 interface RoomFile {
   readonly map: MapFile;
-  /** Loch in der Wand, aus dem es spuckt. */
-  readonly spit: { readonly from: Vec2; readonly species: string; readonly everySeconds: number };
+  readonly pool: RemnantPool;
+  readonly bouts: readonly Bout[];
   readonly time: TuningFile["time"];
-  readonly gear: Readonly<Record<ItemId, number>>;
-  readonly equip: readonly ItemId[];
-  /** Was die Tasten 1 bis 4 in die Hand nehmen. */
-  readonly inHand: readonly { readonly hand: Hand; readonly item?: ItemId }[];
+  /** Liegt in jeder Lage bereit. */
+  readonly supplies: Readonly<Record<ItemId, number>>;
   readonly placeable: ItemId;
-  readonly food: ItemId;
-  readonly gadget: ItemId;
   readonly combat: NonNullable<TuningFile["combat"]>;
   readonly items: readonly ItemDef[];
   readonly species: readonly SpeciesDef[];
   readonly names: Readonly<Record<ItemId, string>>;
   readonly texts: {
-    readonly wall: string;
-    readonly health: string;
-    readonly hand: string;
-    readonly tool: string;
-    readonly gadget: string;
-    readonly food: string;
-    readonly difficulty: string;
-    readonly difficulties: Readonly<Record<Difficulty, string>>;
-    readonly spitOn: string;
-    readonly spitOff: string;
+    readonly title: string;
     readonly keys: readonly (readonly [string, string])[];
+    readonly won: string;
+    readonly lost: string;
+    readonly rescued: string;
+    readonly before: string;
+    readonly seconds: string;
+    readonly hits: string;
+    readonly used: string;
+    readonly heavy: string;
+    readonly nothing: string;
   };
 }
 export const ROOM = file as unknown as RoomFile;
@@ -83,47 +86,84 @@ export interface Practice {
   start(seed: number): GameState;
   /** Greift vor jedem Rechenschritt ein, siehe `SoloOptions.before`. */
   readonly before: (state: GameState) => GameState;
+  /** Wechselt zu dieser Lage, gezählt ab 0, und beginnt sie. */
+  choose(index: number): void;
   restart(): void;
-  toggleSpit(): void;
   /** Nachts sieht man, ob Gefahr auch im Dunkeln leuchtet. */
   toggleNight(): void;
-  readonly isSpitting: boolean;
+  readonly bout: Bout;
+  /** Steigt mit jedem neuen Anfang. */
+  readonly round: number;
 }
 
 /** Womit die Figur anfängt. */
-const commandsOf = (player: PlayerId, difficulty: Difficulty) => [
-  { player, command: { type: "setDifficulty", difficulty } as const },
-  ...ROOM.equip.map((item) => ({ player, command: { type: "equip", item } as const })),
-  // Etwas zum Bauen in der Hinterhand, dann bleibt die Oberfläche beim Rechtsklick still.
-  { player, command: { type: "selectPlaceable", item: ROOM.placeable } as const },
-  { player, command: { type: "takeInHand", hand: "melee" } as const },
-];
+function commandsOf(content: GameContent, { gear }: Bout, player: PlayerId, difficulty: Difficulty) {
+  const first = new Map<EquipmentSlot, ItemId>();
+  for (const id of gear) {
+    const item = content.items.find((candidate) => candidate.id === id);
+    const slot = item?.kind === "weapon" ? item.slot : item?.kind === "gadget" ? "gadget" : null;
+    if (slot && !first.has(slot)) first.set(slot, id);
+  }
+  const [hand = "melee"] = [...first.keys()].filter((slot) => slot !== "gadget");
+  return [
+    { player, command: { type: "setDifficulty", difficulty } as const },
+    ...[...first.values()].map((item) => ({ player, command: { type: "equip", item } as const })),
+    { player, command: { type: "selectPlaceable", item: ROOM.placeable } as const },
+    { player, command: { type: "takeInHand", hand } as const },
+  ];
+}
 
 export function createPractice(content: GameContent): Practice {
   const simulation = createSimulation(content);
-  const { spit } = ROOM;
+  let index = 0;
+  let round = 0;
   let wantsRestart = false;
-  let isSpitting = false;
   let isNight = false;
-  let sinceSpit = 0;
-
-  /** Neuer Anfang mit voller Tasche. Die Schwierigkeit bleibt, wie sie war. */
-  const begin = ({ seed, players, tick }: Pick<GameState, "seed" | "players" | "tick">): GameState => {
-    const ids = players.map(({ id }) => id);
-    const start = simulation.start({ seed, players: ids });
-    const state = { ...start, players: start.players.map((player) => ({ ...player, inventory: { counts: ROOM.gear } })) };
-    const commands = players.flatMap(({ id, fighter }) => commandsOf(id, fighter?.difficulty ?? "normal"));
-    return { ...simulation.step(state, { inputs: [], commands }).state, tick: tick + 1 };
+  const boutNow = () => {
+    const bout = ROOM.bouts[index];
+    if (!bout) throw new Error(`Lage ${index} fehlt in raum.json`);
+    return bout;
   };
 
-  const spitNow = (state: GameState): GameState => {
-    const speed = content.species?.find(({ id }) => id === spit.species)?.attack.speed;
-    const target = state.players.find(({ presence, blackout }) => presence === "here" && !blackout);
-    if (!target || speed === undefined) return state;
-    const chest = { x: target.position.x, y: target.position.y - content.tuning.player.height / 2 };
-    const velocity = spitAt(spit.from, chest, speed);
-    const drop: SpitState = { id: `wand-${state.tick}`, kind: "spit", actor: "wand", species: spit.species, position: spit.from, velocity, flown: 0 };
-    return { ...state, projectiles: [...(state.projectiles ?? []), drop] };
+  const actorsOf = ({ actors }: Bout): StrandedState[] =>
+    actors.flatMap(({ species, x, y }, i) => {
+      const def = content.species?.find(({ id }) => id === species);
+      if (!def) return [];
+      return {
+        id: `gegner-${round}-${i}`,
+        kind: "stranded",
+        species,
+        position: { x, y },
+        velocity: { x: 0, y: 0 },
+        facing: "left",
+        home: { x, y },
+        health: def.health,
+        wetSeconds: 0,
+        crust: def.crustHits === undefined ? null : { hits: 0, brokenSeconds: 0 },
+        action: { phase: "idle", elapsedSeconds: 0, target: null },
+      };
+    });
+
+  const withTime = (state: GameState): GameState => ({ ...state, clock: { ...state.clock, minuteOfDay: isNight ? 0 : content.tuning.time.startMinuteOfDay } });
+
+  /** Neuer Anfang mit vollem Leben und voller Tasche. Die Schwierigkeit bleibt, wie sie war. */
+  const begin = ({ seed, players, tick }: Pick<GameState, "seed" | "players" | "tick">): GameState => {
+    const bout = boutNow();
+    round++;
+    const start = simulation.start({ seed, players: players.map(({ id }) => id) });
+    const counts = { ...ROOM.supplies, ...Object.fromEntries(bout.gear.map((id) => [id, 1])) };
+    const state = {
+      ...start,
+      tick,
+      water: { ...start.water, pools: [ROOM.pool] },
+      actors: actorsOf(bout),
+      players: start.players.map((player) => ({ ...player, inventory: { counts } })),
+    };
+    const commands = players.flatMap(({ id, fighter }) => commandsOf(content, bout, id, fighter?.difficulty ?? "normal"));
+    const { state: ready } = simulation.obey(state, commands);
+    // Der Eimer ist schon voll, sonst beginnt jede Runde mit demselben Weg zum Wasser.
+    const charges = Object.fromEntries(content.items.flatMap((item) => (item.kind === "gadget" ? [[item.id, item.use.charges]] : [])));
+    return { ...ready, tick: tick + 1, players: ready.players.map((player) => ({ ...player, ...(player.fighter && { fighter: { ...player.fighter, charges } }) })) };
   };
 
   return {
@@ -131,60 +171,26 @@ export function createPractice(content: GameContent): Practice {
     before(state) {
       if (wantsRestart) {
         wantsRestart = false;
-        sinceSpit = 0;
-        return begin(state);
+        return withTime(begin(state));
       }
-      const now = { ...state, clock: { ...state.clock, minuteOfDay: isNight ? 0 : content.tuning.time.startMinuteOfDay } };
-      if (!isSpitting) return now;
-      sinceSpit += STEP_SECONDS;
-      if (sinceSpit < spit.everySeconds) return now;
-      sinceSpit = 0;
-      return spitNow(now);
+      return withTime(state);
+    },
+    choose(next) {
+      if (!ROOM.bouts[next]) return;
+      index = next;
+      wantsRestart = true;
     },
     restart() {
       wantsRestart = true;
     },
-    toggleSpit() {
-      isSpitting = !isSpitting;
-      // Die erste kommt bald, dann im Takt.
-      sinceSpit = spit.everySeconds - 0.6;
-    },
     toggleNight() {
       isNight = !isNight;
     },
-    get isSpitting() {
-      return isSpitting;
+    get bout() {
+      return boutNow();
     },
-  };
-}
-
-const DIFFICULTIES: readonly Difficulty[] = ["gentle", "normal", "harsh"];
-
-/** Was die Tasten im Übungsraum tun. Alles geht als gewöhnlicher Befehl an die Spiellogik. */
-export function practiceActions({ dispatch, state }: Pick<GameSession, "dispatch"> & { state(): GameState }, practice: Practice, own: PlayerId): PracticeActions {
-  const fighter = () => state().players.find(({ id }) => id === own)?.fighter;
-  const pick = (index: number) => {
-    const choice = ROOM.inHand[index];
-    if (!choice) return;
-    if (choice.item) dispatch({ type: "equip", item: choice.item });
-    dispatch({ type: "takeInHand", hand: choice.hand });
-  };
-  return {
-    pick,
-    turn(direction) {
-      const now = fighter();
-      const held = ROOM.inHand.findIndex(({ hand, item }) => hand === now?.hand && (hand === "tool" || item === now.equipment[hand]));
-      pick((held + direction + ROOM.inHand.length) % ROOM.inHand.length);
-    },
-    keys: {
-      KeyQ: () => dispatch({ type: "eat", item: ROOM.food }),
-      KeyT: practice.toggleSpit,
-      KeyN: practice.toggleNight,
-      KeyR: practice.restart,
-      KeyG() {
-        const next = (DIFFICULTIES.indexOf(fighter()?.difficulty ?? "normal") + 1) % DIFFICULTIES.length;
-        dispatch({ type: "setDifficulty", difficulty: DIFFICULTIES[next] ?? "normal" });
-      },
+    get round() {
+      return round;
     },
   };
 }

@@ -7,43 +7,51 @@
     "startSurfaceY": 17,
     "legend": {"#": "rock", "K": "limestone"},
     "rows": [
-      "......................................................",
-      "......................................................",
-      "......................................................",
-      "............................................###K####K#",
-      "............................................##K####K##",
-      "............................................#K####K###",
-      "............................................K####K####",
-      "........................................###K####K####K",
-      "........................................##K####K####K#",
-      "........................................#K####K####K##",
-      "........................................K####K####K###",
-      "..........#####..........................###K####K####",
-      "..........#####.........................###K####K####K",
-      "....................KKK.................##K####K####K#",
-      "..................KKKKK..........K......#K####K####K##",
-      "...............KKKKKKKKKK........K......K####K####K###",
-      ".........K##K##########K##########K##########K########",
-      ".........KK##########K##########K##########K##########",
-      ".........##########K##########K##########K##########K#",
-      ".........########K##########K##########K##########K###",
-      ".........######K##########K##########K##########K#####",
-      "##K##########K##########K##########K##########K#######",
-      "K##########K##########K##########K##########K#########",
-      "#########K##########K##########K##########K##########K",
-      "#######K##########K##########K##########K##########K##",
-      "#####K##########K##########K##########K##########K####"
+      "..............................................................",
+      "..............................................................",
+      "..............................................................",
+      ".............................................#K##########K####",
+      "...........................................K##########K#######",
+      "..........................................#########K##########",
+      "..........................................######K##########K##",
+      "..........................................###K##########K#####",
+      "..........................................K##########K########",
+      "..........................................########K##########K",
+      ".........................................................#K###",
+      "..........#K###..........................................#####",
+      "..........#####..........................................#####",
+      "....................KKK..................................###K#",
+      "..................KKKKK..................................K####",
+      "...............KKKKKKKKKK...K............................#####",
+      ".........#########K######...#K##########K##########K##########",
+      ".........######K#########...#########K##########K##########K##",
+      ".........###K##########K##########K##########K##########K#####",
+      ".........K##########K##########K##########K##########K########",
+      ".........########K##########K##########K##########K##########K",
+      "###K##########K##########K##########K##########K##########K###",
+      "K##########K##########K##########K##########K##########K######",
+      "########K##########K##########K##########K##########K#########",
+      "#####K##########K##########K##########K##########K##########K#",
+      "##K##########K##########K##########K##########K##########K####"
     ],
-    "objects": [{"id": "start", "kind": "spawn", "x": 27, "y": 15}]
+    "objects": [{"id": "start", "kind": "spawn", "x": 31, "y": 15}]
   },
-  "spit": {"from": {"x": 39.9, "y": 11.5}, "species": "spitting-star", "everySeconds": 2},
+  "pool": {"surfaceY": 16, "cells": [{"x": 25, "y": 16}, {"x": 26, "y": 16}, {"x": 27, "y": 16}, {"x": 25, "y": 17}, {"x": 26, "y": 17}, {"x": 27, "y": 17}]},
+  "bouts": [
+    {"id": "crab-hook", "name": "Krabbe: Haken", "gear": ["boat-hook"], "actors": [{"species": "salt-crab", "x": 40.5, "y": 16}]},
+    {"id": "crab-bucket", "name": "Krabbe: Haken, Eimer", "gear": ["boat-hook", "bucket"], "actors": [{"species": "salt-crab", "x": 40.5, "y": 16}]},
+    {"id": "crab-hammer", "name": "Krabbe: Hammer", "gear": ["salt-hammer"], "actors": [{"species": "salt-crab", "x": 40.5, "y": 16}]},
+    {"id": "star", "name": "Seestern: Harpune, Haken", "gear": ["harpoon", "boat-hook"], "actors": [{"species": "spitting-star", "x": 46.5, "y": 10.700001}]},
+    {"id": "urchin", "name": "Igel: Wand, Wasser", "gear": ["boat-hook", "bucket"], "actors": [{"species": "lime-urchin", "x": 44.5, "y": 16}]},
+    {"id": "all", "name": "Alle drei", "gear": ["boat-hook", "salt-hammer", "harpoon", "bucket"], "actors": [
+      {"species": "salt-crab", "x": 40.5, "y": 16},
+      {"species": "lime-urchin", "x": 47.5, "y": 16},
+      {"species": "spitting-star", "x": 51.5, "y": 10.700001}
+    ]}
+  ],
   "time": {"dayLengthSeconds": 86400, "startMinuteOfDay": 690},
-  "gear": {"boat-hook": 1, "salt-hammer": 1, "harpoon": 1, "bucket": 1, "algae-soup": 9, "plank-platform": 20, "pickaxe": 1},
-  "equip": ["boat-hook", "harpoon", "bucket"],
-  "inHand": [{"hand": "melee", "item": "boat-hook"}, {"hand": "melee", "item": "salt-hammer"}, {"hand": "ranged", "item": "harpoon"}, {"hand": "tool"}],
+  "supplies": {"algae-soup": 5, "plank-platform": 20, "pickaxe": 1},
   "placeable": "plank-platform",
-  "food": "algae-soup",
-  "gadget": "bucket",
   "combat": {
     "health": 100,
     "harborHealPerSecond": 4,
@@ -131,45 +139,40 @@
       "kind": "gadget",
       "use": {"kind": "pour", "charges": 2, "windupSeconds": 0.25, "recoverSeconds": 0.25, "fillSeconds": 0.5, "reach": 3, "width": 3}
     },
-    {"id": "algae-soup", "kind": "food", "heals": 25, "eatSeconds": 1.2, "boost": {"seconds": 300, "airBonusSeconds": 10}}
+    {"id": "algae-soup", "kind": "food", "heals": 25, "eatSeconds": 1.2, "boost": {"seconds": 300, "airBonusSeconds": 10}},
+    {"id": "shell-shard", "kind": "material"},
+    {"id": "crab-claw", "kind": "material"},
+    {"id": "venom-sac", "kind": "material"}
   ],
   "species": [
     {
-      "id": "spitting-star",
-      "behavior": "cling",
-      "width": 1,
-      "height": 0.7,
-      "health": 18,
-      "speed": 1,
-      "sight": 10,
-      "hide": "soft",
-      "weakness": "down",
+      "id": "salt-crab", "behavior": "scuttle", "width": 1.5, "height": 0.8, "health": 24, "speed": 4, "wetSpeedFactor": 0.4, "sight": 8, "crustHits": 1, "hide": "shell", "weakness": "back",
+      "attack": {"damage": 12, "reach": 1.5, "announceSeconds": 0.5, "attackSeconds": 0.2, "openSeconds": 0.7, "pauseSeconds": 1.2, "knockback": 5},
+      "drops": [{"item": "shell-shard", "count": 1}, {"item": "crab-claw", "count": 1}]
+    },
+    {
+      "id": "spitting-star", "behavior": "cling", "width": 1, "height": 0.7, "health": 18, "speed": 1, "sight": 10, "hide": "soft", "weakness": "down",
       "attack": {"damage": 10, "reach": 8, "announceSeconds": 0.6, "attackSeconds": 0.1, "openSeconds": 0.8, "pauseSeconds": 1.8, "speed": 9, "knockback": 6},
-      "drops": []
+      "drops": [{"item": "venom-sac", "count": 1}]
+    },
+    {
+      "id": "lime-urchin", "behavior": "roll", "width": 1, "height": 1, "health": 30, "speed": 4, "sight": 10, "crustHits": 1, "hide": "shell", "weakness": "down",
+      "attack": {"damage": 14, "reach": 0, "announceSeconds": 0.7, "attackSeconds": 2, "openSeconds": 1.5, "pauseSeconds": 1.5, "speed": 9, "knockback": 8},
+      "drops": [{"item": "shell-shard", "count": 1}]
     }
   ],
-  "names": {"boat-hook": "Bootshaken", "salt-hammer": "Salzhammer", "harpoon": "Harpune", "bucket": "Schöpfeimer", "algae-soup": "Algensuppe"},
+  "names": {"boat-hook": "Bootshaken", "salt-hammer": "Salzhammer", "harpoon": "Harpune", "bucket": "Schöpfeimer", "algae-soup": "Algensuppe", "shell-shard": "Panzersplitter", "crab-claw": "Schere", "venom-sac": "Giftblase"},
   "texts": {
-    "health": "Leben",
-    "hand": "In der Hand",
-    "tool": "Spitzhacke",
-    "gadget": "Eimer",
-    "food": "Suppe",
-    "difficulty": "Schwierigkeit",
-    "difficulties": {"gentle": "Gemütlich", "normal": "Normal", "harsh": "Rau"},
-    "wall": "Wand",
-    "spitOn": "spuckt",
-    "spitOff": "still",
-    "keys": [
-      ["Linke Taste", "kurz: leicht, halten: schwer"],
-      ["Rechte Taste", "Eimer, am Wasser füllen"],
-      ["Q", "Suppe essen"],
-      ["1 bis 4, Rad", "Haken, Hammer, Harpune, Hacke"],
-      ["Umschalt", "ausweichen, oder zweimal A oder D"],
-      ["G", "Schwierigkeit"],
-      ["T", "Wand rechts spucken lassen"],
-      ["R", "von vorn"],
-      ["N", "Nacht oder Tag"]
-    ]
+    "title": "Übungsraum",
+    "keys": [["Alt + 1–6", "Lage"], ["R", "noch einmal"], ["N", "Nacht oder Tag"]],
+    "won": "Geschafft",
+    "lost": "Ohnmächtig",
+    "rescued": "gerettet",
+    "before": "davor",
+    "seconds": "s",
+    "hits": "Treffer kassiert",
+    "used": "Benutzt",
+    "heavy": "schwer",
+    "nothing": "nichts"
   }
 }
