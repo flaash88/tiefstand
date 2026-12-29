@@ -1,5 +1,5 @@
 import type * as Phaser from "phaser";
-import { TILE_SIZE, type ArtProvider, type EffectKind, type GadgetDef, type GameContent, type HarpoonState, type PlayerId, type PlayerState, type ProjectileState, type Vec2, type WeaponDef } from "../../contracts";
+import { STEP_SECONDS, TILE_SIZE, type ArtProvider, type EffectKind, type GadgetDef, type GameContent, type HarpoonState, type PlayerId, type PlayerState, type ProjectileState, type Vec2, type WeaponDef } from "../../contracts";
 import { gadgetOf, handOf, weaponInHand } from "../../core/fighter";
 import type { GameSession } from "../../core/soloSession";
 import { DEPTH } from "../depth";
@@ -10,14 +10,12 @@ import { EffectLayer } from "./EffectLayer";
 import { Particles, type Burst } from "./Particles";
 import { drawGlow, drawSpit, heldPicture } from "./pictures";
 import { recoilAt } from "./recoil";
+import { StrandedLayer } from "./StrandedLayer";
 
 const SPIT = "spit";
 const GLOW = "danger-glow";
 const GHOSTS = 4;
 const GHOST_SECONDS = 0.22;
-/** Abstand der Punkte auf der Flugbahn, in Feldern. */
-const DOT_EVERY = 0.45;
-const DOTS = 26;
 /** So lange zittert das Bild nach einem schweren Schlag. */
 const SHAKE_SECONDS = 0.2;
 const HURT_SECONDS = 0.18;
@@ -31,6 +29,9 @@ const STONE = [0xd8d2c0, 0xa79f8e, 0x716a60];
 const DUST = [0xcfc6b0, 0xb4ab98];
 const WATER = [0xbfeaf0, 0x7cc4d4, 0xffffff];
 const SLIME = [0xcee896, 0x8ebe78, 0x548058];
+/** Auch dunkle Stücke, sonst sieht man vor hellem Himmel nichts davon. */
+const SALT = [0xf4ecd8, 0x655a5b, 0xcfc2aa, 0x8d8079];
+const SHELL = [0xd88a62, 0xa0503e, 0x6c3230];
 const PAIN = [0xffffff, 0xf0b0a0, 0xc8564a];
 
 interface Ghost {
@@ -68,12 +69,12 @@ export class FightLayer {
   private readonly figures = new Map<PlayerId, Shown>();
   private readonly shots = new Map<string, Shot>();
   private readonly known = new Set<string>();
-  private readonly dots: readonly Phaser.GameObjects.Rectangle[];
   private readonly puddles: Phaser.GameObjects.Rectangle[] = [];
   private readonly trail: readonly Trail[];
   private nextTrail = 0;
   private readonly particles: Particles;
   private readonly effects: EffectLayer;
+  private readonly stranded: StrandedLayer;
   private shakeLeft = 0;
   private shakeStrength = 0;
   private readonly content: GameContent;
@@ -90,9 +91,9 @@ export class FightLayer {
     this.content = session.content;
     this.particles = new Particles(scene, stage, snap);
     this.effects = new EffectLayer(scene, stage, art, snap);
+    this.stranded = new StrandedLayer(scene, stage, session, snap, art);
     const isFighting = this.content.tuning.combat !== undefined;
     const hidden = (color: number, depth: number, size: number) => stage.put(scene.add.rectangle(0, 0, size, size, color), depth).setVisible(false);
-    this.dots = isFighting ? Array.from({ length: DOTS }, (_, i) => hidden(i % 2 === 0 ? 0xfff6df : 0x16222c, DEPTH.target, 2)) : [];
     this.trail = isFighting ? Array.from({ length: TRAIL }, () => ({ shape: hidden(0xffffff, DEPTH.particles, 2), age: Infinity })) : [];
     if (!isFighting) return;
     addTexture(scene.textures, SPIT, drawSpit());
@@ -146,6 +147,11 @@ export class FightLayer {
     if (harpoon) this.stretch(shown.line, at, { x: harpoon.position.x * TILE_SIZE, y: harpoon.position.y * TILE_SIZE });
   }
 
+  /** Vor jedem Rechenschritt: Von hier gleitet alles weiter. */
+  remember(): void {
+    this.stranded.remember();
+  }
+
   /** `lapse`: Zeit seit dem letzten Bild. `ran`: so viel davon ist vergangen. Beim Stillstand zittert nur noch die Kamera. */
   update(lapse: number, ran: number, pendingSeconds: number): void {
     this.shakeLeft = Math.max(0, this.shakeLeft - lapse);
@@ -153,8 +159,9 @@ export class FightLayer {
     for (const { recoil } of this.figures.values()) recoil.age += seconds;
     this.particles.update(seconds, this.session.world);
     this.effects.update(seconds);
+    this.stranded.update(seconds, pendingSeconds / STEP_SECONDS);
     this.showShots(pendingSeconds);
-    this.showPath();
+    this.trackPour();
     this.showPuddles();
     for (const trail of this.trail) {
       trail.age += seconds;
@@ -198,7 +205,7 @@ export class FightLayer {
       const [kind, colors] = on === "water" ? (["splash", WATER] as const) : projectile === "spit" ? (["slime", SLIME] as const) : (["chips", STONE] as const);
       this.show(kind, 1, { at, count: projectile === "spit" ? 14 : 7, colors, velocity: { x: 0, y: -2 }, spread: 4, seconds: 0.4 });
     });
-    events.on("strandedHit", ({ isLast }) => this.hold(HIT_STOP_SECONDS * (isLast ? 2 : 1)));
+    this.listenToStranded();
     events.on("playerHurt", ({ player, from }) => {
       this.hold(HIT_STOP_SECONDS);
       const shown = this.figures.get(player);
@@ -215,6 +222,57 @@ export class FightLayer {
     events.on("foodEaten", ({ player }) => {
       const feet = this.feetOf(player);
       if (feet) particles.burst({ at: { x: feet.x, y: feet.y - 1.3 }, count: 9, colors: SLIME, velocity: { x: 0, y: -1.4 }, spread: 1, seconds: 0.7, weight: 0 });
+    });
+  }
+
+  /** Stillstand, Rückstoß und Splitter beginnen im selben Bild. Der letzte Treffer wirkt doppelt so stark. */
+  private listenToStranded(): void {
+    const { events } = this.session;
+    const hideOf = (species: string) => this.content.species?.find(({ id }) => id === species)?.hide ?? "shell";
+    const widthOf = (species: string) => this.content.species?.find(({ id }) => id === species)?.width ?? 1;
+    const middleOf = (actor: string, at: Vec2) => this.stranded.middleOf(actor) ?? at;
+    events.on("strandedHit", ({ actor, species, at, player, heavy, crusted, isLast, damage }) => {
+      const force = isLast ? 2 : 1;
+      this.hold(HIT_STOP_SECONDS * force);
+      const side = (this.feetOf(player)?.x ?? at.x) > at.x ? -1 : 1;
+      this.stranded.flinch(actor, side * force);
+      const middle = middleOf(actor, at);
+      // Die Splitter lösen sich dort, wo die Waffe trifft, und fliegen von dort zurück und hoch.
+      const contact = { x: middle.x - side * widthOf(species) * 0.4, y: middle.y };
+      const [kind, colors] = crusted ? (["chips", SALT] as const) : hideOf(species) === "soft" ? (["slime", SLIME] as const) : (["chips", SHELL] as const);
+      // Wer nur gezogen wird, verliert auch nichts.
+      const count = damage === 0 ? 3 : (heavy ? 18 : 12) * force;
+      this.show(kind, side, { at: contact, count, colors, velocity: { x: -side * 2, y: -5 }, spread: 5 * Math.sqrt(force), seconds: 0.5, size: isLast || heavy ? 2 : 1 });
+      if (heavy || isLast) this.rattle(isLast ? 3 : 2);
+    });
+    events.on("strandedSettled", ({ actor, at, outcome }) => {
+      const middle = middleOf(actor, at);
+      if (outcome === "rescued") return this.show("splash", 1, { at: middle, count: 26, colors: WATER, velocity: { x: 0, y: -7 }, spread: 4, seconds: 0.7 });
+      this.stranded.vanish(actor);
+      this.particles.burst({ at: middle, count: 16, colors: DUST, velocity: { x: 0, y: -1.5 }, spread: 3, seconds: 0.6, size: 2, weight: 0 });
+    });
+    events.on("crustChanged", ({ actor, at, change }) => {
+      const middle = middleOf(actor, at);
+      if (change === "broken") this.stranded.crack(actor);
+      if (change === "broken" || change === "cracked") {
+        this.particles.burst({ at: middle, count: change === "broken" ? 22 : 9, colors: SALT, velocity: { x: 0, y: -4 }, spread: 5, seconds: 0.6, size: 2 });
+      }
+      // Gelöstes Salz rinnt mit dem Wasser hinunter.
+      if (change === "dissolved") this.particles.burst({ at: middle, count: 14, colors: SALT, velocity: { x: 0, y: 0.5 }, spread: 1.5, seconds: 0.6, weight: 0.3 });
+      if (change === "returned") this.particles.burst({ at: middle, count: 8, colors: SALT, velocity: { x: 0, y: -0.4 }, spread: 1.2, seconds: 0.5, weight: 0 });
+    });
+    events.on("strandedSoaked", ({ actor, at }) => {
+      this.particles.burst({ at: middleOf(actor, at), count: 12, colors: WATER, velocity: { x: 0, y: -3 }, spread: 3, seconds: 0.45 });
+    });
+    events.on("strandedDowned", ({ at }) => {
+      this.particles.burst({ at: { x: at.x, y: at.y - 0.1 }, count: 9, colors: DUST, velocity: { x: 0, y: -0.7 }, spread: 2.4, seconds: 0.4, size: 2, weight: 0 });
+    });
+    events.on("strandedCrashed", ({ actor, at, side }) => {
+      const middle = middleOf(actor, at);
+      const wall = { x: middle.x + side * 0.6, y: middle.y };
+      this.show("chips", -side, { at: wall, count: 14, colors: STONE, velocity: { x: -side * 4, y: -3 }, spread: 4, seconds: 0.5 });
+      this.particles.burst({ at: wall, count: 10, colors: DUST, velocity: { x: -side, y: -0.6 }, spread: 3, seconds: 0.45, size: 2, weight: 0 });
+      this.rattle(2);
     });
   }
 
@@ -336,23 +394,12 @@ export class FightLayer {
 
   private poured: readonly Vec2[] = [];
 
-  /** Feine Punkte zeigen beim Ausholen, wohin es fliegt. */
-  private showPath(): void {
-    const path = this.session.focusOf(this.session.localPlayer).trajectory ?? [];
-    const own = this.session.state.players.find(({ id }) => id === this.session.localPlayer);
-    if (own?.fighter?.action?.kind === "pour" && path.length > 0) this.poured = path;
-    let wait = DOT_EVERY;
-    let used = 0;
-    for (const [i, point] of path.entries()) {
-      const last = path[i - 1] ?? point;
-      wait -= Math.hypot(point.x - last.x, point.y - last.y);
-      const dot = this.dots[used];
-      if (wait > 0 || !dot) continue;
-      wait += DOT_EVERY;
-      dot.setVisible(true).setPosition(this.snap(point.x * TILE_SIZE), this.snap(point.y * TILE_SIZE)).setAlpha(1 - (0.6 * used) / DOTS);
-      used++;
-    }
-    for (const dot of this.dots.slice(used)) dot.setVisible(false);
+  /** Merkt sich beim Ausholen die Bahn des Gusses, damit das Wasser ihr gleich folgt. Zeigen tut sie src/ui. */
+  private trackPour(): void {
+    const { localPlayer, state } = this.session;
+    if (state.players.find(({ id }) => id === localPlayer)?.fighter?.action?.kind !== "pour") return;
+    const path = this.session.focusOf(localPlayer).trajectory ?? [];
+    if (path.length > 0) this.poured = path;
   }
 
   /** Wo eben Wasser gelandet ist, glänzt der Boden. */

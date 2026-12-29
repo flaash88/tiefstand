@@ -1,9 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { IDLE_INPUT, STEP_SECONDS, type InputFrame } from "../../contracts";
 import { overlapsSolid } from "../../core/movement";
 import { createSoloSession } from "../../core/soloSession";
+import { isClinging, strandedOf } from "../../core/stranded";
 import { loadWorld } from "../content";
-import { createPractice, isPracticeRoom, withPracticeRoom } from "./practiceRoom";
+import { createPractice, isPracticeRoom, ROOM, withPracticeRoom } from "./practiceRoom";
 
 const content = withPracticeRoom(loadWorld(), "?kampf");
 
@@ -34,57 +35,64 @@ describe("Übungsraum über die Adresse", () => {
     const world = loadWorld();
     const { combat } = content.tuning;
     if (!combat) throw new Error("Keine Kampfwerte");
-    const own = { ...world, tuning: { ...world.tuning, combat: { ...combat, health: 7 } }, items: [...world.items, { id: "bucket", kind: "material" as const }] };
+    const own = { ...world, tuning: { ...world.tuning, combat: { ...combat, health: 7 } }, items: [...world.items.filter(({ id }) => id !== "bucket"), { id: "bucket", kind: "material" as const }] };
     const room = withPracticeRoom(own, "?kampf");
     expect(room.tuning.combat?.health).toBe(7);
     expect(room.items.filter(({ id }) => id === "bucket")).toEqual([{ id: "bucket", kind: "material" }]);
   });
 
-  it("beginnt im Freien, mit allem in der Tasche und dem Bootshaken in der Hand", () => {
-    const { session, player } = enter();
+  it("beginnt im Freien mit der ersten Lage, der Eimer ist überall voll", () => {
+    const { session, player, practice } = enter();
     // Bei Schritt 0 käme der Vorspann.
     expect(session.state.tick).toBeGreaterThan(0);
-    expect(overlapsSolid(player().position, session.world, content.tuning.player)).toBe(false);
-    expect(player().fighter).toMatchObject({ health: 100, hand: "melee", equipment: { melee: "boat-hook", ranged: "harpoon", gadget: "bucket" } });
-    expect(player().inventory.counts).toMatchObject({ "salt-hammer": 1, "algae-soup": 9 });
+    expect(practice.bout.id).toBe("crab-hook");
+    expect(player().fighter).toMatchObject({ health: 100, hand: "melee", equipment: { melee: "boat-hook", ranged: null, gadget: null } });
+    expect(player().inventory.counts).toMatchObject({ "algae-soup": 5, "plank-platform": 20 });
+    expect(session.state.actors).toHaveLength(1);
   });
 
-  it("hat Wasser für den Eimer", () => {
+  it("hat sechs Lagen, in denen niemand im Fels steckt und jeder an seinem Platz bleibt, bis man kommt", () => {
+    const { session, practice, run, player } = enter();
+    expect(ROOM.bouts).toHaveLength(6);
+    for (const [i, bout] of ROOM.bouts.entries()) {
+      practice.choose(i);
+      run(STEP_SECONDS);
+      expect(practice.bout).toBe(bout);
+      expect(overlapsSolid(player().position, session.world, content.tuning.player)).toBe(false);
+      const actors = strandedOf(session.state);
+      expect(actors.map(({ species }) => species)).toEqual(bout.actors.map(({ species }) => species));
+      for (const actor of actors) {
+        const def = content.species?.find(({ id }) => id === actor.species);
+        if (!def) throw new Error(`Art ${actor.species} fehlt`);
+        expect(overlapsSolid(actor.position, session.world, def)).toBe(false);
+        expect(isClinging(actor, def, session.world)).toBe(def.behavior === "cling");
+        // Man steht außer Sicht und hat einen Augenblick Zeit.
+        expect(Math.abs(actor.position.x - player().position.x)).toBeGreaterThan(def.sight);
+      }
+      const gear = bout.gear.filter((id) => id !== "salt-hammer" || !bout.gear.includes("boat-hook"));
+      expect(Object.values(player().fighter.equipment).filter(Boolean).toSorted()).toEqual(gear.toSorted());
+      expect(player().fighter.charges).toMatchObject({ bucket: 2 });
+      run(1);
+      for (const [n, actor] of strandedOf(session.state).entries()) expect(Math.abs(actor.position.x - (bout.actors[n]?.x ?? 0))).toBeLessThan(3);
+    }
+    practice.choose(9);
+    run(STEP_SECONDS);
+    expect(practice.bout.id).toBe("all");
+  });
+
+  it.each(ROOM.bouts.map(({ name }, i) => [name, i] as const))("%s: Wer hingeht, wird angegriffen", (_, i) => {
+    const { session, practice, run, player } = enter();
+    const hurt = vi.fn<() => void>();
+    session.events.on("playerHurt", hurt);
+    practice.choose(i);
+    for (let n = 0; n < 120; n++) run(0.1, { moveX: player().position.x < 40 ? 1 : 0 });
+    expect(hurt).toHaveBeenCalled();
+  });
+
+  it("hat Wasser für den Eimer und zum Retten gleich hinter dem Start", () => {
     const { session } = enter();
-    expect(session.world.isWet(5, 18)).toBe(true);
-    expect(session.world.isWet(25, 15)).toBe(false);
-  });
-
-  it("lässt einen vom Start bis ans Wasser, wo sich der Eimer füllt, und zurück bis zur Wand", () => {
-    const { run, player } = enter();
-    const walk = (moveX: 1 | -1, until: number) => {
-      for (let i = 0; i < 40 && (player().position.x - until) * moveX < 0; i++) run(0.2, { moveX, jump: i % 2 === 0 });
-      expect((player().position.x - until) * moveX).toBeGreaterThanOrEqual(0);
-      run(0.6);
-    };
-    walk(-1, 11);
-    run(0.7, { aim: { x: 8, y: 17.6 }, build: true });
-    expect(player().fighter.charges).toEqual({ bucket: 2 });
-    walk(1, 38);
-  });
-
-  it("die Wand spuckt auf Wunsch, trifft, und Ausweichen hilft", () => {
-    const { practice, session, run, player } = enter();
-    const heard: string[] = [];
-    session.events.on("playerHurt", () => heard.push("getroffen"));
-    session.events.on("projectileLanded", ({ on }) => heard.push(on ?? ""));
-    // Näher heran, sonst kommt sie nicht so weit.
-    run(0.6, { moveX: 1 });
-    practice.toggleSpit();
-    expect(practice.isSpitting).toBe(true);
-    run(2);
-    expect(heard).toContain("getroffen");
-    practice.toggleSpit();
-    run(3);
-    const { length } = heard;
-    run(3);
-    expect(heard).toHaveLength(length);
-    expect(player().fighter.health).toBeLessThan(100);
+    expect(session.world.isWet(26, 17)).toBe(true);
+    expect(session.world.isWet(31, 15)).toBe(false);
   });
 
   it("macht auf Wunsch Nacht und wieder Tag", () => {
@@ -99,20 +107,6 @@ describe("Übungsraum über die Adresse", () => {
     practice.toggleNight();
     run(0.1);
     expect(session.state.clock.minuteOfDay).toBeCloseTo(noon, 0);
-  });
-
-  it("wer zu oft getroffen wird, wird ohnmächtig und wacht am Anfang wieder auf", () => {
-    const { practice, session, run, player } = enter();
-    const start = player().position;
-    const causes: string[] = [];
-    session.events.on("playerBlackedOut", ({ cause }) => causes.push(cause));
-    session.dispatch({ type: "setDifficulty", difficulty: "harsh" });
-    practice.toggleSpit();
-    for (let i = 0; i < 300 && causes.length === 0; i++) run(0.1, { moveX: player().position.x < 30 ? 1 : 0 });
-    expect(causes).toEqual(["health"]);
-    practice.toggleSpit();
-    run(3);
-    expect(player()).toMatchObject({ blackout: null, position: { x: start.x }, fighter: { health: 100 } });
   });
 
   it("fängt auf Wunsch von vorn an, die Schwierigkeit bleibt", () => {
