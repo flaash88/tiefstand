@@ -141,6 +141,15 @@ describe("Übungsraum über die Adresse", () => {
     expect(session.state.clock.minuteOfDay).toBeCloseTo(noon, 0);
   });
 
+  it("bleibt Nacht, auch im ersten Bild nach einem Neubeginn", () => {
+    const { practice, session, run } = enter();
+    practice.toggleNight();
+    run(0.1);
+    practice.restart();
+    session.step(IDLE_INPUT);
+    expect(session.state.clock.minuteOfDay).toBeLessThan(1);
+  });
+
   it("fängt auf Wunsch von vorn an, die Schwierigkeit bleibt", () => {
     const { practice, session, run, player } = enter();
     const { position } = player();

@@ -257,7 +257,8 @@ function strikeWithShot(step: Step, shot: HarpoonState, attack: ShotDef, player:
 /** Hält den Getroffenen fest, bis die Leine loslässt. Danach ist er eine Weile dagegen gefeit. */
 function holdLeash(step: Step, shot: HarpoonState, attack: ShotDef): void {
   const caught = shot.caught === null ? undefined : findStranded(step.state, shot.caught);
-  if (!caught) return turnBack(step, shot, attack);
+  // Gerettete schwimmen frei, für sie zählt die Zeit am Boden nicht weiter.
+  if (!caught || caught.isRescued) return turnBack(step, shot, attack);
   updateShot(step, shot.id, { position: boxOf(step.content, caught).middle });
   if (caught.action.elapsedSeconds < (attack.leashSeconds ?? 0)) return;
   getUp(step, caught);

@@ -144,6 +144,8 @@ export function createPractice(content: GameContent): Practice {
       };
     });
 
+  const withTime = (state: GameState): GameState => ({ ...state, clock: { ...state.clock, minuteOfDay: isNight ? 0 : content.tuning.time.startMinuteOfDay } });
+
   /** Neuer Anfang mit vollem Leben und voller Tasche. Die Schwierigkeit bleibt, wie sie war. */
   const begin = ({ seed, players, tick }: Pick<GameState, "seed" | "players" | "tick">): GameState => {
     const bout = boutNow();
@@ -169,9 +171,9 @@ export function createPractice(content: GameContent): Practice {
     before(state) {
       if (wantsRestart) {
         wantsRestart = false;
-        return begin(state);
+        return withTime(begin(state));
       }
-      return { ...state, clock: { ...state.clock, minuteOfDay: isNight ? 0 : content.tuning.time.startMinuteOfDay } };
+      return withTime(state);
     },
     choose(next) {
       if (!ROOM.bouts[next]) return;

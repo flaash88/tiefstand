@@ -270,8 +270,10 @@ function reachFrom(step: Step, actor: StrandedState, def: SpeciesDef, world: Wor
   const isClosed = closedTo(step);
   if (def.behavior === "roll") {
     const isThere = (at: Vec2) => touches(content, { ...actor, position: at }, def, target);
-    const reaches = isThere(position) || some(walkway(world, def, position, side, WAY, isClosed), isThere);
-    return { now: reaches && isLineOpen(world, eye, chest), reaches, stays: false };
+    const canGet = (climbs: boolean) => isThere(position) || some(walkway(world, def, position, side, WAY, isClosed, climbs), isThere);
+    // Er rollt nur, wo keine Stufe im Weg ist, und nur, was man auch kommen sieht. Sonst läuft er erst näher heran.
+    const isNear = Math.hypot(chest.x - eye.x, chest.y - eye.y) <= def.sight;
+    return { now: isNear && canGet(false) && isLineOpen(world, eye, chest), reaches: canGet(true), stays: false };
   }
   const now = pinches(content, position, side, def, target, reach) && isLineOpen(world, eye, chest);
   const reaches =

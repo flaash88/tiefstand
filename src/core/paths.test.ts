@@ -18,6 +18,14 @@ describe("Wohin ein Gestrandeter laufen kann", () => {
     expect(down.at(-1)?.y).toBe(4);
   });
 
+  it("rollt hinunter, aber keine Stufe hinauf", () => {
+    const rows = ["............", "............", "......######", "############"];
+    const world = createWorld(testMap(rows, { x: 0, y: 0 }, 100), testContent(testMap(rows, { x: 0, y: 0 }, 100)).tiles)({ water: { surfaceY: 100, lowering: null, pools: [] }, tileChanges: [] });
+    const rolling = (from: { x: number; y: number }, side: number) => [...walkway(world, BODY, from, side, 12, () => false, false)].at(-1);
+    expect(rolling({ x: 2, y: 3 }, 1)?.x).toBeCloseTo(5, 5);
+    expect(rolling({ x: 9, y: 2 }, -1)?.y).toBe(3);
+  });
+
   it("endet vor hohen Wänden, tiefen Löchern und niedrigen Decken", () => {
     const wall = way(["............", "......######", "......######", "############"], { x: 2, y: 3 }, 1);
     expect(wall.at(-1)?.x).toBeCloseTo(5, 5);

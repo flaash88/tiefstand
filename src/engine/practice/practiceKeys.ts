@@ -8,7 +8,8 @@ export function listenForPractice(target: Window, practice: Practice): void {
   target.addEventListener(
     "keydown",
     (event) => {
-      if (event.ctrlKey || event.metaKey) return;
+      // Wer gerade etwas eintippt, etwa im Suchfeld der Tasche, meint den Buchstaben.
+      if (event.ctrlKey || event.metaKey || event.target instanceof HTMLInputElement) return;
       const digit = event.altKey ? /^(?:Digit|Numpad)([1-6])$/.exec(event.code)?.[1] : undefined;
       const action = digit
         ? () => practice.choose(Number(digit) - 1)

@@ -18,15 +18,16 @@ export const isStandingAt = (world: World, body: Body, { x, y }: Vec2) => overla
 
 /**
  * Wo er überall stehen würde, wenn er von `from` aus zu dieser Seite läuft, die nächsten Stellen zuerst. Endet vor Wänden,
- * tiefen Löchern, Wasser und allem, was `isClosed` meldet.
+ * tiefen Löchern, Wasser und allem, was `isClosed` meldet. Wer rollt, kommt keine Stufe hinauf, dann ist `climbs` falsch.
  */
-export function* walkway(world: World, body: Body, from: Vec2, side: number, most: number, isClosed: (at: Vec2) => boolean): Generator<Vec2, void> {
+export function* walkway(world: World, body: Body, from: Vec2, side: number, most: number, isClosed: (at: Vec2) => boolean, climbs = true): Generator<Vec2, void> {
   const isBlocked = (at: Vec2) => overlapsSolid(at, world, body);
   let at = from;
   for (let way = STRIDE; way <= most; way += STRIDE) {
     const x = from.x + side * way;
     let y = at.y;
     if (isBlocked({ x, y })) {
+      if (!climbs) return;
       // Eine Stufe: Über ihm und darüber muss Platz sein.
       y -= STEP_UP;
       if (isBlocked({ x: at.x, y }) || isBlocked({ x, y })) return;
