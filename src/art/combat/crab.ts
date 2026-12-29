@@ -1,6 +1,7 @@
-import type { PixelImage, StrandedLook, Vec2 } from "../../contracts";
-import { ALGAE, CRAB, INK } from "../stilprobe/palette";
-import { Canvas, clamp, hash, mix, noise, pick, type Ramp, smooth } from "../stilprobe/pixels";
+import type { StrandedLook, Vec2 } from "../../contracts";
+import { CRAB, INK } from "../stilprobe/palette";
+import { type Canvas, clamp, hash, mix, noise, pick, type Ramp, smooth } from "../stilprobe/pixels";
+import { at, Beast, blendPoint, DANGER, GLOSS, HURT, lerp, paintEye, paintTuft, point, SALT, TURN } from "./beast";
 import { Body, type Spot } from "./body";
 
 /**
@@ -9,26 +10,15 @@ import { Body, type Spot } from "./body";
  * ohne Salz, dort ist sie verwundbar.
  */
 
-/** Gefahr ist kaltes, helles Weiß. Es kommt nur vor, solange ein Angriff kommt oder trifft. */
-export const DANGER = 0xf2faff;
-/** Altes Salz ist stumpf und warm, damit es nie nach Gefahr aussieht. */
-const SALT: Ramp = [0x3f363c, 0x655a5b, 0x8d8079, 0xb0a392, 0xcfc2aa];
 /** Trocken, ausgeblichen von der Hitze. */
 const DRY: Ramp = [0x240c14, 0x511a22, 0x84272b, 0xb53f37, 0xd56a55];
 /** Nass, dunkler und satter. */
 const WET: Ramp = [0x1f0a14, 0x450d1e, 0x7a1424, 0xb82430, 0xe8493f];
 const BELLY: Ramp = [0x4a1a20, 0x7c3b36, 0xb06a55, 0xd99c7c, 0xf0c6a2];
-const RIM = { bare: 0xffded4, salt: 0xe6d8c0, wet: 0xc4f0e2, hurt: 0xffd9cc };
-const GLOSS = 0xd8faec;
-const DROP = 0x9fdccd;
-const TURN = 2 * Math.PI;
+const BARE = 0xffded4;
 
 export const CRAB_WIDTH = 96;
 export const CRAB_HEIGHT = 60;
-
-const at = (x: number, y: number): Vec2 => ({ x, y });
-const lerp = (from: number, to: number, t: number) => from + (to - from) * t;
-const point = (from: Vec2, angle: number, distance: number) => at(from.x + Math.cos(angle) * distance, from.y + Math.sin(angle) * distance);
 
 interface Claw {
   /** Gelenk zwischen Arm und Schere, vom Panzer aus. */
@@ -95,7 +85,6 @@ const SPENT: Pose = {
   danger: 0,
 };
 
-const blendPoint = (a: Vec2, b: Vec2, t: number) => at(lerp(a.x, b.x, t), lerp(a.y, b.y, t));
 const blendClaw = (a: Claw, b: Claw, t: number): Claw => ({ wrist: blendPoint(a.wrist, b.wrist, t), angle: lerp(a.angle, b.angle, t), open: lerp(a.open, b.open, t) });
 const blend = (a: Pose, b: Pose, t: number): Pose => ({
   shell: blendPoint(a.shell, b.shell, t),
@@ -194,10 +183,11 @@ function colorOf(skin: Skin, spot: Spot, isShell: boolean): number {
   }
   // Nur wo sich das Licht spiegelt: ein Strich auf der Wölbung und ein paar Tropfen daneben.
   if (skin.wet && (level > 0.972 || (level > 0.8 && hash(Math.round(along), Math.round(across), 905) > 0.9))) color = GLOSS;
-  return skin.hurt ? mix(color, 0xff5a50, 0.55) : color;
+  return skin.hurt ? mix(color, HURT, 0.55) : color;
 }
 
-function paintClaw(canvas: Canvas, skin: Skin, shoulder: Vec2, { wrist, angle, open }: Claw, size: number, danger: number): void {
+/** `glow`: Hier leuchten die Schneiden. Nur bei der großen Schere, die kleine tut nichts. */
+function paintClaw(canvas: Canvas, skin: Skin, shoulder: Vec2, { wrist, angle, open }: Claw, size: number, danger = 0, glow?: Canvas): void {
   const joint = at(shoulder.x + (wrist.x) * 0.45, shoulder.y + wrist.y * 0.45 + 1.4 * size);
   const hand = at(shoulder.x + wrist.x, shoulder.y + wrist.y);
   const arm = new Body().limb(shoulder, joint, 1.7 * size, 1.5 * size).limb(joint, hand, 1.5 * size, 1.4 * size, 5);
@@ -217,9 +207,8 @@ function paintClaw(canvas: Canvas, skin: Skin, shoulder: Vec2, { wrist, angle, o
     .limb(fixed.root, fixed.middle, fixed.thick, fixed.thick * 0.85, 2)
     .limb(fixed.middle, fixed.tip, fixed.thick * 0.85, 0.6, 7)
     .paint(canvas, (spot) => colorOf(skin, spot, false));
-  if (danger <= 0.3) return;
+  if (!glow || danger <= 0.45) return;
   // Die Schneiden innen leuchten, gezackt wie Zähne.
-  const inside = mix(skin.shell[4] ?? 0, DANGER, smooth(0.3, 0.7, danger));
   for (const [{ root, middle, tip, thick }, side] of [[moving, -1], [fixed, 1]] as const) {
     const edge = (from: Vec2, to: Vec2, depth: number) => {
       const length = Math.hypot(to.x - from.x, to.y - from.y) || 1;
@@ -227,9 +216,9 @@ function paintClaw(canvas: Canvas, skin: Skin, shoulder: Vec2, { wrist, angle, o
     };
     const [low, high] = [edge(root, middle, thick * 0.8), edge(middle, tip, thick * 0.6)];
     const knee = at(middle.x + high.x, middle.y + high.y);
-    canvas.line(lerp(root.x, middle.x, 0.5) + low.x, lerp(root.y, middle.y, 0.5) + low.y, knee.x, knee.y, inside);
-    canvas.line(knee.x, knee.y, tip.x, tip.y, inside);
-    if (size > 0.8) canvas.set(knee.x + high.x * 0.6, knee.y + high.y * 0.6, inside);
+    glow.line(lerp(root.x, middle.x, 0.5) + low.x, lerp(root.y, middle.y, 0.5) + low.y, knee.x, knee.y, DANGER);
+    glow.line(knee.x, knee.y, tip.x, tip.y, DANGER);
+    glow.set(knee.x + high.x * 0.6, knee.y + high.y * 0.6, DANGER);
   }
 }
 
@@ -264,11 +253,7 @@ function paintEyes(canvas: Canvas, skin: Skin, base: Vec2, { height, lean, state
     const root = at(base.x + offset, base.y);
     const top = at(root.x + Math.sin(lean) * height * tall, root.y - Math.cos(lean) * height * tall);
     canvas.line(root.x, root.y, top.x, top.y, skin.shell[2] ?? 0);
-    const [x, y] = [Math.round(top.x), Math.round(top.y)];
-    if (state === "shut") canvas.sprite(x - 1, y - 1, ["kkk"], { k: skin.shell[0] ?? 0 });
-    else if (state === "wild") canvas.sprite(x - 1, y - 2, ["kkw", "wwk", "www"], { w: mix(0xe8d8bc, DANGER, danger), k: INK });
-    // Dunkle Augen mit einem Lichtpunkt: Helle gingen im Salz unter.
-    else canvas.sprite(x - 1, y - 2, [".k.", "wkk", "kkk"], { w: 0xe8d8bc, k: INK });
+    paintEye(canvas, top, state, skin.shell[0] ?? 0, danger);
   }
 }
 
@@ -304,13 +289,13 @@ function paintFallen(canvas: Canvas, skin: Skin, t: number): void {
   // Der Panzer steht Kopf, das Licht fällt auf den blassen Bauch.
   new Body().dome(shell, 9.4, 4.6, Math.PI + rock, 3).paint(canvas, (spot) => colorOf(skin, { ...spot, level: spot.level * 0.75 }, true));
   new Body().dome(at(shell.x, shell.y - 1), 7.6, 2.2, rock).paint(canvas, ({ x, y, level, along }) => pick(BELLY, level * 0.9 - (Math.round(Math.abs(along)) % 3 === 0 ? 0.25 : 0), x, y, 0.2), 0.3);
-  paintClaw(canvas, skin, at(shell.x + 7, shell.y), { wrist: at(6, 1 + Math.sin(t * TURN) * 0.8), angle: 0.25 + rock, open: 0.35 }, 1.15, 0);
+  paintClaw(canvas, skin, at(shell.x + 7, shell.y), { wrist: at(6, 1 + Math.sin(t * TURN) * 0.8), angle: 0.25 + rock, open: 0.35 }, 1.15);
 }
 
 /** Bogen aus kaltem Licht, den die Schere beim Zuschlagen zieht. */
-function paintSlash(canvas: Canvas, shell: Vec2, [from, to]: readonly [number, number]): void {
+function paintSlash(glow: Canvas, shell: Vec2, [from, to]: readonly [number, number]): void {
   const center = at(shell.x + 4, shell.y + 1);
-  canvas.each((x, y) => {
+  glow.each((x, y) => {
     const [dx, dy] = [x - center.x, y - center.y];
     const angle = Math.atan2(dy, dx);
     if (angle < from || angle > to) return;
@@ -318,38 +303,13 @@ function paintSlash(canvas: Canvas, shell: Vec2, [from, to]: readonly [number, n
     const distance = Math.hypot(dx, dy);
     const [outer, thick] = [23, 1 + along * 6];
     if (distance > outer || distance < outer - thick) return;
-    canvas.wash(x, y, DANGER, 0.25 + 0.65 * along, 6);
+    glow.wash(x, y, DANGER, 0.25 + 0.65 * along, 6);
   });
 }
 
-/** Wer gerettet ist, dem wächst etwas auf dem Rücken. So erkennt man ihn auch von weitem und lässt ihn in Ruhe. */
-function paintTuft(canvas: Canvas, { shell, tilt }: Pose, t: number): void {
-  for (const [i, height] of [5, 8, 6].entries()) {
-    const root = at(shell.x - 5 + i * 2 - Math.sin(tilt) * 4, shell.y - 4.2 - i * 0.5);
-    for (let up = 0; up < height; up++) canvas.set(root.x + Math.sin(up / 2.4 - t * TURN + i) * (up / height) * 1.8 - (1 - i) * up * 0.2, root.y - up, ALGAE[up > height - 3 ? 5 : up > 1 ? 4 : 3] ?? 0);
-  }
-}
-
-/** Vier Strahlen und ein Hof. Ohne Farbe und ohne Ton erkennbar, weil es die einzige solche Form im Bild ist. */
-function paintGlint(canvas: Canvas, { shell, tilt, claw }: Pose, amount: number): void {
-  const front = at(shell.x + Math.cos(tilt) * 7, shell.y + 1 + Math.sin(tilt) * 7);
-  const center = point(at(front.x + claw.wrist.x, front.y + claw.wrist.y), claw.angle - 0.12, 21);
-  const [cx, cy] = [Math.round(center.x), Math.round(center.y)];
-  canvas.each((x, y) => {
-    const near = 1 - Math.hypot(x - cx, y - cy) / (7 + amount * 6);
-    if (near > 0) canvas.wash(x, y, DANGER, near * 0.55 * amount, 6);
-  });
-  const reach = Math.round(3 + amount * 6);
-  canvas.line(cx - reach, cy, cx + reach, cy, DANGER);
-  canvas.line(cx, cy - reach, cx, cy + reach, DANGER);
-  // Innen dicker: Nachts dämpft der Schleier das Weiß, dann muss die Größe es tragen.
-  const core = Math.round(1 + amount * 2);
-  canvas.rect(cx - core, cy - 1, core * 2 + 1, 3, DANGER);
-  canvas.rect(cx - 1, cy - core, 3, core * 2 + 1, DANGER);
-}
-
-function drawFrame(look: StrandedLook, t: number): PixelImage {
-  const canvas = new Canvas(CRAB_WIDTH, CRAB_HEIGHT, -CRAB_WIDTH / 2, -CRAB_HEIGHT);
+function drawFrame(look: StrandedLook, t: number): Beast {
+  const beast = new Beast(CRAB_WIDTH, CRAB_HEIGHT);
+  const { canvas, danger: glow } = beast;
   const { rescued, hurt } = look;
   const wet = look.wet || rescued;
   const crust = rescued ? "none" : look.crust;
@@ -357,38 +317,29 @@ function drawFrame(look: StrandedLook, t: number): PixelImage {
   const posed = poseOf(look, t);
   // Ein Treffer staucht sie und reißt die Augen zu. Holt sie gerade aus, sieht man das trotzdem weiter.
   const pose: Pose = hurt ? { ...posed, shell: at(posed.shell.x - 2, posed.shell.y + 1), tilt: posed.tilt - 0.12, eyes: { ...posed.eyes, state: "shut" } } : posed;
+  const { shell, tilt, claw, small, danger } = pose;
+  const front = at(shell.x + Math.cos(tilt) * 7, shell.y + 1 + Math.sin(tilt) * 7);
   if (look.phase === "down") paintFallen(canvas, skin, t);
   else {
-    const { shell, tilt, claw, small, danger } = pose;
-    const front = at(shell.x + Math.cos(tilt) * 7, shell.y + 1 + Math.sin(tilt) * 7);
     paintLegs(canvas, skin, pose, true);
     paintCrystals(canvas, crust, pose);
-    if (rescued) paintTuft(canvas, pose, t);
+    if (rescued) paintTuft(canvas, [0, 1, 2].map((i) => at(shell.x - 5 + i * 2 - Math.sin(tilt) * 4, shell.y - 4.2 - i * 0.5)), t);
     paintEyes(canvas, skin, at(shell.x + Math.cos(tilt) * 4.5, shell.y - 4 + Math.sin(tilt) * 5), pose.eyes, danger);
     new Body().dome(shell, 9.4, 5.8, tilt, 3.6).paint(canvas, (spot) => colorOf(skin, spot, true));
     paintLegs(canvas, skin, pose, false);
-    paintClaw(canvas, skin, at(front.x - 3, front.y + 1), small, 0.5, danger);
-    paintClaw(canvas, skin, front, claw, 1.25, danger);
+    paintClaw(canvas, skin, at(front.x - 3, front.y + 1), small, 0.5);
+    paintClaw(canvas, skin, front, claw, 1.25, danger, glow);
   }
-  if (wet && !rescued) {
-    // Es tropft, solange sie nass ist.
-    for (const [i, x] of [-9, -2, 6].entries()) {
-      const fall = (t * 2 + i / 3) % 1;
-      if (fall < 0.75) canvas.line(x, -7 + fall * 8, x, -6 + fall * 8, DROP);
-    }
+  if (wet && !rescued) beast.drip([at(-9, -7), at(-2, -7), at(6, -7)], t);
+  beast.outline({ ...look, crust }, BARE, danger);
+  if (danger > 0.2) {
+    if (pose.slash) paintSlash(glow, shell, pose.slash);
+    if (pose.glint) beast.glint(point(at(front.x + claw.wrist.x, front.y + claw.wrist.y), claw.angle - 0.12, 21), pose.glint);
   }
-  const rest = hurt ? RIM.hurt : wet ? RIM.wet : crust === "none" || crust === "fading" ? RIM.bare : RIM.salt;
-  canvas.outline(mix(rest, DANGER, smooth(0.2, 0.6, pose.danger)), false, 3);
-  // Vor hellem Himmel trägt eine dunkle Haut den Umriss, vor Dunklem die Lichtkante darunter.
-  canvas.outline(INK, false, 3);
-  if (pose.danger > 0.2) {
-    if (pose.slash) paintSlash(canvas, pose.shell, pose.slash);
-    if (pose.glint) paintGlint(canvas, pose, pose.glint);
-  }
-  return canvas.toImage();
+  return beast;
 }
 
-export function drawCrab(look: StrandedLook): readonly PixelImage[] {
+export function drawCrab(look: StrandedLook): readonly Beast[] {
   const frames = FRAMES[look.phase === "idle" && look.moving ? "moving" : look.phase];
   return Array.from({ length: frames }, (_, i) => drawFrame(look, i / frames));
 }

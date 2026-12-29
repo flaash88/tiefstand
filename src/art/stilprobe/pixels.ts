@@ -128,6 +128,15 @@ export class Canvas {
    * Lücken in einer Zeile bleiben frei, sonst wird aus vielen Beinen ein Gitter.
    */
   outline(color: Color, under = false, gap = 0): void {
+    for (const index of this.edge(under, gap)) this.pixels[index] = OPAQUE | color;
+  }
+
+  /** Derselbe Umriss, aber auf eine zweite, gleich große Fläche darüber. */
+  outlineOnto(target: Canvas, color: Color, amount: number, under = false, gap = 0): void {
+    for (const index of this.edge(under, gap)) target.wash(this.left + (index % this.width), this.top + Math.floor(index / this.width), color, amount, 6);
+  }
+
+  private edge(under: boolean, gap: number): readonly number[] {
     const { width, height, pixels } = this;
     const isFilled = (x: number, y: number) => x >= 0 && y >= 0 && x < width && y < height && (pixels[y * width + x] ?? 0) >>> 24 === 255;
     const isGap = (x: number, y: number) => {
@@ -145,7 +154,7 @@ export class Canvas {
         if (isBeside && !isGap(x, y)) found.push(y * width + x);
       }
     }
-    for (const index of found) pixels[index] = OPAQUE | color;
+    return found;
   }
 
   each(paint: (x: number, y: number) => void): void {
