@@ -161,11 +161,11 @@ describe("Anzeige", () => {
     expect(bearingText({ kind: "way", dx: 1, steps: 31, slope: "down" })).toBe("31 Schritte, hinunter");
   });
 
-  it("hat im echten Spiel vom ersten Moment an eine Richtung", () => {
+  it("zeigt das nahe Pegelhaus als erstes Ziel am Funkgerät", () => {
     const session = createSoloSession(loadContent(), { seed: 1 });
     for (let i = 0; i < 3; i++) session.step({ moveX: 0, moveY: 0, jump: false, mine: false, build: false, interact: false });
     const quest = chosenQuest(session.state, null);
     expect(quest).toBe("riffschleuse-reparieren");
-    expect(createBearings(session)(quest ?? "", ownPlayer(session))).toMatchObject({ kind: "way", slope: "down" });
+    expect(createBearings(session)(quest ?? "", ownPlayer(session))).toMatchObject({ kind: "near", slope: "level" });
   });
 });
