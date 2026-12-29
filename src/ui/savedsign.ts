@@ -11,20 +11,24 @@ export const isSignDue = (sinceLast: number, isPrecious: boolean) => isPrecious 
 
 /** Kleine Flaschenpost am Rand, die kurz auftaucht, wenn das Spiel gespeichert hat. */
 export function createSavedSign(game: GameHandle): { readonly node: HTMLElement; destroy(): void } {
-  const node = el("div", "saved-sign", pixelArt(drawBottle(), 2));
-  node.title = texts.saves.saved;
+  /** Beim ersten Mal steht dabei, was die Flasche heißt. Danach kennt man sie. */
+  const label = el("span", "", texts.saves.saved);
+  const node = el("div", "saved-sign", pixelArt(drawBottle(), 2), label);
   let shownAt = -Infinity;
   let isPrecious = false;
   const precious = () => (isPrecious = true);
   const { events } = game;
+  function show(): void {
+    const now = performance.now();
+    if (!isSignDue(now - shownAt, isPrecious)) return;
+    if (shownAt > -Infinity) label.remove();
+    shownAt = now;
+    isPrecious = false;
+    replay(node, "shown");
+  }
   const stopListening = [
-    events.on("gameSaved", () => {
-      const now = performance.now();
-      if (!isSignDue(now - shownAt, isPrecious)) return;
-      shownAt = now;
-      isPrecious = false;
-      replay(node, "shown");
-    }),
+    // Öffnet sich eine Schleuse, speichert das Spiel noch, bevor das Ereignis hier ankommt. Darum erst danach nachsehen.
+    events.on("gameSaved", () => queueMicrotask(show)),
     events.on("sluiceOpened", precious),
     events.on("questStepDone", precious),
     events.on("decisionMade", precious),

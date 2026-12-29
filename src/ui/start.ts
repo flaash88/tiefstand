@@ -1,10 +1,10 @@
 import type { MountStart, SaveSlot, SaveSlotId, SaveSummary } from "../contracts/modules";
 import { latestSlot } from "../engine/saves";
 import texts from "../../content/texte/oberflaeche.json";
-import { button, el, keepConfirmKeys, onTap, pixelArt } from "./dom";
+import { button, el, keepConfirmKeys, onTap, pixelArt, setVar } from "./dom";
 import { createHarbor, type Tide } from "./harbor";
 import { createLogo } from "./logo";
-import { toggleFullscreen } from "./pause";
+import { createFullscreenButton, toggleFullscreen } from "./fullscreen";
 import pcStyles from "./pc.css?inline";
 import { defineCursors, drawBin } from "./pixels";
 import { firstFree, neighbour, playTime, sameSlots } from "./slots";
@@ -16,6 +16,8 @@ const { start: words } = texts;
 const SLUICES = 5;
 /** So lange wird es dunkel, bevor das Spiel sich aufbaut. Danach steht der Rechner kurz still, und nichts bewegt sich mehr. */
 const LEAVE_MS = 260;
+/** So lange nimmt eine neue Frage oder Karte keine Maus an. Etwas länger, als ein Doppelklick dauert. */
+const SETTLE_MS = 500;
 
 const tideOf = (openedSluices: number): Tide => (openedSluices > 0 ? "low" : "high");
 
@@ -42,11 +44,8 @@ export const mountStart: MountStart = (root, slots) => {
   const list = el("ul", "berths");
   list.setAttribute("aria-label", words.slots);
   const full = el("p", "full hidden", words.full);
-  const fullscreenLabel = el("span");
-  const fullscreen = button("choice to-fullscreen", words.fullscreen, el("kbd", "", "F"), fullscreenLabel);
-  onTap(fullscreen, toggleFullscreen);
-  fullscreen.classList.toggle("hidden", !document.fullscreenEnabled);
-  const node = el("main", "start", harbor.node, el("div", "shade"), el("div", "start-side", logo.node, list, full), fullscreen);
+  const fullscreen = createFullscreenButton("to-fullscreen");
+  const node = el("main", "start", harbor.node, el("div", "shade"), el("div", "start-side", logo.node, list, full), fullscreen.node);
   keepConfirmKeys(node);
 
   let shown: readonly SaveSlot[] = [];
@@ -54,6 +53,9 @@ export const mountStart: MountStart = (root, slots) => {
   let notice: Notice | null = null;
   /** Ein Platz ist gewählt oder wird gerade gelöscht. Bis zur Antwort nimmt niemand mehr etwas an. */
   let isBusy = false;
+  /** Jemand hat gedrückt, bevor die Spielstände da waren. Das gilt dann für den zuletzt gespielten. */
+  let isEager = false;
+  let settling = 0;
   let pictures: string[] = [];
 
   const summaryOf = (id: SaveSlotId) => shown.find((slot) => slot.id === id)?.summary ?? null;
@@ -72,8 +74,9 @@ export const mountStart: MountStart = (root, slots) => {
     const own = notice?.slot === id ? notice : null;
     const item = el("li", `berth ${summary ? "used" : isNext ? "fresh-start" : "vacant"}`);
     item.dataset.slot = String(id);
-    // Auch der Fokus geht mit: Was hervorgehoben ist, öffnet auch die Eingabetaste.
-    item.addEventListener("pointerenter", () => !notice && !item.contains(document.activeElement) && focus(id));
+    // Auch der Fokus geht mit: Was hervorgehoben ist, öffnet auch die Eingabetaste. Eine ruhende Maus wählt nichts,
+    // auch wenn unter ihr eine neue Karte auftaucht.
+    item.addEventListener("pointermove", () => !notice && !item.contains(document.activeElement) && focus(id));
     item.addEventListener("focusin", () => select(id));
     if (own) {
       const message = el("p", "", own.message);
@@ -137,6 +140,9 @@ export const mountStart: MountStart = (root, slots) => {
 
   function tell(next: Notice | null, id: SaveSlotId): void {
     notice = next;
+    list.classList.add("settling");
+    window.clearTimeout(settling);
+    settling = window.setTimeout(() => list.classList.remove("settling"), SETTLE_MS);
     render();
     focus(id);
   }
@@ -198,6 +204,12 @@ export const mountStart: MountStart = (root, slots) => {
     render();
     if (isFirst || hadFocus) focus(selected);
     if (isFirst) node.classList.add("listed");
+    if (isFirst && isEager) void play(selected);
+  }
+
+  function playSelected(): void {
+    if (shown.length === 0) isEager = true;
+    else void play(selected);
   }
 
   function handleKey(event: KeyboardEvent): void {
@@ -217,9 +229,9 @@ export const mountStart: MountStart = (root, slots) => {
       Escape: () => notice && !repeat && dismiss(notice.slot),
       KeyF: () => !repeat && toggleFullscreen(),
       // Liegt der Fokus nirgends, etwa nach einem Klick daneben, gilt der gewählte Platz.
-      Enter: () => !notice && !repeat && void play(selected),
-      Space: () => !notice && !repeat && void play(selected),
-      KeyE: () => !notice && !repeat && !isOnBin && void play(selected),
+      Enter: () => !notice && !repeat && playSelected(),
+      Space: () => !notice && !repeat && playSelected(),
+      KeyE: () => !notice && !repeat && !isOnBin && playSelected(),
     }[code];
     if (!act) return;
     event.preventDefault();
@@ -237,17 +249,13 @@ export const mountStart: MountStart = (root, slots) => {
     } else focus(selected, step > 0 ? ".berth-remove" : ".berth-play");
   }
 
-  const fullscreenChanged = () => {
-    const label = document.fullscreenElement ? words.window : words.fullscreen;
-    fullscreenLabel.textContent = label;
-    fullscreen.setAttribute("aria-label", label);
-  };
-  fullscreenChanged();
+  const measure = () => setVar(node, "--density", String(window.devicePixelRatio));
+  measure();
 
   defineCursors(document.documentElement);
   const style = el("style", "", styles, pcStyles, startStyles);
   root.append(style, node);
-  document.addEventListener("fullscreenchange", fullscreenChanged, { signal });
+  window.addEventListener("resize", measure, { signal });
   window.addEventListener("keydown", handleKey, { signal });
   window.addEventListener("contextmenu", (event) => event.preventDefault(), { signal });
   // In einem anderen Reiter kann inzwischen jemand gespielt haben.
@@ -257,6 +265,8 @@ export const mountStart: MountStart = (root, slots) => {
   return {
     destroy() {
       listeners.abort();
+      window.clearTimeout(settling);
+      fullscreen.destroy();
       harbor.destroy();
       for (const url of pictures) URL.revokeObjectURL(url);
       style.remove();

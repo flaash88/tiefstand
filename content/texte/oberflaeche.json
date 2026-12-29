@@ -47,8 +47,6 @@
     "notRemoved": "Der Browser gibt ihn nicht her. Es ist noch alles da.",
     "cancel": "Doch nicht",
     "ok": "Gut",
-    "fullscreen": "Vollbild",
-    "window": "Zurück ins Fenster",
     "problems": {
       "damaged": "Dieser Spielstand geht nicht auf. Fängst du hier neu an, legt ihn das Spiel beiseite.",
       "newer": "Dieser Spielstand ist seiner Zeit voraus. Lade die Seite neu und versuch es noch einmal."

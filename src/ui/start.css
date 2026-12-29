@@ -20,10 +20,12 @@
   gap: 18px;
 }
 #ui .logo { margin: 0 0 10px; line-height: 0; }
-/* Nur ganze Vergrößerungen, damit die Pixel scharf bleiben. */
-.logo canvas { width: auto !important; height: auto !important; zoom: 5; image-rendering: pixelated; }
+/* Ein Bildpunkt deckt immer ganze echte Bildpunkte, auch bei 125 % Skalierung. `--density` kommt aus start.ts. */
+.logo canvas { --size: 5; width: auto !important; height: auto !important; zoom: calc(max(1, round(down, var(--size) * var(--density), 1)) / var(--density)); image-rendering: pixelated; }
 
 .berths { display: grid; gap: 16px; opacity: 0; }
+/* Der zweite Klick eines Doppelklicks soll nicht treffen, was gerade erst unter die Maus gekommen ist. */
+#ui .berths.settling * { pointer-events: none; }
 .listed .berths { opacity: 1; animation: rise-in 0.5s ease-out; }
 .berth {
   --frame: rgb(185 191 174 / 0.5);
@@ -43,7 +45,7 @@
 
 .berth-picture { position: relative; overflow: hidden; width: 192px; height: 108px; background: linear-gradient(#21485a 58%, #d8f6f5 58% calc(58% + 2px), #1c6f86 calc(58% + 2px), #0f3c4c); }
 /* Vom Bild ist nur die Mitte zu sehen, dafür Punkt für Punkt: das Haus und wer davorsteht. */
-.berth-picture > * { position: absolute; left: 50%; top: 50%; translate: -50% -42%; animation: appear 0.4s ease-out; image-rendering: pixelated; }
+.berth-picture > * { position: absolute; left: 50%; top: 50%; translate: -50% -42%; zoom: calc(max(1, round(up, var(--density) - 0.25, 1)) / var(--density)); animation: appear 0.4s ease-out; image-rendering: pixelated; }
 .facts { display: grid; gap: 7px; justify-items: start; }
 .facts > span:last-child { color: var(--salt-dim); }
 /* Fünf Kerben wie am Hebel. Offene sind nass geworden und leuchten. */
@@ -63,7 +65,7 @@
 
 @media (min-width: 1700px) and (min-height: 960px) {
   .start-side { --card: 590px; gap: 24px; }
-  .logo canvas { zoom: 7; }
+  .logo canvas { --size: 7; }
   .berths { gap: 20px; }
   .berth-picture { width: 256px; height: 144px; }
   .berth strong { font-size: 23px; }
@@ -77,7 +79,7 @@
 }
 @media (max-height: 620px) {
   .start-side { gap: 10px; }
-  .logo canvas { zoom: 3; }
+  .logo canvas { --size: 3; }
   .berths { gap: 11px; }
   .berth-picture { height: 72px; }
   #ui .berth-play { min-height: 48px; }

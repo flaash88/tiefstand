@@ -17,8 +17,9 @@ export type Tide = "high" | "low";
 
 /** Kurz nach 19 Uhr: Der Pegeldienst ist eben vorbei, im Haus brennt Licht. */
 const EVENING = 19 * 60 + 25;
-/** So viele Reihen der Karte sind mindestens zu sehen: das Haus samt Mast und darunter genug Tiefe, dass man das Meer sinken sieht. */
-const MIN_ROWS = 20;
+/** Mehr Welt zeigt auch das Spiel nie auf einmal. Breiter als so reichen Himmel und Ferne nicht ohne Naht. */
+const MAX_ROWS = 25;
+const MAX_COLUMNS = 54;
 /** Wo Haus und Wasserlinie im Bild stehen, als Anteil. Links davon ist Platz für Titel und Spielstände. */
 const HOUSE_AT = 0.71;
 const SHORE_AT = 0.62;
@@ -40,7 +41,7 @@ export interface HarborView extends Rect {
 
 /** Welcher Teil der Karte ins Fenster passt. Ein Bildpunkt der Welt deckt immer eine ganze Zahl echter Bildpunkte. */
 export function harborView(cssWidth: number, cssHeight: number, density: number, houseX: number, shoreY: number): HarborView {
-  const zoom = Math.max(1, Math.floor((cssHeight * density) / (MIN_ROWS * TILE_SIZE)));
+  const zoom = Math.max(1, Math.ceil((cssHeight * density) / (MAX_ROWS * TILE_SIZE) - 1e-6), Math.ceil((cssWidth * density) / (MAX_COLUMNS * TILE_SIZE) - 1e-6));
   const pixel = zoom / density;
   const width = Math.ceil(cssWidth / pixel - 1e-6);
   const height = Math.ceil(cssHeight / pixel - 1e-6);
@@ -281,7 +282,11 @@ export function createHarbor(onTide: (sunk: number) => void): Harbor {
   }
 
   async function portrait(tide: Tide): Promise<HTMLCanvasElement | null> {
+    const asked = round;
     await prepare(tide);
+    if (isGone) return null;
+    // Hat sich inzwischen das Fenster geändert, ist das Gemalte hinfällig, und es geht von vorn los.
+    if (asked !== round) return portrait(tide);
     const picture = pictures[tide];
     if (!picture) return null;
     const small = el("canvas");

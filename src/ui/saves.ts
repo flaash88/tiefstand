@@ -40,7 +40,10 @@ export function createSavePanel(game: GameHandle, saves: SaveControls, isTouch: 
   /** Jede neue Ansicht macht Antworten auf die alte ungültig, etwa eine Datei, die noch gelesen wird. */
   let view = 0;
   let isAsking = false;
-  let askedFrom: HTMLElement | null = null;
+  /** Der Knopf, von dem eine Frage kam. Dorthin kehrt der Fokus zurück, sonst drückt man als Nächstes etwas anderes. */
+  let askedFrom: (() => HTMLElement | null) | null = null;
+  const moveLink = () => seldom.querySelector<HTMLElement>(".link");
+  const startOverLink = () => seldom.querySelector<HTMLElement>(".link:last-child");
 
   const status = el("p", "status");
   status.setAttribute("role", "status");
@@ -80,6 +83,7 @@ export function createSavePanel(game: GameHandle, saves: SaveControls, isTouch: 
   function rest(message = isFailing ? words.failed : words.auto, tone: "calm" | "alert" = isFailing ? "alert" : "calm"): void {
     isAsking = false;
     const { toStart } = saves;
+    const hadFocus = node.contains(document.activeElement);
     show(
       message,
       [
@@ -87,13 +91,15 @@ export function createSavePanel(game: GameHandle, saves: SaveControls, isTouch: 
         ...(toStart ? [choice(words.toStart, () => void leave(toStart))] : []),
       ],
       tone,
-      [smallLink(words.move, showMove), smallLink(words.startOver, () => ask(words.askStartOver, words.startOver, saves.startOver))],
+      [smallLink(words.move, showMove), smallLink(words.startOver, () => ask(words.askStartOver, words.startOver, saves.startOver, startOverLink))],
     );
+    if (hadFocus) askedFrom?.()?.focus();
+    askedFrom = null;
   }
 
   function showMove(): void {
     isAsking = true;
-    askedFrom = null;
+    askedFrom = moveLink;
     show(words.moveHow, [choice(words.export, () => void takeAlong()), choice(words.import, () => picker.click()), choice(words.cancel, decline)], "calm");
   }
 
@@ -115,7 +121,7 @@ export function createSavePanel(game: GameHandle, saves: SaveControls, isTouch: 
         // Ein verlorenes Datum darf nicht das ganze Menü kosten.
         const when = Number.isNaN(at.getTime()) ? words.noDate : WHEN.format(at);
         const entry = button("choice", `${label}, ${when}`, el("span", "", label), el("small", "", when));
-        onTap(entry, () => ask(`${words.askBackup} ${label}. ${words.askBackupLoss}`, words.goBack, () => void goBack(id), entry));
+        onTap(entry, () => ask(`${words.askBackup} ${label}. ${words.askBackupLoss}`, words.goBack, () => void goBack(id), () => entry));
         return entry;
       }),
     );
@@ -129,7 +135,7 @@ export function createSavePanel(game: GameHandle, saves: SaveControls, isTouch: 
   }
 
   /** `from`: Knopf, zu dem ein Nein zurückführt. So bleibt man in einer langen Liste an derselben Stelle. */
-  function ask(question: string, label: string, act: () => void, from: HTMLElement | null = null): void {
+  function ask(question: string, label: string, act: () => void, from: () => HTMLElement | null): void {
     isAsking = true;
     askedFrom = from;
     const agree = choice(
@@ -146,10 +152,9 @@ export function createSavePanel(game: GameHandle, saves: SaveControls, isTouch: 
   }
 
   function decline(): void {
-    const hadFocus = node.contains(document.activeElement);
+    const from = askedFrom;
     rest();
-    askedFrom?.scrollIntoView({ block: "nearest" });
-    if (hadFocus) askedFrom?.focus();
+    from?.()?.scrollIntoView({ block: "nearest" });
   }
 
   async function offer(file: File): Promise<void> {
@@ -160,7 +165,7 @@ export function createSavePanel(game: GameHandle, saves: SaveControls, isTouch: 
       rest(words.problems.damaged, "alert");
       return;
     }
-    ask(`${words.askImport} ${WHEN.format(savedAt)}. ${words.askImportLoss}`, words.import, () => void load(file));
+    ask(`${words.askImport} ${WHEN.format(savedAt)}. ${words.askImportLoss}`, words.import, () => void load(file), moveLink);
   }
 
   async function load(file: File): Promise<void> {
@@ -204,6 +209,7 @@ export function createSavePanel(game: GameHandle, saves: SaveControls, isTouch: 
     node,
     warning,
     reset() {
+      askedFrom = null;
       listBackups();
       rest();
     },
