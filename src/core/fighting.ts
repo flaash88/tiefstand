@@ -331,7 +331,8 @@ export interface Injury {
 export function hurtPlayer(step: Step, id: PlayerId, { by, damage: strength, from, knockback }: Injury): boolean {
   const player = findPlayer(step.state, id);
   const { combat } = step.content.tuning;
-  if (!player?.fighter || !combat || isSafe(player)) return false;
+  // Im Hafen ist man sicher, auch vor einem Angriff, der draußen begonnen hat.
+  if (!player?.fighter || !combat || isSafe(player) || isInHarbor(step.content, step.state, player)) return false;
   const { health: before, maxHealth } = player.fighter;
   const health = Math.max(0, Math.round(before - strength * hurtFactorOf(step.content, player)));
   const side = player.position.x < from.x ? -1 : 1;

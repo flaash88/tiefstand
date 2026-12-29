@@ -296,6 +296,7 @@ const isActor = kinds<ActorState>({
     hitAtTick: orMissing(isPositiveOrZero),
     pauseSeconds: orMissing(isPositiveOrZero),
     unreachedSeconds: orMissing(isPositiveOrZero),
+    unseenSeconds: orMissing(isPositiveOrZero),
     coverSeconds: orMissing(isPositiveOrZero),
     pull: orMissing(orNull(shape<NonNullable<StrandedState["pull"]>>({ waitSeconds: isPositiveOrZero, seconds: isPositiveOrZero, way: isNumber }))),
   }),

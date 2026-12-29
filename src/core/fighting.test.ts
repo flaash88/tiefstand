@@ -301,8 +301,15 @@ describe("Leben", () => {
     expect(hit(g, 12).hurt).toBe(false);
   });
 
+  it("sinkt im Hafen nicht", () => {
+    const g = fight([], room);
+    expect(hit(g, 12)).toEqual({ hurt: false, events: [] });
+    expect(g.fighter().health).toBe(100);
+  });
+
   it("meldet wenig Leben einmal", () => {
     const g = fight([], room);
+    g.patchPlayer("a", { position: { x: 8, y: 4 } });
     g.patchFighter({ health: 30 });
     expect(hit(g, 6).events.map(({ name }) => name)).toEqual(["playerHurt", "healthLow"]);
     g.patchFighter({ graceSeconds: 0 });
