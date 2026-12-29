@@ -15,10 +15,13 @@ import { advanceBundles } from "./bundles";
 import { advanceClock } from "./clock";
 import { runCommand } from "./commands";
 import { currentTarget, miningProgress } from "./digging";
+import { worksWithTool } from "./fighter";
+import { trajectoryOf } from "./fighting";
 import { aimedObject, isInHarbor, nearbyObject, spawnPoint } from "./objects";
 import { createPlayer, stepPlayer } from "./players";
 import { findPlayer, type Step } from "./step";
 import { advanceStory } from "./story";
+import { advanceProjectiles } from "./projectiles";
 import { advanceWater } from "./water";
 import { createWorld, type World } from "./world";
 
@@ -62,11 +65,13 @@ export function createSimulation(content: GameContent): Simulation {
       if (!player || player.presence === "gone" || player.blackout) return NO_FOCUS;
       const world = worldOf(state);
       return {
-        targetTile: currentTarget(content, state, world, player),
+        // Wer redet, arbeitet nicht. Ohne Rahmen gehört das Bild den beiden.
+        targetTile: worksWithTool(player) && !player.talk ? currentTarget(content, state, world, player) : null,
         miningProgress: miningProgress(world, player),
         nearbyObject: nearbyObject(content, state, world, player)?.id ?? null,
         aimedObject: aimedObject(content, state, world, player)?.id ?? null,
         inHarbor: isInHarbor(content, state, player),
+        ...(player.fighter && { trajectory: trajectoryOf(content, state, world, player) }),
       };
     },
 
@@ -113,6 +118,7 @@ export function createSimulation(content: GameContent): Simulation {
         stepPlayer(step, player, (player.presence === "here" && inputOf.get(player.id)) || IDLE_INPUT);
       }
 
+      advanceProjectiles(step);
       advanceWater(step);
       advanceBundles(step);
       advanceActors(step);

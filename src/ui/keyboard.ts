@@ -1,6 +1,7 @@
 import type { Vec2 } from "../contracts";
 import type { Action, ActionPresses } from "./actions";
 import type { BagTab } from "./bag";
+import { createDoubleTap } from "./fight";
 
 const MOVE = {
   left: ["ArrowLeft", "KeyA"],
@@ -9,12 +10,13 @@ const MOVE = {
   down: ["ArrowDown", "KeyS"],
 } as const;
 
-const ACTIONS: Readonly<Record<string, Action>> = { Space: "jump", KeyJ: "mine", KeyK: "build", KeyE: "interact" };
+const ACTIONS: Readonly<Record<string, Action>> = { Space: "jump", KeyJ: "mine", KeyK: "build", KeyE: "interact", ShiftLeft: "dodge", ShiftRight: "dodge" };
 const TABS: Readonly<Record<string, BagTab>> = { KeyI: "carried", KeyC: "craft", KeyB: "build" };
 
 /** Wer diese Tasten nimmt, hat die rechte Hand nicht an der Maus. */
 const AUTO_AIM = new Set(["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "KeyJ", "KeyK"]);
 
+const isIn = (codes: readonly string[], code: string) => codes.includes(code);
 const MOVE_KEYS = new Set<string>(Object.values(MOVE).flat());
 
 export interface KeyboardOptions {
@@ -27,6 +29,9 @@ export interface KeyboardOptions {
   /** Taste 1 bis 9, gezählt ab 0. */
   pickSlot(index: number): void;
   toggleFullscreen(): void;
+  /** Q. */
+  eat(): void;
+  now(): number;
   /** Jemand spielt mit der Tastatur. */
   onUse(): void;
   /** Jemand arbeitet nur mit Tasten: Das Spiel soll selbst zielen. */
@@ -42,7 +47,8 @@ export interface Keyboard {
 }
 
 export function createKeyboard(target: Window, options: KeyboardOptions): Keyboard {
-  const { presses, talk, toggleBag, close, pickSlot, toggleFullscreen, onUse, onAutoAim, onSteer } = options;
+  const { presses, talk, toggleBag, close, pickSlot, toggleFullscreen, eat, now, onUse, onAutoAim, onSteer } = options;
+  const isSecondTap = createDoubleTap(now);
   const held = new Set<string>();
   const isHeld = (codes: readonly string[]) => codes.some((code) => held.has(code));
 
@@ -57,7 +63,7 @@ export function createKeyboard(target: Window, options: KeyboardOptions): Keyboa
     const action = ACTIONS[code];
     const tab = TABS[code];
     const slot = /^(?:Digit|Numpad)([1-9])$/.exec(code)?.[1];
-    if (!MOVE_KEYS.has(code) && !action && !tab && !slot && code !== "Escape" && code !== "KeyF") return;
+    if (!MOVE_KEYS.has(code) && !action && !tab && !slot && code !== "Escape" && code !== "KeyF" && code !== "KeyQ") return;
     event.preventDefault();
     // Beim Halten schickt der Browser den Druck immer wieder. Es zählt nur der erste.
     if (event.repeat) return;
@@ -65,9 +71,18 @@ export function createKeyboard(target: Window, options: KeyboardOptions): Keyboa
     if (action) presses.press(action, code);
     else if (slot) pickSlot(Number(slot) - 1);
     else if (code === "KeyF") toggleFullscreen();
+    else if (code === "KeyQ") eat();
     else if (tab) toggleBag(tab);
     else if (code === "Escape") close();
-    else held.add(code);
+    else {
+      held.add(code);
+      const way = isIn(MOVE.left, code) ? "left" : isIn(MOVE.right, code) ? "right" : null;
+      if (way && isSecondTap(way)) {
+        // Ein kurzer Druck wie jeder andere. Die Richtung hält man ohnehin gerade.
+        presses.press("dodge", "double-tap");
+        presses.lift("double-tap");
+      }
+    }
     if (MOVE_KEYS.has(code)) onSteer?.(code.startsWith("Arrow") ? "arrows" : "letters");
     onUse();
   };

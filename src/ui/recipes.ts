@@ -1,0 +1,127 @@
+/** Ordnet die Rezepte: was gerade geht, Lieblinge, Gruppen, Suche. Ohne Browser, damit es sich testen lässt. */
+import type { GameContent, PlayerState, RecipeDef, RecipeGroup, RecipeId, StationId } from "../contracts";
+import { itemDef, itemName, recipeView } from "./views";
+
+export const GROUPS: readonly RecipeGroup[] = ["tool", "diving", "weapon", "building", "furniture", "food", "clothing"];
+
+/** `named` und `needing` gibt es nur beim Suchen: Treffer im Namen und Treffer in den Zutaten. */
+export type SectionId = "now" | "favourites" | RecipeGroup | "named" | "needing";
+
+export interface Section {
+  readonly id: SectionId;
+  readonly recipes: readonly RecipeDef[];
+}
+
+/** Steht im Rezept keine Gruppe, folgt sie aus dem, was dabei entsteht. */
+export function groupOf(content: GameContent, recipe: RecipeDef): RecipeGroup {
+  if (recipe.group) return recipe.group;
+  const item = itemDef(content, recipe.result.item);
+  switch (item.kind) {
+    case "weapon":
+    case "food":
+      return item.kind;
+    case "gadget":
+      return "tool";
+    case "tool":
+      return item.airBonusSeconds === undefined ? "tool" : "diving";
+    default:
+      return "building";
+  }
+}
+
+const plain = (text: string) => text.toLowerCase().replaceAll("ß", "ss").normalize("NFD").replace(/\p{M}/gu, "");
+const spelledOut = (text: string) => text.toLowerCase().replaceAll("ä", "ae").replaceAll("ö", "oe").replaceAll("ü", "ue").replaceAll("ß", "ss");
+/** Findet „Säge“ mit säge, sage und saege. */
+const searchable = (text: string) => `${plain(text)} ${spelledOut(text)}`;
+const wordsOf = (query: string) => plain(query).split(/\s+/).filter(Boolean);
+
+/** Was man einzeln ansehen kann, in der Reihenfolge der Zeichen über der Liste. */
+export type Filter = "now" | "favourites" | RecipeGroup;
+const FILTERS: readonly Filter[] = ["now", "favourites", ...GROUPS];
+/** Bis hierher sieht man die ganze Liste auf einen Blick. */
+const FEW = 6;
+
+function entriesOf(content: GameContent, player: PlayerState, inHarbor: boolean, favourites: ReadonlySet<RecipeId>, stations: readonly StationId[]) {
+  return content.recipes.map((recipe, index) => {
+    const { status, cost } = recipeView(content, recipe, player, inHarbor, stations);
+    const missing = cost.reduce((sum, { need, have }) => sum + Math.max(0, need - have), 0);
+    // Was fast geht, steht oben. Werkzeug, das man schon hat, steht unten.
+    const rank = status === "ready" ? -1 : status === "owned" ? Infinity : missing;
+    return { recipe, index, rank, isReady: status === "ready", isFavourite: favourites.has(recipe.id), group: groupOf(content, recipe) };
+  });
+}
+type Entry = ReturnType<typeof entriesOf>[number];
+
+const byRank = (a: Entry, b: Entry) => (a.rank === b.rank ? a.index - b.index : a.rank - b.rank);
+const section = (id: SectionId, found: readonly Entry[]): readonly Section[] => (found.length === 0 ? [] : [{ id, recipes: found.map(({ recipe }) => recipe) }]);
+const likedFirst = (a: Entry, b: Entry) => Number(b.isFavourite) - Number(a.isFavourite) || a.index - b.index;
+const belongsTo = (filter: Filter, { isReady, isFavourite, group }: Entry) => (filter === "now" ? isReady : filter === "favourites" ? isFavourite : group === filter);
+
+/** Welche Zeichen über der Liste stehen. Leere Gruppen fehlen, und bei wenigen Rezepten braucht es gar keine. */
+export function filtersOf(content: GameContent, player: PlayerState, inHarbor: boolean, favourites: ReadonlySet<RecipeId>, stations: readonly StationId[] = []): readonly Filter[] {
+  if (content.recipes.length <= FEW) return [];
+  const entries = entriesOf(content, player, inHarbor, favourites, stations);
+  return FILTERS.filter((filter) => entries.some((entry) => belongsTo(filter, entry)));
+}
+
+/**
+ * Alle Rezepte, jedes genau einmal. Leere Abschnitte fehlen.
+ * Mit `only` nur diese Gruppe, dann aber ganz: auch, was sonst unter „Sofort craftbar“ oder bei den Lieblingen steht.
+ */
+export function sectionsOf(
+  content: GameContent,
+  player: PlayerState,
+  inHarbor: boolean,
+  favourites: ReadonlySet<RecipeId>,
+  query = "",
+  only: Filter | null = null,
+  stations: readonly StationId[] = [],
+): readonly Section[] {
+  const entries = entriesOf(content, player, inHarbor, favourites, stations);
+
+  const words = wordsOf(query);
+  if (words.length > 0) {
+    const has = (text: string) => words.every((word) => text.includes(word));
+    const named = entries.filter(({ recipe }) => has(searchable(itemName(content, recipe.result.item))));
+    const needing = entries.filter(
+      (entry) => !named.includes(entry) && has(searchable([entry.recipe.result, ...entry.recipe.cost].map(({ item }) => itemName(content, item)).join(" "))),
+    );
+    return [...section("named", named.toSorted(byRank)), ...section("needing", needing.toSorted(byRank))];
+  }
+
+  if (only) return section(only, entries.filter((entry) => belongsTo(only, entry)).toSorted(only === "now" ? likedFirst : byRank));
+
+  const rest = entries.filter(({ isReady }) => !isReady);
+  return [
+    ...section("now", entries.filter(({ isReady }) => isReady).toSorted(likedFirst)),
+    ...section("favourites", rest.filter(({ isFavourite }) => isFavourite).toSorted(byRank)),
+    ...GROUPS.flatMap((group) => section(group, rest.filter((entry) => !entry.isFavourite && entry.group === group).toSorted(byRank))),
+  ];
+}
+
+export type Move = "next" | "previous" | "nextSection" | "previousSection" | "first" | "last";
+
+/** Wohin die Auswahl mit einer Taste wandert. An den Enden bleibt sie stehen. */
+export function moved(sections: readonly Section[], selected: RecipeId | null, move: Move): RecipeId | null {
+  const all = sections.flatMap(({ recipes }) => recipes);
+  const at = all.findIndex(({ id }) => id === selected);
+  if (at < 0) return all[0]?.id ?? null;
+  const here = sections.findIndex(({ recipes }) => recipes.some(({ id }) => id === selected));
+  switch (move) {
+    case "first":
+      return all[0]?.id ?? null;
+    case "last":
+      return all.at(-1)?.id ?? null;
+    case "next":
+      return all[Math.min(all.length - 1, at + 1)]?.id ?? null;
+    case "previous":
+      return all[Math.max(0, at - 1)]?.id ?? null;
+    case "nextSection":
+      return (sections[here + 1]?.recipes[0] ?? all.at(-1))?.id ?? null;
+    case "previousSection": {
+      // Wie beim Blättern in Musik: erst zum Anfang dieses Abschnitts, dann zum vorigen.
+      const start = sections[here]?.recipes[0]?.id;
+      return (start !== selected ? start : (sections[here - 1]?.recipes[0]?.id ?? start)) ?? null;
+    }
+  }
+}

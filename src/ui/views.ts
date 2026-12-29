@@ -9,6 +9,7 @@ import type {
   ItemDef,
   ItemId,
   MapObject,
+  Mood,
   ObjectId,
   PlayerFocus,
   PlayerState,
@@ -18,6 +19,7 @@ import type {
   RadioMessageId,
   RecipeDef,
   SluiceObject,
+  StationId,
   TuningFile,
   VoiceId,
   WorldView,
@@ -168,21 +170,23 @@ export interface CostView {
 
 export interface RecipeView {
   readonly cost: readonly CostView[];
-  readonly status: "ready" | "missingItems" | "harborOnly" | "owned";
+  /** `stationMissing`: Der Werkplatz dafür steht noch nicht. */
+  readonly status: "ready" | "missingItems" | "harborOnly" | "stationMissing" | "owned";
 }
 
-export function recipeView(content: GameContent, recipe: RecipeDef, player: PlayerState, inHarbor: boolean): RecipeView {
+/** `stations`: Welche Werkplätze schon stehen, siehe `ProgressState`. */
+export function recipeView(content: GameContent, recipe: RecipeDef, player: PlayerState, inHarbor: boolean, stations: readonly StationId[] = []): RecipeView {
   const cost = recipe.cost.map(({ item, count }) => ({ item, need: count, have: countOf(player.inventory, item) }));
   let status: RecipeView["status"] = "ready";
   if (cost.some(({ need, have }) => have < need)) status = "missingItems";
   else if (recipe.station === "harbor" && !inHarbor) status = "harborOnly";
-  if (isSpareTool(content, recipe.result.item, player.inventory)) status = "owned";
+  else if (recipe.needs !== undefined && !stations.includes(recipe.needs)) status = "stationMissing";
+  if (isSingle(content, recipe.result.item) && countOf(player.inventory, recipe.result.item) > 0) status = "owned";
   return { cost, status };
 }
 
-/** Werkzeug wirkt durch Besitz. Ein zweites gleiches lehnt die Spiellogik ab. */
-const isSpareTool = ({ items }: GameContent, item: ItemId, inventory: InventoryState) =>
-  countOf(inventory, item) > 0 && items.some(({ id, kind }) => id === item && kind === "tool");
+/** Davon braucht man nur eines: Werkzeug, Waffen und Hilfsmittel. Ein zweites gleiches lehnt die Spiellogik ab. */
+export const isSingle = ({ items }: GameContent, item: ItemId) => items.some(({ id, kind }) => id === item && (kind === "tool" || kind === "weapon" || kind === "gadget"));
 
 export const timesCraftable = ({ cost }: RecipeDef, { inventory }: PlayerState) =>
   Math.min(...cost.map(({ item, count }) => Math.floor(countOf(inventory, item) / count)));
@@ -364,6 +368,8 @@ export interface DialogView {
   readonly running: DialogState;
   /** `null` ist die erzählende Stimme. */
   readonly speaker: string | null;
+  readonly voice: VoiceId | null;
+  readonly mood: Mood | undefined;
   readonly lines: readonly string[];
   /** Leer: Es geht ohne Auswahl weiter. */
   readonly choices: readonly DialogChoice[];
@@ -379,6 +385,8 @@ export function dialogView({ content, state, localPlayer }: Pick<GameHandle, "co
     shown = {
       running,
       speaker: node.speaker === null ? null : voiceName({ content, state }, node.speaker),
+      voice: node.speaker,
+      mood: node.mood,
       lines: node.lines,
       choices: visibleChoices(content, state, running),
     };

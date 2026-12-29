@@ -86,13 +86,14 @@ const lines = list(checkText);
 const stackFields = { item: checkId, count };
 const stack = shape(stackFields);
 const tilePosition = shape({ x: whole, y: whole });
+const behavior = oneOf("scuttle", "cling", "roll");
 
 const trigger = tagged("on", {
   gameStart: {}, hour: { hour }, itemCollected: { item: checkId }, itemCrafted: { recipe: checkId },
   objectUsed: { object: checkId }, sluiceRepaired: { sluice: checkId }, waterLoweringStarted: { sluice: checkId },
   waterLoweringFinished: { sluice: checkId }, voiceFound: { voice: checkId }, messageReceived: { message: checkId }, dialogEnded: { dialog: checkId },
-  radioTuned: { radio: checkId, frequency: count },
-});
+  radioTuned: { radio: checkId, frequency: count }, strandedSettled: {},
+}, {}, {}, { strandedSettled: { behavior, outcome: oneOf("defeated", "rescued") } });
 
 function condition(value: unknown, path: string): void {
   conditionCheck(value, path);
@@ -116,7 +117,7 @@ const effects = list(tagged("do", {
   startQuest: { quest: checkId }, startDialog: { dialog: checkId }, sendMessage: { message: checkId },
 }));
 const choices = list(shape({ id: checkId, text: checkText }, { when: conditions, effects, next: checkId }), 1);
-const nodes = list(shape({ id: checkId, speaker, lines }, { next: checkId, choices, needsAll: bool }), 1);
+const nodes = list(shape({ id: checkId, speaker, lines }, { next: checkId, choices, needsAll: bool, mood: oneOf("laughing", "silent") }), 1);
 const objects = list(tagged("kind", {
   spawn: {}, radio: {}, harbor: { width: count, height: count }, sluice: { repairCost: list(stack), lowersToY: whole },
   voice: { voice: checkId }, pickup: { contents: stack }, prop: { look: checkId, usable: bool },
@@ -130,6 +131,38 @@ const questWait = shape({ on: oneOf("hour"), hour });
 
 export const mapFormat = shape({
   id: checkId, name: checkText, stage: count, startSurfaceY: whole, legend: dictionary(checkId), rows: list(row, 1), objects,
+});
+
+const attack = tagged("kind", {
+  strike: { activeSeconds: positive, recoverSeconds: zeroOrMore },
+  shot: { speed: positive, cycleSeconds: positive },
+}, { windupSeconds: positive, damage: positive, reach: positive, knockback: zeroOrMore }, {}, {
+  strike: { around: bool, pulls: bool, breaksCrust: bool, knocksDown: bool },
+  shot: { close: shape({ within: positive, factor: ratio }), leashSeconds: positive },
+});
+const pour = shape({
+  kind: oneOf("pour"), charges: count, windupSeconds: positive, recoverSeconds: zeroOrMore,
+  fillSeconds: positive, reach: positive, width: positive,
+});
+const foodBoost = shape({ seconds: positive }, { airBonusSeconds: positive, damageFactor: positive });
+const species = shape({
+  id: checkId, behavior, width: positive, height: positive, health: count, speed: positive, sight: positive,
+  hide: oneOf("shell", "soft"), weakness: oneOf("back", "down"), drops: list(stack, 1),
+  attack: shape({
+    damage: positive, reach: zeroOrMore, announceSeconds: numberIn(0.4, Infinity),
+    attackSeconds: positive, openSeconds: positive, pauseSeconds: positive, knockback: zeroOrMore,
+  }, { speed: positive }),
+}, { crustHits: count, wetSpeedFactor: ratio });
+const difficulty = shape({ damageFactor: positive, airFactor: positive, loses: oneOf("nothing", "gathered", "materials") });
+const combat = shape({
+  health: count, harborHealPerSecond: positive, restHealPerSecond: positive, graceSeconds: positive,
+  dodge: shape({ distance: positive, seconds: positive, cooldownSeconds: positive }),
+  crust: shape({ damageFactor: ratio, brokenSeconds: positive, wetSeconds: positive }),
+  weakSpotFactor: positive, upgradeFactor: positive, steadySeconds: positive, downSeconds: positive,
+  attackers: count, returnDays: count,
+  quietRadius: shape({ restPlace: positive, upgradedRestPlace: positive }),
+  eating: shape({ cooldownSeconds: positive, healSeconds: positive, speedFactor: ratio }),
+  difficulties: shape({ gentle: difficulty, normal: difficulty, harsh: difficulty }),
 });
 
 /** Beschriftungen dürfen verschachtelt sein. Die UI prüft die benötigten Schlüssel beim Kompilieren. */
@@ -149,9 +182,16 @@ export const formats: Readonly<Record<string, Check>> = {
   }), 1) }),
   "gegenstaende.json": shape({ items: list(tagged("kind", {
     material: {}, tool: {}, placeable: { places: checkId },
-  }, { id: checkId }, {}, { tool: { miningPower: zeroOrMore, airBonusSeconds: zeroOrMore } }), 1) }),
-  "rezepte.json": shape({ recipes: list(shape({ id: checkId, station: oneOf("anywhere", "harbor"), cost: list(stack), result: stack })) }),
-  "gegner.json": shape({ species: list(shape({ id: checkId })) }),
+    fixture: { sets: oneOf("restPlace", "pump", "storage") },
+    weapon: { slot: oneOf("melee", "ranged"), light: attack, heavy: attack },
+    gadget: { use: pour }, food: { heals: positive, eatSeconds: positive },
+  }, { id: checkId }, {}, { tool: { miningPower: zeroOrMore, airBonusSeconds: zeroOrMore }, food: { boost: foodBoost } }), 1) }),
+  "rezepte.json": shape({
+    recipes: list(shape({ id: checkId, station: oneOf("anywhere", "harbor"), cost: list(stack), result: stack }, {
+      needs: checkId, group: oneOf("tool", "diving", "weapon", "building", "furniture", "food", "clothing"),
+    })),
+  }, { stations: list(shape({ id: checkId, cost: list(stack, 1) })) }),
+  "gegner.json": shape({ species: list(species) }),
   "spielwerte.json": shape({
     player: shape({
       width: positive, height: positive, runSpeed: positive, climbSpeed: positive, swimSpeed: positive, jumpHeight: positive,
@@ -161,7 +201,7 @@ export const formats: Readonly<Record<string, Check>> = {
     air: shape({ baseSeconds: positive, warningSeconds: zeroOrMore, refillSeconds: positive }),
     water: shape({ loweringSeconds: positive }),
     time: shape({ dayLengthSeconds: positive, startMinuteOfDay: zeroOrMore }),
-  }),
+  }, { combat }),
   "quests.json": shape({ quests: list(shape({
     id: checkId, steps: list(shape({ id: checkId, done: cue }, { effects, target: questTarget, waitsFor: questWait }), 1),
   }, { start: cue, onDone: effects, missed: shape({ cue }, { effects }) })) }),

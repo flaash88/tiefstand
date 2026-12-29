@@ -27,6 +27,11 @@ export interface InputFrame {
    * Die Oberfläche lässt ihn weg und liefert `InputSource.pointer`.
    */
   readonly aim?: Vec2;
+  /**
+   * Die Maus selbst hat sich seit dem letzten Rechenschritt bewegt, nicht nur die Kamera. Danach schaut die Figur eine Weile zu `aim`.
+   * Die Oberfläche lässt es weg, die Engine erkennt es an `InputSource.pointer`. Fehlt es, gilt false.
+   */
+  readonly aimMoved?: boolean;
 }
 
 export const IDLE_INPUT: InputFrame = {

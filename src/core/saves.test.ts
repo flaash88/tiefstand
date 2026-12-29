@@ -14,13 +14,15 @@ import {
 } from "../contracts";
 import { readSave, writeSave } from "./saves";
 import { joinSections } from "./sections";
-import { testContent, testMap } from "./testContent";
+import { fightingItems } from "./testCombat";
+import { testContent, testItems, testMap } from "./testContent";
 import type { Step } from "./step";
 import { testGame } from "./testGame";
 import { changeTiles, fillWithRain } from "./water";
 
 const map = testMap(["........", "........", "........", "...##...", "########"], { x: 1, y: 3 });
 const content = testContent(map, {
+  items: [...testItems, ...fightingItems],
   quests: [{ id: "suche", steps: [{ id: "erst", done: { on: { on: "gameStart" } } }, { id: "dann", done: { on: { on: "gameStart" } } }] }],
   texts: {
     items: {},
@@ -43,7 +45,8 @@ const diver = {
   inventory: { counts: { chalk: 3, bottle: 1 } },
   selectedPlaceable: "ladder",
   control: {
-    lastInput: { ...IDLE_INPUT, mine: true, aim: { x: 5.5, y: 3.5 } },
+    lastInput: { ...IDLE_INPUT, mine: true, aim: { x: 5.5, y: 3.5 }, aimMoved: true },
+    lookSeconds: 2.5,
     airborneSeconds: 0,
     jumpBufferSeconds: 0,
     mining: { tile: { x: 5, y: 3 }, seconds: 0.25 },
@@ -133,23 +136,25 @@ const fighter = {
   equipment: { melee: "hook", ranged: "harpoon", gadget: null },
   hand: "melee",
   charges: { bucket: 1 },
-  action: { kind: "attack", weapon: "hook", phase: "strike", heavy: true, aim: { x: 1, y: 0 }, struck: ["krabbe-1"], elapsedSeconds: 0.1 },
+  action: { kind: "attack", weapon: "hook", phase: "strike", heavy: true, isReleased: false, aim: { x: 1, y: 0 }, struck: ["krabbe-1"], elapsedSeconds: 0.1 },
   graceSeconds: 0.3,
   dodgeCooldownSeconds: 0.5,
   eatCooldownSeconds: 9,
   healing: { amount: 8, secondsLeft: 4 },
   boost: { food: "soup", secondsLeft: 120 },
+  queued: { kind: "dodge", secondsLeft: 0.1 },
+  shove: { speed: -4, secondsLeft: 0.1 },
   difficulty: "gentle",
 } satisfies FighterState;
 const flying = { position: { x: 5.5, y: 1.5 }, velocity: { x: -9, y: 2 }, flown: 1.5 } as const;
-const beaten = { ...fainted, blackout: { cause: "health", elapsedSeconds: 0.5, durationSeconds: 1 }, fighter, restPlace: "rast-1" } satisfies PlayerState;
+const beaten = { ...fainted, blackout: { cause: "health", elapsedSeconds: 0.5, durationSeconds: 1 }, fighter, restPlace: "rast-1", control: { ...fainted.control, lastInput: { ...fainted.control.lastInput, dodge: true } } } satisfies PlayerState;
 /** Derselbe Stand, wie ihn Version 5 schreibt, mit allem, was zum Kampf gehört. */
 const fullToday = {
   ...fullFour,
   players: [beaten],
   actors: [{ ...crab, spawn: "bucht", steadySeconds: 2, isOutwitted: true, isRescued: false }, resident],
   projectiles: [
-    { ...flying, id: "harpune-1", kind: "harpoon", player: "solo", weapon: "harpoon", heavy: false, isReturning: true, caught: "krabbe-1" },
+    { ...flying, id: "harpune-1", kind: "harpoon", player: "solo", weapon: "harpoon", heavy: false, isReturning: true, caught: "krabbe-1", outSeconds: 0.7, hasHit: true },
     { ...flying, id: "spucke-1", kind: "spit", actor: "stern-1", species: "spuckseestern" },
   ],
   progress: { ...fullFour.progress, stations: ["kitchen"], encounters: [{ spawn: "bucht", outcome: "defeated", day: 1 }] },
@@ -198,7 +203,7 @@ describe("Spielstand", () => {
 
   const aim = { x: 0, y: -1 };
   it.each<FighterAction>([
-    { kind: "attack", weapon: "hook", phase: "windup", heavy: false, aim, struck: [], elapsedSeconds: 0 },
+    { kind: "attack", weapon: "hook", phase: "windup", heavy: false, isReleased: true, aim, struck: [], elapsedSeconds: 0 },
     { kind: "pour", gadget: "bucket", phase: "recover", aim, elapsedSeconds: 0.1 },
     { kind: "fill", gadget: "bucket", elapsedSeconds: 0.2 },
     { kind: "eat", food: "soup", elapsedSeconds: 0.3 },
@@ -327,6 +332,21 @@ describe("Spielstand nach einem Update der Inhalte", () => {
   it("stellt eine Figur, die jetzt im Fels stecken würde, zurück in den Hafen", () => {
     const state = loaded(full, withRows(["........", "........", "......#.", "...##.#.", "########"]));
     expect(state.players[0]).toMatchObject({ position: { x: 1.5, y: 4 }, velocity: { x: 0, y: 0 }, inventory: full.players[0]?.inventory });
+  });
+
+  it("wer dabei mitten im Gespräch war, läuft vom Hafen nicht allein los", () => {
+    const talking = { ...full, players: [{ ...full.players[0], talk: { with: "veit", standX: 5.5 } }] };
+    expect(loaded(talking).players[0]?.talk).toEqual({ with: "veit", standX: 5.5 });
+    expect(loaded(talking, withRows(["........", "........", "......#.", "...##.#.", "########"])).players[0]?.talk).toBeNull();
+  });
+
+  it("wer dabei versetzt wird, hat auch das Gespräch hinter sich, ein Funkgespräch läuft weiter", () => {
+    const narrow = withRows(["........", "........", "......#.", "...##.#.", "########"]);
+    const talking = { ...full, players: [{ ...full.players[0], talk: { with: "veit", standX: 5.5 } }] };
+    expect(full.dialogs).toHaveLength(1);
+    expect(loaded(talking).dialogs).toEqual(full.dialogs);
+    expect(loaded(talking, narrow).dialogs).toEqual([]);
+    expect(loaded(full, narrow).dialogs).toEqual(full.dialogs);
   });
 
   it("lässt eine Figur stehen, die nur an einer Wand lehnt", () => {

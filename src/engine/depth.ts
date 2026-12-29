@@ -23,9 +23,14 @@ export const DEPTH = {
   water: 12,
   surface: 13,
   layersInFront: 14,
-  target: 15,
+  /** Was Gefahr anzeigt, leuchtet: Nacht und Nebel dunkeln es nicht ab. */
+  danger: 15,
+  target: 15.5,
   curtain: 16,
 } as const;
+
+/** Liegen Wasser, Nacht und Nebel davor? */
+export const isVeiled = (depth: number) => depth < DEPTH.danger;
 
 /** Objekte stehen immer vor den Kulissen am selben Platz, denn man kann sie benutzen. */
 export function depthOf(place: Place): { readonly scenery: number; readonly object: number } {

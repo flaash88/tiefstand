@@ -1,7 +1,10 @@
 import type { DialogChoiceId, GameHandle } from "../contracts";
+import type { LocateWorld } from "../contracts/modules";
 import texts from "../../content/texte/oberflaeche.json";
-import { button, el, onTap } from "./dom";
-import { dialogView, type DialogView } from "./views";
+import { button, el, onTap, pixelArt } from "./dom";
+import { figureOnScreen } from "./place";
+import { drawPortrait } from "./portraits";
+import { dialogView, ownPlayer, type DialogView } from "./views";
 
 /**
  * So lange nach jedem neuen Text zählt noch keine Antwort. Wer das Schachbrett zweimal antippt,
@@ -14,7 +17,7 @@ const CONFIRM = new Set(["KeyE", "Space", "Enter", "NumpadEnter"]);
 const PREVIOUS = new Set(["ArrowLeft", "ArrowUp", "KeyA", "KeyW"]);
 const NEXT = new Set(["ArrowRight", "ArrowDown", "KeyD", "KeyS"]);
 /** Tasten für Figur und Tasche, die im Gespräch nichts tun. */
-const RESTING = new Set(["KeyJ", "KeyK", "KeyI", "KeyC", "KeyB", "Escape"]);
+const RESTING = new Set(["KeyJ", "KeyK", "KeyI", "KeyC", "KeyB", "KeyQ", "Escape"]);
 
 export interface Dialog {
   readonly node: HTMLElement;
@@ -24,8 +27,8 @@ export interface Dialog {
   handleKey(event: KeyboardEvent): boolean;
 }
 
-/** Gespräch am unteren Rand. Ohne Auswahl blättert ein Tipp irgendwohin weiter, mit Auswahl zählen nur die Antworten. */
-export function createDialog(game: GameHandle, onToggle: (isOpen: boolean) => void): Dialog {
+/** Gespräch am unteren Rand, oder oben, wenn es sonst auf der Figur läge. Ohne Auswahl blättert ein Tipp irgendwohin weiter, mit Auswahl zählen nur die Antworten. */
+export function createDialog(game: GameHandle, onToggle: (isOpen: boolean) => void, locate?: LocateWorld): Dialog {
   const box = el("div", "dialog-box framed");
   box.setAttribute("aria-live", "polite");
   const node = el("div", "dialog hidden", box);
@@ -47,24 +50,43 @@ export function createDialog(game: GameHandle, onToggle: (isOpen: boolean) => vo
   };
   onTap(node, advance);
 
-  const render = ({ speaker, lines, choices }: DialogView) => {
+  const render = ({ speaker, voice, mood, lines, choices }: DialogView) => {
     answers = choices.map(({ id, text }, index) => {
       const answer = button("choice", text, el("kbd", "", String(index + 1)), text);
       onTap(answer, () => choose(id));
       return answer;
     });
+    const portrait = voice === null ? null : drawPortrait(voice, mood);
+    box.classList.toggle("in-person", portrait !== null);
     box.replaceChildren(
-      ...(speaker === null ? [] : [el("strong", "speaker", speaker)]),
-      ...lines.map((line, index) => {
-        const paragraph = el("p", "", line);
-        paragraph.style.animationDelay = `${index * 0.18}s`;
-        return paragraph;
-      }),
-      answers.length > 0
-        ? el("div", "choices", ...answers)
-        : el("div", "next", el("kbd", "", texts.dialog.nextKey), texts.dialog.next),
+      ...(portrait ? [el("div", "portrait", pixelArt(portrait, 1))] : []),
+      el(
+        "div",
+        "said",
+        ...(speaker === null ? [] : [el("strong", "speaker", speaker)]),
+        ...lines.map((line, index) => {
+          const paragraph = el("p", "", line);
+          paragraph.style.animationDelay = `${index * 0.18}s`;
+          return paragraph;
+        }),
+        answers.length > 0
+          ? el("div", "choices", ...answers)
+          : el("div", "next", el("kbd", "", texts.dialog.nextKey), texts.dialog.next),
+      ),
     );
     box.scrollTop = 0;
+  };
+
+  /** In Höhlen steht die Figur weit unten im Bild. Verdeckt der Kasten sie dort, kommt er nach oben. */
+  const giveWay = () => {
+    const { height } = game.content.tuning.player;
+    const { y, tile } = figureOnScreen(locate, ownPlayer(game), height);
+    const { top, bottom } = box.getBoundingClientRect();
+    const half = (height / 2) * tile;
+    if (y + half <= top || y - half >= bottom) return;
+    const isAbove = y > window.innerHeight / 2;
+    node.classList.toggle("on-top", isAbove);
+    node.parentElement?.classList.toggle("dialog-on-top", isAbove);
   };
 
   return {
@@ -76,9 +98,15 @@ export function createDialog(game: GameHandle, onToggle: (isOpen: boolean) => vo
       const wasOpen = shown !== null;
       shown = view;
       shownSince = performance.now();
-      if (view) render(view);
-      else box.replaceChildren();
       node.classList.toggle("hidden", !view);
+      if (view) {
+        render(view);
+        giveWay();
+      } else {
+        box.replaceChildren();
+        node.classList.remove("on-top");
+        node.parentElement?.classList.remove("dialog-on-top");
+      }
       if (wasOpen !== (view !== null)) onToggle(view !== null);
     },
     handleKey({ code, repeat }) {

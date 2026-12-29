@@ -20,11 +20,13 @@ import { BundleLayer } from "./BundleLayer";
 import { createCaveCamera } from "./caveCamera";
 import { createCurtain } from "./curtain";
 import { DEPTH } from "./depth";
+import { FightLayer } from "./fight/FightLayer";
 import { createFigureLook, type FigureLook } from "./figureLook";
 import { farLayers, frontLayers, Landscape } from "./landscape/Landscape";
 import type { Painter } from "./landscape/painter";
 import { createPostures, middleOf, situationOf } from "./landscape/posture";
 import { cutPicture, pictureArea } from "./harborPicture";
+import { createPointerWatch, isWalkingBackward } from "./looking";
 import { createLoweringCamera } from "./loweringCamera";
 import { ObjectLayer } from "./ObjectLayer";
 import { Stage } from "./Stage";
@@ -57,6 +59,7 @@ export function momentOf({ content, state }: Pick<GameSession, "content" | "stat
 export class WorldScene extends Phaser.Scene {
   private readonly figures = new Map<PlayerId, Figure>();
   private readonly clock = createStepClock();
+  private readonly pointerWatch = createPointerWatch();
   /** Linke obere Ecke des Bilds in Bildpunkten der Welt. */
   private corner = { x: 0, y: 0 };
   private previousPlayers: readonly PlayerState[] = [];
@@ -66,6 +69,7 @@ export class WorldScene extends Phaser.Scene {
   private bundles!: BundleLayer;
   private water!: WaterLayer;
   private target!: TargetMarker;
+  private fight!: FightLayer;
   private landscape: Landscape | null = null;
   private readonly postures = createPostures();
   private readonly lessMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -110,6 +114,7 @@ export class WorldScene extends Phaser.Scene {
     this.bundles = new BundleLayer(this, this.stage, this.session, this.art.drawBundle?.(), (value) => this.snap(value));
     this.water = new WaterLayer(this, this.stage, (value) => this.snap(value));
     this.target = new TargetMarker(this, DEPTH.target);
+    this.fight = new FightLayer(this, this.stage, this.session, (value) => this.snap(value), () => this.lessMotion.matches, this.art, (seconds) => this.clock.hold(seconds));
     this.createFigures();
 
     this.cameras.main.setRoundPixels(true);
@@ -135,6 +140,11 @@ export class WorldScene extends Phaser.Scene {
     this.objects.update(area, state);
     this.bundles.update(seconds, deltaMs / 1000);
     this.water.update(area, world, state, colors);
+    if (!this.isWaiting) {
+      const { ranSeconds, pendingSeconds } = this.clock;
+      const { paused } = this.session;
+      this.fight.update(paused ? 0 : deltaMs / 1000, ranSeconds, paused ? 0 : pendingSeconds);
+    }
     this.moveCurtain(now, area);
     if (this.isWaiting) return;
     // Malt sofort. Was klein gezeichnet wird, muss darum schon am Platz sein, sonst hinkt es ein Bild hinterher.
@@ -182,7 +192,7 @@ export class WorldScene extends Phaser.Scene {
     this.isWorking = input.mine || input.build;
     this.clock.advance(deltaMs / 1000, this.session.paused, () => {
       this.previousPlayers = this.session.state.players;
-      this.session.step(input);
+      this.session.step(input.aim ? { ...input, aimMoved: this.pointerWatch.take() } : input);
     });
   }
 
@@ -205,7 +215,8 @@ export class WorldScene extends Phaser.Scene {
   /** Der Mauszeiger steht auf dem Bildschirm, gezielt wird in der Welt. Nur hier ist bekannt, was dazwischen liegt. */
   private readInput(): InputFrame {
     const input = this.inputSource.read();
-    const pointer = this.inputSource.pointer?.();
+    const pointer = this.inputSource.pointer?.() ?? null;
+    this.pointerWatch.see(pointer);
     const aim = pointer && aimAt(pointer, this.game.canvas.getBoundingClientRect(), this.currentView(), this.corner);
     return aim ? { ...input, aim } : input;
   }
@@ -225,6 +236,7 @@ export class WorldScene extends Phaser.Scene {
     const shown = { columns: width / TILE_SIZE, rows: height / TILE_SIZE };
     const followed = this.cave.look(middle, content.tuning.player.height / 2, shown, world, this.seconds, this.isWorking);
     const { top, shake } = this.lowering.look(followed, middle.y, shown.rows, state.water, this.seconds);
+    const jolt = this.fight.shake;
     const along = (wanted: number, trembling: number, screen: number, view: number, from: number, to: number) => {
       const start = this.snap(inside(inside(wanted, view, from, to) + trembling, view, from, to));
       // Phaser zoomt um die Bildmitte, bei roundPixels abgerundet auf einen ganzen Bildpunkt.
@@ -236,8 +248,8 @@ export class WorldScene extends Phaser.Scene {
         last: Math.min(to - 1, Math.floor((start + view) / TILE_SIZE)),
       };
     };
-    const x = along(middleX - width / 2, shake.x, camera.width, width, world.left, world.width);
-    const y = along(top * TILE_SIZE, shake.y, camera.height, height, world.top, world.height);
+    const x = along(middleX - width / 2, shake.x + jolt.x, camera.width, width, world.left, world.width);
+    const y = along(top * TILE_SIZE, shake.y + jolt.y, camera.height, height, world.top, world.height);
     camera.setScroll(x.scroll, y.scroll);
     this.corner = { x: x.start, y: y.start };
     return { left: x.first, right: x.last, top: y.first, bottom: y.last };
@@ -274,10 +286,15 @@ export class WorldScene extends Phaser.Scene {
       const posture = this.postures.of(player.id, situationOf(player, feet, look, breathless, this.session.world, tuning), seconds);
       sprite.setVisible(player.presence !== "gone").setFlipX(player.facing === "left");
       if (posture.kind === "standing") {
+        // Beim Ausweichen ist sie mitten im Satz, bis es dafür eigene Bilder gibt.
+        const pose = player.fighter?.action?.kind === "dodge" ? "jump" : posture.pose;
+        // Rückwärts laufen die Bilder verkehrt herum, bis es dafür eigene gibt.
+        const frame = isWalkingBackward(player) ? -animation : animation;
         sprite
           .setOrigin(0.5, 1)
-          .setPosition(this.snap(feet.x * TILE_SIZE), this.snap(feet.y * TILE_SIZE))
-          .setTexture(look.standing(posture.pose, breathless).textureAt(animation));
+          .setPosition(this.snap(feet.x * TILE_SIZE + this.fight.leanOf(player)), this.snap(feet.y * TILE_SIZE))
+          .setTexture(look.standing(pose, breathless).textureAt(frame));
+        this.fight.follow(player, sprite, feet, pose !== "climb" && pose !== "swim", seconds);
         continue;
       }
       const texture =
@@ -285,6 +302,7 @@ export class WorldScene extends Phaser.Scene {
           ? look.lying(posture.heading, breathless)?.textureAt(animation)
           : look.turning(posture.heading, breathless, posture.progress);
       sprite.setOrigin(0.5, 0.5).setPosition(middle.x, middle.y).setTexture(texture ?? "");
+      this.fight.follow(player, sprite, feet, false, seconds);
     }
   }
 

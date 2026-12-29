@@ -9,7 +9,7 @@ const HEADINGS: readonly SwimHeading[] = ["level", "up", "down"];
 export type FigureArt = Pick<ArtProvider, "drawPlayer"> & { readonly landscape?: Pick<LandscapeArt, "drawSwimmer" | "drawSwimTurn"> };
 
 export interface Pictures {
-  /** Name der Textur für dieses Bild der Bewegung, beginnt nach dem letzten von vorn. */
+  /** Name der Textur für dieses Bild der Bewegung, beginnt nach dem letzten von vorn. Negativ läuft sie rückwärts. */
   textureAt(count: number): string;
 }
 
@@ -45,7 +45,7 @@ export function createFigureLook(
     });
   const load = (name: string, frames: readonly PixelImage[]): Pictures => {
     const keys = keysOf(name, frames);
-    return { textureAt: (count) => keys[count % keys.length] ?? "" };
+    return { textureAt: (count) => keys.at(count % keys.length) ?? "" };
   };
   const standing = new Map<string, Pictures>();
   const lying = new Map<string, LyingPictures>();

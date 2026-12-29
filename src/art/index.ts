@@ -1,5 +1,9 @@
 import { TILE_SIZE, type ArtProvider, type MapObjectKind, type PixelImage } from "../contracts";
 import { drawBundle } from "./bundle";
+import { drawEffect, drawEffectLight } from "./combat/effects";
+import { drawAction } from "./combat/fighting";
+import { drawProjectile } from "./combat/projectiles";
+import { drawDanger, drawStranded } from "./combat/stranded";
 import { drawItem } from "./icons";
 import { landscape } from "./landscape";
 import { daylightAt } from "./landscape/daylight";
@@ -77,7 +81,13 @@ export const art: ArtProvider = {
     });
   },
 
-  drawPlayer: drawFigure,
+  drawPlayer: (pose, look) => drawAction(pose, look) ?? drawFigure(pose, look),
+
+  drawStranded,
+  drawDanger,
+  drawEffect,
+  drawEffectLight,
+  drawProjectile,
 
   drawObject(object) {
     if (isScenic(object)) return null;

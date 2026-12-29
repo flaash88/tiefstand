@@ -39,6 +39,7 @@ describe("Inhaltsverweise", () => {
   const tileIds = ids(content.tiles, "Kacheln");
   const itemIds = ids(content.items, "Gegenstände");
   const recipeIds = ids(content.recipes, "Rezepte");
+  const stationIds = ids(content.stations ?? [], "Werkplätze");
   const questIds = ids(content.quests, "Quests");
   const decisionIds = ids(content.decisions, "Entscheidungen");
   const voiceIds = ids(content.texts.voices, "Stimmen");
@@ -89,10 +90,41 @@ describe("Inhaltsverweise", () => {
     }
     for (const recipe of content.recipes) {
       for (const { item } of [...recipe.cost, recipe.result]) ref(itemIds, item, recipe.id);
+      if (recipe.needs !== undefined) {
+        ref(stationIds, recipe.needs, recipe.id);
+        requireContent(recipe.station === "harbor", `${recipe.id}: Werkplatz liegt im Hafen`);
+      }
+    }
+    for (const station of content.stations ?? []) {
+      for (const { item } of station.cost) ref(itemIds, item, station.id);
     }
     const { air, time } = content.tuning;
     expect(air.warningSeconds).toBeLessThan(air.baseSeconds);
     expect(time.startMinuteOfDay).toBeLessThan(MINUTES_PER_DAY);
+  });
+
+  it("verbindet Waffen und Gestrandete mit ihren Kampfwerten und Beutestücken", () => {
+    const species = content.species ?? [];
+    expect(species.length).toBeGreaterThan(0);
+    ids(species, "Gestrandete");
+    const materials = ids(content.items.filter(({ kind }) => kind === "material"), "Material");
+    for (const enemy of species) {
+      for (const { item } of enemy.drops) ref(materials, item, enemy.id);
+      requireContent(enemy.behavior === "scuttle" || (enemy.attack.speed ?? 0) > 0, `${enemy.id}: Angriffstempo fehlt`);
+    }
+    for (const item of content.items) {
+      if (item.kind !== "weapon") continue;
+      const { light, heavy } = item;
+      const attackKind = item.slot === "melee" ? "strike" : "shot";
+      requireContent(light.kind === attackKind && heavy.kind === attackKind, `${item.id}: Angriff passt nicht zum Waffenplatz`);
+      requireContent(heavy.windupSeconds > light.windupSeconds, `${item.id}: schwerer Schlag holt nicht länger aus`);
+      for (const attack of [light, heavy]) {
+        if (attack.kind === "shot") {
+          requireContent(attack.cycleSeconds >= attack.windupSeconds + 2 * attack.reach / attack.speed,
+            `${item.id}: der Takt lässt dem Wurf keine Zeit für Hin- und Rückflug`);
+        }
+      }
+    }
   });
 
   it.each(mapEntries)("hat gültige Kartenfelder und Objekte in $path", ({ path, map }) => {

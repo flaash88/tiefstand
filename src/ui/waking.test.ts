@@ -2,8 +2,9 @@ import { describe, expect, it } from "vitest";
 import texts from "../../content/texte/oberflaeche.json";
 import { wakingLine, type Waking } from "./waking";
 
-const { always, bundle, night } = texts.waking.air;
-const DAY: Waking = { cause: "air", hasBundle: false, minuteOfDay: 12 * 60 };
+const { home, bundle, night } = texts.waking.air;
+const always = [...texts.waking.air.always, ...home];
+const DAY: Waking = { cause: "air", hasBundle: false, minuteOfDay: 12 * 60, isHome: true };
 
 /** So oft hintereinander ohnmächtig, gemerkt wird wie im Spiel. */
 function wakeUp(waking: Waking, times: number): string[] {
@@ -16,8 +17,14 @@ function wakeUp(waking: Waking, times: number): string[] {
 }
 
 describe("Aufwachen nach der Ohnmacht", () => {
-  it("kennt rund 20 verschiedene, kurze Sätze", () => {
-    const all = [...always, ...bundle, ...night];
+  it("kennt für jede Ursache eigene Sätze", () => {
+    const { air, health } = texts.waking;
+    expect(Object.values(air).flat().filter((line) => Object.values(health).flat().includes(line))).toEqual([]);
+    expect(wakingLine({ ...DAY, cause: "health", hasBundle: true }, [], 0)).toBe(health.bundle[0]);
+  });
+
+  it.each(["air", "health"] as const)("kennt rund 20 verschiedene, kurze Sätze: %s", (cause) => {
+    const all: string[] = Object.values(texts.waking[cause]).flat();
     expect(new Set(all).size).toBe(20);
     expect(all.filter((line) => line.length > 70)).toEqual([]);
   });
@@ -32,8 +39,12 @@ describe("Aufwachen nach der Ohnmacht", () => {
     for (const minuteOfDay of [23 * 60, 2 * 60]) expect(night).toContain(wakingLine({ ...DAY, minuteOfDay }, [], 3));
   });
 
+  it("redet am Rastplatz nicht vom Haus", () => {
+    expect(wakeUp({ ...DAY, isHome: false }, 40).some((line) => home.includes(line))).toBe(false);
+  });
+
   it("wiederholt keinen, bevor alle passenden dran waren, und nie einen zweimal hintereinander", () => {
-    const heard = wakeUp({ cause: "air", hasBundle: true, minuteOfDay: 0 }, 60);
+    const heard = wakeUp({ cause: "air", hasBundle: true, minuteOfDay: 0, isHome: true }, 60);
     expect(new Set(heard.slice(0, 20)).size).toBe(20);
     expect(heard.some((line, index) => line === heard[index - 1])).toBe(false);
   });

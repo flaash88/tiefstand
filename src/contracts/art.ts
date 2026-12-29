@@ -29,15 +29,27 @@ export interface PlayerLook {
   readonly local: boolean;
   /** Die Luft wird knapp, siehe `airLow`: Die Figur greift sich an den Hals. */
   readonly breathless?: boolean;
+  /**
+   * Sie bewegt sich entgegen ihrem Blick. Zählt bei `run`, `jump` und `fall`, auch beim Essen im Gehen. Der Blick geht weiter nach
+   * rechts, die Bilder laufen vorwärts ab: Die Schritte rückwärts sind schon gemalt.
+   */
+  readonly backward?: boolean;
+  /** Wohin der Kopf beim Schwimmen schaut, liegend und aufrecht. Fehlt es: geradeaus. Mit Boden unter den Füßen dreht sich die ganze Figur, auch unter Wasser. */
+  readonly gaze?: SwimGaze;
   /** Waffe in der Hand. Fehlt sie, hält die Figur keine. */
   readonly holds?: ItemId;
   /** Geht der Haltung vor. */
   readonly action?: FigureAction;
 }
 
+/** Richtung im Bild, also bevor die Engine spiegelt: `front` ist rechts, `back` links, egal wohin der Körper schwimmt. */
+export type SwimGaze = "front" | "front-up" | "up" | "back-up" | "back" | "back-down" | "down" | "front-down";
+
 /**
  * Was die Figur im Kampf tut. Die Bilder dazu laufen nicht im Kreis: Die Engine verteilt sie gleichmäßig über die Dauer, beim
- * Angriff über die der Phase. So passt jede Haltung zum Treffer, auch wenn sich die Zahlen ändern.
+ * Angriff über die der Phase. So passt jede Haltung zum Treffer, auch wenn sich die Zahlen ändern. Beim Ausholen steht noch nicht
+ * fest, ob der Schlag schwer wird: Es zählt immer die Dauer des schweren, der leichte bricht früher ab. Fliegt ein Geschoss, bleibt
+ * in `strike` das letzte Bild stehen.
  */
 export type FigureAction =
   | {
@@ -56,12 +68,15 @@ export type FigureAction =
 /** Grobe Richtung für die Haltung. Getroffen wird genau dort, wohin man zielt. */
 export type AimDirection = "up" | "level" | "down";
 
+/** Kurzer Effekt an einer Stelle. `chips`: Splitter. `splash`: Wasser trifft auf. `slime`: Spucke zerplatzt. */
+export type EffectKind = "chips" | "dust" | "splash" | "slime";
+
 /** Zustand eines Gestrandeten, soweit er das Bild ändert. */
 export interface StrandedLook {
-  /** Bei `idle` laufen die Bilder im Kreis, sonst verteilt die Engine sie über die Dauer der Phase. */
+  /** Bei `idle`, `down` und beim Rollen (`attack` der Art `roll`) laufen die Bilder im Kreis, sonst verteilt die Engine sie über die Dauer der Phase. */
   readonly phase: ActorAction["phase"];
   readonly moving: boolean;
-  /** `cracked`: Haarrisse. `fading`: Sie kommt gleich wieder, matte Kristalle. `none`: Es ist gerade keine da. */
+  /** `cracked`: Haarrisse, bei Kleinen kurz im Augenblick des Brechens. `fading`: Sie kommt gleich wieder, matte Kristalle. `none`: Es ist gerade keine da. */
   readonly crust: "whole" | "cracked" | "fading" | "none";
   readonly wet: boolean;
   /** Hängt an der Decke. Das Bild steht dann mit der Oberkante an ihr. */
@@ -99,10 +114,30 @@ export interface ArtProvider {
   drawObject(object: MapObject, condition: ObjectCondition): PixelImage | null;
   /** Bündel nach einer Ohnmacht, steht mittig auf der Unterkante. Den Schein ringsum legt die Engine dazu. Fehlt es, zeigt sie ein eigenes. */
   drawBundle?(): PixelImage;
-  /** Gestrandeter, Blick nach rechts, alle Bilder gleich groß, Füße mittig auf der Unterkante. Fehlt es, zeigt die Engine einen Umriss. */
+  /**
+   * Gestrandeter, Blick nach rechts, alle Bilder gleich groß, Füße mittig auf der Unterkante. Fehlt es oder ist die Liste leer,
+   * zeigt die Engine einen Umriss. Beim Gehen passt ein Durchgang der Bilder zu einem Feld Weg, sonst rutschen die Füße.
+   * Beim Rollen (`attack` der Art `roll`) ist er eine Umdrehung, das sind vier Felder.
+   */
   drawStranded?(species: SpeciesDef, look: StrandedLook): readonly PixelImage[];
   /** Fliegt nach rechts, die Engine dreht es in die Flugrichtung. Die Leine zeichnet sie selbst. */
   drawProjectile?(kind: ProjectileKind): PixelImage;
+  /**
+   * Bilder eines Effekts, alle gleich groß. Sie laufen einmal ab, je Bild 0,06 s, mittig auf der Stelle. Blick nach rechts:
+   * Links steht, wer zuschlägt. Fehlt es, streut die Engine eigene Teilchen.
+   */
+  drawEffect?(kind: EffectKind): readonly PixelImage[];
+  /**
+   * Leuchtbild zu `drawEffect`: nur, was selbst strahlt, sonst durchsichtig. So viele Bilder, so groß und an derselben Stelle wie
+   * dort. Die Engine legt es genau darüber und vor Nacht und Nebel. Fehlt es oder ist die Liste leer, leuchtet nichts.
+   */
+  drawEffectLight?(kind: EffectKind): readonly PixelImage[];
+  /**
+   * Leuchtbild zu `drawStranded`: nur, was Gefahr anzeigt, also weißer Rand, Stern und Schlagbogen, sonst durchsichtig. So viele
+   * Bilder, so groß und an derselben Stelle wie dort. Die Engine legt es genau darüber und vor Nacht und Nebel, dort dunkelt es
+   * niemand ab. Was hier steht, braucht das Bild darunter nicht mehr. Fehlt es oder ist die Liste leer, leuchtet gerade nichts.
+   */
+  drawDanger?(species: SpeciesDef, look: StrandedLook): readonly PixelImage[];
   atmosphere(moment: Moment): Atmosphere;
   /** Gewachsenes Gelände, Hintergrund, Kulissen und Teilchen. Fehlt es, zeigt die Engine einzelne Kacheln. */
   readonly landscape?: LandscapeArt;

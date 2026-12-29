@@ -59,10 +59,13 @@ export function onTap(node: HTMLElement, handler: () => void): void {
   });
 }
 
+const CONFIRM = new Set(["Space", "Enter", "NumpadEnter"]);
+
 /** In einem Fenster bedient Leertaste oder Eingabe den gewählten Knopf und lässt die Figur in Ruhe. */
 export function keepConfirmKeys(node: HTMLElement): void {
   node.addEventListener("keydown", (event) => {
-    if (event.code !== "Space" && event.code !== "Enter") return;
+    // Hat das Fenster selbst den Fokus und kein Knopf darin, gelten die Tasten des Spiels.
+    if (!CONFIRM.has(event.code) || !(event.target instanceof HTMLButtonElement || event.target instanceof HTMLInputElement)) return;
     event.stopPropagation();
     if (event.repeat) event.preventDefault();
   });

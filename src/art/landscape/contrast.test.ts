@@ -1,9 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
-import { BLOCK_TILES, TILE_SIZE, type PixelImage } from "../../contracts";
+import { BLOCK_TILES, TILE_SIZE, type ItemId, type PixelImage, type ProjectileKind, type SpeciesBehavior, type StrandedLook, type SwimGaze } from "../../contracts";
 import { loadContent } from "../../engine/content";
+import { BOAT_HOOK } from "../combat/boatHook";
+import { BUCKET, HARPOON, SALT_HAMMER } from "../combat/gear";
+import { drawStranded } from "../combat/stranded";
 import { art } from "../index";
 import { FOSSILS } from "../stilprobe/strata";
-import { drawDummyCrab, drawDummyShot } from "./dummies";
+import { drawDummyShot } from "./dummies";
 import { mapEdges } from "./edges";
 import { landscape } from "./index";
 import { contrast, luminance, Scene, share, type Tide } from "./testScene";
@@ -46,6 +49,55 @@ const at = (column: number, row: number) => map.rows[row]?.[column];
 const isFree = (column: number, row: number) => at(column, row) === "." && at(column, row - 1) === ".";
 const spots = Array.from({ length: COLUMNS * ROWS }, (_, i) => [i % COLUMNS, Math.floor(i / COLUMNS)] as const).filter(([column, row]) => row > 1 && column > 0 && column < COLUMNS - 1);
 
+const CALM = { phase: "idle", moving: false, crust: "whole", wet: false, clinging: false, hurt: false, rescued: false } as const satisfies StrandedLook;
+const SKINS = ["whole", "cracked", "fading", "none", "wet", "hurt"] as const;
+const skinOf = (skin: (typeof SKINS)[number]): Partial<StrandedLook> => (skin === "wet" || skin === "hurt" ? { crust: "none", [skin]: true } : { crust: skin });
+type Named = readonly (readonly [name: string, frames: readonly PixelImage[]])[];
+const beast = (behavior: SpeciesBehavior, base: Partial<StrandedLook>, skins: readonly (typeof SKINS)[number][]): Named =>
+  (["idle", "announce", "attack", "open", "down"] as const).flatMap((phase) => skins.map((skin) => [`${phase} ${skin}`, drawStranded({ behavior }, { ...CALM, ...skinOf(skin), ...base, phase })] as const));
+const ON_FLOOR = {
+  Salzkrabbe: beast("scuttle", {}, SKINS),
+  Kalkigel: beast("roll", {}, SKINS),
+  Spuckseestern: beast("cling", {}, ["none", "wet", "hurt"]),
+} as const;
+const ON_CEILING = beast("cling", { clinging: true }, ["none", "wet", "hurt"]);
+
+/** Haltungen mit einer Waffe. Rückwärts, beim Ausweichen und getroffen hält sie sie anders. */
+const armed = (weapon: ItemId): Named => {
+  const held = { ...look, holds: weapon };
+  return [
+    ...(["idle", "run", "jump", "fall"] as const).map((pose) => [pose, art.drawPlayer(pose, held)] as const),
+    ...(["run", "jump", "fall"] as const).map((pose) => [`${pose} rückwärts`, art.drawPlayer(pose, { ...held, backward: true })] as const),
+    ...(["windup", "strike", "recover"] as const).flatMap((phase) =>
+      [false, true].map((heavy) => [`${phase}${heavy ? " schwer" : ""}`, art.drawPlayer("idle", { ...held, action: { kind: "attack", weapon, heavy, phase, aim: "level" } })] as const),
+    ),
+    ...(["dodge", "hurt"] as const).map((kind) => [kind, art.drawPlayer("idle", { ...held, action: { kind } })] as const),
+  ];
+};
+const HANDLING: Named = [
+  ...(["windup", "recover"] as const).map((phase) => [`gießen ${phase}`, art.drawPlayer("idle", { ...look, holds: BUCKET, action: { kind: "pour", gadget: BUCKET, phase, aim: "level" } })] as const),
+  ["füllen", art.drawPlayer("idle", { ...look, holds: BUCKET, action: { kind: "fill", gadget: BUCKET } })],
+  ["essen", art.drawPlayer("idle", { ...look, holds: BUCKET, action: { kind: "eat", food: "algae-soup" } })],
+  ["essen rückwärts", art.drawPlayer("run", { ...look, backward: true, action: { kind: "eat", food: "algae-soup" } })],
+  ["Eimer", art.drawPlayer("run", { ...look, holds: BUCKET })],
+  ["Eimer rückwärts", art.drawPlayer("run", { ...look, holds: BUCKET, backward: true })],
+];
+const EMPTY_HANDED: Named = (["run", "jump", "fall"] as const).map((pose) => [`${pose} rückwärts`, art.drawPlayer(pose, { ...look, backward: true })] as const);
+const CARRIED = { "Nichts, rückwärts": EMPTY_HANDED, Bootshaken: armed(BOAT_HOOK), Salzhammer: armed(SALT_HAMMER), Harpune: armed(HARPOON), "Eimer und Schale": HANDLING } as const;
+
+/** Nur, was ganz deckt. Schwungspuren und Schatten sind durchscheinend und gehören nicht zum Umriss. */
+const solid = (image: PixelImage): PixelImage => {
+  const data = image.data.slice();
+  for (let i = 3; i < data.length; i += 4) if ((data[i] ?? 0) < 255) data[i] = 0;
+  return { ...image, data };
+};
+/** Geht reihum durch jedes einzelne Bild aller Haltungen. Jedes Licht beginnt woanders, so kommen auch lange Reihen ganz dran. */
+const turnOf = (named: Named, count: number, light: number) => {
+  const all = named.flatMap(([name, frames]) => frames.map((image, frame) => ({ name: `${name} ${frame}`, image })));
+  return all[(count + light * 78) % all.length] ?? raise("Haltung fehlt");
+};
+const GAZES = ["front", "front-up", "up", "back-up", "back", "back-down", "down", "front-down"] as const satisfies readonly SwimGaze[];
+
 /** Sammelt Messungen an vielen Stellen. Einzelne Punkte dürfen vor etwas Gleichhellem liegen, der Umriss als Ganzes nirgends. */
 class Tally {
   private readonly shares: number[] = [];
@@ -70,7 +122,8 @@ const LIGHTS: readonly (readonly [string, Tide, number])[] = (["nass", "trocken"
   ([["Morgen", DAWN], ["Tag", DAY], ["Abend", DUSK], ["Nacht", NIGHT]] as const).map(([name, minute]) => [`${name}, ${tide}`, tide, minute] as const),
 );
 
-describe.each(LIGHTS)("%s", (_, tide, minute) => {
+describe.each(LIGHTS)("%s", (lightName, tide, minute) => {
+  const light = LIGHTS.findIndex(([name]) => name === lightName);
   let known: Scene | null = null;
   const riff = () => (known ??= new Scene(tide, minute, whole));
 
@@ -78,7 +131,7 @@ describe.each(LIGHTS)("%s", (_, tide, minute) => {
     const tally = new Tally();
     const scene = riff();
     const headings = ["level", "up", "down"] as const;
-    const swims = headings.flatMap((heading) => [[heading, landscape.drawSwimmer(heading, look)], [`Drehung ${heading}`, landscape.drawSwimTurn?.(heading, look).frames ?? []]] as const);
+    const swims = headings.flatMap((heading) => [[heading, landscape.drawSwimmer(heading, look)], [`Drehung ${heading}`, landscape.drawSwimTurn?.(heading, look).frames ?? []], [`${heading} mit Blick`, GAZES.flatMap((gaze, i) => landscape.drawSwimmer(heading, { ...look, gaze })[i] ?? [])]] as const);
     const stands = (["idle", "run", "jump", "fall"] as const).map((pose) => [pose, art.drawPlayer(pose, look)] as const);
     const climbs = [["climb", art.drawPlayer("climb", look)]] as const;
     for (const [i, [column, row]] of spots.entries()) {
@@ -96,17 +149,51 @@ describe.each(LIGHTS)("%s", (_, tide, minute) => {
     expect(tally.complaints(80, 0.8)).toEqual([]);
   });
 
-  it("Gegner und Geschosse auch, an einer Attrappe", () => {
-    const [crab, shot] = [drawDummyCrab(), drawDummyShot()];
-    const [crabs, shots] = [new Tally(), new Tally()];
-    for (const [column, row] of spots) {
-      if (!isFree(column, row) || at(column - 1, row) !== "." || at(column + 1, row) !== "." || !riff().isFloor(column, row + 1)) continue;
-      const [x, y] = [column * TILE_SIZE, (row + 1) * TILE_SIZE];
-      crabs.add(`Krabbe ${column},${row}`, riff().outlineOf(crab, x - 2, y - crab.height, isSole));
-      shots.add(`Geschoss ${column},${row}`, riff().outlineOf(shot, x + 4, y - 18));
+  /** Freie, ebene Stellen, an denen ein Kampf stattfinden kann. */
+  const arenas = () => spots.filter(([column, row]) => isFree(column, row) && at(column - 1, row) === "." && at(column + 1, row) === "." && riff().isFloor(column, row + 1));
+
+  it.each(Object.entries(CARRIED))("die Figur mit etwas in der Hand, auch im Kampf: %s", (_name, poses) => {
+    const tally = new Tally();
+    for (const [count, [column, row]] of arenas().entries()) {
+      const { name, image } = turnOf(poses, count, light);
+      const [x, y] = [column * TILE_SIZE + 8 - image.width / 2, (row + 1) * TILE_SIZE - image.height];
+      tally.add(`${name} ${column},${row}`, riff().outlineOf(solid(image), x, y, (color, up) => isScarf(color) || up < 2, undefined, 2));
     }
-    expect(crabs.complaints(50, 0.8)).toEqual([]);
-    expect(shots.complaints(50, 0.95)).toEqual([]);
+    expect(tally.complaints(50, 0.8)).toEqual([]);
+  });
+
+  it.each(Object.entries(ON_FLOOR))("Gestrandete in jedem Zustand: %s", (_name, states) => {
+    const tally = new Tally();
+    for (const [count, [column, row]] of arenas().entries()) {
+      const { name, image } = turnOf(states, count, light);
+      tally.add(`${name} ${column},${row}`, riff().outlineOf(image, column * TILE_SIZE + 8 - image.width / 2, (row + 1) * TILE_SIZE - image.height, isSole));
+    }
+    expect(tally.complaints(50, 0.8)).toEqual([]);
+  });
+
+  it("der Spuckseestern an der Decke", () => {
+    const tally = new Tally();
+    const isRock = (column: number, row: number) => !".H".includes(at(column, row) ?? ".");
+    const ceilings = spots.filter(([column, row]) => row > 2 && [-1, 0, 1].every((dx) => at(column + dx, row) === "." && at(column + dx, row + 1) === "." && isRock(column + dx, row - 1)));
+    for (const [count, [column, row]] of ceilings.entries()) {
+      const { name, image } = turnOf(ON_CEILING, count, light);
+      // Oben hält sie sich fest, dort gibt es keinen Umriss.
+      tally.add(`${name} ${column},${row}`, riff().outlineOf(image, column * TILE_SIZE + 8 - image.width / 2, row * TILE_SIZE, (_color, up) => up > image.height - 5));
+    }
+    expect(tally.complaints(30, 0.8)).toEqual([]);
+  });
+
+  it("Geschosse, die der Attrappe und die im Kampf", () => {
+    const flying = (kind: ProjectileKind) => [art.drawProjectile?.(kind) ?? raise(kind)];
+    // Die Harpune ist dünn wie die anderen Waffen, für sie gilt dieselbe Grenze.
+    for (const { least, named } of [{ least: 0.95, named: ["Attrappe", [drawDummyShot()]] }, { least: 0.95, named: ["Spucke", flying("spit")] }, { least: 0.8, named: ["Harpune", flying("harpoon")] }] as const) {
+      const tally = new Tally();
+      for (const [count, [column, row]] of arenas().entries()) {
+        const { name, image } = turnOf([named], count, light);
+        tally.add(`${name} ${column},${row}`, riff().outlineOf(image, column * TILE_SIZE + 8 - Math.floor(image.width / 2), (row + 1) * TILE_SIZE - 14 - Math.floor(image.height / 2), undefined, undefined, 2));
+      }
+      expect(tally.complaints(50, least)).toEqual([]);
+    }
   });
 
   it("die Tiere und wer sonst noch da ist", () => {
@@ -122,6 +209,17 @@ describe.each(LIGHTS)("%s", (_, tide, minute) => {
       tally.add(id, new Scene(tide, minute, view, {}, [id]).outlineOf(image, left, top, isSole));
     }
     expect(tally.complaints(15, 0.8)).toEqual([]);
+  });
+
+  it("Veit sieht man nach links gedreht so gut wie nach rechts", () => {
+    const measured = ["veit", "veit-links"].map((id) => {
+      const { x, y } = landscape.scenery(map).find((scenery) => scenery.id === id) ?? raise(id);
+      const image = alone(first(landscape.drawScenery(id)));
+      const [left, top] = [Math.round(x * TILE_SIZE - image.width / 2), Math.round(y * TILE_SIZE - image.height)];
+      const view = { x: left - 4, y: top - 4, width: image.width + 8, height: image.height + 8 };
+      return middle(new Scene(tide, minute, view, {}, ["veit", "veit-links"]).outlineOf(image, left, top, isSole));
+    });
+    expect(measured[1]).toBeGreaterThan((measured[0] ?? 0) * 0.85);
   });
 
   it("Stufen und Absprungkanten sind durchgehend hell", () => {

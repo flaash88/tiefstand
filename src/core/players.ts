@@ -1,15 +1,15 @@
 import { IDLE_INPUT, STEP_SECONDS, type GameContent, type InputFrame, type PlayerId, type PlayerState } from "../contracts";
-import { dropBundle, gather, secure } from "./bundles";
-import { breakOffDialog } from "./dialogs";
+import { blackOut, comeRound } from "./blackout";
+import { gather, secure } from "./bundles";
 import { build, mine } from "./digging";
 import { bestTool } from "./inventory";
-import { EPSILON } from "./geometry";
+import { airFactorOf, boostOf, createFighter, worksWithTool } from "./fighter";
+import { act, paceOf, prepareFighter } from "./fighting";
+import { look } from "./looking";
 import { isHeadUnderWater, isSwimming, movePlayer } from "./movement";
 import { isInHarbor, nearbyObject, spawnPoint } from "./objects";
 import { emit, findPlayer, updatePlayer, updateProgress, type Step } from "./step";
-
-/** So lange wird das Bild dunkel, siehe SPIELBUCH.md, Abschnitt 4. */
-const BLACKOUT_SECONDS = 1;
+import { facePartner, startTalk, talkInput } from "./talks";
 
 export function createPlayer({ map, tuning }: GameContent, id: PlayerId): PlayerState {
   return {
@@ -24,6 +24,7 @@ export function createPlayer({ map, tuning }: GameContent, id: PlayerId): Player
     inventory: { counts: {} },
     gathered: { counts: {} },
     blackout: null,
+    ...(tuning.combat && { fighter: createFighter(tuning.combat) }),
     selectedPlaceable: null,
     control: { lastInput: IDLE_INPUT, airborneSeconds: 0, jumpBufferSeconds: 0, mining: null },
   };
@@ -36,7 +37,13 @@ export function stepPlayer(step: Step, before: PlayerState, input: InputFrame): 
   const world = step.worldOf(step.state);
 
   const isOut = Boolean(before.blackout);
-  const move = movePlayer(before, isOut ? IDLE_INPUT : input, world, tuning, STEP_SECONDS);
+  // Wer redet, geht von selbst und lässt die Hände unten. Ein Stoß schiebt ihn trotzdem.
+  const walk = isOut ? null : talkInput(step, id);
+  const wanted = walk ?? input;
+  const drive = isOut ? null : prepareFighter(step, id, wanted);
+  const ready = findPlayer(step.state, id) ?? before;
+  const steering = isOut ? IDLE_INPUT : { ...wanted, moveX: wanted.moveX * paceOf(step.content, ready) };
+  const move = movePlayer(ready, steering, world, tuning, STEP_SECONDS, drive);
   // Die echte Eingabe merken: Wer beim Aufwachen noch eine Taste hält, hat sie nicht neu gedrückt.
   updatePlayer(step, id, { ...move.player, control: { ...move.player.control, lastInput: input } });
   if (move.jumped) emit(step, "playerJumped", { player: id });
@@ -44,7 +51,9 @@ export function stepPlayer(step: Step, before: PlayerState, input: InputFrame): 
 
   if (isOut) comeRound(step, id);
   else {
-    faceAim(step, id, input);
+    if (!walk) look(step, ready, input);
+    act(step, id);
+    if (walk) facePartner(step, id);
     breathe(step, id);
   }
 
@@ -54,20 +63,14 @@ export function stepPlayer(step: Step, before: PlayerState, input: InputFrame): 
     emit(step, wasSwimming ? "playerLeftWater" : "playerEnteredWater", { player: id });
   }
 
-  if (isOut || swimsNow?.blackout) return;
+  if (isOut || walk || swimsNow?.blackout) return;
   const { lastInput } = before.control;
   if (input.interact && !lastInput.interact) interact(step, id);
-  mine(step, id, input, !lastInput.mine);
+  // Wer kämpft oder ausweicht, hat die Hände nicht frei.
+  const isFree = worksWithTool(swimsNow ?? before) && !swimsNow?.fighter?.action;
+  mine(step, id, isFree ? input : { ...input, mine: false }, !lastInput.mine);
   // Mit freiem Zielpunkt zieht man beim Halten ganze Reihen. Ohne ihn wüsste niemand, wo die nächste Planke landet.
-  if (input.build && (!lastInput.build || input.aim)) build(step, id);
-}
-
-/** Wer an einem Zielpunkt arbeitet, schaut hin. Direkt über oder unter der Figur bleibt die Blickrichtung. */
-function faceAim(step: Step, id: PlayerId, { aim, mine: isMining, build: isBuilding }: InputFrame): void {
-  const player = findPlayer(step.state, id);
-  if (!player || player.presence !== "here" || !aim || !(isMining || isBuilding)) return;
-  const side = aim.x - player.position.x;
-  if (Math.abs(side) > step.content.tuning.player.width / 2) updatePlayer(step, id, { facing: side > 0 ? "right" : "left" });
+  if (isFree && input.build && (!lastInput.build || input.aim)) build(step, id);
 }
 
 function breathe(step: Step, id: PlayerId): void {
@@ -75,7 +78,8 @@ function breathe(step: Step, id: PlayerId): void {
   if (!player) return;
   const { air, player: tuning } = step.content.tuning;
   if (isInHarbor(step.content, step.state, player)) secure(step, player);
-  const maxAirSeconds = air.baseSeconds + bestTool(step.content, player.inventory, "airBonusSeconds");
+  const bonusSeconds = bestTool(step.content, player.inventory, "airBonusSeconds") + (boostOf(step.content, player)?.airBonusSeconds ?? 0);
+  const maxAirSeconds = (air.baseSeconds + bonusSeconds) * airFactorOf(step.content, player);
 
   if (!isHeadUnderWater(player, step.worldOf(step.state), tuning)) {
     const refilled = player.airSeconds + (maxAirSeconds / air.refillSeconds) * STEP_SECONDS;
@@ -92,36 +96,8 @@ function breathe(step: Step, id: PlayerId): void {
     if (player.airSeconds >= air.warningSeconds && airSeconds < air.warningSeconds) emit(step, "airLow", { player: id, airSeconds });
     return;
   }
-  updatePlayer(step, id, {
-    maxAirSeconds,
-    airSeconds: 0,
-    blackout: { cause: "air", elapsedSeconds: 0, durationSeconds: BLACKOUT_SECONDS },
-    control: { ...player.control, jumpBufferSeconds: 0, mining: null },
-  });
-  breakOffDialog(step, id);
-  emit(step, "playerBlackedOut", { player: id, cause: "air" });
-}
-
-/** Erst beim Aufwachen bleibt das Bündel liegen. Bis dahin kann im Koop noch jemand helfen (F5). */
-function comeRound(step: Step, id: PlayerId): void {
-  const player = findPlayer(step.state, id);
-  if (!player?.blackout) return;
-  const { cause, durationSeconds } = player.blackout;
-  const elapsedSeconds = player.blackout.elapsedSeconds + STEP_SECONDS;
-  if (elapsedSeconds < durationSeconds - EPSILON) {
-    updatePlayer(step, id, { blackout: { ...player.blackout, elapsedSeconds } });
-    return;
-  }
-  dropBundle(step, id);
-  updatePlayer(step, id, {
-    airSeconds: player.maxAirSeconds,
-    blackout: null,
-    position: spawnPoint(step.content.map),
-    velocity: { x: 0, y: 0 },
-    pose: "idle",
-  });
-  if (cause === "air") emit(step, "airDepleted", { player: id });
-  emit(step, "playerWokeUp", { player: id, cause });
+  updatePlayer(step, id, { maxAirSeconds, airSeconds: 0 });
+  blackOut(step, id, "air");
 }
 
 function interact(step: Step, id: PlayerId): void {
@@ -138,6 +114,7 @@ function interact(step: Step, id: PlayerId): void {
     gather(step, id, object.contents);
     emit(step, "itemCollected", { player: id, ...object.contents, source: "pickup" });
   }
+  if (object.kind === "voice") startTalk(step, id, object);
   if (object.kind === "voice" && !foundVoices.includes(object.voice)) {
     updateProgress(step, { foundVoices: [...foundVoices, object.voice] });
     emit(step, "voiceFound", { player: id, voice: object.voice });
