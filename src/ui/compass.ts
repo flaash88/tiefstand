@@ -1,0 +1,140 @@
+import type { GameHandle, PlayerState, QuestId } from "../contracts";
+import type { SaveSlotId } from "../contracts/modules";
+import texts from "../../content/texte/oberflaeche.json";
+import { chosenQuest, createBearings, deflection, waysToBundles, type Bearing } from "./bearing";
+import { el, setText } from "./dom";
+import { snap } from "./place";
+
+const KEY = "tiefstand.kompass";
+/** Striche der Skala, in Schritten. */
+const MARKS = [10, 20, 40, 80];
+/** So steif und so träge schwingt die Nadel. Sie schießt einmal leicht übers Ziel und steht dann. */
+const STIFFNESS = 90;
+const DAMPING = 13;
+/** Nach einem Ruckler springt sie, statt wild auszuschlagen. */
+const MAX_FRAME_SECONDS = 0.05;
+
+export interface Compass {
+  readonly node: HTMLElement;
+  update(player: PlayerState): void;
+  isOn(): boolean;
+  /** Ein- und ausschalten. Gilt für dieses Gerät. */
+  toggle(): void;
+  /** Die Aufgabe, der er folgt. `null`, wenn keine läuft. */
+  chosen(): QuestId | null;
+  /** Folgt ab jetzt dieser Aufgabe, bis sie zu Ende ist. */
+  choose(quest: QuestId): void;
+}
+
+/** Schmale Leiste oben, gebaut wie die Peilnadel eines Funkgeräts: links und rechts wie in der Welt, in der Mitte steht man selbst. */
+export function createCompass(game: GameHandle, slot: SaveSlotId | undefined): Compass {
+  const settings = remember(slot ?? 0, game.state.tick === 0);
+  const bearingOf = createBearings(game);
+  const isCalm = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+  const needle = el("div", "needle-of-compass");
+  const bundles = el("div", "bundles-of-compass");
+  const marks = [0, ...MARKS.flatMap((steps) => [-steps, steps])].map((steps) => {
+    const mark = el("i", steps === 0 ? "here" : "");
+    mark.style.left = `${50 + 50 * deflection(steps)}%`;
+    return mark;
+  });
+  const scale = el("div", "bearing", ...marks, bundles, needle);
+  const line = el("p");
+  const node = el("div", "compass framed hidden", scale, line);
+
+  let at = 0;
+  let speed = 0;
+  let last = performance.now();
+  /** Breite der Skala. Ändert sich nur mit dem Fenster, und Messen kostet jedes Mal ein neues Layout. */
+  let half = 0;
+  let measuredFor = "";
+
+  const swing = (to: number) => {
+    const now = performance.now();
+    const seconds = Math.min(MAX_FRAME_SECONDS, (now - last) / 1000);
+    last = now;
+    if (isCalm.matches) {
+      at = to;
+      speed = 0;
+      return;
+    }
+    speed += ((to - at) * STIFFNESS - speed * DAMPING) * seconds;
+    at = Math.max(-1, Math.min(1, at + speed * seconds));
+  };
+  const put = (mark: HTMLElement, part: number) => {
+    const place = `translateX(${snap(part * half)}px)`;
+    if (mark.style.transform !== place) mark.style.transform = place;
+  };
+
+  const compass: Compass = {
+    node,
+    isOn: settings.isOn,
+    toggle: settings.toggle,
+    chosen: () => chosenQuest(game.state, settings.picked()),
+    choose: settings.pick,
+    update(player) {
+      const quest = compass.chosen();
+      const toQuest = quest === null ? null : bearingOf(quest, player);
+      const toBundles = waysToBundles(game, player);
+      const [nearest] = toBundles;
+      const isShown = settings.isOn() && (toQuest !== null || nearest !== undefined);
+      node.classList.toggle("hidden", !isShown);
+      if (!isShown) return;
+
+      const size = `${window.innerWidth} ${window.innerHeight} ${window.devicePixelRatio}`;
+      if (measuredFor !== size || half === 0) {
+        measuredFor = size;
+        half = scale.clientWidth / 2;
+      }
+      swing(toQuest?.kind === "way" ? deflection(toQuest.dx) : 0);
+      put(needle, at);
+      // Ohne Richtung ruht sie in der Mitte und ist blasser.
+      node.dataset.shows = toQuest?.kind ?? "bundle";
+      while (bundles.childElementCount > toBundles.length) bundles.lastElementChild?.remove();
+      while (bundles.childElementCount < toBundles.length) bundles.append(el("i"));
+      for (const [index, mark] of [...bundles.children].entries()) put(mark as HTMLElement, deflection(toBundles[index]?.dx ?? 0));
+      setText(line, toQuest ? bearingText(toQuest) : nearest ? `${texts.compass.bundle}: ${bearingText(nearest)}` : "");
+    },
+  };
+  return compass;
+}
+
+export function bearingText(bearing: Bearing): string {
+  if (bearing.kind === "waits") return texts.compass.waits.replace("{hour}", String(bearing.hour));
+  const base = bearing.kind === "near" ? texts.compass.near : (bearing.steps === 1 ? texts.compass.step : texts.compass.steps).replace("{count}", String(bearing.steps));
+  if (bearing.slope === "level") return base;
+  return `${base}, ${texts.compass.slopes[bearing.kind][bearing.slope]}`;
+}
+
+function store(key: string, value: string): void {
+  try {
+    localStorage.setItem(key, value);
+  } catch {}
+}
+
+/** An oder aus gehört zum Gerät, die gewählte Aufgabe zum Platz. Ein neues Spiel fängt ohne eigene Wahl an. */
+function remember(slot: number, isNewGame: boolean) {
+  const pickedKey = `${KEY}.${slot}`;
+  let isOn = true;
+  let picked: QuestId | null = null;
+  try {
+    isOn = localStorage.getItem(KEY) !== "aus";
+    if (isNewGame) localStorage.removeItem(pickedKey);
+    picked = localStorage.getItem(pickedKey);
+  } catch {
+    // Ohne Speicher gilt es bis zum Neuladen.
+  }
+  return {
+    isOn: () => isOn,
+    toggle() {
+      isOn = !isOn;
+      store(KEY, isOn ? "an" : "aus");
+    },
+    picked: () => picked,
+    pick(quest: QuestId) {
+      picked = quest;
+      store(pickedKey, quest);
+    },
+  };
+}

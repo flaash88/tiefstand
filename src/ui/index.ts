@@ -6,6 +6,7 @@ import { createActionPresses, type Action } from "./actions";
 import { createBag, type BagTab } from "./bag";
 import { createBlackout } from "./blackout";
 import { createBreath } from "./breath";
+import { createCompass } from "./compass";
 import { createDesk } from "./desk";
 import { createDialog } from "./dialog";
 import { button, el, onTap, pixelArt, setText, setVar } from "./dom";
@@ -95,7 +96,8 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
     presses.releaseAll();
     if (isOpen) closeSide();
   });
-  const quests = createQuestList(game);
+  const compass = createCompass(game, saves?.slot);
+  const quests = createQuestList(game, compass);
   const savePanel = saves ? createSavePanel(game, saves, isTouch, () => pause.open()) : null;
   const savedSign = saves ? createSavedSign(game) : null;
   const blackout = createBlackout(game, () => {
@@ -178,6 +180,7 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
     hints.node,
     ...hud.nodes,
     quests.node,
+    compass.node,
     radio.node,
     stick.node,
     pad.node,
@@ -310,6 +313,7 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
     breath.update(player);
     blackout.update(player);
     hud.update(player);
+    compass.update(player);
     hotbar.update(player);
     answerMining(player, focus);
     updateUse(player, focus);

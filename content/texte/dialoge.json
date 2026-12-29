@@ -147,6 +147,126 @@
       ]
     },
     {
+      "id": "eddas-erste-seite",
+      "start": {
+        "on": {
+          "on": "objectUsed",
+          "object": "funkgeraet"
+        },
+        "when": [
+          {
+            "is": "not",
+            "condition": {
+              "is": "sluiceOpened",
+              "sluice": "riffschleuse"
+            }
+          }
+        ]
+      },
+      "nodes": [
+        {
+          "id": "fund",
+          "speaker": null,
+          "lines": [
+            "Unter dem Funkgerät klemmt eine Seite aus dem Pegelbuch.",
+            "Die Schrift kennst du von den Geburtstagskarten. Edda."
+          ],
+          "next": "seite"
+        },
+        {
+          "id": "seite",
+          "speaker": null,
+          "lines": [
+            "„Falls ich es nicht mehr schaffe: von oben nach unten, eine nach der anderen. Zuerst das Riff. Da sitzt einer fest, der redet. Seine Luft wird schlechter.“"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hebel",
+      "start": {
+        "on": {
+          "on": "objectUsed",
+          "object": "pegelhaus-hebel"
+        }
+      },
+      "repeats": true,
+      "nodes": [
+        {
+          "id": "kerben",
+          "speaker": null,
+          "lines": [
+            "Ein Hebel mit fünf Kerben, für jede Schleuse eine.",
+            "Zur fünften ist es weit. In der klebt Siegellack."
+          ],
+          "choices": [
+            {
+              "id": "erste-seite",
+              "text": "Eddas erste Seite",
+              "when": [
+                {
+                  "is": "dialogEnded",
+                  "dialog": "eddas-erste-seite"
+                }
+              ],
+              "next": "erste-seite"
+            },
+            {
+              "id": "zweite-seite",
+              "text": "Eddas zweite Seite",
+              "when": [
+                {
+                  "is": "dialogEnded",
+                  "dialog": "veit-handschuh"
+                }
+              ],
+              "next": "zweite-seite"
+            },
+            {
+              "id": "lassen",
+              "text": "Finger weg"
+            }
+          ]
+        },
+        {
+          "id": "erste-seite",
+          "speaker": null,
+          "lines": [
+            "„Falls ich es nicht mehr schaffe: von oben nach unten, eine nach der anderen. Zuerst das Riff. Da sitzt einer fest, der redet. Seine Luft wird schlechter.“"
+          ],
+          "next": "kerben"
+        },
+        {
+          "id": "zweite-seite",
+          "speaker": null,
+          "lines": [
+            "„Dann der Garten. Rosa wird dagegen sein. Sie hat recht. Ihre Luft wird trotzdem schlechter. Frag sie vorher.“"
+          ],
+          "next": "kerben"
+        }
+      ]
+    },
+    {
+      "id": "peilnadel",
+      "start": {
+        "on": {
+          "on": "objectUsed",
+          "object": "peilnadel"
+        }
+      },
+      "repeats": true,
+      "nodes": [
+        {
+          "id": "nadel",
+          "speaker": null,
+          "lines": [
+            "Eine Peilnadel. Sie zeigt, woher der Funk kommt.",
+            "Sie zeigt in den Boden. Klopfen hilft nicht."
+          ]
+        }
+      ]
+    },
+    {
       "id": "direktor-nass",
       "start": {
         "on": {
@@ -423,6 +543,11 @@
               "next": "lange"
             },
             {
+              "id": "dosen",
+              "text": "Wovon hast du gelebt?",
+              "next": "dosen"
+            },
+            {
               "id": "pegeldienst",
               "text": "Wer spricht da jeden Abend um sieben?",
               "when": [
@@ -445,7 +570,12 @@
             {
               "id": "gehen",
               "text": "Ich muss weiter.",
-              "next": "abschied"
+              "effects": [
+                {
+                  "do": "startDialog",
+                  "dialog": "veit-handschuh"
+                }
+              ]
             }
           ]
         },
@@ -462,8 +592,26 @@
           "id": "lange",
           "speaker": "veit",
           "lines": [
-            "Drei Dosen Pfirsiche. In Tagen rechne ich nicht mehr.",
-            "Die vierte heb ich auf. Für Besuch. Also für jetzt, eigentlich."
+            "Elf Jahre. Ich wollt nur kurz schauen.",
+            "Man setzt sich, man redet, und auf einmal ist man dort daheim."
+          ],
+          "next": "frage"
+        },
+        {
+          "id": "dosen",
+          "speaker": "veit",
+          "lines": [
+            "Von Fisch. Getrocknet. Frag nicht, wie man hier unten etwas trocknet.",
+            "Und da stehen drei Dosen Pfirsiche, die letzten von der Frau mit der Glocke. Die ess ich nicht. Die schau ich an."
+          ],
+          "next": "rohr"
+        },
+        {
+          "id": "rohr",
+          "speaker": "veit",
+          "lines": [
+            "Die Luft ist aus einem Rohr gekommen. Druck vom Stausee, hat die Frau mit der Glocke gesagt.",
+            "Ich hab genickt. Nicken kann ich."
           ],
           "next": "frage"
         },
@@ -475,6 +623,79 @@
             "Früher hat sie sich selbst geantwortet. Seit ein paar Wochen nicht mehr."
           ],
           "next": "frage"
+        }
+      ]
+    },
+    {
+      "id": "veit-handschuh",
+      "start": {
+        "on": {
+          "on": "objectUsed",
+          "object": "fundort-veit"
+        },
+        "when": [
+          {
+            "is": "dialogEnded",
+            "dialog": "veit-gefunden"
+          }
+        ]
+      },
+      "nodes": [
+        {
+          "id": "handschuh",
+          "speaker": null,
+          "lines": [
+            "Veit zieht einen Handschuh aus. Es rinnt heraus.",
+            "Er legt ihn auf den großen Stein neben sich."
+          ],
+          "next": "trocken"
+        },
+        {
+          "id": "trocken",
+          "speaker": "veit",
+          "lines": [
+            "Schau dir das an. Schon trocken. So schnell war bei mir noch nie etwas trocken.",
+            "„Ich geh, sobald es trocken ist“, hab ich immer gesagt. Elf Jahre lang. Jetzt hab ich den Salat."
+          ],
+          "next": "auftrag"
+        },
+        {
+          "id": "auftrag",
+          "speaker": "veit",
+          "lines": [
+            "Wart, da ist noch was. Von der Frau mit der Glocke.",
+            "„Gib das dem, der dich holt“, hat sie gesagt. Ich hab gesagt, mich holt keiner. Sie hat gesagt, wart ab."
+          ],
+          "next": "seite"
+        },
+        {
+          "id": "seite",
+          "speaker": null,
+          "lines": [
+            "Noch eine Seite aus dem Pegelbuch. Eddas Schrift.",
+            "„Dann der Garten. Rosa wird dagegen sein. Sie hat recht. Ihre Luft wird trotzdem schlechter. Frag sie vorher.“"
+          ],
+          "choices": [
+            {
+              "id": "grossmutter",
+              "text": "Das war meine Großmutter.",
+              "next": "war"
+            },
+            {
+              "id": "nicht-mehr",
+              "text": "Sie kommt nicht mehr.",
+              "next": "war"
+            }
+          ]
+        },
+        {
+          "id": "war",
+          "speaker": "veit",
+          "lines": [
+            "…",
+            "Vier Monate hab ich geschimpft, weil sie nicht kommt. Das nehm ich zurück. Alles."
+          ],
+          "next": "abschied"
         },
         {
           "id": "abschied",
@@ -496,7 +717,7 @@
         "when": [
           {
             "is": "dialogEnded",
-            "dialog": "veit-gefunden"
+            "dialog": "veit-handschuh"
           }
         ]
       },
