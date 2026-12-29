@@ -24,6 +24,19 @@ const CHIPS = 12;
 const SHARD: Ramp = [SALT[1] ?? 0, SALT[3] ?? 0, SALT[4] ?? 0, RIM];
 /** Zacken des Sterns: Winkel und Länge. Ungleich, damit er nach Aufprall aussieht und nicht nach dem Stern der Gefahr. */
 const SPIKES = [[-0.2, 13], [0.6, 7], [1.5, 6], [2.6, 9], [3.5, 7], [4.2, 11], [5.2, 8]] as const;
+const STAR_FRAMES = 2;
+
+/** Der Stern in der Mitte. Er strahlt selbst, darum kommt er auch als Leuchtbild vor die Nacht. Darunter würde sein Cremeweiß grau. */
+function paintStar(canvas: Canvas, index: number): void {
+  if (index >= STAR_FRAMES) return;
+  const scale = index === 0 ? 1 : 0.55;
+  for (const [angle, length] of SPIKES) {
+    for (let far = 0; far <= length * scale; far += 0.5) {
+      const half = 1.7 * scale * (1 - far / (length * scale + 0.5));
+      for (let across = -half; across <= half; across += 0.5) canvas.set(Math.cos(angle) * far - Math.sin(angle) * across, Math.sin(angle) * far + Math.cos(angle) * across, RIM);
+    }
+  }
+}
 
 /** Splitter spritzen vom Schlag weg, in der Mitte platzt einen Augenblick lang ein zackiger Stern. Der dunkle Rand trägt beides auch vor hellem Himmel. */
 function paintChips(canvas: Canvas, age: number, index: number): void {
@@ -42,15 +55,7 @@ function paintChips(canvas: Canvas, age: number, index: number): void {
       }
     }
   }
-  if (index < 2) {
-    const scale = index === 0 ? 1 : 0.55;
-    for (const [angle, length] of SPIKES) {
-      for (let far = 0; far <= length * scale; far += 0.5) {
-        const half = 1.7 * scale * (1 - far / (length * scale + 0.5));
-        for (let across = -half; across <= half; across += 0.5) canvas.set(Math.cos(angle) * far - Math.sin(angle) * across, Math.sin(angle) * far + Math.cos(angle) * across, RIM);
-      }
-    }
-  }
+  paintStar(canvas, index);
   canvas.outline(INK, true);
 }
 
@@ -87,9 +92,11 @@ function paintDrops(canvas: Canvas, age: number, index: number, seed: number, [l
   });
 }
 
+const blank = () => new Canvas(72, 56, -36, -28);
+
 export const drawEffect = (kind: EffectKind): readonly PixelImage[] =>
   Array.from({ length: FRAMES }, (_, index) => {
-    const canvas = new Canvas(72, 56, -36, -28);
+    const canvas = blank();
     const age = index / FRAMES;
     if (kind === "chips") paintChips(canvas, age, index);
     else if (kind === "dust") paintDust(canvas, age);
@@ -97,3 +104,12 @@ export const drawEffect = (kind: EffectKind): readonly PixelImage[] =>
     else paintDrops(canvas, age, index, 963, [SLIME[4] ?? 0, SLIME[3] ?? 0, SLIME[1] ?? 0], true);
     return canvas.toImage();
   });
+
+export const drawEffectLight = (kind: EffectKind): readonly PixelImage[] =>
+  kind !== "chips"
+    ? []
+    : Array.from({ length: FRAMES }, (_, index) => {
+        const canvas = blank();
+        paintStar(canvas, index);
+        return canvas.toImage();
+      });

@@ -5,7 +5,7 @@ import { createWorld } from "../../core/world";
 import { loadContent } from "../../engine/content";
 import { placeLayer, type Rect } from "../../engine/landscape/backdrop";
 import { createPhases } from "../../engine/landscape/phases";
-import { isSceneryShown } from "../../engine/landscape/scenery";
+import { isSceneryShown, looksThatWay } from "../../engine/landscape/scenery";
 import { patchAt, readTerrain } from "../../engine/landscape/terrain";
 import { art } from "../index";
 import { mapEdges } from "./edges";
@@ -129,7 +129,7 @@ export class Scene {
     };
     const scenery = (place: string) => {
       for (const def of landscape.scenery(map)) {
-        if (def.place !== place || without.includes(def.id) || !allHold(state, def.when, null) || !isSceneryShown(def, state.water.surfaceY, world)) continue;
+        if (def.place !== place || without.includes(def.id) || !allHold(state, def.when, null) || !looksThatWay(def, state, map.objects) || !isSceneryShown(def, state.water.surfaceY, world)) continue;
         const image = sceneryImage(def.id);
         if (image) this.stamp(image, Math.round(def.x * TILE_SIZE - image.width / 2), Math.round(def.y * TILE_SIZE - image.height));
       }

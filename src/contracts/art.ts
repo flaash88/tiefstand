@@ -29,11 +29,21 @@ export interface PlayerLook {
   readonly local: boolean;
   /** Die Luft wird knapp, siehe `airLow`: Die Figur greift sich an den Hals. */
   readonly breathless?: boolean;
+  /**
+   * Sie bewegt sich entgegen ihrem Blick. Zählt bei `run`, `jump` und `fall`, auch beim Essen im Gehen. Der Blick geht weiter nach
+   * rechts, die Bilder laufen vorwärts ab: Die Schritte rückwärts sind schon gemalt.
+   */
+  readonly backward?: boolean;
+  /** Wohin der Kopf beim Schwimmen schaut, liegend und aufrecht. Fehlt es: geradeaus. Mit Boden unter den Füßen dreht sich die ganze Figur, auch unter Wasser. */
+  readonly gaze?: SwimGaze;
   /** Waffe in der Hand. Fehlt sie, hält die Figur keine. */
   readonly holds?: ItemId;
   /** Geht der Haltung vor. */
   readonly action?: FigureAction;
 }
+
+/** Richtung im Bild, also bevor die Engine spiegelt: `front` ist rechts, `back` links, egal wohin der Körper schwimmt. */
+export type SwimGaze = "front" | "front-up" | "up" | "back-up" | "back" | "back-down" | "down" | "front-down";
 
 /**
  * Was die Figur im Kampf tut. Die Bilder dazu laufen nicht im Kreis: Die Engine verteilt sie gleichmäßig über die Dauer, beim
@@ -107,6 +117,7 @@ export interface ArtProvider {
   /**
    * Gestrandeter, Blick nach rechts, alle Bilder gleich groß, Füße mittig auf der Unterkante. Fehlt es oder ist die Liste leer,
    * zeigt die Engine einen Umriss. Beim Gehen passt ein Durchgang der Bilder zu einem Feld Weg, sonst rutschen die Füße.
+   * Beim Rollen (`attack` der Art `roll`) ist er eine Umdrehung, das sind vier Felder.
    */
   drawStranded?(species: SpeciesDef, look: StrandedLook): readonly PixelImage[];
   /** Fliegt nach rechts, die Engine dreht es in die Flugrichtung. Die Leine zeichnet sie selbst. */
@@ -116,6 +127,11 @@ export interface ArtProvider {
    * Links steht, wer zuschlägt. Fehlt es, streut die Engine eigene Teilchen.
    */
   drawEffect?(kind: EffectKind): readonly PixelImage[];
+  /**
+   * Leuchtbild zu `drawEffect`: nur, was selbst strahlt, sonst durchsichtig. So viele Bilder, so groß und an derselben Stelle wie
+   * dort. Die Engine legt es genau darüber und vor Nacht und Nebel. Fehlt es oder ist die Liste leer, leuchtet nichts.
+   */
+  drawEffectLight?(kind: EffectKind): readonly PixelImage[];
   /**
    * Leuchtbild zu `drawStranded`: nur, was Gefahr anzeigt, also weißer Rand, Stern und Schlagbogen, sonst durchsichtig. So viele
    * Bilder, so groß und an derselben Stelle wie dort. Die Engine legt es genau darüber und vor Nacht und Nebel, dort dunkelt es
