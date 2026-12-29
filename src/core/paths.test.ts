@@ -4,7 +4,7 @@ import { testContent, testMap } from "./testContent";
 import { createWorld } from "./world";
 
 const BODY = { width: 1.5, height: 0.8 };
-const way = (rows: string[], from: { x: number; y: number }, side: number, surfaceY = 100, isClosed = (_: { x: number; y: number }) => false) => {
+const way = (rows: string[], from: { x: number; y: number }, side: number, surfaceY = 100, isClosed: (at: { x: number; y: number }) => boolean = () => false) => {
   const { map, tiles } = testContent(testMap(rows, { x: 0, y: 0 }, surfaceY));
   const world = createWorld(map, tiles)({ water: { surfaceY, lowering: null, pools: [] }, tileChanges: [] });
   return [...walkway(world, BODY, from, side, 12, isClosed)];

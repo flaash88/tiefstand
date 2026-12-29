@@ -220,3 +220,22 @@ describe("Retten", () => {
     expect(g.heard("strandedSettled")).toEqual([]);
   });
 });
+
+describe("Haken und Wasser", () => {
+  it("im Augenblick des Treffers zuckt er nur, heran geht es in den ersten zwei Fünfteln des Zurückholens", () => {
+    const g = fight([stranded("crab", 13, 4)]);
+    g.step({ a: { mine: true } });
+    g.runUntil(() => g.heard("strandedHit").length > 0, { a: { mine: true } });
+    g.run(0.05, { a: { mine: true } });
+    expect(g.actor()?.position.x).toBe(13);
+    g.run(0.05 + 0.4 * 0.4 + 0.05, { a: { mine: true } });
+    expect(g.actor()?.position.x).toBeCloseTo(11.7, 1);
+  });
+
+  it("einen Nassen zieht er, ohne ihm wehzutun", () => {
+    const g = fight([stranded("crab", 13, 4, { wetSeconds: 10 })]);
+    g.hold();
+    expect(g.heard("strandedHit")).toMatchObject([{ damage: 0 }]);
+    expect(g.actor()?.position.x).toBeCloseTo(11.7, 1);
+  });
+});

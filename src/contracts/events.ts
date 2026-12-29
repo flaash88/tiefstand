@@ -97,6 +97,8 @@ export interface GameEventMap {
   /** Nichts mehr drin, und kein Wasser in Reichweite. */
   gadgetEmpty: ByPlayer & { gadget: ItemId };
   difficultyChanged: ByPlayer & { difficulty: Difficulty };
+  /** Etwas mit eigenem Zustand steht jetzt da, siehe `PlacedState`. */
+  fixtureBuilt: ByPlayer & TilePos & { placed: PlacedId; item: ItemId };
   /** Die Figur ruht sich aus und wacht künftig hier auf. */
   restPlaceUsed: ByPlayer & { restPlace: PlacedId };
   stationBuilt: ByPlayer & { station: StationId };

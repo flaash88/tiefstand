@@ -1,4 +1,4 @@
-import { STEP_SECONDS, type ActorAction, type GameContent, type GameState, type PlayerState, type SpeciesDef, type SpitState, type StrandedState, type Vec2 } from "../contracts";
+import { STEP_SECONDS, type ActorAction, type GameContent, type PlayerState, type SpeciesDef, type SpitState, type StrandedState, type Vec2 } from "../contracts";
 import { isSafe } from "./fighter";
 import { hurtPlayer } from "./fighting";
 import { EPSILON } from "./geometry";
@@ -56,15 +56,6 @@ function isPrey({ content, state }: Pick<Step, "content" | "state">, world: Worl
   if (player.presence !== "here" || player.blackout || !player.fighter) return false;
   return !world.isUnderWater(x, y - content.tuning.player.height / 2) && !isInHarbor(content, state, player);
 }
-
-/** Hat es gerade jemand auf diese Figur abgesehen? Dann ist es hier nicht sicher. */
-export const isThreatened = (state: GameState, id: string): boolean => strandedOf(state).some(({ action, isRescued }) => !isRescued && action.target === id);
-
-/** Kann hier gerade nichts gebaut werden, weil jemand angreift? */
-export const isContested = (state: GameState, { x, y }: Vec2, radius: number): boolean =>
-  strandedOf(state).some(
-    ({ action, position }) => (action.phase === "announce" || action.phase === "attack") && Math.hypot(position.x - x - 0.5, position.y - y - 0.5) < radius,
-  );
 
 /** Sucht sich den Nächsten, den er sieht. Wer ihm schon aufgefallen ist, bleibt es eine Weile auch hinter Fels. */
 function choosePrey(step: Step, world: World, actor: StrandedState, def: SpeciesDef): PlayerState | null {

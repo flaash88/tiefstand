@@ -5,6 +5,7 @@ import {
   type GameState,
   type SpeciesDef,
   type StrandedState,
+  type TilePos,
   type Vec2,
 } from "../contracts";
 import { gather } from "./bundles";
@@ -37,6 +38,23 @@ export function updateStranded(step: Step, id: ActorId, change: Partial<Stranded
   const actors = (step.state.actors ?? []).map((actor) => (actor.id === id && actor.kind === "stranded" ? { ...actor, ...change } : actor));
   step.state = { ...step.state, actors };
 }
+
+/** Hat es gerade jemand auf diese Figur abgesehen? Dann ist es hier nicht sicher. */
+export const isThreatened = (state: GameState, id: string): boolean => strandedOf(state).some(({ action, isRescued }) => !isRescued && action.target === id);
+
+/** Kann hier gerade nichts gebaut werden, weil jemand angreift? */
+export const isContested = (state: GameState, { x, y }: Vec2, radius: number): boolean =>
+  strandedOf(state).some(
+    ({ action, position }) => (action.phase === "announce" || action.phase === "attack") && Math.hypot(position.x - x - 0.5, position.y - y - 0.5) < radius,
+  );
+
+/** Ragt jemand in dieses Feld? */
+export const holdsStranded = (content: GameContent, state: GameState, { x, y }: TilePos): boolean =>
+  strandedOf(state).some((actor) => {
+    const { width = 0, height = 0 } = speciesOf(content, actor) ?? {};
+    const { position } = actor;
+    return x + 1 > position.x - width / 2 + EPSILON && x < position.x + width / 2 - EPSILON && y + 1 > position.y - height + EPSILON && y < position.y - EPSILON;
+  });
 
 export const nameOf = ({ id, species, position }: StrandedState) => ({ actor: id, species, at: position });
 
@@ -154,7 +172,7 @@ export function move(step: Step, actor: StrandedState, def: SpeciesDef, world: W
   if ((isHeld || isStanding) && vx === 0 && vy === 0 && walk === 0 && leap === undefined && !pull) return 0;
 
   const isPulled = pull !== null && pull.waitSeconds <= EPSILON;
-  const drive = isPulled ? pull.way / pull.seconds : vx === 0 ? walk : vx;
+  const drive = isPulled ? pull.way / Math.max(pull.seconds, STEP_SECONDS) : vx === 0 ? walk : vx;
   let bumped: -1 | 0 | 1 = 0;
   x += drive * STEP_SECONDS;
   if (!isPulled) vx = approach(vx, 0, FRICTION * STEP_SECONDS);

@@ -103,9 +103,9 @@ export interface PlayerFocus {
    * ob ein Klick benutzen oder bauen soll.
    */
   readonly aimedObject?: ObjectId | null;
-  /** Rastplatz in Reichweite, an dem `interact` ausruhen lässt. */
+  /** Rastplatz in Reichweite, an dem `interact` ausruhen lässt. Solange `isThreatened` gilt, ist es keiner. */
   readonly nearbyRestPlace?: PlacedId | null;
-  /** Ein Gestrandeter hat es auf die Figur abgesehen oder ist nahe. Dann zeigt sich die Kerze, und Hinweise treten zurück. */
+  /** Ein Gestrandeter hat es auf die Figur abgesehen. Dann zeigt sich die Kerze, und Hinweise treten zurück. */
   readonly isThreatened?: boolean;
   /** Beim Ausholen mit Eimer oder Fernwaffe: So würde es fliegen, von der Hand bis zum Ziel. Sonst `null`. */
   readonly trajectory?: readonly Vec2[] | null;
