@@ -106,6 +106,21 @@ describe("Übungsraum über die Adresse", () => {
     expect(downed).toHaveBeenCalledTimes(1);
   });
 
+  it("Krabbe: Über das Becken gelockt und mit dem Haken hineingezogen, ist sie gerettet", () => {
+    const { session, practice, run, player } = enter();
+    practice.choose(1);
+    run(STEP_SECONDS);
+    const outcomes: string[] = [];
+    session.events.on("strandedSettled", ({ outcome }) => outcomes.push(outcome));
+    const crab = () => strandedOf(session.state)[0]?.position ?? { x: 0, y: 0 };
+    for (let n = 0; n < 40 && crab().x - player().position.x > 6; n++) run(0.1, { moveX: 1 });
+    for (let n = 0; n < 60 && player().position.x > 25; n++) run(0.1, { moveX: -1, jump: player().position.x < 29.8 && n % 5 < 4 });
+    for (let n = 0; n < 40 && crab().x > 29.6; n++) run(0.1, { aim: crab() });
+    run(0.6, { mine: true, aim: crab() });
+    run(0.6);
+    expect(outcomes).toEqual(["rescued"]);
+  });
+
   it("hat Wasser für den Eimer und zum Retten gleich hinter dem Start", () => {
     const { session } = enter();
     expect(session.world.isWet(26, 17)).toBe(true);
