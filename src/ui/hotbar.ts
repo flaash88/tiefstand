@@ -52,6 +52,7 @@ const createPlate = (side: "left" | "right", key: string) => {
 export function createHotbar(game: GameHandle, tooltip: Tooltip, note: (text: string) => void): Hotbar {
   const { content } = game;
   const words = texts.hotbar;
+  const noneOf = (item: ItemId) => (words.noneOf as Readonly<Partial<Record<ItemId, string>>>)[item] ?? words.none;
 
   /* ---- Auswählen ---- */
 
@@ -63,7 +64,7 @@ export function createHotbar(game: GameHandle, tooltip: Tooltip, note: (text: st
     const slot = hotbarView(content, player)[index];
     if (!slot) return;
     const isInHand = slot.inHand && (player.fighter?.hand ?? "tool") === "tool";
-    if (slot.count === 0 && !isInHand) note(`${itemName(content, slot.item)}: ${words.none}`);
+    if (slot.count === 0 && !isInHand) note(`${itemName(content, slot.item)}: ${noneOf(slot.item)}`);
     else grip({ hand: "tool", placeable: isInHand ? null : slot.item });
   };
   const pickTool = () => grip({ hand: "tool", placeable: null });
@@ -113,7 +114,7 @@ export function createHotbar(game: GameHandle, tooltip: Tooltip, note: (text: st
   const gear = el("div", "gear hidden", tool.node, ...places.map(({ node }) => node));
 
   const parts = hotbarView(content, ownPlayer(game)).map(({ item }, index) => {
-    const slot = createSlot(itemName(content, item), String(index + 1), () => pickPart(index), () => about(item, countOf(ownPlayer(game).inventory, item) > 0 ? words.how : words.none));
+    const slot = createSlot(itemName(content, item), String(index + 1), () => pickPart(index), () => about(item, countOf(ownPlayer(game).inventory, item) > 0 ? words.how : noneOf(item)));
     showItem(slot.picture, item);
     return slot;
   });

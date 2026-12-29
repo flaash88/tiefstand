@@ -53,6 +53,8 @@
 .recipe .times { flex: none; font: 400 var(--t2)/1 var(--pixel); color: var(--salt-dim); }
 .recipe:not(.ready) .picture { opacity: 0.6; }
 .recipe:is(.ready, .selected) strong { color: var(--salt); }
+/* Der Rahmen liegt außen. Die Zeile daneben darf ihn beim Überfahren nicht zudecken. */
+#ui :is(.recipe.selected, .filter[aria-pressed="true"]) { position: relative; z-index: 1; }
 #ui .recipe.selected { --frame: var(--salt); background: var(--picked); box-shadow: var(--edge); }
 #ui .recipe.down { translate: 0 2px; }
 #ui .recipe:hover:not(.selected) { background: var(--ink-soft); }
@@ -83,15 +85,18 @@
 .amounts b { font: 400 var(--t2)/1 var(--pixel); }
 .amounts em { font: 400 var(--t2)/1 var(--pixel); }
 .short .amounts b { color: var(--salt-dim); }
+.spent li { opacity: 0.55; }
 
 .desk .make kbd { font: 700 13px/1.3 ui-rounded, "Trebuchet MS", "Segoe UI", system-ui, sans-serif; }
-/* Muss man rollen, bleibt der Knopf trotzdem im Bild. */
-#ui .desk .make { position: sticky; bottom: 3px; --frame: #44575c; width: auto; max-width: none; height: 48px; margin: 3px; grid-auto-flow: column; justify-content: center; gap: 12px; font: 400 var(--t2)/1 var(--pixel); color: var(--salt-dim); background: var(--panel); }
+/* Muss man rollen, bleiben der Knopf und die Antwort darunter trotzdem im Bild. */
+.act { position: sticky; bottom: -3px; z-index: 1; display: grid; margin: 0 -3px; padding: 3px 3px 0; background: var(--ink); }
+#ui .desk .make { --frame: #44575c; width: auto; max-width: none; height: 48px; margin: 3px; grid-auto-flow: column; justify-content: center; gap: 12px; font: 400 var(--t2)/1 var(--pixel); color: var(--salt-dim); background: var(--panel); }
 #ui .desk .make.ready { --frame: var(--brass); color: var(--salt); background: #5a3c17; }
 #ui .desk .make.ready.down { background: var(--brass); color: var(--ink); }
 /* Bleibt als leere Zeile stehen, sonst springt darunter alles, wenn man aus der Tür geht. */
-#ui .detail .hint { min-height: 1.4em; margin-top: 8px; font-size: 14px; text-align: center; color: var(--salt-dim); }
-#ui .detail .hint.away { color: var(--salt); }
+#ui .detail .hint { min-height: 1.4em; padding: 8px 0 3px; font-size: 14px; text-align: center; color: var(--salt-dim); }
+#ui .detail .hint.answer { color: var(--salt); }
+#ui .detail .hint.nod { animation: nod 0.24s steps(4); }
 
 /* ---- Dabei ---- */
 
@@ -110,8 +115,6 @@
 
 #ui[data-controls="keys"].desk-open .radio { left: calc((100vw - var(--desk-width) + 186px) / 2); width: min(560px, calc(100vw - var(--desk-width) - 240px)); }
 #ui[data-controls="keys"].desk-left .radio { left: calc((100vw + var(--desk-width) - 114px) / 2); width: min(560px, calc(100vw - var(--desk-width) - 180px)); }
-#ui[data-controls="keys"].desk-open .messages { left: calc((100vw - var(--desk-width) - 14px) / 2); }
-#ui[data-controls="keys"].desk-left .messages { left: calc((100vw + var(--desk-width) + 14px) / 2); }
 
 /* ---- Auf kleinen Bildschirmen, auch bei starker Vergrößerung ---- */
 
@@ -153,7 +156,7 @@
   .pips i { width: 15px; height: 15px; }
   .amounts b { font-size: var(--t3); }
   #ui .desk .make { height: 60px; }
-  #ui .detail .hint { font-size: 16px; }
+  #ui .detail .hint { font-size: 18px; }
   .owned .picture { --dot: 3px; }
   .desk footer { gap: 4px 10px; max-height: 100px; }
 }

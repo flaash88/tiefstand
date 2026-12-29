@@ -1,5 +1,5 @@
 /** Ordnet die Rezepte: was gerade geht, Lieblinge, Gruppen, Suche. Ohne Browser, damit es sich testen lässt. */
-import type { GameContent, PlayerState, RecipeDef, RecipeGroup, RecipeId } from "../contracts";
+import type { GameContent, PlayerState, RecipeDef, RecipeGroup, RecipeId, StationId } from "../contracts";
 import { itemDef, itemName, recipeView } from "./views";
 
 export const GROUPS: readonly RecipeGroup[] = ["tool", "diving", "weapon", "building", "furniture", "food", "clothing"];
@@ -41,9 +41,9 @@ const FILTERS: readonly Filter[] = ["now", "favourites", ...GROUPS];
 /** Bis hierher sieht man die ganze Liste auf einen Blick. */
 const FEW = 6;
 
-function entriesOf(content: GameContent, player: PlayerState, inHarbor: boolean, favourites: ReadonlySet<RecipeId>) {
+function entriesOf(content: GameContent, player: PlayerState, inHarbor: boolean, favourites: ReadonlySet<RecipeId>, stations: readonly StationId[]) {
   return content.recipes.map((recipe, index) => {
-    const { status, cost } = recipeView(content, recipe, player, inHarbor);
+    const { status, cost } = recipeView(content, recipe, player, inHarbor, stations);
     const missing = cost.reduce((sum, { need, have }) => sum + Math.max(0, need - have), 0);
     // Was fast geht, steht oben. Werkzeug, das man schon hat, steht unten.
     const rank = status === "ready" ? -1 : status === "owned" ? Infinity : missing;
@@ -58,15 +58,15 @@ const likedFirst = (a: Entry, b: Entry) => Number(b.isFavourite) - Number(a.isFa
 const belongsTo = (filter: Filter, { isReady, isFavourite, group }: Entry) => (filter === "now" ? isReady : filter === "favourites" ? isFavourite : group === filter);
 
 /** Welche Zeichen über der Liste stehen. Leere Gruppen fehlen, und bei wenigen Rezepten braucht es gar keine. */
-export function filtersOf(content: GameContent, player: PlayerState, inHarbor: boolean, favourites: ReadonlySet<RecipeId>): readonly Filter[] {
+export function filtersOf(content: GameContent, player: PlayerState, inHarbor: boolean, favourites: ReadonlySet<RecipeId>, stations: readonly StationId[] = []): readonly Filter[] {
   if (content.recipes.length <= FEW) return [];
-  const entries = entriesOf(content, player, inHarbor, favourites);
+  const entries = entriesOf(content, player, inHarbor, favourites, stations);
   return FILTERS.filter((filter) => entries.some((entry) => belongsTo(filter, entry)));
 }
 
 /**
  * Alle Rezepte, jedes genau einmal. Leere Abschnitte fehlen.
- * Mit `only` nur diese Gruppe, dann aber ganz: auch, was sonst unter „Geht jetzt“ oder bei den Lieblingen steht.
+ * Mit `only` nur diese Gruppe, dann aber ganz: auch, was sonst unter „Sofort craftbar“ oder bei den Lieblingen steht.
  */
 export function sectionsOf(
   content: GameContent,
@@ -75,8 +75,9 @@ export function sectionsOf(
   favourites: ReadonlySet<RecipeId>,
   query = "",
   only: Filter | null = null,
+  stations: readonly StationId[] = [],
 ): readonly Section[] {
-  const entries = entriesOf(content, player, inHarbor, favourites);
+  const entries = entriesOf(content, player, inHarbor, favourites, stations);
 
   const words = wordsOf(query);
   if (words.length > 0) {

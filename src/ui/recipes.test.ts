@@ -51,7 +51,7 @@ describe("Rezepte in Gruppen", () => {
     expect(order(carrying({ holz: 1 }))[0]).toEqual(["now", "suppe"]);
     expect(order(carrying({ holz: 1 }), false).map(([id]) => id)).not.toContain("now");
   });
-  it("sammelt Lieblinge und stellt sie unter „Geht jetzt“ voran", () => {
+  it("sammelt Lieblinge und stellt sie unter „Sofort craftbar“ voran", () => {
     expect(order(carrying({}), true, ["block"])[0]).toEqual(["favourites", "block"]);
     expect(order(carrying({ kalk: 5 }), true, ["block"])[0]).toEqual(["now", "block", "tasche"]);
   });
@@ -71,7 +71,7 @@ describe("Eine Gruppe allein", () => {
   it("hat kein Zeichen, wenn nichts darin ist", () => {
     expect(filters(carrying({}))).toEqual(["tool", "diving", "building", "food"]);
   });
-  it("stellt „Geht jetzt“ und Lieblinge voran", () => {
+  it("stellt „Sofort craftbar“ und Lieblinge voran", () => {
     expect(filters(carrying({ kalk: 2 }), ["saege"])).toEqual(["now", "favourites", "tool", "diving", "building", "food"]);
   });
   it("braucht bei sechs Rezepten keine Zeichen, bei sieben schon", () => {
