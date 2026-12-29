@@ -147,9 +147,9 @@ export function createDesk(game: GameHandle, { tooltip, hands, hotbar, onToggle,
     if (document.activeElement !== search) pages[next].list.focus({ preventScroll: true });
   }
 
-  /** Reihum durch die Knöpfe des Reiters, die sonst nur die Maus erreicht. Tab wechselt ja schon den Reiter, und Umschalt weicht aus. */
+  /** Reihum durch die Knöpfe des Reiters, die keine eigene Taste haben. Tab wechselt ja schon den Reiter, und Umschalt weicht aus. */
   function nextButton(): void {
-    const buttons = [...stage.querySelectorAll<HTMLButtonElement>("button:not([role=option], .cell)")].filter((node) => node.checkVisibility());
+    const buttons = [...stage.querySelectorAll<HTMLButtonElement>("button:not([role=option], .cell, .make, .star)")].filter((node) => node.checkVisibility());
     const at = buttons.findIndex((node) => node === document.activeElement);
     buttons[(at + 1) % buttons.length]?.focus();
   }

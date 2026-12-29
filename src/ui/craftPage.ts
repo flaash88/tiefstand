@@ -94,6 +94,7 @@ export function createCraftPage(game: GameHandle, { tooltip, search, hands, hotb
   list.id = "rezepte";
   list.tabIndex = -1;
   list.setAttribute("role", "listbox");
+  const nextKey = el("kbd", "", texts.desk.keys.next);
   const strip = el("div", "filters hidden");
   strip.setAttribute("role", "group");
   strip.setAttribute("aria-label", texts.desk.groups);
@@ -295,7 +296,7 @@ export function createCraftPage(game: GameHandle, { tooltip, search, hands, hotb
     // Ist die gezeigte Gruppe leer geworden, steht wieder alles da.
     if (only && !shown.includes(only)) only = null;
     strip.classList.toggle("hidden", shown.length === 0);
-    const nodes = shown.map(filterOf);
+    const nodes: readonly Element[] = [...shown.map(filterOf), nextKey];
     if (nodes.length !== strip.childElementCount || nodes.some((node, index) => strip.children[index] !== node)) strip.replaceChildren(...nodes);
     for (const [id, node] of filters) node.setAttribute("aria-pressed", String(only === id));
     sections = sectionsOf(content, player, inHarbor, liked, search.value, only, stations());

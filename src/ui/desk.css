@@ -150,7 +150,9 @@
 .way kbd { position: static; font-size: 12px; }
 /* Hier liegt es schon. */
 .way .here { background: var(--brass); }
-#ui .used-for h2 { margin: 16px 0 6px; }
+#ui .used-for h2 { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 16px 0 6px; }
+.used-for kbd, .filters kbd { position: static; flex: none; }
+.filters kbd { align-self: center; margin-left: auto; }
 #ui .use { box-sizing: border-box; justify-items: start; width: 100%; min-height: 44px; display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 2px 6px 2px 0; text-align: left; --dot: 3px; }
 #ui button.use:focus-visible { outline-offset: -3px; }
 #ui button.use:hover { background: var(--ink-soft); }

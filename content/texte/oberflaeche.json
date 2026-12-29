@@ -171,6 +171,7 @@
       "craft": "E",
       "use": "E",
       "favourite": "G",
+      "next": "N",
       "search": "R"
     },
     "tool": "Wirkt von selbst, solange du es hast.",
@@ -218,7 +219,7 @@
     "places": "legt es auf diesen Platz",
     "takeOff": "nimmt es von der Leiste",
     "takeOffKey": "Entf",
-    "usedFor": "Dafür brauchst du es",
+    "usedFor": "Brauchst du für",
     "sluice": "Schleuse",
     "wear": {
       "helmet": { "name": "Kopf", "empty": "Nur Haare. Bisher hat das gereicht." },

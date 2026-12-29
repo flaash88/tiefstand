@@ -147,7 +147,9 @@ export function createBagPage(game: GameHandle, { tooltip, hands, hotbar, search
   const way = el("div", "way", keys, el("span", "", texts.carried.places));
   const off = el("div", "way", el("kbd", "", texts.carried.takeOffKey), el("span", "", texts.carried.takeOff));
   const uses = el("div", "uses");
-  const usedFor = el("div", "used-for", el("h2", "", texts.carried.usedFor), uses);
+  const nextKey = el("kbd", "", texts.desk.keys.next);
+  const usedForTitle = el("h2", "", texts.carried.usedFor, nextKey);
+  const usedFor = el("div", "used-for", usedForTitle, uses);
   const detail = el("div", "detail", el("div", "about", portrait, el("div", "", title, words, amount)), act, way, off, usedFor);
 
   let said: { readonly item: ItemId; readonly text: string } | null = null;
@@ -233,6 +235,8 @@ export function createBagPage(game: GameHandle, { tooltip, hands, hotbar, search
     const wanted = JSON.stringify([id, sluices]);
     if (uses.dataset.shown === wanted) return;
     uses.dataset.shown = wanted;
+    // Zur Schleuse führt kein Rezept, dort gibt es nichts zu drücken.
+    nextKey.classList.toggle("hidden", found.length === 0);
     uses.replaceChildren(
       ...sluices.map((need) => useRow(id, texts.carried.sluice, need)),
       ...found.map(({ recipe, need }) => useRow(recipe.result.item, itemName(content, recipe.result.item), need, () => showRecipe(recipe.id))),
