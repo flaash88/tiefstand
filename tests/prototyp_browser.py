@@ -35,6 +35,7 @@ class Game:
                 storage,
             )
         self.page.goto(url, wait_until="commit", timeout=60000)
+        self.enter_selected_slot()
 
     @staticmethod
     def expose_camera(route):
@@ -179,6 +180,14 @@ class Game:
         tick=self.page.evaluate("session.state.tick")
         self.wait(f"s.tick>{tick}",30000)
 
+    def enter_selected_slot(self):
+        start = self.button(".start.listed")
+        expect(start).to_be_visible(timeout=60000)
+        if self.mobile:
+            self.tap(start.locator(".berth.selected .berth-play"))
+        else:
+            self.page.keyboard.press("Enter")
+
     def record_events(self):
         self.page.evaluate("""() => {
             window.k3Events=[];
@@ -191,6 +200,7 @@ class Game:
     def intro(self):
         intro = self.button(".intro")
         expect(intro).to_be_visible(timeout=60000)
+        expect(intro.locator("h1")).to_have_count(0)
         forward = intro.locator(".choice")
         pages = []
         for _ in range(8):
@@ -455,12 +465,17 @@ class Game:
 
     def save_check(self):
         pose_before=self.state()["position"]
+        slot = self.page.evaluate("saves.slot")
+        backups = self.page.evaluate("saves.backups()")
+        assert backups, "Die Sicherung vor der Schleuse fehlt."
         before=self.page.evaluate("""() => ({seed:session.state.seed,pegel:session.state.water.surfaceY,
             quests:session.state.progress.quests,bag:session.state.players[0].inventory.counts,
             tiles:session.state.tileChanges})""")
         self.page.reload(wait_until="domcontentloaded",timeout=60000)
+        self.enter_selected_slot()
         self.ready()
         self.wait("p.position && s.water.surfaceY===31", 60000)
+        assert self.page.evaluate("saves.slot") == slot
         after=self.page.evaluate("""() => ({seed:session.state.seed,pegel:session.state.water.surfaceY,
             quests:session.state.progress.quests,bag:session.state.players[0].inventory.counts,
             tiles:session.state.tileChanges})""")
@@ -476,7 +491,8 @@ class Game:
         self.tap(self.page.get_by_role("button",name="Zurückkehren",exact=True))
         self.wait("s.water.surfaceY===11 && !s.water.lowering && s.progress.repairedSluices.includes('riffschleuse') && !s.progress.openedSluices.includes('riffschleuse')", 120000)
         self.ready()
-        assert self.page.evaluate("localStorage.getItem('tiefstand.sicherung.1')!==null")
+        assert self.page.evaluate("saves.slot") == slot
+        assert self.page.evaluate("saves.backups()") == backups
         self.report("Fortschritt nach Neuladen erhalten. Sicherung vor der Schleuse geladen: hoher Pegel, reparierte und geschlossene Schleuse.")
 
     def snapshot(self, name):
@@ -486,11 +502,18 @@ class Game:
     def progress(self, name):
         self.output.mkdir(parents=True, exist_ok=True)
         entries = self.page.evaluate("""async () => {
-            const archive = Object.fromEntries(
-                Object.keys(localStorage).filter(key => key.startsWith("tiefstand.sicherung."))
-                    .map(key => [key, localStorage.getItem(key)])
-            );
-            archive["tiefstand.spielstand"] = await saves.exportSave().text();
+            const archive = {"tiefstand.spielstand": await saves.exportSave().text()};
+            const backups = saves.backups().toReversed();
+            if (backups.length > 0) {
+                // Das tragbare Zwischenformat kann F8 beim Fortsetzen wieder einlesen.
+                const { createSaveStore } = await import("/src/engine/saveStore.ts");
+                const { unpack } = await import("/src/engine/packing.ts");
+                const store = createSaveStore(() => indexedDB);
+                for (const [index, {id}] of backups.entries()) {
+                    const data = await store.backup(id);
+                    if (data) archive[`tiefstand.sicherung.${index + 1}`] = await unpack(data);
+                }
+            }
             return archive;
         }""")
         (self.output / f"{self.label}-{name}.json").write_text(json.dumps(entries), encoding="utf-8")
@@ -511,7 +534,7 @@ def main():
     parser.add_argument("--canvas", action="store_true", help="Phasers Canvas-Fallback verwenden")
     parser.add_argument("--browser", default="/usr/bin/chromium")
     parser.add_argument("--output", type=Path, default=Path("/tmp/tiefstand-k3"))
-    parser.add_argument("--format", choices=("pc","handy","beide"), default="beide")
+    parser.add_argument("--format", choices=("pc","handy","beide"), default="pc")
     args = parser.parse_args()
     with sync_playwright() as pw:
         browser = pw.chromium.launch(

@@ -22,6 +22,8 @@ const SIZE = 0.6;
 const DRAFT = SIZE / 2;
 /** Felder pro Sekunde. Langsam genug, dass man es fallen sieht. */
 const FALL_SPEED = 6;
+/** So schnell trägt die Salzschicht es wieder hinauf. */
+const RISE_SPEED = 1.5;
 /** So nah muss die Figur seiner Mitte kommen. Kleiner als ein halbes Feld, sonst griffe man durch Wände. */
 const TOUCH = 0.4;
 
@@ -88,7 +90,11 @@ export function advanceBundles(step: Step): void {
 
 function sink(bundle: BundleState, world: World, surfaceY: number): BundleState {
   const { x, y } = bundle.position;
-  if (world.isUnderWater(x, y - DRAFT)) return bundle;
+  if (world.isUnderWater(x, y - DRAFT)) {
+    const depth = y - DRAFT - world.saltY;
+    const isUnderRoof = world.isSolid(Math.floor(x), firstTile(y - SIZE) - 1);
+    return depth <= 0 || isUnderRoof ? bundle : { ...bundle, position: { x, y: y - Math.min(depth, RISE_SPEED * STEP_SECONDS) } };
+  }
   const edge = lastTile(y) + 1;
   let next = y + FALL_SPEED * STEP_SECONDS;
   if (world.isSolid(Math.floor(x), edge)) next = Math.min(next, edge);

@@ -58,11 +58,18 @@ Fokus hat, steht das Spiel. Der Befehl wirkt nach dem Klick zurück ins Spiel.
 step(Zustand, { Eingaben und Befehle mit Spieler-ID }) → { neuer Zustand, Ereignisse }
 ```
 
-- **Reihenfolge:** Befehle, dann ein Spieler nach dem anderen (`players.ts`), Wasser (`water.ts`), Bündel (`bundles.ts`), Uhr (`clock.ts`), zuletzt Quests, Gespräche und Funk (`story.ts`).
+- **Reihenfolge:** Befehle, dann ein Spieler nach dem anderen (`players.ts`), Wasser (`water.ts`), Bündel (`bundles.ts`), Wesen (`actors.ts`), Uhr (`clock.ts`), zuletzt Quests, Gespräche und Funk (`story.ts`).
 - **Allein** treibt `src/core/soloSession.ts` die Simulation im Browser an.
 - **Im Koop** (F5) läuft dieselbe Simulation auf dem Server.
 - **Wasser:** Das Meer ergibt sich aus dem Pegel und der Verbindung zum linken oder rechten Kartenrand. Nur Restseen
   stehen Feld für Feld im Zustand. Wer Kacheln ändert, nimmt `changeTiles` aus `water.ts`, sonst merkt das Wasser nichts.
+- **Schwall und Regen:** Bricht ein Becken auf, verteilt `spill` in `water.ts` sein Wasser nach unten. Was keinen Halt findet,
+  liegt drei Sekunden in `water.spills`. Den früheren Stand merkt sich `water.drained`, `fillWithRain` füllt bis dorthin auf.
+- **Fest ist nicht dicht:** Ob eine Kachel die Figur aufhält, sagt `isSolid`, ob sie Wasser aufhält, `holdsWater`.
+- **Geschützte Orte** stehen als `zones` in der Karte (`zones.ts`), die Salzschicht als `saltY` (`salt.ts`). Ob ein Raum dicht und
+  seine Luft frisch ist, beantwortet `airAt` in `rooms.ts`.
+- **Zufall** kommt nur aus `randomAt(Zustand, Zweck)` in `random.ts`. Bilder und Klänge dürfen weiter würfeln, wie sie wollen.
+- **Wer Kacheln von Hand ändert,** gibt den Tag mit (`TileChange.day`). Daran hängen Nachwachsen und die Frage, was gebaut ist.
 - **Funde und Kosten:** Wer etwas findet, bekommt es über `gather`, bezahlt wird mit `useUp`, beide in `bundles.ts`. Sonst weiß
   das Spiel nicht, was bei einer Ohnmacht liegen bleibt.
 - **Neue Regeln** dürfen nichts außerhalb von `GameState` ablegen, sonst laufen Spielstand und Koop auseinander.
