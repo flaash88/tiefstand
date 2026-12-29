@@ -5,6 +5,7 @@ import { build, mine } from "./digging";
 import { bestTool } from "./inventory";
 import { airFactorOf, boostOf, createFighter, worksWithTool } from "./fighter";
 import { act, paceOf, prepareFighter } from "./fighting";
+import { look } from "./looking";
 import { isHeadUnderWater, isSwimming, movePlayer } from "./movement";
 import { isInHarbor, nearbyObject, spawnPoint } from "./objects";
 import { emit, findPlayer, updatePlayer, updateProgress, type Step } from "./step";
@@ -50,7 +51,7 @@ export function stepPlayer(step: Step, before: PlayerState, input: InputFrame): 
 
   if (isOut) comeRound(step, id);
   else {
-    if (!walk && worksWithTool(ready)) faceAim(step, id, input);
+    if (!walk) look(step, ready, input);
     act(step, id);
     if (walk) facePartner(step, id);
     breathe(step, id);
@@ -70,14 +71,6 @@ export function stepPlayer(step: Step, before: PlayerState, input: InputFrame): 
   mine(step, id, isFree ? input : { ...input, mine: false }, !lastInput.mine);
   // Mit freiem Zielpunkt zieht man beim Halten ganze Reihen. Ohne ihn wüsste niemand, wo die nächste Planke landet.
   if (isFree && input.build && (!lastInput.build || input.aim)) build(step, id);
-}
-
-/** Wer an einem Zielpunkt arbeitet, schaut hin. Direkt über oder unter der Figur bleibt die Blickrichtung. */
-function faceAim(step: Step, id: PlayerId, { aim, mine: isMining, build: isBuilding }: InputFrame): void {
-  const player = findPlayer(step.state, id);
-  if (!player || player.presence !== "here" || !aim || !(isMining || isBuilding)) return;
-  const side = aim.x - player.position.x;
-  if (Math.abs(side) > step.content.tuning.player.width / 2) updatePlayer(step, id, { facing: side > 0 ? "right" : "left" });
 }
 
 function breathe(step: Step, id: PlayerId): void {

@@ -81,6 +81,8 @@ export interface PlayerControl {
   /** Restzeit, in der ein zu früher Sprung bei der Landung noch zählt (ab F2). */
   readonly jumpBufferSeconds: number;
   readonly mining: { readonly tile: TilePos; readonly seconds: number } | null;
+  /** So lange schaut die Figur noch zur Maus. Fehlt es, schaut sie dorthin, wohin sie läuft. */
+  readonly lookSeconds?: number;
 }
 
 /** Je Spieler aus dem Zustand abgeleitete Angaben für die Anzeige. Werden nicht gespeichert. */

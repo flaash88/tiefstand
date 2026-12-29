@@ -45,7 +45,8 @@ const diver = {
   inventory: { counts: { chalk: 3, bottle: 1 } },
   selectedPlaceable: "ladder",
   control: {
-    lastInput: { ...IDLE_INPUT, mine: true, aim: { x: 5.5, y: 3.5 } },
+    lastInput: { ...IDLE_INPUT, mine: true, aim: { x: 5.5, y: 3.5 }, aimMoved: true },
+    lookSeconds: 2.5,
     airborneSeconds: 0,
     jumpBufferSeconds: 0,
     mining: { tile: { x: 5, y: 3 }, seconds: 0.25 },
