@@ -1,4 +1,5 @@
 import type { FighterState } from "./combat";
+import type { ItemDef } from "./content";
 import type { InputFrame } from "./input";
 import type { InventoryState } from "./inventory";
 import type { PlacedId } from "./placed";
@@ -8,6 +9,19 @@ import type { ItemId, ObjectId, PlayerId, TilePos, Vec2 } from "./world";
 export const MAX_PLAYERS = 4;
 
 export type Facing = "left" | "right";
+
+/** So viele Plätze der Schnellleiste belegt man selbst, die Zahlen 4 bis 9. Davor liegen fest Werkzeug, Nahkampf und Fernwaffe. */
+export const HOTBAR_PLACES = 6;
+/** Was dort liegen darf: alles, was man in die Hand nehmen, bauen oder essen kann. */
+export const HOTBAR_KINDS: readonly ItemDef["kind"][] = ["placeable", "weapon", "gadget", "food"];
+
+/** Was auf den eigenen Plätzen der Schnellleiste liegt. Es sind nur Verweise, die Dinge selbst bleiben in `inventory`. */
+export interface HotbarState {
+  /** Genau `HOTBAR_PLACES` Einträge, jedes Ding höchstens einmal. Es bleibt auch liegen, wenn gerade keines mehr da ist. */
+  readonly places: readonly (ItemId | null)[];
+  /** Der Spieler hat sie einmal selbst geordnet. Ab dann legt sich Neues nicht mehr von selbst dazu. */
+  readonly isArranged: boolean;
+}
 
 /** Was die Figur gerade tut. Bestimmt Bewegungsregeln, Grafik und Klang. */
 export type PlayerPose = "idle" | "run" | "jump" | "fall" | "climb" | "swim";
@@ -69,6 +83,8 @@ export interface PlayerState {
   readonly talk?: TalkState | null;
   /** Bauteil, das `InputFrame.build` als Nächstes setzt. */
   readonly selectedPlaceable: ItemId | null;
+  /** Fehlt in Ständen aus der Zeit davor: leer und noch nie geordnet. */
+  readonly hotbar?: HotbarState;
   readonly control: PlayerControl;
 }
 

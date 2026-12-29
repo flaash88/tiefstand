@@ -21,7 +21,13 @@
 #ui[data-controls="touch"] .desk { display: none; }
 
 .desk header { align-items: center; gap: 16px; }
-.desk .title { flex: none; padding: 0; font-size: var(--t3); }
+.desk .page { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.desk-tabs { flex: none; display: flex; align-items: flex-end; gap: 14px; }
+/* Der Strich gehört zum Reiter vorn. Tab steht am anderen, dorthin führt die Taste. */
+#ui .desk-tab { display: flex; align-items: center; gap: 8px; height: auto; padding: 0 0 6px; font: 400 var(--t2)/1 var(--pixel); color: var(--salt-dim); background: none; box-shadow: inset 0 -3px 0 transparent; }
+#ui .desk-tab[aria-selected="true"] { color: var(--salt); box-shadow: inset 0 -3px 0 var(--brass); }
+.desk-tab[aria-selected="true"] kbd { display: none; }
+.desk-tab kbd { position: static; }
 #ui .desk .leave { display: flex; gap: 8px; width: auto; height: 32px; padding: 0 2px; font-size: 14px; background: none; box-shadow: none; }
 #ui .desk .leave:is(:hover, :focus-visible) { box-shadow: var(--edge); }
 .desk .leave kbd { position: static; }
@@ -113,6 +119,52 @@
 #ui .owned.worn { --frame: var(--salt); box-shadow: var(--edge); }
 #ui .owned.in-hand { --frame: var(--brass); background: #4a3218; box-shadow: var(--edge); }
 
+/* ---- Tasche ---- */
+
+.desk { --cell: 58px; --cell-gap: 9px; }
+.workspace:has(.things) { grid-template-columns: calc(4 * var(--cell) + 3 * var(--cell-gap) + 22px) minmax(0, 1fr); }
+.things { display: flex; flex-wrap: wrap; align-content: flex-start; align-items: flex-start; gap: 14px var(--cell-gap); }
+.kind { flex: none; width: calc(4 * var(--cell) + 3 * var(--cell-gap)); }
+.kind.half { width: calc(2 * var(--cell) + var(--cell-gap)); }
+#ui .things h2 { margin: 0 0 8px; white-space: nowrap; }
+.kind.half .sign { display: none; }
+.cells { display: flex; flex-wrap: wrap; gap: var(--cell-gap); }
+#ui .cell { --frame: var(--line-dim); --dot: 3px; position: relative; box-sizing: border-box; width: var(--cell); height: var(--cell); min-height: 0; display: grid; place-items: center; background: var(--panel); box-shadow: var(--edge); scroll-margin: 8px; }
+#ui .cell:hover:not(.selected, .wear) { background: var(--ink-soft); }
+#ui .cell.selected { --frame: var(--salt); background: var(--picked); z-index: 1; }
+#ui .cell.in-hand { --frame: var(--brass); background: #4a3218; }
+#ui .cell.in-hand.selected { --frame: var(--salt); }
+.cell .count { position: absolute; right: 2px; bottom: 1px; padding: 0 1px 0 4px; font: 400 var(--t2)/1 var(--pixel); color: var(--salt); background: inherit; }
+.cell .count:empty { display: none; }
+.cell kbd { position: absolute; left: -4px; top: -6px; }
+#ui .cell.wear { --frame: #44575c; background: transparent; pointer-events: auto; }
+.cell.wear .picture { opacity: 0.35; }
+.away .picture { opacity: 0.35; }
+
+#ui .detail .about p.amount { color: var(--salt-dim); }
+#ui .detail .amount:empty { display: none; }
+.things + .detail .act, .shelf:has(.things) + .detail .act { position: static; margin-top: 14px; }
+.way { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 5px 10px; padding: 3px 0; font-size: 14px; color: var(--salt-dim); }
+.numbers { display: flex; gap: 4px; }
+.way kbd { position: static; font-size: 12px; }
+/* Hier liegt es schon. */
+.way .here { background: var(--brass); }
+#ui .used-for h2 { margin: 16px 0 6px; }
+#ui .use { width: 100%; min-height: 44px; display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 2px 6px 2px 0; text-align: left; --dot: 3px; }
+#ui button.use:hover { background: var(--ink-soft); }
+.use strong, .use b { font: 400 var(--t2)/1.05 var(--pixel); color: var(--salt); overflow-wrap: anywhere; hyphens: auto; }
+
+/* ---- Ziehen ---- */
+
+.carried-along { position: absolute; left: 0; top: 0; z-index: 9; pointer-events: none; filter: drop-shadow(0 6px 0 rgb(0 0 0 / 0.35)); }
+html.dragging .tooltip { display: none; }
+html.dragging #ui button:hover { filter: none; }
+#ui .slot.takes { --frame: var(--salt-dim); }
+#ui .slot.takes .picture { opacity: 1; }
+#ui .slot.refuses > * { opacity: 0.3; }
+#ui .slot.over { --frame: var(--salt); background: var(--picked); }
+#ui .slot.landed { animation: bump 0.28s ease-out; }
+
 /* ---- Was sonst noch dasteht, weicht in den freien Teil aus ---- */
 
 #ui[data-controls="keys"].desk-open .radio { left: calc((100vw - var(--desk-width) + 186px) / 2); width: min(560px, calc(100vw - var(--desk-width) - 240px)); }
@@ -122,10 +174,12 @@
 
 @media (max-width: 1240px), (max-height: 680px) {
   .desk { --list: minmax(0, 0.8fr); --row: 42px; --gap: 14px; padding: 12px 12px 10px 28px; max-height: calc(100vh - var(--top) - var(--bottom) - 90px); }
-  .desk .title { font-size: var(--t2); }
   #ui .desk .leave { font-size: 0; }
   #ui .desk .leave kbd { font-size: 12px; }
   .desk .scale-line { margin: 6px 0 8px; }
+  .desk { --cell: 46px; --cell-gap: 7px; }
+  #ui .cell { --dot: 2px; }
+  #ui .use { min-height: 34px; grid-template-columns: 24px minmax(0, 1fr) auto; --dot: 2px; }
   .recipe .picture, .costs .picture { --dot: 2px; }
   .detail .portrait { --dot: 4px; padding: 6px; }
   .detail .about { gap: 12px; }
@@ -141,10 +195,20 @@
 @media (min-width: 1700px) and (min-height: 900px) {
   #ui { --desk-width: min(876px, calc(50vw - 60px)); }
   .desk { --list: 292px; --row: 60px; --gap: 30px; padding: 22px 28px 20px 46px; font-size: 17px; }
-  .desk .title { font-size: var(--t4); }
+  .desk-tabs { gap: 22px; }
+  #ui .desk-tab { font-size: var(--t3); padding-bottom: 8px; }
   #ui .desk .leave { font-size: 16px; }
   .finder { height: 40px; max-width: 300px; }
   .desk .scale-line { margin: 14px 0 20px; }
+  .desk { --cell: 78px; }
+  .things { row-gap: 20px; }
+  .kind.half .sign { display: block; }
+  #ui .cell { --dot: 4px; }
+  .cell .count { right: 3px; bottom: 2px; }
+  .way { font-size: 16px; }
+  .way kbd { font-size: 13px; }
+  #ui .used-for h2 { margin: 24px 0 8px; }
+  #ui .use { min-height: 58px; grid-template-columns: 48px minmax(0, 1fr) auto; gap: 18px; --dot: 4px; }
   .recipe .picture { --dot: 4px; }
   #ui .recipe { gap: 16px; padding: 4px 12px; }
   .detail .about { gap: 26px; }

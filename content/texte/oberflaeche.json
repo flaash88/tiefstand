@@ -166,6 +166,13 @@
     "putAway": "Weglegen"
   },
   "desk": {
+    "keys": {
+      "tab": "Tab",
+      "craft": "E",
+      "use": "E",
+      "favourite": "G",
+      "search": "R"
+    },
     "tool": "Wirkt von selbst, solange du es hast.",
     "placeable": "Klick: in die Hand. Rechtsklick: gleich losbauen.",
     "weapon": "Klick: tragen.",
@@ -182,6 +189,7 @@
       "furniture": "Einrichtung",
       "food": "Essen",
       "clothing": "Kleidung",
+      "material": "Material",
       "named": "Heißt so",
       "needing": "Braucht das"
     },
@@ -195,17 +203,33 @@
     "harborOnly": "Geht nur im Haus.",
     "stationMissing": "Dafür fehlt im Haus noch der Werkplatz.",
     "oneIsEnough": "Einmal genügt.",
-    "many": "Rechtsklick: gleich mehrere.",
-    "keys": {
-      "craft": "E",
-      "favourite": "G",
-      "search": "Tab"
+    "many": "Rechtsklick: gleich mehrere."
+  },
+  "carried": {
+    "title": "Tasche",
+    "search": "Tasche durchsuchen",
+    "searchFor": "Suchen",
+    "nothing": "So etwas trägst du nicht mit dir herum.",
+    "count": "{count} in der Tasche",
+    "use": { "hold": "In die Hand", "putAway": "Weglegen", "wear": "Tragen", "eat": "Essen" },
+    "worn": "Trägst du.",
+    "held": "Hältst du.",
+    "build": "Rechtsklick: gleich losbauen.",
+    "places": "legt es auf diesen Platz",
+    "takeOff": "nimmt es von der Leiste",
+    "takeOffKey": "Entf",
+    "usedFor": "Dafür brauchst du es",
+    "sluice": "Schleuse",
+    "wear": {
+      "helmet": { "name": "Kopf", "empty": "Nur Haare. Bisher hat das gereicht." },
+      "jacket": { "name": "Schultern", "empty": "Der Schal wärmt. Aufhalten tut er nichts." }
     }
   },
   "hotbar": {
     "none": "Keiner in der Tasche.",
     "noneOf": { "ladder": "Keine in der Tasche." },
     "how": "Rechtsklick in die Welt: hinstellen.",
+    "free": { "name": "Freier Platz", "how": "Hier ist noch frei. Zieh etwas aus der Tasche herunter." },
     "pickFirst": "Such dir erst ein Bauteil aus, unten in der Leiste oder mit dem Mausrad.",
     "makeFirst": "Zum Bauen brauchst du ein Bauteil. C öffnet die Tasche.",
     "tool": { "name": "Werkzeug", "how": "Links in die Welt: abbauen.", "bare": "Nur die Hände. Für Algen reicht es." },
@@ -230,6 +254,7 @@
       "name": "Essen",
       "key": "Q",
       "how": "Q: essen.",
+      "byNumber": "{number}: essen.",
       "nothingToEat": "Nichts zu essen dabei.",
       "stillChewing": "Du kaust noch.",
       "notHungry": "Du bist satt.",
@@ -288,13 +313,16 @@
         ]
       },
       {
-        "title": "Beim Craften",
+        "title": "Tasche und Craften",
         "keys": [
-          { "key": "Pfeile", "does": "Rezept oder Gruppe wählen" },
-          { "key": "E", "does": "Craften" },
+          { "key": "Tab", "does": "Tasche oder Craften" },
+          { "key": "Pfeile", "does": "Wählen" },
+          { "key": "E", "does": "Craften, in die Hand" },
           { "key": "Rechtsklick", "does": "Gleich mehrere" },
+          { "key": "1 bis 9", "does": "Auf die Leiste legen" },
+          { "key": "Entf", "does": "Von der Leiste nehmen" },
           { "key": "G", "does": "Liebling" },
-          { "key": "Tab", "does": "Suchen" }
+          { "key": "R", "does": "Suchen" }
         ]
       },
       {
