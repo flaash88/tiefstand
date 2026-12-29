@@ -64,9 +64,35 @@ interface Grains {
   readonly gain: number;
 }
 
+/** Ein angeschlagener Körper. Ein kurzes Geräusch stößt ihn an, und er schwingt in seinen eigenen Tönen nach. */
+interface Ring {
+  readonly at?: number;
+  readonly gain: number;
+  /** Eigentöne: Tonhöhe, Zeit bis zum Verklingen und Stärke. */
+  readonly modes: readonly (readonly [hertz: number, seconds: number, gain: number])[];
+  /** Wie lang der Anstoß dauert. Kurz ist hart, lang ist weich. */
+  readonly strike?: number;
+}
+
+/** Eine Stimme aus vielen Obertönen, die einen Bogen macht: hinauf und wieder hinunter. */
+interface Call {
+  readonly at?: number;
+  readonly gain: number;
+  readonly seconds: number;
+  readonly from: number;
+  readonly top: number;
+  readonly to: number;
+  /** Welche Gegend von Obertönen heraussticht, in Hertz. */
+  readonly formant: number;
+  /** 0 ist rein, 1 ist heiser. */
+  readonly rough: number;
+}
+
 export interface Track {
   tone(sound: Sound): void;
   hiss(sound: Hiss): void;
+  ring(ring: Ring): void;
+  call(call: Call): void;
   /** Viele kurze Geräusche: Brösel, Splitter, Tropfen. */
   grains(grains: Grains): void;
   /** Gleicher Klang, aber jedes Mal ein wenig anders. */
@@ -111,6 +137,43 @@ export function render(seconds: number, rate: number, seed: number, paint: (trac
       // Ein schmales Band lässt weniger durch. Ausgeglichen meint `gain` überall ungefähr dasselbe.
       const level = Math.sqrt(1 + sharpness) * 1.6;
       add(sound, (frequency) => band(random() * 2 - 1, frequency) * level);
+    },
+    ring({ at = 0, gain, modes, strike = 0.0015 }) {
+      const start = Math.round(at * rate);
+      const push = Math.max(2, Math.round(strike * rate));
+      // Alle Eigentöne bekommen denselben Stoß, wie bei einem echten Körper.
+      const blow = Float32Array.from({ length: push }, (_, index) => (random() * 2 - 1) * Math.sin((Math.PI * (index + 0.5)) / push));
+      for (const [hertz, ringing, share] of modes) {
+        const length = Math.min(samples.length - start, Math.ceil(ringing * rate) + push);
+        if (length <= 0) continue;
+        const band = createBand(rate, Math.max(0.7, (Math.PI * hertz * ringing) / SILENCE));
+        const sounding = Float32Array.from({ length }, (_, index) => band(blow[index] ?? 0, hertz));
+        // Ein langer Ton nimmt vom Stoß weniger auf. Auf gleiche Höhe gebracht meint `share` überall dasselbe.
+        let peak = 0;
+        for (const value of sounding) peak = Math.max(peak, Math.abs(value));
+        for (let index = 0; index < length; index++) samples[start + index] = (samples[start + index] ?? 0) + ((sounding[index] ?? 0) / (peak || 1)) * share * gain;
+      }
+    },
+    call({ at = 0, gain, seconds: lasting, from, top, to, formant, rough }) {
+      const start = Math.round(at * rate);
+      const length = Math.min(samples.length - start, Math.round(lasting * rate));
+      const [climb, turn] = [0.28, 12];
+      let phase = 0;
+      let wobble = 0;
+      for (let index = 0; index < length; index++) {
+        const share = index / length;
+        const bend = share < climb ? from + (top - from) * Math.sin(((share / climb) * Math.PI) / 2) : top + (to - top) * ((share - climb) / (1 - climb)) ** 1.4;
+        wobble += (random() * 2 - 1 - wobble) * (turn / 100);
+        phase += (2 * Math.PI * bend * (1 + wobble * 0.02 * rough)) / rate;
+        let sum = 0;
+        for (let part = 1; part <= 7 && part * bend < rate * 0.4; part++) {
+          const distance = Math.log2((part * bend) / formant);
+          sum += Math.sin(phase * part) * Math.exp(-distance * distance * 1.6);
+        }
+        const flutter = 1 - rough * 0.5 * (0.5 + 0.5 * Math.sin((2 * Math.PI * 62 * index) / rate));
+        const shape = Math.min(1, share / 0.12) * Math.min(1, (1 - share) / 0.4) ** 1.5;
+        samples[start + index] = (samples[start + index] ?? 0) + sum * flutter * shape * gain;
+      }
     },
     grains({ at = 0, over, count, low, high, decay, gain }) {
       for (let index = 0; index < count; index++) {

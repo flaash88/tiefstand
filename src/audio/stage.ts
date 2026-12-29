@@ -1,10 +1,12 @@
-import type { SoundChannel } from "../contracts/modules";
 import { LOOP_RATE, RATE, type Loops } from "./library";
-import { levelOf, type SoundName } from "./sounds";
+import { createCrowd, rankOf } from "./crowd";
+import { levelOf, partsOf, type SoundName } from "./sounds";
 import type { LoweringMix } from "./lowering";
 import { MUSIC_RATE, type RenderedMusic } from "./music/fragments";
 import type { Surroundings } from "./surroundings";
 import { createRandom, type Samples } from "./synth";
+import { createVariation } from "./variation";
+import type { Channel } from "./volume";
 
 export interface Placement {
   readonly gain?: number;
@@ -15,7 +17,7 @@ export interface Placement {
   /** In Sekunden ab jetzt. */
   readonly delay?: number;
   /** Klingt direkt am Ohr: weder dumpf unter Wasser noch leise in der Pause. Es gilt nur der Regler dieses Kanals. */
-  readonly direct?: Exclude<SoundChannel, "all">;
+  readonly direct?: Exclude<Channel, "all">;
   /** Kommt durchs Funkgerät: am Regler des Funks, ohne Höhen und Tiefen. Geht `direct` vor. */
   readonly onAir?: boolean;
 }
@@ -38,10 +40,23 @@ export interface Stage {
   /** Stärke des Funkrauschens, 0 ist aus. */
   radio(strength: number): void;
   /** 0 ist still. */
-  setLoudness(channel: SoundChannel, loudness: number): void;
+  setLoudness(channel: Channel, loudness: number): void;
+  /** Macht Platz für das, was gerade Vorrang hat. `null`: Alles klingt wie immer. */
+  giveWay(to: Urgent | null): void;
   /** Dämpft nur die Welt, zum Beispiel in der Pause. */
   hush(share: number): void;
 }
+
+/** Was Vorrang vor allem Übrigen hat, siehe `Rank` in crowd.ts: die eigene Luft, dann eine Stimme. */
+export type Urgent = "life" | "voice";
+/** So viel bleibt dann vom Rest. Wer weiter unten steht, macht mehr Platz. */
+const YIELDING: Readonly<Record<Urgent, Readonly<Record<"voice" | "own" | "music" | "ambience", number>>>> = {
+  life: { voice: 0.75, own: 0.75, music: 0.5, ambience: 0.5 },
+  voice: { voice: 1, own: 0.75, music: 0.5, ambience: 0.5 },
+};
+const FREE = { voice: 1, own: 1, music: 1, ambience: 1 };
+/** So schnell verstummt, wer für etwas Wichtigeres Platz macht, in Sekunden. */
+const CUT = 0.03;
 
 /** Verstärkung der Dauerklänge bei voller Stärke. Leise genug, dass Schritte und Schläge darüber stehen. */
 const LEVELS = { waves: 0.42, surf: 0.5, wind: 0.6, whistle: 0.12, deep: 0.32, flow: 0.62, rumble: 0.7, radio: 0.3, echo: 0.55 };
@@ -52,8 +67,8 @@ const MUFFLED = 620;
 const DIVE = 0.05;
 const DRIFT = 0.7;
 
-/** `takes` füllt sich nach und nach. Ein Klang, von dem es noch keine Fassung gibt, bleibt still. */
-export function createStage(context: BaseAudioContext, loops: Loops, takes: ReadonlyMap<SoundName, readonly Samples[]>): Stage {
+/** `takes`: je Klang seine Teile, je Teil die Fassungen. Füllt sich nach und nach. Ein Klang, dem noch ein Teil fehlt, bleibt still. */
+export function createStage(context: BaseAudioContext, loops: Loops, takes: ReadonlyMap<SoundName, readonly (readonly Samples[])[]>): Stage {
   const random = createRandom(7);
 
   const gain = (value: number, target?: AudioNode) => {
@@ -102,13 +117,19 @@ export function createStage(context: BaseAudioContext, loops: Loops, takes: Read
   limiter.release.value = 0.18;
   limiter.connect(context.destination);
   const master = gain(0, limiter);
-  const channels = { all: master, world: gain(0, master), radio: gain(0, master), music: gain(0, master) };
+  const channels = { all: master, world: gain(0, master), radio: gain(0, master), music: gain(0, master), voice: gain(0, master) };
   const world = gain(1, channels.world);
   /** Hier geht alles durch, was über Wasser klingt. Unter Wasser bleibt davon ein dumpfer Rest. */
   const air = filter("lowpass", CLEAR, 0.4, world);
+  /** Wer wem Platz macht, siehe `YIELDING`. Die Umgebung hat zwei Wege, weil manches am dumpfen Filter vorbeigeht. */
+  const own = gain(1, air);
+  const ambience = gain(1, air);
+  const ground = gain(1, world);
+  const radio = gain(1, channels.radio);
+  const score = gain(1, channels.music);
 
   /** Musik, die in der Welt spielt, geht unter Wasser genauso unter. */
-  const musicAir = filter("lowpass", CLEAR, 0.4, channels.music);
+  const musicAir = filter("lowpass", CLEAR, 0.4, score);
   const musicSet = filter("highpass", 420, 0.6, filter("lowpass", 2600, 0.6, musicAir));
 
   const echoSend = gain(0);
@@ -130,7 +151,7 @@ export function createStage(context: BaseAudioContext, loops: Loops, takes: Read
 
   // Meer: unten Brandung, darüber Gischt, die mit jeder Welle kommt und geht.
   const wavesSide = context.createStereoPanner();
-  wavesSide.connect(air);
+  wavesSide.connect(ambience);
   const waves = gain(0, wavesSide);
   const surge = gain(0.6 * LEVELS.waves, waves);
   sway(surge.gain, 0.45 * LEVELS.waves, 8.3, 5.1);
@@ -141,77 +162,100 @@ export function createStage(context: BaseAudioContext, loops: Loops, takes: Read
   loop(soft, filter("bandpass", 1500, 0.4, spray));
 
   // Wind: ein breites Band, dessen Tonhöhe wandert, und ein Pfeifen, das erst bei Sturm dazukommt.
-  const wind = gain(0, air);
+  const wind = gain(0, ambience);
   const gust = gain(0.65 * LEVELS.wind, wind);
   sway(gust.gain, 0.35 * LEVELS.wind, 11.7, 4.3);
   const howl = filter("bandpass", 420, 0.9, gust);
   sway(howl.frequency, 170, 11.7, 6.9);
   loop(soft, howl);
-  const whistle = gain(0, air);
+  const whistle = gain(0, ambience);
   const reed = filter("bandpass", 1050, 14, whistle);
   sway(reed.frequency, 330, 13.1, 5.7);
   loop(soft, reed);
 
   // Unter Wasser: Druck auf den Ohren. Läuft am dumpfen Filter vorbei, er ist schon tief.
-  const depths = gain(0, world);
+  const depths = gain(0, ground);
   loop(deep, filter("lowpass", 260, 0.5, filter("highpass", 60, 0.5, depths)));
 
   // Ablaufendes Meer.
-  const flowing = gain(0, air);
+  const flowing = gain(0, ambience);
   loop(deep, filter("lowpass", 900, 0.4, filter("highpass", 80, 0.5, flowing)));
   loop(soft, filter("bandpass", 700, 0.5, flowing));
 
   // Das Grollen geht durch den Fels und damit auch unter Wasser ungedämpft ans Ohr.
-  const rumbling = gain(0, world);
+  const rumbling = gain(0, ground);
   loop(deep, filter("lowpass", 170, 0.8, filter("highpass", 38, 0.5, rumbling)));
 
-  const receiver = filter("highpass", 420, 0.6, filter("lowpass", 2600, 0.6, channels.radio));
-  const onAir = gain(0, channels.radio);
+  /** Steht nur offen, solange jemand spricht. Nach dem Klick ist sofort Ruhe, auch wenn dahinter gerade noch etwas schwappt. */
+  const spoken = gain(0, radio);
+  const receiver = filter("highpass", 420, 0.6, filter("lowpass", 2600, 0.6, spoken));
+  const onAir = gain(0, spoken);
   loop(bufferOf([loops.radio], LOOP_RATE), onAir);
 
   const buffers = new Map<Samples, AudioBuffer>();
-  const lastTake = new Map<SoundName, number>();
-  /** Nie zweimal hintereinander dieselbe Fassung. */
-  const bufferFor = (name: SoundName) => {
-    const ready = takes.get(name) ?? [];
-    const step = ready.length > 1 ? 1 + Math.floor(random() * (ready.length - 1)) : 0;
-    const take = ((lastTake.get(name) ?? 0) + step) % Math.max(1, ready.length);
-    const samples = ready[take];
-    if (!samples) return null;
-    lastTake.set(name, take);
+  const bufferFor = (samples: Samples) => {
     const buffer = buffers.get(samples) ?? bufferOf([samples]);
     buffers.set(samples, buffer);
     return buffer;
   };
+  const variation = createVariation(random);
+  const crowd = createCrowd();
+  const voices = new Map<number, { readonly level: GainNode; readonly sources: readonly AudioBufferSourceNode[] }>();
 
+  let urgent: Urgent | null = null;
   let wasSubmerged = false;
 
   return {
     play(name, { gain: share = 1, pitch = 1, side = 0, delay = 0, direct, onAir: isOnAir = false } = {}) {
-      const buffer = bufferFor(name);
-      if (!buffer) return;
-      const source = context.createBufferSource();
-      source.buffer = buffer;
-      source.playbackRate.value = pitch * (0.97 + random() * 0.06);
+      const parts = takes.get(name) ?? [];
+      const ready = partsOf(name).map((_, part) => parts[part]?.length ?? 0);
+      if (ready.includes(0)) return;
+      const start = context.currentTime + delay;
+      const loudness = share * levelOf(name);
+      const verdict = crowd.admit(name, isOnAir ? "radio" : direct ? "ear" : "world", start, loudness);
+      if (verdict.kind === "skip") return;
+      const plans = variation.plan(name, ready);
+      const leaving = verdict.instead === undefined ? undefined : voices.get(verdict.instead);
+      if (leaving) {
+        glide(leaving.level.gain, 0, CUT / 3);
+        for (const source of leaving.sources) source.stop(context.currentTime + CUT);
+      }
+      const { id } = verdict;
       const place = context.createStereoPanner();
       place.pan.value = Math.max(-1, Math.min(1, side));
-      const level = gain(share * levelOf(name));
-      source.connect(place).connect(level);
+      const level = gain(loudness);
+      place.connect(level);
       if (isOnAir) level.connect(receiver);
-      else if (direct) level.connect(channels[direct]);
+      else if (direct) level.connect(direct === "radio" ? radio : direct === "music" ? score : channels[direct]);
       else {
-        level.connect(air);
+        level.connect(rankOf(name) === "world" ? ambience : own);
         level.connect(echoSend);
       }
-      source.addEventListener("ended", () => level.disconnect());
-      source.start(context.currentTime + delay);
+      let sounding = plans.length;
+      const sources = plans.flatMap((plan) => {
+        const samples = parts[plan.part]?.[plan.take];
+        if (!samples) return [];
+        const source = context.createBufferSource();
+        source.buffer = bufferFor(samples);
+        source.playbackRate.value = pitch * plan.pitch;
+        source.connect(gain(plan.gain)).connect(place);
+        source.addEventListener("ended", () => {
+          if (--sounding > 0) return;
+          level.disconnect();
+          voices.delete(id);
+          crowd.ended(id);
+        });
+        source.start(start + plan.delay / pitch);
+        return [source];
+      });
+      voices.set(id, { level, sources });
     },
     music({ channels: samples }, { gain: share, side = 0, onAir: isFromSet = false, muffled = false, ended }) {
       const source = context.createBufferSource();
       source.buffer = bufferOf(samples, MUSIC_RATE);
       const place = context.createStereoPanner();
       place.pan.value = side;
-      const level = gain(share, isFromSet ? musicSet : muffled ? musicAir : channels.music);
+      const level = gain(share, isFromSet ? musicSet : muffled ? musicAir : score);
       const fade = gain(1, level);
       source.connect(place).connect(fade);
       source.addEventListener("ended", () => {
@@ -238,13 +282,25 @@ export function createStage(context: BaseAudioContext, loops: Loops, takes: Read
       glide(wavesSide.pan, side, DRIFT);
       glide(wind.gain, strength * calm, pace);
       glide(whistle.gain, LEVELS.whistle * calm * strength ** 3, DRIFT);
-      glide(depths.gain, isSubmerged ? LEVELS.deep : 0, pace);
+      glide(depths.gain, isSubmerged ? LEVELS.deep * calm : 0, pace);
       glide(echoSend.gain, enclosed * LEVELS.echo, DRIFT);
       glide(flowing.gain, flow * LEVELS.flow, DRIFT);
       glide(rumbling.gain, rumble * LEVELS.rumble, DRIFT);
     },
-    radio: (strength) => glide(onAir.gain, strength * LEVELS.radio, 0.03),
+    radio(strength) {
+      glide(onAir.gain, strength * LEVELS.radio, 0.03);
+      glide(spoken.gain, strength > 0 ? 1 : 0, 0.012);
+    },
     setLoudness: (channel, loudness) => glide(channels[channel].gain, loudness, 0.04),
+    giveWay(to) {
+      if (to === urgent) return;
+      urgent = to;
+      const share = to ? YIELDING[to] : FREE;
+      for (const node of [ambience, ground]) glide(node.gain, share.ambience, 0.2);
+      glide(own.gain, share.own, 0.2);
+      glide(radio.gain, share.voice, 0.2);
+      glide(score.gain, share.music, 0.2);
+    },
     hush: (share) => glide(world.gain, share, 0.25),
   };
 }

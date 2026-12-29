@@ -24,6 +24,6 @@ Sie ist im Prototyp versteckt. Ihre Beschreibung steht in `spoiler-dritte-stimme
 
 ## Für alle
 
-- Leichte österreichische Färbung, zu hören an der Melodie der Sätze, nicht an Dialektwörtern.
+- Hochdeutsch, ohne Dialekt. So hat es Daniel am 29.12.2026 nach einer Hörprobe entschieden. Wörter wie „in die Früh“ bleiben.
 - Das Absurdeste sagen sie am ernstesten. Kein Schmunzeln in der Stimme.
 - Satzenden wechseln: Nicht jeder Satz fällt gleich ab.

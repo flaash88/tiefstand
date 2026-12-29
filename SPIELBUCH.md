@@ -894,8 +894,9 @@ Jederzeit umstellbar, ohne Kommentar des Spiels. Dazu: Schriftgröße in drei St
 
 **Die Figuren sprechen, mit KI-Stimmen.** Das hat Daniel am 26.12.2026 entschieden.
 
-- **Vertont** werden alle Funksprüche, der Pegeldienst, die versteckten Sender und die Schlüsselszenen. Alltagsgespräche bleiben Text, dazu kommen kurze Laute der jeweiligen Stimme: ein Brummen, ein Lachen, ein Seufzen.
-- **Jede Figur hat ihre eigene Stimme,** mit leichter österreichischer Färbung. Keine Stimme ahmt einen echten Menschen nach.
+- **Es sprechen nur die Figuren, einen Erzähler gibt es nicht.** Das hat Daniel am 29.12.2026 entschieden. Was sonst zu sagen ist, bleibt Text.
+- **Vertont** werden der Pegeldienst, alle Funksprüche, die versteckten Sender und alles, was die Hauptfiguren und Bewohner sagen, auch im Alltag. Dazu kommen kurze Laute der jeweiligen Stimme: ein Brummen, ein Lachen, ein Seufzen.
+- **Jede Figur hat ihre eigene Stimme.** Sie spricht Hochdeutsch, ohne Dialekt. Eine Probe mit österreichischem Sprecher hat Daniel am 29.12.2026 abgelehnt. Keine Stimme ahmt einen echten Menschen nach.
 - **Der Text steht immer dabei.** Ohne Ton fehlt nichts. Stimmen und Funkrauschen haben je einen eigenen Regler.
 - **Am Funk** klingt die Stimme eng und nah, mit leichtem Rauschen, je Sender verschieden gut. Verständlich bleibt sie immer.
 - **Woran eine Aufnahme scheitert:** jeder Satz endet gleich, alle klingen wie Ansager, Witze werden angekündigt, der Dialekt ist aufgesetzt, Lachen und Seufzen wiederholen sich. Das Absurdeste wird am ernstesten gesagt.
@@ -913,7 +914,7 @@ Die ersten zehn Minuten erklären alles, ohne etwas zu erklären:
 
 **Nach zehn Minuten weiß man auch, warum man das Meer senkt:** Eddas Stimme kommt von ganz unten, und Veit sitzt unten fest. Beides hört und sieht man, niemand hält einen Vortrag. Der Hebel im Pegelhaus hat fünf Kerben, die Peilnadel am Funkgerät zeigt hinunter. Und man ahnt, dass dabei etwas verloren geht.
 
-1. Einleitung, das Spiegelbild im Wasser (ab Schritt 3), Ankunft, das Haus. Man bewegt sich, weil man sich umsehen will.
+1. **Die Eröffnung, rund 48 Sekunden, bewegt und ohne Erzähler:** Regen am Fenster, die Kiste mit dem Nachlass, die Uhr springt auf 19 Uhr, das Funkgerät leuchtet auf und spricht. Beim Wort „Nebel“ zieht draußen Nebel auf. Dann das Boot, dann reißt der Nebel auf, und die Kamera steht genau in der Spielansicht. Entwurf und Zeiten in `docs/entwurf/eroeffnung/`. Jederzeit überspringbar, beim Laden eines Spielstands entfällt sie. Danach das Spiegelbild im Wasser (ab Schritt 3), Ankunft, das Haus. Man bewegt sich, weil man sich umsehen will.
 2. Das Schachbrett lehrt Benutzen, die Kiste Einsammeln, die Leiter Craften.
 3. Der erste Tauchgang ist kurz, hell und ungefährlich. Man sieht die Schleuse von fern.
 4. Um 19 Uhr der Pegeldienst. Danach will man wissen, wer da spricht.
