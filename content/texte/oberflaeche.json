@@ -90,6 +90,20 @@
     "done": "Erledigt.",
     "missed": "Dafür ist es jetzt zu spät."
   },
+  "compass": {
+    "steps": "{count} Schritte",
+    "step": "Ein Schritt",
+    "near": "Hier irgendwo",
+    "slopes": {
+      "way": { "up": "hinauf", "down": "hinunter" },
+      "near": { "up": "weiter oben", "down": "weiter unten" }
+    },
+    "waits": "Erst um {hour} Uhr",
+    "bundle": "Dein Bündel",
+    "leads": "Kompass",
+    "off": "Kompass ausschalten",
+    "on": "Kompass einschalten"
+  },
   "actions": {
     "jump": { "label": "Springen", "key": "Leer" },
     "mine": { "label": "Abbauen", "key": "J" },

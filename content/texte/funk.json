@@ -142,7 +142,8 @@
       "noise": 0.4,
       "lines": [
         "Hallo? Hier Veit. Taucher. Im Moment eher Sitzer.",
-        "Falls du wieder die Möwe bist: Ich hab dir alles gesagt."
+        "Bist du die Möwe? Dir hab ich alles gesagt.",
+        "Falls nicht: Ich sitz im Riff fest, in einer Luftblase. Hilf mir bitte. Die Möwe tut es nicht."
       ]
     },
     {
@@ -173,8 +174,8 @@
       "delaySeconds": 1,
       "noise": 0.3,
       "lines": [
-        "Links unter dir im Riff steht die alte Schleuse. Die kann das Meer kleiner machen, wenn sie einer repariert.",
-        "Mir wär geholfen. Ich hab hier mehr Meer, als ich brauche."
+        "Links unter dir im Riff steht die alte Schleuse. Reparier sie, dann lässt sie das Meer ein Stück hinunter.",
+        "Dann geh ich zu Fuß. Schwimmen? Könnt ich. Aber bei dem Wetter."
       ]
     },
     {
@@ -203,7 +204,8 @@
       "noise": 0.4,
       "lines": [
         "Du bist keine Möwe. Möwen lassen einen ausreden.",
-        "Ich sitz in einer Luftblase. Rundherum ist Meer. Man wird bescheiden."
+        "Drei Dosen hab ich noch, die letzten von der Frau mit der Glocke. Seit vier Monaten war sie nicht da.",
+        "Satt werd ich vom Fisch. Die Dosen heb ich auf."
       ]
     },
     {
@@ -231,8 +233,8 @@
       "delaySeconds": 1,
       "noise": 0.4,
       "lines": [
-        "Vor meiner Tür steht eine Leiter. Sie hat noch nie jemanden hinaufgebracht, nur Fische.",
-        "Wir verstehen uns gut, die Leiter und ich."
+        "Vor meiner Tür steht eine Leiter. Hinaufgebracht hat sie noch nie jemanden, nur Fische.",
+        "Geht das Meer, gehen die mit. Schade. Das waren gute Zuhörer."
       ]
     },
     {
@@ -262,7 +264,45 @@
       "noise": 0.4,
       "lines": [
         "Ja, ich bin noch da. Wo soll ich hin.",
-        "Die Schleuse ist auch noch da. Links unten, wo es rostig wird."
+        "Die Luft war schon besser. Die Schleuse ist links unten, wo es rostig wird."
+      ]
+    },
+    {
+      "id": "veit-riecht-etwas",
+      "voice": "veit",
+      "start": {
+        "on": {
+          "on": "hour",
+          "hour": 19
+        },
+        "when": [
+          {
+            "is": "messageReceived",
+            "message": "veit-erster-ruf"
+          },
+          {
+            "is": "any",
+            "conditions": [
+              {
+                "is": "not",
+                "condition": {
+                  "is": "sluiceOpened",
+                  "sluice": "riffschleuse"
+                }
+              },
+              {
+                "is": "messageReceived",
+                "message": "pegeldienst-stufe-vier-erstmals"
+              }
+            ]
+          }
+        ]
+      },
+      "delaySeconds": 12,
+      "noise": 0.4,
+      "lines": [
+        "Sieben Uhr. Jetzt riecht es wieder nach was.",
+        "Der Fisch ist es nicht. Den hab ich gefragt."
       ]
     },
     {

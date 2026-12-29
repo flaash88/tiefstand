@@ -8,6 +8,7 @@ import { createPhases } from "../../engine/landscape/phases";
 import { isSceneryShown } from "../../engine/landscape/scenery";
 import { patchAt, readTerrain, type Terrain } from "../../engine/landscape/terrain";
 import { art } from "../index";
+import { HOUSE, LEVER_COLUMN } from "../stilprobe/harbor";
 import { SUN } from "../stilprobe/palette";
 import funk from "../../../content/texte/funk.json";
 import { isPouring } from "./draining";
@@ -406,7 +407,6 @@ describe("Kulissen", () => {
   it("alles, was man benutzen oder aufheben kann, hat ein eigenes Bild oder eine Kulisse an seiner Stelle", () => {
     const sceneries = landscape.scenery(map);
     for (const object of map.objects) {
-      if (object.when?.some((condition) => condition.is === "any" && condition.conditions.length === 0)) continue;
       const image = art.drawObject(object, "default");
       // Der Platzhalter misst 14 × 14.
       expect([object.id, image?.width]).not.toEqual([object.id, 14]);
@@ -418,6 +418,18 @@ describe("Kulissen", () => {
       });
       expect([object.id, covering.length > 0]).toEqual([object.id, true]);
     }
+  });
+
+  it("der Hebel steht an seinem Feld und rückt mit der ersten Schleuse eine Kerbe weiter", () => {
+    expect(map.objects.find(({ id }) => id === "pegelhaus-hebel")).toMatchObject({ x: LEVER_COLUMN, y: HOUSE.floorRow });
+    const houses = landscape.scenery(map).filter(({ id }) => id.startsWith("pegelhaus")).map((def) => ({ def, image: landscape.drawScenery(def.id)[0] }));
+    expect(houses).toHaveLength(2);
+    const [before, after] = houses.map(({ image }) => image);
+    if (!before || !after) throw new Error("Das Haus hat kein Bild");
+    const changed = Array.from({ length: before.width * before.height }, (_, i) => i).filter((i) => [0, 1, 2].some((c) => before.data[i * 4 + c] !== after.data[i * 4 + c]));
+    const left = (houses[0]?.def.x ?? 0) * TILE_SIZE - before.width / 2;
+    expect(changed.length).toBeGreaterThan(0);
+    for (const i of changed) expect(Math.abs((left + (i % before.width)) / TILE_SIZE - LEVER_COLUMN - 0.5)).toBeLessThan(1.1);
   });
 
   const start = createWorld(map, content.tiles)({ tileChanges: [], water: { surfaceY: map.startSurfaceY, lowering: null, pools: [] } });
