@@ -24,5 +24,53 @@
   "time": {
     "dayLengthSeconds": 720,
     "startMinuteOfDay": 990
+  },
+  "combat": {
+    "health": 100,
+    "harborHealPerSecond": 4,
+    "restHealPerSecond": 20,
+    "graceSeconds": 0.6,
+    "dodge": {
+      "distance": 3,
+      "seconds": 0.3,
+      "cooldownSeconds": 0.8
+    },
+    "crust": {
+      "damageFactor": 0.3,
+      "brokenSeconds": 8,
+      "wetSeconds": 15
+    },
+    "weakSpotFactor": 1.5,
+    "upgradeFactor": 1.25,
+    "steadySeconds": 4,
+    "downSeconds": 1.5,
+    "attackers": 3,
+    "returnDays": 3,
+    "quietRadius": {
+      "restPlace": 5,
+      "upgradedRestPlace": 15
+    },
+    "eating": {
+      "cooldownSeconds": 12,
+      "healSeconds": 6,
+      "speedFactor": 0.4
+    },
+    "difficulties": {
+      "gentle": {
+        "damageFactor": 0.5,
+        "airFactor": 1.5,
+        "loses": "nothing"
+      },
+      "normal": {
+        "damageFactor": 1,
+        "airFactor": 1,
+        "loses": "gathered"
+      },
+      "harsh": {
+        "damageFactor": 1.5,
+        "airFactor": 1,
+        "loses": "materials"
+      }
+    }
   }
 }

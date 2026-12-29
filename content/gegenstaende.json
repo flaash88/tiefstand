@@ -11,6 +11,28 @@
     {"id": "air-pouch", "kind": "tool", "airBonusSeconds": 15},
     {"id": "plank-platform", "kind": "placeable", "places": "planks"},
     {"id": "sluice-bracket", "kind": "material"},
-    {"id": "reef-block", "kind": "placeable", "places": "dead-coral"}
+    {"id": "reef-block", "kind": "placeable", "places": "dead-coral"},
+    {
+      "id": "boat-hook", "kind": "weapon", "slot": "melee",
+      "light": {"kind": "strike", "windupSeconds": 0.12, "activeSeconds": 0.1, "recoverSeconds": 0.23, "damage": 12, "reach": 3, "knockback": 5},
+      "heavy": {"kind": "strike", "windupSeconds": 0.4, "activeSeconds": 0.15, "recoverSeconds": 0.35, "damage": 12, "reach": 3, "knockback": 0, "pulls": true}
+    },
+    {
+      "id": "salt-hammer", "kind": "weapon", "slot": "melee",
+      "light": {"kind": "strike", "windupSeconds": 0.35, "activeSeconds": 0.1, "recoverSeconds": 0.45, "damage": 22, "reach": 2, "knockback": 8},
+      "heavy": {"kind": "strike", "windupSeconds": 0.6, "activeSeconds": 0.15, "recoverSeconds": 0.45, "damage": 30, "reach": 2, "knockback": 9, "around": true, "breaksCrust": true, "knocksDown": true}
+    },
+    {
+      "id": "harpoon", "kind": "weapon", "slot": "ranged",
+      "light": {"kind": "shot", "windupSeconds": 0.2, "damage": 18, "reach": 10, "knockback": 4, "speed": 20, "cycleSeconds": 1.4, "close": {"within": 2, "factor": 0.5}},
+      "heavy": {"kind": "shot", "windupSeconds": 0.5, "damage": 18, "reach": 10, "knockback": 0, "speed": 20, "cycleSeconds": 1.7, "close": {"within": 2, "factor": 0.5}, "leashSeconds": 2}
+    },
+    {"id": "bucket", "kind": "gadget", "use": {"kind": "pour", "charges": 2, "windupSeconds": 0.25, "recoverSeconds": 0.25, "fillSeconds": 0.5, "reach": 3, "width": 3}},
+    {"id": "algae-soup", "kind": "food", "heals": 25, "eatSeconds": 1.2, "boost": {"seconds": 300, "airBonusSeconds": 10}},
+    {"id": "salt", "kind": "material"},
+    {"id": "shell-shard", "kind": "material"},
+    {"id": "crab-claw", "kind": "material"},
+    {"id": "venom-sac", "kind": "material"},
+    {"id": "rest-place", "kind": "fixture", "sets": "restPlace"}
   ]
 }

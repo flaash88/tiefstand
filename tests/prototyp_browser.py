@@ -225,6 +225,12 @@ class Game:
 
     def use(self, name):
         key=json.dumps(name)
+        if not self.mobile:
+            target=self.page.evaluate(
+                "id=>session.content.map.objects.find(object=>object.id===id)", name,
+            )
+            assert target, f"Fehlender Fundort: {name}"
+            self.aim(target["x"],target["y"])
         self.wait(f"f.nearbyObject==={key}")
         previous=self.page.evaluate("id=>k3Events.filter(e=>e.type==='objectUsed' && e.object===id).length", name)
         with self.hold(action="interact"):
@@ -235,9 +241,9 @@ class Game:
         node = self.button(".dialog")
         expect(node).to_be_visible()
         for _ in range(10):
+            self.page.wait_for_timeout(420)
             if not node.is_visible():
                 return
-            self.page.wait_for_timeout(420)
             if choice:
                 self.tap(node.get_by_role("button", name=choice, exact=True))
                 choice = None
@@ -266,11 +272,13 @@ class Game:
         else:
             self.page.keyboard.press("c")
         panel = ".bag" if self.mobile else ".desk"
-        selector = f"{panel} [data-recipe='{recipe}']" + (" .make" if self.mobile else "")
-        row = self.button(selector)
+        row = self.button(f"{panel} [data-recipe='{recipe}']" + (" .make" if self.mobile else ""))
+        make = row if self.mobile else self.button(f"{panel} .make")
         for i in range(count):
-            expect(row).to_be_enabled()
-            self.tap(row)
+            if not self.mobile:
+                self.tap(row)
+            expect(make).to_be_enabled()
+            self.tap(make)
             self.wait(f"k3Events.filter(e=>e.type==='itemCrafted' && e.recipe==={json.dumps(recipe)}).length>={i+1}")
         self.tap(self.button(f"{panel} header .square"))
 
