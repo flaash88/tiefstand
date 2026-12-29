@@ -38,6 +38,7 @@ describe("Inhaltsverweise", () => {
   const tiles = new Map(content.tiles.map((tile) => [tile.id, tile]));
   const tileIds = ids(content.tiles, "Kacheln");
   const itemIds = ids(content.items, "Gegenstände");
+  const speciesById = new Map((content.species ?? []).map((entry) => [entry.id, entry]));
   const recipeIds = ids(content.recipes, "Rezepte");
   const stationIds = ids(content.stations ?? [], "Werkplätze");
   const questIds = ids(content.quests, "Quests");
@@ -156,6 +157,11 @@ describe("Inhaltsverweise", () => {
         for (let column = x; column < x + object.width; column++) {
           requireContent(solid(column, floor), `${id}: kein Boden bei x=${column}`);
         }
+      } else if (kind === "stranded") {
+        const animal = speciesById.get(object.species);
+        if (!animal) throw new Error(`${id}: unbekannte Art „${object.species}“`);
+        if (animal.behavior === "cling") requireContent(solid(x, y - 1), `${id}: keine Decke`);
+        else requireContent(solid(x, floor), `${id}: kein fester Boden`);
       } else {
         requireContent(solid(x, floor), `${id}: kein fester Boden`);
       }
