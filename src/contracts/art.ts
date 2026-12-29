@@ -128,6 +128,11 @@ export interface ArtProvider {
    */
   drawEffect?(kind: EffectKind): readonly PixelImage[];
   /**
+   * Leuchtbild zu `drawEffect`: nur, was selbst strahlt, sonst durchsichtig. So viele Bilder, so groß und an derselben Stelle wie
+   * dort. Die Engine legt es genau darüber und vor Nacht und Nebel. Fehlt es oder ist die Liste leer, leuchtet nichts.
+   */
+  drawEffectLight?(kind: EffectKind): readonly PixelImage[];
+  /**
    * Leuchtbild zu `drawStranded`: nur, was Gefahr anzeigt, also weißer Rand, Stern und Schlagbogen, sonst durchsichtig. So viele
    * Bilder, so groß und an derselben Stelle wie dort. Die Engine legt es genau darüber und vor Nacht und Nebel, dort dunkelt es
    * niemand ab. Was hier steht, braucht das Bild darunter nicht mehr. Fehlt es oder ist die Liste leer, leuchtet gerade nichts.

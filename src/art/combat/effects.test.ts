@@ -45,3 +45,31 @@ describe.each(["chips", "dust", "splash", "slime"] as const satisfies readonly E
     }
   });
 });
+
+describe("Leuchtbild zum Treffer", () => {
+  const base = art.drawEffect?.("chips") ?? [];
+  const light = art.drawEffectLight?.("chips") ?? [];
+
+  it("passt Bild für Bild genau auf den Effekt, bei Tag ändert es also nichts", () => {
+    expect(light.map(({ width, height }) => [width, height])).toEqual(base.map(({ width, height }) => [width, height]));
+    for (const [frame, { data }] of light.entries()) {
+      const differs = Array.from({ length: data.length / 4 }, (_, i) => i * 4).filter((i) => (data[i + 3] ?? 0) > 0 && [0, 1, 2, 3].some((k) => data[i + k] !== base[frame]?.data[i + k]));
+      expect(differs).toEqual([]);
+    }
+  });
+
+  it("zeigt nur den Stern: hell, warm und nach zwei Bildern vorbei, damit ihn niemand für Gefahr hält", () => {
+    expect(light.map((image) => visible(image) > 0)).toEqual([true, true, false, false, false]);
+    for (const { data } of light) {
+      for (let i = 0; i < data.length; i += 4) {
+        if ((data[i + 3] ?? 0) === 0) continue;
+        expect(Math.min(data[i] ?? 0, data[i + 1] ?? 0)).toBeGreaterThan(235);
+        expect((data[i] ?? 0) - (data[i + 2] ?? 0)).toBeGreaterThan(20);
+      }
+    }
+  });
+
+  it("Staub, Wasser und Schleim strahlen nicht", () => {
+    for (const kind of ["dust", "splash", "slime"] as const) expect(art.drawEffectLight?.(kind)).toEqual([]);
+  });
+});
