@@ -48,7 +48,8 @@ function placeOf({ content }: Pick<Game, "content">, target: QuestTarget): Place
 }
 
 const isIn = ({ x, y, width, height }: Place, at: TilePos) => at.x >= x && at.x < x + width && at.y >= y && at.y < y + height;
-const key = ({ x, y }: TilePos) => `${x},${y}`;
+/** Eine Zahl je Feld, auch für negative Felder. Text wäre bei Tausenden Feldern spürbar langsamer. */
+const key = ({ x, y }: TilePos) => (y + 0x8000) * 0x10000 + x + 0x8000;
 
 /**
  * Geht von `from` aus durch offene Felder, ein Schritt nach dem anderen, und meldet jedes Feld mit seiner Weglänge.
@@ -84,9 +85,9 @@ function isSameRoom(world: WorldView, from: TilePos, place: Place): boolean {
 }
 
 /** Alle Felder, von denen es zum Ziel nicht weiter ist als vom Zugang. Wer dort steht, ist schon drinnen. */
-function insideOf(world: WorldView, place: Place, entrance: TilePos): ReadonlySet<string> {
+function insideOf(world: WorldView, place: Place, entrance: TilePos): ReadonlySet<number> {
   const open = Array.from({ length: place.width * place.height }, (_, i) => ({ x: place.x + (i % place.width), y: place.y + Math.floor(i / place.width) })).filter(({ x, y }) => !world.isSolid(x, y));
-  const inside = new Set<string>();
+  const inside = new Set<number>();
   let depth = Infinity;
   walk(world, open, (at, distance) => {
     if (distance > depth || inside.size > CAVE_CELLS) return false;
@@ -107,15 +108,32 @@ function remembered<T>() {
   };
 }
 
-/** `null`: Zu diesem Schritt gibt es nichts zu zeigen. */
-export type BearingOf = (quest: QuestId, player: PlayerState) => Bearing | null;
+/** Höher springt niemand. Wer tiefer fällt, soll es am Kompass sehen. */
+const JUMP = 3;
+
+/**
+ * Von wo aus gemessen wird. Im Sprung zählt die Höhe vor dem Absprung, sonst wechselte die Anzeige bei jedem Hüpfer
+ * zwischen „12 Schritte“ und „12 Schritte, hinunter“.
+ */
+export function createFooting(): (player: PlayerState) => PlayerState {
+  let footing: number | null = null;
+  return (player) => {
+    const { x, y } = player.position;
+    const isInAir = player.pose === "jump" || player.pose === "fall";
+    if (!isInAir || footing === null || Math.abs(y - footing) > JUMP) footing = y;
+    return footing === y ? player : { ...player, position: { x, y: footing } };
+  };
+}
+
+/** `null`: Zu diesem Schritt gibt es nichts zu zeigen. `from` ist, von wo aus gemessen wird, siehe `createFooting`. */
+export type BearingOf = (quest: QuestId, player: PlayerState, from?: PlayerState) => Bearing | null;
 
 export function createBearings(game: Game): BearingOf {
   const roomOnce = remembered<boolean>();
-  const insideOnce = remembered<ReadonlySet<string>>();
+  const insideOnce = remembered<ReadonlySet<number>>();
   const { height } = game.content.tuning.player;
 
-  return (quest, player) => {
+  return (quest, player, from = player) => {
     const running = game.state.progress.quests.find((state) => state.quest === quest && state.status === "active");
     const step = game.content.quests.find(({ id }) => id === quest)?.steps.find(({ id }) => id === running?.step);
     if (!step) return null;
@@ -127,13 +145,13 @@ export function createBearings(game: Game): BearingOf {
     const at = tileOf(player);
     const { entrance } = place;
     if (entrance && !insideOnce([step, tileChanges], () => insideOf(game.world, place, entrance)).has(key(at))) {
-      return wayTo(player, { x: entrance.x + 0.5, y: entrance.y + 0.5 }, height);
+      return wayTo(from, { x: entrance.x + 0.5, y: entrance.y + 0.5 }, height);
     }
-    const way = wayTo(player, { x: place.x + place.width / 2, y: place.y + place.height / 2 }, height);
+    const way = wayTo(from, { x: place.x + place.width / 2, y: place.y + place.height / 2 }, height);
     const isNear = isIn(place, at) || (way.steps <= NEAR && roomOnce([step, tileChanges, at.x, at.y], () => isSameRoom(game.world, at, place)));
     if (!isNear) return way;
     // Innerhalb einer Gegend weiß niemand, ob es höher oder tiefer liegt.
-    const middle = player.position.y - height / 2;
+    const middle = from.position.y - height / 2;
     const isBeside = place.height > 1 && middle > place.y && middle < place.y + place.height;
     return { kind: "near", slope: isBeside ? "level" : way.slope };
   };

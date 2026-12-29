@@ -152,23 +152,14 @@
         "on": {
           "on": "objectUsed",
           "object": "funkgeraet"
-        },
-        "when": [
-          {
-            "is": "not",
-            "condition": {
-              "is": "sluiceOpened",
-              "sluice": "riffschleuse"
-            }
-          }
-        ]
+        }
       },
       "nodes": [
         {
           "id": "fund",
           "speaker": null,
           "lines": [
-            "Unter dem Funkgerät klemmt eine Seite aus dem Pegelbuch.",
+            "Neben dem Funkgerät liegt eine lose Seite aus dem Pegelbuch.",
             "Die Schrift kennst du von den Geburtstagskarten. Edda."
           ],
           "next": "seite"
@@ -511,8 +502,8 @@
       "id": "veit-gefunden",
       "start": {
         "on": {
-          "on": "voiceFound",
-          "voice": "veit"
+          "on": "objectUsed",
+          "object": "fundort-veit"
         }
       },
       "nodes": [
@@ -602,7 +593,7 @@
           "speaker": "veit",
           "lines": [
             "Von Fisch. Getrocknet. Frag nicht, wie man hier unten etwas trocknet.",
-            "Und da stehen drei Dosen Pfirsiche, die letzten von der Frau mit der Glocke. Die ess ich nicht. Die schau ich an."
+            "Und da stehen noch drei Dosen Pfirsiche. Die ess ich nicht. Die schau ich an."
           ],
           "next": "rohr"
         },
@@ -672,7 +663,7 @@
           "id": "seite",
           "speaker": null,
           "lines": [
-            "Noch eine Seite aus dem Pegelbuch. Eddas Schrift.",
+            "Eine Seite aus dem Pegelbuch. Eddas Schrift.",
             "„Dann der Garten. Rosa wird dagegen sein. Sie hat recht. Ihre Luft wird trotzdem schlechter. Frag sie vorher.“"
           ],
           "choices": [
@@ -683,7 +674,7 @@
             },
             {
               "id": "nicht-mehr",
-              "text": "Sie kommt nicht mehr.",
+              "text": "Die mit der Glocke kommt nicht mehr.",
               "next": "war"
             }
           ]
@@ -701,8 +692,7 @@
           "id": "abschied",
           "speaker": "veit",
           "lines": [
-            "Geh nur. Ich bleib noch sitzen, Stehen muss man langsam angehen.",
-            "Und wenn du wieder ein Meer übrig hast: Sag mir vorher Bescheid."
+            "Geh nur. Ich bleib noch sitzen, Stehen muss man langsam angehen."
           ]
         }
       ]
@@ -728,7 +718,8 @@
           "speaker": "veit",
           "lines": [
             "Du schon wieder. Schön.",
-            "Ich hatte gerade angefangen, mit der Dose zu reden. Sie hört besser zu als du."
+            "Ich hatte gerade angefangen, mit der Dose zu reden. Sie hört besser zu als du.",
+            "Und wenn du wieder ein Meer übrig hast: Sag mir vorher Bescheid."
           ]
         }
       ]

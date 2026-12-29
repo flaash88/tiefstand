@@ -4,7 +4,7 @@ import { createSoloSession } from "../core/soloSession";
 import { testContent, testMap } from "../core/testContent";
 import { loadContent } from "../engine/content";
 import texts from "../../content/texte/oberflaeche.json";
-import { chosenQuest, createBearings, deflection, waysToBundles } from "./bearing";
+import { chosenQuest, createBearings, createFooting, deflection, waysToBundles } from "./bearing";
 import { bearingText } from "./compass";
 import { ownPlayer } from "./views";
 
@@ -97,6 +97,39 @@ describe("Kompass", () => {
     const bundles = [bundle("weit", me.id, 30), bundle("fremd", "schwester", 11), bundle("nah", me.id, 4)] as unknown as GameState["bundles"];
     const ways = waysToBundles({ content: hall(open, toThing), state: { ...state, bundles } as GameState }, me);
     expect(ways.map(({ dx }) => dx)).toEqual([-6.5, 19.5]);
+  });
+});
+
+describe("Im Sprung", () => {
+  const open = Array.from({ length: 12 }, () => ".".repeat(40)).concat("#".repeat(40));
+  const content = hall(open, { target: { to: "object", object: "ding" } }, { ...DING, y: 11 });
+
+  /** Ein Sprung aus dem Stand: So hoch kommt man, und so sieht der Kompass es. */
+  const hop = (x: number, heights: readonly number[]) => {
+    const { standing, state } = compassIn(content);
+    const session = createSoloSession(content, { seed: 1 });
+    const bearings = createBearings({ content, state, world: session.world });
+    const footing = createFooting();
+    return heights.map((height) => {
+      const { position, ...rest } = standing(x, 11);
+      const player: PlayerState = { ...rest, position: { ...position, y: position.y - height }, pose: height > 0 ? "jump" : "idle" };
+      return bearings("suche", player, footing(player));
+    });
+  };
+
+  it("bleibt die Anzeige stehen, neben dem Ziel, weiter weg und an der Grenze dazwischen", () => {
+    for (const x of [33, 23, 22, 21, 5]) {
+      const seen = hop(x, [0, 1.2, 2.4, 1.2, 0]);
+      for (const bearing of seen) expect(bearing).toEqual(seen[0]);
+    }
+  });
+
+  it("zählt ein tiefer Sturz trotzdem", () => {
+    const footing = createFooting();
+    const { standing } = compassIn(content);
+    footing({ ...standing(5, 2), pose: "idle" });
+    expect(footing({ ...standing(5, 4), pose: "fall" }).position.y).toBe(3);
+    expect(footing({ ...standing(5, 8), pose: "fall" }).position.y).toBe(9);
   });
 });
 

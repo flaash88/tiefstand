@@ -102,7 +102,7 @@
 .bearing i { position: absolute; bottom: 0; width: 2px; height: 7px; margin-left: -1px; background: rgb(243 234 212 / 0.45); }
 .bearing .here { height: 12px; background: var(--salt); }
 .needle-of-compass { position: absolute; left: 50%; bottom: 0; width: 4px; height: 20px; margin-left: -2px; background: var(--brass); box-shadow: 0 0 0 1px var(--ink); }
-.compass[data-shows="waits"] .needle-of-compass, .compass[data-shows="bundle"] .needle-of-compass { display: none; }
+.compass:not([data-shows="way"]) .needle-of-compass { display: none; }
 #ui .bundles-of-compass i { left: 50%; bottom: 5px; width: 8px; height: 8px; margin-left: -4px; background: var(--brass); box-shadow: 0 0 0 2px var(--ink), 0 0 9px 2px var(--brass); }
 #ui .compass p { padding: 3px 8px 5px; font-size: 14px; line-height: 1.3; text-align: center; white-space: nowrap; }
 #ui:is(.talking, .no-world) .compass, #ui[data-controls="touch"] .compass { display: none; }

@@ -1,7 +1,7 @@
 import type { GameHandle, PlayerState, QuestId } from "../contracts";
 import type { SaveSlotId } from "../contracts/modules";
 import texts from "../../content/texte/oberflaeche.json";
-import { chosenQuest, createBearings, deflection, waysToBundles, type Bearing } from "./bearing";
+import { chosenQuest, createBearings, createFooting, deflection, waysToBundles, type Bearing } from "./bearing";
 import { el, setText } from "./dom";
 import { snap } from "./place";
 
@@ -28,8 +28,10 @@ export interface Compass {
 
 /** Schmale Leiste oben, gebaut wie die Peilnadel eines Funkgeräts: links und rechts wie in der Welt, in der Mitte steht man selbst. */
 export function createCompass(game: GameHandle, slot: SaveSlotId | undefined): Compass {
-  const settings = remember(slot ?? 0, game.state.tick === 0);
+  const isActive = (quest: QuestId) => game.state.progress.quests.some((state) => state.quest === quest && state.status === "active");
+  const settings = remember(slot ?? 0, isActive);
   const bearingOf = createBearings(game);
+  const footing = createFooting();
   const isCalm = window.matchMedia("(prefers-reduced-motion: reduce)");
 
   const needle = el("div", "needle-of-compass");
@@ -75,8 +77,9 @@ export function createCompass(game: GameHandle, slot: SaveSlotId | undefined): C
     choose: settings.pick,
     update(player) {
       const quest = compass.chosen();
-      const toQuest = quest === null ? null : bearingOf(quest, player);
-      const toBundles = waysToBundles(game, player);
+      const from = footing(player);
+      const toQuest = quest === null ? null : bearingOf(quest, player, from);
+      const toBundles = waysToBundles(game, from);
       const [nearest] = toBundles;
       const isShown = settings.isOn() && (toQuest !== null || nearest !== undefined);
       node.classList.toggle("hidden", !isShown);
@@ -89,7 +92,7 @@ export function createCompass(game: GameHandle, slot: SaveSlotId | undefined): C
       }
       swing(toQuest?.kind === "way" ? deflection(toQuest.dx) : 0);
       put(needle, at);
-      // Ohne Richtung ruht sie in der Mitte und ist blasser.
+      // Ohne Richtung ist sie weg. In der Mitte hieße sie „genau hier“.
       node.dataset.shows = toQuest?.kind ?? "bundle";
       while (bundles.childElementCount > toBundles.length) bundles.lastElementChild?.remove();
       while (bundles.childElementCount < toBundles.length) bundles.append(el("i"));
@@ -113,15 +116,18 @@ function store(key: string, value: string): void {
   } catch {}
 }
 
-/** An oder aus gehört zum Gerät, die gewählte Aufgabe zum Platz. Ein neues Spiel fängt ohne eigene Wahl an. */
-function remember(slot: number, isNewGame: boolean) {
+/** An oder aus gehört zum Gerät, die gewählte Aufgabe zum Platz. Gemerkt bleibt nur, was in diesem Spielstand auch läuft. */
+function remember(slot: number, isActive: (quest: QuestId) => boolean) {
   const pickedKey = `${KEY}.${slot}`;
   let isOn = true;
   let picked: QuestId | null = null;
   try {
     isOn = localStorage.getItem(KEY) !== "aus";
-    if (isNewGame) localStorage.removeItem(pickedKey);
     picked = localStorage.getItem(pickedKey);
+    if (picked !== null && !isActive(picked)) {
+      picked = null;
+      localStorage.removeItem(pickedKey);
+    }
   } catch {
     // Ohne Speicher gilt es bis zum Neuladen.
   }

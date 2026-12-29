@@ -143,7 +143,7 @@
       "lines": [
         "Hallo? Hier Veit. Taucher. Im Moment eher Sitzer.",
         "Bist du die Möwe? Dir hab ich alles gesagt.",
-        "Alle anderen: Ich sitz im Riff in einer Luftblase fest. Bitte hilf mir."
+        "Falls nicht: Ich sitz im Riff fest, in einer Luftblase. Hilf mir bitte. Die Möwe tut es nicht."
       ]
     },
     {
@@ -175,7 +175,7 @@
       "noise": 0.3,
       "lines": [
         "Links unter dir im Riff steht die alte Schleuse. Reparier sie, dann lässt sie das Meer ein Stück hinunter.",
-        "Dann geh ich zu Fuß. Schwimmen könnt ich auch. Das Wetter ist dagegen."
+        "Dann geh ich zu Fuß. Schwimmen? Könnt ich. Aber bei dem Wetter."
       ]
     },
     {
@@ -279,6 +279,22 @@
           {
             "is": "messageReceived",
             "message": "veit-erster-ruf"
+          },
+          {
+            "is": "any",
+            "conditions": [
+              {
+                "is": "not",
+                "condition": {
+                  "is": "sluiceOpened",
+                  "sluice": "riffschleuse"
+                }
+              },
+              {
+                "is": "messageReceived",
+                "message": "pegeldienst-stufe-vier-erstmals"
+              }
+            ]
           }
         ]
       },
@@ -286,7 +302,7 @@
       "noise": 0.4,
       "lines": [
         "Sieben Uhr. Jetzt riecht es wieder nach was.",
-        "Jeden Abend um die Zeit, aus dem Rohr. Danach geht das Atmen leichter."
+        "Der Fisch ist es nicht. Den hab ich gefragt."
       ]
     },
     {

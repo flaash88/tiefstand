@@ -59,13 +59,19 @@ describe("Warum man das Meer senkt", () => {
     use();
     expect(readAll(game)).toMatch(/Zuerst das Riff.*Luft wird schlechter/);
     run(5);
-    expect(heard(game)).toMatch(/fest.*hilf/);
+    expect(heard(game)).toMatch(/fest.*hilf/i);
     use();
     expect(dialogView(game)).toBeNull();
   });
 
+  it("Eddas Seite liegt auch dann noch da, wenn man zuerst die Schleuse geöffnet hat", () => {
+    const { game, use } = beside("funkgeraet", { repairedSluices: ["riffschleuse"], openedSluices: ["riffschleuse"] });
+    use();
+    expect(readAll(game)).toMatch(/Zuerst das Riff/);
+  });
+
   it("steht auch in der Aufgabe", () => {
-    expect(content.texts.quests["riffschleuse-reparieren"]?.steps.reparieren).toMatch(/fest.*Luft/);
+    expect(content.texts.quests["riffschleuse-reparieren"]?.steps.reparieren).toMatch(/fest.*Meer/);
   });
 
   it("um 19 Uhr riecht es wieder nach etwas, aber nur, wenn man die Stimme schon kennt", () => {
@@ -74,6 +80,21 @@ describe("Warum man das Meer senkt", () => {
       run(20);
       expect(game.state.progress.receivedMessages.includes("veit-riecht-etwas")).toBe(known.length > 0);
     }
+  });
+});
+
+describe("Der Geruch um 19 Uhr nach dem Öffnen", () => {
+  const smells = (receivedMessages: readonly string[]) => {
+    const { game, run } = beside("funkgeraet", { receivedMessages, repairedSluices: ["riffschleuse"], openedSluices: ["riffschleuse"] }, 18 * 60 + 58);
+    run(25);
+    return game.state.progress.receivedMessages;
+  };
+
+  it("lässt der ersten geänderten Sendung den Abend und kommt am nächsten", () => {
+    const first = smells(["veit-erster-ruf"]);
+    expect(first).toContain("pegeldienst-stufe-vier-erstmals");
+    expect(first).not.toContain("veit-riecht-etwas");
+    expect(smells(first)).toContain("veit-riecht-etwas");
   });
 });
 
@@ -94,6 +115,12 @@ describe("Die nächste Seite", () => {
     expect(readAll(game)).toMatch(PAGE);
     use();
     expect(readAll(game)).not.toMatch(PAGE);
+  });
+
+  it("geht nicht verloren, wenn das erste Gespräch mittendrin abgebrochen ist", () => {
+    const { game, use } = beside("fundort-veit", { ...open, foundVoices: ["veit"], endedDialogs: [] });
+    use();
+    expect(readAll(game)).toMatch(PAGE);
   });
 
   it("jede Frage an Veit führt zu den Fragen zurück", () => {
