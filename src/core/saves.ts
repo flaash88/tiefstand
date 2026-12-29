@@ -294,6 +294,7 @@ const isActor = kinds<ActorState>({
     isOutwitted: orMissing(isFlag),
     isRescued: orMissing(isFlag),
     hitAtTick: orMissing(isPositiveOrZero),
+    coverTurnedAtTick: orMissing(isPositiveOrZero),
     pauseSeconds: orMissing(isPositiveOrZero),
     unreachedSeconds: orMissing(isPositiveOrZero),
     unseenSeconds: orMissing(isPositiveOrZero),
