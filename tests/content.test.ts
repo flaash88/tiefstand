@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MINUTES_PER_DAY, type MapFile } from "../src/contracts";
+import { MINUTES_PER_DAY, type MapFile, type TilePos } from "../src/contracts";
 import { loadContent } from "../src/engine/content";
 import { formats, isRecord, mapFormat, requireContent } from "./content-format";
 
@@ -54,6 +54,16 @@ describe("Inhaltsverweise", () => {
     sluice: new Set(allObjects.filter(({ kind }) => kind === "sluice").map(({ id }) => id)),
   };
 
+  const isSolid = (map: MapFile, x: number, y: number) => {
+    const tile = map.legend[map.rows[y]?.charAt(x) ?? ""];
+    return tile !== undefined && tiles.get(tile)?.solid === true;
+  };
+
+  function checkEntrance(map: MapFile, { x, y }: TilePos, context: string): void {
+    requireContent(x < (map.rows[0]?.length ?? 0) && y < map.rows.length, `${context}: Zugang außerhalb der Karte`);
+    requireContent(!isSolid(map, x, y), `${context}: Zugang liegt in einer festen Kachel`);
+  }
+
   function checkStoryLinks(value: unknown, path: string): void {
     if (Array.isArray(value)) {
       value.forEach((entry: unknown, i) => checkStoryLinks(entry, `${path}[${i}]`));
@@ -101,11 +111,7 @@ describe("Inhaltsverweise", () => {
       for (const sign of new Set(row)) ref(signs, sign, `${map.id}, Zeile ${y}`);
     });
 
-    const solid = (x: number, y: number) => {
-      const row = map.rows[y];
-      const id = row === undefined ? undefined : map.legend[row.charAt(x)];
-      return id !== undefined && tiles.get(id)?.solid === true;
-    };
+    const solid = (x: number, y: number) => isSolid(map, x, y);
     ids(map.objects, map.id);
     requireContent(map.objects.filter(({ kind }) => kind === "spawn").length === 1, `${map.id}: genau ein Startpunkt erwartet`);
     for (const object of map.objects) {
@@ -129,7 +135,33 @@ describe("Inhaltsverweise", () => {
       if (kind === "sluice") {
         requireContent(object.lowersToY > map.startSurfaceY && object.lowersToY < height, `${id}: Zielpegel außerhalb des zulässigen Bereichs`);
       }
+      if (object.entrance) checkEntrance(map, object.entrance, id);
       checkStoryLinks(object, id);
+    }
+  });
+
+  it("gibt jedem Questschritt eine Richtung oder eine Wartezeit, ohne unbekannte Orte zu verraten", () => {
+    const { map, quests } = content;
+    const mapWidth = map.rows[0]?.length ?? 0;
+    const objectIds = new Set(map.objects.map(({ id }) => id));
+    for (const quest of quests) {
+      const start = quest.start?.on;
+      const seenAtStart = start?.on === "objectUsed" ? start.object : undefined;
+      for (const { id, target, waitsFor } of quest.steps) {
+        const context = `${quest.id}.${id}`;
+        expect(target ?? waitsFor, `${context}: Ziel oder Wartezeit fehlt`).toBeDefined();
+        if (target?.to === "object") {
+          ref(objectIds, target.object, context);
+          // Der Schritt „umsetzen“ nennt ausdrücklich das leere Becken am öffentlichen Hafen.
+          const namedHarborBasin = quest.id === "herr-direktor" && id === "umsetzen" && target.object === "direktor-hafenbecken";
+          requireContent(target.object === seenAtStart || namedHarborBasin, `${context}: unbekannter Ort braucht eine Gegend`);
+        } else if (target?.to === "area") {
+          const { x, y, width, height, entrance } = target;
+          requireContent(x + width <= mapWidth && y + height <= map.rows.length, `${context}: Gegend liegt außerhalb der Karte`);
+          requireContent(width * height > 1, `${context}: Gegend verrät das genaue Feld`);
+          if (entrance) checkEntrance(map, entrance, context);
+        }
+      }
     }
   });
 

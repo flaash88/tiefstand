@@ -270,6 +270,8 @@ const questCases = [
   ["danach", "bauer"],
 ] as const;
 
+const chessWait = reef.quests.find(({ id }) => id === chess)?.steps.find(({ id }) => id === "abwarten")?.waitsFor;
+
 describe("Frühes Öffnen der Schleuse", () => {
   it.each(questCases)("beendet beide Quests, wenn sie %s begonnen werden", (phase, choice) => {
     const game = testGame(reef);
@@ -300,7 +302,8 @@ describe("Frühes Öffnen der Schleuse", () => {
 
     const message = reef.texts.messages.find(({ id }) => id === `gegenzug-auf-${choice}`);
     if (!message) throw new Error("Gegenzug fehlt in den Funksprüchen");
-    expect(message.start?.on).toEqual({ on: "hour", hour: 19 });
+    expect(chessWait).toEqual({ on: "hour", hour: 19 });
+    expect(message.start?.on).toEqual(chessWait);
     const minutesToGo = (19 * 60 - resumed.state().clock.minuteOfDay + MINUTES_PER_DAY) % MINUTES_PER_DAY;
     resumed.run(minuteSeconds(minutesToGo) + message.delaySeconds + 1);
     expect(resumed.state().progress.receivedMessages).toContain(message.id);
