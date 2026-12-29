@@ -132,6 +132,27 @@ describe("Musik im Spiel", () => {
     expect(game.played[0]?.stoppedIn).toBeLessThan(2);
   });
 
+  it("beginnt beim Tauchen nur, wenn die Luft für das ganze Stück reicht", () => {
+    const { played, player, change } = setup({ x: 75, y: 15 });
+    const { baseSeconds } = content.tuning.air;
+    const beneath = { ...outside, isSubmerged: true };
+    // Immer wieder hinunter, bis die Warnung kommt, dann vier Sekunden Luft holen.
+    const dive = baseSeconds - content.tuning.air.warningSeconds + 2;
+    const begun: { readonly place: string; readonly air: number }[] = [];
+    for (let time = 0; time < 3000; time += 0.5) {
+      const under = time % (dive + 4);
+      const air = under < dive ? baseSeconds - under : baseSeconds;
+      change({ players: playersAt({ x: 75, y: 15 }).map((own) => ({ ...own, airSeconds: air })) });
+      const before = played.length;
+      player.update(0.5, under < dive ? beneath : outside, still, false);
+      const [latest] = played.slice(before);
+      if (latest) begun.push({ place: latest.music.place, air });
+    }
+    expect(begun.length).toBeGreaterThan(8);
+    expect(begun.filter(({ place }) => place === "water").length).toBeGreaterThan(begun.length / 2);
+    for (const { air } of begun) expect(air).toBeGreaterThanOrEqual(content.tuning.air.warningSeconds + 10);
+  });
+
   it("ist vorbei, wenn der Ton zwischendurch schlief", () => {
     const { played, player, pass } = setup(HARBOR);
     pass(40);

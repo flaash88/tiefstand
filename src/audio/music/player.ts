@@ -4,7 +4,7 @@ import { dangerOf } from "../heartbeat";
 import type { LoweringTime } from "../lowering";
 import type { Playing, Stage } from "../stage";
 import type { Surroundings } from "../surroundings";
-import { createConductor, isSilent, LAST_NOTE, placesFor, type Moment } from "./conductor";
+import { createConductor, isSilent, LAST_NOTE, placesFor, silenceFrom, type Moment } from "./conductor";
 import type { MusicPlace, RenderedMusic } from "./fragments";
 
 /** Leise genug, dass man sich fragt, ob da etwas war. Wind und Wellen bleiben daneben hörbar. */
@@ -18,6 +18,8 @@ const PAUSED = 0.3;
 /** So laut ist die Probe am Regler. */
 const SAMPLE = 0.3;
 const WHISTLER = "veit";
+/** So lange muss die Luft bis zur Warnung noch reichen, damit ein Stück ausklingen kann. */
+const BREATH = 10;
 /** Kam der Rechner ins Stocken, zählt höchstens so viel Zeit. */
 const LONGEST_STEP = 1;
 
@@ -89,8 +91,9 @@ export function createMusicPlayer(game: GameHandle, stage: Stage, random: () => 
       }
       // Veit pfeift erst, wenn man ihn kennt. Sonst fiele er sich beim ersten Treffen selbst ins Wort.
       const toVeit = state.progress.foundVoices.includes(WHISTLER) ? hear(homes).distance : Infinity;
-      const places = placesFor({ isSubmerged: around.isSubmerged, wind: around.wind, toRadio: hear(radios).distance, toVeit });
-      const next = conductor.advance(Math.min(seconds, LONGEST_STEP), isSilent(moment), places, (place) =>
+      const hasBreath = own.airSeconds >= tuning.air.warningSeconds + BREATH;
+      const places = !hasBreath ? [] : placesFor({ isSubmerged: around.isSubmerged, wind: around.wind, toRadio: hear(radios).distance, toVeit });
+      const next = conductor.advance(Math.min(seconds, LONGEST_STEP), silenceFrom(moment), places, (place) =>
         pieces.flatMap(({ place: at, piece }) => (at === place && piece !== "title" ? [piece] : [])),
       );
       const music = next && pieces.find(({ place, piece }) => place === next.place && piece === next.piece);

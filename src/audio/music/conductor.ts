@@ -14,8 +14,12 @@ const [FIRST_FROM, FIRST_TO] = [22, 38];
 const WHISTLES_AFTER = 1.5;
 /** So weit muss das letzte Bruchstück dafür zurückliegen. */
 const APART = 30;
-/** So lange bleibt es nach Funk, Gefahr und Gesprächen mindestens noch still. */
+/** So lange bleibt es nach Funk und Gesprächen mindestens noch still. */
 const SETTLE = 18;
+/** Nach knapper Luft kürzer. Wer immer wieder bis zur Warnung taucht, hörte sonst unter Wasser nie etwas. */
+const CATCH_BREATH = 6;
+/** Passt es gerade nirgends, versucht sie es so viele Sekunden später wieder. */
+const TRY_AGAIN = 5;
 /** So lange vor 19 Uhr beginnt nichts mehr, und danach wartet die Musik, ob der Funk kommt. Höchstens ein Achtel des Tags. */
 const BEFORE_NEWS = 25;
 /** Was da noch klingt, darf ausreden, aber nicht länger als bis hierher. */
@@ -48,6 +52,12 @@ export function isSilent({ minuteOfDay, dayLengthSeconds, isOnAir, isLowering, s
   return until <= Math.min(most, beforeNews) || dayLengthSeconds - until < Math.min(most, AFTER_NEWS);
 }
 
+/** So viele Sekunden Stille stehen von diesem Augenblick an mindestens aus. 0: Es darf etwas kommen. */
+export function silenceFrom(moment: Moment): number {
+  if (!isSilent(moment)) return 0;
+  return isSilent({ ...moment, isInDanger: false }) ? SETTLE : CATCH_BREATH;
+}
+
 export interface Listener {
   readonly isSubmerged: boolean;
   readonly wind: number;
@@ -76,8 +86,8 @@ export interface Choice {
 }
 
 export interface Conductor {
-  /** Lässt Zeit vergehen. Antwortet, wenn jetzt etwas erklingen soll. `ready`: was schon gerechnet ist. */
-  advance(seconds: number, silent: boolean, places: readonly MusicPlace[], ready: (place: MusicPlace) => readonly MusicPiece[]): Choice | null;
+  /** Lässt Zeit vergehen. Antwortet, wenn jetzt etwas erklingen soll. `silence`: aus `silenceFrom`. `ready`: was schon gerechnet ist. */
+  advance(seconds: number, silence: number, places: readonly MusicPlace[], ready: (place: MusicPlace) => readonly MusicPiece[]): Choice | null;
 }
 
 export function createConductor(random: () => number): Conductor {
@@ -88,15 +98,18 @@ export function createConductor(random: () => number): Conductor {
   let lastPiece: MusicPiece | null = null;
   let since = Infinity;
   return {
-    advance(seconds, silent, places, ready) {
+    advance(seconds, silence, places, ready) {
       wait -= seconds;
       since += seconds;
-      if (silent) wait = Math.max(wait, SETTLE);
+      if (silence > 0) wait = Math.max(wait, silence);
       else if (places.includes("veit") && !heard.includes("veit") && ready("veit").length > 0 && since > APART) wait = Math.min(wait, WHISTLES_AFTER);
       if (wait > 0) return null;
       // Wo es am längsten her ist. Beim ersten Mal zählt die Reihenfolge von `places`.
       const [place] = places.filter((option) => ready(option).length > 0).toSorted((a, b) => heard.indexOf(a) - heard.indexOf(b));
-      if (!place) return null;
+      if (!place) {
+        wait = TRY_AGAIN;
+        return null;
+      }
       const pieces = ready(place);
       const others = pieces.filter((option) => option !== lastPiece);
       const piece = others[Math.floor(random() * others.length)] ?? pieces[0];

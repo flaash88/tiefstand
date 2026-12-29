@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createRandom } from "../synth";
-import { createConductor, isSilent, LAST_NOTE, placesFor, type Choice, type Moment } from "./conductor";
+import { createConductor, isSilent, LAST_NOTE, placesFor, silenceFrom, type Choice, type Moment } from "./conductor";
 import { PIECE_NAMES } from "./fragments";
 
 const DAY = 720;
@@ -24,6 +24,13 @@ describe("Wann die Musik schweigt", () => {
 
   it.each<Partial<Moment>>([{ isOnAir: true }, { isLowering: true }, { sinceLowering: 10 }, { isInDanger: true }, { isTalking: true }])("bei %o", (change) => {
     expect(isSilent({ ...quiet, ...change })).toBe(true);
+  });
+
+  it("nach knapper Luft kürzer als nach Funk", () => {
+    expect(silenceFrom(quiet)).toBe(0);
+    const afterDanger = silenceFrom({ ...quiet, isInDanger: true });
+    expect(afterDanger).toBeGreaterThan(0);
+    expect(silenceFrom({ ...quiet, isInDanger: true, isOnAir: true })).toBeGreaterThan(2 * afterDanger);
   });
 
   it("auch an einem sehr kurzen Tag bleibt Zeit für sie", () => {
@@ -50,7 +57,7 @@ describe("Selten", () => {
     const conductor = createConductor(createRandom(3));
     const heard: (Choice & { readonly at: number })[] = [];
     for (let at = 0; at < seconds; at += 0.1) {
-      const choice = conductor.advance(0.1, silent(at), ["radio", "wind", "land"], all);
+      const choice = conductor.advance(0.1, silent(at) ? 18 : 0, ["radio", "wind", "land"], all);
       if (choice) heard.push({ ...choice, at });
     }
     return heard;
@@ -77,7 +84,7 @@ describe("Selten", () => {
     for (const seed of [1, 2, 3, 4, 5]) {
       const conductor = createConductor(createRandom(seed));
       const heard: number[] = [];
-      for (let at = 0; at < 400; at += 0.1) if (conductor.advance(0.1, at < 130, ["veit", "land"], all)?.place === "veit") heard.push(at);
+      for (let at = 0; at < 400; at += 0.1) if (conductor.advance(0.1, at < 130 ? 18 : 0, ["veit", "land"], all)?.place === "veit") heard.push(at);
       expect(heard[0]).toBeGreaterThan(130);
       expect(heard[0]).toBeLessThan(133);
       expect((heard[1] ?? Infinity) - 130).toBeGreaterThan(165);
@@ -88,7 +95,7 @@ describe("Selten", () => {
     const conductor = createConductor(createRandom(3));
     let [at, landAt, veitAt] = [0, Infinity, Infinity];
     for (; at < 200 && veitAt === Infinity; at += 0.1) {
-      const place = conductor.advance(0.1, false, landAt < Infinity ? ["veit", "land"] : ["land"], all)?.place;
+      const place = conductor.advance(0.1, 0, landAt < Infinity ? ["veit", "land"] : ["land"], all)?.place;
       if (place === "land") landAt = at;
       if (place === "veit") veitAt = at;
     }
@@ -103,7 +110,8 @@ describe("Selten", () => {
 
   it("wartet, bis etwas fertig gerechnet ist", () => {
     const conductor = createConductor(createRandom(3));
-    for (let second = 0; second < 400; second++) expect(conductor.advance(1, false, ["land"], () => [])).toBeNull();
-    expect(conductor.advance(1, false, ["land"], all)?.place).toBe("land");
+    for (let second = 0; second < 400; second++) expect(conductor.advance(1, 0, ["land"], () => [])).toBeNull();
+    const soon = Array.from({ length: 6 }, () => conductor.advance(1, 0, ["land"], all)?.place);
+    expect(soon.filter(Boolean)).toEqual(["land"]);
   });
 });
