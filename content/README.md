@@ -62,11 +62,11 @@ und `quests.json` hält den Ablauf zusammen.
 
 ## Das Riff
 
-- Im Pegelhaus liegen die Kartenobjekte `pegelhaus-hebel` und `peilnadel`. Für M9 die leere
-  `any`-Bedingung entfernen, sobald Grafik und Ansehen ergänzt sind.
+- Im Pegelhaus lassen sich die Kartenobjekte `pegelhaus-hebel` und `peilnadel` ansehen.
 - Zur Schleuse führen der äußere Riffhang westlich vom Hafen und ein tieferer Gang. Der Gang beginnt
-  am Leiterschacht im Hafendeck und mündet von Osten an der Schleuse. Beide Wege liegen auf derselben
-  von Hand gebauten Karte und lassen sich in beide Richtungen nehmen.
+  am Leiterschacht im Hafendeck und mündet von Osten an der Schleuse. Im Gang versperrt eine Kalkrippe
+  den kürzeren Weg, bis sie mit der Spitzhacke abgebaut wird. Zwei Stücke Kalk liegen auf der Schachtseite.
+  Der Weg am äußeren Riffhang bleibt frei.
 - Die Planke neben der Leiter schließt die Lücke im Hafendeck. Man läuft über den Schacht hinweg
   und klettert mit der Abwärts-Eingabe hinein.
 - Gebaute Planken (`planks`) lassen sich mit der Hand abbauen und geben je einen Steg zurück.

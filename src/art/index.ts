@@ -1,5 +1,6 @@
 import { TILE_SIZE, type ArtProvider, type MapObjectKind, type PixelImage } from "../contracts";
 import { drawBundle } from "./bundle";
+import { drawItem } from "./icons";
 import { landscape } from "./landscape";
 import { daylightAt } from "./landscape/daylight";
 import { drawFigure } from "./landscape/figure";
@@ -82,6 +83,7 @@ export const art: ArtProvider = {
     if (isScenic(object)) return null;
     const drawn = drawMapObject(object);
     if (drawn) return drawn;
+    if (object.kind === "pickup" && object.contents.item === "limestone") return drawItem({ id: "limestone", kind: "material" });
     const color = OBJECT_COLORS[object.kind];
     if (color === undefined) return null;
     return image(14, 14, (x, y) => (x === 0 || y === 0 || x === 13 || y === 13 ? shade(color, 0.6) : color));
