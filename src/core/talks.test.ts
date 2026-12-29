@@ -57,6 +57,32 @@ describe("Gespräch nebeneinander", () => {
     expect(last).toBeCloseTo(16.5, 1);
   });
 
+  it("wer im Sprung anspricht, landet neben der Person und nicht in ihr", () => {
+    for (const from of [13.9, MIDDLE, 15.2]) {
+      for (let steps = 1; steps <= 40; steps += 3) {
+        const g = meet(from);
+        for (let i = 0; i < steps; i++) g.step({ a: { jump: true } });
+        g.step({ a: { jump: true, interact: true } });
+        g.run(1.5);
+        expect(g.player().talk, `${from}, nach ${steps} Schritten`).toMatchObject({ with: "veit" });
+        expect(Math.abs(g.player().position.x - MIDDLE), `${from}, nach ${steps} Schritten`).toBeCloseTo(2, 1);
+      }
+    }
+  });
+
+  it("zeigt beim Reden keinen Zielrahmen", () => {
+    const g = meet(16.5, [...HALL.slice(0, 4), "k".repeat(30)]);
+    const aim = { x: 17.5, y: 4.5 };
+    g.step({ a: { aim } });
+    expect(g.focus().targetTile).toEqual({ x: 17, y: 4 });
+    g.press("a", { interact: true, aim: { x: MIDDLE, y: 3.5 } });
+    g.step({ a: { aim } });
+    expect(g.focus().targetTile).toBeNull();
+    g.hangUp();
+    g.run(0.1, { a: { aim } });
+    expect(g.focus().targetTile).toEqual({ x: 17, y: 4 });
+  });
+
   it("nimmt die andere Seite, wenn auf der eigenen kein Platz oder kein Boden ist, und bleibt sonst stehen", () => {
     const wallLeft = HALL.map((row, y) => (y < 4 ? `${row.slice(0, 12)}#${row.slice(13)}` : row));
     const pitLeft = [...HALL.slice(0, 4), `${"#".repeat(12)}..${"#".repeat(16)}`, ".".repeat(30), ".".repeat(30), "#".repeat(30)];
