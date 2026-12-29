@@ -71,7 +71,7 @@ export function* renderRhythms(): Generator<RenderedRhythm> {
 }
 
 /** Leiser als jede Warnung und jeder Treffer. */
-export const RHYTHM_LEVELS: Readonly<Record<Layer, number>> = { barrel: 0.3, wood: 0.13 };
+export const RHYTHM_LEVELS: Readonly<Record<Layer, number>> = { barrel: 0.62, wood: 0.27 };
 /** So viele Sekunden muss einen jemand im Auge haben, bevor es losgeht. Wer nur vorbeigeht, bekommt keine Musik. */
 const NOTICE = 0.4;
 /** So lange hält der Rhythmus noch durch, wenn niemand mehr da ist. Sonst reißt er bei jeder Deckung ab. */

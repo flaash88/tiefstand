@@ -7,11 +7,11 @@ import { SHAFT, STEEL } from "./gear";
 
 export function drawProjectile(kind: ProjectileKind): PixelImage {
   if (kind === "harpoon") {
-    // Dieselbe wie in der Hand, aber rundum hell. Dort liegt der Schaft unten im Schatten und verschwände nachts im Flug.
+    // Derselbe Schaft wie in der Hand. Nur sein Schatten ist heller, sonst verschwände die untere Hälfte nachts im Flug.
     const canvas = new Canvas(44, 11, -22, -5);
-    canvas.line(-19, 0, 7, 0, mix(SHAFT.light, RIM, 0.45));
-    canvas.line(-19, 1, 7, 1, mix(SHAFT.light, RIM, 0.2));
-    for (const x of [-1, 2, 5]) canvas.line(x, 0, x, 1, ALGAE[5] ?? 0);
+    canvas.line(-19, 0, 7, 0, SHAFT.light);
+    canvas.line(-19, 1, 7, 1, mix(SHAFT.light, SHAFT.dark, 0.35));
+    for (const x of [-1, 2, 5]) canvas.line(x, 0, x, 1, ALGAE[4] ?? 0);
     canvas.line(7, 0, 19, 0, STEEL.light);
     canvas.line(7, 1, 17, 1, STEEL.light);
     for (const side of [-1, 1]) canvas.line(17, side * 0.5 + 0.5, 12, side * 3 + 0.5, STEEL.light);

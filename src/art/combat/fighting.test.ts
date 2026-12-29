@@ -174,6 +174,18 @@ describe("Figur mit Hammer, Harpune und Eimer", () => {
     expect(extent(strikeWith(HARPOON, "recover")[0]!).front).toBeGreaterThan(20);
   });
 
+  it("auf der Leiter hält sie sich beim Essen mit einer Hand fest, und die Waffe bleibt im Tornister", () => {
+    const eat: FigureAction = { kind: "eat", food: "algae-soup" };
+    const [climbing, falling] = [art.drawPlayer("climb", { ...LOOK, action: eat }), art.drawPlayer("fall", { ...LOOK, action: eat })];
+    expect(climbing.map(({ width, height }) => [width, height])).toEqual(falling.map(({ width, height }) => [width, height]));
+    // Links neben dem Kopf ist nur dort etwas, wo die Hand am Holm liegt.
+    const besideHead = ({ width, height, data }: PixelImage) => Array.from({ length: 5 }, (_, i) => data[((height - 24 + i) * width + width / 2 - 7) * 4 + 3]).filter((alpha) => alpha === 255).length;
+    for (const image of climbing) expect(besideHead(image)).toBeGreaterThan(2);
+    for (const image of falling) expect(besideHead(image)).toBe(0);
+    // Ohne Dampf über der Schale ragt nur die Waffe über den Kopf.
+    for (const item of [BOAT_HOOK, SALT_HAMMER, HARPOON]) for (const image of holding(item, eat, "climb").slice(4)) expect(extent(image).top).toBeGreaterThan(extent(climbing[4]!).top + 3);
+  });
+
   it("jedes Ding hat im Stehen seinen eigenen Umriss", () => {
     const shapes = [undefined, ...ALL].map((item) => String(Object.values(extent(art.drawPlayer("idle", { slot: 0, local: true, ...(item && { holds: item }) })[0]!))));
     expect(new Set(shapes).size).toBe(shapes.length);
