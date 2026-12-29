@@ -53,6 +53,11 @@ export class Silhouette {
     }
   }
 
+  /** Nur ein Hauch der Gestalt, um `shift` versetzt. */
+  drawGhost(canvas: Canvas, color: number, amount: number, shift: number): void {
+    for (const key of this.filled) canvas.wash((key % 4096) - 512 + shift, Math.floor(key / 4096) - 512, color, amount, 8);
+  }
+
   /** Licht von oben, nur auf den Kanten, die dorthin zeigen. */
   draw(canvas: Canvas, body: number, edge: number): void {
     for (const key of this.filled) {
