@@ -1,5 +1,5 @@
 import { IDLE_INPUT, type InputSource, type MapObject, type MapObjectKind, type PlayerFocus, type PlayerState } from "../contracts";
-import type { MountStart, MountUi } from "../contracts/modules";
+import type { MountUi } from "../contracts/modules";
 import { drawGlyph, drawItem } from "../art/icons";
 import texts from "../../content/texte/oberflaeche.json";
 import { createActionPresses, type Action } from "./actions";
@@ -23,6 +23,7 @@ import { createPrompt } from "./prompt";
 import { createQuestList } from "./quests";
 import { createRadio, createRadioWindow } from "./radio";
 import { createRotateHint } from "./rotate";
+import { createSavedSign } from "./savedsign";
 import { createSavePanel } from "./saves";
 import { createSluice } from "./sluice";
 import { createTooltip } from "./tooltip";
@@ -40,8 +41,7 @@ const isWorld = (target: EventTarget | null) => !(target instanceof Element) || 
 /** So viel Luft muss weg sein, bis der Hinweis am Ding den Blasen Platz macht. Wer nur auf den Wellen wippt, taucht nicht. */
 const UNDER_SECONDS = 0.5;
 
-/** Kommt mit M8. Bis dahin geht es gleich ins zuletzt gespielte Spiel. */
-export const mountStart: MountStart | null = null;
+export { mountStart } from "./start";
 
 /** Maus, Tastatur, Daumenstick und Knöpfe liefern dieselbe Eingabe. Anzeige und Fenster lesen nur, was im Zustand steht. */
 export const mountUi: MountUi = (root, game, saves, _display, sound, locate, worldShown) => {
@@ -96,6 +96,7 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
   });
   const quests = createQuestList(game);
   const savePanel = saves ? createSavePanel(game, saves, isTouch, () => pause.open()) : null;
+  const savedSign = saves ? createSavedSign(game) : null;
   const blackout = createBlackout(game, () => {
     closeSide();
     tooltip.hide();
@@ -182,6 +183,7 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
     hotbar.node,
     menuButton,
     ...(savePanel ? [savePanel.warning] : []),
+    ...(savedSign ? [savedSign.node] : []),
     bagButton,
     bag.node,
     desk.node,
@@ -342,6 +344,7 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
       intro?.destroy();
       pause.destroy();
       savePanel?.destroy();
+      savedSign?.destroy();
       blackout.destroy();
       hints.destroy();
       hud.destroy();

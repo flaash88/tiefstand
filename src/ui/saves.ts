@@ -24,7 +24,16 @@ function choice(label: string, act: () => void, className = ""): HTMLButtonEleme
   return answer;
 }
 
-/** Spielstand mitnehmen, zurückholen, neu anfangen. Laden und neu anfangen fragen nach, beides lässt sich nicht zurücknehmen. */
+function smallLink(label: string, act: () => void): HTMLButtonElement {
+  const small = button("link", label, label);
+  onTap(small, act);
+  return small;
+}
+
+/**
+ * Zum Startbildschirm, umziehen, neu anfangen, zurück vor eine Schleuse. Gespeichert wird von selbst. Was das laufende Spiel
+ * ersetzt, fragt vorher nach, denn es lässt sich nicht zurücknehmen.
+ */
 export function createSavePanel(game: GameHandle, saves: SaveControls, isTouch: () => boolean, onWarning: () => void): SavePanel {
   const { saves: words } = texts;
   let isFailing = false;
@@ -36,11 +45,14 @@ export function createSavePanel(game: GameHandle, saves: SaveControls, isTouch: 
   const status = el("p", "status");
   status.setAttribute("role", "status");
   const row = el("div", "choices");
+  /** Was man selten braucht, steht klein darunter. */
+  const seldom = el("div", "seldom");
   const backupList = el("div", "choices");
   const older = el("div", "older hidden", el("h2", "", words.backups), backupList);
-  const node = el("div", "saves", el("h2", "", words.title), status, row, older);
+  const node = el("div", "saves", el("h2", "", words.title), status, row, seldom, older);
 
-  const warning = button("choice save-warning hidden", words.failed, words.failedShort);
+  const warning = button("choice save-warning hidden", `${words.failedShort}. ${words.failedHow}`, el("strong", "", words.failedShort), el("span", "", words.failedHow));
+  warning.setAttribute("role", "alert");
   onTap(warning, onWarning);
 
   const picker = el("input", "hidden");
@@ -53,12 +65,13 @@ export function createSavePanel(game: GameHandle, saves: SaveControls, isTouch: 
     if (file) void offer(file);
   });
 
-  function show(message: string, choices: readonly HTMLElement[], tone: "calm" | "alert"): void {
+  function show(message: string, choices: readonly HTMLElement[], tone: "calm" | "alert", links: readonly HTMLElement[] = []): void {
     view++;
     const hadFocus = node.contains(document.activeElement);
     status.textContent = message;
     status.classList.toggle("alert", tone === "alert");
     row.replaceChildren(...choices);
+    seldom.replaceChildren(...links);
     older.classList.toggle("hidden", isAsking || backupList.childElementCount === 0);
     // Wer mit der Tastatur hier ist, soll nicht wieder ganz oben anfangen.
     if (hadFocus) choices[0]?.focus();
@@ -66,15 +79,30 @@ export function createSavePanel(game: GameHandle, saves: SaveControls, isTouch: 
 
   function rest(message = isFailing ? words.failed : words.auto, tone: "calm" | "alert" = isFailing ? "alert" : "calm"): void {
     isAsking = false;
+    const { toStart } = saves;
     show(
       message,
       [
-        choice(words.export, () => void takeAlong(), isFailing ? "main" : ""),
-        choice(words.import, () => picker.click()),
-        choice(words.startOver, () => ask(words.askStartOver, words.startOver, saves.startOver)),
+        ...(isFailing ? [choice(words.export, () => void takeAlong(), "main")] : []),
+        ...(toStart ? [choice(words.toStart, () => void leave(toStart))] : []),
       ],
       tone,
+      [smallLink(words.move, showMove), smallLink(words.startOver, () => ask(words.askStartOver, words.startOver, saves.startOver))],
     );
+  }
+
+  function showMove(): void {
+    isAsking = true;
+    askedFrom = null;
+    show(words.moveHow, [choice(words.export, () => void takeAlong()), choice(words.import, () => picker.click()), choice(words.cancel, decline)], "calm");
+  }
+
+  /** Klappt das Speichern nicht, läuft das Spiel weiter. Sonst lädt sich die Seite gleich neu. */
+  async function leave(toStart: NonNullable<SaveControls["toStart"]>): Promise<void> {
+    const asked = view;
+    for (const pressed of row.querySelectorAll("button")) pressed.disabled = true;
+    const problem = await toStart();
+    if (problem !== null && asked === view) rest(words.failed, "alert");
   }
 
   /** Jede Öffnung einer Schleuse hat ihren eigenen Stand. Das Nachsehen liest sie alle, darum nur beim Öffnen des Menüs. */
@@ -94,8 +122,10 @@ export function createSavePanel(game: GameHandle, saves: SaveControls, isTouch: 
   }
 
   async function goBack(id: SaveBackup["id"]): Promise<void> {
+    const asked = view;
     const problem = (await saves.loadBackup?.(id)) ?? null;
-    if (problem !== null) rest(problem === "notStored" ? words.problems.notStored : words.backupLost, "alert");
+    // Inzwischen kann hier etwas anderes stehen. Das überschreibt keine verspätete Antwort.
+    if (problem !== null && asked === view) rest(problem === "notStored" ? words.problems.notStored : words.backupLost, "alert");
   }
 
   /** `from`: Knopf, zu dem ein Nein zurückführt. So bleibt man in einer langen Liste an derselben Stelle. */
@@ -134,8 +164,9 @@ export function createSavePanel(game: GameHandle, saves: SaveControls, isTouch: 
   }
 
   async function load(file: File): Promise<void> {
+    const asked = view;
     const problem = await saves.importSave(file);
-    if (problem !== null) rest(words.problems[problem], "alert");
+    if (problem !== null && asked === view) rest(words.problems[problem], "alert");
   }
 
   /** Am Handy über das Teilen-Menü, wo es das für solche Dateien gibt. Sonst landet die Datei bei den Downloads. */

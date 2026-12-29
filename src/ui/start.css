@@ -1,0 +1,86 @@
+/* Startbildschirm: links Titel und Spielstände, rechts das Pegelhaus. */
+
+.start { position: absolute; inset: 0; overflow: hidden; pointer-events: auto; cursor: var(--cursor-arrow); background: #0c2230; transition: opacity 0.24s ease-in; }
+.start.leaving { opacity: 0; pointer-events: none; }
+.harbor { position: absolute; left: 0; top: 0; image-rendering: pixelated; opacity: 0; }
+.harbor.ready { opacity: 1; transition: opacity 0.9s ease-out; }
+/* Dunkelt die Seite ab, auf der etwas zu lesen steht. */
+.shade { position: absolute; inset: 0; background: linear-gradient(90deg, rgb(8 19 27 / 0.86) 0, rgb(8 19 27 / 0.66) 26vw, rgb(8 19 27 / 0) 56vw); }
+
+.start-side {
+  --card: 452px;
+  position: absolute;
+  left: clamp(28px, 5vw, 120px);
+  top: 0;
+  bottom: 0;
+  width: var(--card);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 18px;
+}
+#ui .logo { margin: 0 0 10px; line-height: 0; }
+/* Nur ganze Vergrößerungen, damit die Pixel scharf bleiben. */
+.logo canvas { width: auto !important; height: auto !important; zoom: 5; image-rendering: pixelated; }
+
+.berths { display: grid; gap: 16px; opacity: 0; }
+.listed .berths { opacity: 1; animation: rise-in 0.5s ease-out; }
+.berth {
+  --frame: rgb(185 191 174 / 0.5);
+  position: relative;
+  display: flex;
+  background: rgb(11 30 42 / 0.92);
+  box-shadow: 0 calc(-1 * var(--px)) 0 var(--frame), 0 var(--px) 0 var(--frame), calc(-1 * var(--px)) 0 0 var(--frame), var(--px) 0 0 var(--frame);
+}
+.berth.selected { --frame: var(--brass); background: rgb(22 50 63 / 0.96); }
+#ui .berth-play { flex: 1; min-height: 56px; padding: 0 20px; grid-auto-flow: column; justify-content: start; gap: 18px; text-align: left; }
+#ui .used .berth-play { padding: 0 20px 0 0; }
+#ui .berth :is(.berth-play, .berth-remove):focus-visible { outline: 0; }
+#ui .berth-play.down { translate: 0 2px; }
+.berth strong { font-size: 18px; white-space: nowrap; }
+.vacant { --frame: rgb(185 191 174 / 0.25); }
+.vacant strong { font-weight: 500; font-size: 16px; color: var(--salt-dim); }
+
+.berth-picture { position: relative; overflow: hidden; width: 192px; height: 108px; background: linear-gradient(#21485a 58%, #d8f6f5 58% calc(58% + 2px), #1c6f86 calc(58% + 2px), #0f3c4c); }
+/* Vom Bild ist nur die Mitte zu sehen, dafür Punkt für Punkt: das Haus und wer davorsteht. */
+.berth-picture > * { position: absolute; left: 50%; top: 50%; translate: -50% -42%; animation: appear 0.4s ease-out; image-rendering: pixelated; }
+.facts { display: grid; gap: 7px; justify-items: start; }
+.facts > span:last-child { color: var(--salt-dim); }
+/* Fünf Kerben wie am Hebel. Offene sind nass geworden und leuchten. */
+.notches { display: flex; gap: 5px; }
+.notches i { width: 18px; height: 6px; background: rgb(243 234 212 / 0.2); }
+.notches i.open { background: var(--sea); }
+
+#ui .berth-remove { position: absolute; right: 0; bottom: 0; width: 44px; height: 44px; opacity: 0; }
+#ui .berth.selected .berth-remove { opacity: 0.6; }
+#ui .berth-remove:is(:hover, :focus-visible) { opacity: 1 !important; background: #5a2a22; }
+
+.asking { flex-direction: column; box-sizing: border-box; min-height: 108px; padding: 9px 15px; }
+.asking p { font-size: 16px; line-height: 1.4; text-wrap: pretty; }
+.asking .choices { margin-top: 8px; }
+#ui .start .full { padding: 8px 12px; color: var(--salt-dim); background: rgb(11 30 42 / 0.8); }
+#ui .to-fullscreen { position: absolute; right: clamp(16px, 2vw, 40px); bottom: clamp(16px, 2vw, 40px); background: rgb(11 30 42 / 0.86); }
+
+@media (min-width: 1700px) and (min-height: 960px) {
+  .start-side { --card: 590px; gap: 24px; }
+  .logo canvas { zoom: 7; }
+  .berths { gap: 20px; }
+  .berth-picture { width: 256px; height: 144px; }
+  .berth strong { font-size: 23px; }
+  .vacant strong { font-size: 19px; }
+  .facts { gap: 11px; }
+  .facts > span:last-child { font-size: 18px; }
+  .notches i { width: 24px; height: 8px; }
+  #ui .berth-play { min-height: 68px; padding: 0 26px; gap: 26px; }
+  .asking { min-height: 144px; padding: 14px 23px; }
+  .asking p { font-size: 18px; }
+}
+@media (max-height: 620px) {
+  .start-side { gap: 10px; }
+  .logo canvas { zoom: 3; }
+  .berths { gap: 11px; }
+  .berth-picture { height: 72px; }
+  #ui .berth-play { min-height: 48px; }
+}
+
+@keyframes rise-in { from { opacity: 0; translate: 0 12px; } }
