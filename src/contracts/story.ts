@@ -17,6 +17,7 @@ import type {
   QuestStepId,
   RadioMessageId,
   RecipeId,
+  TilePos,
   VoiceId,
 } from "./world";
 
@@ -104,7 +105,32 @@ export interface QuestStep {
   /** Ist das `when` schon beim Beginn des Schritts erfüllt, ist er sofort erledigt. */
   readonly done: Cue;
   readonly effects?: readonly Effect[];
+  /** Wohin der Kompass bei diesem Schritt zeigt. */
+  readonly target?: QuestTarget;
+  /** Hier hilft nur Warten. Der Kompass sagt das statt einer Richtung, auch wenn es ein `target` gibt. */
+  readonly waitsFor?: QuestWait;
 }
+
+/**
+ * Ziel eines Questschritts. Was die Figur noch nicht kennt oder was versteckt ist, steht immer als `area` da: die Gegend,
+ * die jemand genannt hat, und nie die genaue Stelle.
+ */
+export type QuestTarget =
+  /** Seinen Zugang kennt das Objekt selbst, siehe `MapObject.entrance`. */
+  | { readonly to: "object"; readonly object: ObjectId }
+  /** Rechteck ab (x,y) nach rechts unten, in Feldern der Karte. */
+  | {
+      readonly to: "area";
+      readonly x: number;
+      readonly y: number;
+      readonly width: number;
+      readonly height: number;
+      /** Liegt die Gegend in einer Höhle: offenes Feld am Zugang. Dorthin führt der Kompass zuerst. */
+      readonly entrance?: TilePos;
+    };
+
+/** Weitere Gründe kommen dazu, sobald Inhalte sie brauchen. */
+export type QuestWait = Extract<Trigger, { readonly on: "hour" }>;
 
 /** Stand einer begonnenen Quest. Gilt für alle Spieler gemeinsam. */
 export interface QuestState {
