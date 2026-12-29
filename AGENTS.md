@@ -37,6 +37,7 @@ Die Instanzen kennen die Chats der anderen nicht. Was nicht im Repo, in einem Is
 ## Technik
 
 - TypeScript (strict), Phaser, Vite, Vitest. Jeweils die aktuelle stabile Version, Versionen fix im Lockfile.
+- **Vor Arbeit mit Phaser** erst `node_modules/phaser/skills/phaser4-core/SKILL.md` lesen (nach `npm ci` vorhanden), dann den Skill zum Thema aus demselben Ordner, etwa `particles`, `cameras` oder `tweens`. Diese Anleitungen kommen von Phaser selbst und passen immer zur eingebauten Version. Beispiele daraus gelten nur, soweit sie zu diesen Regeln passen: Grafik und Klang entstehen weiter im eigenen Code.
 - `src/core/` importiert **nie** Phaser oder Browser-APIs. Die Spiellogik muss ohne Browser testbar sein.
 - Inhalte sind Daten in `content/`, keine Zahlen oder Texte im Code.
 - Neue Abhängigkeiten nur mit Begründung im PR.
