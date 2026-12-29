@@ -806,7 +806,8 @@ Jederzeit umstellbar, ohne Kommentar des Spiels. Dazu: Schriftgröße in drei St
 - **Instrumente** dürfen klingen wie gebaut, nicht wie ein nachgemachtes Orchester: verstimmtes Klavier, Harmonium, gezupfte Saiten, Glas, Metall, Pfeifen.
 - **Bosse hört man, bevor man sie sieht.**
 - **19 Uhr:** Die Musik schweigt, bevor der Funk kommt.
-- **Titelmelodie:** eine eigene Melodie, die man nachsummen und pfeifen kann, auch ganz ohne Begleitung. Anfangs hört man nur Bruchstücke: am Funk, im Wind, von Veit gepfiffen. Ganz erklingt sie erst spät.
+- **Titelmelodie:** eine eigene Melodie, die man nachsummen und pfeifen kann, auch ganz ohne Begleitung. Anfangs hört man nur Bruchstücke: am Funk, im Wind, von Veit gepfiffen. Ganz erklingt sie erst spät. **Gewählt ist „Gute Nacht da oben“** (Daniel, 29.12.2026), ein wiegender Dreier. Noten in `src/audio/music/drafts.ts`, zum Anhören in `docs/klang/m7/`.
+- **Vorgemerkt** sind die beiden anderen Entwürfe: „Lose Planke“ für Steg und Angeln, „Der Pegel sinkt“ für die Tiefe. Beide kommen erst später ins Spiel.
 - **Jede Tiefe klingt anders:** oben hell und lebendig, unten fast still.
 - **Klingt Musik aus Code auch nach drei Anläufen künstlich,** entscheidet Daniel über einen anderen Weg.
 
