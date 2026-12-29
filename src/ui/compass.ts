@@ -29,7 +29,7 @@ export interface Compass {
 /** Schmale Leiste oben, gebaut wie die Peilnadel eines Funkgeräts: links und rechts wie in der Welt, in der Mitte steht man selbst. */
 export function createCompass(game: GameHandle, slot: SaveSlotId | undefined): Compass {
   const isActive = (quest: QuestId) => game.state.progress.quests.some((state) => state.quest === quest && state.status === "active");
-  const settings = remember(slot ?? 0, isActive);
+  const settings = remember(slot ?? 0, isActive, (quest) => game.content.quests.some(({ id }) => id === quest));
   const bearingOf = createBearings(game);
   const footing = createFooting();
   const isCalm = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -116,8 +116,11 @@ function store(key: string, value: string): void {
   } catch {}
 }
 
-/** An oder aus gehört zum Gerät, die gewählte Aufgabe zum Platz. Gemerkt bleibt nur, was in diesem Spielstand auch läuft. */
-function remember(slot: number, isActive: (quest: QuestId) => boolean) {
+/**
+ * An oder aus gehört zum Gerät, die gewählte Aufgabe zum Platz. Gemerkt bleibt nur, was in diesem Spielstand auch läuft.
+ * `isKnown`: Der Übungsraum kennt keine Aufgaben und nutzt denselben Platz. Er darf nicht löschen, was im echten Spiel gewählt ist.
+ */
+export function remember(slot: number, isActive: (quest: QuestId) => boolean, isKnown: (quest: QuestId) => boolean) {
   const pickedKey = `${KEY}.${slot}`;
   let isOn = true;
   let picked: QuestId | null = null;
@@ -125,8 +128,8 @@ function remember(slot: number, isActive: (quest: QuestId) => boolean) {
     isOn = localStorage.getItem(KEY) !== "aus";
     picked = localStorage.getItem(pickedKey);
     if (picked !== null && !isActive(picked)) {
+      if (isKnown(picked)) localStorage.removeItem(pickedKey);
       picked = null;
-      localStorage.removeItem(pickedKey);
     }
   } catch {
     // Ohne Speicher gilt es bis zum Neuladen.
