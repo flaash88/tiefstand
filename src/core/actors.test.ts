@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { StrandedState } from "../contracts";
-import { isCrusted } from "./actors";
+import { isCrusted } from "./stranded";
 import { testContent, testMap } from "./testContent";
 import { testGame } from "./testGame";
 
