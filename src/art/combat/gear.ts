@@ -10,8 +10,8 @@ export const HARPOON = "harpoon";
 export const BUCKET = "bucket";
 
 const at = (x: number, y: number): Vec2 => ({ x, y });
-const SHAFT = { light: mix(WOOD[5] ?? 0, 0xfaf0d6, 0.35), dark: WOOD[2] ?? 0 };
-const STEEL = { light: 0xd5e2da, middle: IRON[4] ?? 0, dark: IRON[2] ?? 0 };
+export const SHAFT = { light: mix(WOOD[5] ?? 0, 0xfaf0d6, 0.35), dark: WOOD[2] ?? 0 };
+export const STEEL = { light: 0xd5e2da, middle: IRON[4] ?? 0, dark: IRON[2] ?? 0 };
 
 export const HAMMER_LENGTH = 33;
 const HARPOON_LENGTH = 38;
@@ -88,23 +88,24 @@ function paintHarpoon(canvas: Canvas, grip: Vec2, angle: number, behind: number)
 }
 
 const BUCKET_HEIGHT = 9;
+/** Unten ist er schmaler. */
+const halfAt = (down: number) => 5.5 - (down / BUCKET_HEIGHT) * 1.5;
 /** Blech mit zwei Reifen, am Bügel gehalten. Fasst sie ihn am Boden an, ist `behind` negativ, und der Bügel hängt lose. */
 function paintBucket(canvas: Canvas, grip: Vec2, angle: number, behind: number, isFull: boolean): void {
   // Aufrecht zeigt er nach unten. Nach vorn gekippt wandert sein Boden nach hinten.
   const spot = along(grip, Math.PI / 2 + angle);
-  const half = (down: number) => 5.5 - (down / BUCKET_HEIGHT) * 1.5;
   if (behind > 0) for (const side of [-1, 1]) stroke(canvas, grip, spot(behind, side * 5), STEEL.middle);
   for (let down = -1; down <= BUCKET_HEIGHT + 1; down += 0.5) {
-    for (let across = -half(down) - 1; across <= half(down) + 1; across += 0.5) {
+    for (let across = -halfAt(down) - 1; across <= halfAt(down) + 1; across += 0.5) {
       const { x, y } = spot(behind + down, across);
       canvas.set(x, y, INK);
     }
   }
   for (let down = 0; down <= BUCKET_HEIGHT; down += 0.5) {
-    for (let across = -half(down); across <= half(down); across += 0.5) {
+    for (let across = -halfAt(down); across <= halfAt(down); across += 0.5) {
       const { x, y } = spot(behind + down, across);
       const isHoop = Math.abs(down - 3) < 0.6 || Math.abs(down - 7) < 0.6;
-      const lit = across / half(down);
+      const lit = across / halfAt(down);
       // Beide Kanten glänzen, sonst fehlt nachts die linke.
       const tin = lit > 0.35 || lit < -0.8 ? STEEL.light : lit > -0.3 ? STEEL.middle : STEEL.dark;
       const rim = isFull ? (Math.abs(lit) > 0.8 ? STEEL.light : down < 0.6 ? WATER.light : WATER.main) : Math.abs(lit) > 0.8 ? STEEL.light : INK;

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { BLOCK_TILES, TILE_SIZE, type ItemId, type PixelImage, type SpeciesBehavior, type StrandedLook, type SwimGaze } from "../../contracts";
+import { BLOCK_TILES, TILE_SIZE, type ItemId, type PixelImage, type ProjectileKind, type SpeciesBehavior, type StrandedLook, type SwimGaze } from "../../contracts";
 import { loadContent } from "../../engine/content";
 import { BOAT_HOOK } from "../combat/boatHook";
 import { BUCKET, HARPOON, SALT_HAMMER } from "../combat/gear";
@@ -175,14 +175,15 @@ describe.each(LIGHTS)("%s", (_, tide, minute) => {
   });
 
   it("Geschosse, die der Attrappe und die im Kampf", () => {
-    const shots = [["Attrappe", [drawDummyShot()]], ...(["harpoon", "spit"] as const).map((kind) => [kind, [art.drawProjectile?.(kind) ?? raise(kind)]] as const)] as const;
-    for (const named of shots) {
+    const flying = (kind: ProjectileKind) => [art.drawProjectile?.(kind) ?? raise(kind)];
+    // Die Harpune ist dünn wie die anderen Waffen, für sie gilt dieselbe Grenze.
+    for (const { least, named } of [{ least: 0.95, named: ["Attrappe", [drawDummyShot()]] }, { least: 0.95, named: ["Spucke", flying("spit")] }, { least: 0.8, named: ["Harpune", flying("harpoon")] }] as const) {
       const tally = new Tally();
       for (const [count, [column, row]] of arenas().entries()) {
         const { name, image } = turnOf([named], count);
-        tally.add(`${name} ${column},${row}`, riff().outlineOf(image, column * TILE_SIZE + 8 - Math.floor(image.width / 2), (row + 1) * TILE_SIZE - 14 - Math.floor(image.height / 2)));
+        tally.add(`${name} ${column},${row}`, riff().outlineOf(image, column * TILE_SIZE + 8 - Math.floor(image.width / 2), (row + 1) * TILE_SIZE - 14 - Math.floor(image.height / 2), undefined, undefined, 2));
       }
-      expect(tally.complaints(50, 0.9)).toEqual([]);
+      expect(tally.complaints(50, least)).toEqual([]);
     }
   });
 
