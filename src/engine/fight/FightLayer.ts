@@ -1,29 +1,24 @@
 import type * as Phaser from "phaser";
-import { STEP_SECONDS, TILE_SIZE, type ArtProvider, type EffectKind, type GadgetDef, type GameContent, type HarpoonState, type PlayerId, type PlayerState, type ProjectileState, type Vec2, type WeaponDef } from "../../contracts";
-import { gadgetOf, handOf, weaponInHand } from "../../core/fighter";
+import { STEP_SECONDS, TILE_SIZE, type ArtProvider, type EffectKind, type GameContent, type HarpoonState, type PlayerId, type PlayerState, type ProjectileKind, type ProjectileState, type Vec2 } from "../../contracts";
+import { handOf } from "../../core/fighter";
 import type { GameSession } from "../../core/soloSession";
 import { DEPTH } from "../depth";
 import type { Stage } from "../Stage";
 import { addTexture } from "../textures";
-import { bodyShift, heldPose } from "./heldPose";
 import { EffectLayer } from "./EffectLayer";
 import { Particles, type Burst } from "./Particles";
-import { drawGlow, drawSpit, heldPicture } from "./pictures";
+import { figureOf, HURT_SECONDS, type FigureNow } from "./figureAction";
+import { drawGlow } from "./pictures";
 import { recoilAt } from "./recoil";
 import { StrandedLayer } from "./StrandedLayer";
 
-const SPIT = "spit";
 const GLOW = "danger-glow";
-const GHOSTS = 4;
-const GHOST_SECONDS = 0.22;
+/** So weit vor der Figur hält die Hand die Leine, in Bildpunkten der Welt. */
+const REACH = 9;
 /** So lange zittert das Bild nach einem schweren Schlag. */
 const SHAKE_SECONDS = 0.2;
-const HURT_SECONDS = 0.18;
 /** Ein Treffer hält das Bild so lange an, der letzte doppelt. Siehe SPIELBUCH.md, Abschnitt 4. */
 const HIT_STOP_SECONDS = 0.05;
-/** So viele Schweife zieht eine Waffe höchstens hinter sich her. */
-const TRAIL = 9;
-const TRAIL_SECONDS = 0.12;
 
 const STONE = [0xd8d2c0, 0xa79f8e, 0x716a60];
 const DUST = [0xcfc6b0, 0xb4ab98];
@@ -34,16 +29,6 @@ const SALT = [0xf4ecd8, 0x655a5b, 0xcfc2aa, 0x8d8079];
 const SHELL = [0xd88a62, 0xa0503e, 0x6c3230];
 const PAIN = [0xffffff, 0xf0b0a0, 0xc8564a];
 
-interface Ghost {
-  readonly image: Phaser.GameObjects.Image;
-  age: number;
-}
-
-interface Trail {
-  readonly shape: Phaser.GameObjects.Rectangle;
-  age: number;
-}
-
 interface Shot {
   readonly image: Phaser.GameObjects.Image;
   /** Der Schein um alles, was die Figur treffen kann. */
@@ -51,27 +36,23 @@ interface Shot {
 }
 
 interface Shown {
-  readonly held: Phaser.GameObjects.Image;
   readonly line: Phaser.GameObjects.Rectangle;
-  readonly ghosts: readonly Ghost[];
-  nextGhost: number;
-  ghostWait: number;
+  /** Fliegt gerade ihre Harpune? Und wie lange ist die letzte zurück? */
+  isHarpoonOut: boolean;
+  sinceCatch: number;
   hurtSeconds: number;
   /** Rückstoß: Seite, zu der es sie schiebt, und Zeit seit dem Treffer. */
   recoil: { readonly side: number; age: number };
 }
 
 /**
- * Zeigt Waffe, Schwung, Geschosse, Güsse und Treffer. Schlicht gehalten, damit sich die Figur beurteilen lässt. Die Bilder von
- * Mira (M13) lösen Waffe und Haltung später ab, Teilchen und Leine bleiben.
+ * Zeigt Geschosse, Güsse, Treffer und die Gestrandeten. Figur und Waffe malt src/art, hier entsteht nur, was sie gerade tut.
  */
 export class FightLayer {
   private readonly figures = new Map<PlayerId, Shown>();
   private readonly shots = new Map<string, Shot>();
-  private readonly known = new Set<string>();
+  private readonly known = new Set<ProjectileKind>();
   private readonly puddles: Phaser.GameObjects.Rectangle[] = [];
-  private readonly trail: readonly Trail[];
-  private nextTrail = 0;
   private readonly particles: Particles;
   private readonly effects: EffectLayer;
   private readonly stranded: StrandedLayer;
@@ -85,18 +66,14 @@ export class FightLayer {
     private readonly session: GameSession,
     private readonly snap: (value: number) => number,
     private readonly wantsLessMotion: () => boolean,
-    art: ArtProvider,
+    private readonly art: ArtProvider,
     private readonly hold: (seconds: number) => void,
   ) {
     this.content = session.content;
     this.particles = new Particles(scene, stage, snap);
     this.effects = new EffectLayer(scene, stage, art, snap);
     this.stranded = new StrandedLayer(scene, stage, session, snap, art);
-    const isFighting = this.content.tuning.combat !== undefined;
-    const hidden = (color: number, depth: number, size: number) => stage.put(scene.add.rectangle(0, 0, size, size, color), depth).setVisible(false);
-    this.trail = isFighting ? Array.from({ length: TRAIL }, () => ({ shape: hidden(0xffffff, DEPTH.particles, 2), age: Infinity })) : [];
-    if (!isFighting) return;
-    addTexture(scene.textures, SPIT, drawSpit());
+    if (!this.content.tuning.combat) return;
     addTexture(scene.textures, GLOW, drawGlow());
     this.listen();
   }
@@ -107,44 +84,31 @@ export class FightLayer {
     return { x: strength * 0.6 * Math.sin(this.shakeLeft * 170), y: strength * Math.cos(this.shakeLeft * 210) };
   }
 
-  /** So weit rückt die Figur beim Schlagen nach vorn und bei einem Treffer zurück, in Bildpunkten der Welt. */
-  leanOf(player: PlayerState): number {
-    const side = player.facing === "left" ? -1 : 1;
-    const recoil = this.figures.get(player.id)?.recoil;
-    return side * bodyShift(this.heldBy(player), player.fighter?.action ?? null) + (recoil ? recoilAt(recoil.age, recoil.side) : 0);
+  /** So weit schiebt ein Treffer die Figur gerade zurück, in Bildpunkten der Welt. */
+  recoilOf(id: PlayerId): number {
+    const recoil = this.figures.get(id)?.recoil;
+    return recoil ? recoilAt(recoil.age, recoil.side) : 0;
   }
 
-  /** Stellt alles zur Figur `sprite`, die dieses Bild an `feet` steht. `isUpright`: Sie steht oder läuft, statt zu schwimmen oder zu klettern. */
-  follow(player: PlayerState, sprite: Phaser.GameObjects.Image, feet: Vec2, isUpright: boolean, seconds: number): void {
-    const { fighter } = player;
-    if (!fighter) return;
+  /** Was die Figur gerade tut und in der Hand hat. */
+  nowOf(player: PlayerState): FigureNow {
+    const { hurtSeconds = 0, sinceCatch = Infinity, isHarpoonOut = false } = this.figures.get(player.id) ?? {};
+    return figureOf(this.content, player, { hurtSeconds, sinceCatch, isHarpoonOut });
+  }
+
+  /** Stellt alles zur Figur `sprite`, die dieses Bild an `feet` steht. */
+  follow(player: PlayerState, sprite: Phaser.GameObjects.Image, feet: Vec2, seconds: number): void {
+    if (!player.fighter) return;
     const shown = this.figures.get(player.id) ?? this.add(player.id);
+    this.showHurt(player, shown, sprite, seconds);
+    const harpoon = this.session.state.projectiles?.find((shot): shot is HarpoonState => shot.kind === "harpoon" && shot.player === player.id);
+    shown.sinceCatch = shown.isHarpoonOut && !harpoon ? 0 : shown.sinceCatch + seconds;
+    shown.isHarpoonOut = harpoon !== undefined;
+    shown.line.setVisible(harpoon !== undefined);
+    if (!harpoon) return;
     const side = player.facing === "left" ? -1 : 1;
     const hand = handOf({ ...player, position: feet }, this.content);
-    const at = { x: hand.x * TILE_SIZE + side * 3 + this.leanOf(player), y: hand.y * TILE_SIZE + 1 };
-
-    const def = this.heldBy(player);
-    const pose = def && isUpright && !player.blackout && player.presence !== "gone" ? heldPose(def, fighter.action) : null;
-    shown.held.setVisible(pose !== null);
-    if (def && pose) {
-      const { grip, image } = heldPicture(def.id);
-      const [cos, sin] = [Math.cos(pose.angle), Math.sin(pose.angle)];
-      shown.held
-        .setTexture(this.textureOf(def.id))
-        .setOrigin(grip.x / image.width, grip.y / image.height)
-        .setScale(side, 1)
-        .setRotation(side * pose.angle)
-        .setPosition(this.snap(at.x + side * cos * pose.push), this.snap(at.y + sin * pose.push));
-      const isSwinging = fighter.action?.kind === "attack" && fighter.action.phase === "strike";
-      const tip = image.width - grip.x - 2 + pose.push;
-      if (isSwinging) this.leaveTrail({ x: at.x + side * cos * tip, y: at.y + sin * tip });
-    }
-
-    this.showHurt(player, shown, sprite, seconds);
-    this.showGhosts(player, shown, sprite, seconds);
-    const harpoon = this.session.state.projectiles?.find((shot): shot is HarpoonState => shot.kind === "harpoon" && shot.player === player.id);
-    shown.line.setVisible(harpoon !== undefined);
-    if (harpoon) this.stretch(shown.line, at, { x: harpoon.position.x * TILE_SIZE, y: harpoon.position.y * TILE_SIZE });
+    this.stretch(shown.line, { x: hand.x * TILE_SIZE + side * REACH, y: hand.y * TILE_SIZE + 1 }, { x: harpoon.position.x * TILE_SIZE, y: harpoon.position.y * TILE_SIZE });
   }
 
   /** Vor jedem Rechenschritt: Von hier gleitet alles weiter. */
@@ -163,15 +127,6 @@ export class FightLayer {
     this.showShots(pendingSeconds);
     this.trackPour();
     this.showPuddles();
-    for (const trail of this.trail) {
-      trail.age += seconds;
-      trail.shape.setVisible(trail.age < TRAIL_SECONDS).setAlpha(0.7 * Math.max(0, 1 - trail.age / TRAIL_SECONDS));
-    }
-  }
-
-  private heldBy(player: PlayerState): WeaponDef | GadgetDef | null {
-    const kind = player.fighter?.action?.kind;
-    return kind === "pour" || kind === "fill" ? gadgetOf(this.content, player) : weaponInHand(this.content, player);
   }
 
   private listen(): void {
@@ -303,17 +258,20 @@ export class FightLayer {
 
   private add(id: PlayerId): Shown {
     const line = this.stage.put(this.scene.add.rectangle(0, 0, 1, 1, 0xd8c8a0).setOrigin(0, 0.5), DEPTH.figures);
-    const ghosts = Array.from({ length: GHOSTS }, () => ({ image: this.stage.put(this.scene.add.image(0, 0, SPIT), DEPTH.bundles).setVisible(false), age: Infinity }));
-    const held = this.stage.put(this.scene.add.image(0, 0, SPIT), DEPTH.figures + 0.1);
-    const shown: Shown = { held, line, ghosts, nextGhost: 0, ghostWait: 0, hurtSeconds: 0, recoil: { side: 1, age: Infinity } };
+    const shown: Shown = { line, isHarpoonOut: false, sinceCatch: Infinity, hurtSeconds: 0, recoil: { side: 1, age: Infinity } };
     this.figures.set(id, shown);
     return shown;
   }
 
-  private textureOf(id: string): string {
-    const key = `held-${id}`;
-    if (!this.known.has(key)) addTexture(this.scene.textures, key, heldPicture(id).image);
-    this.known.add(key);
+  /** Fehlt ein Bild, fliegt wenigstens ein heller Fleck. */
+  private textureOf(kind: ProjectileKind): string {
+    const key = `projectile-${kind}`;
+    if (!this.known.has(kind)) {
+      const image = this.art.drawProjectile?.(kind);
+      if (!image) return GLOW;
+      addTexture(this.scene.textures, key, image);
+      this.known.add(kind);
+    }
     return key;
   }
 
@@ -327,30 +285,6 @@ export class FightLayer {
     sprite.setAlpha(isBlinking && Math.floor(graceSeconds * 14) % 2 === 0 ? 0.45 : 1);
   }
 
-  /** Nachbilder beim Ausweichen. */
-  private showGhosts(player: PlayerState, shown: Shown, sprite: Phaser.GameObjects.Image, seconds: number): void {
-    for (const ghost of shown.ghosts) {
-      ghost.age += seconds;
-      ghost.image.setVisible(ghost.age < GHOST_SECONDS).setAlpha(0.45 * Math.max(0, 1 - ghost.age / GHOST_SECONDS));
-    }
-    shown.ghostWait -= seconds;
-    if (player.fighter?.action?.kind !== "dodge" || shown.ghostWait > 0) return;
-    shown.ghostWait = 0.06;
-    const ghost = shown.ghosts[shown.nextGhost];
-    shown.nextGhost = (shown.nextGhost + 1) % GHOSTS;
-    if (!ghost) return;
-    ghost.age = 0;
-    ghost.image.setTexture(sprite.texture.key).setOrigin(sprite.originX, sprite.originY).setFlipX(sprite.flipX).setPosition(sprite.x, sprite.y).setTint(0x9fd8e0);
-  }
-
-  private leaveTrail({ x, y }: Vec2): void {
-    const trail = this.trail[this.nextTrail];
-    this.nextTrail = (this.nextTrail + 1) % TRAIL;
-    if (!trail) return;
-    trail.age = 0;
-    trail.shape.setPosition(this.snap(x), this.snap(y));
-  }
-
   private stretch(line: Phaser.GameObjects.Rectangle, from: Vec2, to: Vec2): void {
     line.setPosition(from.x, from.y).setScale(Math.max(1, Math.hypot(to.x - from.x, to.y - from.y)), 0.7).setRotation(Math.atan2(to.y - from.y, to.x - from.x));
   }
@@ -359,8 +293,7 @@ export class FightLayer {
   private addShot(shot: ProjectileState): Shot {
     const isDanger = shot.kind === "spit";
     const glow = isDanger ? this.stage.put(this.scene.add.image(0, 0, GLOW), DEPTH.danger) : null;
-    const texture = isDanger ? SPIT : this.textureOf(shot.weapon);
-    const image = this.stage.put(this.scene.add.image(0, 0, texture), isDanger ? DEPTH.danger + 0.1 : DEPTH.figures + 0.2);
+    const image = this.stage.put(this.scene.add.image(0, 0, this.textureOf(shot.kind)), isDanger ? DEPTH.danger + 0.1 : DEPTH.figures + 0.2);
     const added = { image, glow };
     this.shots.set(shot.id, added);
     return added;
@@ -375,6 +308,7 @@ export class FightLayer {
       image.setPosition(this.snap(x), this.snap(y));
       glow?.setPosition(image.x, image.y);
       if (shot.kind === "spit") {
+        image.setRotation(Math.atan2(shot.velocity.y, shot.velocity.x));
         this.particles.burst({ at: shot.position, count: Math.random() < 0.35 ? 1 : 0, colors: SLIME, velocity: { x: 0, y: 0 }, spread: 0.6, seconds: 0.35, weight: 0.4 });
         continue;
       }

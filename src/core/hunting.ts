@@ -172,10 +172,22 @@ export function crash(step: Step, actor: StrandedState, side: -1 | 1): void {
 /** So schnell springt er zurück. */
 const BOUNCE = 4;
 
+/** So weit vor der Mitte und so weit von Decke oder Boden weg sitzt das Maul, wenn er spuckt. */
+const MOUTH = { ahead: 0.8, off: 1.4 } as const;
+
+/** Ist davor Fels, kommt es aus der Mitte. */
+function mouthOf(world: World, actor: StrandedState, def: SpeciesDef): Vec2 {
+  const { x, y } = actor.position;
+  const middle = middleOf(actor, def);
+  const mouth = { x: x + forward(actor) * MOUTH.ahead, y: isClinging(actor, def, world) ? y - def.height + MOUTH.off : y - MOUTH.off };
+  // Eine offene Linie sagt nichts über das letzte Feld.
+  return !world.isSolid(Math.floor(mouth.x), Math.floor(mouth.y)) && isLineOpen(world, middle, mouth) ? mouth : middle;
+}
+
 function spit(step: Step, actor: StrandedState, def: SpeciesDef): void {
   const target = step.state.players.find(({ id }) => id === actor.action.target);
   if (!target) return;
-  const from = middleOf(actor, def);
+  const from = mouthOf(step.worldOf(step.state), actor, def);
   const to = { x: target.position.x, y: target.position.y - step.content.tuning.player.height / 2 };
   const shot: SpitState = {
     id: `${actor.id}-${step.state.tick}`,

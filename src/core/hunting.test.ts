@@ -105,6 +105,22 @@ describe("Spuckseestern", () => {
     expect(g.actor()?.position.y).toBe(1.6);
   });
 
+  it("spuckt aus dem Maul, das hängt vor ihm unter der Decke", () => {
+    const g = hunt([stranded("star", 15, 1.6)], CAVE);
+    g.runUntil(() => g.heard("strandedAttacked").length > 0);
+    const [spit] = g.state().projectiles ?? [];
+    const { facing } = g.actor() ?? {};
+    // Die Decke endet bei 1. Ein Schritt Flug ist höchstens 0,15 Felder weit.
+    expect(Math.abs((spit?.position.x ?? 0) - 15 - (facing === "left" ? -0.8 : 0.8))).toBeLessThan(0.2);
+    expect(Math.abs((spit?.position.y ?? 0) - 2.4)).toBeLessThan(0.2);
+  });
+
+  it("spuckt aus der Mitte, wo vor dem Maul Fels ist", () => {
+    const g = hunt([stranded("star", 15, 1.6)], CAVE.map((row, y) => (y === 2 ? `${".".repeat(14)}#${".".repeat(15)}` : row)));
+    g.runUntil(() => g.heard("strandedAttacked").length > 0);
+    expect(g.state().projectiles?.[0]?.position.y ?? 9).toBeLessThan(2);
+  });
+
   it("rutscht nass ab, liegt dann und springt erst trocken wieder hinauf", () => {
     const g = hunt([stranded("star", 15, 1.6, { health: 18 })], CAVE);
     g.patch({ water: { ...g.state().water, spills: [{ cells: [{ x: 15, y: 1 }], secondsLeft: 0.1 }] } });
