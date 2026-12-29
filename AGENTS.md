@@ -83,6 +83,7 @@ Die Instanzen kennen die Chats der anderen nicht. Was nicht im Repo, in einem Is
 
 - `npm run build`, `npm run lint` und `npm test` laufen durch
 - Neue Spiellogik hat Tests
+- Vor jeder Freigabe durch Daniel geht Kodo `CHECKLISTE.md` durch und trägt den Stand ein. Wer etwas davon baut, setzt den Haken im selben PR. Fehlt einem etwas Selbstverständliches, das nicht darin steht, trägt er es ein.
 - Im PC-Format mit Tastatur und Maus ausprobiert, Ergebnis ehrlich im PR beschrieben. Was nicht getestet ist, steht dort auch.
 
 ## Grenze
