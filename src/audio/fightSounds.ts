@@ -422,7 +422,7 @@ export const FIGHT_SOUNDS = {
   // Der Angriff selbst.
   "snap-crab": {
     takes: 3,
-    level: 0.5,
+    level: 0.85,
     parts: [
       { seconds: 0.08, level: 0.9, paint: (track) => track.hiss({ from: track.vary(1500), to: 2600, decay: 0.04, attack: 0.012, gain: 1, sharpness: 1.4 }) },
       { at: 0.035, seconds: 0.12, level: 1, paint: (track) => snap(track, 0, 1, 820) },
