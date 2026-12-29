@@ -58,6 +58,16 @@ describe("Figur mit Bootshaken", () => {
     expect(extent(windup[Math.floor((0.12 / 0.4) * windup.length)] ?? last(windup)).front).toBeLessThan(reach * 0.55);
   });
 
+  it("schon das erste Bild des Schlags ist der Treffer, denn genau dieses steht beim Anhalten still", () => {
+    for (const heavy of [false, true]) {
+      const [hit, ...rest] = draw(attack("strike", heavy)).map((image) => extent(image).front);
+      expect(hit).toBeGreaterThanOrEqual(Math.max(...rest));
+    }
+    // Auch getroffen ist sie sofort ganz: Danach richtet sie sich nur noch auf.
+    const lows = draw({ kind: "hurt" }, "idle", { slot: 0, local: true }).map((image) => extent(image).back);
+    expect(lows[0]).toBe(Math.max(...lows));
+  });
+
   it("vom Haken auf der Schulter springt kein Bild auf die andere Seite", () => {
     const side = (image: PixelImage) => { const { front, back } = extent(image); return front - back; };
     const rest = side(art.drawPlayer("idle", LOOK)[0]!);

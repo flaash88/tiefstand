@@ -307,7 +307,7 @@ function paintSlash(glow: Canvas, shell: Vec2, [from, to]: readonly [number, num
   });
 }
 
-/** Getroffen: Sie kippt nach hinten, die Augen gehen zu, die Scheren fliegen auf. Holt sie gerade aus, bleibt die Schere oben, das muss man weiter sehen. */
+/** Getroffen: Sie kippt nach hinten, die Augen gehen zu, die Scheren schlagen auseinander. Nie nach oben, das hieße Angriff. Holt sie gerade aus, bleibt die Schere oben, das muss man weiter sehen. */
 function struck(pose: Pose): Pose {
   const { shell, tilt, eyes, claw, small, danger } = pose;
   return {
@@ -315,7 +315,7 @@ function struck(pose: Pose): Pose {
     shell: at(shell.x - 3, shell.y + 1),
     tilt: tilt - 0.24,
     eyes: { ...eyes, state: "shut", lean: eyes.lean - 0.5 },
-    ...(danger === 0 && { claw: { wrist: at(claw.wrist.x - 1, claw.wrist.y - 5), angle: -0.5, open: 0.9 }, small: { wrist: at(small.wrist.x + 1, small.wrist.y - 3), angle: -0.7, open: 0.9 } }),
+    ...(danger === 0 && { claw: { wrist: at(claw.wrist.x + 1, claw.wrist.y - 1), angle: -0.1, open: 1 }, small: { wrist: at(small.wrist.x + 1, small.wrist.y - 2), angle: -0.4, open: 1 } }),
   };
 }
 

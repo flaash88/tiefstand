@@ -10,43 +10,63 @@ import { SALT, SLIME, WATER } from "./beast";
  */
 
 const FRAMES = 5;
-const DUST: Ramp = [DRY_ROCK[3] ?? 0, DRY_ROCK[4] ?? 0, DRY_ROCK[5] ?? 0, DRY_ROCK[6] ?? 0, DRY_ROCK[7] ?? 0];
+const DUST: Ramp = [DRY_ROCK[2] ?? 0, DRY_ROCK[3] ?? 0, DRY_ROCK[4] ?? 0, DRY_ROCK[6] ?? 0, DRY_ROCK[7] ?? 0];
 
 /** Ein fliegendes Teil: gerade los, von der Schwerkraft gebogen. `age` läuft von 0 bis 1. */
 function flight(i: number, seed: number, { from, to, speed, fall }: { readonly from: number; readonly to: number; readonly speed: number; readonly fall: number }, age: number) {
   const angle = from + (to - from) * hash(i, 0, seed);
-  const far = speed * (0.45 + 0.55 * hash(i, 1, seed)) * (0.48 + 0.52 * (1 - (1 - age) ** 2));
+  const far = speed * (0.6 + 0.4 * hash(i, 1, seed)) * (0.56 + 0.44 * (1 - (1 - age) ** 2));
   return { x: Math.cos(angle) * far, y: Math.sin(angle) * far + fall * age * age, angle };
 }
 
-/** Splitter spritzen vom Schlag weg nach vorn und zurück, in der Mitte steht einen Augenblick lang ein Stern. */
+const CHIPS = 12;
+/** Frisch gebrochenes Salz ist innen heller als die Kruste. */
+const SHARD: Ramp = [SALT[1] ?? 0, SALT[3] ?? 0, SALT[4] ?? 0, RIM];
+/** Zacken des Sterns: Winkel und Länge. Ungleich, damit er nach Aufprall aussieht und nicht nach dem Stern der Gefahr. */
+const SPIKES = [[-0.2, 13], [0.6, 7], [1.5, 6], [2.6, 9], [3.5, 7], [4.2, 11], [5.2, 8]] as const;
+
+/** Splitter spritzen vom Schlag weg, in der Mitte platzt einen Augenblick lang ein zackiger Stern. Der dunkle Rand trägt beides auch vor hellem Himmel. */
 function paintChips(canvas: Canvas, age: number, index: number): void {
+  for (let i = 0; i < CHIPS; i++) {
+    if (age > 0.35 + 0.6 * hash(i, 2, 961)) continue;
+    // Gleichmäßig aufgefächert, sonst verklumpen sie und verdecken, was darunter ist.
+    const fan = -2.9 + (3.5 * (i + 0.5)) / CHIPS;
+    const { x, y, angle } = flight(i, 961, { from: fan - 0.1, to: fan + 0.1, speed: [31, 19, 25][i % 3] ?? 25, fall: 14 }, age);
+    // Schmale Scherben, die anfangs in Flugrichtung zeigen und dann ins Trudeln kommen.
+    const [long, wide] = i % 3 === 0 ? [2.4, 1.2] : [1, 0.6];
+    const turn = angle + age * (i % 2 === 0 ? 4 : -4);
+    for (let along = -long; along <= long; along += 0.5) {
+      const half = wide * (along < 0 ? 1 : 1 - along / (long + 0.5));
+      for (let across = -half; across <= half; across += 0.5) {
+        canvas.set(x + Math.cos(turn) * along - Math.sin(turn) * across, y + Math.sin(turn) * along + Math.cos(turn) * across, pick(SHARD, across > 0.3 ? 0.35 : 0.9, 0, 0, 0));
+      }
+    }
+  }
   if (index < 2) {
-    const reach = index === 0 ? 9 : 5;
-    for (const [dx, dy] of [[1, 0], [0, 1], [0.45, 0.45], [0.45, -0.45]] as const) canvas.line(-dx * reach, -dy * reach, dx * reach, dy * reach, RIM, index === 0 && dx * dy === 0 ? 2 : 1);
+    const scale = index === 0 ? 1 : 0.55;
+    for (const [angle, length] of SPIKES) {
+      for (let far = 0; far <= length * scale; far += 0.5) {
+        const half = 1.7 * scale * (1 - far / (length * scale + 0.5));
+        for (let across = -half; across <= half; across += 0.5) canvas.set(Math.cos(angle) * far - Math.sin(angle) * across, Math.sin(angle) * far + Math.cos(angle) * across, RIM);
+      }
+    }
   }
-  for (let i = 0; i < 17; i++) {
-    if (age > 0.45 + 0.55 * hash(i, 2, 961)) continue;
-    const { x, y } = flight(i, 961, { from: -2.5, to: 0.55, speed: 25, fall: 15 }, age);
-    const size = i % 4 === 0 ? 3 : 2;
-    const color = pick(SALT, 0.55 + 0.4 * hash(i, 3, 961), 0, 0, 0);
-    canvas.rect(Math.round(x), Math.round(y) + 1, size, size - 1, INK);
-    canvas.rect(Math.round(x), Math.round(y), size, size - 1, color);
-    if (size === 3) canvas.set(x + 1, y - 1, SALT[4] ?? 0);
-  }
+  canvas.outline(INK, true);
 }
 
-/** Staub quillt flach am Boden zu beiden Seiten weg. */
+/** Staub quillt flach am Boden zu beiden Seiten weg: viele kleine Wölkchen, außen niedriger, nirgends ganz dicht. */
+const PUFFS = Array.from({ length: 18 }, (_, i) => ({ side: (i % 2 === 0 ? -1 : 1) * (0.1 + (0.9 * i) / 18), up: hash(i, 1, 964), radius: 1.5 + 1.7 * hash(i, 2, 964), life: 0.6 + 0.6 * hash(i, 3, 964) }));
 function paintDust(canvas: Canvas, age: number): void {
-  const puffs = [[-1, 0], [1, 0], [-0.6, 1], [0.6, 1], [0.15, 2], [-1.3, 2]] as const;
+  const away = 13 + 14 * (1 - (1 - age) ** 2);
   canvas.each((x, y) => {
-    let level = 0;
-    for (const [side, i] of puffs) {
-      const [cx, cy] = [side * (5 + 13 * (1 - (1 - age) ** 2)), -1 - i - age * 3];
-      const radius = (4.6 - i * 0.7) * (1 - age * 0.45);
-      level = Math.max(level, 1 - Math.hypot(x - cx, (y - cy) * 1.25) / radius);
+    let [level, high] = [0, 0];
+    for (const { side, up, radius, life } of PUFFS) {
+      if (age >= life) continue;
+      const [cx, cy] = [side * away, -2 - (1 - Math.abs(side)) * up * 7 - age * 5 * up];
+      const near = 1 - Math.hypot(x - cx, (y - cy) * 1.15) / (radius * (1 - 0.35 * (age / life)));
+      if (near > level) [level, high] = [near, (cy - y) / radius];
     }
-    if (level > 0) canvas.wash(x, y, pick(DUST, 0.45 + level * 0.5, x, y, 0.3), (0.85 - age * 0.6) * Math.min(1, level * 3), 6);
+    if (level > 0) canvas.wash(x, y, pick(DUST, 0.55 + high * 0.35, x, y, 0.3), Math.min(1, 0.3 + level) * (0.75 - age * 0.5), 5);
   });
 }
 
@@ -54,7 +74,7 @@ function paintDust(canvas: Canvas, age: number): void {
 function paintDrops(canvas: Canvas, age: number, index: number, seed: number, [light, main, dark]: readonly [Color, Color, Color], isThick: boolean): void {
   for (let i = 0; i < (isThick ? 15 : 22); i++) {
     if (age > 0.5 + 0.5 * hash(i, 2, seed)) continue;
-    const { x, y } = flight(i, seed, isThick ? { from: -3.3, to: 0.2, speed: 16, fall: 16 } : { from: -2.7, to: -0.44, speed: 25, fall: 24 }, age);
+    const { x, y } = flight(i, seed, isThick ? { from: -3.3, to: 0.2, speed: 20, fall: 14 } : { from: -2.7, to: -0.44, speed: 25, fall: 24 }, age);
     const size = (isThick ? 3 : 2) - (age > 0.5 ? 1 : 0);
     canvas.rect(Math.round(x) - 1, Math.round(y) + 1, size + 1, size, dark);
     canvas.rect(Math.round(x), Math.round(y), size, size, i % 3 === 0 ? light : main);
