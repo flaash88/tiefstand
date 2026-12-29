@@ -24,6 +24,12 @@ function lookOf(drawn: Parameters<typeof createFigureLook>[0]) {
 }
 
 describe("Bilder einer Figur", () => {
+  it("laufen auch rückwärts im Kreis", () => {
+    const { look } = lookOf({ drawPlayer: draw });
+    const run = look.standing("run", false);
+    expect([0, -1, -2, -3, -4].map((count) => run.textureAt(count))).toEqual([0, 2, 1, 0, 2].map((count) => run.textureAt(count)));
+  });
+
   it("laufen mit und ohne Luft in ihrer eigenen Länge durch", () => {
     const { look, textures } = lookOf({ drawPlayer: draw, landscape: { drawSwimmer: draw } });
     for (const breathless of [false, true]) {

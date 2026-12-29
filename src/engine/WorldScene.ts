@@ -26,6 +26,7 @@ import { farLayers, frontLayers, Landscape } from "./landscape/Landscape";
 import type { Painter } from "./landscape/painter";
 import { createPostures, middleOf, situationOf } from "./landscape/posture";
 import { cutPicture, pictureArea } from "./harborPicture";
+import { createPointerWatch, isWalkingBackward } from "./looking";
 import { createLoweringCamera } from "./loweringCamera";
 import { ObjectLayer } from "./ObjectLayer";
 import { Stage } from "./Stage";
@@ -58,6 +59,7 @@ export function momentOf({ content, state }: Pick<GameSession, "content" | "stat
 export class WorldScene extends Phaser.Scene {
   private readonly figures = new Map<PlayerId, Figure>();
   private readonly clock = createStepClock();
+  private readonly pointerWatch = createPointerWatch();
   /** Linke obere Ecke des Bilds in Bildpunkten der Welt. */
   private corner = { x: 0, y: 0 };
   private previousPlayers: readonly PlayerState[] = [];
@@ -190,7 +192,7 @@ export class WorldScene extends Phaser.Scene {
     this.isWorking = input.mine || input.build;
     this.clock.advance(deltaMs / 1000, this.session.paused, () => {
       this.previousPlayers = this.session.state.players;
-      this.session.step(input);
+      this.session.step(input.aim ? { ...input, aimMoved: this.pointerWatch.take() } : input);
     });
   }
 
@@ -213,7 +215,8 @@ export class WorldScene extends Phaser.Scene {
   /** Der Mauszeiger steht auf dem Bildschirm, gezielt wird in der Welt. Nur hier ist bekannt, was dazwischen liegt. */
   private readInput(): InputFrame {
     const input = this.inputSource.read();
-    const pointer = this.inputSource.pointer?.();
+    const pointer = this.inputSource.pointer?.() ?? null;
+    this.pointerWatch.see(pointer);
     const aim = pointer && aimAt(pointer, this.game.canvas.getBoundingClientRect(), this.currentView(), this.corner);
     return aim ? { ...input, aim } : input;
   }
@@ -285,10 +288,12 @@ export class WorldScene extends Phaser.Scene {
       if (posture.kind === "standing") {
         // Beim Ausweichen ist sie mitten im Satz, bis es dafür eigene Bilder gibt.
         const pose = player.fighter?.action?.kind === "dodge" ? "jump" : posture.pose;
+        // Rückwärts laufen die Bilder verkehrt herum, bis es dafür eigene gibt.
+        const frame = isWalkingBackward(player) ? -animation : animation;
         sprite
           .setOrigin(0.5, 1)
           .setPosition(this.snap(feet.x * TILE_SIZE + this.fight.leanOf(player)), this.snap(feet.y * TILE_SIZE))
-          .setTexture(look.standing(pose, breathless).textureAt(animation));
+          .setTexture(look.standing(pose, breathless).textureAt(frame));
         this.fight.follow(player, sprite, feet, pose !== "climb" && pose !== "swim", seconds);
         continue;
       }

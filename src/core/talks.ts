@@ -67,7 +67,7 @@ function walkTo({ position }: PlayerState, x: number, runSpeed: number): InputFr
   return { ...IDLE_INPUT, moveX: clamp(missing / (runSpeed * STEP_SECONDS), -WALK, WALK) };
 }
 
-const isInDialog = ({ dialogs }: Pick<GameState, "dialogs">, id: PlayerId) => dialogs.some(({ startedBy }) => startedBy === id);
+export const isInDialog = ({ dialogs }: Pick<GameState, "dialogs">, id: PlayerId) => dialogs.some(({ startedBy }) => startedBy === id);
 
 /** Im Gespräch geht die Figur von selbst an ihren Platz und bleibt dort. `null`: Sie redet mit niemandem und gehorcht der Eingabe. */
 export function talkInput(step: Step, id: PlayerId): InputFrame | null {

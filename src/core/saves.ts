@@ -210,6 +210,7 @@ const isInput = shape<Control["lastInput"]>({
   interact: isFlag,
   dodge: orMissing(isFlag),
   aim: orMissing(isPoint),
+  aimMoved: orMissing(isFlag),
 });
 
 const isInventory = shape<InventoryState>({ counts: recordOf(isCount) });
@@ -273,6 +274,7 @@ const isPlayer = shape<PlayerState>({
     airborneSeconds: isPositiveOrZero,
     jumpBufferSeconds: isPositiveOrZero,
     mining: orNull(shape<NonNullable<Control["mining"]>>({ tile: shape(tilePos), seconds: isPositiveOrZero })),
+    lookSeconds: orMissing(isPositiveOrZero),
   }),
 });
 
