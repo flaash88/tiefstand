@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { FighterAction, PlayerState } from "../../contracts";
 import { fight, fightContent } from "../../core/testCombat";
-import { figureOf, frameOf, likelyGuises } from "./figureAction";
+import { figureOf, frameOf, likelyGuises, watchHarpoon } from "./figureAction";
 
 const content = fightContent(["....", "####"], { x: 1, y: 0 });
 const calm = { hurtSeconds: 0, sinceCatch: Infinity, isHarpoonOut: false };
@@ -50,6 +50,32 @@ describe("Was die Figur gerade tut", () => {
     expect(of(attack({ elapsedSeconds: 0.1 }), { hurtSeconds: 0.09 }).act?.look.kind).toBe("hurt");
     expect(of(attack({ phase: "strike" }), { hurtSeconds: 0.09 }).act?.look.kind).toBe("attack");
     expect(of(null, { hurtSeconds: 0.09 }, { pose: "swim" }).act).toBeNull();
+  });
+
+  it("läuft nach dem Wurf weiter, während die Harpune noch unterwegs ist, und zuckt dann auch bei einem Treffer", () => {
+    const thrown = (elapsedSeconds: number) => attack({ weapon: "harpoon", phase: "strike", elapsedSeconds });
+    const out = { isHarpoonOut: true };
+    // Der Wurf selbst ist in jeder Haltung zu sehen, danach nur noch im Stehen.
+    for (const pose of ["run", "jump", "fall", "idle"] as const) expect(of(thrown(0.1), out, { pose }).act?.look).toMatchObject({ kind: "attack", phase: "strike" });
+    for (const pose of ["run", "jump", "fall"] as const) expect(of(thrown(0.3), out, { pose }).act).toBeNull();
+    expect(of(thrown(0.3), out, { pose: "idle" }).act?.share).toBeGreaterThan(1);
+    expect(of(thrown(0.1), { ...out, hurtSeconds: 0.09 }).act?.look.kind).toBe("attack");
+    expect(of(thrown(0.3), { ...out, hurtSeconds: 0.09 }).act?.look.kind).toBe("hurt");
+  });
+
+  it("merkt schon im selben Bild, dass die Harpune zurück ist", () => {
+    const g = fight();
+    g.command("a", { type: "takeInHand", hand: "ranged" });
+    g.step({ a: { mine: true, aim: { x: 20, y: 2 } } });
+    g.runUntil(() => (g.state().projectiles ?? []).length > 0);
+    const flying = watchHarpoon(g.state(), "a", { isHarpoonOut: false, sinceCatch: Infinity });
+    expect(flying).toEqual({ isHarpoonOut: true, sinceCatch: Infinity });
+    expect(watchHarpoon(g.state(), "b", { isHarpoonOut: false, sinceCatch: Infinity }).isHarpoonOut).toBe(false);
+    g.runUntil(() => (g.state().projectiles ?? []).length === 0);
+    const back = watchHarpoon(g.state(), "a", flying);
+    expect(back).toEqual({ isHarpoonOut: false, sinceCatch: 0 });
+    expect(figureOf(content, g.player("a"), { hurtSeconds: 0, ...back }).act?.look).toMatchObject({ phase: "recover" });
+    expect(watchHarpoon(g.state(), "a", { isHarpoonOut: false, sinceCatch: 0.1 })).toEqual({ isHarpoonOut: false, sinceCatch: 0.1 });
   });
 
   it("fängt die Harpune auf, aber alles Neue geht vor", () => {

@@ -182,13 +182,14 @@ const BOUNCE = 4;
 /** So weit vor der Mitte und so weit von Decke oder Boden weg sitzt das Maul, wenn er spuckt. */
 const MOUTH = { ahead: 0.8, off: 1.4 } as const;
 
-/** Ist davor Fels, kommt es aus der Mitte. */
+/** Ist davor Fels oder hängt es ins Wasser, kommt es aus der Mitte. */
 function mouthOf(world: World, actor: StrandedState, def: SpeciesDef): Vec2 {
   const { x, y } = actor.position;
   const middle = middleOf(actor, def);
   const mouth = { x: x + forward(actor) * MOUTH.ahead, y: isClinging(actor, def, world) ? y - def.height + MOUTH.off : y - MOUTH.off };
   // Eine offene Linie sagt nichts über das letzte Feld.
-  return !world.isSolid(Math.floor(mouth.x), Math.floor(mouth.y)) && isLineOpen(world, middle, mouth) ? mouth : middle;
+  const isFree = !world.isSolid(Math.floor(mouth.x), Math.floor(mouth.y)) && !world.isUnderWater(mouth.x, mouth.y);
+  return isFree && isLineOpen(world, middle, mouth) ? mouth : middle;
 }
 
 function spit(step: Step, actor: StrandedState, def: SpeciesDef): void {

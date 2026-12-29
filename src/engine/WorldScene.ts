@@ -328,8 +328,8 @@ export class WorldScene extends Phaser.Scene {
   }
 
   /** Beim Schwimmen folgt der Kopf der Maus, so lange wie an Land die ganze Figur. `middle` in Bildpunkten der Welt. */
-  private gazeOf({ id, pose, facing, control }: PlayerState, middle: Vec2): SwimGaze | undefined {
-    const aim = pose === "swim" && (control.lookSeconds ?? 0) > 0 ? (control.lastInput.aim ?? null) : null;
+  private gazeOf({ id, pose, facing, control, blackout }: PlayerState, middle: Vec2): SwimGaze | undefined {
+    const aim = pose === "swim" && !blackout && (control.lookSeconds ?? 0) > 0 ? (control.lastInput.aim ?? null) : null;
     return this.gazes.of(id, { x: middle.x / TILE_SIZE, y: middle.y / TILE_SIZE }, aim, facing);
   }
 

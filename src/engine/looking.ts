@@ -31,11 +31,15 @@ type Walker = Pick<PlayerState, "pose" | "facing" | "velocity"> & {
 /** Langsamer treibt sie in der Luft nur, in Feldern pro Sekunde. */
 const DRIFTING = 0.5;
 
-/** Bewegt sich die Figur entgegen ihrem Blick? Am Boden zählt auch, wohin sie gehen will, in der Luft nur, wohin sie fliegt. */
+/**
+ * Bewegt sich die Figur entgegen ihrem Blick? Es zählt, wohin sie gehen will, auch vor einer Wand, solange sie nicht in die andere
+ * Richtung rutscht. In der Luft genügt es, dass sie rückwärts fliegt.
+ */
 export function isMovingBackward({ pose, facing, velocity, control }: Walker): boolean {
   const forward = facing === "right" ? 1 : -1;
-  if (pose === "run") return velocity.x * forward < 0 && control.lastInput.moveX * forward < 0;
-  return (pose === "jump" || pose === "fall") && velocity.x * forward < -DRIFTING;
+  if (pose !== "run" && pose !== "jump" && pose !== "fall") return false;
+  if (control.lastInput.moveX * forward < 0 && velocity.x * forward <= 0) return true;
+  return pose !== "run" && velocity.x * forward < -DRIFTING;
 }
 
 const TURN = 2 * Math.PI;

@@ -185,6 +185,14 @@ describe("Spuckseestern", () => {
     expect(g.state().projectiles?.[0]?.position.y ?? 9).toBeLessThan(2);
   });
 
+  it("spuckt aus der Mitte, wo das Maul ins Wasser hängt, statt gleich darin zu zerplatzen", () => {
+    const g = hunt([stranded("star", 15, 1.6)], CAVE);
+    const cells = [2, 3].flatMap((y) => [12, 13, 14, 15, 16].map((x) => ({ x, y })));
+    g.patch({ water: { ...g.state().water, pools: [{ surfaceY: 2, cells }] } });
+    g.runUntil(() => g.heard("strandedAttacked").length > 0);
+    expect(g.state().projectiles?.[0]?.position.y ?? 9).toBeLessThan(2);
+  });
+
   it("rutscht nass ab, liegt dann und springt erst trocken wieder hinauf", () => {
     const g = hunt([stranded("star", 15, 1.6, { health: 18 })], CAVE);
     g.patch({ water: { ...g.state().water, spills: [{ cells: [{ x: 15, y: 1 }], secondsLeft: 0.1 }] } });

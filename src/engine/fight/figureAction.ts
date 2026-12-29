@@ -1,5 +1,6 @@
-import type { AimDirection, FigureAction, GameContent, ItemId, PlayerPose, PlayerState, Vec2, WeaponDef } from "../../contracts";
+import type { AimDirection, FigureAction, GameContent, GameState, ItemId, PlayerId, PlayerPose, PlayerState, Vec2, WeaponDef } from "../../contracts";
 import { weaponInHand } from "../../core/fighter";
+import { harpoonOf } from "../../core/striking";
 import type { Guise } from "../figureLook";
 
 /** So lange sieht sie nach einem Treffer getroffen aus. */
@@ -26,6 +27,12 @@ export interface FigureNow {
   readonly act: { readonly look: FigureAction; readonly share: number } | null;
 }
 
+/** Ist ihre Harpune unterwegs oder in diesem Bild zurückgekommen? `before` ist die Antwort vom letzten Bild. */
+export function watchHarpoon(state: GameState, id: PlayerId, before: Pick<Facts, "sinceCatch" | "isHarpoonOut">): Pick<Facts, "sinceCatch" | "isHarpoonOut"> {
+  const isHarpoonOut = harpoonOf(state, id) !== undefined;
+  return { isHarpoonOut, sinceCatch: before.isHarpoonOut && !isHarpoonOut ? 0 : before.sinceCatch };
+}
+
 /** Was hat die Figur in der Hand, und was tut sie damit? */
 export function figureOf(content: GameContent, player: PlayerState, { hurtSeconds, sinceCatch, isHarpoonOut }: Facts): FigureNow {
   const { fighter, pose, blackout } = player;
@@ -35,8 +42,12 @@ export function figureOf(content: GameContent, player: PlayerState, { hurtSecond
   const holds = weapon && !(isShooter && isHarpoonOut) ? { holds: weapon.id } : {};
   const action = fighter?.action ?? null;
 
-  const isStriking = action?.kind === "attack" && action.phase === "strike";
+  // Der Wurf dauert im Zustand, bis die Harpune zurück ist. Zu sehen ist er nur am Anfang.
+  const isWaiting = isHarpoonOut && action?.kind === "attack" && action.phase === "strike" && action.elapsedSeconds >= THROW_SECONDS;
+  const isStriking = action?.kind === "attack" && action.phase === "strike" && !isWaiting;
   if (hurtSeconds > 0 && isFree && pose !== "climb" && !isStriking) return { ...holds, act: { look: { kind: "hurt" }, share: 1 - hurtSeconds / HURT_SECONDS } };
+  // Im Stehen hält sie die Leine, unterwegs braucht sie ihre Beine.
+  if (isWaiting && pose !== "idle") return { ...holds, act: null };
   if (action) return { ...holds, act: actOf(content, action) };
   if (weapon && isShooter && sinceCatch < CATCH_SECONDS && pose !== "climb") {
     return { ...holds, act: { look: { kind: "attack", weapon: weapon.id, heavy: false, phase: "recover", aim: "level" }, share: sinceCatch / CATCH_SECONDS } };

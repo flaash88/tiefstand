@@ -1,13 +1,14 @@
 import type * as Phaser from "phaser";
-import { STEP_SECONDS, TILE_SIZE, type ArtProvider, type EffectKind, type GameContent, type HarpoonState, type PlayerId, type PlayerState, type ProjectileKind, type ProjectileState, type Vec2 } from "../../contracts";
+import { STEP_SECONDS, TILE_SIZE, type ArtProvider, type EffectKind, type GameContent, type PlayerId, type PlayerState, type ProjectileKind, type ProjectileState, type Vec2 } from "../../contracts";
 import { handOf } from "../../core/fighter";
+import { harpoonOf } from "../../core/striking";
 import type { GameSession } from "../../core/soloSession";
 import { DEPTH } from "../depth";
 import type { Stage } from "../Stage";
 import { addTexture } from "../textures";
 import { EffectLayer } from "./EffectLayer";
 import { Particles, type Burst } from "./Particles";
-import { figureOf, HURT_SECONDS, type FigureNow } from "./figureAction";
+import { figureOf, HURT_SECONDS, watchHarpoon, type FigureNow } from "./figureAction";
 import { drawGlow } from "./pictures";
 import { recoilAt } from "./recoil";
 import { StrandedLayer } from "./StrandedLayer";
@@ -93,7 +94,7 @@ export class FightLayer {
   /** Was die Figur gerade tut und in der Hand hat. */
   nowOf(player: PlayerState): FigureNow {
     const { hurtSeconds = 0, sinceCatch = Infinity, isHarpoonOut = false } = this.figures.get(player.id) ?? {};
-    return figureOf(this.content, player, { hurtSeconds, sinceCatch, isHarpoonOut });
+    return figureOf(this.content, player, { hurtSeconds, ...watchHarpoon(this.session.state, player.id, { sinceCatch, isHarpoonOut }) });
   }
 
   /** Stellt alles zur Figur `sprite`, die dieses Bild an `feet` steht. */
@@ -101,9 +102,10 @@ export class FightLayer {
     if (!player.fighter) return;
     const shown = this.figures.get(player.id) ?? this.add(player.id);
     this.showHurt(player, shown, sprite, seconds);
-    const harpoon = this.session.state.projectiles?.find((shot): shot is HarpoonState => shot.kind === "harpoon" && shot.player === player.id);
-    shown.sinceCatch = shown.isHarpoonOut && !harpoon ? 0 : shown.sinceCatch + seconds;
-    shown.isHarpoonOut = harpoon !== undefined;
+    const harpoon = harpoonOf(this.session.state, player.id);
+    const { sinceCatch, isHarpoonOut } = watchHarpoon(this.session.state, player.id, shown);
+    shown.sinceCatch = sinceCatch + seconds;
+    shown.isHarpoonOut = isHarpoonOut;
     shown.line.setVisible(harpoon !== undefined);
     if (!harpoon) return;
     const side = player.facing === "left" ? -1 : 1;

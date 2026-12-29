@@ -31,12 +31,20 @@ describe("Rückwärts gehen", () => {
     expect(isMovingBackward({ ...walking, pose: "climb" })).toBe(false);
   });
 
-  it("auch in der Luft, dort zählt der Flug und nicht die Taste", () => {
+  it("auch an einer Wand, solange man die Taste hält", () => {
+    for (const pose of ["run", "jump", "fall"] as const) {
+      expect(isMovingBackward({ ...walking, pose, velocity: { x: 0, y: 0 } })).toBe(true);
+      expect(isMovingBackward({ ...walking, pose, velocity: { x: 0, y: 0 }, control: { lastInput: { moveX: 1 } } })).toBe(false);
+      expect(isMovingBackward({ ...walking, pose, velocity: { x: 2, y: 0 } })).toBe(false);
+    }
+  });
+
+  it("auch in der Luft, dort zählt der Flug mehr als die Taste", () => {
     for (const pose of ["jump", "fall"] as const) {
       expect(isMovingBackward({ ...walking, pose })).toBe(true);
       expect(isMovingBackward({ ...walking, pose, control: { lastInput: { moveX: 0 } } })).toBe(true);
       expect(isMovingBackward({ ...walking, pose, velocity: { x: 6, y: 0 } })).toBe(false);
-      expect(isMovingBackward({ ...walking, pose, velocity: { x: -0.2, y: 0 } })).toBe(false);
+      expect(isMovingBackward({ ...walking, pose, velocity: { x: -0.2, y: 0 }, control: { lastInput: { moveX: 0 } } })).toBe(false);
     }
   });
 
