@@ -1,6 +1,9 @@
+import type { ActorId, SpeciesId } from "./actors";
+import type { Difficulty, EncounterState, ProjectileKind } from "./combat";
 import type { CommandFailure, GameCommand } from "./game";
 import type { ItemStack } from "./inventory";
 import type { Blackout, PlayerPresence } from "./player";
+import type { PlacedId } from "./placed";
 import type { BundleId } from "./save";
 import type { QuestStatus } from "./story";
 import type {
@@ -12,7 +15,9 @@ import type {
   QuestId,
   QuestStepId,
   RadioMessageId,
+  ItemId,
   RecipeId,
+  StationId,
   TileId,
   TilePos,
   Vec2,
@@ -22,6 +27,13 @@ import type {
 /** Ereignis eines bestimmten Spielers. Ob es der eigene ist, sagt der Vergleich mit `GameHandle.localPlayer`. */
 interface ByPlayer {
   player: PlayerId;
+}
+
+/** Ereignis eines Gestrandeten. `at` ist die Mitte seiner Unterkante. */
+interface OfStranded {
+  actor: ActorId;
+  species: SpeciesId;
+  at: Vec2;
 }
 
 /** Alles, was im Spiel passiert und Anzeige, Klang oder Inszenierung angeht. */
@@ -38,7 +50,7 @@ export interface GameEventMap {
   hourStruck: { day: number; hour: number };
 
   /** Material ist im Inventar gelandet. */
-  itemCollected: ByPlayer & ItemStack & { source: "mined" | "pickup" | "gift" };
+  itemCollected: ByPlayer & ItemStack & { source: "mined" | "pickup" | "gift" | "loot" };
   itemCrafted: ByPlayer & { recipe: RecipeId; result: ItemStack };
   tileMined: ByPlayer & TilePos & { tile: TileId };
   tileBuilt: ByPlayer & TilePos & { tile: TileId };
@@ -64,6 +76,44 @@ export interface GameEventMap {
   /** `owner` hat das Bündel verloren, `player` hat es jetzt. Dafür kommt kein `itemCollected`, das Material war schon einmal gefunden. */
   bundleCollected: ByPlayer & { bundle: BundleId; owner: PlayerId; items: readonly ItemStack[] };
   playerPresenceChanged: ByPlayer & { presence: PlayerPresence };
+
+  /** Die Figur holt aus. Ob leicht oder schwer, steht erst bei `attackSwung` fest. */
+  attackWoundUp: ByPlayer & { weapon: ItemId };
+  /** Der Schlag geht los, oder das Geschoss fliegt. */
+  attackSwung: ByPlayer & { weapon: ItemId; heavy: boolean };
+  /** Der Schlag oder Schuss ist vorbei und hat niemanden getroffen. */
+  attackMissed: ByPlayer & { weapon: ItemId; heavy: boolean };
+  playerDodged: ByPlayer;
+  /** `by` hat getroffen. `from` ist die Stelle, von der der Stoß kommt. `health` ist, was bleibt. */
+  playerHurt: ByPlayer & { by: SpeciesId; damage: number; health: number; from: Vec2 };
+  /** Das Leben ist unter ein Viertel gefallen. Kommt erst wieder, wenn es dazwischen darüber war. */
+  healthLow: ByPlayer & { health: number };
+  foodEaten: ByPlayer & { food: ItemId };
+  /** Ein Guss Wasser landet. `cells` sind die Felder, die er nass macht. */
+  waterPoured: ByPlayer & { gadget: ItemId; at: Vec2; cells: readonly TilePos[] };
+  gadgetFilled: ByPlayer & { gadget: ItemId };
+  difficultyChanged: ByPlayer & { difficulty: Difficulty };
+  /** Die Figur ruht sich aus und wacht künftig hier auf. */
+  restPlaceUsed: ByPlayer & { restPlace: PlacedId };
+  stationBuilt: ByPlayer & { station: StationId };
+
+  /** Ein Angriff kündigt sich an. Er kommt nach `seconds`, wenn ihn nichts unterbricht. */
+  strandedAnnounced: OfStranded & { seconds: number };
+  strandedAttacked: OfStranded;
+  /** Ein Treffer eines Spielers. `isLast`: Das war der letzte, er wirkt doppelt so stark. */
+  strandedHit: OfStranded &
+    ByPlayer & { weapon: ItemId; heavy: boolean; damage: number; crusted: boolean; weakSpot: boolean; isLast: boolean };
+  /** `cracked`: Ein schwerer Treffer mehr, sie hält noch. `broken`: aufgeschlagen. `dissolved`: vom Wasser gelöst. `returned`: wieder ganz. */
+  crustChanged: OfStranded & { change: "cracked" | "broken" | "dissolved" | "returned" };
+  /** War trocken und ist jetzt nass. Wie lange, steht in `StrandedState.wetSeconds`. */
+  strandedSoaked: OfStranded;
+  strandedDried: OfStranded;
+  /** Umgeworfen, heruntergeholt oder an der Leine. */
+  strandedDowned: OfStranded;
+  /** Besiegt oder gerettet. Die Beute kommt je Spieler als `itemCollected` mit `source: "loot"`. */
+  strandedSettled: OfStranded & Pick<EncounterState, "outcome">;
+  /** Ein Geschoss hat etwas Festes, das Wasser oder jemanden getroffen. */
+  projectileLanded: { projectile: ProjectileKind; at: Vec2 };
 
   /** `interact` an einem Objekt. Die UI des eigenen Spielers öffnet daraufhin das passende Fenster. */
   objectUsed: ByPlayer & { object: ObjectId };

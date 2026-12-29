@@ -1,3 +1,4 @@
+import type { Difficulty, Hand } from "./combat";
 import type { GameContent } from "./content";
 import type { GameEvents } from "./events";
 import type { PlayerFocus } from "./player";
@@ -10,6 +11,7 @@ import type {
   ObjectId,
   PlayerId,
   RecipeId,
+  StationId,
   WorldView,
 } from "./world";
 
@@ -18,6 +20,14 @@ export type GameCommand =
   | { readonly type: "craft"; readonly recipe: RecipeId }
   /** Bauteil für `InputFrame.build` wählen, `null` legt es weg. */
   | { readonly type: "selectPlaceable"; readonly item: ItemId | null }
+  /** Waffe oder Hilfsmittel an seinen Platz stecken. Was dort war, bleibt in der Tasche. */
+  | { readonly type: "equip"; readonly item: ItemId }
+  /** Geht jederzeit. Das Nachschwingen des letzten Schlags bleibt. */
+  | { readonly type: "takeInHand"; readonly hand: Hand }
+  | { readonly type: "eat"; readonly item: ItemId }
+  | { readonly type: "setDifficulty"; readonly difficulty: Difficulty }
+  /** Werkplatz im Hafen aufbauen, einmal für alle. */
+  | { readonly type: "buildStation"; readonly station: StationId }
   | { readonly type: "repairSluice"; readonly sluice: ObjectId }
   /**
    * Dem Öffnen zustimmen oder die Zustimmung zurücknehmen. Die Schleuse öffnet, sobald alle Spieler zustimmen,

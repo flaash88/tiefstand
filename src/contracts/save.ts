@@ -1,4 +1,5 @@
 import type { ActorState } from "./actors";
+import type { EncounterState, ProjectileState } from "./combat";
 import type { ItemStack } from "./inventory";
 import type { PlacedState } from "./placed";
 import type { PlayerState } from "./player";
@@ -13,6 +14,7 @@ import type {
   ObjectId,
   PlayerId,
   RadioMessageId,
+  StationId,
   TileId,
   TilePos,
   Vec2,
@@ -22,8 +24,9 @@ import type {
 /**
  * Bei jeder Änderung an `GameState` erhöhen und in `readSave` alte Stände umwandeln. 2: Ohnmacht und Bündel.
  * 3: Wesen, Aufgestelltes, Schwall, Nachwachsen und das Gedächtnis für Entscheidungen. 4: Fassung der Zufallshöhlen.
+ * 5: Kampf.
  */
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 
 /** Nach dieser Fassung entstehen die Zufallshöhlen neuer Welten. Ältere Fassungen muss das Spiel weiter bauen können. */
 export const CAVE_VERSION = 1;
@@ -69,6 +72,10 @@ export interface ProgressState {
   readonly decisions: Readonly<Record<DecisionId, DecisionOptionId>>;
   /** Wann, wo und mit wem jede Entscheidung gefallen ist, älteste zuerst. Was vor Version 3 entschieden wurde, fehlt. */
   readonly memories?: readonly DecisionMemory[];
+  /** Aufgebaute Werkplätze. Fehlt in Ständen aus der Zeit davor. */
+  readonly stations?: readonly StationId[];
+  /** Besiegte und gerettete Gestrandete, je Kartenobjekt höchstens ein Eintrag. Fehlt in Ständen aus der Zeit davor. */
+  readonly encounters?: readonly EncounterState[];
 }
 
 /**
@@ -90,6 +97,8 @@ export interface GameState {
   readonly bundles?: readonly BundleState[];
   /** Gegner und Bewohner. Fehlt in Ständen aus der Zeit davor. */
   readonly actors?: readonly ActorState[];
+  /** Was gerade fliegt. Fehlt in Ständen aus der Zeit davor. */
+  readonly projectiles?: readonly ProjectileState[];
   /** Pumpen, Lager, Rastplätze. Fehlt in Ständen aus der Zeit davor. */
   readonly placed?: readonly PlacedState[];
   /**

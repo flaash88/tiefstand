@@ -174,7 +174,7 @@ export const mountAudio: MountAudio = (game) => {
     const speed = Math.min(1, Math.abs(player.velocity.y) / FASTEST_DIVE);
     playAt(name, player.position, { gain: 0.25 + 0.75 * speed, pitch: 1.15 - 0.25 * speed });
   };
-  const collected = (source: "mined" | "pickup" | "gift") => {
+  const collected = (source: "mined" | "pickup" | "gift" | "loot") => {
     if (source !== "mined") {
       play("gift");
       return;

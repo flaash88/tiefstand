@@ -6,9 +6,10 @@ Kodo pflegt die Inhaltsdaten, Mira die angezeigten Namen, Beschreibungen und Dia
 | Datei | Format | Inhalt | Besitzer |
 |---|---|---|---|
 | `kacheln.json` | `TileFile` | Woraus die Welt besteht, was sich abbauen lässt | Kodo |
-| `gegenstaende.json` | `ItemFile` | Materialien, Werkzeuge, Bauteile | Kodo |
-| `rezepte.json` | `RecipeFile` | Was sich herstellen lässt | Kodo |
-| `spielwerte.json` | `TuningFile` | Tempo, Sprung, Luft, Tageslänge, Dauer des Absenkens | Kodo |
+| `gegenstaende.json` | `ItemFile` | Materialien, Werkzeuge, Bauteile, Waffen, Hilfsmittel, Essen | Kodo |
+| `rezepte.json` | `RecipeFile` | Was sich herstellen lässt, und die Werkplätze dafür | Kodo |
+| `gegner.json` | `SpeciesFile` | Gestrandete: Zahlen, Schwäche, Beute | Kodo |
+| `spielwerte.json` | `TuningFile` | Tempo, Sprung, Luft, Tageslänge, Dauer des Absenkens, Regeln für den Kampf | Kodo |
 | `karten/riff.json` | `MapFile` | Karte und Objekte des Riffs | Kodo |
 | `quests.json` | `QuestFile` | Ablauf der Quests: Schritte, Bedingungen, Folgen | Kodo |
 | `entscheidungen.json` | `DecisionFile` | Was sich das Spiel merkt | Kodo |
