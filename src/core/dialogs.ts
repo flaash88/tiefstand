@@ -40,14 +40,16 @@ export function handleDialogCommand(step: Step, player: PlayerId, command: Dialo
 
   const choice = visibleChoices(step.content, step.state, running).find(({ id }) => id === command.choice);
   if (!choice) return "unknownId";
+  let together: readonly PlayerId[] | undefined;
   if (node.needsAll) {
     const votes = { ...running.votes, [player]: choice.id };
     replaceDialog(step, running, { ...running, votes });
     if (!allAgree(step.state, votes, choice.id)) return null;
+    together = step.state.players.map(({ id }) => id).filter((id) => votes[id] === choice.id);
   }
   // Erst weitergehen, dann die Folgen: Sie können schon das nächste Gespräch beginnen.
   goTo(step, running, choice.next);
-  applyEffects(step, choice.effects, running.startedBy);
+  applyEffects(step, choice.effects, running.startedBy, together);
   return null;
 }
 

@@ -13,6 +13,8 @@ const BREATH_LINE = 0.65;
 const BUOYANCY_LINE = 1.2;
 /** So viel stärker bremst das Wasser beim Hineinfallen. Sonst taucht man nach jedem Sprung tief ein. */
 const DRAG = 3;
+/** So viel Auftrieb gibt die Salzschicht je Feld Tiefe, als Vielfaches des Schwimmtempos. Mit aller Kraft kommt man ein halbes Feld hinein. */
+const SALT_LIFT = 2;
 /** Fehlt der Leiter oben nur eine Stufe, kommt man trotzdem hinauf. */
 const LADDER_STEP = 1;
 /** So weit über die Kante hebt es einen, der ans Ufer steigt. */
@@ -71,6 +73,9 @@ export function movePlayer(
 
   const swimming = isSwimming(player, world, tuning);
   const breathing = !isHeadUnderWater(player, world, tuning);
+  /** Wie tief die Figur in der Salzschicht steckt. Darin hält sie sich an nichts fest und steht auf nichts. */
+  const saltDepth = swimming ? clamp(y - tuning.height * SWIM_LINE - world.saltY, 0, 1) : 0;
+  const floating = saltDepth > 0;
 
   const jumpPressed = input.jump && !control.lastInput.jump;
   let jumpBuffer = jumpPressed ? tuning.jumpBufferSeconds : Math.max(0, control.jumpBufferSeconds - dt);
@@ -85,7 +90,7 @@ export function movePlayer(
   // Wer gerade abgesprungen ist, greift mit gehaltenem Stick erst wieder zu, wenn es abwärts geht.
   const grabsUp = vertical === -1 && isOnLadder() && (vy >= 0 || swimming);
   const grabsDown = vertical === 1 && climbable(firstTile(y));
-  let climbing = grabsUp || grabsDown || (player.pose === "climb" && isOnLadder());
+  let climbing = !floating && (grabsUp || grabsDown || (player.pose === "climb" && isOnLadder()));
   if (climbing && jumpPressed) {
     climbing = false;
     jump();
@@ -109,7 +114,7 @@ export function movePlayer(
   }
 
   // Senkrecht
-  let grounded = !climbing && vy >= 0 && isSupported();
+  let grounded = !climbing && !floating && vy >= 0 && isSupported();
   const canJump = swimming ? breathing : grounded || control.airborneSeconds <= tuning.jumpGraceSeconds;
   if (!climbing && !jumped && wantsJump && canJump) jump();
   if (!jumped && pushesWall && vertical !== 1 && vy >= 0) climbOut();
@@ -124,7 +129,7 @@ export function movePlayer(
   } else if (swimming) {
     const before = vy;
     const drag = vy > tuning.swimSpeed ? DRAG : 1;
-    vy = approach(vy, swimTarget(), tuning.gravity * drag * dt);
+    vy = approach(vy, swimTarget() - SALT_LIFT * tuning.swimSpeed * saltDepth, tuning.gravity * drag * dt);
     grounded = grounded && vy >= 0;
     y += grounded ? 0 : ((before + vy) / 2) * dt;
   } else if (grounded) {

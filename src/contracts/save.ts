@@ -1,6 +1,8 @@
+import type { ActorState } from "./actors";
 import type { ItemStack } from "./inventory";
+import type { PlacedState } from "./placed";
 import type { PlayerState } from "./player";
-import type { DialogState, PendingMessage, QuestState } from "./story";
+import type { DecisionMemory, DialogState, PendingMessage, QuestState } from "./story";
 import type { ClockState } from "./time";
 import type { WaterState } from "./water";
 import type {
@@ -17,12 +19,17 @@ import type {
   VoiceId,
 } from "./world";
 
-/** Bei jeder Änderung an `GameState` erhöhen und in `readSave` alte Stände umwandeln. 2: Ohnmacht und Bündel. */
-export const SAVE_VERSION = 2;
+/**
+ * Bei jeder Änderung an `GameState` erhöhen und in `readSave` alte Stände umwandeln. 2: Ohnmacht und Bündel.
+ * 3: Wesen, Aufgestelltes, Schwall, Nachwachsen und das Gedächtnis für Entscheidungen.
+ */
+export const SAVE_VERSION = 3;
 
 /** Abweichung von der Karte aus content/. `tile: null` bedeutet abgebaut. */
 export interface TileChange extends TilePos {
   readonly tile: TileId | null;
+  /** Tag, an dem jemand es abgebaut oder gebaut hat. Fehlt, wenn sich das Feld von selbst verändert hat, und in alten Ständen. */
+  readonly day?: number;
 }
 
 export type BundleId = string;
@@ -57,6 +64,8 @@ export interface ProgressState {
   readonly quests: readonly QuestState[];
   readonly endedDialogs: readonly DialogId[];
   readonly decisions: Readonly<Record<DecisionId, DecisionOptionId>>;
+  /** Wann, wo und mit wem jede Entscheidung gefallen ist, älteste zuerst. Was vor Version 3 entschieden wurde, fehlt. */
+  readonly memories?: readonly DecisionMemory[];
 }
 
 /**
@@ -76,6 +85,10 @@ export interface GameState {
   readonly tileChanges: readonly TileChange[];
   /** Ältestes zuerst. Fehlt in Ständen aus der Zeit davor. */
   readonly bundles?: readonly BundleState[];
+  /** Gegner und Bewohner. Fehlt in Ständen aus der Zeit davor. */
+  readonly actors?: readonly ActorState[];
+  /** Pumpen, Lager, Rastplätze. Fehlt in Ständen aus der Zeit davor. */
+  readonly placed?: readonly PlacedState[];
   readonly dialogs: readonly DialogState[];
   readonly progress: ProgressState;
 }

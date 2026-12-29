@@ -31,6 +31,8 @@ export interface GameEventMap {
   /** Der Pegel sinkt. Kommt während des Absenkens in jedem Rechenschritt, `progress` läuft von 0 bis 1. */
   waterLevelChanged: { surfaceY: number; progress: number };
   waterLoweringFinished: { sluice: ObjectId; surfaceY: number };
+  /** Aus einem geöffneten Becken fällt Wasser. `at` ist die Öffnung, `cells` so viele Felder sind herausgelaufen. */
+  waterSpilled: { at: TilePos; cells: number };
 
   /** Volle Stunde, `hour` von 0 bis 23. */
   hourStruck: { day: number; hour: number };
