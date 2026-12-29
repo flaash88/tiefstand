@@ -8,6 +8,7 @@ import { testContent, testMap } from "../core/testContent";
 import { unpack } from "./packing";
 import { createSaves, latestSlot, type Saves } from "./saves";
 import { createSaveStore } from "./saveStore";
+import { playTestWorld } from "./testWorld";
 
 const NOW = "2026-12-25T13:00:00.000Z";
 const rows = ["......", "......", "......", "######"];
@@ -863,5 +864,54 @@ describe("Umzug aus der Zeit mit einem Spielstand", () => {
     const own = browser({ "tiefstand.spielstand": "" });
     expect(await summaryOf(own, 1)).toBeNull();
     expect((await openTab(own)).session.state.tick).toBe(0);
+  });
+});
+
+describe("Auf der Testkarte", () => {
+  /** Öffnet die Seite. Der schnelle Speicher ist dabei jedes Mal leer, die Datenbank bleibt. */
+  async function openTestWorld(own: Browser, resumed: SaveSlotId | null) {
+    own.data.clear();
+    const page = openPage(own);
+    await playTestWorld(page.slots, resumed);
+    const [saves] = page.begun;
+    if (!saves) throw new Error("Kein Spiel begonnen");
+    return { ...page, saves, ...run(saves, own) };
+  }
+
+  it("führt die Rückkehr zur Sicherung an den Abend davor", async () => {
+    const own = browser();
+    const first = await openTestWorld(own, null);
+    first.walk(20);
+    const before = await first.pullLever();
+    const [backup] = first.saves.backups();
+    if (!backup) throw new Error("Die Sicherung fehlt");
+    expect(await first.saves.loadBackup(backup.id)).toBeNull();
+    expect(first.reload).toHaveBeenCalledExactlyOnceWith(1);
+
+    const second = await openTestWorld(own, 1);
+    expect(second.session.state.tick).toBe(before.tick);
+    expect(second.session.state.progress.openedSluices).toEqual([]);
+    expect(second.saves.backups()).toEqual([backup]);
+  });
+
+  it("beginnt sonst neu und bietet keine Sicherung von früher an", async () => {
+    const own = browser();
+    const first = await openTestWorld(own, null);
+    first.walk(20);
+    await first.pullLever();
+    expect(first.saves.backups()).toHaveLength(1);
+    await settle();
+
+    const second = await openTestWorld(own, null);
+    expect(second.saves.initial).toBeUndefined();
+    expect(second.saves.backups()).toEqual([]);
+    await second.pullLever();
+    expect(second.saves.backups()).toHaveLength(1);
+  });
+
+  it("lässt sich auch spielen, wenn die Datenbank nicht will", async () => {
+    const own = browser();
+    own.state.isDatabaseBroken = true;
+    for (const resumed of [null, 1] as const) expect((await openTestWorld(own, resumed)).saves.initial).toBeUndefined();
   });
 });

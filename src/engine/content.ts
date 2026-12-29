@@ -21,8 +21,22 @@ import type {
   TileFile,
   TuningFile,
 } from "../contracts";
+import { joinSections } from "../core/sections";
+
+/** So viel Himmel liegt mindestens über Reihe 0. */
+export const SKY_ROWS = 30;
+/** Was zum Riff dazukommt. Jede Datei nennt mit `x` und `y` selbst, wo sie liegt. */
+const MORE_SECTIONS: readonly MapFile[] = [];
+
+/** Die Inhalte mit der ganzen Welt als Karte, so wie sie gespielt werden. */
+export function loadWorld(): GameContent {
+  const content = loadContent();
+  return { ...content, map: joinSections([content.map, ...MORE_SECTIONS], SKY_ROWS) };
+}
 
 /**
+ * Die Inhalte, wie sie in ihren Dateien stehen. Die Karte ist hier nur das Riff.
+ *
  * TypeScript liest aus JSON nur `string` statt der genauen Werte, deshalb die Umwandlungen.
  * Ob die Dateien wirklich zum Format passen, prüfen die Tests aus K2.
  */

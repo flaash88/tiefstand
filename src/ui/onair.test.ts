@@ -87,7 +87,7 @@ describe("Reihenfolge im Funk", () => {
     expect(begun["veit-weg"]).toBeGreaterThan(loweringSeconds);
   });
 
-  // Ein Tag dauert neun Minuten. Von kurz vor 19 Uhr bis lang nach dem Absenken trifft der Pegeldienst jede Stelle.
+  // Ein Tag dauert zwölf Minuten. Von kurz vor 19 Uhr bis lang nach dem Absenken trifft der Pegeldienst jede Stelle.
   it.each(["17:30", "17:50", "18:00", "18:10", "18:20", "18:28", "18:35", "18:45", "18:50", "18:58", "19:05"])("der Pegeldienst redet nicht hinein, wenn man um %s öffnet", (time) => {
     const [hour = 0, minute = 0] = time.split(":").map(Number);
     const { begun, log } = openAt(hour * 60 + minute, 10);

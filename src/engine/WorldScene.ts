@@ -17,6 +17,7 @@ import type { GameSession } from "../core/soloSession";
 import { drynessOf } from "../core/water";
 import { createWorld } from "../core/world";
 import { BundleLayer } from "./BundleLayer";
+import { createCaveCamera } from "./caveCamera";
 import { createCurtain } from "./curtain";
 import { DEPTH } from "./depth";
 import { createFigureLook, type FigureLook } from "./figureLook";
@@ -45,8 +46,8 @@ interface Figure {
   middle: Vec2 | null;
 }
 
-/** Hält einen Bildrand innerhalb der Karte. */
-const inside = (start: number, view: number, tiles: number) => Math.max(0, Math.min(tiles * TILE_SIZE - view, start));
+/** Hält einen Bildrand innerhalb der Welt, die von Feld `from` bis vor Feld `to` reicht. */
+const inside = (start: number, view: number, from: number, to: number) => Math.max(from * TILE_SIZE, Math.min(to * TILE_SIZE - view, start));
 
 export function momentOf({ content, state }: Pick<GameSession, "content" | "state">): Moment {
   return { dryness: drynessOf(content.map, state.water.surfaceY), minuteOfDay: state.clock.minuteOfDay };
@@ -68,6 +69,9 @@ export class WorldScene extends Phaser.Scene {
   private landscape: Landscape | null = null;
   private readonly postures = createPostures();
   private readonly lessMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  private readonly cave = createCaveCamera();
+  /** Baut die eigene Figur gerade ab oder etwas hin? */
+  private isWorking = false;
   private readonly lowering = createLoweringCamera(() => this.lessMotion.matches);
   /** Verdeckt die Welt, bis gemalt ist, was man sieht. `null`: ganz offen. */
   private curtain: Phaser.GameObjects.Rectangle | null = null;
@@ -175,6 +179,7 @@ export class WorldScene extends Phaser.Scene {
 
   private advance(deltaMs: number): void {
     const input = this.readInput();
+    this.isWorking = input.mine || input.build;
     this.clock.advance(deltaMs / 1000, this.session.paused, () => {
       this.previousPlayers = this.session.state.players;
       this.session.step(input);
@@ -206,30 +211,33 @@ export class WorldScene extends Phaser.Scene {
   }
 
   /**
-   * Folgt der eigenen Figur bis zum Kartenrand und liefert die Felder im Bild. Es zählt die Mitte der Trefferfläche. Mit der
-   * Lage des Bilds spränge die Welt, wenn sich die Figur hinlegt oder aufsteht. Sinkt das Meer, führt die Wasserlinie mit.
+   * Folgt der eigenen Figur bis zum Rand der Welt und liefert die Felder im Bild. Es zählt die Mitte der Trefferfläche. Mit der
+   * Lage des Bilds spränge die Welt, wenn sich die Figur hinlegt oder aufsteht. In Höhlen rückt das Bild dorthin, wo mehr Raum
+   * ist, und sinkt das Meer, führt die Wasserlinie mit.
    */
   private moveCamera(): TileArea {
-    const { world, localPlayer, state } = this.session;
+    const { world, localPlayer, state, content } = this.session;
     const camera = this.cameras.main;
     const { x: middleX, y: middleY } = this.figures.get(localPlayer)?.middle ?? { x: 0, y: 0 };
     const [width, height] = [camera.width / camera.zoom, camera.height / camera.zoom];
 
-    const followed = inside(middleY - height / 2, height, world.height);
-    const { top, shake } = this.lowering.look(followed / TILE_SIZE, middleY / TILE_SIZE, height / TILE_SIZE, state.water, this.seconds);
-    const along = (wanted: number, trembling: number, screen: number, view: number, tiles: number) => {
-      const start = this.snap(inside(inside(wanted, view, tiles) + trembling, view, tiles));
+    const middle = { x: middleX / TILE_SIZE, y: middleY / TILE_SIZE };
+    const shown = { columns: width / TILE_SIZE, rows: height / TILE_SIZE };
+    const followed = this.cave.look(middle, content.tuning.player.height / 2, shown, world, this.seconds, this.isWorking);
+    const { top, shake } = this.lowering.look(followed, middle.y, shown.rows, state.water, this.seconds);
+    const along = (wanted: number, trembling: number, screen: number, view: number, from: number, to: number) => {
+      const start = this.snap(inside(inside(wanted, view, from, to) + trembling, view, from, to));
       // Phaser zoomt um die Bildmitte, bei roundPixels abgerundet auf einen ganzen Bildpunkt.
       const origin = Math.floor(screen / 2);
       return {
         start,
         scroll: start - origin + origin / camera.zoom,
-        first: Math.max(0, Math.floor(start / TILE_SIZE)),
-        last: Math.min(tiles - 1, Math.floor((start + view) / TILE_SIZE)),
+        first: Math.max(from, Math.floor(start / TILE_SIZE)),
+        last: Math.min(to - 1, Math.floor((start + view) / TILE_SIZE)),
       };
     };
-    const x = along(middleX - width / 2, shake.x, camera.width, width, world.width);
-    const y = along(top * TILE_SIZE, shake.y, camera.height, height, world.height);
+    const x = along(middleX - width / 2, shake.x, camera.width, width, world.left, world.width);
+    const y = along(top * TILE_SIZE, shake.y, camera.height, height, world.top, world.height);
     camera.setScroll(x.scroll, y.scroll);
     this.corner = { x: x.start, y: y.start };
     return { left: x.first, right: x.last, top: y.first, bottom: y.last };

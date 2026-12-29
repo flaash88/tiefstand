@@ -1,4 +1,4 @@
-import type { GameState, MapFile, RemnantPool, TileChange, TileDef, TileId, WorldView } from "../contracts";
+import type { GameState, MapFile, RemnantPool, TileChange, TileDef, TileId, TilePos, WorldView } from "../contracts";
 import { saltLevel } from "./salt";
 
 /** So viel vom Zustand bestimmt, wie die Welt aussieht. Ohne `progress` gelten alle Schleusen als geschlossen. */
@@ -6,6 +6,8 @@ type Ground = Pick<GameState, "water" | "tileChanges"> & Partial<Pick<GameState,
 
 /** Der Blick der Spiellogik: wie `WorldView`, dazu die Eigenschaften der Kacheln. */
 export interface World extends WorldView {
+  readonly left: number;
+  readonly top: number;
   isClimbable(x: number, y: number): boolean;
   /** Eigenschaften der Kachel, undefined für offenen Raum. */
   defAt(x: number, y: number): TileDef | undefined;
@@ -23,9 +25,15 @@ export interface World extends WorldView {
   isWetBehind(x: number, y: number): boolean;
   /** Gehört das Feld zu einem Restsee oder, wenn es fest ist, zu dessen Ufer? */
   isInPool(x: number, y: number): boolean;
+  /** Laufende Nummer eines Felds, zeilenweise ab der linken oberen Ecke. */
   indexOf(x: number, y: number): number;
+  tileOf(index: number): TilePos;
   /** 1 für jedes Feld, das kein Wasser aufhält und ab der Reihe der Meeresoberfläche mit dem Kartenrand verbunden ist, nach `indexOf`. */
   sea(): Uint8Array;
+  /** 1 für jedes feste Feld, nach `indexOf`. Für alle, die viele Felder auf einmal brauchen. */
+  solids(): Uint8Array;
+  /** 1 für jedes Feld, das Wasser aufhält, nach `indexOf`. */
+  tight(): Uint8Array;
 }
 
 /** Zeichen, die in jeder Karte offenen Raum bedeuten. */
@@ -43,11 +51,12 @@ export function createWorld(
     if (!defs.has(id)) throw new Error(`Karte ${map.id}: Legende nennt unbekannte Kachel "${id}"`);
   }
 
-  const width = map.rows[0]?.length ?? 0;
-  const height = map.rows.length;
+  const { x: left = 0, y: top = 0 } = map;
+  const columns = map.rows[0]?.length ?? 0;
+  const [width, height] = [left + columns, top + map.rows.length];
   const original: (TileId | null)[] = map.rows.flatMap((row, y) => {
-    if (row.length !== width) throw new Error(`Karte ${map.id}: Zeile ${y} ist ${row.length} statt ${width} Zeichen lang`);
-    return Array.from({ length: width }, (_, x) => {
+    if (row.length !== columns) throw new Error(`Karte ${map.id}: Zeile ${y} ist ${row.length} statt ${columns} Zeichen lang`);
+    return Array.from({ length: columns }, (_, x) => {
       const char = row.charAt(x);
       if (OPEN.has(char)) return null;
       const id = map.legend[char];
@@ -56,46 +65,69 @@ export function createWorld(
     });
   });
 
+  const indexOf = (x: number, y: number) => (y - top) * columns + x - left;
+  const tileOf = (index: number) => ({ x: left + (index % columns), y: top + Math.floor(index / columns) });
+
   // Nur ein Zwischenspeicher: Aus derselben Liste entsteht immer dasselbe Verzeichnis. Die Karte selbst wird nie kopiert,
   // damit ein abgebautes Feld in einer großen Welt nicht mehr kostet als in einer kleinen.
   const lookups = new WeakMap<readonly TileChange[], ReadonlyMap<number, TileId | null>>();
   const changedTiles = (changes: readonly TileChange[]) => {
     const known = lookups.get(changes);
     if (known) return known;
-    const lookup = new Map(changes.map(({ x, y, tile }) => [y * width + x, tile]));
+    const lookup = new Map(changes.map(({ x, y, tile }) => [indexOf(x, y), tile]));
     lookups.set(changes, lookup);
     return lookup;
   };
 
+  const solidByDefault = Uint8Array.from(original, (id) => (id !== null && defs.get(id)?.solid ? 1 : 0));
+  const solidMaps = new WeakMap<readonly TileChange[], Uint8Array>();
+  const solidsWith = (changes: readonly TileChange[]) => {
+    const known = solidMaps.get(changes);
+    if (known) return known;
+    const solids = solidByDefault.slice();
+    for (const { x, y, tile } of changes) solids[indexOf(x, y)] = tile !== null && defs.get(tile)?.solid ? 1 : 0;
+    solidMaps.set(changes, solids);
+    return solids;
+  };
+
   const tightByDefault = Uint8Array.from(original, (id) => (id !== null && isTight(defs.get(id)) ? 1 : 0));
-  /** Je Änderungsliste das Meer für die zuletzt gefragte Oberfläche. */
-  const seas = new WeakMap<readonly TileChange[], { readonly top: number; readonly sea: Uint8Array }>();
-  const seaFrom = (changes: readonly TileChange[], top: number) => {
-    const known = seas.get(changes);
-    if (known?.top === top) return known.sea;
+  const tightMaps = new WeakMap<readonly TileChange[], Uint8Array>();
+  const tightWith = (changes: readonly TileChange[]) => {
+    const known = tightMaps.get(changes);
+    if (known) return known;
     const tight = tightByDefault.slice();
-    for (const { x, y, tile } of changes) tight[y * width + x] = tile !== null && isTight(defs.get(tile)) ? 1 : 0;
-    const sea = floodFromEdges(tight, width, height, top);
-    seas.set(changes, { top, sea });
+    for (const { x, y, tile } of changes) tight[indexOf(x, y)] = tile !== null && isTight(defs.get(tile)) ? 1 : 0;
+    tightMaps.set(changes, tight);
+    return tight;
+  };
+
+  /** Je Änderungsliste das Meer für die zuletzt gefragte Oberfläche. */
+  const seas = new WeakMap<readonly TileChange[], { readonly row: number; readonly sea: Uint8Array }>();
+  const seaFrom = (changes: readonly TileChange[], surfaceRow: number) => {
+    const known = seas.get(changes);
+    if (known?.row === surfaceRow) return known.sea;
+    const sea = floodFromEdges(tightWith(changes), columns, surfaceRow - top);
+    seas.set(changes, { row: surfaceRow, sea });
     return sea;
   };
 
-  const poolLookups = new WeakMap<readonly RemnantPool[], ReadonlySet<number>>();
+  const poolMaps = new WeakMap<readonly RemnantPool[], Uint8Array>();
   const poolCells = (pools: readonly RemnantPool[]) => {
-    const known = poolLookups.get(pools);
+    const known = poolMaps.get(pools);
     if (known) return known;
-    const lookup = new Set(pools.flatMap(({ cells }) => cells.map(({ x, y }) => y * width + x)));
-    poolLookups.set(pools, lookup);
-    return lookup;
+    const pooled = new Uint8Array(original.length);
+    for (const { cells } of pools) for (const { x, y } of cells) pooled[indexOf(x, y)] = 1;
+    poolMaps.set(pools, pooled);
+    return pooled;
   };
 
-  const isInside = (x: number, y: number) => x >= 0 && y >= 0 && x < width && y < height;
+  const isInside = (x: number, y: number) => x >= left && y >= top && x < width && y < height;
 
   return ({ water, tileChanges, progress }) => {
     const changed = changedTiles(tileChanges);
-    const originalAt = (x: number, y: number) => (isInside(x, y) ? (original[y * width + x] ?? null) : null);
+    const originalAt = (x: number, y: number) => (isInside(x, y) ? (original[indexOf(x, y)] ?? null) : null);
     const tileAt = (x: number, y: number) => {
-      const change = isInside(x, y) ? changed.get(y * width + x) : undefined;
+      const change = isInside(x, y) ? changed.get(indexOf(x, y)) : undefined;
       return change === undefined ? originalAt(x, y) : change;
     };
     const defAt = (x: number, y: number) => {
@@ -104,27 +136,27 @@ export function createWorld(
     };
     const isSolid = (x: number, y: number) => !isInside(x, y) || defAt(x, y)?.solid === true;
     const holdsWater = (x: number, y: number) => !isInside(x, y) || isTight(defAt(x, y));
-    const sea = () => seaFrom(tileChanges, Math.max(0, Math.floor(water.surfaceY)));
+    const sea = () => seaFrom(tileChanges, Math.max(top, Math.floor(water.surfaceY)));
     const pooled = poolCells(water.pools);
-    const hasPool = (x: number, y: number) => isInside(x, y) && pooled.has(y * width + x);
+    const hasPool = (x: number, y: number) => isInside(x, y) && pooled[indexOf(x, y)] === 1;
     const isWet = (x: number, y: number) =>
-      hasPool(x, y) || (y >= water.surfaceY && isInside(x, y) && sea()[y * width + x] === 1);
+      hasPool(x, y) || (y >= water.surfaceY && isInside(x, y) && sea()[indexOf(x, y)] === 1);
     const isUnderWater = (x: number, y: number) => {
       const column = Math.floor(x);
       const row = Math.floor(y);
-      return hasPool(column, row) || (y >= water.surfaceY && isInside(column, row) && sea()[row * width + column] === 1);
+      return hasPool(column, row) || (y >= water.surfaceY && isInside(column, row) && sea()[indexOf(column, row)] === 1);
     };
-    const isBuilt = (x: number, y: number) => changed.has(y * width + x) && isInside(x, y) && isSolid(x, y);
+    const isBuilt = (x: number, y: number) => isInside(x, y) && changed.has(indexOf(x, y)) && isSolid(x, y);
     const levelAt = (x: number, y: number) =>
       hasPool(x, y) ? (water.pools.find(({ cells }) => cells.some((cell) => cell.x === x && cell.y === y))?.surfaceY ?? y) : water.surfaceY;
     const isWetBehind = (x: number, y: number) => {
       const start = { x: Math.floor(x), y: Math.floor(y) };
       if (!isBuilt(start.x, start.y)) return isUnderWater(x, y);
-      const seen = new Set([start.y * width + start.x]);
+      const seen = new Set([indexOf(start.x, start.y)]);
       const built = [start];
       for (const at of built) {
         for (const next of [{ x: at.x - 1, y: at.y }, { x: at.x + 1, y: at.y }, { x: at.x, y: at.y - 1 }, { x: at.x, y: at.y + 1 }]) {
-          const index = next.y * width + next.x;
+          const index = indexOf(next.x, next.y);
           if (!isInside(next.x, next.y) || seen.has(index)) continue;
           seen.add(index);
           if (isBuilt(next.x, next.y)) built.push(next);
@@ -136,6 +168,8 @@ export function createWorld(
     };
     return {
       mapId: map.id,
+      left,
+      top,
       width,
       height,
       tileAt,
@@ -149,8 +183,11 @@ export function createWorld(
       isWetBehind,
       isInPool: (x, y) =>
         hasPool(x, y) || (isSolid(x, y) && (hasPool(x - 1, y) || hasPool(x + 1, y) || hasPool(x, y - 1) || hasPool(x, y + 1))),
-      indexOf: (x, y) => y * width + x,
+      indexOf,
+      tileOf,
       sea,
+      solids: () => solidsWith(tileChanges),
+      tight: () => tightWith(tileChanges),
       originalAt,
       originalDefAt: (x, y) => defs.get(originalAt(x, y) ?? ""),
       saltY: saltLevel(map, progress?.openedSluices ?? []),
@@ -158,8 +195,8 @@ export function createWorld(
   };
 }
 
-/** Das Meer kommt vom linken und rechten Kartenrand und füllt ab der Reihe `top` alles, was offen verbunden ist. */
-function floodFromEdges(tight: Uint8Array, width: number, height: number, top: number): Uint8Array {
+/** Das Meer kommt vom linken und rechten Kartenrand und füllt ab der Reihe `top`, von oben gezählt, alles, was offen verbunden ist. */
+function floodFromEdges(tight: Uint8Array, width: number, top: number): Uint8Array {
   const sea = new Uint8Array(tight.length);
   const queue: number[] = [];
   const visit = (index: number) => {
@@ -167,7 +204,7 @@ function floodFromEdges(tight: Uint8Array, width: number, height: number, top: n
     sea[index] = 1;
     queue.push(index);
   };
-  for (let y = top; y < height; y++) {
+  for (let y = top; y * width < tight.length; y++) {
     visit(y * width);
     visit(y * width + width - 1);
   }

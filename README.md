@@ -63,6 +63,7 @@ step(Zustand, { Eingaben und Befehle mit Spieler-ID }) → { neuer Zustand, Erei
 - **Im Koop** (F5) läuft dieselbe Simulation auf dem Server.
 - **Wasser:** Das Meer ergibt sich aus dem Pegel und der Verbindung zum linken oder rechten Kartenrand. Nur Restseen
   stehen Feld für Feld im Zustand. Wer Kacheln ändert, nimmt `changeTiles` aus `water.ts`, sonst merkt das Wasser nichts.
+  Welche Restseen dicht sind, rechnet `settle` in `basins.ts`, und zwar nur für die, an denen sich gerade etwas ändert.
 - **Schwall und Regen:** Bricht ein Becken auf, verteilt `spill` in `water.ts` sein Wasser nach unten. Was keinen Halt findet,
   liegt drei Sekunden in `water.spills`. Den früheren Stand merkt sich `water.drained`, `fillWithRain` füllt bis dorthin auf.
 - **Fest ist nicht dicht:** Ob eine Kachel die Figur aufhält, sagt `isSolid`, ob sie Wasser aufhält, `holdsWater`.
@@ -73,6 +74,21 @@ step(Zustand, { Eingaben und Befehle mit Spieler-ID }) → { neuer Zustand, Erei
 - **Funde und Kosten:** Wer etwas findet, bekommt es über `gather`, bezahlt wird mit `useUp`, beide in `bundles.ts`. Sonst weiß
   das Spiel nicht, was bei einer Ohnmacht liegen bleibt.
 - **Neue Regeln** dürfen nichts außerhalb von `GameState` ablegen, sonst laufen Spielstand und Koop auseinander.
+
+## Karte
+
+- **Feste Koordinaten:** Das Riff behält seine für immer. Was links davon oder darüber dazukommt, zählt negativ. Wo die Welt
+  beginnt, sagen `left` und `top`, `width` und `height` sind ihre rechte und untere Kante. Wer Felder durchnummeriert, nimmt
+  `indexOf` und `tileOf` der Welt. Wer sehr viele auf einmal braucht, nimmt `solids()`, `tight()` oder `sea()`.
+- **Abschnitte:** Jede Datei in `content/karten/` ist einer und zählt ab ihrer eigenen Ecke. Mit `x` und `y` sagt sie, wo sie in
+  der Welt liegt. Ein neuer kommt in `MORE_SECTIONS` in `src/engine/content.ts`, `joinSections` (`src/core/sections.ts`) setzt alle
+  zusammen und meldet Lücken, Überschneidungen und doppelte Kennungen. Darüber sind 30 Reihen Himmel.
+- **Das Meer muss überall hinkommen:** Es füllt sich vom linken und rechten Rand der ganzen Welt. Trennt eine Insel zwei Abschnitte,
+  braucht es unter ihr einen offenen Gang, und zwar tiefer als die letzte Schleuse. Sonst ist es dahinter trocken, oder dort bleibt
+  nach dem Absenken ein See stehen. Ein Test in `testWorld.test.ts` prüft, ob an der Oberfläche überall Wasser ist.
+- **Testkarte:** `?testkarte` hinter der Adresse zeigt das Riff in einer Welt, so groß wie die fertige: 1248 × 330 Felder. Die
+  Schleuse kostet dort nichts. Sie fängt bei jedem Öffnen neu an. Die Sicherungen vor der Schleuse gelten bis dahin, die echten
+  Spielstände bleiben unberührt.
 
 ## Speichern
 
@@ -95,8 +111,9 @@ step(Zustand, { Eingaben und Befehle mit Spieler-ID }) → { neuer Zustand, Erei
 - **Umziehen, zurückkehren, neu anfangen:** Die UI bekommt dafür `SaveControls`. In der Entwicklung liegt dasselbe als `saves` in
   der Konsole, die Plätze als `slots`.
 - **Inhalte ändern:** Alte Stände laden weiter. Was es nicht mehr gibt, fällt weg, und wer im Fels stecken würde, steht
-  wieder im Hafen (`src/core/saves.ts`). Verschieben sich Felder der Karte, etwa weil links Spalten dazukommen, braucht es
-  eine Umwandlung alter Stände.
+  wieder im Hafen (`src/core/saves.ts`). Wächst die Welt, bleibt alles, wo es ist.
+- **Zufallshöhlen:** Der Stand merkt sich, nach welcher Fassung sie entstanden sind (`caveVersion`). Wer ihre Regeln ändert, erhöht
+  `CAVE_VERSION` und lässt die alten daneben stehen, sonst lägen in alten Welten plötzlich andere Gänge.
 - **`GameState` ändern:** `SAVE_VERSION` erhöhen und alte Stände in `readSave` umwandeln.
 
 ## Landschaft
@@ -106,7 +123,13 @@ step(Zustand, { Eingaben und Befehle mit Spieler-ID }) → { neuer Zustand, Erei
 - **Malen:** passiert in Web Workern (`src/painter.worker.ts`), das Spiel läuft dabei weiter. Nach dem Abbauen bleibt das
   alte Bild stehen, bis das neue fertig ist. Beim Laden verdeckt ein Vorhang die Welt, bis der Ausschnitt fertig ist.
 - **Absenken:** Es gibt zwei Fassungen, die Welt vorher und die Welt danach (`phases.ts`). Über der Wasserlinie zeigt die
-  Engine die trockene, darunter die nasse. Deshalb wird währenddessen nicht laufend neu gemalt.
+  Engine die trockene, darunter die nasse. Deshalb wird währenddessen nicht laufend neu gemalt. Die trockene entsteht zu Beginn
+  einmal, je Bild eine Reihe, und wird nur neu gerechnet, wenn jemand gräbt oder baut.
+- **Nur der Ausschnitt:** Gelände und Licht werden für die Blöcke im Bild und einen ringsum gerechnet (`terrain.ts`, `light.ts`).
+  Was mehr als sechs Blöcke entfernt ist, gibt seinen Speicher wieder frei.
+- **Kamera in Höhlen:** `caveCamera.ts` verschiebt das Bild nach oben oder unten, bis möglichst viel offener Raum zu sehen ist.
+  Die Füße bleiben dabei zwischen 30 und 78 % der Bildhöhe.
+- **Abschnitte:** Kulissen fragt die Engine für jeden Abschnitt einzeln ab. Eine Ebene mit `section` gibt es nur dort.
 - **Kleines Bild:** Alles bis zum Gelände entsteht in der Größe der Welt, ein Bildpunkt je Pixel, bei Full HD also 641 × 361.
   Ein Shader (`enlarge.ts`) vergrößert es ganzzahlig und mischt die Ebenen im selben Durchgang dahinter. Jede Ebene und die
   Kamera behalten ihre eigene Verschiebung in echten Bildpunkten, darum gleitet alles. Figuren, Kulissen und Objekte vor dem

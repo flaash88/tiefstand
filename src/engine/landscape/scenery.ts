@@ -1,5 +1,12 @@
-import type { SceneryDef, Vec2 } from "../../contracts";
+import type { LandscapeArt, MapFile, SceneryDef, Vec2 } from "../../contracts";
 import type { World } from "../../core/world";
+
+/** Die Kulissen aller Abschnitte in den Koordinaten der Welt. */
+export const sceneryOf = (map: MapFile, art: Pick<LandscapeArt, "scenery">): readonly SceneryDef[] =>
+  (map.sections ?? [map]).flatMap((section) =>
+    // Was schwimmt, zählt in der Höhe ab dem Meer, und das ist überall dasselbe.
+    art.scenery(section).map((def) => ({ ...def, x: def.x + (section.x ?? 0), y: def.y + (def.floats ? 0 : (section.y ?? 0)) })),
+  );
 
 /** Mitte der Unterkante in Feldern. */
 export function placeScenery({ x, y, floats, sway }: SceneryDef, surfaceY: number, seconds: number): Vec2 {

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import type { SceneryDef } from "../../contracts";
+import type { MapFile, SceneryDef } from "../../contracts";
 import { testTiles } from "../../core/testContent";
 import { createWorld } from "../../core/world";
-import { isSceneryShown, placeScenery } from "./scenery";
+import { isSceneryShown, placeScenery, sceneryOf } from "./scenery";
 
 const def = (change: Partial<SceneryDef> = {}): SceneryDef => ({ id: "k", x: 3.5, y: 8, place: "behindFigures", ...change });
 
@@ -25,6 +25,20 @@ describe("Kulissen", () => {
     expect(isSceneryShown(def({ only: "wet" }), 11, world)).toBe(true);
     expect(isSceneryShown(def({ only: "dry" }), 11, world)).toBe(false);
     expect(isSceneryShown(def({ only: "dry", x: 5 }), 11, world)).toBe(true);
+  });
+
+  it("zählen ab ihrem Abschnitt, schwimmende in der Höhe ab dem Meer", () => {
+    const section = (id: string, place: Pick<MapFile, "x" | "y"> = {}): MapFile => ({ id, name: id, stage: 1, startSurfaceY: 0, legend: {}, rows: [], objects: [], ...place });
+    const [reef, west] = [section("riff"), section("west", { x: -100, y: -10 })];
+    const art = { scenery: ({ id }: MapFile) => [def({ id: `haus-${id}` }), def({ id: `boot-${id}`, y: 0.5, floats: true })] };
+    const places = (map: MapFile) => sceneryOf(map, art).map(({ id, x, y }) => [id, x, y]);
+    expect(places({ ...section("riff"), x: -100, y: -30, sections: [reef, west] })).toEqual([
+      ["haus-riff", 3.5, 8],
+      ["boot-riff", 3.5, 0.5],
+      ["haus-west", -96.5, -2],
+      ["boot-west", -96.5, 0.5],
+    ]);
+    expect(places(reef)).toEqual([["haus-riff", 3.5, 8], ["boot-riff", 3.5, 0.5]]);
   });
 
   it("bleiben nass, wenn jemand ihren Platz unter Wasser zubaut", () => {

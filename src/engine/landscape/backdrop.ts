@@ -23,14 +23,18 @@ export function placeLayer(
   seaY: number,
   startSeaY: number,
   seconds: number,
+  /** Nur hier ist die Ebene zu sehen, und hier beginnt ihr Bild. Fehlt es, wiederholt sie sich über die ganze Welt. */
+  section?: Pick<Rect, "x" | "width">,
 ): LayerPlace | null {
   const middle = view.y + view.height / 2;
   const anchorY = anchor === "start" ? startSeaY : seaY;
   const top = middle + (anchorY - middle) * followY + offsetY;
   const from = Math.max(top, view.y, visible === "belowSea" ? seaY : -Infinity);
   const to = Math.min(top + imageHeight, view.y + view.height, visible === "aboveSea" ? seaY : Infinity);
-  if (to <= from) return null;
-  return { x: view.x, y: from, width: view.width, height: to - from, tileX: view.x * followX - driftX * seconds, tileY: from - top };
+  const left = Math.max(view.x, section?.x ?? -Infinity);
+  const right = Math.min(view.x + view.width, section ? section.x + section.width : Infinity);
+  if (to <= from || right <= left) return null;
+  return { x: left, y: from, width: right - left, height: to - from, tileX: (left - (section?.x ?? 0)) * followX - driftX * seconds, tileY: from - top };
 }
 
 /**
