@@ -1,5 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { CAVE_VERSION, IDLE_INPUT, SAVE_VERSION, type GameContent, type GameState, type MapFile, type PlayerState } from "../contracts";
+import {
+  CAVE_VERSION,
+  IDLE_INPUT,
+  SAVE_VERSION,
+  type FighterAction,
+  type FighterState,
+  type GameContent,
+  type GameState,
+  type MapFile,
+  type PlayerState,
+  type ResidentState,
+  type StrandedState,
+} from "../contracts";
 import { readSave, writeSave } from "./saves";
 import { joinSections } from "./sections";
 import { testContent, testMap } from "./testContent";
@@ -72,16 +84,29 @@ const full = {
   },
 } satisfies GameState;
 
+const fainted = { ...diver, gathered: { counts: { chalk: 2 } }, blackout: { cause: "air", elapsedSeconds: 0.5, durationSeconds: 1 } } satisfies PlayerState;
 /** Derselbe Stand, wie ihn Version 2 schreibt: mit Ohnmacht und Bündeln. */
 const fullTwo = {
   ...full,
-  players: [{ ...diver, gathered: { counts: { chalk: 2 } }, blackout: { cause: "air", elapsedSeconds: 0.5, durationSeconds: 1 } }],
+  players: [fainted],
   bundles: [{ id: "solo-900", owner: "solo", position: { x: 6.5, y: 3 }, items: [{ item: "chalk", count: 2 }, { item: "ore", count: 1 }] }],
 } satisfies GameState;
 
 const actor = { position: { x: 5.5, y: 2 }, velocity: { x: 0, y: 0 }, facing: "left" } as const;
-/** Derselbe Stand, wie ihn Version 4 schreibt, mit allem, was dazugekommen ist. */
-const fullToday = {
+const crab = {
+  ...actor,
+  id: "krabbe-1",
+  kind: "stranded",
+  species: "salzkrabbe",
+  home: { x: 5.5, y: 2 },
+  health: 12,
+  wetSeconds: 0,
+  crust: { hits: 1, brokenSeconds: 4 },
+  action: { phase: "announce", elapsedSeconds: 0.2, target: "solo" },
+} satisfies StrandedState;
+const resident = { ...actor, id: "veit", kind: "resident", voice: "veit" } satisfies ResidentState;
+/** Derselbe Stand, wie ihn Version 4 schreibt: mit Wesen, Aufgestelltem und dem Gedächtnis der Welt. */
+const fullFour = {
   ...fullTwo,
   caveVersion: 1,
   water: {
@@ -93,26 +118,41 @@ const fullToday = {
     { x: 4, y: 3, tile: null, day: 1 },
     { x: 5, y: 3, tile: "chalk" },
   ],
-  actors: [
-    {
-      ...actor,
-      id: "krabbe-1",
-      kind: "stranded",
-      species: "salzkrabbe",
-      home: { x: 5.5, y: 2 },
-      health: 12,
-      wetSeconds: 0,
-      crust: { hits: 1, brokenSeconds: 4 },
-      action: { phase: "announce", elapsedSeconds: 0.2, target: "solo" },
-    },
-    { ...actor, id: "veit", kind: "resident", voice: "veit" },
-  ],
+  actors: [crab, resident],
   placed: [
     { id: "pumpe-1", kind: "pump", item: "bottle", x: 0, y: 3, isRunning: true },
     { id: "lager-1", kind: "storage", item: "bottle", x: 1, y: 3, inventory: { counts: { ore: 5 } } },
     { id: "rast-1", kind: "restPlace", item: "bottle", x: 2, y: 3, isUpgraded: false },
   ],
   progress: { ...full.progress, memories: [{ decision: "weg", option: "links", day: 1, surfaceY: 2, position: { x: 1.5, y: 4 }, players: ["solo"] }] },
+} satisfies GameState;
+
+const fighter = {
+  health: 62.5,
+  maxHealth: 100,
+  equipment: { melee: "hook", ranged: "harpoon", gadget: null },
+  hand: "melee",
+  charges: { bucket: 1 },
+  action: { kind: "attack", weapon: "hook", phase: "strike", heavy: true, aim: { x: 1, y: 0 }, struck: ["krabbe-1"], elapsedSeconds: 0.1 },
+  graceSeconds: 0.3,
+  dodgeCooldownSeconds: 0.5,
+  eatCooldownSeconds: 9,
+  healing: { amount: 8, secondsLeft: 4 },
+  boost: { food: "soup", secondsLeft: 120 },
+  difficulty: "gentle",
+} satisfies FighterState;
+const flying = { position: { x: 5.5, y: 1.5 }, velocity: { x: -9, y: 2 }, flown: 1.5 } as const;
+const beaten = { ...fainted, blackout: { cause: "health", elapsedSeconds: 0.5, durationSeconds: 1 }, fighter, restPlace: "rast-1" } satisfies PlayerState;
+/** Derselbe Stand, wie ihn Version 5 schreibt, mit allem, was zum Kampf gehört. */
+const fullToday = {
+  ...fullFour,
+  players: [beaten],
+  actors: [{ ...crab, spawn: "bucht", steadySeconds: 2, isOutwitted: true, isRescued: false }, resident],
+  projectiles: [
+    { ...flying, id: "harpune-1", kind: "harpoon", player: "solo", weapon: "harpoon", heavy: false, isReturning: true, caught: "krabbe-1" },
+    { ...flying, id: "spucke-1", kind: "spit", actor: "stern-1", species: "spuckseestern" },
+  ],
+  progress: { ...fullFour.progress, stations: ["kitchen"], encounters: [{ spawn: "bucht", outcome: "defeated", day: 1 }] },
 } satisfies GameState;
 
 const SAVED_AT = "2026-12-25T13:00:00.000Z";
@@ -150,6 +190,23 @@ describe("Spielstand", () => {
     g.patch(loaded(fullTwo));
     g.run(1);
     expect(g.state().clock.day).toBe(2);
+  });
+
+  it("lädt einen Stand aus Version 4 unverändert", () => {
+    expect(load(fullFour, content, { version: 4 })).toEqual({ state: fullFour, savedAt: SAVED_AT });
+  });
+
+  const aim = { x: 0, y: -1 };
+  it.each<FighterAction>([
+    { kind: "attack", weapon: "hook", phase: "windup", heavy: false, aim, struck: [], elapsedSeconds: 0 },
+    { kind: "pour", gadget: "bucket", phase: "recover", aim, elapsedSeconds: 0.1 },
+    { kind: "fill", gadget: "bucket", elapsedSeconds: 0.2 },
+    { kind: "eat", food: "soup", elapsedSeconds: 0.3 },
+    { kind: "dodge", direction: "left", elapsedSeconds: 0.1 },
+  ])("lädt mitten in einer Handlung, aber keine verdorbene: $kind", (action) => {
+    const during = (change: object) => ({ ...fullToday, players: [{ ...beaten, fighter: { ...fighter, action: { ...action, ...change } } }] });
+    expect(loaded(during({}))).toEqual(during({}));
+    for (const field of Object.keys(action)) expect(load(during({ [field]: [true] }))).toEqual({ problem: "damaged" });
   });
 
   it("lädt auch aus einem frisch begonnenen Spiel", () => {

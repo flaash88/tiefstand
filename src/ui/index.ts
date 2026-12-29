@@ -247,12 +247,12 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
   });
 
   const objects = new Map<string, MapObject>(content.map.objects.map((object) => [object.id, object]));
-  const objectLabels: Readonly<Record<MapObjectKind, string>> = texts.objects;
+  const objectLabels: Readonly<Partial<Record<MapObjectKind, string>>> = texts.objects;
   let shownPlaceable: string | null = null;
 
   const updateUse = (player: PlayerState, focus: PlayerFocus) => {
     const nearby = focus.nearbyObject === null ? undefined : objects.get(focus.nearbyObject);
-    const label = nearby ? objectLabels[nearby.kind] : null;
+    const label = (nearby && objectLabels[nearby.kind]) ?? null;
     const { interact } = pad.buttons;
     interact.node.classList.toggle("hidden", label === null);
     if (label !== null && label !== interact.label.textContent) {

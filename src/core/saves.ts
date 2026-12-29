@@ -4,23 +4,34 @@ import {
   SAVE_VERSION,
   type ActorAction,
   type ActorState,
+  type AttackAction,
   type Blackout,
   type BundleState,
   type Crust,
   type DecisionMemory,
+  type DodgeAction,
   type DrainedPool,
+  type EatAction,
+  type EncounterState,
+  type FighterAction,
+  type FighterState,
+  type FillAction,
   type GameContent,
   type GameState,
+  type HarpoonState,
   type InventoryState,
   type ItemStack,
   type PlacedState,
   type PlayerState,
+  type PourAction,
+  type ProjectileState,
   type PumpState,
   type ResidentState,
   type RestPlaceState,
   type SaveGame,
   type SaveProblem,
   type Spill,
+  type SpitState,
   type StorageState,
   type StrandedState,
   type TilePos,
@@ -147,6 +158,7 @@ const isNumber = (value: unknown): value is number => Number.isFinite(value);
 const isWhole = (value: unknown): value is number => Number.isSafeInteger(value);
 const isCount = (value: unknown): value is number => isWhole(value) && value > 0;
 const isPositiveOrZero: Check = (value) => isNumber(value) && value >= 0;
+const isPositive: Check = (value) => isNumber(value) && value > 0;
 
 const oneOf = (...options: readonly string[]): Check => (value) => options.some((option) => option === value);
 const orNull = (check: Check): Check => (value) => value === null || check(value);
@@ -183,10 +195,42 @@ const isInput = shape<Control["lastInput"]>({
   mine: isFlag,
   build: isFlag,
   interact: isFlag,
+  dodge: orMissing(isFlag),
   aim: orMissing(isPoint),
 });
 
 const isInventory = shape<InventoryState>({ counts: recordOf(isCount) });
+
+const actionFields = { kind: isText, elapsedSeconds: isPositiveOrZero };
+const isFighterAction = kinds<FighterAction>({
+  attack: shape<AttackAction>({
+    ...actionFields,
+    weapon: isText,
+    phase: oneOf("windup", "strike", "recover"),
+    heavy: isFlag,
+    aim: isPoint,
+    struck: texts,
+  }),
+  pour: shape<PourAction>({ ...actionFields, gadget: isText, phase: oneOf("windup", "recover"), aim: isPoint }),
+  fill: shape<FillAction>({ ...actionFields, gadget: isText }),
+  eat: shape<EatAction>({ ...actionFields, food: isText }),
+  dodge: shape<DodgeAction>({ ...actionFields, direction: oneOf("left", "right") }),
+});
+
+const isFighter = shape<FighterState>({
+  health: isPositiveOrZero,
+  maxHealth: isPositive,
+  equipment: shape<FighterState["equipment"]>({ melee: orNull(isText), ranged: orNull(isText), gadget: orNull(isText) }),
+  hand: oneOf("tool", "melee", "ranged"),
+  charges: recordOf((value) => isWhole(value) && value >= 0),
+  action: orNull(isFighterAction),
+  graceSeconds: isPositiveOrZero,
+  dodgeCooldownSeconds: isPositiveOrZero,
+  eatCooldownSeconds: isPositiveOrZero,
+  healing: orNull(shape<NonNullable<FighterState["healing"]>>({ amount: isPositiveOrZero, secondsLeft: isPositiveOrZero })),
+  boost: orNull(shape<NonNullable<FighterState["boost"]>>({ food: isText, secondsLeft: isPositiveOrZero })),
+  difficulty: oneOf("gentle", "normal", "harsh"),
+});
 
 const isPlayer = shape<PlayerState>({
   id: oneOf(SOLO_PLAYER),
@@ -201,9 +245,11 @@ const isPlayer = shape<PlayerState>({
   gathered: orMissing(isInventory),
   blackout: orMissing(
     orNull(
-      shape<Blackout>({ cause: oneOf("air"), elapsedSeconds: isPositiveOrZero, durationSeconds: (value) => isNumber(value) && value > 0 }),
+      shape<Blackout>({ cause: oneOf("air", "health"), elapsedSeconds: isPositiveOrZero, durationSeconds: isPositive }),
     ),
   ),
+  fighter: orMissing(isFighter),
+  restPlace: orMissing(orNull(isText)),
   selectedPlaceable: orNull(isText),
   control: shape<Control>({
     lastInput: isInput,
@@ -222,9 +268,26 @@ const isActor = kinds<ActorState>({
     health: isPositiveOrZero,
     wetSeconds: isPositiveOrZero,
     crust: orNull(shape<Crust>({ hits: isPositiveOrZero, brokenSeconds: isPositiveOrZero })),
-    action: shape<ActorAction>({ phase: oneOf("idle", "announce", "attack", "open"), elapsedSeconds: isPositiveOrZero, target: orNull(isText) }),
+    action: shape<ActorAction>({ phase: oneOf("idle", "announce", "attack", "open", "down"), elapsedSeconds: isPositiveOrZero, target: orNull(isText) }),
+    spawn: orMissing(isText),
+    steadySeconds: orMissing(isPositiveOrZero),
+    isOutwitted: orMissing(isFlag),
+    isRescued: orMissing(isFlag),
   }),
   resident: shape<ResidentState>({ ...actorFields, kind: isText, voice: isText }),
+});
+
+const projectileFields = { id: isText, kind: isText, position: isPoint, velocity: isPoint, flown: isPositiveOrZero };
+const isProjectile = kinds<ProjectileState>({
+  harpoon: shape<HarpoonState>({
+    ...projectileFields,
+    player: isText,
+    weapon: isText,
+    heavy: isFlag,
+    isReturning: isFlag,
+    caught: orNull(isText),
+  }),
+  spit: shape<SpitState>({ ...projectileFields, actor: isText, species: isText }),
 });
 
 const isPlaced = kinds<PlacedState>({
@@ -242,7 +305,7 @@ const isWater = shape<Water>({
       fromY: isNumber,
       toY: isNumber,
       elapsedSeconds: isPositiveOrZero,
-      durationSeconds: (value) => isNumber(value) && value > 0,
+      durationSeconds: isPositive,
     }),
   ),
   pools: listOf(shape<ElementOf<Water["pools"]>>({ surfaceY: isNumber, cells })),
@@ -266,6 +329,8 @@ const isProgress = shape<Progress>({
   memories: orMissing(
     listOf(shape<DecisionMemory>({ decision: isText, option: isText, day: isCount, surfaceY: isNumber, position: orNull(isPoint), players: texts })),
   ),
+  stations: orMissing(texts),
+  encounters: orMissing(listOf(shape<EncounterState>({ spawn: isText, outcome: oneOf("defeated", "rescued"), day: isCount }))),
 });
 
 const checkState = shape<GameState>({
@@ -292,6 +357,7 @@ const checkState = shape<GameState>({
     ),
   ),
   actors: orMissing(listOf(isActor)),
+  projectiles: orMissing(listOf(isProjectile)),
   placed: orMissing(listOf(isPlaced)),
   dialogs: listOf(
     shape<ElementOf<GameState["dialogs"]>>({ dialog: isText, node: isText, startedBy: isText, votes: recordOf(isText) }),

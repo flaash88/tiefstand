@@ -42,7 +42,7 @@ export function createDesk(game: GameHandle, tooltip: Tooltip, onToggle: (isOpen
     }
     tooltip.attach(node, () => [
       ...about(id),
-      ...(kind === "material" ? [] : [el("small", "", texts.desk[kind])]),
+      ...(kind !== "tool" && kind !== "placeable" ? [] : [el("small", "", texts.desk[kind])]),
     ]);
     return { id, node, count };
   });
