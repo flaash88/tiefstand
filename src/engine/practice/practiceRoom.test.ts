@@ -35,7 +35,8 @@ describe("Übungsraum über die Adresse", () => {
     const world = loadWorld();
     const { combat } = content.tuning;
     if (!combat) throw new Error("Keine Kampfwerte");
-    const own = { ...world, tuning: { ...world.tuning, combat: { ...combat, health: 7 } }, items: [...world.items.filter(({ id }) => id !== "bucket"), { id: "bucket", kind: "material" as const }] };
+    const items = [...world.items.filter(({ id }) => id !== "bucket"), { id: "bucket", kind: "material" as const }];
+    const own = { ...world, tuning: { ...world.tuning, combat: { ...combat, health: 7 } }, items };
     const room = withPracticeRoom(own, "?kampf");
     expect(room.tuning.combat?.health).toBe(7);
     expect(room.items.filter(({ id }) => id === "bucket")).toEqual([{ id: "bucket", kind: "material" }]);
