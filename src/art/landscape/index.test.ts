@@ -406,6 +406,7 @@ describe("Kulissen", () => {
   it("alles, was man benutzen oder aufheben kann, hat ein eigenes Bild oder eine Kulisse an seiner Stelle", () => {
     const sceneries = landscape.scenery(map);
     for (const object of map.objects) {
+      if (object.when?.some((condition) => condition.is === "any" && condition.conditions.length === 0)) continue;
       const image = art.drawObject(object, "default");
       // Der Platzhalter misst 14 × 14.
       expect([object.id, image?.width]).not.toEqual([object.id, 14]);

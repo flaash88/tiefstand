@@ -52,12 +52,18 @@ das Öffnen der Schleuse, dann `when` statt `on` verwenden. Kann es zu spät wer
 
 **Folgen sichtbar machen:** Ein Objekt der Karte mit `when` ist nur da, solange die Bedingungen gelten.
 
+Jeder Questschritt nennt ein Ziel (`target`) oder einen Grund zu warten (`waitsFor`). Ein bekannter Ort
+kann als `object` verlinkt werden. Bei einem unbekannten oder versteckten Ort beschreibt `area` nur die
+genannte Gegend. Ein Zugang für Höhlenziele steht als `entrance` am Objekt oder an der Gegend.
+
 **Beispiel:** „Ein Zug pro Tag“ geht durch alle Dateien. Das Brett steht in `karten/riff.json`, der Zug fällt in
 `texte/dialoge.json`, gemerkt wird er über `entscheidungen.json`, die Antwort kommt um 19 Uhr aus `texte/funk.json`,
 und `quests.json` hält den Ablauf zusammen.
 
-## Das Riff in K1
+## Das Riff
 
+- Im Pegelhaus liegen die Kartenobjekte `pegelhaus-hebel` und `peilnadel`. Für M9 die leere
+  `any`-Bedingung entfernen, sobald Grafik und Ansehen ergänzt sind.
 - Zur Schleuse führen der äußere Riffhang westlich vom Hafen und ein tieferer Gang. Der Gang beginnt
   am Leiterschacht im Hafendeck und mündet von Osten an der Schleuse. Beide Wege liegen auf derselben
   von Hand gebauten Karte und lassen sich in beide Richtungen nehmen.
