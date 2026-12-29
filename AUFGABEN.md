@@ -8,7 +8,9 @@ Ziel: ein Riff, eine Schleuse, eine Stimme. Zuerst allein, dann zu zweit. Regeln
 2. **Alle parallel:** F2 bis F3, M1 bis M3, K1 bis K2
 3. **Zusammenführen:** F4, M4, K3
 4. **Daniel testet am PC** und gibt frei oder schickt Feedback
-5. **Nachbessern:** F8, M8, M9, K5. Dann gleichzeitig **Sehen und Hören:** M7 (vorgezogen), M10, M11, M12, K6 und **Fundament:** F9, F10. Danach **Kampf im Riff** mit der Karte: wird nach der Freigabe aus `SPIELBUCH.md`, Abschnitt 11, in Aufgaben zerlegt. Daniel testet.
+5. **Nachbessern:** F8, M8, M9, K5. Dann gleichzeitig **Sehen und Hören:** M7 (vorgezogen), M10, M11, M12, K6 und **Fundament:** F9, F10. Danach **Kampf im Riff** mit der Karte, in zwei Hälften:
+   - **5a Die drei kleinen Gegner:** F11, dann gleichzeitig F12, K7, M13, M14, danach K8. **Daniel testet die sechs Lagen.** Der Boss beginnt erst, wenn sich der Kampf gut anfühlt.
+   - **5b Der Kalkrücken und die Karte:** F13, F14, M15, M16, M17, K9. Daniel testet das ganze Riff.
 6. **Koop:** F5, dann M6, M5 und K4
 7. **Daniel testet zu zweit** und gibt frei. Danach geht es nach `SPIELBUCH.md`, Abschnitt 22, weiter.
 
@@ -131,6 +133,41 @@ Voraussetzung: F8. Nur Typen, einfache Regeln und Tests, noch keine Inhalte.
 - Frische Luft nur mit Spieler im Raum, „dicht“ und „frisch“ getrennt. Arbeitsfläche und fester Kern bei geschützten Orten. Salzschicht unter jeder Stufe (`SPIELBUCH.md`, Abschnitt 3).
 - Nachwachsen mit Tag. Entscheidungen merken sich Tag, Pegel, Ort und Spieler, ab sofort.
 - Eigene Reichweite fürs Bauen. Eine einzige Zufallsfunktion aus Startwert, Schritt und Zweck.
+
+### F11: Verträge für den Kampf
+Voraussetzung: F9, F10. Regeln für F11 bis F13 in `SPIELBUCH.md`, Abschnitt 4 und 11. **Zuerst, als kleiner PR nur mit Typen und leeren Vorgaben,** damit Mira und Kodo gleichzeitig anfangen können.
+
+- Leben je Spieler, Ausweichen, Angriff mit Ausholen, Treffer und Nachschwingen, leicht und schwer
+- Drei Plätze: Nahkampf, Fernwaffe, Hilfsmittel
+- Format für Waffen, Gegnerarten und Beute als Inhalte, Geschosse, Ereignisse für Treffer, Kruste, Nässe, Rettung
+- Freiwillige Felder, alte Spielstände laufen weiter
+
+### F12: Kämpfen
+Voraussetzung: F11
+
+- **Zuerst die Figur:** Ausweichen, Bootshaken, Salzhammer, Harpune, Schöpfeimer, Leben, Ohnmacht durch Treffer. Fühlt sich das ohne Gegner nicht gut an, geht es nicht weiter.
+- **Dann die drei Gestrandeten** mit Verhalten, Kruste, Nässe, Schwäche und Reaktion. Höchstens drei greifen zugleich an. Wer nicht heran kann, sucht Deckung.
+- Wasser wirkt überall gleich: Guss, Schwall, Restsee, Regen
+- Retten statt besiegen, mit derselben Beute. Wiederkommen nach 3 Tagen, nie nahe am Hafen oder Rastplatz.
+- Einfacher Rastplatz zum Aufwachen und Heilen. Schwierigkeit: Gemütlich, Normal, Rau.
+- `?kampf` öffnet einen Übungsraum mit den sechs Lagen aus `SPIELBUCH.md`, Abschnitt 22, jede mit einer Zifferntaste wählbar und sofort wiederholbar. Er misst Dauer, Treffer, benutzte Waffen und Essen und zeigt das am Ende. Der eigene Spielstand bleibt unberührt.
+- Alles im Kern, für mehrere Spieler gedacht, mit Tests. Ein Treffer reagiert im nächsten Bild.
+- Kein Kampf unter Wasser. „Wehren und jagen“ kommt mit Schritt 4b.
+
+### F13: Der Kalkrücken
+Voraussetzung: **Daniels Freigabe der sechs Lagen.** Ablauf in `SPIELBUCH-GEHEIM.md`, Abschnitt über die Bosse.
+
+- Arena, drei Abschnitte, Neubeginn beim erreichten Abschnitt, die Uhr steht still
+- Friedlich sichtbar, solange das Meer noch da ist
+- Die Wahl am Ende, beide Wege vollständig, mit Arbeitsfläche zum Bauen
+- Bündel liegt vor dem Eingang. Ablauf so anlegen, dass die nächsten Bosse ihn wiederverwenden.
+
+### F14: Karte und Schlafen
+Voraussetzung: F9. Regeln in `SPIELBUCH.md`, Abschnitt 6.
+
+- Gesehene Felder je Welt, sparsam gespeichert. Eigene Zeichen setzen und löschen.
+- **Schlafen** nach `SPIELBUCH.md`, Abschnitt 5: Bett im Pegelhaus, dösen am Rastplatz
+- Bündel, Rastplätze, Gegend der Aufgaben, frühere Wasserstände mit ihrem Tag
 
 ### F5: Koop
 Voraussetzung: Daniels Freigabe des Prototyps
@@ -272,10 +309,54 @@ Voraussetzung: M7. Regeln in `SPIELBUCH.md`, Abschnitt 19.
 Voraussetzung: M8, M9. Regeln in `SPIELBUCH.md`, Abschnitt 18.
 
 - Zuerst ein Bild von Craften, Pause und Gespräch im neuen Stil, mit „Daniel entscheidet:“. Dann erst der Rest.
+- Craften: Gruppen, „Geht jetzt“, Lieblinge und Suche von Anfang an (`SPIELBUCH.md`, Abschnitt 9). Mit 60 erfundenen Rezepten geprüft, nur mit Tastatur bedienbar. Solange man im Suchfeld tippt, bewegt sich die Figur nicht.
 - Craften: gewähltes Rezept groß, Fehlendes mit Menge, größere Symbole, mehr Luft dazwischen
 - Pause in Bereichen: Weiterspielen, Aufgabe, Einstellungen, Steuerung, Spielstand
 - Gespräch: Figuren stehen auseinander und schauen sich an, kleines Bild der Person, größere Schrift
 - Jeder Text in der Welt auf dunkler Fläche, auch der Satz beim ersten Tauchgang. Hinweise verdecken weder Luft noch Figur noch Haus.
+
+### M13: Kampf, den man sieht und hört
+Voraussetzung: F11, M11. Grafik-Chat. Regeln in `SPIELBUCH.md`, Abschnitt 11, 18 und 19.
+
+- Salzkrabbe, Spuckseestern, Kalkigel: Ruhe, Bewegung, Ankündigung, Angriff, offen, getroffen, gerettet. Je verkrustet, rissig, nass, trocken.
+- **Zuerst die Ankündigungen.** Man erkennt jede allein an der Haltung, auch nachts und ohne Ton. Gefahr ist kaltes, helles Weiß.
+- Figur mit den drei Waffen, dem Eimer und dem Ausweichen. Jede Waffe hat eine eigene Haltung beim Ausholen.
+- Wucht: kurzes Anhalten, Splitter, Rückstoß, Staub. Nichts davon verdeckt den nächsten Angriff.
+- Töne für Ausholen, Schwung, Fehlschlag, Treffer je Material, dazu ein Ton je Ankündigung
+- Bei kleinen Gegnern nur ein Rhythmus zur Musik
+- Zuerst ein kurzer Clip mit einer Krabbe und dem Bootshaken, mit „Daniel entscheidet:“. Dann der Rest.
+
+### M14: Bedienung im Kampf
+Voraussetzung: F11, M12. Fenster-Chat. Regeln in `SPIELBUCH.md`, Abschnitt 2, 4 und 11.
+
+- Kerze fürs Leben, nur sichtbar, wenn man sie braucht
+- Drei Plätze für Nahkampf, Fernwaffe und Hilfsmittel. Man sieht immer, was die linke und was die rechte Maustaste gerade tut.
+- Zielen mit der Maus und nur mit Tastatur. Feine Linie für die Flugbahn von Eimer und Harpune.
+- Hinweise treten im Kampf zurück. Schwierigkeit in den Einstellungen.
+- Texte: neue Dinge, Sätze beim Aufwachen, Veits Bemerkungen zu den ersten Gestrandeten
+
+### M17: Musik über den Tag
+Voraussetzung: M13. Grafik-Chat. Regeln in `SPIELBUCH.md`, Abschnitt 19.
+
+- Ein ruhiges Stück für den Morgen und eines für den Abend im Hafen, dazu je eines fürs Riff nass und trocken
+- „Lose Planke“ für Steg und Angeln, „Der Pegel sinkt“ für die Tiefe
+- Zusammen klingt ungefähr ein Drittel der Zeit Musik, nie zwei Stücke zugleich, nie um 19 Uhr
+- Schalter „Musik aus“ neben dem Regler. Test: Ohne Musik fehlt kein Hinweis.
+- Datei zum Anhören, mit „Daniel entscheidet:“
+
+### M15: Die Karte
+Voraussetzung: F14. Fenster-Chat. Regeln in `SPIELBUCH.md`, Abschnitt 6.
+
+- Taste M. Sie zeichnet sich wie mit der Hand, Unbekanntes bleibt weißes Papier.
+- Eigene Zeichen, Bündel, Rastplätze, Aufgabe für den Kompass wählen, frühere Wasserstände einblenden
+- Versteckte Orte verrät sie nie
+
+### M16: Der Kalkrücken, Bild und Klang
+Voraussetzung: F13, M13. Grafik-Chat. Ablauf in `SPIELBUCH-GEHEIM.md`.
+
+- Friedlich unter Wasser und gestrandet an Land: Man soll ihn mögen, bevor man vor ihm steht
+- Drei Abschnitte mit eigener Haltung, eigene Ankündigungen, Bossmusik. Man hört ihn, bevor man ihn sieht.
+- Bilder und Clips für Daniel nur vom Beginn des Kampfes, nie von der Wahl am Ende
 
 ## Kodo
 
@@ -318,6 +399,28 @@ Voraussetzung: K5, M9
 
 - Eine brüchige Kalkrippe am kürzeren Weg zur Schleuse, die nur die Spitzhacke bricht. Das Aussehen macht Mira mit M10. Zwei Kalk liegen lose davor, der andere Weg bleibt frei.
 - Prüfen, dass Veit nach dem Absenken neben dem warmen Stein steht und seine Seite dort hergibt
+
+### K7: Kampf in Zahlen
+Voraussetzung: F11. **Ohne Grafik, gleich zu Beginn.**
+
+- Waffen, Schöpfeimer, drei Gegner, Beute, Salz, Küche und Algensuppe als Daten, Startwerte aus `SPIELBUCH.md`, Abschnitt 8 bis 11
+- **Probe:** jede Waffe gegen jeden Gegner, auch voll verbessert und mit Essen. Kleine dauern 3 bis 7 Sekunden. Keine Waffe ist überall die beste, keine ist nutzlos. Ist Wasser dabei, geht es schneller als mit dem Hammer. Muss man es holen, ist der Hammer schneller.
+- **Test für die Materialkette:** Jedes Rezept ist baubar, bevor man es braucht. Jede Beute hat einen Zweck. Was es im Riff noch nicht gibt, steht als Ausnahme mit Grund dabei.
+
+### K8: Gestrandete im Kalkgebirge
+Voraussetzung: K7, F12
+
+- Die sechs Lagen für den Übungsraum
+- Gegner auf der Karte des trockenen Riffs. **Der erste verkrustete steht neben einem Restsee mit losem Randstein,** und niemand erklärt es. Wasser höchstens 40 Felder entfernt. Neben Veit und am Hafen bleibt es ruhig.
+- Man kommt auch ohne einen einzigen Kampf bis zu Veit und zur nächsten Schleuse.
+- Automatischer Durchlauf durch alle sechs Lagen, danach Zahlen abstimmen. Kurze Testanleitung für Daniel.
+
+### K9: Arena und Abschluss
+Voraussetzung: F13
+
+- Arena auf der Karte, Rastplatz davor, Beute und Rezepte für beide Wege, gleich viel wert
+- Test: Der Boss ist mit der einfachsten Ausrüstung schaffbar, beide Wahlen lassen sich abschließen, keine sperrt den Weg. Neu laden in jedem Abschnitt.
+- Testanleitung für Daniel ohne Spoiler
 
 ### K4: Koop-Prüfung
 Voraussetzung: F5
