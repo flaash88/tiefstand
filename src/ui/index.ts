@@ -101,7 +101,7 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
     if (isOpen) closeSide();
   }, locate);
   const compass = createCompass(game, saves?.slot);
-  const quests = createQuestList(game, compass);
+  const quests = createQuestList(game, compass, locate);
   const savePanel = saves ? createSavePanel(game, saves, isTouch, () => pause.open()) : null;
   const savedSign = saves ? createSavedSign(game) : null;
   const blackout = createBlackout(game, () => {

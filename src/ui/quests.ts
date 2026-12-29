@@ -1,21 +1,27 @@
 import type { GameHandle } from "../contracts";
+import type { LocateWorld } from "../contracts/modules";
 import texts from "../../content/texte/oberflaeche.json";
 import type { Compass } from "./compass";
 import { button, el, onTap, replay } from "./dom";
-import { questViews, type QuestView } from "./views";
+import { toScreen } from "./place";
+import { ownPlayer, questViews, type QuestView } from "./views";
 
 /** So lange bleibt eine beendete Quest noch stehen. */
 const FAREWELL_MS = 6000;
 /** Am Handy ist kein Platz für eine Liste. Dort erscheint sie nur, wenn sich etwas ändert, und im Pausenmenü. */
 const NEWS_MS = 7000;
+/** So weit reicht das Dach über die Wohnräume hinaus, in Feldern. */
+const ROOF = 3;
+/** So weit reicht die Luft um die Figur, in Feldern. */
+const AIR = 1.6;
 
 export interface QuestList {
   /** Links unter der Messlatte. */
   readonly node: HTMLElement;
   /** Dieselbe Liste für das Pausenmenü. Hier wählt man, wohin der Kompass zeigt. */
   readonly pauseNode: HTMLElement;
-  /** `isCovered`: Am Handy läuft gerade Funk an derselben Stelle oder ein Gespräch. Die Neuigkeit wartet so lange. */
-  update(isCovered: boolean): void;
+  /** `isHidden`: Am Handy läuft gerade Funk an derselben Stelle oder ein Gespräch. Die Neuigkeit wartet so lange. */
+  update(isHidden: boolean): void;
   destroy(): void;
 }
 
@@ -26,7 +32,7 @@ function entry({ id, title, hint }: QuestView): HTMLElement {
 }
 
 /** Laufende Quests mit dem Hinweis zum aktuellen Schritt. */
-export function createQuestList(game: GameHandle, compass: Pick<Compass, "isOn" | "toggle" | "chosen" | "choose">): QuestList {
+export function createQuestList(game: GameHandle, compass: Pick<Compass, "isOn" | "toggle" | "chosen" | "choose">, locate?: LocateWorld): QuestList {
   const node = el("div", "quests");
   node.setAttribute("role", "status");
   const pauseNode = el("div", "quests-paused");
@@ -72,10 +78,28 @@ export function createQuestList(game: GameHandle, compass: Pick<Compass, "isOn" 
     }),
   ];
 
+  const homes = game.content.map.objects.filter((object) => object.kind === "harbor");
+  /** Läge die Liste auf dem Haus, der Figur oder ihrer Luft? Dann tritt sie zurück, im Pausenmenü steht sie weiter. */
+  const isInTheWay = () => {
+    const { x, y } = ownPlayer(game).position;
+    const kept = [
+      ...homes.map((home) => ({ left: home.x, top: home.y - ROOF, right: home.x + home.width, bottom: home.y + home.height })),
+      { left: x - AIR, top: y - game.content.tuning.player.height / 2 - AIR, right: x + AIR, bottom: y },
+    ];
+    const box = node.getBoundingClientRect();
+    return kept.some(({ left, top, right, bottom }) => {
+      const from = toScreen(locate, { x: left, y: top });
+      const to = toScreen(locate, { x: right, y: bottom });
+      return from !== null && to !== null && from.x < box.right && to.x > box.left && from.y < box.bottom && to.y > box.top;
+    });
+  };
+
   return {
     node,
     pauseNode,
-    update(isCovered) {
+    update(isHidden) {
+      const isYielding = isInTheWay();
+      const isCovered = isHidden || isYielding;
       const now = performance.now();
       const passed = now - last;
       last = now;
@@ -87,6 +111,7 @@ export function createQuestList(game: GameHandle, compass: Pick<Compass, "isOn" 
       if (now >= newsUntil) newsUntil = 0;
       node.classList.toggle("fresh", newsUntil > 0);
       node.classList.toggle("covered", isCovered);
+      node.classList.toggle("yielding", isYielding);
       const { quests } = game.state.progress;
       const current = [quests, farewells.size, compass.isOn(), compass.chosen()];
       if (current.every((part, i) => part === seen[i])) return;
