@@ -12,6 +12,7 @@ const TILE_COLORS: Readonly<Record<string, { readonly wet: number; readonly dry:
   rock: { wet: 0x1b3440, dry: 0x3f3336 },
   limestone: { wet: 0x5c7a70, dry: 0xa49680 },
   coral: { wet: 0x9a4d4a, dry: 0xb2554b },
+  "brittle-limestone": { wet: 0x8fa39a, dry: 0xd3c5a4 },
   "dead-coral": { wet: 0xa98a88, dry: 0xc4978f },
   algae: { wet: 0x378a60, dry: 0x378a60 },
   "dry-algae": { wet: 0x856636, dry: 0xb18d4c },

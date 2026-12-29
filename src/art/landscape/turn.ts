@@ -101,7 +101,7 @@ function turnAt(heading: SwimHeading, look: PlayerLook, t: number) {
   figure.limb(part(LYING.pack[0], STANDING.pack[0]), part(LYING.pack[1], STANDING.pack[1]), 1.9, 1.7);
   const head = part(LYING.head, STANDING.head);
   figure.limb(head, head, 3.8, 3.8);
-  figure.draw(canvas, INK, rim, smooth(0.3, 1, t), Math.round(hip.y) + 1);
+  figure.drawRimmed(canvas, INK, rim);
 
   /** `sweep`: So weit holt die Hand unterwegs nach vorn aus, wie bei einem Schwimmzug. */
   const paintArm = (from: Posture["arm"], to: Posture["arm"], sweep: number) => {
@@ -113,7 +113,7 @@ function turnAt(heading: SwimHeading, look: PlayerLook, t: number) {
     const [shoulder, elbow, hand] = [part(from[0], to[0]), out(1, sweep * 0.4), out(2, sweep)];
     arm.limb(shoulder, elbow, 1.5, 1.2);
     arm.limb(elbow, hand, 1.15, 0.9);
-    arm.draw(canvas, INK, mix(INK, rim, 0.75));
+    arm.drawRimmed(canvas, INK, mix(INK, rim, 0.82));
   };
   if (!look.breathless) paintArm(LYING.arm, STANDING.arm, 7 * (1 - t));
 
@@ -137,7 +137,7 @@ function turnAt(heading: SwimHeading, look: PlayerLook, t: number) {
   if (look.breathless) paintArm(LYING.clutching, STANDING.clutching, 0);
 
   const mask = part(LYING.mask, STANDING.mask);
-  canvas.sprite(Math.round(mask.x) - 2, Math.round(mask.y) - 2, ["iiii", "ighi", "iggi", "iiii"], { g: 0x82c9b5, h: 0xe8fbe4, i: mix(0x16303a, 0x2f4c55, t) });
+  canvas.sprite(Math.round(mask.x) - 2, Math.round(mask.y) - 2, ["iiir", "ighr", "iggr", "iiir"], { g: 0x82c9b5, h: 0xe8fbe4, i: mix(0x16303a, 0x2f4c55, t), r: rim });
   return canvas.toImage();
 }
 

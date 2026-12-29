@@ -100,6 +100,22 @@ describe("Gelände", () => {
   });
 });
 
+describe("Mürber Kalk", () => {
+  it.each([["nass", 44], ["trocken", 44], ["nass", 60], ["trocken", 60]] as const)("ist hell wie Kalk, aber von dunklen Sprüngen durchzogen, %s, Spalte %i", (state, left) => {
+    const patch = patchAt(terrain[state], left >> 3, 2);
+    const dark = (id: string) => {
+      // Eine Rippe quer durch den Höhlengang, zwei Felder breit.
+      const tiles = patch.tiles.map((tile, i) => ([left, left + 1].includes(patch.column - 6 + (i % 20)) && [20, 21, 22].includes(patch.row - 6 + Math.floor(i / 20)) ? id : tile));
+      const cell = area(paint({ ...patch, tiles }).front, (left - patch.column) * TILE_SIZE + 4, 5 * TILE_SIZE, 24, 32);
+      const reds = cell.flatMap((line) => [...line].filter((_, i) => i % 4 === 0)).toSorted((a, b) => a - b);
+      return { middle: reds[reds.length >> 1] ?? 0, cracks: reds.filter((red) => red < 50).length / reds.length };
+    };
+    const [brittle, lime] = [dark("brittle-limestone"), dark("limestone")];
+    expect(brittle.middle).toBeGreaterThan(lime.middle * 1.1);
+    expect(brittle.cracks).toBeGreaterThan(0.1);
+  });
+});
+
 describe("Gebautes", () => {
   /** Karte mit geänderten Feldern, `at` in Weltfeldern. */
   const built = (state: "nass" | "trocken", column: number, row: number, at: readonly (readonly [number, number])[], id: string | null) => {

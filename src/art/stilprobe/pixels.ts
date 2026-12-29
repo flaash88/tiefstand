@@ -122,6 +122,23 @@ export class Canvas {
     }
   }
 
+  /**
+   * Ein feiner Umriss um alles, was schon deckend gemalt ist, einen Bildpunkt breit. Für Kleines, bei dem eine Kante im Bild
+   * selbst nichts übrig ließe. `under`: auch auf der Unterseite. Wer am Boden steht, braucht dort keinen.
+   */
+  outline(color: Color, under = false): void {
+    const { width, height, pixels } = this;
+    const isFilled = (x: number, y: number) => x >= 0 && y >= 0 && x < width && y < height && (pixels[y * width + x] ?? 0) >>> 24 === 255;
+    const found: number[] = [];
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        if (isFilled(x, y)) continue;
+        if (isFilled(x, y + 1) || isFilled(x - 1, y) || isFilled(x + 1, y) || (under && isFilled(x, y - 1))) found.push(y * width + x);
+      }
+    }
+    for (const index of found) pixels[index] = OPAQUE | color;
+  }
+
   each(paint: (x: number, y: number) => void): void {
     for (let y = this.top; y < this.top + this.height; y++) for (let x = this.left; x < this.left + this.width; x++) paint(x, y);
   }

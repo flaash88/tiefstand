@@ -133,8 +133,8 @@ export function dryCaveWallAt(canvas: Canvas, relief: Ground, x: number, y: numb
   const stone = stoneAt(x + frame.left, y + frame.top + 40, 25, 15, 91);
   // Hinten verschwinden die Fugen: Eine glatte, kühle Wand liest sich als Tiefe, Brocken lesen sich als Fels.
   const near = 0.35 + 0.65 * smooth(0.12, 0.45, light);
-  const level = 0.2 + light * 0.34 + near * (stone.tone * 0.09 - (stone.seam < 1.3 ? 0.04 : 0));
-  const wall = mix(pick(DRY_ROCK, level, x, y, 0.2), mix(0x272b30, 0x7d7672, light * 0.95), 0.75);
+  const level = 0.2 + light * 0.2 + near * (stone.tone * 0.09 - (stone.seam < 1.3 ? 0.04 : 0));
+  const wall = mix(pick(DRY_ROCK, level, x, y, 0.2), mix(0x272b30, 0x7d7672, light * 0.6), 0.75);
   canvas.wash(x, y, inside > 0.5 && isDripstone(relief, x, y, 1) ? mix(wall, 0x1b1d22, 0.45) : wall, inside);
 }
 
