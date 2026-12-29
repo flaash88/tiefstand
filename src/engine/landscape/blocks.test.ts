@@ -126,4 +126,31 @@ describe("Vorrat an Geländeblöcken", () => {
     expect([blocks.shown(1, "now"), blocks.shown(2, "now")]).toEqual([null, null]);
     expect(tiles()).toEqual(["a", "b"]);
   });
+
+  it("gibt frei, was weit weg ist, und malt es bei der Rückkehr neu", async () => {
+    const { blocks, asked, dropped, tiles } = setup(2);
+    blocks.want(1, "now", patch("nah"));
+    blocks.want(2, "now", patch("fern"));
+    blocks.work((block) => block);
+    await asked[0]?.finish("nah");
+    await asked[1]?.finish("fern");
+    const { changes } = blocks;
+    blocks.keep((block) => block === 1);
+    expect(dropped).toEqual(["fern"]);
+    expect([blocks.shown(1, "now"), blocks.shown(2, "now")]).toEqual(["nah", undefined]);
+    expect(blocks.changes).toBeGreaterThan(changes);
+    blocks.want(2, "now", patch("fern"));
+    blocks.work((block) => block);
+    expect(tiles()).toEqual(["nah", "fern", "fern"]);
+  });
+
+  it("wirft auch weg, was erst fertig wird, wenn man schon weit weg ist", async () => {
+    const { blocks, asked, dropped } = setup();
+    blocks.want(1, "after", patch("a"));
+    blocks.work(() => 0);
+    blocks.keep(() => false);
+    await asked[0]?.finish("a");
+    expect(dropped).toEqual(["a"]);
+    expect(blocks.shown(1, "after")).toBe(undefined);
+  });
 });

@@ -3,7 +3,7 @@ import type { MapObject, MapZone, TileId, TilePos } from "../contracts";
 import { testContent, testMap } from "./testContent";
 import { testGame } from "./testGame";
 import type { Step } from "./step";
-import { afterLowering, changeTiles, drynessOf, fillWithRain } from "./water";
+import { afterLowering, changeTiles, drynessOf, fillWithRain, lowerRowByRow } from "./water";
 
 const sluice = (lowersToY: number, id = "tor"): MapObject => ({ id, kind: "sluice", x: 1, y: 0, repairCost: [], lowersToY });
 
@@ -375,6 +375,40 @@ describe("Vorschau auf das Ende des Absenkens", () => {
     expect(g.state().water).toEqual(water);
     expect(g.state().tileChanges.toSorted((a, b) => a.y - b.y || a.x - b.x)).toEqual(tileChanges.toSorted((a, b) => a.y - b.y || a.x - b.x));
     expect(tileChanges.length).toBeGreaterThan(0);
+  });
+});
+
+describe("Mehrere Restseen", () => {
+  it("rechnet nur neu, was sich berührt, der Rest bleibt derselbe See", () => {
+    const g = sea(["...........", "...........", ".#.#...#.#.", ".#.#...#.#.", ".#.#...#.#.", ".###...###.", "###########"], 1, 6);
+    g.open("tor");
+    g.run(21);
+    const [west, middle, east] = g.state().water.pools;
+    expect([west, middle, east].map((pool) => pool?.cells.length)).toEqual([3, 12, 3]);
+    const step: Step = { content: g.content, worldOf: g.simulation.worldOf, events: [], state: g.state() };
+    changeTiles(step, [{ x: 0, y: 6, tile: null, day: 1 }]);
+    expect(step.state.water.pools).toBe(g.state().water.pools);
+    changeTiles(step, [{ x: 1, y: 3, tile: null, day: 1 }]);
+    // Vom linken See bleibt die unterste Reihe. Er kommt jetzt zuletzt, denn gezählt wird von oben.
+    const [first, second, last] = step.state.water.pools;
+    expect([first === middle, second === east, last?.cells]).toEqual([true, true, [{ x: 2, y: 4 }]]);
+  });
+});
+
+describe("Vorschau Reihe für Reihe", () => {
+  it("nennt nach jeder Reihe genau das, was die Simulation dort erreicht, und zuletzt das Ende", () => {
+    const g = sea(["........", ".#......", ".#...#..", ".#.c.#..", ".#####..", "..w.....", "########"], 1, 6);
+    expect([...lowerRowByRow(g.content, g.simulation.worldOf, g.state())]).toEqual([]);
+    g.open("tor");
+    g.run(0.1);
+    const rows = [...lowerRowByRow(g.content, g.simulation.worldOf, g.state())];
+    expect(rows.map(({ water }) => water.surfaceY)).toEqual([2, 3, 4, 5, 6, 6]);
+    expect(rows.at(-1)?.water).toEqual(afterLowering(g.content, g.simulation.worldOf, g.state()).water);
+    for (const { water, tileChanges } of rows.slice(0, 4)) {
+      g.runUntil(() => g.state().water.surfaceY >= water.surfaceY);
+      expect(g.state().tileChanges).toEqual(tileChanges);
+      expect(g.state().water.pools).toEqual(water.pools);
+    }
   });
 });
 

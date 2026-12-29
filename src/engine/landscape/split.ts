@@ -20,13 +20,13 @@ export interface Slice<Picture> {
 const AHEAD_FROM = 0.75;
 
 /**
- * Bis zu dieser Reihe ist die trockene Fassung zu sehen. Das ist die Wasserlinie, nur zum Schluss läuft sie bis unter die
- * Karte voraus. Sonst spränge am Ende alles auf einmal um, was unter der neuen Oberfläche liegt.
+ * Bis zu dieser Reihe ist die trockene Fassung zu sehen. Das ist die Wasserlinie, nur zum Schluss läuft sie bis `bottom`
+ * voraus, also bis unter das Bild. Sonst spränge am Ende alles auf einmal um, was unter der neuen Oberfläche liegt.
  */
-export function dryLine({ surfaceY, lowering }: WaterState, height: number): number {
+export function dryLine({ surfaceY, lowering }: WaterState, bottom: number): number {
   if (!lowering) return surfaceY;
   const t = Math.max(0, (lowering.elapsedSeconds / lowering.durationSeconds - AHEAD_FROM) / (1 - AHEAD_FROM));
-  return surfaceY + (height - lowering.toY) * t * t * (3 - 2 * t);
+  return surfaceY + (bottom - lowering.toY) * t * t * (3 - 2 * t);
 }
 
 /** Solange die trockene Fassung noch gemalt wird, bleibt über der Wasserlinie die nasse stehen. */

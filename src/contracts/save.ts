@@ -21,9 +21,12 @@ import type {
 
 /**
  * Bei jeder Änderung an `GameState` erhöhen und in `readSave` alte Stände umwandeln. 2: Ohnmacht und Bündel.
- * 3: Wesen, Aufgestelltes, Schwall, Nachwachsen und das Gedächtnis für Entscheidungen.
+ * 3: Wesen, Aufgestelltes, Schwall, Nachwachsen und das Gedächtnis für Entscheidungen. 4: Fassung der Zufallshöhlen.
  */
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
+
+/** Nach dieser Fassung entstehen die Zufallshöhlen neuer Welten. Ältere Fassungen muss das Spiel weiter bauen können. */
+export const CAVE_VERSION = 1;
 
 /** Abweichung von der Karte aus content/. `tile: null` bedeutet abgebaut. */
 export interface TileChange extends TilePos {
@@ -89,6 +92,11 @@ export interface GameState {
   readonly actors?: readonly ActorState[];
   /** Pumpen, Lager, Rastplätze. Fehlt in Ständen aus der Zeit davor. */
   readonly placed?: readonly PlacedState[];
+  /**
+   * Fassung der Regeln, nach denen die Zufallshöhlen dieser Welt entstehen. Sie bleibt, solange es den Stand gibt, sonst lägen nach
+   * einem Update plötzlich andere Gänge unter dem Hafen. Fehlt sie, gilt 1.
+   */
+  readonly caveVersion?: number;
   readonly dialogs: readonly DialogState[];
   readonly progress: ProgressState;
 }

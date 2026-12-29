@@ -2,20 +2,27 @@ import { describe, expect, it } from "vitest";
 import { BLOCK_BORDER, BLOCK_TILES, type GameState, type MapFile } from "../../contracts";
 import { testTiles } from "../../core/testContent";
 import { createWorld } from "../../core/world";
-import { patchAt, readTerrain, samePatch } from "./terrain";
+import { patchAt, readTerrain, samePatch, type Terrain } from "./terrain";
 
 const SPAN = BLOCK_TILES + 2 * BLOCK_BORDER;
 
-function terrainOf(rows: readonly string[], water: Partial<GameState["water"]> = {}) {
-  const map: MapFile = { id: "t", name: "t", stage: 1, startSurfaceY: 0, legend: { "#": "rock", H: "ladder" }, rows, objects: [] };
+function terrainOf(rows: readonly string[], water: Partial<GameState["water"]> = {}, place: Pick<MapFile, "x" | "y"> = {}, area?: Parameters<typeof readTerrain>[3]) {
+  const map: MapFile = { id: "t", name: "t", stage: 1, startSurfaceY: 0, legend: { "#": "rock", H: "ladder" }, rows, objects: [], ...place };
   const state = { tileChanges: [], water: { surfaceY: 99, lowering: null, pools: [], ...water } };
-  return readTerrain(createWorld(map, testTiles)(state), state.water, 4);
+  const world = createWorld(map, testTiles)(state);
+  return readTerrain(world, state.water, 4, area ?? { left: world.left, top: world.top, right: world.width - 1, bottom: world.height - 1 });
 }
+
+/** Alles, was die Grafik über dieses Feld weiß. */
+const fieldAt = ({ area, tiles, waterAbove, sun, ambient }: Terrain, x: number, y: number) => {
+  const index = (y - area.top) * (area.right - area.left + 1) + x - area.left;
+  return [tiles[index], waterAbove[index], sun[index], ambient[index]];
+};
 
 describe("Gelände für die Grafik", () => {
   it("nennt die Tiefe unter der Oberfläche, auch für Fels, aber nicht für trockene Höhlen", () => {
     const terrain = terrainOf(["     ", "     ", "#####", "#   #", "#####"], { surfaceY: 1 });
-    const above = (x: number, y: number) => terrain.waterAbove[y * terrain.width + x];
+    const above = (x: number, y: number) => fieldAt(terrain, x, y)[1];
     expect(above(0, 0)).toBe(-1);
     expect(above(0, 1)).toBe(0);
     expect(above(0, 2)).toBe(1);
@@ -26,7 +33,7 @@ describe("Gelände für die Grafik", () => {
   it("nennt am Restsee und an seinem Ufer die Tiefe unter dessen eigener Oberfläche", () => {
     const pools = [{ surfaceY: 1, cells: [{ x: 1, y: 1 }, { x: 1, y: 2 }] }];
     const terrain = terrainOf(["# #", "# #", "# #", "###"], { surfaceY: 9, pools });
-    const above = (x: number, y: number) => terrain.waterAbove[y * terrain.width + x];
+    const above = (x: number, y: number) => fieldAt(terrain, x, y)[1];
     expect([above(1, 0), above(1, 1), above(1, 2)]).toEqual([-1, 0, 1]);
     expect([above(0, 0), above(0, 1), above(0, 2), above(1, 3), above(0, 3)]).toEqual([-1, 0, 1, 2, -1]);
   });
@@ -43,14 +50,42 @@ describe("Gelände für die Grafik", () => {
       "            ",
       "############",
     ]);
-    const at = (field: Float32Array, x: number, y: number) => field[y * terrain.width + x] ?? NaN;
-    expect(at(terrain.sun, 10, 2)).toBe(1);
-    expect(at(terrain.sun, 4, 2)).toBe(0);
+    const at = (field: "sun" | "ambient", x: number, y: number) => Number(fieldAt(terrain, x, y)[field === "sun" ? 2 : 3]);
+    expect(at("sun", 10, 2)).toBe(1);
+    expect(at("sun", 4, 2)).toBe(0);
     // Vier Reihen tiefer ist der Schatten zwei Felder weitergewandert.
-    expect(at(terrain.sun, 7, 5)).toBeLessThan(0.2);
-    expect(at(terrain.sun, 1, 5)).toBe(1);
-    expect(at(terrain.ambient, 9, 7)).toBeGreaterThan(at(terrain.ambient, 4, 7));
-    expect(at(terrain.ambient, 0, 6)).toBeGreaterThan(at(terrain.ambient, 0, 8));
+    expect(at("sun", 7, 5)).toBeLessThan(0.2);
+    expect(at("sun", 1, 5)).toBe(1);
+    expect(at("ambient", 9, 7)).toBeGreaterThan(at("ambient", 4, 7));
+    expect(at("ambient", 0, 6)).toBeGreaterThan(at("ambient", 0, 8));
+  });
+});
+
+describe("Ausschnitt einer großen Karte", () => {
+  /** Kleiner Zufall mit festem Startwert, damit ein Fehler wiederholbar bleibt. */
+  const random = (seed: number) => () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+  const [width, height] = [140, 120];
+
+  it.each([0, 0.1, 0.35, 0.6])("ist Feld für Feld gleich wie auf der ganzen Karte, auch das Licht (Dichte %s)", (density) => {
+    const next = random(Math.round(density * 100) + 7);
+    // Felsbänke statt einzelner Felder, damit es Höhlen, Schächte und lange Schatten gibt.
+    const benches = Array.from({ length: Math.round(density * 400) }, () => [next() * width, next() * height, 2 + next() * 18, 1 + next() * 5] as const);
+    const isRock = (x: number, y: number) => benches.some(([left, top, long, high]) => x >= left && x < left + long && y >= top && y < top + high);
+    const rows = Array.from({ length: height }, (_, y) => Array.from({ length: width }, (__, x) => (y > 12 && isRock(x, y) ? "#" : " ")).join(""));
+    const place = { x: -40, y: -30 };
+    const pools = [{ surfaceY: 20, cells: Array.from({ length: 60 }, (_, i) => ({ x: -10 + (i % 20), y: 20 + Math.floor(i / 20) })) }];
+    const whole = terrainOf(rows, { surfaceY: 11, pools }, place);
+    for (const [left, top] of [[-40, -30], [0, 0], [-10, 10], [40, 40], [60, 60]] as const) {
+      const area = { left, top, right: left + 39, bottom: top + 29 };
+      const part = terrainOf(rows, { surfaceY: 11, pools }, place, area);
+      for (let y = top; y <= area.bottom; y++) for (let x = left; x <= area.right; x++) expect([x, y, ...fieldAt(part, x, y)]).toEqual([x, y, ...fieldAt(whole, x, y)]);
+    }
+  });
+
+  it("reicht auch über den Rand der Karte hinaus", () => {
+    const rows = ["  ", "##"];
+    const terrain = terrainOf(rows, {}, { x: -2, y: -1 }, { left: -20, top: -20, right: 20, bottom: 20 });
+    expect(terrain.area).toEqual({ left: -2, top: -1, right: -1, bottom: 0 });
   });
 });
 
@@ -66,6 +101,13 @@ describe("Ausschnitt für einen Block", () => {
     expect(tile(13, 4)).toBe("ladder");
     expect(tile(8, 4)).toBe(null);
     expect(tile(12, 21)).toBe("rock");
+  });
+
+  it("zählt auch links von 0 und über 0 richtig", () => {
+    const patch = patchAt(terrainOf(["  H ", "    ", "####", "####"], {}, { x: -10, y: -3 }), -2, -1);
+    expect([patch.column, patch.row]).toEqual([-16, -8]);
+    const tile = (x: number, y: number) => patch.tiles[(y + 8 + BLOCK_BORDER) * SPAN + x + 16 + BLOCK_BORDER];
+    expect([tile(-8, -3), tile(-9, -3), tile(-8, -4), tile(-15, -1), tile(-8, 3)]).toEqual(["ladder", null, null, "rock", "rock"]);
   });
 
   it("nennt den Meeresspiegel von früher", () => {

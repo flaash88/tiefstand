@@ -24,6 +24,15 @@ describe("Hintergrundebenen", () => {
     expect(at(0.5, 140)).toBe(70);
   });
 
+  it("bleiben in ihrem Abschnitt und beginnen an dessen linkem Rand", () => {
+    const place = (x: number, width: number) => placeLayer(layer({ section: "riff" }), 200, view, 100, 100, 0, { x, width });
+    expect(place(0, 1664)).toMatchObject({ x: 100, width: 640, tileX: 100 });
+    expect(place(-500, 700)).toMatchObject({ x: 100, width: 100, tileX: 600 });
+    expect(place(400, 1664)).toMatchObject({ x: 400, width: 340, tileX: 0 });
+    expect(place(740, 1664)).toBe(null);
+    expect(place(-800, 900)).toBe(null);
+  });
+
   it("hängen am Meer: Liegt es in der Bildmitte, zählt nur der eigene Abstand", () => {
     const top = (followY: number, y: number, sea: number) => placeLayer(layer({ followY, offsetY: -30 }), 100, { ...view, y }, sea, sea, 0)?.y;
     expect(top(0.2, 50, 230)).toBe(200);

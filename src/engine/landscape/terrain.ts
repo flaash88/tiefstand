@@ -1,13 +1,15 @@
 import { BLOCK_BORDER, BLOCK_TILES, type TerrainPatch, type TileId, type WaterState } from "../../contracts";
 import type { World } from "../../core/world";
-import { spreadLight } from "./light";
+import type { TileArea } from "../TileLayer";
+import { lightIn } from "./light";
 
-/** Was die Grafik über jedes Feld der Karte wissen muss, zeilenweise. */
+/** Was die Grafik über jedes Feld in einem Ausschnitt der Karte wissen muss, zeilenweise. */
 export interface Terrain {
   /** Meeresspiegel vor dem ersten Absenken. */
   readonly startSurfaceY: number;
-  readonly width: number;
-  readonly height: number;
+  readonly area: TileArea;
+  /** Oberste Reihe der ganzen Karte. Darüber ist alles offen. */
+  readonly top: number;
   readonly tiles: readonly (TileId | null)[];
   readonly waterAbove: Float32Array;
   readonly sun: Float32Array;
@@ -17,36 +19,57 @@ export interface Terrain {
 const DRY = -1;
 const SPAN = BLOCK_TILES + 2 * BLOCK_BORDER;
 
-export function readTerrain(world: World, water: Pick<WaterState, "surfaceY" | "pools">, startSurfaceY: number): Terrain {
-  const { width, height } = world;
+/** Ohne `wanted` die ganze Karte. In einer großen Welt dauert das zu lange, dann genügt, was gleich gemalt wird. */
+export function readTerrain(world: World, water: Pick<WaterState, "surfaceY" | "pools">, startSurfaceY: number, wanted?: TileArea): Terrain {
+  const whole = { left: world.left, top: world.top, right: world.width - 1, bottom: world.height - 1 };
+  const area = wanted ? intersect(whole, wanted) : whole;
+  const width = area.right - area.left + 1;
+  const height = area.bottom - area.top + 1;
+  const indexOf = (x: number, y: number) => (y - area.top) * width + x - area.left;
+  const isShown = (x: number, y: number) => x >= area.left && x <= area.right && y >= area.top && y <= area.bottom;
   const tiles: (TileId | null)[] = [];
-  const solid = new Uint8Array(width * height);
   const waterAbove = new Float32Array(width * height).fill(DRY);
-  const sea = world.sea();
-  for (let y = 0; y < height; y++) {
-    for (let x = 0; x < width; x++) {
-      const index = y * width + x;
+  const [sea, solids] = [world.sea(), world.solids()];
+  for (let y = area.top; y <= area.bottom; y++) {
+    for (let x = area.left; x <= area.right; x++) {
       tiles.push(world.tileAt(x, y));
-      if (world.isSolid(x, y)) solid[index] = 1;
-      if (y >= water.surfaceY && (solid[index] === 1 || sea[index] === 1)) waterAbove[index] = y - water.surfaceY;
+      const index = world.indexOf(x, y);
+      if (y >= water.surfaceY && (solids[index] === 1 || sea[index] === 1)) waterAbove[indexOf(x, y)] = y - water.surfaceY;
     }
   }
   for (const { surfaceY, cells } of water.pools) {
     for (const { x, y } of cells) {
-      waterAbove[y * width + x] = y - surfaceY;
+      if (isShown(x, y)) waterAbove[indexOf(x, y)] = y - surfaceY;
       for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]] as const) {
-        const index = (y + dy) * width + x + dx;
-        const isShore = world.isInside(x + dx, y + dy) && solid[index] === 1 && waterAbove[index] === DRY;
-        if (isShore && y + dy >= surfaceY) waterAbove[index] = y + dy - surfaceY;
+        const [column, row] = [x + dx, y + dy];
+        if (row < surfaceY || !isShown(column, row) || solids[world.indexOf(column, row)] !== 1) continue;
+        const index = indexOf(column, row);
+        if (waterAbove[index] === DRY) waterAbove[index] = row - surfaceY;
       }
     }
   }
-  return { startSurfaceY, width, height, tiles, waterAbove, ...spreadLight(solid, width, height) };
+  return { startSurfaceY, area, top: world.top, tiles, waterAbove, ...lightIn(area, world) };
 }
 
-/** `column` und `row` zählen Blöcke. */
+const intersect = (a: TileArea, b: TileArea): TileArea => ({
+  left: Math.max(a.left, Math.min(b.left, a.right)),
+  top: Math.max(a.top, Math.min(b.top, a.bottom)),
+  right: Math.min(a.right, Math.max(b.right, a.left)),
+  bottom: Math.min(a.bottom, Math.max(b.bottom, a.top)),
+});
+
+/** Felder, die das Gelände kennen muss, um alle Blöcke von `first` bis `last` zu malen. */
+export const areaOfBlocks = (first: { readonly column: number; readonly row: number }, last: { readonly column: number; readonly row: number }): TileArea => ({
+  left: first.column * BLOCK_TILES - BLOCK_BORDER,
+  top: first.row * BLOCK_TILES - BLOCK_BORDER,
+  right: (last.column + 1) * BLOCK_TILES + BLOCK_BORDER - 1,
+  bottom: (last.row + 1) * BLOCK_TILES + BLOCK_BORDER - 1,
+});
+
+/** `column` und `row` zählen Blöcke, links und über (0,0) negativ. */
 export function patchAt(terrain: Terrain, column: number, row: number): TerrainPatch {
-  const { width, height } = terrain;
+  const { area } = terrain;
+  const width = area.right - area.left + 1;
   const left = column * BLOCK_TILES;
   const top = row * BLOCK_TILES;
   const tiles: (TileId | null)[] = [];
@@ -55,12 +78,13 @@ export function patchAt(terrain: Terrain, column: number, row: number): TerrainP
   const ambient = new Float32Array(SPAN * SPAN).fill(1);
   for (let i = 0; i < SPAN * SPAN; i++) {
     const y = top - BLOCK_BORDER + Math.floor(i / SPAN);
-    if (y < 0) {
+    if (y < terrain.top) {
       tiles.push(null);
       continue;
     }
     const x = left - BLOCK_BORDER + (i % SPAN);
-    const from = Math.min(y, height - 1) * width + Math.max(0, Math.min(x, width - 1));
+    // Neben und unter der Karte setzen sich ihre Randfelder fort.
+    const from = (Math.min(y, area.bottom) - area.top) * width + Math.max(area.left, Math.min(x, area.right)) - area.left;
     tiles.push(terrain.tiles[from] ?? null);
     waterAbove[i] = terrain.waterAbove[from] ?? DRY;
     sun[i] = terrain.sun[from] ?? 0;

@@ -1,7 +1,7 @@
 import type { Moment, PixelImage, PlayerLook } from "./art";
 import type { MapFile, MapObject } from "./content";
 import type { Condition } from "./story";
-import type { TileId } from "./world";
+import type { MapId, TileId } from "./world";
 
 /** Kantenlänge eines Geländeblocks in Feldern. */
 export const BLOCK_TILES = 8;
@@ -61,6 +61,11 @@ export interface LayerDef {
   readonly followY: number;
   /** Zieht von selbst nach rechts, in Bildpunkten pro Sekunde. */
   readonly driftX?: number;
+  /**
+   * Gehört nur zu diesem Abschnitt der Karte: Die Ebene beginnt an seinem linken Rand und endet an seinem rechten, statt sich über
+   * die ganze Welt zu wiederholen. Für alles, was nach den Feldern einer Karte gemalt ist. Geht nur mit `inFront`.
+   */
+  readonly section?: MapId;
 }
 
 /** Wo etwas zwischen Gelände und Figuren steht. */
@@ -125,7 +130,10 @@ export interface LandscapeArt {
   /** Bewegte Kante des Meeres. Die Engine legt sie nur dorthin, wo offenes Wasser an Luft grenzt. */
   drawSurface(): SurfaceArt;
 
-  /** Auf derselben Stufe steht weiter vorn, was später in der Liste kommt. */
+  /**
+   * Kommt für jeden Abschnitt der Karte einmal, `x` und `y` zählen ab dessen linker oberer Ecke. Die Kennungen müssen über alle
+   * Abschnitte hinweg verschieden sein. Auf derselben Stufe steht weiter vorn, was später in der Liste kommt.
+   */
   scenery(map: MapFile): readonly SceneryDef[];
   /** Einzelbilder, alle gleich groß. */
   drawScenery(id: string): readonly PixelImage[];

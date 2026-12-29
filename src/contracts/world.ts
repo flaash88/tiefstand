@@ -1,6 +1,7 @@
 /**
  * Koordinaten: Einheit ist immer das Feld, nie das Pixel. x wächst nach rechts, y nach UNTEN,
- * (0,0) ist die linke obere Ecke der Karte. Feld (3,5) belegt x 3..4 und y 5..6.
+ * (0,0) ist die linke obere Ecke des Riffs und bleibt es für immer. Was links davon oder darüber dazukommt, zählt negativ.
+ * Feld (3,5) belegt x 3..4 und y 5..6.
  */
 
 /** Kantenlänge eines Feldes in Grafikpixeln. */
@@ -39,8 +40,12 @@ export interface Vec2 {
 /** Lesender Blick auf die laufende Welt. Außerhalb der Karte: `tileAt` ist null, `isSolid` true, `isWet` false. */
 export interface WorldView {
   readonly mapId: MapId;
+  /** Rechte und untere Kante der Welt, gezählt ab 0. Feld (width - 1, height - 1) ist das letzte. */
   readonly width: number;
   readonly height: number;
+  /** Erste Spalte und erste Reihe, 0 oder negativ. Fehlen sie, beginnt die Welt bei (0,0). */
+  readonly left?: number;
+  readonly top?: number;
   /** Feld-Kennung aus content/kacheln.json. `null` ist offener Raum (Luft oder Wasser). */
   tileAt(x: number, y: number): TileId | null;
   isSolid(x: number, y: number): boolean;

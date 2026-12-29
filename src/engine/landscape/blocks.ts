@@ -16,6 +16,8 @@ export interface Blocks<Picture> {
   want(block: number, phase: Phase, patch: TerrainPatch): void;
   /** Vergisst alle Bilder einer Phase. */
   forget(phase: Phase): void;
+  /** Gibt alle Blöcke frei, für die `isNear` nicht gilt. In einer großen Welt wird der Speicher der Grafikkarte sonst nie leerer. */
+  keep(isNear: (block: number) => boolean): void;
   /** Bestes fertiges Bild, auch wenn schon ein neueres in Arbeit ist. `undefined`: noch keines da. */
   shown(block: number, phase: Phase): Picture | null | undefined;
   /** Vergibt freie Plätze an die Blöcke mit dem kleinsten Rang, jetzt und immer, wenn einer frei wird. */
@@ -55,6 +57,14 @@ export function createBlocks<Picture>({ parallel, paint, drop }: BlockTools<Pict
       changes++;
     }
     for (const version of new Set(old)) release(block, version);
+  };
+
+  const remove = (phase: Phase, isMeant: (block: number) => boolean) => {
+    const old = [...slots[phase]].filter(([block]) => isMeant(block));
+    if (old.length === 0) return;
+    changes++;
+    for (const [block] of old) slots[phase].delete(block);
+    for (const [block, { wanted, shown }] of old) for (const version of new Set([wanted, shown])) release(block, version);
   };
 
   const finish = (block: number, version: Version<Picture>, picture: Picture | null) => {
@@ -113,11 +123,9 @@ export function createBlocks<Picture>({ parallel, paint, drop }: BlockTools<Pict
         if (isDone) changes++;
       }
     },
-    forget(phase) {
-      const old = [...slots[phase]];
-      slots[phase].clear();
-      if (old.length > 0) changes++;
-      for (const [block, { wanted, shown }] of old) for (const version of new Set([wanted, shown])) release(block, version);
+    forget: (phase) => remove(phase, () => true),
+    keep(isNear) {
+      for (const phase of ["now", "after"] as const) remove(phase, (block) => !isNear(block));
     },
     shown(block, phase) {
       const version = slots[phase].get(block)?.shown;
