@@ -8,6 +8,7 @@ import { act, paceOf, prepareFighter } from "./fighting";
 import { isHeadUnderWater, isSwimming, movePlayer } from "./movement";
 import { isInHarbor, nearbyObject, spawnPoint } from "./objects";
 import { emit, findPlayer, updatePlayer, updateProgress, type Step } from "./step";
+import { facePartner, startTalk, talkInput } from "./talks";
 
 export function createPlayer({ map, tuning }: GameContent, id: PlayerId): PlayerState {
   return {
@@ -35,9 +36,12 @@ export function stepPlayer(step: Step, before: PlayerState, input: InputFrame): 
   const world = step.worldOf(step.state);
 
   const isOut = Boolean(before.blackout);
-  const drive = isOut ? null : prepareFighter(step, id, input);
+  // Wer redet, geht von selbst und lässt die Hände unten. Ein Stoß schiebt ihn trotzdem.
+  const walk = isOut ? null : talkInput(step, id);
+  const wanted = walk ?? input;
+  const drive = isOut ? null : prepareFighter(step, id, wanted);
   const ready = findPlayer(step.state, id) ?? before;
-  const steering = isOut ? IDLE_INPUT : { ...input, moveX: input.moveX * paceOf(step.content, ready) };
+  const steering = isOut ? IDLE_INPUT : { ...wanted, moveX: wanted.moveX * paceOf(step.content, ready) };
   const move = movePlayer(ready, steering, world, tuning, STEP_SECONDS, drive);
   // Die echte Eingabe merken: Wer beim Aufwachen noch eine Taste hält, hat sie nicht neu gedrückt.
   updatePlayer(step, id, { ...move.player, control: { ...move.player.control, lastInput: input } });
@@ -46,8 +50,9 @@ export function stepPlayer(step: Step, before: PlayerState, input: InputFrame): 
 
   if (isOut) comeRound(step, id);
   else {
-    if (worksWithTool(ready)) faceAim(step, id, input);
+    if (!walk && worksWithTool(ready)) faceAim(step, id, input);
     act(step, id);
+    if (walk) facePartner(step, id);
     breathe(step, id);
   }
 
@@ -57,7 +62,7 @@ export function stepPlayer(step: Step, before: PlayerState, input: InputFrame): 
     emit(step, wasSwimming ? "playerLeftWater" : "playerEnteredWater", { player: id });
   }
 
-  if (isOut || swimsNow?.blackout) return;
+  if (isOut || walk || swimsNow?.blackout) return;
   const { lastInput } = before.control;
   if (input.interact && !lastInput.interact) interact(step, id);
   // Wer kämpft oder ausweicht, hat die Hände nicht frei.
@@ -116,6 +121,7 @@ function interact(step: Step, id: PlayerId): void {
     gather(step, id, object.contents);
     emit(step, "itemCollected", { player: id, ...object.contents, source: "pickup" });
   }
+  if (object.kind === "voice") startTalk(step, id, object);
   if (object.kind === "voice" && !foundVoices.includes(object.voice)) {
     updateProgress(step, { foundVoices: [...foundVoices, object.voice] });
     emit(step, "voiceFound", { player: id, voice: object.voice });

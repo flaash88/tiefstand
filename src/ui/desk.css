@@ -102,6 +102,8 @@
 #ui .owned.hidden { display: none; }
 .owned .picture { --dot: 2px; }
 #ui .owned:hover { background: var(--ink-soft); }
+/* Waffe oder Hilfsmittel, das man trägt. */
+#ui .owned.worn { --frame: var(--salt); box-shadow: var(--edge); }
 #ui .owned.in-hand { --frame: var(--brass); background: #4a3218; box-shadow: var(--edge); }
 
 /* ---- Was sonst noch dasteht, weicht in den freien Teil aus ---- */

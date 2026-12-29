@@ -5,6 +5,7 @@ import { createKeyboard } from "./keyboard";
 function setup() {
   const heard: string[] = [];
   let talking = false;
+  const time = { now: 0 };
   const target = new EventTarget();
   const presses = createActionPresses(() => 0, (action) => heard.push(action));
   const keyboard = createKeyboard(target as Window, {
@@ -14,6 +15,8 @@ function setup() {
     close: () => heard.push("zu"),
     pickSlot: (index) => heard.push(`platz ${index}`),
     toggleFullscreen: () => heard.push("vollbild"),
+    eat: () => heard.push("essen"),
+    now: () => time.now,
     onUse: () => {},
     onAutoAim: () => heard.push("selbst zielen"),
   });
@@ -22,7 +25,7 @@ function setup() {
     target.dispatchEvent(event);
     return event;
   };
-  return { heard, presses, keyboard, send, talk: (on: boolean) => (talking = on) };
+  return { heard, presses, keyboard, send, time, talk: (on: boolean) => (talking = on) };
 }
 
 describe("Tastatur", () => {
@@ -95,5 +98,31 @@ describe("Tastatur", () => {
     keyboard.destroy();
     send("keydown", "Space");
     expect(heard).toEqual([]);
+  });
+
+  it("weicht mit Umschalt oder zweimal kurz in eine Richtung aus, nie beim Halten", () => {
+    const { heard, presses, keyboard, send, time } = setup();
+    send("keydown", "ShiftLeft");
+    expect(presses.isDown("dodge")).toBe(true);
+    send("keyup", "ShiftLeft");
+    const press = (at: number, code: string) => {
+      time.now = at;
+      send("keydown", code);
+      send("keydown", code, { repeat: true });
+      send("keyup", code);
+    };
+    press(1000, "KeyD");
+    press(1150, "KeyD");
+    press(2000, "KeyD");
+    press(2600, "KeyD");
+    expect(heard).toEqual(["dodge", "dodge"]);
+    expect(keyboard.direction()).toEqual({ x: 0, y: 0 });
+  });
+
+  it("isst mit Q", () => {
+    const { heard, send } = setup();
+    send("keydown", "KeyQ");
+    send("keydown", "KeyQ", { repeat: true });
+    expect(heard).toEqual(["essen"]);
   });
 });

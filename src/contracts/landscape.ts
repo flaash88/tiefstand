@@ -1,7 +1,8 @@
 import type { Moment, PixelImage, PlayerLook } from "./art";
 import type { MapFile, MapObject } from "./content";
+import type { Facing } from "./player";
 import type { Condition } from "./story";
-import type { MapId, TileId } from "./world";
+import type { MapId, ObjectId, TileId } from "./world";
 
 /** Kantenlänge eines Geländeblocks in Feldern. */
 export const BLOCK_TILES = 8;
@@ -84,6 +85,8 @@ export interface SceneryDef {
   readonly only?: "wet" | "dry";
   /** Nur zu sehen, solange alle Bedingungen gelten, wie bei Kartenobjekten. Zwei Fassungen mit `not` lösen einander ab. */
   readonly when?: readonly Condition[];
+  /** Nur zu sehen, solange diese Person in diese Richtung schaut. Im Gespräch dreht sie sich zur Figur um. */
+  readonly gaze?: { readonly object: ObjectId; readonly facing: Facing };
   /** Schwimmt auf dem Meer und sinkt mit ihm. `y` zählt dann ab der Oberfläche. */
   readonly floats?: boolean;
   /** Pendelt sanft um seine Stelle. Ausschlag in Feldern. */

@@ -25,7 +25,7 @@ import { distanceTo, isLayerInView } from "./decor";
 import type { Painter, Urgency } from "./painter";
 import { createParticles } from "./particles";
 import { createPhases, type Phases } from "./phases";
-import { isSceneryShown, placeScenery, sceneryOf } from "./scenery";
+import { isSceneryShown, looksThatWay, placeScenery, sceneryOf } from "./scenery";
 import { type BlockVersions, coversRow, dryLine, sliceBlock } from "./split";
 import { areaOfBlocks, patchAt, readTerrain, type Terrain } from "./terrain";
 
@@ -326,7 +326,9 @@ export class Landscape {
       const [x, y] = [this.snap(place.x * TILE_SIZE), this.snap(place.y * TILE_SIZE)];
       const isNear =
         x + image.width / 2 > rect.x && x - image.width / 2 < rect.x + rect.width && y > rect.y && y - image.height < rect.y + rect.height;
-      image.setVisible(isNear && allHold(state, def.when, null) && isSceneryShown(def, state.water.surfaceY, world));
+      image.setVisible(
+        isNear && allHold(state, def.when, null) && isSceneryShown(def, state.water.surfaceY, world) && looksThatWay(def, state, this.content.map.objects),
+      );
       if (!image.visible) continue;
       image.setPosition(x, y);
       const key = `scenery-${def.id}-${Math.floor(seconds * (def.framesPerSecond ?? 0)) % frames}`;

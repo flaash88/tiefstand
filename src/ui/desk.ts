@@ -8,6 +8,7 @@ import { createFavourites } from "./favourites";
 import { figureOnScreen } from "./place";
 import { filtersOf, moved, sectionsOf, type Filter, type Move, type Section, type SectionId } from "./recipes";
 import { drawSign } from "./signs";
+import { isHolding, toHold } from "./fight";
 import type { Tooltip } from "./tooltip";
 import { countOf, itemDef, itemName, ownPlayer, recipeView, timesCraftable } from "./views";
 
@@ -196,10 +197,11 @@ export function createDesk(game: GameHandle, tooltip: Tooltip, onToggle: (isOpen
   };
 
   const craft = (recipe: RecipeDef) => game.dispatch({ type: "craft", recipe: recipe.id });
+  /** Davon nützt ein zweites nichts. */
+  const isSingle = ({ result }: RecipeDef) => ["tool", "weapon", "gadget"].includes(itemDef(content, result.item).kind);
   const craftMany = (recipe: RecipeDef) => {
-    const isTool = itemDef(content, recipe.result.item).kind === "tool";
     // Auch wenn etwas fehlt: Die Spiellogik lehnt ab, und der Hinweis sagt, warum.
-    for (let times = isTool ? 1 : Math.max(1, Math.min(MANY, timesCraftable(recipe, ownPlayer(game)))); times > 0; times--) craft(recipe);
+    for (let times = isSingle(recipe) ? 1 : Math.max(1, Math.min(MANY, timesCraftable(recipe, ownPlayer(game)))); times > 0; times--) craft(recipe);
   };
   const chosen = () => (selected === null ? null : (rows.get(selected)?.recipe ?? null));
 
@@ -267,7 +269,7 @@ export function createDesk(game: GameHandle, tooltip: Tooltip, onToggle: (isOpen
     make.classList.toggle("ready", status === "ready");
     make.setAttribute("aria-disabled", String(status !== "ready"));
     const isAway = recipe.station === "harbor" && !inHarbor && status !== "owned";
-    const canMakeMany = status === "ready" && itemDef(content, item).kind !== "tool" && timesCraftable(recipe, player) > 1;
+    const canMakeMany = status === "ready" && !isSingle(recipe) && timesCraftable(recipe, player) > 1;
     setText(hint, isAway ? texts.desk.harborOnly : canMakeMany ? texts.desk.many : "");
     hint.classList.toggle("away", isAway);
     const isFavourite = favourites.all().has(recipe.id);
@@ -336,21 +338,25 @@ export function createDesk(game: GameHandle, tooltip: Tooltip, onToggle: (isOpen
 
   /* ---- Was man dabeihat ---- */
 
+  const isWorn = (item: ItemId) => Object.values(ownPlayer(game).fighter?.equipment ?? {}).includes(item);
   const owned = content.items.map(({ id, kind }) => {
     const count = el("span", "count");
     const node = button("owned", itemName(content, id), icon(id, "picture"), count);
     if (kind === "placeable") {
-      const isInHand = () => ownPlayer(game).selectedPlaceable === id;
-      onTap(node, () => game.dispatch({ type: "selectPlaceable", item: isInHand() ? null : id }));
+      const hold = (placeable: ItemId | null) => {
+        for (const command of toHold(ownPlayer(game), { hand: "tool", placeable })) game.dispatch(command);
+      };
+      onTap(node, () => hold(isHolding(ownPlayer(game), id) ? null : id));
       onRightClick(node, () => {
-        game.dispatch({ type: "selectPlaceable", item: id });
+        hold(id);
         close();
       });
-    }
+    } else if (kind === "weapon" || kind === "gadget") onTap(node, () => !isWorn(id) && ownPlayer(game).fighter && game.dispatch({ type: "equip", item: id }));
+    else if (kind === "food") onTap(node, () => ownPlayer(game).fighter && game.dispatch({ type: "eat", item: id }));
     tooltip.attach(node, () => [
       el("strong", "", itemName(content, id)),
       el("p", "", content.texts.items[id]?.description ?? ""),
-      ...(kind !== "tool" && kind !== "placeable" ? [] : [el("small", "", texts.desk[kind])]),
+      ...(kind === "material" || kind === "fixture" ? [] : [el("small", "", texts.desk[isWorn(id) ? "worn" : kind])]),
     ]);
     return { id, node, count };
   });
@@ -452,14 +458,15 @@ export function createDesk(game: GameHandle, tooltip: Tooltip, onToggle: (isOpen
     update(player: PlayerState, isInHarbor: boolean) {
       if (!isOpen) return;
       giveWay(player);
-      const now = [player.inventory, player.selectedPlaceable, isInHarbor];
+      const now = [player.inventory, player.selectedPlaceable, isInHarbor, player.fighter?.equipment, player.fighter?.hand];
       if (now.every((value, index) => value === seen[index])) return;
       const isFirst = seen.length === 0;
       seen = now;
       inHarbor = isInHarbor;
       for (const { id, node: slot, count } of owned) {
         slot.classList.toggle("hidden", countOf(player.inventory, id) === 0);
-        slot.classList.toggle("in-hand", player.selectedPlaceable === id);
+        slot.classList.toggle("in-hand", isHolding(player, id));
+        slot.classList.toggle("worn", isWorn(id));
         setText(count, String(countOf(player.inventory, id)));
       }
       empty.classList.toggle("hidden", owned.some(({ id }) => countOf(player.inventory, id) > 0));
