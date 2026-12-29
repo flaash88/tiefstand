@@ -19,6 +19,7 @@ import { createHud } from "./hud";
 import { createIntro } from "./intro";
 import { createKeyboard } from "./keyboard";
 import { mountLettering } from "./lettering";
+import { createLifebars } from "./lifebars";
 import { createLoading } from "./loading";
 import { createMouse } from "./mouse";
 import { createPauseMenu } from "./pause";
@@ -26,6 +27,7 @@ import pcStyles from "./pc.css?inline";
 import deskStyles from "./desk.css?inline";
 import { createPictures } from "./picture";
 import { defineCursors, drawMenu, type CursorName } from "./pixels";
+import { createNote } from "./note";
 import { createPrompt } from "./prompt";
 import { createQuestList } from "./quests";
 import { createRadio, createRadioWindow } from "./radio";
@@ -46,7 +48,7 @@ const WINDOWS = "button, .framed, .dialog, .pause, .rotate, .intro, .chip";
 
 const isWorld = (target: EventTarget | null) => !(target instanceof Element) || target.closest(WINDOWS) === null;
 
-/** So viel Luft muss weg sein, bis der Hinweis am Ding den Blasen Platz macht. Wer nur auf den Wellen wippt, taucht nicht. */
+/** So viel Luft muss weg sein, bis der Hinweis am Ding über die Blasen steigt. Wer nur auf den Wellen wippt, taucht nicht. */
 const UNDER_SECONDS = 0.5;
 
 const isArmed = ({ fighter }: PlayerState) => fighter !== undefined && fighter.hand !== "tool";
@@ -66,9 +68,13 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
   const tooltip = createTooltip();
   const isTouch = () => root.dataset.controls === "touch";
   const hud = createHud(game, tooltip);
-  const hotbar = createHotbar(game, tooltip, hud.note);
   const prompt = createPrompt(game, locate);
+  const sideBox = () => sideWindows().find((window) => window.isOpen())?.node.getBoundingClientRect() ?? null;
+  const radioBottom = () => (radio.node.classList.contains("hidden") ? 0 : radio.node.getBoundingClientRect().bottom);
+  const notes = createNote(game, () => [breath.box(), prompt.box(), ...hints.boxes()], sideBox, radioBottom, locate);
+  const hotbar = createHotbar(game, tooltip, notes.show);
   const trajectory = createTrajectory(locate);
+  const lifebars = createLifebars(game, locate);
 
   const useTouch = (next: boolean) => {
     if (isTouch() === next && root.dataset.controls) return;
@@ -88,10 +94,10 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
   const sideWindows = () => [bag, desk, sluice, radioWindow];
   const bag = createBag(game, (isOpen) => sideToggled(isOpen ? bag : null));
   const desk = createDesk(game, tooltip, (isOpen) => sideToggled(isOpen ? desk : null), releaseAll, locate);
-  const sluice = createSluice(game, hud, (isOpen) => sideToggled(isOpen ? sluice : null));
+  const sluice = createSluice(game, hud, notes.show, (isOpen) => sideToggled(isOpen ? sluice : null));
   const radio = createRadio(game, sound);
   const breath = createBreath(game, isTouch, radio.node, locate);
-  const radioWindow = createRadioWindow(game, radio, hud.note, (isOpen) => sideToggled(isOpen ? radioWindow : null));
+  const radioWindow = createRadioWindow(game, radio, notes.show, (isOpen) => sideToggled(isOpen ? radioWindow : null));
   function closeSide(): void {
     for (const window of sideWindows()) window.close();
   }
@@ -131,7 +137,7 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
     { stick: stick.show, jump: pad.buttons.jump.node, mine: pad.buttons.mine.node, build: pad.buttons.build.node },
     bagButton,
     hotbar.node,
-    hud.note,
+    notes.show,
     locate,
   );
 
@@ -201,10 +207,12 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
   mountLettering(root, signal);
   root.append(
     el("style", "", styles, pcStyles, deskStyles, storyStyles),
+    lifebars.node,
     trajectory.node,
     ...breath.nodes,
     ...prompt.nodes,
     hints.node,
+    notes.node,
     // Reicht am PC unsichtbar bis über die Kerze. Darunter lässt er ihr die Maus.
     stick.node,
     ...hud.nodes,
@@ -243,26 +251,29 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
     if (minedAt === null || game.state.tick === minedAt) return;
     minedAt = null;
     const refusal = miningRefusal(game, focus, player);
-    if (refusal) hud.note(texts.notes[refusal]);
+    if (refusal) notes.show(texts.notes[refusal]);
   };
   function pressed(action: Action): void {
     if (loading.isOpen()) return;
     const player = ownPlayer(game);
     if (player.fighter && player.fighter.hand !== "tool") {
-      if (action === "build" && !usesGadget(player.fighter)) hud.note(texts.hotbar.places.gadget.empty);
+      if (action === "build" && !usesGadget(player.fighter)) notes.show(texts.hotbar.places.gadget.empty);
       return;
     }
     // Worauf der Druck zielt, weiß das Spiel erst mit dem nächsten Rechenschritt.
     if (action === "mine") minedAt = game.state.tick;
     if (action !== "build") return;
     if (player.selectedPlaceable !== null) {
-      if (countOf(player.inventory, player.selectedPlaceable) === 0) hud.note(texts.notes.usedUp);
+      if (countOf(player.inventory, player.selectedPlaceable) === 0) notes.show(texts.notes.usedUp);
     } else if (isTouch()) bag.open("build");
-    else hud.note(hotbarView(content, player).some(({ count }) => count > 0) ? texts.hotbar.pickFirst : texts.hotbar.makeFirst);
+    else notes.show(hotbarView(content, player).some(({ count }) => count > 0) ? texts.hotbar.pickFirst : texts.hotbar.makeFirst);
   }
   const stopListening = [
-    game.events.on("commandRejected", ({ player, reason }) => {
-      if (player === game.localPlayer) hud.note(texts.notes[reason]);
+    game.events.on("commandRejected", ({ player, command, reason }) => {
+      if (player !== game.localPlayer) return;
+      // Wer craftet, schaut auf den Knopf. Alles andere steht über der Figur.
+      if (command.type === "craft" && desk.isOpen()) desk.refuse(command.recipe, reason);
+      else notes.show(texts.notes[reason]);
     }),
   ];
 
@@ -280,7 +291,8 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
       setText(interact.label, label);
       interact.node.setAttribute("aria-label", label);
     }
-    prompt.update(!nearby || label === null || isSideOpen() || dialogView(game) ? null : { object: nearby, label, isAimed: usesObject(focus), isUnder: player.maxAirSeconds - player.airSeconds > UNDER_SECONDS });
+    const isUnder = player.maxAirSeconds - player.airSeconds > UNDER_SECONDS;
+    prompt.update(!nearby || label === null || isSideOpen() || dialogView(game) ? null : { object: nearby, label, isAimed: usesObject(focus) }, [isUnder ? breath.box() : null, ...hints.boxes()]);
   };
 
   const updatePad = (player: PlayerState, focus: PlayerFocus) => {
@@ -353,11 +365,13 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
     blackout.update(player);
     isFighting = alarm(focus.isThreatened ?? false, game.state.tick * STEP_SECONDS);
     hud.update(player, isFighting);
+    lifebars.update();
     trajectory.update(focus);
     compass.update(player);
     hotbar.update(player, mouse.isResting() ? "keys" : "mouse", usesObject(focus) ? labelOf(focus.aimedObject ?? focus.nearbyObject) : null);
     answerMining(player, focus);
     updateUse(player, focus);
+    notes.update(player);
     updatePad(player, focus);
     updateCursor(player, focus);
     giveWay();
@@ -394,6 +408,8 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
       blackout.destroy();
       hints.destroy();
       hud.destroy();
+      notes.destroy();
+      lifebars.destroy();
       rotate.destroy();
       root.classList.remove("sea-sinks", "fighting", "no-world");
       delete page.dataset.cursor;

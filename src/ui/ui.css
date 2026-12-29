@@ -216,21 +216,10 @@ kbd {
 
 /* ---- Hinweis ---- */
 
-.messages {
-  position: absolute;
-  left: 50%;
-  bottom: calc(var(--bottom) + 8px);
-  transform: translateX(-50%);
-  width: max-content;
-  max-width: min(288px, calc(100vw - 360px));
-  display: grid;
-  justify-items: center;
-  gap: 12px;
-}
-.note { display: none; padding: 7px 14px !important; text-align: center; }
+/* Steht über der Figur und geht mit ihr mit, siehe note.ts. */
+.over-figure { position: absolute; left: 0; top: 0; width: max-content; }
+.note { display: none; max-width: min(380px, 60vw); padding: 7px 14px !important; text-align: center; text-wrap: balance; }
 .note.shown { display: block; animation: rise 0.18s ease-out; }
-/* Neben der offenen Tasche liegt unten der Stick, also darüber. */
-.side-open .messages { left: 25%; bottom: calc(var(--bottom) + 146px); max-width: 38vw; }
 
 /* ---- Hinweis am Ding ---- */
 
@@ -238,7 +227,6 @@ kbd {
 .above { position: absolute; left: 0; top: 0; display: grid; justify-items: center; gap: 6px; width: max-content; }
 .pointer { width: 0; height: 0; border: 7px solid transparent; border-top-color: var(--brass); border-bottom-width: 0; filter: drop-shadow(0 0 0 var(--ink)) drop-shadow(0 2px 0 var(--ink)); animation: bob 0.9s steps(2) infinite alternate; }
 .person .pointer { display: none; }
-.below .pointer { order: -1; border-width: 0 7px 7px; border-color: transparent transparent var(--brass); }
 .talking .above { display: none; }
 .calling { padding: 5px 7px; background: rgb(11 30 42 / 0.82); }
 .calling .signal { position: static; }
@@ -423,7 +411,7 @@ kbd {
 .next::after { content: ""; width: 9px; height: 9px; background: var(--brass); animation: blink 1s steps(2) infinite; }
 /* Der Stick wird nur unsichtbar. Ganz ausgeblendet bekäme er das Loslassen nicht mit, und die Figur liefe danach von allein. */
 .talking .stick-body { visibility: hidden; }
-.talking .pad, #ui.talking .bag-button, #ui.talking .menu-button, .talking .messages, .talking .hotbar { display: none; }
+.talking .pad, #ui.talking .bag-button, #ui.talking .menu-button, .talking .over-figure, .talking .hotbar { display: none; }
 
 /* ---- Pause ---- */
 
@@ -518,6 +506,7 @@ kbd {
 @keyframes lift { 0%, 34% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes glimmer { to { opacity: 0.55; } }
 @keyframes bump { 40% { transform: scale(1.22); } }
+@keyframes nod { 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
 @keyframes rise { from { opacity: 0; margin-bottom: -8px; } }
 @keyframes slide-in { from { transform: translateX(24px); opacity: 0; } }
 @keyframes blink { to { opacity: 0; } }

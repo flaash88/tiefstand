@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { IDLE_INPUT, type GameContent, type GameState, type InputFrame, type PlayerFocus, type PlayerState, type ProgressState, type SluiceObject, type Vec2 } from "../contracts";
+import { IDLE_INPUT, type GameContent, type GameState, type InputFrame, type PlayerFocus, type PlayerState, type ProgressState, type RecipeDef, type SluiceObject, type Vec2 } from "../contracts";
 import { createSoloSession } from "../core/soloSession";
 import { loadContent } from "../engine/content";
 import { testContent, testMap, testTuning } from "../core/testContent";
@@ -117,6 +117,20 @@ describe("Rezepte", () => {
     expect(recipeView(content, recipe("gute-hacke"), carrying({ hacke: 1, "gute-hacke": 1 }), true).status).toBe("owned");
     expect(recipeView(content, recipe("hacke"), carrying({ holz: 1, hacke: 1 }), true).status).toBe("owned");
     expect(recipeView(content, recipe("leiter"), carrying({ holz: 2, leiter: 1 }), true).status).toBe("ready");
+  });
+
+  it("verhindern auch eine zweite Waffe", () => {
+    const strike = { kind: "strike", windupSeconds: 0.1, activeSeconds: 0.1, recoverSeconds: 0.1, damage: 1, reach: 1, knockback: 0 } as const;
+    const armed: GameContent = { ...content, items: [...content.items, { id: "haken", kind: "weapon", slot: "melee", light: strike, heavy: strike }] };
+    const hook: RecipeDef = { id: "haken", station: "anywhere", cost: [{ item: "holz", count: 2 }], result: { item: "haken", count: 1 } };
+    expect(recipeView(armed, hook, carrying({ holz: 2 }), true).status).toBe("ready");
+    expect(recipeView(armed, hook, carrying({ holz: 2, haken: 1 }), true).status).toBe("owned");
+  });
+
+  it("warten auf den Werkplatz, den sie brauchen", () => {
+    const soup: RecipeDef = { ...recipe("leiter"), needs: "kitchen" };
+    expect(recipeView(content, soup, carrying({ holz: 2 }), true).status).toBe("stationMissing");
+    expect(recipeView(content, soup, carrying({ holz: 2 }), true, ["kitchen"]).status).toBe("ready");
   });
 });
 
