@@ -339,6 +339,15 @@ describe("Spielstand nach einem Update der Inhalte", () => {
     expect(loaded(talking, withRows(["........", "........", "......#.", "...##.#.", "########"])).players[0]?.talk).toBeNull();
   });
 
+  it("wer dabei versetzt wird, hat auch das Gespräch hinter sich, ein Funkgespräch läuft weiter", () => {
+    const narrow = withRows(["........", "........", "......#.", "...##.#.", "########"]);
+    const talking = { ...full, players: [{ ...full.players[0], talk: { with: "veit", standX: 5.5 } }] };
+    expect(full.dialogs).toHaveLength(1);
+    expect(loaded(talking).dialogs).toEqual(full.dialogs);
+    expect(loaded(talking, narrow).dialogs).toEqual([]);
+    expect(loaded(full, narrow).dialogs).toEqual(full.dialogs);
+  });
+
   it("lässt eine Figur stehen, die nur an einer Wand lehnt", () => {
     const leaning = { ...full, players: [{ ...full.players[0], position: { x: 7.6, y: 4 } }] };
     expect(loaded(leaning).players[0]?.position).toEqual({ x: 7.6, y: 4 });

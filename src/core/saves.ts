@@ -90,11 +90,13 @@ function fitToContent(state: GameState, content: GameContent, worldOf: (state: G
   const fitItems = ({ counts }: InventoryState): InventoryState => ({
     counts: Object.fromEntries(Object.entries(counts).filter(([item]) => items.has(item))),
   });
+  const isStuck = ({ position }: PlayerState) => overlapsSolid(position, world, content.tuning.player);
+  /** Wer versetzt wird, steht nicht mehr neben der Person. Das Gespräch mit ihr ist damit vorbei. */
+  const leftTalking = new Set(state.players.filter((player) => player.talk && isStuck(player)).map(({ id }) => id));
   const fitPlayer = (player: PlayerState): PlayerState => {
-    const isStuck = overlapsSolid(player.position, world, content.tuning.player);
     return {
       ...player,
-      ...(isStuck && { position: spawnPoint(content.map), velocity: { x: 0, y: 0 }, talk: null }),
+      ...(isStuck(player) && { position: spawnPoint(content.map), velocity: { x: 0, y: 0 }, talk: null }),
       inventory: fitItems(player.inventory),
       ...(player.fighter && { fighter: fitFighter(content, player.fighter) }),
       ...(player.gathered && { gathered: fitItems(player.gathered) }),
@@ -141,6 +143,7 @@ function fitToContent(state: GameState, content: GameContent, worldOf: (state: G
     dialogs: state.dialogs.filter(
       ({ dialog, node, startedBy }) =>
         startedBy === SOLO_PLAYER &&
+        !leftTalking.has(startedBy) &&
         content.texts.dialogs.some(({ id, nodes }) => id === dialog && nodes.some((known) => known.id === node)),
     ),
     progress: {
