@@ -81,12 +81,14 @@ const positive = numberIn(Number.MIN_VALUE, Infinity);
 const whole = numberIn(0, Infinity, true);
 const count = numberIn(1, Infinity, true);
 const ratio = numberIn(0, 1);
+const hour = numberIn(0, 23, true);
 const lines = list(checkText);
 const stackFields = { item: checkId, count };
 const stack = shape(stackFields);
+const tilePosition = shape({ x: whole, y: whole });
 
 const trigger = tagged("on", {
-  gameStart: {}, hour: { hour: numberIn(0, 23, true) }, itemCollected: { item: checkId }, itemCrafted: { recipe: checkId },
+  gameStart: {}, hour: { hour }, itemCollected: { item: checkId }, itemCrafted: { recipe: checkId },
   objectUsed: { object: checkId }, sluiceRepaired: { sluice: checkId }, waterLoweringStarted: { sluice: checkId },
   waterLoweringFinished: { sluice: checkId }, voiceFound: { voice: checkId }, messageReceived: { message: checkId }, dialogEnded: { dialog: checkId },
   radioTuned: { radio: checkId, frequency: count },
@@ -118,7 +120,13 @@ const nodes = list(shape({ id: checkId, speaker, lines }, { next: checkId, choic
 const objects = list(tagged("kind", {
   spawn: {}, radio: {}, harbor: { width: count, height: count }, sluice: { repairCost: list(stack), lowersToY: whole },
   voice: { voice: checkId }, pickup: { contents: stack }, prop: { look: checkId, usable: bool },
-}, { id: checkId, x: whole, y: whole }, { when: conditions }), 1);
+}, { id: checkId, x: whole, y: whole }, { when: conditions, entrance: tilePosition }), 1);
+
+const questTarget = tagged("to", {
+  object: { object: checkId },
+  area: { x: whole, y: whole, width: count, height: count },
+}, {}, {}, { area: { entrance: tilePosition } });
+const questWait = shape({ on: oneOf("hour"), hour });
 
 export const mapFormat = shape({
   id: checkId, name: checkText, stage: count, startSurfaceY: whole, legend: dictionary(checkId), rows: list(row, 1), objects,
@@ -154,7 +162,7 @@ export const formats: Readonly<Record<string, Check>> = {
     time: shape({ dayLengthSeconds: positive, startMinuteOfDay: zeroOrMore }),
   }),
   "quests.json": shape({ quests: list(shape({
-    id: checkId, steps: list(shape({ id: checkId, done: cue }, { effects }), 1),
+    id: checkId, steps: list(shape({ id: checkId, done: cue }, { effects, target: questTarget, waitsFor: questWait }), 1),
   }, { start: cue, onDone: effects, missed: shape({ cue }, { effects }) })) }),
   "entscheidungen.json": shape({ decisions: list(shape({ id: checkId, options: list(checkId, 1) })) }),
   "texte/gegenstaende.json": shape({ items: dictionary(shape({ name: checkText, description: checkText })) }),
