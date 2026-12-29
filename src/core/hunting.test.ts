@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { STEP_SECONDS, type SpeciesDef, type StrandedState } from "../contracts";
+import { isThreatened } from "./stranded";
 import { fight, fightContent, stranded, testSpecies } from "./testCombat";
 
 const HALL = [".".repeat(30), ".".repeat(30), ".".repeat(30), ".".repeat(30), "#".repeat(30)];
@@ -93,6 +94,28 @@ describe("Wer nicht herankommt", () => {
   });
 });
 
+describe("Wer die Figur nicht mehr sieht", () => {
+  it("vergisst sie nach einer Weile hinter einer festen Wand, auch wenn sie ganz nah bleibt", () => {
+    const rows = [...HALL.slice(0, 4).map(() => `${".".repeat(13)}##${".".repeat(15)}`), "#".repeat(30)];
+    const g = hunt([floor(17, { action: { phase: "idle", elapsedSeconds: 0, target: "a" } })], rows, { x: 11, y: 3 });
+    g.run(4);
+    expect(isThreatened(g.state(), "a")).toBe(true);
+    g.run(6);
+    expect(isThreatened(g.state(), "a")).toBe(false);
+    g.run(10);
+    expect(isThreatened(g.state(), "a")).toBe(false);
+  });
+
+  it("vergisst niemanden, den er sieht", () => {
+    const g = hunt([floor(16, { wetSeconds: 15 })]);
+    for (let i = 0; i < 12; i++) {
+      g.run(1);
+      g.patchFighter({ health: 100 });
+    }
+    expect(isThreatened(g.state(), "a")).toBe(true);
+  });
+});
+
 describe("Spuckseestern", () => {
   const CAVE = ["#".repeat(30), ".".repeat(30), ".".repeat(30), ".".repeat(30), "#".repeat(30)];
   it("klebt an der Decke, kündigt sich an und spuckt im Bogen dorthin, wo man steht", () => {
@@ -180,6 +203,19 @@ describe("Kalkigel im Gelände", () => {
     const distance = g.actor()!.position.x - g.player().position.x;
     expect(distance).toBeLessThanOrEqual(10);
     expect(distance).toBeGreaterThan(9);
+  });
+
+  it("rollt nicht in den Hafen und tut dort niemandem etwas", () => {
+    const content = { ...fightContent(HALL, { x: 12, y: 3 }, [{ id: "hafen", kind: "harbor", x: 0, y: 0, width: 10, height: 5 }]), species: awake() };
+    const g = fight([stranded("urchin", 18, 4)], content);
+    g.runUntil(() => g.heard("strandedAttacked").length > 0);
+    // Im letzten Moment über die Grenze.
+    g.patchPlayer("a", { position: { x: 9.4, y: 4 } });
+    g.runUntil(() => g.actor()?.action.phase === "open");
+    expect(g.actor()!.position.x).toBeGreaterThan(10);
+    expect(g.actor()!.position.x).toBeLessThan(11);
+    expect(g.heard("playerHurt")).toEqual([]);
+    expect(g.heard("strandedCrashed")).toEqual([]);
   });
 
   it("kommt auf eine Stufe herauf, statt unten davor abzuprallen", () => {

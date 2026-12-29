@@ -58,6 +58,7 @@ function goHome(step: Step, actor: StrandedState, health: number): void {
     coverSeconds: 0,
     pauseSeconds: 0,
     unreachedSeconds: 0,
+    unseenSeconds: 0,
     pull: null,
   });
 }

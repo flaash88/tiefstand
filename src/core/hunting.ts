@@ -14,6 +14,8 @@ import type { World } from "./world";
 
 /** Wen er einmal bemerkt hat, den verliert er erst so viel weiter weg aus den Augen. */
 const MEMORY = 1.5;
+/** So lange weiß er noch von jemandem, den er nicht mehr sieht. Länger als er in Deckung bleibt. */
+const FORGET_SECONDS = 8;
 /** So weit sucht er einen Weg. */
 const WAY = 14;
 /** Näher als dieser Anteil seiner Reichweite kommt er zum Zuschlagen, damit ein halber Schritt zurück nicht schon genügt. */
@@ -57,6 +59,8 @@ function isPrey({ content, state }: Pick<Step, "content" | "state">, world: Worl
   return !world.isUnderWater(x, y - content.tuning.player.height / 2) && !isInHarbor(content, state, player);
 }
 
+const sees = (world: World, eye: Vec2, chest: Vec2, { sight }: SpeciesDef) => Math.hypot(chest.x - eye.x, chest.y - eye.y) <= sight && isLineOpen(world, eye, chest);
+
 /** Sucht sich den Nächsten, den er sieht. Wer ihm schon aufgefallen ist, bleibt es eine Weile auch hinter Fels. */
 function choosePrey(step: Step, world: World, actor: StrandedState, def: SpeciesDef): PlayerState | null {
   const eye = middleOf(actor, def);
@@ -67,11 +71,11 @@ function choosePrey(step: Step, world: World, actor: StrandedState, def: Species
     if (!isPrey(step, world, player)) continue;
     const chest = { x: player.position.x, y: player.position.y - height / 2 };
     const distance = Math.hypot(chest.x - eye.x, chest.y - eye.y);
-    const isKnown = actor.action.target === player.id && distance <= def.sight * MEMORY;
-    const sees = distance <= def.sight && isLineOpen(world, eye, chest);
+    const isKnown = actor.action.target === player.id && distance <= def.sight * MEMORY && (actor.unseenSeconds ?? 0) < FORGET_SECONDS;
+    const isSeen = sees(world, eye, chest, def);
     // Wen er sieht, der geht vor.
-    const rank = distance + (sees ? 0 : def.sight * MEMORY);
-    if ((sees || isKnown) && rank < best) [nearest, best] = [player, rank];
+    const rank = distance + (isSeen ? 0 : def.sight * MEMORY);
+    if ((isSeen || isKnown) && rank < best) [nearest, best] = [player, rank];
   }
   return nearest;
 }
@@ -156,8 +160,11 @@ function strike(step: Step, actor: StrandedState, def: SpeciesDef, isOver: boole
     }
   }
   const { action } = findStranded(step.state, actor.id) ?? actor;
-  updateStranded(step, actor.id, { action: isOver ? inPhase("open", action.target) : { ...action, elapsedSeconds } });
-  return def.behavior === "roll" && !isOver ? { walk: side * (attack.speed ?? def.speed) } : STILL;
+  // Vor dem Hafen kommt er zum Stehen.
+  const isStopped = def.behavior === "roll" && closedTo(step)({ x: actor.position.x + (side * def.width) / 2, y: actor.position.y });
+  const ends = isOver || isStopped;
+  updateStranded(step, actor.id, { action: ends ? inPhase("open", action.target) : { ...action, elapsedSeconds } });
+  return def.behavior === "roll" && !ends ? { walk: side * (attack.speed ?? def.speed) } : STILL;
 }
 
 /** Gegen eine Wand gerollt: Er prallt ab, schaut in die andere Richtung und liegt offen. */
@@ -221,6 +228,9 @@ function roam(step: Step, before: StrandedState, def: SpeciesDef, world: World):
     settleDown(step, actor);
     return stroll(step, actor, def, world);
   }
+  const chest = { x: prey.position.x, y: prey.position.y - step.content.tuning.player.height / 2 };
+  const unseenSeconds = sees(world, middleOf(actor, def), chest, def) ? 0 : (actor.unseenSeconds ?? 0) + STEP_SECONDS;
+  if (unseenSeconds !== (actor.unseenSeconds ?? 0)) updateStranded(step, id, { unseenSeconds });
 
   const can = reachFrom(step, actor, def, world, prey, isHanging);
   const unreachedSeconds = can.reaches ? 0 : (actor.unreachedSeconds ?? 0) + STEP_SECONDS;
@@ -248,8 +258,8 @@ function roam(step: Step, before: StrandedState, def: SpeciesDef, world: World):
 }
 
 /** Vergisst, was ihn aufgehalten hat. */
-function settleDown(step: Step, { id, unreachedSeconds = 0 }: StrandedState): void {
-  if (unreachedSeconds > 0) updateStranded(step, id, { unreachedSeconds: 0 });
+function settleDown(step: Step, { id, unreachedSeconds = 0, unseenSeconds = 0 }: StrandedState): void {
+  if (unreachedSeconds > 0 || unseenSeconds > 0) updateStranded(step, id, { unreachedSeconds: 0, unseenSeconds: 0 });
 }
 
 function turn(step: Step, actor: StrandedState, side: number): void {

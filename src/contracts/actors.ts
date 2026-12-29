@@ -45,6 +45,8 @@ export interface StrandedState extends ActorBase {
   readonly pauseSeconds?: number;
   /** So lange kommt es schon nicht an sein Ziel heran. Fehlt es: 0. */
   readonly unreachedSeconds?: number;
+  /** So lange hat es sein Ziel schon nicht mehr gesehen. Fehlt es: 0. */
+  readonly unseenSeconds?: number;
   /** So lange sucht es noch Deckung. Fehlt es: 0. */
   readonly coverSeconds?: number;
   /** Hängt am Haken: Nach `waitSeconds` geht es in `seconds` Sekunden `way` Felder zur Seite, nach rechts positiv. */
