@@ -119,6 +119,22 @@ describe("Zur Maus schauen", () => {
     expect(g.player().facing).toBe("right");
   });
 
+  it.each(["mine", "build"] as const)("auch mit dem Werkzeug in der Hand und gehaltener Maustaste (%s)", (button) => {
+    const right = { x: 18, y: 3 };
+    const g = fight();
+    g.command("a", { type: "takeInHand", hand: "tool" });
+    g.step(moved(right, { [button]: true }));
+    expect(g.player().facing).toBe("right");
+    g.step(moved(right, { [button]: true, moveX: -1, dodge: true }));
+    expect(g.fighter().action).toMatchObject({ kind: "dodge", direction: "left" });
+    while (g.fighter().action?.kind === "dodge") {
+      expect(g.player().facing).toBe("left");
+      g.step(moved(right, { [button]: true, moveX: -1 }));
+    }
+    g.step(moved(right, { [button]: true, moveX: -1 }));
+    expect(g.player().facing).toBe("right");
+  });
+
   it("während des Schlags bleibt die Richtung des Schlags", () => {
     const g = fight();
     g.step(moved({ x: 18, y: 3 }, { mine: true }));

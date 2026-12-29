@@ -130,12 +130,13 @@ export function createBag(game: GameHandle, onToggle: (open: boolean) => void): 
     });
     const refresh: Refresh = (player, inHarbor) => {
       for (const { recipe, costs, label, make } of rows) {
-        const { cost, status } = recipeView(content, recipe, player, inHarbor);
+        const { cost, status } = recipeView(content, recipe, player, inHarbor, game.state.progress.stations);
         cost.forEach(({ need, have }, index) => {
           const view = costs[index];
           if (!view) return;
-          setText(view.amount, `${have}/${need}`);
-          view.chip.classList.toggle("short", have < need);
+          // Was man schon hat und nur einmal braucht, sagt nicht mehr, was fehlt.
+          setText(view.amount, status === "owned" ? String(need) : `${have}/${need}`);
+          view.chip.classList.toggle("short", status !== "owned" && have < need);
         });
         make.disabled = status !== "ready";
         setText(label, status === "owned" || status === "harborOnly" ? texts.bag[status] : texts.bag.make);
@@ -181,7 +182,7 @@ export function createBag(game: GameHandle, onToggle: (open: boolean) => void): 
     toggle: (tab) => (current === tab ? close() : show(tab)),
     update(player, inHarbor) {
       if (current === null) return;
-      const now = [player.inventory, player.selectedPlaceable, inHarbor];
+      const now = [player.inventory, player.selectedPlaceable, inHarbor, game.state.progress.stations];
       if (now.every((value, index) => value === seen[index])) return;
       seen = now;
       pages[current].refresh(player, inHarbor);

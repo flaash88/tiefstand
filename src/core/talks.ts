@@ -55,7 +55,8 @@ function canWalkTo({ tuning }: GameContent, world: World, player: PlayerState, x
   for (let i = 0; i < LONGEST_WALK_STEPS; i++) {
     if (Math.abs(walker.position.x - x) < EPSILON && walker.pose === "idle") return Math.abs(walker.position.y - feetY) <= LEVEL;
     walker = movePlayer(walker, walkTo(walker, x, tuning.player.runSpeed), world, tuning.player, STEP_SECONDS).player;
-    if (Math.abs(walker.position.y - feetY) > LEVEL + 1 || isSwimming(walker, world, tuning.player)) return false;
+    // Nur zu tief ist zu spät: Wer gerade springt, kommt noch herunter.
+    if (walker.position.y - feetY > LEVEL + 1 || isSwimming(walker, world, tuning.player)) return false;
   }
   return false;
 }

@@ -47,6 +47,16 @@
     "reef-block": {
       "name": "Riffblock",
       "description": "Ein Stück Riff, diesmal dort, wo du es willst."
-    }
+    },
+    "boat-hook": {"name": "Bootshaken", "description": "Holt Dinge näher heran. Manche wollten das nicht."},
+    "salt-hammer": {"name": "Salzhammer", "description": "Klopft an, bis jemand herauskommt."},
+    "harpoon": {"name": "Harpune", "description": "Kommt immer zurück. Meistens nicht allein."},
+    "bucket": {"name": "Schöpfeimer", "description": "Zwei Güsse Meer zum Mitnehmen."},
+    "salt": {"name": "Salz", "description": "Vom Meer übrig. Vom Meer ist sonst nicht viel übrig."},
+    "algae-soup": {"name": "Algensuppe", "description": "Schmeckt nach unten. Danach hält man es dort länger aus."},
+    "shell-shard": {"name": "Panzersplitter", "description": "War die Außenseite von jemandem."},
+    "crab-claw": {"name": "Schere", "description": "Hält noch immer nichts von dir."},
+    "venom-sac": {"name": "Giftblase", "description": "Hinten im Beutel tragen. Ganz hinten."},
+    "rest-place": {"name": "Rastplatz", "description": "Eine Matte, ein Feuer, ein guter Grund, sich hinzusetzen."}
   }
 }

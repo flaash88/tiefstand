@@ -80,7 +80,7 @@
     {"id": "kiste", "kind": "pickup", "x": 45, "y": 11, "contents": {"item": "driftwood", "count": 6}},
     {"id": "treibholz-ost", "kind": "pickup", "x": 72, "y": 15, "contents": {"item": "driftwood", "count": 6}},
     {"id": "wrackblech-west", "kind": "pickup", "x": 33, "y": 19, "contents": {"item": "scrap-metal", "count": 4}},
-    {"id": "wrackblech-ost", "kind": "pickup", "x": 81, "y": 23, "contents": {"item": "scrap-metal", "count": 4}},
+    {"id": "wrackblech-ost", "kind": "pickup", "x": 81, "y": 23, "contents": {"item": "scrap-metal", "count": 7}},
     {"id": "segel-west", "kind": "pickup", "x": 24, "y": 24, "contents": {"item": "sailcloth", "count": 4}},
     {"id": "segel-ost", "kind": "pickup", "x": 91, "y": 27, "contents": {"item": "sailcloth", "count": 4}},
     {"id": "kielbogen", "kind": "prop", "x": 5, "y": 34, "look": "wreck-keel", "usable": false},

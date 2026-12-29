@@ -1,16 +1,17 @@
-import type { GameHandle, ItemId, PixelImage, PlayerState, RecipeDef, RecipeId } from "../contracts";
+import type { CommandFailure, GameHandle, ItemId, PixelImage, PlayerState, RecipeDef, RecipeId } from "../contracts";
 import type { LocateWorld } from "../contracts/modules";
 import { drawItem } from "../art/icons";
 import texts from "../../content/texte/oberflaeche.json";
 import type { Bag } from "./bag";
 import { button, dropFocus, el, keepConfirmKeys, onTap, pixelArt, replay, setText } from "./dom";
 import { createFavourites } from "./favourites";
+import { NOTE_MS } from "./note";
 import { figureOnScreen } from "./place";
 import { filtersOf, moved, sectionsOf, type Filter, type Move, type Section, type SectionId } from "./recipes";
 import { drawSign } from "./signs";
 import { isHolding, toHold } from "./fight";
 import type { Tooltip } from "./tooltip";
-import { countOf, itemDef, itemName, ownPlayer, recipeView, timesCraftable } from "./views";
+import { countOf, isSingle, itemDef, itemName, ownPlayer, recipeView, timesCraftable } from "./views";
 
 /** So viele macht ein Rechtsklick höchstens. */
 const MANY = 5;
@@ -37,6 +38,8 @@ const MOVES: Readonly<Record<string, Move>> = {
 export interface Desk extends Bag {
   /** Liefert, ob das Fenster die Taste genommen hat. */
   handleKey(event: KeyboardEvent): boolean;
+  /** Sagt unter dem Knopf, warum es gerade nicht geht. Wer schon weitergeblättert hat, hört nichts mehr davon. */
+  refuse(id: RecipeId, reason: CommandFailure): void;
 }
 
 const onRightClick = (node: HTMLElement, act: () => void) =>
@@ -197,11 +200,9 @@ export function createDesk(game: GameHandle, tooltip: Tooltip, onToggle: (isOpen
   };
 
   const craft = (recipe: RecipeDef) => game.dispatch({ type: "craft", recipe: recipe.id });
-  /** Davon nützt ein zweites nichts. */
-  const isSingle = ({ result }: RecipeDef) => ["tool", "weapon", "gadget"].includes(itemDef(content, result.item).kind);
   const craftMany = (recipe: RecipeDef) => {
     // Auch wenn etwas fehlt: Die Spiellogik lehnt ab, und der Hinweis sagt, warum.
-    for (let times = isSingle(recipe) ? 1 : Math.max(1, Math.min(MANY, timesCraftable(recipe, ownPlayer(game)))); times > 0; times--) craft(recipe);
+    for (let times = isSingle(content, recipe.result.item) ? 1 : Math.max(1, Math.min(MANY, timesCraftable(recipe, ownPlayer(game)))); times > 0; times--) craft(recipe);
   };
   const chosen = () => (selected === null ? null : (rows.get(selected)?.recipe ?? null));
 
@@ -225,7 +226,7 @@ export function createDesk(game: GameHandle, tooltip: Tooltip, onToggle: (isOpen
     if (recipe) craftMany(recipe);
   });
   const hint = el("p", "hint");
-  const detail = el("div", "detail", el("div", "about", portrait, el("div", "", title, words, star)), costs, make, hint);
+  const detail = el("div", "detail", el("div", "about", portrait, el("div", "", title, words, star)), costs, el("div", "act", make, hint));
 
   function toggleFavourite(): void {
     if (selected === null) return;
@@ -235,6 +236,8 @@ export function createDesk(game: GameHandle, tooltip: Tooltip, onToggle: (isOpen
     settle();
   }
 
+  /** Was man schon hat und nur einmal braucht: nur noch, woraus es ist. */
+  const madeOf = (item: ItemId, need: number) => el("li", "", icon(item, "picture"), el("div", "", el("strong", "", itemName(content, item))), el("div", "amounts", el("b", "", String(need))));
   const costOf = (item: ItemId, need: number, have: number) => {
     const missing = Math.max(0, need - have);
     const pips = need > MOST_PIPS ? "" : el("div", "pips", ...Array.from({ length: need }, (_, index) => el("i", index < have ? "on" : "")));
@@ -246,6 +249,34 @@ export function createDesk(game: GameHandle, tooltip: Tooltip, onToggle: (isOpen
       el("div", "amounts", el("b", "", `${have}/${need}`), missing > 0 ? el("em", "", texts.desk[missing === 1 ? "missing" : "missingMany"].replace("{count}", String(missing))) : ""),
     );
   };
+
+  const stations = () => game.state.progress.stations ?? [];
+  const viewOf = (recipe: RecipeDef, player: PlayerState) => recipeView(content, recipe, player, inHarbor, stations());
+  /** Woran es liegt, wenn man am falschen Ort steht oder dort noch etwas fehlt. */
+  const wrongPlaceOf = ({ station, needs }: RecipeDef) => {
+    if (station === "harbor" && !inHarbor) return texts.desk.harborOnly;
+    return needs !== undefined && !stations().includes(needs) ? texts.desk.stationMissing : null;
+  };
+
+  /** Was unter dem Knopf steht, weil jemand etwas craften wollte, das nicht geht. */
+  let said: { readonly text: string; readonly stand: string } | null = null;
+  let saidTimer = 0;
+  /** Ändert sich daran etwas, stimmt die Antwort nicht mehr. */
+  const standOf = (recipe: RecipeDef) => JSON.stringify([recipe.id, viewOf(recipe, ownPlayer(game)), wrongPlaceOf(recipe)]);
+  function refuse(id: RecipeId, reason: CommandFailure): void {
+    const recipe = chosen();
+    if (recipe?.id !== id) return;
+    const isOwned = viewOf(recipe, ownPlayer(game)).status === "owned";
+    said = { stand: standOf(recipe), text: isOwned ? texts.desk.oneIsEnough : (wrongPlaceOf(recipe) ?? texts.notes[reason]) };
+    describe();
+    replay(hint, "nod");
+    window.clearTimeout(saidTimer);
+    saidTimer = window.setTimeout(() => {
+      said = null;
+      hint.classList.remove("nod");
+      describe();
+    }, NOTE_MS);
+  }
 
   function describe(): void {
     const recipe = chosen();
@@ -261,17 +292,20 @@ export function createDesk(game: GameHandle, tooltip: Tooltip, onToggle: (isOpen
       setText(words, content.texts.items[item]?.description ?? "");
     }
     const player = ownPlayer(game);
-    const { cost, status } = recipeView(content, recipe, player, inHarbor);
-    costs.replaceChildren(...cost.map(({ item: part, need, have }) => costOf(part, need, have)));
-    const label = status === "owned" ? texts.bag.owned : texts.bag.make;
+    const { cost, status } = viewOf(recipe, player);
+    const isOwned = status === "owned";
+    costs.classList.toggle("spent", isOwned);
+    costs.replaceChildren(...cost.map(({ item: part, need, have }) => (isOwned ? madeOf(part, need) : costOf(part, need, have))));
+    const label = isOwned ? texts.bag.owned : texts.bag.make;
     setText(makeLabel, label);
     make.setAttribute("aria-label", `${name}: ${label}`);
     make.classList.toggle("ready", status === "ready");
     make.setAttribute("aria-disabled", String(status !== "ready"));
-    const isAway = recipe.station === "harbor" && !inHarbor && status !== "owned";
-    const canMakeMany = status === "ready" && !isSingle(recipe) && timesCraftable(recipe, player) > 1;
-    setText(hint, isAway ? texts.desk.harborOnly : canMakeMany ? texts.desk.many : "");
-    hint.classList.toggle("away", isAway);
+    const place = isOwned ? null : wrongPlaceOf(recipe);
+    const canMakeMany = status === "ready" && !isSingle(content, recipe.result.item) && timesCraftable(recipe, player) > 1;
+    if (said && said.stand !== standOf(recipe)) said = null;
+    setText(hint, said?.text ?? place ?? (canMakeMany ? texts.desk.many : ""));
+    hint.classList.toggle("answer", said !== null || place !== null);
     const isFavourite = favourites.all().has(recipe.id);
     star.setAttribute("aria-pressed", String(isFavourite));
     setText(starLabel, texts.desk.favourite);
@@ -306,7 +340,7 @@ export function createDesk(game: GameHandle, tooltip: Tooltip, onToggle: (isOpen
     const player = ownPlayer(game);
     const liked = favourites.all();
     for (const [id, { recipe, node, star: sign }] of rows) {
-      node.classList.toggle("ready", recipeView(content, recipe, player, inHarbor).status === "ready");
+      node.classList.toggle("ready", viewOf(recipe, player).status === "ready");
       sign.classList.toggle("hidden", !liked.has(id));
     }
   }
@@ -316,14 +350,14 @@ export function createDesk(game: GameHandle, tooltip: Tooltip, onToggle: (isOpen
     mark();
     const player = ownPlayer(game);
     const liked = favourites.all();
-    const shown = filtersOf(content, player, inHarbor, liked);
+    const shown = filtersOf(content, player, inHarbor, liked, stations());
     // Ist die gezeigte Gruppe leer geworden, steht wieder alles da.
     if (only && !shown.includes(only)) only = null;
     strip.classList.toggle("hidden", shown.length === 0);
     const nodes = shown.map(filterOf);
     if (nodes.length !== strip.childElementCount || nodes.some((node, index) => strip.children[index] !== node)) strip.replaceChildren(...nodes);
     for (const [id, node] of filters) node.setAttribute("aria-pressed", String(only === id));
-    sections = sectionsOf(content, player, inHarbor, liked, search.value, only);
+    sections = sectionsOf(content, player, inHarbor, liked, search.value, only, stations());
     const order = JSON.stringify(sections.map(({ id, recipes }) => [id, recipes.map((recipe) => recipe.id)]));
     if (order === arranged) return false;
     arranged = order;
@@ -399,6 +433,7 @@ export function createDesk(game: GameHandle, tooltip: Tooltip, onToggle: (isOpen
     if (isOpen) return;
     isOpen = true;
     seen = [];
+    said = null;
     search.value = "";
     only = null;
     portrait.classList.remove("made");
@@ -424,6 +459,7 @@ export function createDesk(game: GameHandle, tooltip: Tooltip, onToggle: (isOpen
     close,
     isOpen: () => isOpen,
     toggle: () => (isOpen ? close() : open()),
+    refuse,
     /** Tab springt von der Figur in das Fenster. */
     focus: () => search.focus(),
     handleKey({ code, repeat }) {
@@ -458,7 +494,7 @@ export function createDesk(game: GameHandle, tooltip: Tooltip, onToggle: (isOpen
     update(player: PlayerState, isInHarbor: boolean) {
       if (!isOpen) return;
       giveWay(player);
-      const now = [player.inventory, player.selectedPlaceable, isInHarbor, player.fighter?.equipment, player.fighter?.hand];
+      const now = [player.inventory, player.selectedPlaceable, isInHarbor, player.fighter?.equipment, player.fighter?.hand, game.state.progress.stations];
       if (now.every((value, index) => value === seen[index])) return;
       const isFirst = seen.length === 0;
       seen = now;
@@ -479,6 +515,7 @@ export function createDesk(game: GameHandle, tooltip: Tooltip, onToggle: (isOpen
     destroy() {
       window.removeEventListener("pointerdown", clickedAway, { capture: true });
       stopListening();
+      window.clearTimeout(saidTimer);
     },
   };
 }

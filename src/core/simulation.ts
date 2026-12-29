@@ -70,7 +70,8 @@ export function createSimulation(content: GameContent): Simulation {
       if (!player || player.presence === "gone" || player.blackout) return NO_FOCUS;
       const world = worldOf(state);
       return {
-        targetTile: worksWithTool(player) ? currentTarget(content, state, world, player) : null,
+        // Wer redet, arbeitet nicht. Ohne Rahmen gehört das Bild den beiden.
+        targetTile: worksWithTool(player) && !player.talk ? currentTarget(content, state, world, player) : null,
         miningProgress: miningProgress(world, player),
         nearbyObject: nearbyObject(content, state, world, player)?.id ?? null,
         aimedObject: aimedObject(content, state, world, player)?.id ?? null,

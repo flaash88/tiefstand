@@ -5,6 +5,15 @@
     {"id": "air-pouch", "station": "harbor", "cost": [{"item": "sailcloth", "count": 2}, {"item": "algae-fiber", "count": 2}], "result": {"item": "air-pouch", "count": 1}},
     {"id": "plank-platform", "station": "anywhere", "cost": [{"item": "driftwood", "count": 2}], "result": {"item": "plank-platform", "count": 2}},
     {"id": "sluice-bracket", "station": "harbor", "cost": [{"item": "scrap-metal", "count": 1}, {"item": "limestone", "count": 1}], "result": {"item": "sluice-bracket", "count": 1}},
-    {"id": "reef-block", "station": "anywhere", "cost": [{"item": "coral-fragment", "count": 2}], "result": {"item": "reef-block", "count": 1}}
+    {"id": "reef-block", "station": "anywhere", "cost": [{"item": "coral-fragment", "count": 2}], "result": {"item": "reef-block", "count": 1}},
+    {"id": "boat-hook", "station": "harbor", "group": "weapon", "cost": [{"item": "driftwood", "count": 2}, {"item": "scrap-metal", "count": 2}], "result": {"item": "boat-hook", "count": 1}},
+    {"id": "salt-hammer", "station": "harbor", "group": "weapon", "cost": [{"item": "limestone", "count": 4}, {"item": "driftwood", "count": 2}], "result": {"item": "salt-hammer", "count": 1}},
+    {"id": "harpoon", "station": "harbor", "group": "weapon", "cost": [{"item": "scrap-metal", "count": 2}, {"item": "algae-fiber", "count": 2}], "result": {"item": "harpoon", "count": 1}},
+    {"id": "bucket", "station": "harbor", "group": "tool", "cost": [{"item": "scrap-metal", "count": 1}, {"item": "driftwood", "count": 1}], "result": {"item": "bucket", "count": 1}},
+    {"id": "rest-place", "station": "anywhere", "group": "building", "cost": [{"item": "limestone", "count": 3}, {"item": "sailcloth", "count": 1}], "result": {"item": "rest-place", "count": 1}},
+    {"id": "algae-soup", "station": "harbor", "group": "food", "cost": [{"item": "algae-fiber", "count": 2}, {"item": "salt", "count": 1}], "result": {"item": "algae-soup", "count": 1}, "needs": "kitchen"}
+  ],
+  "stations": [
+    {"id": "kitchen", "cost": [{"item": "limestone", "count": 6}, {"item": "scrap-metal", "count": 2}]}
   ]
 }
