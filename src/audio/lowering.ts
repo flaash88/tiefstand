@@ -2,8 +2,8 @@ import type { RadioMessageId } from "../contracts";
 import type { SoundName } from "./sounds";
 
 /**
- * Die Partitur des Absenkens. Erst ein Schlag, dann hält das Meer den Atem an, dann geht es. Am Ende gurgelt es wie in
- * einer Wanne, und danach ist es so still, dass die Stimme im Funk es sagt. Alles aus der Zeit der Simulation, nichts gemerkt.
+ * Die Partitur des Absenkens. Ein Schlag, dann fast nichts. Der Fels ächzt, das Tosen wächst, Blöcke setzen sich, das Wasser
+ * zieht ab. Ganz zuletzt gurgelt es ein einziges Mal wie in einer Wanne, und dann ist es so still, dass die Stimme im Funk es sagt. Alles aus der Zeit der Simulation, nichts gemerkt.
  */
 
 export interface LoweringTime {
@@ -31,25 +31,26 @@ const smooth = (from: number, to: number, value: number) => {
   return t * t * (3 - 2 * t);
 };
 
-/** So lange ist es danach still. Der letzte Funkspruch kommt nach sechs Sekunden, mitten hinein. */
-const HUSH_SECONDS = 9;
+/** So lange ist es danach still. Der letzte Funkspruch kommt nach achteinhalb Sekunden, bis dahin gehört die Stille niemandem. */
+const HUSH_SECONDS = 11.5;
 const RETURN_SECONDS = 10;
 /** So lange trocknet das Riff. */
 const DRYING_SECONDS = 70;
-const QUIET = 0.22;
+/** So viel bleibt von Wellen, Wind und Druck auf den Ohren: fast 30 dB weniger. */
+const QUIET = 0.035;
 
 export function mixAt({ share, since }: LoweringTime): LoweringMix {
   if (share === null) {
     const back = smooth(HUSH_SECONDS, HUSH_SECONDS + RETURN_SECONDS, since);
-    return { flow: 0, rumble: 0, calm: QUIET + (1 - QUIET) * back, dripping: 1 - smooth(0, DRYING_SECONDS, since) };
+    return { flow: 0, rumble: 0, calm: QUIET + (1 - QUIET) * back, dripping: smooth(HUSH_SECONDS, HUSH_SECONDS + RETURN_SECONDS, since) * (1 - smooth(HUSH_SECONDS, DRYING_SECONDS, since)) };
   }
-  // Der Schlag geht gleich durch den Fels, das Wasser braucht einen Moment.
-  const pull = smooth(0.1, 0.36, share) * (1 - smooth(0.78, 1, share));
+  // Der Schlag geht gleich durch den Fels. Das Wasser braucht einen Moment und wird dann immer mehr.
+  const pull = smooth(0.2, 0.68, share) * (1 - smooth(0.8, 0.95, share));
   return {
     flow: pull,
-    rumble: Math.max(0.55 * (1 - smooth(0.02, 0.12, share)), pull ** 1.5),
-    calm: 1 - (1 - QUIET) * smooth(0, 0.09, share),
-    dripping: smooth(0.3, 0.8, share),
+    rumble: Math.max(0.5 * (1 - smooth(0.01, 0.08, share)), pull ** 1.5),
+    calm: 1 - (1 - QUIET) * smooth(0, 0.075, share),
+    dripping: smooth(0.35, 0.75, share) * (1 - smooth(0.84, 0.92, share)),
   };
 }
 
@@ -67,16 +68,15 @@ export interface Cue {
 }
 
 export const CUES: readonly Cue[] = [
-  { at: { share: 0.15 }, sound: "groan", side: -0.5, gain: 0.7, pitch: 1.1 },
-  { at: { share: 0.33 }, sound: "groan", side: 0.6, gain: 0.9, pitch: 0.9 },
-  { at: { share: 0.52 }, sound: "groan", side: -0.2, gain: 1, pitch: 0.75 },
-  { at: { share: 0.7 }, sound: "groan", side: 0.4, gain: 0.7, pitch: 1.2 },
-  { at: { share: 0.84 }, sound: "gurgle", side: -0.6, gain: 0.7, pitch: 1.1 },
-  { at: { share: 0.92 }, sound: "gurgle", side: 0.1, gain: 1, pitch: 0.8 },
-  { at: { since: 0 }, sound: "boom", side: 0, gain: 0.5, pitch: 0.8 },
-  { at: { since: 3.1 }, sound: "gull", side: -0.8, gain: 0.55, pitch: 1, onlyByDay: true },
+  { at: { share: 0.17 }, sound: "groan", side: -0.5, gain: 0.7, pitch: 1 },
+  { at: { share: 0.33 }, sound: "groan", side: 0.6, gain: 0.9, pitch: 0.85 },
+  { at: { share: 0.48 }, sound: "shift", side: -0.4, gain: 0.8, pitch: 1.05 },
+  { at: { share: 0.6 }, sound: "groan", side: 0.2, gain: 1, pitch: 0.72 },
+  { at: { share: 0.7 }, sound: "shift", side: 0.5, gain: 1, pitch: 0.88 },
+  // Das Einzige, über das man lachen darf. Darum steht es allein: Das Meer ist ruhig, der Funk stumm, und dann kommt das noch.
+  { at: { since: 1.6 }, sound: "gurgle", side: 0.1, gain: 1, pitch: 0.95 },
   // Erst, wenn der letzte Spruch gelesen ist.
-  { at: { since: 25 }, sound: "gull", side: 0.7, gain: 0.35, pitch: 1.12, onlyByDay: true },
+  { at: { since: 29 }, sound: "gull", side: 0.7, gain: 0.35, pitch: 1.05, onlyByDay: true },
 ];
 
 const isPassed = (cue: Cue, { share, since }: LoweringTime) =>
@@ -97,9 +97,9 @@ export interface Background {
   readonly pitch: number;
 }
 
-/** Beim Taucher geht das Meer auch weg. Erst gluckst es davon, dann tropft es nur noch. Und dann ist es still. */
+/** Beim Taucher geht das Meer auch weg. Erst zieht es ihm um die Beine, dann tropft es nur noch. Und dann ist es still. */
 const BACKGROUNDS: Readonly<Record<RadioMessageId, Background>> = {
-  "veit-meer-sinkt": { sound: "gurgle", everySeconds: 1.5, gain: 0.75, pitch: 1.25 },
+  "veit-meer-sinkt": { sound: "slosh", everySeconds: 1.3, gain: 1, pitch: 1.1 },
   "veit-stiefel": { sound: "drip", everySeconds: 0.36, gain: 2.4, pitch: 0.75 },
 };
 export const backgroundOf = (message: RadioMessageId | undefined): Background | null => (message === undefined ? null : (BACKGROUNDS[message] ?? null));

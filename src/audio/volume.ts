@@ -1,13 +1,16 @@
 import type { SoundChannel } from "../contracts/modules";
 
+/** Stimmen haben schon einen eigenen Kanal. Ihr Regler kommt mit der ersten Aufnahme, bis dahin steht er auf voll. */
+export type Channel = SoundChannel | "voice";
+
 const STORAGE_KEY = "tiefstand.ton";
-const DEFAULTS: Readonly<Record<SoundChannel, number>> = { all: 0.7, world: 1, radio: 1, music: 0.8 };
-export const CHANNELS = Object.keys(DEFAULTS) as readonly SoundChannel[];
+const DEFAULTS: Readonly<Record<Channel, number>> = { all: 0.7, world: 1, radio: 1, music: 0.8, voice: 1 };
+export const CHANNELS = Object.keys(DEFAULTS) as readonly Channel[];
 
 /** Lautstärken dieses Geräts, 0 bis 1. Ohne Speicher (privates Fenster) gelten sie eben nur bis zum Neuladen. */
 export interface Volumes {
-  read(channel: SoundChannel): number;
-  write(channel: SoundChannel, volume: number): void;
+  read(channel: Channel): number;
+  write(channel: Channel, volume: number): void;
 }
 
 const isVolume = (value: unknown): value is number => typeof value === "number" && value >= 0 && value <= 1;
@@ -18,7 +21,7 @@ export function createVolumes(storage: () => Pick<Storage, "getItem" | "setItem"
   try {
     const stored: unknown = JSON.parse(storage().getItem(STORAGE_KEY) ?? "null");
     for (const channel of CHANNELS) {
-      const volume = (stored as Partial<Record<SoundChannel, unknown>> | null)?.[channel];
+      const volume = (stored as Partial<Record<Channel, unknown>> | null)?.[channel];
       if (isVolume(volume)) current[channel] = volume;
     }
   } catch {}

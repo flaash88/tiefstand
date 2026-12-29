@@ -22,9 +22,10 @@ const sea = seaMessagesOf(messages);
 
 /**
  * Öffnet die Schleuse zur Uhrzeit `minute`, `repairedFor` Sekunden nach dem Reparieren, und hört zu. Karte, Uhr und
- * Funk sind echt. Liefert zu jedem Spruch, wann er beginnt, in Sekunden ab dem Öffnen.
+ * Funk sind echt. Liefert zu jedem Spruch, wann er beginnt, in Sekunden ab dem Öffnen. Zu den Zeiten `hurried` drückt jemand
+ * am Funkgerät weiter.
  */
-function openAt(minute: number, repairedFor: number) {
+function openAt(minute: number, repairedFor: number, hurried: readonly number[] = []) {
   const g = testGame(content);
   const [lead, total] = [Math.max(repairedFor, 1) + 14, loweringSeconds + 80];
   const start = minute - (lead / content.tuning.time.dayLengthSeconds) * 1440;
@@ -50,6 +51,7 @@ function openAt(minute: number, repairedFor: number) {
     const received = g.heard("radioMessageReceived");
     for (const { message } of received.slice(known)) queue.receive(byId(message));
     known = received.length;
+    if (hurried.some((press) => tick === Math.round((lead + press) * 60))) queue.hurry();
     const playing = queue.advance(FRAME_MS, isSeaOnAir(g.state(), sea));
     if (playing) begun[playing.message.id] ??= at;
     queue.finish();
@@ -99,6 +101,22 @@ describe("Reihenfolge im Funk", () => {
     expect(service.filter(([id, at]) => at > 0 && id === "pegeldienst-stufe-fuenf")).toEqual([]);
     const quietFrom = (begun["veit-weg"] ?? Infinity) + planOf(byId("veit-weg")).endsAt / 1000;
     for (const [, at] of service) expect(at < 0 || at > quietFrom).toBe(true);
+  });
+
+  it.each([
+    ["im ersten Spruch", [6, 6.5]],
+    ["im zweiten Spruch", [15, 15.5]],
+    ["einmal je Spruch", [7, 16]],
+    ["zwischen den Sprüchen", [13.4, 13.6]],
+  ])("wer beim Absenken zweimal weiterdrückt, bringt nichts durcheinander: %s", (_when, hurried) => {
+    // Um 18:28 wartet auch der Pegeldienst noch.
+    const { begun } = openAt(18 * 60 + 28, 10, hurried);
+    const patient = openAt(18 * 60 + 28, 10).begun;
+    const inOrder = (times: Readonly<Record<string, number>>) => Object.keys(times).toSorted((a, b) => (times[a] ?? 0) - (times[b] ?? 0));
+    expect(inOrder(begun)).toEqual(inOrder(patient));
+    expectInTime(begun);
+    // Schneller lesen holt keinen Spruch vor seine Zeit: Die Stille nach dem Absenken bleibt.
+    expect(begun["veit-weg"]).toBeGreaterThanOrEqual(loweringSeconds + delayOf("veit-weg") - 0.1);
   });
 
   it("sagt niemandem denselben Satz zweimal hintereinander, nur weil er ungeduldig funkt", () => {
