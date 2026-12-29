@@ -53,7 +53,7 @@ export function createPauseMenu(
   };
   const sections = SECTIONS.filter((id) => contents[id].length > 0).map((id) => {
     const name = texts.pause.sections[id];
-    const tab = button("tab", name, name);
+    const tab = button("section-tab", name, name);
     tab.id = `pause-${id}`;
     tab.dataset.section = id;
     tab.setAttribute("role", "tab");

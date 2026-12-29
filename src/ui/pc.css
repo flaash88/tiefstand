@@ -93,7 +93,7 @@ html[data-cursor="none"] { cursor: none; }
   .parts { grid-template-columns: 330px minmax(0, 1fr); gap: 40px; margin-top: 30px; }
   #ui .parts nav .main { min-height: 62px; padding: 0 24px; gap: 14px; }
   .tabs-of-pause { gap: 10px; margin-top: 24px; }
-  #ui .tabs-of-pause .tab { min-height: 60px; padding: 0 24px; }
+  #ui .section-tab { min-height: 60px; padding: 0 24px; }
   .quests-paused .quest p, .saves .status { font-size: 19px; }
   #ui .page-of-pause .link { font-size: 17px; }
   .controls dl { font-size: 17px; }

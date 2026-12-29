@@ -90,8 +90,8 @@
 }
 
 kbd {
-  font: inherit;
-  font-size: 11px;
+  /* Auch in Knöpfen mit Pixelschrift, dort wäre es zu klein zum Lesen. */
+  font: 700 11px/1.45 ui-rounded, "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
   padding: 0 5px;
   background: var(--salt);
   color: var(--ink);
@@ -437,10 +437,10 @@ kbd {
 .parts nav { min-height: 0; overflow-y: auto; padding: 3px; }
 #ui .parts nav .main { width: 100%; justify-content: start; min-height: 50px; font: 400 var(--t2)/1 var(--pixel); }
 .tabs-of-pause { display: grid; gap: 6px; margin-top: 16px; }
-#ui .tabs-of-pause .tab { place-items: center start; min-height: 50px; padding: 0 14px; font: 400 var(--t2)/1 var(--pixel); color: var(--salt-dim); }
-#ui .tabs-of-pause .tab:hover { background: var(--ink-soft); }
-#ui .tabs-of-pause .tab[aria-selected="true"] { --frame: var(--salt); color: var(--salt); background: var(--picked); box-shadow: var(--edge); }
-#ui[data-controls="touch"] .tab[data-section="controls"] { display: none; }
+#ui .section-tab { place-items: center start; text-align: left; min-height: 50px; padding: 0 14px; font: 400 var(--t2)/1 var(--pixel); color: var(--salt-dim); }
+#ui .section-tab:hover { background: var(--ink-soft); }
+#ui .section-tab[aria-selected="true"] { --frame: var(--salt); color: var(--salt); background: var(--picked); box-shadow: var(--edge); }
+#ui[data-controls="touch"] .section-tab[data-section="controls"] { display: none; }
 .page-of-pause { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 3px 6px 3px 3px; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 #ui .page-of-pause .title { margin: 10px 0 16px; font-size: var(--t3); }
 .volumes { margin-bottom: 18px; }
@@ -464,7 +464,8 @@ kbd {
 .volume input::-moz-range-track { height: var(--grip); background: var(--bar); }
 .volume input::-webkit-slider-thumb { appearance: none; width: var(--grip); height: var(--grip); background: var(--knob); }
 .volume input::-moz-range-thumb { width: var(--grip); height: var(--grip); border: 0; border-radius: 0; background: var(--knob); }
-.controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 4px 28px; }
+.controls { columns: 2; column-gap: 28px; }
+.controls > div { break-inside: avoid; }
 #ui[data-controls="touch"] .controls { display: none; }
 #ui h2 { margin: 0 0 8px; color: var(--line-text); }
 .controls dl { display: grid; grid-template-columns: max-content 1fr; gap: 5px 14px; margin: 0 0 10px; font-size: 14px; }

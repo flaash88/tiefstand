@@ -198,6 +198,16 @@
         ]
       },
       {
+        "title": "Beim Craften",
+        "keys": [
+          { "key": "Pfeile", "does": "Rezept oder Gruppe wählen" },
+          { "key": "E", "does": "Craften" },
+          { "key": "Rechtsklick", "does": "Gleich mehrere" },
+          { "key": "G", "does": "Liebling" },
+          { "key": "Tab", "does": "Suchen" }
+        ]
+      },
+      {
         "title": "Tastatur",
         "keys": [
           { "key": "WASD, Pfeile", "does": "Laufen, klettern, tauchen" },
@@ -206,16 +216,6 @@
           { "key": "J, K", "does": "Abbauen, bauen" },
           { "key": "1 bis 9", "does": "Bauteil wählen" },
           { "key": "C", "does": "Tasche und Craften" }
-        ]
-      },
-      {
-        "title": "Beim Craften",
-        "keys": [
-          { "key": "Pfeile", "does": "Rezept oder Gruppe wählen" },
-          { "key": "E", "does": "Craften" },
-          { "key": "Rechtsklick", "does": "Gleich mehrere" },
-          { "key": "G", "does": "Liebling" },
-          { "key": "Tab", "does": "Suchen" }
         ]
       }
     ]
