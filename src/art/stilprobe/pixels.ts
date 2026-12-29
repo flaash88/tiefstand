@@ -124,15 +124,23 @@ export class Canvas {
 
   /**
    * Ein feiner Umriss um alles, was schon deckend gemalt ist, einen Bildpunkt breit. Für Kleines, bei dem eine Kante im Bild
-   * selbst nichts übrig ließe. `under`: auch auf der Unterseite. Wer am Boden steht, braucht dort keinen.
+   * selbst nichts übrig ließe. `under`: auch auf der Unterseite. Wer am Boden steht, braucht dort keinen. `gap`: So schmale
+   * Lücken in einer Zeile bleiben frei, sonst wird aus vielen Beinen ein Gitter.
    */
-  outline(color: Color, under = false): void {
+  outline(color: Color, under = false, gap = 0): void {
     const { width, height, pixels } = this;
     const isFilled = (x: number, y: number) => x >= 0 && y >= 0 && x < width && y < height && (pixels[y * width + x] ?? 0) >>> 24 === 255;
+    const isGap = (x: number, y: number) => {
+      const reaches = (side: 1 | -1) => {
+        for (let step = 1; step <= gap; step++) if (isFilled(x + side * step, y)) return step;
+        return Infinity;
+      };
+      return gap > 0 && reaches(1) + reaches(-1) <= gap + 1;
+    };
     const found: number[] = [];
     for (let y = 0; y < height; y++) {
       for (let x = 0; x < width; x++) {
-        if (isFilled(x, y)) continue;
+        if (isFilled(x, y) || isGap(x, y)) continue;
         if (isFilled(x, y + 1) || isFilled(x - 1, y) || isFilled(x + 1, y) || (under && isFilled(x, y - 1))) found.push(y * width + x);
       }
     }

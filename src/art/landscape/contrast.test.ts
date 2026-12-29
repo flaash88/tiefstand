@@ -1,9 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
-import { BLOCK_TILES, TILE_SIZE, type PixelImage } from "../../contracts";
+import { BLOCK_TILES, TILE_SIZE, type PixelImage, type StrandedLook } from "../../contracts";
 import { loadContent } from "../../engine/content";
+import { drawCrab } from "../combat/crab";
 import { art } from "../index";
 import { FOSSILS } from "../stilprobe/strata";
-import { drawDummyCrab, drawDummyShot } from "./dummies";
+import { drawDummyShot } from "./dummies";
 import { mapEdges } from "./edges";
 import { landscape } from "./index";
 import { contrast, luminance, Scene, share, type Tide } from "./testScene";
@@ -45,6 +46,14 @@ const whole = { x: 0, y: 0, width: COLUMNS * TILE_SIZE, height: ROWS * TILE_SIZE
 const at = (column: number, row: number) => map.rows[row]?.[column];
 const isFree = (column: number, row: number) => at(column, row) === "." && at(column, row - 1) === ".";
 const spots = Array.from({ length: COLUMNS * ROWS }, (_, i) => [i % COLUMNS, Math.floor(i / COLUMNS)] as const).filter(([column, row]) => row > 1 && column > 0 && column < COLUMNS - 1);
+
+const CALM = { phase: "idle", moving: false, crust: "whole", wet: false, clinging: false, hurt: false, rescued: false } as const satisfies StrandedLook;
+const CRABS = (["idle", "announce", "attack", "open", "down"] as const).flatMap((phase) =>
+  (["whole", "cracked", "fading", "none", "wet", "hurt"] as const).map((skin) => {
+    const isBare = skin === "wet" || skin === "hurt";
+    return [`${phase} ${skin}`, drawCrab({ ...CALM, phase, crust: isBare ? "none" : skin, wet: skin === "wet", hurt: skin === "hurt" })] as const;
+  }),
+);
 
 /** Sammelt Messungen an vielen Stellen. Einzelne Punkte dürfen vor etwas Gleichhellem liegen, der Umriss als Ganzes nirgends. */
 class Tally {
@@ -96,13 +105,17 @@ describe.each(LIGHTS)("%s", (_, tide, minute) => {
     expect(tally.complaints(80, 0.8)).toEqual([]);
   });
 
-  it("Gegner und Geschosse auch, an einer Attrappe", () => {
-    const [crab, shot] = [drawDummyCrab(), drawDummyShot()];
+  it("die Salzkrabbe in jedem Zustand, Geschosse an einer Attrappe", () => {
+    const shot = drawDummyShot();
     const [crabs, shots] = [new Tally(), new Tally()];
+    let count = 0;
     for (const [column, row] of spots) {
       if (!isFree(column, row) || at(column - 1, row) !== "." || at(column + 1, row) !== "." || !riff().isFloor(column, row + 1)) continue;
       const [x, y] = [column * TILE_SIZE, (row + 1) * TILE_SIZE];
-      crabs.add(`Krabbe ${column},${row}`, riff().outlineOf(crab, x - 2, y - crab.height, isSole));
+      // Reihum ein anderer Zustand und ein anderes Bild, so kommen alle dran.
+      const [name, frames] = CRABS[count++ % CRABS.length] ?? raise("Zustand fehlt");
+      const crab = frames[count % frames.length] ?? raise(name);
+      crabs.add(`Krabbe ${name} ${column},${row}`, riff().outlineOf(crab, x + 8 - crab.width / 2, y - crab.height, isSole));
       shots.add(`Geschoss ${column},${row}`, riff().outlineOf(shot, x + 4, y - 18));
     }
     expect(crabs.complaints(50, 0.8)).toEqual([]);
