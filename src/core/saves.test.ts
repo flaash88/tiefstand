@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import { IDLE_INPUT, SAVE_VERSION, type GameContent, type GameState, type MapFile, type PlayerState } from "../contracts";
 import { readSave, writeSave } from "./saves";
 import { testContent, testMap } from "./testContent";
+import type { Step } from "./step";
 import { testGame } from "./testGame";
+import { changeTiles, fillWithRain } from "./water";
 
 const map = testMap(["........", "........", "........", "...##...", "########"], { x: 1, y: 3 });
 const content = testContent(map, {
@@ -204,6 +206,31 @@ describe("Spielstand", () => {
     expect(spoiled(["clock", "minuteOfDay"], 1440)).toEqual({ problem: "damaged" });
     expect(spoiled(["players", 0, "inventory", "counts", "chalk"], -2)).toEqual({ problem: "damaged" });
     expect(readSave(writeSave(full, SAVED_AT).replace('"surfaceY":3.25', '"surfaceY":1e999'), content)).toEqual({ problem: "damaged" });
+  });
+});
+
+describe("Leeres Becken im Spielstand", () => {
+  const basin = testContent(testMap([".......", ".......", ".#...#.", ".#...#.", ".#...#.", ".#####.", "......."], { x: 0, y: 0 }));
+  const cells = [2, 3, 4].flatMap((y) => [2, 3, 4].map((x) => ({ x, y })));
+  const wall = { x: 5, y: 4 };
+  const block = { x: 3, y: 4 };
+
+  it("füllt der Regen wieder ganz, auch wenn beim Laden gerade etwas darin gebaut war", () => {
+    const g = testGame(basin);
+    const change = (state: GameState, apply: (step: Step) => void) => {
+      const step: Step = { content: basin, worldOf: g.simulation.worldOf, events: [], state };
+      apply(step);
+      return step.state;
+    };
+    const set = (state: GameState, at: { x: number; y: number }, tile: string | null) => change(state, (step) => changeTiles(step, [{ ...at, tile }]));
+    const players = g.state().players.map((player) => ({ ...player, id: "solo" }));
+    const filled = { ...g.state(), players, water: { surfaceY: 6, lowering: null, pools: [{ surfaceY: 2, cells }] } };
+    const built = set(set(filled, wall, null), block, "chalk");
+    expect(built.water.pools).toEqual([]);
+
+    const again = loaded(JSON.parse(JSON.stringify(built)), basin);
+    const after = change(set(set(again, block, null), wall, "chalk"), fillWithRain);
+    expect(after.water.pools).toEqual([{ surfaceY: 2, cells }]);
   });
 });
 
