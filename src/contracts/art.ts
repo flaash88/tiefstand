@@ -113,6 +113,12 @@ export interface ArtProvider {
    * Links steht, wer zuschlägt. Fehlt es, streut die Engine eigene Teilchen.
    */
   drawEffect?(kind: EffectKind): readonly PixelImage[];
+  /**
+   * Leuchtbild zu `drawStranded`: nur, was Gefahr anzeigt, also weißer Rand, Stern und Schlagbogen, sonst durchsichtig. So viele
+   * Bilder, so groß und an derselben Stelle wie dort. Die Engine legt es genau darüber und vor Nacht und Nebel, dort dunkelt es
+   * niemand ab. Was hier steht, braucht das Bild darunter nicht mehr. Fehlt es oder ist die Liste leer, leuchtet gerade nichts.
+   */
+  drawDanger?(species: SpeciesDef, look: StrandedLook): readonly PixelImage[];
   atmosphere(moment: Moment): Atmosphere;
   /** Gewachsenes Gelände, Hintergrund, Kulissen und Teilchen. Fehlt es, zeigt die Engine einzelne Kacheln. */
   readonly landscape?: LandscapeArt;

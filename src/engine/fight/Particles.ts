@@ -7,6 +7,8 @@ import type { Stage } from "../Stage";
 /** Mehr sind nie zugleich in der Luft, die ältesten machen Platz. */
 const MOST = 160;
 const GRAVITY = 26;
+/** So weit sind sie im ersten Bild schon geflogen. Sonst wäre dort nur ein Klumpen zu sehen, gerade wenn es danach stillsteht. */
+const HEAD_START_SECONDS = 0.09;
 
 export interface Burst {
   readonly at: Vec2;
@@ -65,10 +67,12 @@ export class Particles {
     this.alive.push({ shape, position: at, velocity, age: 0, seconds, weight });
   }
 
-  update(seconds: number, world: World): void {
+  /** `lapse`: vergangene Zeit, beim Stillstand 0. */
+  update(lapse: number, world: World): void {
     for (let i = this.alive.length - 1; i >= 0; i--) {
       const particle = this.alive[i];
       if (!particle) continue;
+      const seconds = particle.age === 0 ? Math.max(lapse, HEAD_START_SECONDS) : lapse;
       particle.age += seconds;
       const { velocity, position, shape, weight } = particle;
       const next = { x: position.x + velocity.x * seconds, y: position.y + velocity.y * seconds };

@@ -87,6 +87,20 @@ describe("Übungsraum über die Adresse", () => {
     expect(player().fighter.health).toBeLessThan(100);
   });
 
+  it("macht auf Wunsch Nacht und wieder Tag", () => {
+    const { practice, session, run } = enter();
+    const noon = session.state.clock.minuteOfDay;
+    practice.toggleNight();
+    run(0.1);
+    expect(session.state.clock.minuteOfDay).toBeLessThan(60);
+    practice.restart();
+    run(0.1);
+    expect(session.state.clock.minuteOfDay).toBeLessThan(60);
+    practice.toggleNight();
+    run(0.1);
+    expect(session.state.clock.minuteOfDay).toBeCloseTo(noon, 0);
+  });
+
   it("wer zu oft getroffen wird, wird ohnmächtig und wacht am Anfang wieder auf", () => {
     const { practice, session, run, player } = enter();
     const start = player().position;

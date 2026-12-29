@@ -138,7 +138,11 @@ export class WorldScene extends Phaser.Scene {
     this.objects.update(area, state);
     this.bundles.update(seconds, deltaMs / 1000);
     this.water.update(area, world, state, colors);
-    if (!this.isWaiting) this.fight.update(this.session.paused ? 0 : deltaMs / 1000, this.session.paused ? 0 : this.clock.pendingSeconds);
+    if (!this.isWaiting) {
+      const { ranSeconds, pendingSeconds } = this.clock;
+      const { paused } = this.session;
+      this.fight.update(paused ? 0 : deltaMs / 1000, ranSeconds, paused ? 0 : pendingSeconds);
+    }
     this.moveCurtain(now, area);
     if (this.isWaiting) return;
     // Malt sofort. Was klein gezeichnet wird, muss darum schon am Platz sein, sonst hinkt es ein Bild hinterher.

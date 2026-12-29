@@ -46,6 +46,34 @@ describe("Uhr für die Rechenschritte", () => {
     expect(game.seconds()).toBeCloseTo(before + 0.01);
   });
 
+  it("rechnet im Bild des Treffers nicht weiter, auch wenn noch Schritte offen sind", () => {
+    const clock = createStepClock();
+    let tick = 0;
+    const step = () => {
+      tick++;
+      if (tick === 1) clock.hold(0.05);
+    };
+    clock.advance(0.06, false, step);
+    expect(tick).toBe(1);
+    // Was in diesem Bild noch übrig war, zählt schon zum Stillstand.
+    clock.advance(0.05, false, step);
+    expect(tick * STEP_SECONDS + clock.pendingSeconds).toBeCloseTo(0.06);
+  });
+
+  it("sagt, wie viel von einem Bild wirklich vergangen ist", () => {
+    const clock = createStepClock();
+    const nothing = () => {};
+    clock.advance(0.02, false, nothing);
+    expect(clock.ranSeconds).toBeCloseTo(0.02);
+    clock.hold(0.03);
+    clock.advance(0.02, false, nothing);
+    expect(clock.ranSeconds).toBe(0);
+    clock.advance(0.02, false, nothing);
+    expect(clock.ranSeconds).toBeCloseTo(0.01);
+    clock.advance(0.02, true, nothing);
+    expect(clock.ranSeconds).toBe(0);
+  });
+
   it("steht in der Pause still, egal wie lang die Bilder sind, und läuft danach dort weiter", () => {
     const game = play();
     game.frame(0.0245);

@@ -168,7 +168,8 @@
       ["Umschalt", "ausweichen, oder zweimal A oder D"],
       ["G", "Schwierigkeit"],
       ["T", "Wand rechts spucken lassen"],
-      ["R", "von vorn"]
+      ["R", "von vorn"],
+      ["N", "Nacht oder Tag"]
     ]
   }
 }

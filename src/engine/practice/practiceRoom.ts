@@ -62,7 +62,7 @@ const addMissing = <T extends { readonly id: string }>(own: readonly T[], extra:
   ...extra.filter(({ id }) => !own.some((known) => known.id === id)),
 ];
 
-/** `?kampf` in der Adresse: ein eigener Raum zum Üben, ohne Geschichte, ohne Aufgaben und ohne Nacht. */
+/** `?kampf` in der Adresse: ein eigener Raum zum Üben, ohne Geschichte und ohne Aufgaben. Nacht ist nur auf Wunsch. */
 export function withPracticeRoom(content: GameContent, search: string): GameContent {
   if (!isPracticeRoom(search)) return content;
   const names = Object.fromEntries(Object.entries(ROOM.names).map(([id, name]) => [id, { name, description: "" }]));
@@ -85,6 +85,8 @@ export interface Practice {
   readonly before: (state: GameState) => GameState;
   restart(): void;
   toggleSpit(): void;
+  /** Nachts sieht man, ob Gefahr auch im Dunkeln leuchtet. */
+  toggleNight(): void;
   readonly isSpitting: boolean;
 }
 
@@ -102,6 +104,7 @@ export function createPractice(content: GameContent): Practice {
   const { spit } = ROOM;
   let wantsRestart = false;
   let isSpitting = false;
+  let isNight = false;
   let sinceSpit = 0;
 
   /** Neuer Anfang mit voller Tasche. Die Schwierigkeit bleibt, wie sie war. */
@@ -131,11 +134,12 @@ export function createPractice(content: GameContent): Practice {
         sinceSpit = 0;
         return begin(state);
       }
-      if (!isSpitting) return state;
+      const now = { ...state, clock: { ...state.clock, minuteOfDay: isNight ? 0 : content.tuning.time.startMinuteOfDay } };
+      if (!isSpitting) return now;
       sinceSpit += STEP_SECONDS;
-      if (sinceSpit < spit.everySeconds) return state;
+      if (sinceSpit < spit.everySeconds) return now;
       sinceSpit = 0;
-      return spitNow(state);
+      return spitNow(now);
     },
     restart() {
       wantsRestart = true;
@@ -144,6 +148,9 @@ export function createPractice(content: GameContent): Practice {
       isSpitting = !isSpitting;
       // Die erste kommt bald, dann im Takt.
       sinceSpit = spit.everySeconds - 0.6;
+    },
+    toggleNight() {
+      isNight = !isNight;
     },
     get isSpitting() {
       return isSpitting;
@@ -172,6 +179,7 @@ export function practiceActions({ dispatch, state }: Pick<GameSession, "dispatch
     keys: {
       KeyQ: () => dispatch({ type: "eat", item: ROOM.food }),
       KeyT: practice.toggleSpit,
+      KeyN: practice.toggleNight,
       KeyR: practice.restart,
       KeyG() {
         const next = (DIFFICULTIES.indexOf(fighter()?.difficulty ?? "normal") + 1) % DIFFICULTIES.length;
