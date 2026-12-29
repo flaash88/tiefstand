@@ -10,6 +10,8 @@ export const TILE_SIZE = 16;
 export type TileId = string;
 export type ItemId = string;
 export type RecipeId = string;
+/** Werkplatz im Hafen, etwa die Küche. */
+export type StationId = string;
 export type MapId = string;
 /** Kennung eines Objekts, eindeutig innerhalb einer Karte. */
 export type ObjectId = string;

@@ -1,6 +1,9 @@
+import type { ActorAction } from "./actors";
+import type { AttackAction, ProjectileKind, SpeciesDef } from "./combat";
 import type { MapObject, TileDef } from "./content";
 import type { LandscapeArt } from "./landscape";
 import type { PlayerPose } from "./player";
+import type { ItemId } from "./world";
 
 /**
  * Grafik ist reine Pixelberechnung: Die Funktionen liefern Bilddaten, die Engine macht Texturen daraus.
@@ -26,6 +29,46 @@ export interface PlayerLook {
   readonly local: boolean;
   /** Die Luft wird knapp, siehe `airLow`: Die Figur greift sich an den Hals. */
   readonly breathless?: boolean;
+  /** Waffe in der Hand. Fehlt sie, hält die Figur keine. */
+  readonly holds?: ItemId;
+  /** Geht der Haltung vor. */
+  readonly action?: FigureAction;
+}
+
+/**
+ * Was die Figur im Kampf tut. Die Bilder dazu laufen nicht im Kreis: Die Engine verteilt sie gleichmäßig über die Dauer, beim
+ * Angriff über die der Phase. So passt jede Haltung zum Treffer, auch wenn sich die Zahlen ändern.
+ */
+export type FigureAction =
+  | {
+      readonly kind: "attack";
+      readonly weapon: ItemId;
+      readonly heavy: boolean;
+      readonly phase: AttackAction["phase"];
+      readonly aim: AimDirection;
+    }
+  | { readonly kind: "pour"; readonly gadget: ItemId; readonly phase: "windup" | "recover"; readonly aim: AimDirection }
+  | { readonly kind: "fill"; readonly gadget: ItemId }
+  | { readonly kind: "eat"; readonly food: ItemId }
+  | { readonly kind: "dodge" }
+  | { readonly kind: "hurt" };
+
+/** Grobe Richtung für die Haltung. Getroffen wird genau dort, wohin man zielt. */
+export type AimDirection = "up" | "level" | "down";
+
+/** Zustand eines Gestrandeten, soweit er das Bild ändert. */
+export interface StrandedLook {
+  /** Bei `idle` laufen die Bilder im Kreis, sonst verteilt die Engine sie über die Dauer der Phase. */
+  readonly phase: ActorAction["phase"];
+  readonly moving: boolean;
+  /** `cracked`: Haarrisse. `fading`: Sie kommt gleich wieder, matte Kristalle. `none`: Es ist gerade keine da. */
+  readonly crust: "whole" | "cracked" | "fading" | "none";
+  readonly wet: boolean;
+  /** Hängt an der Decke. Das Bild steht dann mit der Oberkante an ihr. */
+  readonly clinging: boolean;
+  /** Kurz nach einem Treffer. */
+  readonly hurt: boolean;
+  readonly rescued: boolean;
 }
 
 /** Was Licht und Farben der Welt bestimmt. */
@@ -56,6 +99,10 @@ export interface ArtProvider {
   drawObject(object: MapObject, condition: ObjectCondition): PixelImage | null;
   /** Bündel nach einer Ohnmacht, steht mittig auf der Unterkante. Den Schein ringsum legt die Engine dazu. Fehlt es, zeigt sie ein eigenes. */
   drawBundle?(): PixelImage;
+  /** Gestrandeter, Blick nach rechts, alle Bilder gleich groß, Füße mittig auf der Unterkante. Fehlt es, zeigt die Engine einen Umriss. */
+  drawStranded?(species: SpeciesDef, look: StrandedLook): readonly PixelImage[];
+  /** Fliegt nach rechts, die Engine dreht es in die Flugrichtung. Die Leine zeichnet sie selbst. */
+  drawProjectile?(kind: ProjectileKind): PixelImage;
   atmosphere(moment: Moment): Atmosphere;
   /** Gewachsenes Gelände, Hintergrund, Kulissen und Teilchen. Fehlt es, zeigt die Engine einzelne Kacheln. */
   readonly landscape?: LandscapeArt;

@@ -1,6 +1,9 @@
 /** Formate der Dateien in content/. Beschreibung mit Regeln: content/README.md. */
 
+import type { SpeciesId } from "./actors";
+import type { CombatTuning, FoodDef, GadgetDef, SpeciesDef, WeaponDef } from "./combat";
 import type { ItemStack } from "./inventory";
+import type { PlacedKind } from "./placed";
 import type { Condition, Cue, DecisionDef, DialogDef, QuestDef } from "./story";
 import type {
   ItemId,
@@ -10,6 +13,7 @@ import type {
   QuestStepId,
   RadioMessageId,
   RecipeId,
+  StationId,
   TileId,
   TilePos,
   VoiceId,
@@ -55,7 +59,7 @@ export interface ItemFile {
   readonly items: readonly ItemDef[];
 }
 
-export type ItemDef = MaterialDef | ToolDef | PlaceableDef;
+export type ItemDef = MaterialDef | ToolDef | PlaceableDef | FixtureDef | WeaponDef | GadgetDef | FoodDef;
 
 interface ItemBase {
   readonly id: ItemId;
@@ -77,14 +81,30 @@ export interface PlaceableDef extends ItemBase {
   readonly places: TileId;
 }
 
+/** Ein Ding mit eigenem Zustand, das man wie ein Bauteil wählt und aufstellt, siehe `PlacedState`. */
+export interface FixtureDef extends ItemBase {
+  readonly kind: "fixture";
+  readonly sets: PlacedKind;
+}
+
 /** content/rezepte.json */
 export interface RecipeFile {
   readonly recipes: readonly RecipeDef[];
+  readonly stations?: readonly StationDef[];
+}
+
+/** Werkplatz, den man im Hafen einmal aufbaut. Die Werkbank steht schon da und gehört nicht dazu. */
+export interface StationDef {
+  readonly id: StationId;
+  readonly cost: readonly ItemStack[];
 }
 
 export interface RecipeDef {
   readonly id: RecipeId;
+  /** `harbor`: an der Werkbank. */
   readonly station: "anywhere" | "harbor";
+  /** Dazu muss dieser Werkplatz stehen. Dann ist `station` immer `harbor`. */
+  readonly needs?: StationId;
   readonly cost: readonly ItemStack[];
   readonly result: ItemStack;
 }
@@ -121,6 +141,8 @@ export interface TuningFile {
   readonly water: {
     readonly loweringSeconds: number;
   };
+  /** Fehlt es, gibt es keinen Kampf. */
+  readonly combat?: CombatTuning;
   readonly time: {
     /** Echte Dauer eines ganzen Spieltags. */
     readonly dayLengthSeconds: number;
@@ -230,6 +252,12 @@ export interface PickupObject extends MapObjectBase {
   readonly contents: ItemStack;
 }
 
+/** Hier strandet ein Tier, sobald das Feld trocken liegt. */
+export interface StrandedObject extends MapObjectBase {
+  readonly kind: "stranded";
+  readonly species: SpeciesId;
+}
+
 /** Alles andere, was herumsteht: Schachbrett, Becken, Bank. Was beim Benutzen passiert, steht in Quests und Dialogen. */
 export interface PropObject extends MapObjectBase {
   readonly kind: "prop";
@@ -246,6 +274,7 @@ export type MapObject =
   | SluiceObject
   | VoiceObject
   | PickupObject
+  | StrandedObject
   | PropObject;
 export type MapObjectKind = MapObject["kind"];
 
@@ -321,6 +350,8 @@ export interface GameContent {
   readonly tiles: readonly TileDef[];
   readonly items: readonly ItemDef[];
   readonly recipes: readonly RecipeDef[];
+  readonly stations?: readonly StationDef[];
+  readonly species?: readonly SpeciesDef[];
   readonly tuning: TuningFile;
   readonly map: MapFile;
   readonly quests: readonly QuestDef[];

@@ -10,15 +10,20 @@ export interface InputFrame {
   /** -1 (hoch) bis 1 (runter). Zum Klettern, Tauchen und Zielen. */
   readonly moveY: number;
   readonly jump: boolean;
-  /** Halten baut das Zielfeld ab. */
+  /** Benutzt die Hand, siehe `FighterState.hand`: Mit Werkzeug baut Halten das Zielfeld ab, mit einer Waffe holt Drücken aus. */
   readonly mine: boolean;
-  /** Setzt das gewählte Bauteil auf das Zielfeld. Mit `aim` setzt Halten weitere, sobald der Zielpunkt auf neue freie Felder kommt. */
+  /** Mit einer Waffe in der Hand benutzt es das Hilfsmittel. Sonst setzt es das gewählte Bauteil auf das Zielfeld. Mit `aim` setzt Halten weitere, sobald der Zielpunkt auf neue freie Felder kommt. */
   readonly build: boolean;
   /** Benutzt das Objekt in Reichweite. */
   readonly interact: boolean;
   /**
+   * Ausweichen, in Richtung von `moveX`, sonst nach hinten. Die Oberfläche meldet es für einen eigenen Knopf und für doppeltes
+   * Tippen. Fehlt es, gilt false.
+   */
+  readonly dodge?: boolean;
+  /**
    * Freier Zielpunkt in der Welt, in Feldern. Abbauen und Bauen treffen dann genau das Feld darunter oder nichts, und die
-   * Figur dreht sich dabei zu ihm. Fehlt er, sucht die Spiellogik das Ziel selbst nach Blickrichtung und `moveY`.
+   * Figur dreht sich dabei zu ihm. Waffen und Hilfsmittel zielen in seine Richtung. Fehlt er, sucht die Spiellogik das Ziel selbst nach Blickrichtung und `moveY`.
    * Die Oberfläche lässt ihn weg und liefert `InputSource.pointer`.
    */
   readonly aim?: Vec2;

@@ -45,6 +45,12 @@ function execute(step: Step, player: PlayerState, command: GameCommand): Command
       return handleDialogCommand(step, player.id, command);
     case "tuneRadio":
       return tuneRadio(step, player, command);
+    case "equip":
+    case "takeInHand":
+    case "eat":
+    case "setDifficulty":
+    case "buildStation":
+      return "notImplemented";
   }
 }
 

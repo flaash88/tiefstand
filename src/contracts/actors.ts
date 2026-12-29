@@ -1,8 +1,8 @@
 import type { Facing } from "./player";
-import type { PlayerId, Vec2, VoiceId } from "./world";
+import type { ObjectId, PlayerId, Vec2, VoiceId } from "./world";
 
 export type ActorId = string;
-/** Art eines Gestrandeten. Zahlen und Verhalten stehen in den Inhalten, sobald der Kampf kommt. */
+/** Art eines Gestrandeten. Zahlen stehen in content/gegner.json, siehe `SpeciesDef`. */
 export type SpeciesId = string;
 
 /** Alles, was sich von selbst bewegt und ein Gedächtnis hat. Tiere ohne eigenes Gedächtnis malt weiter die Grafik. */
@@ -28,6 +28,14 @@ export interface StrandedState extends ActorBase {
   /** `null`: Diese Art verkrustet nie. Ob die Kruste gerade schützt, sagt `isCrusted` in src/core. */
   readonly crust: Crust | null;
   readonly action: ActorAction;
+  /** Kartenobjekt, aus dem es kommt. Fehlt es, war es nur einmal da. */
+  readonly spawn?: ObjectId;
+  /** So lange lässt es sich nicht mehr umwerfen, holen oder halten. Fehlt es: 0. */
+  readonly steadySeconds?: number;
+  /** Jemand hat seine Schwäche ausgenutzt. Dann gibt es doppelte Beute. */
+  readonly isOutwitted?: boolean;
+  /** Es ist wieder im Wasser, bleibt friedlich und lässt sich nicht mehr treffen. */
+  readonly isRescued?: boolean;
 }
 
 export interface Crust {
@@ -39,10 +47,10 @@ export interface Crust {
 
 /**
  * Was ein Gestrandeter gerade tut. Ein Angriff läuft immer in dieser Reihenfolge: `announce` sieht man kommen, `attack` trifft,
- * in `open` ist er verwundbar, danach wieder `idle`.
+ * in `open` ist er verwundbar, danach wieder `idle`. `down`: umgeworfen, heruntergeholt oder an der Leine. Das unterbricht alles andere.
  */
 export interface ActorAction {
-  readonly phase: "idle" | "announce" | "attack" | "open";
+  readonly phase: "idle" | "announce" | "attack" | "open" | "down";
   readonly elapsedSeconds: number;
   /** Auf wen er es abgesehen hat. */
   readonly target: PlayerId | null;

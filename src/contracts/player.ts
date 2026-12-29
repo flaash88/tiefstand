@@ -1,5 +1,7 @@
+import type { FighterState } from "./combat";
 import type { InputFrame } from "./input";
 import type { InventoryState } from "./inventory";
+import type { PlacedId } from "./placed";
 import type { ItemId, ObjectId, PlayerId, TilePos, Vec2 } from "./world";
 
 /** Darauf ist der Code ausgelegt. Versprochen und getestet sind zwei. */
@@ -23,8 +25,8 @@ export type PlayerPresence = "here" | "away" | "gone";
 
 /** Die Figur liegt reglos da und nimmt nichts an, bis sie am sicheren Ort aufwacht. In dieser Zeit wird das Bild dunkel. */
 export interface Blackout {
-  /** Weitere Ursachen kommen mit dem Kampf. */
-  readonly cause: "air";
+  /** Luft oder Leben war zu Ende. */
+  readonly cause: "air" | "health";
   readonly elapsedSeconds: number;
   readonly durationSeconds: number;
 }
@@ -51,6 +53,10 @@ export interface PlayerState {
   readonly gathered?: InventoryState;
   /** Fehlt oder `null`: Die Figur ist wach. */
   readonly blackout?: Blackout | null;
+  /** Fehlt in Ständen aus der Zeit davor: volles Leben, nichts ausgerüstet, Werkzeug in der Hand. */
+  readonly fighter?: FighterState;
+  /** Rastplatz, an dem die Figur nach einer Ohnmacht aufwacht. Fehlt er oder steht er nicht mehr, ist es der Hafen. */
+  readonly restPlace?: PlacedId | null;
   /** Bauteil, das `InputFrame.build` als Nächstes setzt. */
   readonly selectedPlaceable: ItemId | null;
   readonly control: PlayerControl;
@@ -83,6 +89,12 @@ export interface PlayerFocus {
    * ob ein Klick benutzen oder bauen soll.
    */
   readonly aimedObject?: ObjectId | null;
+  /** Rastplatz in Reichweite, an dem `interact` ausruhen lässt. */
+  readonly nearbyRestPlace?: PlacedId | null;
+  /** Ein Gestrandeter hat es auf die Figur abgesehen oder ist nahe. Dann zeigt sich die Kerze, und Hinweise treten zurück. */
+  readonly isThreatened?: boolean;
+  /** Flugbahn dessen, was die Figur gerade wirft oder schießt, von der Hand bis zum Ziel. `null`: Es fliegt nichts. */
+  readonly trajectory?: readonly Vec2[] | null;
   /** Steht die Figur im Hafen? Dann gehen auch Rezepte mit `station: "harbor"`. */
   readonly inHarbor: boolean;
 }
