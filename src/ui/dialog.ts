@@ -17,7 +17,7 @@ const CONFIRM = new Set(["KeyE", "Space", "Enter", "NumpadEnter"]);
 const PREVIOUS = new Set(["ArrowLeft", "ArrowUp", "KeyA", "KeyW"]);
 const NEXT = new Set(["ArrowRight", "ArrowDown", "KeyD", "KeyS"]);
 /** Tasten für Figur und Tasche, die im Gespräch nichts tun. */
-const RESTING = new Set(["KeyJ", "KeyK", "KeyI", "KeyC", "KeyB", "Escape"]);
+const RESTING = new Set(["KeyJ", "KeyK", "KeyI", "KeyC", "KeyB", "KeyQ", "Escape"]);
 
 export interface Dialog {
   readonly node: HTMLElement;

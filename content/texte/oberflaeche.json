@@ -5,13 +5,15 @@
         "Hier oben liegt die Luft einfach herum.",
         "Von oben hat es seichter ausgesehen.",
         "Im linken Ohr ist noch Meer.",
-        "Das Brett hat zwei Astlöcher. Dein Rücken kennt beide.",
         "Für jemanden ohne Kiemen war das ganz ordentlich.",
         "Nur noch schnell um die Ecke. Es war eine lange Ecke.",
         "Dem Meer ist noch nicht aufgefallen, dass du weg bist.",
         "Du wolltest ohnehin gerade hinauf.",
         "Deine Ärmel haben mehr getrunken als du.",
-        "Luft führt das Meer nicht. Du hast überall gefragt.",
+        "Luft führt das Meer nicht. Du hast überall gefragt."
+      ],
+      "home": [
+        "Das Brett hat zwei Astlöcher. Dein Rücken kennt beide.",
         "Das Pegelhaus steht. Du liegst einstweilen."
       ],
       "bundle": [
@@ -26,6 +28,36 @@
         "Es ist dunkel geworden. Diesmal liegt es nicht an dir.",
         "Deine Zähne klappern. Sonst ist die Nacht ruhig.",
         "Gute Nacht sagt das Meer nicht. Es rauscht nur etwas leiser."
+      ]
+    },
+    "health": {
+      "always": [
+        "Wer auch immer das war, es hat dich nicht behalten wollen.",
+        "Alles noch dran. Nur anders sortiert.",
+        "Du hast einen Abdruck am Schienbein. Er hat zwei Seiten.",
+        "Das Tier war zuerst da. Das hat es auch gesagt.",
+        "Es war nur ein Kleiner. Davon aber die spitze Seite.",
+        "Dein Ellbogen möchte nicht darüber reden.",
+        "Aufstehen kannst du schon. Hinsetzen wird schwieriger.",
+        "Ausgewichen bist du auch. Nur nicht rechtzeitig.",
+        "Salz in der Wunde ist hier kein Sprichwort.",
+        "Du hast gewonnen. Der Boden war dagegen."
+      ],
+      "home": [
+        "Die Tür geht noch. Die hast du als Erstes probiert."
+      ],
+      "bundle": [
+        "Deine Funde liegen noch dort. Das Tier kann nichts damit anfangen.",
+        "Einiges ist dir aus der Hand gefallen. Du warst beschäftigt.",
+        "Dein Bündel leuchtet draußen. Eine Kralle hat es nicht verdient.",
+        "Du bist leichter geworden. Der Rest liegt noch, wo du gelegen bist.",
+        "Dort liegt noch etwas von dir. Diesmal weißt du, wer daneben sitzt.",
+        "Was du gesammelt hast, wartet. Es hat ja niemanden gereizt."
+      ],
+      "night": [
+        "Es ist dunkel. Draußen klappert noch jemand.",
+        "Nachts sehen sie auch nichts. Sie treffen nur besser.",
+        "Schlaf wäre jetzt günstig. Ohnmacht zählt nicht."
       ]
     }
   },
@@ -57,7 +89,9 @@
     "air": "Luft",
     "firstDive": "Das ist alles, was du dabeihast.",
     "level": "Pegel",
-    "bag": "Tasche"
+    "bag": "Tasche",
+    "health": "Leben",
+    "healthOf": "{now} von {max}"
   },
   "intro": {
     "next": "Weiter",
@@ -134,6 +168,10 @@
   "desk": {
     "tool": "Wirkt von selbst, solange du es hast.",
     "placeable": "Klick: in die Hand. Rechtsklick: gleich losbauen.",
+    "weapon": "Klick: tragen.",
+    "gadget": "Klick: tragen.",
+    "worn": "Trägst du.",
+    "food": "Klick: essen.",
     "sections": {
       "now": "Geht jetzt",
       "favourites": "Lieblinge",
@@ -165,8 +203,35 @@
   "hotbar": {
     "none": "Hast du gerade nicht.",
     "how": "Rechtsklick in die Welt: hinstellen.",
-    "pickFirst": "Such dir erst ein Bauteil aus: Mausrad oder 1 bis 9.",
-    "makeFirst": "Zum Bauen brauchst du ein Bauteil. C öffnet die Tasche."
+    "pickFirst": "Such dir erst ein Bauteil aus, unten in der Leiste oder mit dem Mausrad.",
+    "makeFirst": "Zum Bauen brauchst du ein Bauteil. C öffnet die Tasche.",
+    "tool": { "name": "Werkzeug", "how": "Links in die Welt: abbauen.", "bare": "Nur die Hände. Für Algen reicht es." },
+    "places": {
+      "melee": { "name": "Nahkampf", "how": "Kurz drücken schlägt leicht, halten schlägt schwer.", "empty": "Für die Nähe hast du noch nichts." },
+      "ranged": { "name": "Fernwaffe", "how": "Kurz drücken wirft leicht, halten wirft schwer.", "empty": "Für die Ferne hast du noch nichts." },
+      "gadget": { "name": "Hilfsmittel", "how": "Rechte Maustaste, solange du eine Waffe hältst.", "empty": "Hier ist Platz für einen Eimer." }
+    },
+    "needsWeapon": "Dazu brauchst du eine Waffe in der anderen Hand.",
+    "does": {
+      "mine": "Abbauen",
+      "strike": "Schlagen",
+      "shoot": "Werfen",
+      "heavy": "Schwer",
+      "interact": "Benutzen",
+      "build": "Hinstellen",
+      "pour": "Schütten",
+      "fill": "Füllen",
+      "none": "Nichts"
+    },
+    "food": {
+      "name": "Essen",
+      "key": "Q",
+      "how": "Q: essen.",
+      "nothingToEat": "Nichts zu essen dabei.",
+      "stillChewing": "Du kaust noch.",
+      "notHungry": "Du bist satt.",
+      "boost": "{food} wirkt noch, etwa {minutes} Min."
+    }
   },
   "hints": {
     "letters": { "left": "A", "right": "D", "up": "W", "down": "S" },
@@ -187,6 +252,27 @@
     "fullscreen": "Vollbild",
     "window": "Zurück ins Fenster",
     "sound": "Ton",
+    "difficulty": {
+      "title": "Schwierigkeit",
+      "pending": "Gilt, sobald du weiterspielst.",
+      "pendingSave": "gilt erst, wenn du weiterspielst. Gehst du vorher oder nimmst eine Datei mit, bleibt es bei",
+      "levels": {
+        "gentle": { "name": "Gemütlich", "does": "Halber Schaden, mehr Luft. Was du findest, bleibt bei dir." },
+        "normal": { "name": "Normal", "does": "Frische Funde bleiben liegen, wenn dir schwarz wird." },
+        "harsh": { "name": "Rau", "does": "Mehr Schaden. Wird dir schwarz, fällt alles Material." }
+      }
+    },
+    "fight": {
+      "title": "Im Kampf",
+      "keys": [
+        { "key": "Links, J", "does": "Kurz: leicht. Halten: schwer" },
+        { "key": "Rechts, K", "does": "Hilfsmittel" },
+        { "key": "1, 2, 3", "does": "Werkzeug, Nahkampf, Fernwaffe" },
+        { "key": "Umschalt", "does": "Ausweichen" },
+        { "key": "A A, D D", "does": "Auch ausweichen" },
+        { "key": "Q", "does": "Essen" }
+      ]
+    },
     "volumes": { "all": "Gesamt", "world": "Geräusche", "radio": "Funk", "music": "Musik" },
     "muted": "stumm",
     "controls": [
@@ -195,7 +281,7 @@
         "keys": [
           { "key": "Links halten", "does": "Abbauen" },
           { "key": "Rechts", "does": "Benutzen oder bauen" },
-          { "key": "Rad", "does": "Bauteil wählen" }
+          { "key": "Rad", "does": "In die Hand nehmen" }
         ]
       },
       {
@@ -215,7 +301,7 @@
           { "key": "Leertaste", "does": "Springen" },
           { "key": "E", "does": "Benutzen" },
           { "key": "J, K", "does": "Abbauen, bauen" },
-          { "key": "1 bis 9", "does": "Bauteil wählen" },
+          { "key": "1 bis 9", "does": "In die Hand nehmen" },
           { "key": "C", "does": "Tasche und Craften" }
         ]
       }

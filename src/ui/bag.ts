@@ -2,7 +2,8 @@ import type { GameHandle, ItemId, PlayerState } from "../contracts";
 import { drawGlyph, drawItem } from "../art/icons";
 import texts from "../../content/texte/oberflaeche.json";
 import { button, dropFocus, el, keepConfirmKeys, onTap, pixelArt, replay, setText } from "./dom";
-import { countOf, itemDef, itemName, recipeView } from "./views";
+import { isHolding, toHold } from "./fight";
+import { countOf, itemDef, itemName, ownPlayer, recipeView } from "./views";
 
 export type BagTab = "carried" | "craft" | "build";
 const TABS: readonly BagTab[] = ["carried", "craft", "build"];
@@ -150,16 +151,17 @@ export function createBag(game: GameHandle, onToggle: (open: boolean) => void): 
       const label = el("span");
       const take = button("make", itemName(content, id), label);
       onTap(take, () => {
-        const isInHand = ownSelection() === id;
-        game.dispatch({ type: "selectPlaceable", item: isInHand ? null : id });
+        const isInHand = isHolding(ownPlayer(game), id);
+        for (const command of toHold(ownPlayer(game), { hand: "tool", placeable: isInHand ? null : id })) game.dispatch(command);
         if (!isInHand) close();
       });
       return { id, count, label, row: el("li", "", el("div", "picture", icon(id, 3), count), about(id), take) };
     });
     const empty = el("p", "empty", texts.bag.nothingToBuild);
-    const refresh: Refresh = ({ inventory, selectedPlaceable }) => {
+    const refresh: Refresh = (player) => {
+      const { inventory } = player;
       for (const { id, count, label, row } of rows) {
-        const isInHand = selectedPlaceable === id;
+        const isInHand = isHolding(player, id);
         row.classList.toggle("hidden", countOf(inventory, id) === 0 && !isInHand);
         row.classList.toggle("in-hand", isInHand);
         setText(count, `×${countOf(inventory, id)}`);
@@ -169,8 +171,6 @@ export function createBag(game: GameHandle, onToggle: (open: boolean) => void): 
     };
     return { node: el("div", "page", empty, el("ul", "", ...rows.map(({ row }) => row))), refresh };
   }
-
-  const ownSelection = () => game.state.players.find(({ id }) => id === game.localPlayer)?.selectedPlaceable ?? null;
 
   return {
     node,

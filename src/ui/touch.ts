@@ -1,7 +1,7 @@
 import type { Vec2 } from "../contracts";
 import { drawDisc, drawGlyph } from "../art/icons";
 import texts from "../../content/texte/oberflaeche.json";
-import { nearestAction, type Action, type ActionPresses, type ActionTarget } from "./actions";
+import { nearestAction, type ActionPresses, type ActionTarget, type PadAction } from "./actions";
 import { el, pixelArt } from "./dom";
 import { followThumb, stickDirection } from "./stick";
 
@@ -81,10 +81,10 @@ export interface ActionButton {
 
 export interface ActionPad {
   readonly node: HTMLElement;
-  readonly buttons: Readonly<Record<Action, ActionButton>>;
+  readonly buttons: Readonly<Record<PadAction, ActionButton>>;
 }
 
-function createActionButton(action: Action, size: number, rim = SALT): ActionButton {
+function createActionButton(action: PadAction, size: number, rim = SALT): ActionButton {
   const { label, key } = texts.actions[action];
   const icon = el("span", "action-icon", pixelArt(drawGlyph(action), action === "jump" ? 3 : 2));
   const caption = el("span", "action-label");
@@ -98,7 +98,7 @@ function createActionButton(action: Action, size: number, rim = SALT): ActionBut
  * Nur auf diese Knöpfe darf ein Daumen hinüberrutschen. Bauen und Benutzen lösen sofort etwas aus,
  * da soll niemand beim langen Abbauen aus Versehen landen.
  */
-const SLIDABLE: ReadonlySet<Action> = new Set<Action>(["jump", "mine"]);
+const SLIDABLE: ReadonlySet<PadAction> = new Set<PadAction>(["jump", "mine"]);
 
 /** Knöpfe unter dem rechten Daumen. Die ganze Fläche hört zu, es zählt der nächste Knopf. */
 export function createActionPad(presses: ActionPresses): ActionPad {
@@ -108,7 +108,7 @@ export function createActionPad(presses: ActionPresses): ActionPad {
     build: createActionButton("build", 21),
     interact: createActionButton("interact", 21, BRASS),
   };
-  const entries = Object.entries(buttons) as [Action, ActionButton][];
+  const entries = Object.entries(buttons) as [PadAction, ActionButton][];
   const node = el("div", "pad", ...entries.map(([, { node: child }]) => child));
 
   const targets = (): ActionTarget[] =>

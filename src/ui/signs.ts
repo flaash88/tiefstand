@@ -1,4 +1,4 @@
-import type { PixelImage } from "../contracts";
+import type { EquipmentSlot, PixelImage } from "../contracts";
 import type { SectionId } from "./recipes";
 
 /** Kleine Zeichen für die Abschnitte im Craften-Fenster, neun mal neun Punkte. */
@@ -17,11 +17,22 @@ const SIGNS: Readonly<Record<SectionId | "star" | "search", readonly string[]>> 
   needing: ["...###...", "...#.#...", "...###...", ".........", ".###.###.", ".#.#.#.#.", ".###.###.", ".........", "........."],
   search: ["..###....", ".#...#...", "#.....#..", "#.....#..", "#.....#..", ".#...#...", "..####...", "......##.", ".......##"],
 };
-const SIZE = 9;
+/** Leere Plätze: was hierher gehört, zwölf mal zwölf Punkte wie die Gegenstände. */
+const PLACES: Readonly<Record<EquipmentSlot, readonly string[]>> = {
+  melee: ["..........##", ".........###", "........###.", ".......###..", "......###...", "..#..###....", "..#####.....", "...###......", "..#####.....", ".###..#.....", "###.........", "##.........."],
+  ranged: [".......#####", "........####", ".........###", "........####", ".......##..#", "......##....", ".....##.....", "....##......", "...##.......", ".###........", ".###........", "#..........."],
+  gadget: ["...######...", "..#......#..", ".#........#.", "############", ".##########.", ".##########.", ".##########.", "..########..", "..########..", "..########..", "...######...", "............"],
+};
+export const drawPlace = (slot: EquipmentSlot): PixelImage => paint(PLACES[slot], [203, 178, 135]);
 
-/** Nimmt die Farbe als Rot, Grün und Blau. */
-export function drawSign(id: keyof typeof SIGNS, [red, green, blue]: readonly [number, number, number]): PixelImage {
-  const data = new Uint8ClampedArray(SIZE * SIZE * 4);
-  for (const [y, row] of SIGNS[id].entries()) for (const [x, sign] of [...row].entries()) if (sign === "#") data.set([red, green, blue, 255], (y * SIZE + x) * 4);
-  return { width: SIZE, height: SIZE, data };
+
+type Color = readonly [red: number, green: number, blue: number];
+
+function paint(rows: readonly string[], color: Color): PixelImage {
+  const width = rows[0]?.length ?? 0;
+  const data = new Uint8ClampedArray(width * rows.length * 4);
+  for (const [y, row] of rows.entries()) for (const [x, sign] of [...row].entries()) if (sign === "#") data.set([...color, 255], (y * width + x) * 4);
+  return { width, height: rows.length, data };
 }
+
+export const drawSign = (id: keyof typeof SIGNS, color: Color): PixelImage => paint(SIGNS[id], color);
