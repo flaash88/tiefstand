@@ -2,6 +2,8 @@ import type { GameState, RadioMessage, RadioMessageId } from "../contracts";
 import { allHold } from "../core/conditions";
 import { typingMs } from "./noise";
 
+/** Erst der Schalter und der kleine Ton des Funks, siehe `radio-on` in src/audio/sounds.ts, dann die Stimme. */
+const LEAD_MS = 550;
 /** Pause zwischen zwei Zeilen und Zeit zum Fertiglesen am Schluss. */
 export const LINE_GAP_MS = 550;
 const HOLD_MS = 2200;
@@ -20,7 +22,7 @@ export interface OnAir {
 
 /** Zeitplan eines Spruchs in Millisekunden ab seinem Anfang. */
 export function planOf(message: RadioMessage): Pick<OnAir, "lines" | "typedAt" | "endsAt"> {
-  let from = 0;
+  let from = LEAD_MS;
   const lines = message.lines.map((text) => {
     const line = { text, from };
     from += typingMs(text, message.noise) + LINE_GAP_MS;
