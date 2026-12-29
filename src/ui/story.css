@@ -31,11 +31,11 @@
 /* ---- Das Meer sinkt ---- */
 
 /* Nur blasser, nie weg: Wer etwas braucht, sieht es noch. Unter der Maus und mit Tab ist es gleich wieder da. */
-#ui :is(.hotbar, .materials, .quests, .bag-button, .menu-button) { transition: opacity 1.4s ease-out; }
+#ui :is(.hotbar, .materials, .quests, .compass, .bag-button, .menu-button) { transition: opacity 1.4s ease-out; }
 #ui.sea-sinks:not(.side-open) :is(.hotbar, .materials, .bag-button, .menu-button):not(:hover, :focus-visible, :focus-within) { opacity: 0.28; }
 #ui.sea-sinks :is(.hotbar, .materials, .bag-button, .menu-button):is(:hover, :focus-visible, :focus-within) { transition-duration: 0.15s; }
 /* Aufgaben stehen am PC danach noch da. Am Handy sieht man sie nur kurz, wenn es etwas Neues gibt, also dann ganz. */
-#ui[data-controls="keys"].sea-sinks:not(.side-open) .quests { opacity: 0.28; }
+#ui[data-controls="keys"].sea-sinks:not(.side-open) :is(.quests, .compass) { opacity: 0.28; }
 
 /* ---- Funkgerät ---- */
 
@@ -80,8 +80,32 @@
 #ui[data-controls="touch"] .quest p { font-size: 12.5px; }
 #ui[data-controls="touch"]:is(.talking, .side-open) .quests, #ui[data-controls="touch"] .quests.covered { visibility: hidden; }
 .quests-paused { display: grid; gap: 10px; margin-top: 18px; }
-.quests-paused .quest { background: var(--ink-soft); }
 .quests-paused > p { color: var(--salt-dim); }
+
+/* Mehrere Aufgaben zugleich: Hell ist nur die, der der Kompass folgt. */
+.quests.led .quest:not(.chosen) { border-color: var(--salt-dim); }
+.quests.led .quest:not(.chosen) strong { color: var(--salt); }
+#ui .quests-paused .quest { place-items: start; grid-template-columns: 1fr auto; gap: 0 14px; padding: 7px 11px 9px; background: var(--ink-soft); border-left: 3px solid transparent; }
+#ui .quests-paused .quest strong { color: var(--salt); }
+#ui .quests-paused .quest[aria-pressed="true"] { border-color: var(--brass); }
+#ui .quests-paused .quest:focus-visible { outline-offset: 0; }
+#ui .quests-paused .quest[aria-pressed="true"] :is(strong, small) { color: var(--brass); }
+.quests-paused .quest small { font-size: 12.5px; }
+.quests-paused .quest p { grid-column: 1 / -1; }
+#ui .quests-paused .link { justify-self: start; }
+
+/* ---- Kompass ---- */
+
+/* Eine Skala wie am Funkgerät. Über dem Funkspruch, zwischen Messlatte und Material, damit er nichts verdeckt. */
+.compass { position: absolute; left: 50%; top: calc(var(--top) + 3px); transform: translateX(-50%); width: 256px; background: rgb(11 30 42 / 0.9); }
+.bearing { position: relative; height: 20px; margin: 0 8px; border-bottom: 1px solid var(--ink-soft); }
+.bearing i { position: absolute; bottom: 0; width: 2px; height: 7px; margin-left: -1px; background: rgb(243 234 212 / 0.45); }
+.bearing .here { height: 12px; background: var(--salt); }
+.needle-of-compass { position: absolute; left: 50%; bottom: 0; width: 4px; height: 20px; margin-left: -2px; background: var(--brass); box-shadow: 0 0 0 1px var(--ink); }
+.compass:not([data-shows="way"]) .needle-of-compass { display: none; }
+#ui .bundles-of-compass i { left: 50%; bottom: 5px; width: 8px; height: 8px; margin-left: -4px; background: var(--brass); box-shadow: 0 0 0 2px var(--ink), 0 0 9px 2px var(--brass); }
+#ui .compass p { padding: 3px 8px 5px; font-size: 14px; line-height: 1.3; text-align: center; white-space: nowrap; }
+#ui:is(.talking, .no-world) .compass, #ui[data-controls="touch"] .compass { display: none; }
 
 /* ---- Spielstand ---- */
 

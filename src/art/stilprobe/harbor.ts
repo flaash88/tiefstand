@@ -6,6 +6,8 @@ import { isWood, sink } from "./terrain";
 
 /** Felder des Pegelhauses: über dem Deck, zwischen den beiden Leitern. */
 export const HOUSE = { first: 52, last: 59, floorRow: 7 };
+/** Feld des Hebels, zwischen Schachtisch und Funkgerät. */
+export const LEVER_COLUMN = 56;
 const WALL = 45;
 const ROOF = 24;
 const DOOR = { width: 6, height: 32 };
@@ -87,7 +89,7 @@ function glow(canvas: Canvas, x: number, y: number, radius: number, amount: numb
   }
 }
 
-/** Das Pegelhaus, vorne offen: Man steht darin und sieht alles. */
+/** Das Pegelhaus, vorne offen: Man steht darin und sieht alles. `notch`: so viele Schleusen sind offen. */
 export function paintHouse(canvas: Canvas, relief: Site, notch = 0): void {
   const left = relief.place(HOUSE.first, HOUSE.floorRow).x;
   const right = relief.place(HOUSE.last + 1, HOUSE.floorRow).x - 1;
@@ -114,7 +116,8 @@ export function paintHouse(canvas: Canvas, relief: Site, notch = 0): void {
       canvas.set(x, y, mix(pick(WOOD, level, x, y, 0.6), AMBER, 0.22 * Math.exp(-toLamp / 30)));
     }
   }
-  furnish(canvas, left, right, floor, ceiling, notch);
+  furnish(canvas, left, right, ceiling);
+  paintLever(canvas, { x: relief.place(LEVER_COLUMN, HOUSE.floorRow).x, y: floor }, notch);
   canvas.line(lamp.x, ceiling, lamp.x, lamp.y - 4, INK);
   canvas.sprite(lamp.x - 4, lamp.y - 4, ["...i.i...", "..iiiii..", ".iiiiiii.", "..hhhhh..", "...hhh..."], { i: INK, h: HOT });
   glow(canvas, lamp.x, lamp.y, 34, 0.55, GLOW);
@@ -160,7 +163,7 @@ function mast(canvas: Canvas, x: number, foot: number, lampAt: Vec2): void {
   for (let i = 0; i <= span; i++) canvas.set(x - 2 - i, Math.round((i / span) * lampAt.y + Math.sin((i / span) * Math.PI) * 9), 0x4b6c72);
 }
 
-function furnish(canvas: Canvas, left: number, right: number, floor: number, ceiling: number, notch: number): void {
+function furnish(canvas: Canvas, left: number, right: number, ceiling: number): void {
   // Fenster nach hinten: draußen Nebel.
   const pane = { x: left + 22, y: ceiling + 10 };
   canvas.rect(pane.x - 1, pane.y - 1, 21, 17, WOOD[1] ?? 0);
@@ -169,30 +172,64 @@ function furnish(canvas: Canvas, left: number, right: number, floor: number, cei
   canvas.rect(pane.x, pane.y + 7, 19, 1, WOOD[2] ?? 0);
   canvas.rect(pane.x - 2, pane.y + 16, 23, 1, WOOD[4] ?? 0);
 
-  // Bücherregal. Eine Lücke lockert die Reihe auf.
+  // Bücherregal. Rechts davon hängt die Peilnadel, `paintBearingNeedle`.
   for (const [shelf, y] of [ceiling + 14, ceiling + 25].entries()) {
-    canvas.rect(right - 31, y, 25, 1, WOOD[4] ?? 0);
-    canvas.rect(right - 31, y + 1, 25, 1, WOOD[0] ?? 0);
-    for (let i = 0; i < 11; i++) {
-      if (shelf === 0 && i === 6) continue;
+    canvas.rect(right - 31, y, 12, 1, WOOD[4] ?? 0);
+    canvas.rect(right - 31, y + 1, 12, 1, WOOD[0] ?? 0);
+    for (let i = 0; i < 5; i++) {
       const height = 5 + Math.round(hash(i, shelf, 232) * 3);
       canvas.rect(right - 30 + i * 2, y - height, 2, height, [0x67332a, 0x2f5a5a, 0xa5a886, 0x7c9f9f, 0x994a2d][Math.floor(hash(i, shelf, 233) * 5)] ?? 0);
       if (i % 3 === 0) canvas.set(right - 30 + i * 2, y - height + 1, 0xcdaa78);
     }
   }
-
-  // Der Hebel mit fünf Kerben.
-  const lever = { x: left + 14, y: floor - 27 };
-  canvas.rect(lever.x - 2, lever.y, 5, 19, IRON[1] ?? 0);
-  for (let i = 0; i < 5; i++) canvas.set(lever.x + 1, lever.y + 2 + i * 4, i === notch ? AMBER : (IRON[4] ?? 0));
-  canvas.line(lever.x, lever.y + 9, lever.x - 5, lever.y + 1 + notch * 4, RUST[4] ?? 0);
-  canvas.rect(lever.x - 6, lever.y - 1 + notch * 4, 3, 3, RUST[5] ?? 0);
 }
 
-/** Schachtisch mit zwei Tassen und das Funkgerät. Stehen auf den Feldern aus der Karte. */
+/** Der Hebel mit fünf Kerben, für jede Schleuse eine. Vor der ersten steht er ganz oben. In der fünften klebt Siegellack. */
+function paintLever(canvas: Canvas, { x, y }: Vec2, notch: number): void {
+  const post = { x: x + 6, y: y - 28 };
+  canvas.rect(post.x, post.y, 7, 28, IRON[1] ?? 0);
+  canvas.rect(post.x, post.y, 1, 28, IRON[3] ?? 0);
+  canvas.rect(post.x, post.y, 7, 1, IRON[4] ?? 0);
+  canvas.rect(post.x - 2, y - 2, 11, 2, IRON[2] ?? 0);
+  // Die Schiene, in der er läuft.
+  canvas.rect(post.x + 3, post.y + 2, 1, 22, INK);
+  const rowOf = (at: number) => post.y + 3 + at * 4;
+  for (let i = 1; i <= 5; i++) {
+    canvas.rect(post.x + 3, rowOf(i), 4, 1, INK);
+    canvas.rect(post.x + 4, rowOf(i) + 1, 3, 1, IRON[4] ?? 0);
+  }
+  canvas.sprite(post.x + 3, rowOf(5) - 1, [".rr.", "rrhr", "rrrr", ".r.."], { r: 0xa3352b, h: 0xd4614a });
+  const at = rowOf(notch);
+  canvas.line(post.x + 3, at, post.x + 10, at - 2, WOOD[5] ?? 0);
+  canvas.line(post.x + 3, at + 1, post.x + 10, at - 1, WOOD[3] ?? 0);
+  canvas.rect(post.x + 10, at - 4, 3, 5, INK);
+  canvas.rect(post.x + 10, at - 4, 2, 1, IRON[4] ?? 0);
+}
+
+/** Die Peilnadel über dem Funkgerät, mit einem Draht an seine Antenne. Sie zeigt hinunter. `x` und `y`: Mitte der Scheibe. */
+export function paintBearingNeedle(canvas: Canvas, { x, y }: Vec2): void {
+  const [ring, shade, face] = [WOOD[5] ?? 0, WOOD[3] ?? 0, 0x16323f];
+  for (let dy = -6; dy <= 6; dy++) {
+    for (let dx = -6; dx <= 6; dx++) {
+      const far = Math.hypot(dx, dy);
+      if (far < 6.6) canvas.set(x + dx, y + dy, far < 5.2 ? face : dx + dy > 2 ? shade : ring);
+    }
+  }
+  // Die Skala reicht nur über die obere Hälfte. Nach unten hat hier niemand gerechnet.
+  for (const [dx, dy] of [[-4, 0], [-4, -2], [-2, -4], [0, -4], [2, -4], [4, -2], [4, 0]] as const) canvas.set(x + dx, y + dy, 0x7c9f9f);
+  canvas.rect(x, y - 2, 1, 2, 0x994a2d);
+  canvas.rect(x, y, 1, 5, 0xf0e7c2);
+  canvas.rect(x - 1, y + 3, 3, 1, 0xf0e7c2);
+  canvas.rect(x - 2, y + 2, 5, 1, 0xf0e7c2);
+  canvas.rect(x - 1, y, 3, 1, ring);
+}
+
+/** Schachtisch mit zwei Tassen, das Funkgerät und die Peilnadel. Stehen auf den Feldern aus der Karte. */
 export function paintHarborObjects(canvas: Canvas, relief: Relief): void {
   paintChess(canvas, relief.placeOf("schachbrett"));
   paintRadio(canvas, relief.placeOf("funkgeraet"));
+  const needle = relief.placeOf("peilnadel");
+  paintBearingNeedle(canvas, { x: needle.x + 2, y: needle.y - 26 });
 }
 
 /** `hasReply`: Veit hat geantwortet, je ein Bauer steht vorgerückt. */

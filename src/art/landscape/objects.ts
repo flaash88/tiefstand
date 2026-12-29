@@ -1,5 +1,5 @@
 import type { MapObject, PixelImage } from "../../contracts";
-import { paintChess, paintCloth, paintCrate, paintRadio, paintSheet } from "../stilprobe/harbor";
+import { paintBearingNeedle, paintChess, paintCloth, paintCrate, paintRadio, paintSheet } from "../stilprobe/harbor";
 import { AMBER, FOAM, GOLDFISH, INK, IRON, RUST, WATER, WOOD } from "../stilprobe/palette";
 import { Canvas, type Color, hash, pick } from "../stilprobe/pixels";
 
@@ -22,6 +22,11 @@ const PICKUPS: Readonly<Record<string, Picture>> = {
 };
 
 const PROPS: Readonly<Record<string, Picture>> = {
+  // Hängt an der Wand über dem Funkgerät, etwas links von ihrem Feld: Rechts geht es schon zur Tür hinaus.
+  "bearing-needle": picture(32, 32, (canvas) => {
+    canvas.line(-3, -4, -2, -6, IRON[4] ?? 0);
+    paintBearingNeedle(canvas, { x: 2, y: -10 });
+  }),
   chessboard: picture(32, 20, (canvas) => paintChess(canvas, FIELD)),
   "chessboard-replied": picture(32, 20, (canvas) => paintChess(canvas, FIELD, true)),
   "harbor-basin": picture(32, 20, (canvas) => paintBasin(canvas)),
@@ -34,8 +39,8 @@ const PROPS: Readonly<Record<string, Picture>> = {
 };
 const RADIO = picture(48, 32, (canvas) => paintRadio(canvas, FIELD));
 
-/** Diese Objekte bewegen sich oder sehen nass und trocken verschieden aus. Darum malt sie `places.ts` als Kulisse. */
-const SCENIC: ReadonlySet<string> = new Set(["reef-basin", "wreck-keel", "salt-window", "warm-stone"]);
+/** Diese Objekte bewegen sich oder sehen nass und trocken verschieden aus. Darum malt sie `places.ts` als Kulisse, den Hebel das Haus. */
+const SCENIC: ReadonlySet<string> = new Set(["reef-basin", "wreck-keel", "salt-window", "warm-stone", "tide-lever"]);
 export const isScenic = (object: MapObject) => object.kind === "sluice" || object.kind === "voice" || (object.kind === "prop" && SCENIC.has(object.look));
 
 /** `null`: Dafür gibt es noch kein eigenes Bild. */
