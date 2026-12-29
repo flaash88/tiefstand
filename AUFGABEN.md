@@ -9,7 +9,7 @@ Ziel: ein Riff, eine Schleuse, eine Stimme. Zuerst allein, dann zu zweit. Regeln
 3. **Zusammenführen:** F4, M4, K3
 4. **Daniel testet am PC** und gibt frei oder schickt Feedback
 5. **Nachbessern:** F8, M8, M9, K5. Dann gleichzeitig **Sehen und Hören:** M7 (vorgezogen), M10, M11, M12, K6 und **Fundament:** F9, F10. Danach **Kampf im Riff** mit der Karte, in zwei Hälften:
-   - **5a Die drei kleinen Gegner:** F11, dann gleichzeitig F12, K7, M13, M14, danach K8. **Daniel testet die sechs Lagen.** Der Boss beginnt erst, wenn sich der Kampf gut anfühlt.
+   - **5a Die drei kleinen Gegner:** F11, dann gleichzeitig F12, K7, M13, M14, danach K8 und M18. **Daniel testet die sechs Lagen.** Der Boss beginnt erst, wenn sich der Kampf gut anfühlt.
    - **5b Der Kalkrücken und die Karte:** F13, F14, M15, M16, M17, K9. Daniel testet das ganze Riff.
 6. **Koop:** F5, dann M6, M5 und K4
 7. **Daniel testet zu zweit** und gibt frei. Danach geht es nach `SPIELBUCH.md`, Abschnitt 22, weiter.
@@ -179,7 +179,7 @@ Voraussetzung: Daniels Freigabe des Prototyps
 - Zuerst im Kern: Beitreten und Aussteigen, Spielstand für mehrere Figuren, Abstimmungen warten auf alle Mitglieder. Dann erst das Netz, das nur Änderungen schickt.
 - In Schritten: zwei Figuren in einem Browser, dann Heimnetz, dann Bauen, dann Abstimmen, dann Trennen und Wiederkommen, dann Seil und Retten
 - Hebel braucht beide Spieler, Luft teilen
-- Gemeinsames Lager im Hafen, aus dem Herstellen und Schleuse mitversorgt werden
+- Truhen zum Aufstellen (`SPIELBUCH.md`, Abschnitt 8) und das gemeinsame Lager im Hafen, aus denen Craften und Schleuse mitversorgt werden
 - Alles Unumkehrbare braucht beide, auch wenn einer lange fort ist. Dafür gibt es „eigene Kopie der Welt“ (`SPIELBUCH.md`, Abschnitt 16).
 - Bewusstlose an die Oberfläche ziehen, Seil, Zuwerfen, gemeinsame Kartenzeichen
 - Speichern alle 5 Sekunden und bei allem Wichtigen. Beide Geräte halten den letzten Stand.
@@ -343,6 +343,19 @@ Voraussetzung: M13. Grafik-Chat. Regeln in `SPIELBUCH.md`, Abschnitt 19.
 - Zusammen klingt ungefähr ein Drittel der Zeit Musik, nie zwei Stücke zugleich, nie um 19 Uhr
 - Schalter „Musik aus“ neben dem Regler. Test: Ohne Musik fehlt kein Hinweis.
 - Datei zum Anhören, mit „Daniel entscheidet:“
+
+### M18: Tasche, Schnellleiste und Daniels Funde
+Voraussetzung: M14. Fenster-Chat. **Zwei PRs.** Regeln in `SPIELBUCH.md`, Abschnitt 2, 8 und 11.
+
+**Zuerst, was Daniel am 29.12.2026 beim Spielen aufgefallen ist:**
+
+- „Nicht hier.“ und „Dafür fehlt dir etwas.“ stehen links unten, obwohl man rechts craftet. Beim Craften gehören sie unter den Knopf, in der Welt über die Figur. Statt „Nicht hier.“ steht dort der Grund, etwa „Geht nur im Haus.“
+- Der Hinweis „E Schleuse“ steht unter der Figur. Er gehört über das Ding, über die Luftblasen.
+- Fährt man in der Rezeptliste über die Nachbarzeile, schneidet sie den hellen Rahmen des gewählten Rezepts ab.
+- Wörter: „Geht jetzt“ wird „Sofort craftbar“, „Hast du“ wird „Schon in der Tasche“, „Hast du gerade nicht.“ wird „Keiner in der Tasche.“ Bei Dingen, die man schon hat und nur einmal braucht, steht nicht mehr, was fehlt.
+- Lebensbalken über Gegnern nach dem ersten Treffer, ohne Schalter
+
+**Dann die Tasche:** zweiter Reiter neben Craften, Schnellleiste durch Ziehen oder mit Zahlen selbst füllen. Alles auch nur mit Tastatur. Die Belegung gehört zum Spielstand, das Feld dafür kommt nach Regel 4 in den PR.
 
 ### M15: Die Karte
 Voraussetzung: F14. Fenster-Chat. Regeln in `SPIELBUCH.md`, Abschnitt 6.

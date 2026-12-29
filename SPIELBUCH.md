@@ -47,6 +47,7 @@ Du lebst auf einer Felsnadel im Meer und senkst es Stufe für Stufe ab. Was eben
 - **Reichweiten:** abbauen und benutzen 2 Felder, bauen 6, Waffen laut Tabelle.
 - **Links ist immer „Hand benutzen“:** Mit der Hacke wird abgebaut, mit der Waffe zugeschlagen. Die Leiste zeigt, was man hält.
 - **Verzeihen:** Sprung zählt kurz nach der Kante und kurz vor der Landung noch. Ausweichen bricht das Ausholen ab, aber nicht das Nachschwingen nach einem Schlag.
+- **Meldungen stehen dort, wo man hinschaut:** beim Craften direkt unter dem Knopf, in der Welt über der Figur. Nie in einer Ecke. Der Hinweis zum Benutzen steht über dem Ding, bei Bedarf über den Luftblasen, nie darunter.
 - **Sprache der Oberfläche:** Der Knopf heißt **Craften**, der Reiter ebenso. Nicht „Machen“, nicht „Herstellen“.
 
 ## 3. Luft und Tauchen
@@ -328,6 +329,13 @@ Das meiste baut man ab. Je Stufe verlangt mindestens ein Stoff einen eigenen Han
 
 **Taschenplatz:** unbegrenzt für Material. Verwalten soll keinen Spaß kosten. **Lager** im Hafen: Alles darin zählt beim Craften mit.
 
+### Tasche, Schnellleiste und Truhen
+
+- **C öffnet ein Fenster mit zwei Reitern:** Tasche und Craften. Die Tasche zeigt alles, was man dabei hat, in denselben Gruppen wie das Craften, mit Menge, Beschreibung und wofür man es braucht.
+- **Die Schnellleiste füllt man selbst:** Ding aus Tasche oder Craften auf einen Platz ziehen, oder darüberfahren und die Zahl drücken. Plätze tauscht man durch Ziehen, hinausziehen leert den Platz, das Ding bleibt in der Tasche. Platz 1 bis 3 nehmen nur Werkzeug, Nahkampf und Fernwaffe, 4 bis 9 alles, was man in die Hand nehmen, bauen oder essen kann.
+- **Neues legt sich selbst in den ersten freien Platz,** bis man die Leiste einmal selbst geordnet hat.
+- **Truhe:** 4 Treibholz, überall aufstellbar, so viele man will. Man gibt ihr einen Namen und eine Farbe. „Gleiches einräumen“ legt alles hinein, was dort schon liegt. Sie ist nie nötig, denn die Tasche ist unbegrenzt. Sie ist für Ordnung, fürs eigene Zuhause und zum Teilen zu zweit. Im Hafen und an Stützpunkten zählt der Inhalt beim Craften mit. Gegner lassen sie in Ruhe, und volle Truhen kann man nicht abbauen.
+
 ## 9. Craften
 
 **Werkplätze:** Hand (überall), Werkbank, Esse, Küche, Nähtisch, Werkstatt. Jeder hat seinen Platz im Hafen, wird einmal aufgebaut und wird schöner, wenn die passende Person einzieht. **Am ausgebauten Rastplatz geht alles von Werkbank, Nähtisch und Küche, was im Hafen schon steht,** und das Lager dort zählt mit. So läuft man nicht wegen einer Zutat zurück.
@@ -342,7 +350,7 @@ Das meiste baut man ab. Je Stufe verlangt mindestens ein Stoff einen eigenen Han
 
 Die Esse lohnt sich sofort: Dort verbessert man die ersten Waffen mit Beute aus dem Kalkgebirge. Die Eisenrezepte zeigt sie erst, wenn man Eisen kennt.
 
-**Finden statt suchen:** Die Rezepte sind von Anfang an in Gruppen geordnet: Werkzeug, Luft und Tauchen, Waffen, Bauteile, Einrichtung, Essen, Kleidung. Jede Gruppe hat ein eigenes Zeichen und erscheint erst, wenn es darin etwas gibt. Dazu „Geht jetzt“ ganz oben, ein Stern für eigene Lieblinge und ein **Suchfeld,** das auch Zutaten findet: Wer „Kalk“ tippt, sieht alles, wofür man Kalk braucht. Dieselben Gruppen gelten für Tasche und Lager.
+**Finden statt suchen:** Die Rezepte sind von Anfang an in Gruppen geordnet: Werkzeug, Luft und Tauchen, Waffen, Bauteile, Einrichtung, Essen, Kleidung. Jede Gruppe hat ein eigenes Zeichen und erscheint erst, wenn es darin etwas gibt. Dazu „Sofort craftbar“ ganz oben, ein Stern für eigene Lieblinge und ein **Suchfeld,** das auch Zutaten findet: Wer „Kalk“ tippt, sieht alles, wofür man Kalk braucht. Dieselben Gruppen gelten für Tasche und Lager.
 
 **Zu jeder fehlenden Zutat steht da, wo man sie zuletzt gefunden hat.** Kennt man sie noch nicht, steht dort die Stufe.
 
@@ -461,7 +469,8 @@ Drei Sätze zu je zwei Teilen, Jacke und Helm. Man sieht sie an der Figur, der S
 
   **Prüfregel für Kodo:** Hat man das Wasser schon dabei, ist jeder verkrustete Gegner schneller besiegt als mit dem Hammer. Muss man es erst holen, ist der Hammer schneller. In jeder Gegend mit verkrusteten Gegnern gibt es im Umkreis von 40 Feldern Wasser.
 - **Der erste verkrustete Gegner** steht neben einem Restsee mit losem Randstein. Läuft das Wasser aus, sieht man, was es mit ihm macht. Niemand erklärt es.
-- **Man sieht den Zustand am Tier,** nicht an Symbolen: Haarrisse, bevor die Kruste bricht, Tropfen und Glanz, solange es nass ist, matte Kristalle, kurz bevor sie wiederkommt. Beim Ausholen mit Eimer oder Spritze zeigt eine feine Linie die Flugbahn.
+- **Lebensbalken:** Nach dem ersten Treffer erscheint über dem Gegner ein schmaler Balken. Er zeigt Leben und Kruste, zuckt bei jedem Treffer und verschwindet 5 Sekunden nach dem letzten. Keine Schadenszahlen. So hat es Daniel am 29.12.2026 entschieden.
+- **Man sieht den Zustand auch am Tier selbst:** Haarrisse, bevor die Kruste bricht, Tropfen und Glanz, solange es nass ist, matte Kristalle, kurz bevor sie wiederkommt. Beim Ausholen mit Eimer oder Spritze zeigt eine feine Linie die Flugbahn.
 - **Niemand wird festgenagelt:** Wer gehalten, umgeworfen oder geblendet war, ist danach 4 Sekunden dagegen gefeit. Das gilt für Gegner.
 - **Unerreichbar heißt sicher für beide:** Wird ein Gegner von einem Platz aus beschossen, an den er nicht herankommt, sucht er sofort Deckung.
 - **Wenig Leben klingt anders als wenig Luft:** Der Herzschlag gehört der Luft. Wenig Leben hört man am Atem und sieht es an der Kerze.
