@@ -4,8 +4,9 @@ import { mixDown, type Part, type Stereo } from "./mix";
 import { hertzOf, readChords, readMelody, voicing, type Chord, type Step } from "./score";
 
 /**
- * Drei Entwürfe für die Titelmelodie (M7), zum Anhören. Sie sind noch nicht im Spiel, Daniel wählt eine aus. Jeder spielt
- * seine Melodie zweimal: zuerst fast nackt, dann mit Begleitung. `export.mjs` macht Dateien daraus.
+ * Drei Entwürfe aus M7. „Gute Nacht da oben“ ist die Titelmelodie. Vorgemerkt sind „Lose Planke“ für Steg und Angeln und
+ * „Der Pegel sinkt“ für die Tiefe. Jeder spielt seine Melodie zweimal: zuerst fast nackt, dann mit Begleitung.
+ * `export.mjs` macht Dateien daraus.
  */
 export interface Draft {
   readonly id: "abend" | "steg" | "tiefe";

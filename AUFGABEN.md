@@ -246,10 +246,10 @@ Voraussetzung: Verträge aus F8, Ziele aus K5. Regeln in `SPIELBUCH.md`, Abschni
 ### M7: Titelmelodie und Stimmprobe
 Voraussetzung: keine. Daniel hat M7 am 29.12.2026 vorgezogen, es wartet nicht mehr auf M9. Regeln in `SPIELBUCH.md`, Abschnitt 19.
 
-- Drei Entwürfe für die Titelmelodie, aus Code, zum Anhören in einer Datei. Daniel wählt.
-- Die gewählte Melodie in Bruchstücken im Riff
+- Drei Entwürfe für die Titelmelodie, aus Code, zum Anhören in einer Datei. Daniel hat am 29.12.2026 „Gute Nacht da oben“ gewählt.
+- Die gewählte Melodie in Bruchstücken im Riff, in einem eigenen PR. Mit „Daniel entscheidet:“.
 - Für jede Stimme des Prototyps eine Beschreibung in drei Sätzen: Alter, Klang, Eigenheit. Dazu drei Zeilen aus dem Prototyp als Probe, ohne Spoiler.
-- Aufgenommen wird noch nichts. Mit „Daniel entscheidet:“.
+- Aufgenommen wird noch nichts.
 
 ### M10: Lesbar bei Nacht
 Voraussetzung: keine, kann sofort beginnen. **Muss vor dem ersten Kampftest in `main` sein.** Regeln in `SPIELBUCH.md`, Abschnitt 18.

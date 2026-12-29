@@ -1,5 +1,7 @@
 # M7: Drei Entwürfe für die Titelmelodie
 
+**Gewählt am 29.12.2026: Nummer 1, „Gute Nacht da oben“.** „Lose Planke“ ist vorgemerkt für Steg und Angeln, „Der Pegel sinkt“ für die Tiefe.
+
 `drei-entwuerfe.mp4` spielt alle drei nacheinander, 2:43 Minuten. Jede Melodie kommt zweimal: zuerst fast allein, dann mit Begleitung.
 
 | | Name | Takt | Klang |
