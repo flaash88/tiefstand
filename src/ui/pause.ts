@@ -55,7 +55,7 @@ export function createPauseMenu(
     quests: [quests],
     settings: [difficulty.node, ...(volume ? [volume] : []), el("div", "choices", fullscreen.node)],
     controls: [el("div", "controls", ...keys)],
-    saves: saves ? [saves.node] : [],
+    saves: saves ? [difficulty.reminder, saves.node] : [],
   };
   const sections = SECTIONS.filter((id) => contents[id].length > 0).map((id) => {
     const name = texts.pause.sections[id];

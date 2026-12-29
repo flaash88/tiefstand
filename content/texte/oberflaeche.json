@@ -254,6 +254,8 @@
     "sound": "Ton",
     "difficulty": {
       "title": "Schwierigkeit",
+      "pending": "Gilt, sobald du weiterspielst.",
+      "pendingSave": "gilt erst, wenn du weiterspielst. Gehst du vorher oder nimmst eine Datei mit, bleibt es bei",
       "levels": {
         "gentle": { "name": "Gemütlich", "does": "Halber Schaden, mehr Luft. Was du findest, bleibt bei dir." },
         "normal": { "name": "Normal", "does": "Frische Funde bleiben liegen, wenn dir schwarz wird." },

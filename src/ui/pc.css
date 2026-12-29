@@ -87,7 +87,7 @@ html[data-cursor="none"] { cursor: none; }
 @keyframes appear { from { opacity: 0; } }
 
 @media (min-width: 1700px) and (min-height: 900px) {
-  .menu { width: 1236px; height: 700px; padding: 40px 42px 36px 60px; }
+  .menu { width: 1236px; height: 724px; padding: 40px 42px 36px 60px; }
   #ui .menu > .title { font-size: var(--t5); }
   .menu > p { font-size: 20px; }
   .parts { grid-template-columns: 330px minmax(0, 1fr); gap: 40px; margin-top: 30px; }
@@ -186,6 +186,10 @@ html[data-cursor="none"] { cursor: none; }
 #ui .level-choice strong { font-size: 17px; }
 #ui .level-choice span { font-weight: 500; font-size: 14px; line-height: 1.35; color: var(--salt-dim); }
 #ui .level-choice[aria-checked="true"] { color: var(--salt); background: var(--picked); --frame: var(--salt); }
+#ui .pending { margin: 0 3px 12px; font-size: 15px; line-height: 1.35; color: var(--salt); }
+.difficulty .heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; column-gap: 15px; }
+.difficulty .heading h2 { margin-top: 0; }
+#ui .difficulty .pending { margin: 0 3px; font-size: 14px; line-height: 1; }
 /* Auf niedrigen Bildschirmen passt sonst der letzte Knopf nicht mehr ins Bild. */
 @media (max-height: 800px) {
   #ui[data-controls="keys"] .volume { min-height: 36px; }
