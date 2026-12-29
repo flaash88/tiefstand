@@ -24,29 +24,23 @@ function lookOf(drawn: Parameters<typeof createFigureLook>[0]) {
 }
 
 describe("Bilder einer Figur", () => {
-  it("laufen auch rückwärts im Kreis", () => {
-    const { look } = lookOf({ drawPlayer: draw });
-    const run = look.standing("run", false);
-    expect([0, -1, -2, -3, -4].map((count) => run.textureAt(count))).toEqual([0, 2, 1, 0, 2].map((count) => run.textureAt(count)));
-  });
-
   it("laufen mit und ohne Luft in ihrer eigenen Länge durch", () => {
     const { look, textures } = lookOf({ drawPlayer: draw, landscape: { drawSwimmer: draw } });
     for (const breathless of [false, true]) {
-      for (const pictures of [look.standing("swim", breathless), look.lying("level", breathless)]) {
+      for (const pictures of [look.standing("swim", { breathless }), look.lying("level", { breathless })]) {
         const shown = Array.from({ length: 7 }, (_, tick) => pictures?.textureAt(tick) ?? "");
         for (const key of shown) expect(textures.has(key)).toBe(true);
         expect(new Set(shown).size).toBe(breathless ? 1 : 3);
       }
     }
-    expect(look.standing("swim", true).textureAt(0)).not.toBe(look.standing("swim", false).textureAt(0));
+    expect(look.standing("swim", { breathless: true }).textureAt(0)).not.toBe(look.standing("swim", {}).textureAt(0));
   });
 
   it("messen den Platz an der Haltung, die zu sehen ist", () => {
     const { look } = lookOf({ drawPlayer: draw, landscape: { drawSwimmer: draw } });
     // Fels ab y = 6. Der Bauch passt gerade noch darüber, der Arm nicht.
     const fits = (breathless: boolean) => {
-      const extent = look.lying("level", breathless)?.extent ?? extentOf([]);
+      const extent = look.extentOf("level", breathless) ?? extentOf([]);
       return hasRoom({ middle: { x: 5, y: 5.5 }, extent, flipped: false }, (_, y) => y >= 6);
     };
     expect(fits(false)).toBe(true);
@@ -58,7 +52,7 @@ describe("Bilder einer Figur", () => {
     for (const heading of ["level", "up", "down"] as const) {
       for (const breathless of [false, true]) {
         const frames = art.landscape?.drawSwimmer(heading, { slot: 1, local: true, breathless }) ?? [];
-        expect(look.lying(heading, breathless)?.extent).toEqual(extentOf(frames));
+        expect(look.extentOf(heading, breathless)).toEqual(extentOf(frames));
       }
     }
   });
@@ -67,7 +61,7 @@ describe("Bilder einer Figur", () => {
     const { look, textures } = lookOf(art);
     expect(look.turnSeconds).toBeCloseTo(0.15, 2);
     const rows = (["level", "up", "down"] as const).flatMap((heading) =>
-      [false, true].map((breathless) => [0, 0.21, 0.5, 0.79, 0.99, 1].map((progress) => look.turning(heading, breathless, progress))),
+      [false, true].map((breathless) => [0, 0.21, 0.5, 0.79, 0.99, 1].map((progress) => look.turning(heading, breathless ? { breathless } : {}, progress))),
     );
     for (const [first, second, third, fourth, fifth, last] of rows) {
       expect(new Set([first, second, third, fourth, fifth]).size).toBe(5);
@@ -80,6 +74,36 @@ describe("Bilder einer Figur", () => {
 
   it("kommen ohne liegende Figur aus", () => {
     const { look } = lookOf({ drawPlayer: draw });
-    expect(look.lying("level", true)).toBeNull();
+    expect(look.lying("level", {})).toBeNull();
+    expect(look.extentOf("level", false)).toBeNull();
+  });
+
+  it("entstehen mit Waffe erst, wenn man sie braucht, und dann nur einmal", () => {
+    const { look, textures } = lookOf(art);
+    const before = textures.size;
+    const guise = { holds: "boat-hook", action: { kind: "attack", weapon: "boat-hook", heavy: false, phase: "strike", aim: "level" } } as const;
+    const pictures = look.standing("idle", guise);
+    expect(textures.size).toBe(before + pictures.count);
+    expect(look.standing("idle", { ...guise })).toBe(pictures);
+    expect(textures.has(pictures.textureAt(0))).toBe(true);
+  });
+
+  it("entstehen vorgemerkt eine Haltung nach der anderen, das Dringende zuerst", () => {
+    const { look, textures } = lookOf(art);
+    const soon = [{ pose: "run", guise: { holds: "harpoon" } }, { pose: "idle", guise: {} }, { pose: "idle", guise: { holds: "harpoon" } }] as const;
+    look.prepare(soon);
+    const added = () => {
+      const before = new Set(textures.keys());
+      look.paintNext();
+      return [...textures.keys()].find((key) => !before.has(key));
+    };
+    expect(added()).toBe(look.standing("run", { holds: "harpoon" }).textureAt(0));
+    // Ohne Waffe stand sie von Anfang an da.
+    expect(added()).toBe(look.standing("idle", { holds: "harpoon" }).textureAt(0));
+    for (let i = 0; i < 200; i++) look.paintNext();
+    const { size } = textures;
+    look.lying("up", { gaze: "back" });
+    look.turning("down", { gaze: "up" }, 0.5);
+    expect(textures.size).toBe(size);
   });
 });

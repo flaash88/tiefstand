@@ -115,9 +115,9 @@ export function situationOf(player: PlayerState, feet: Vec2, look: FigureLook, b
     isInWater: isSwimming(player, world, tuning),
     turnSeconds: look.turnSeconds,
     hasRoom(heading, ahead = 0) {
-      const pictures = look.lying(heading, breathless);
+      const extent = look.extentOf(heading, breathless);
       const place = { x: middle.x + velocity.x * ahead, y: middle.y + velocity.y * ahead };
-      return pictures !== null && hasRoom({ middle: place, extent: pictures.extent, flipped: facing === "left" }, world.isSolid);
+      return extent !== null && hasRoom({ middle: place, extent, flipped: facing === "left" }, world.isSolid);
     },
   };
 }

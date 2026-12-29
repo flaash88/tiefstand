@@ -13,11 +13,11 @@ Diese Liste sorgt dafür, dass nichts Übliches vergessen wird. Sie stammt vom 2
 - [x] Der Browser wird gebeten, die Daten zu behalten
 - [x] Craften mit Gruppen, Suche, Lieblingen, fehlenden Mengen, mehreren auf einmal
 - [x] Der Grund steht dort, wo man hinschaut, wenn etwas nicht geht
-- [ ] Figur schaut zur Maus (F12, M13)
-- [ ] Treffer, die man sieht und spürt: Stillstand, Rückstoß, Splitter (F12, M13)
+- [x] Figur schaut zur Maus (F12, M13)
+- [x] Treffer, die man sieht und spürt: Stillstand, Rückstoß, Splitter (F12, M13)
 - [ ] Dasselbe mit Ton (M11, M13)
-- [ ] Jeder Angriff kündigt sich an, auch nachts lesbar (F12, M13)
-- [ ] Nach einem Treffer kurz sicher, und man sieht es (F12, M13)
+- [x] Jeder Angriff kündigt sich an, auch nachts lesbar (F12, M13)
+- [x] Nach einem Treffer kurz sicher, und man sieht es (F12, M13)
 - [x] Lebensbalken nach dem ersten Treffer, mit Kruste (F12, M18)
 - [x] Kleine Gestrandete lassen sich ohne Schaden retten (F12)
 - [ ] Tasche als Fenster, Schnellleiste durch Ziehen und mit Zahlen (M18)
