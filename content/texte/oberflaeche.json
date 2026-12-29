@@ -134,8 +134,32 @@
   "desk": {
     "tool": "Wirkt von selbst, solange du es hast.",
     "placeable": "Klick: in die Hand. Rechtsklick: gleich losbauen.",
-    "recipe": "Klick: eines craften. Rechtsklick: mehrere.",
-    "harborRecipe": "Entsteht nur im Haus. Klick: eines craften. Rechtsklick: mehrere."
+    "sections": {
+      "now": "Geht jetzt",
+      "favourites": "Lieblinge",
+      "tool": "Werkzeug",
+      "diving": "Luft und Tauchen",
+      "weapon": "Waffen",
+      "building": "Bauteile",
+      "furniture": "Einrichtung",
+      "food": "Essen",
+      "clothing": "Kleidung",
+      "named": "Heißt so",
+      "needing": "Braucht das"
+    },
+    "search": "Rezepte suchen",
+    "searchFor": "Suchen, auch Zutaten",
+    "nothing": "Dazu fällt dir nichts ein. Dem Meer auch nicht.",
+    "missing": "{count} fehlt",
+    "missingMany": "{count} fehlen",
+    "favourite": "Liebling",
+    "harborOnly": "Geht nur im Haus.",
+    "many": "Rechtsklick: gleich mehrere.",
+    "keys": {
+      "craft": "E",
+      "favourite": "L",
+      "search": "Tab"
+    }
   },
   "hotbar": {
     "none": "Hast du gerade nicht.",

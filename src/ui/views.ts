@@ -9,6 +9,7 @@ import type {
   ItemDef,
   ItemId,
   MapObject,
+  Mood,
   ObjectId,
   PlayerFocus,
   PlayerState,
@@ -364,6 +365,8 @@ export interface DialogView {
   readonly running: DialogState;
   /** `null` ist die erzählende Stimme. */
   readonly speaker: string | null;
+  readonly voice: VoiceId | null;
+  readonly mood: Mood | undefined;
   readonly lines: readonly string[];
   /** Leer: Es geht ohne Auswahl weiter. */
   readonly choices: readonly DialogChoice[];
@@ -379,6 +382,8 @@ export function dialogView({ content, state, localPlayer }: Pick<GameHandle, "co
     shown = {
       running,
       speaker: node.speaker === null ? null : voiceName({ content, state }, node.speaker),
+      voice: node.speaker,
+      mood: node.mood,
       lines: node.lines,
       choices: visibleChoices(content, state, running),
     };

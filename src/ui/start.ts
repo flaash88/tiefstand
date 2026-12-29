@@ -3,6 +3,7 @@ import { latestSlot } from "../engine/saves";
 import texts from "../../content/texte/oberflaeche.json";
 import { button, el, keepConfirmKeys, onTap, pixelArt, setVar } from "./dom";
 import { createHarbor, type Tide } from "./harbor";
+import { mountLettering } from "./lettering";
 import { createLogo } from "./logo";
 import { createFullscreenButton, toggleFullscreen } from "./fullscreen";
 import pcStyles from "./pc.css?inline";
@@ -253,6 +254,7 @@ export const mountStart: MountStart = (root, slots) => {
   measure();
 
   defineCursors(document.documentElement);
+  mountLettering(root, signal);
   const style = el("style", "", styles, pcStyles, startStyles);
   root.append(style, node);
   window.addEventListener("resize", measure, { signal });

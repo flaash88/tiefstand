@@ -82,8 +82,13 @@ export interface RecipeFile {
   readonly recipes: readonly RecipeDef[];
 }
 
+/** Ordnung im Craften-Fenster. `diving`: Luft und Tauchen, `building`: Bauteile. */
+export type RecipeGroup = "tool" | "diving" | "weapon" | "building" | "furniture" | "food" | "clothing";
+
 export interface RecipeDef {
   readonly id: RecipeId;
+  /** Fehlt sie, folgt sie aus dem Ergebnis: Werkzeug, Luft und Tauchen, sonst Bauteile. */
+  readonly group?: RecipeGroup;
   readonly station: "anywhere" | "harbor";
   readonly cost: readonly ItemStack[];
   readonly result: ItemStack;

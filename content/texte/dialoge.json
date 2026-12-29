@@ -573,6 +573,9 @@
         {
           "id": "verletzt",
           "speaker": "veit",
+          "mood": "laughing",
+          "mood": "laughing",
+          "mood": "silent",
           "lines": [
             "Nur in der Ehre. Ein Taucher, dem das Wasser abhandenkommt.",
             "Das passiert den Besten. Den anderen auch, aber die reden nicht darüber."
@@ -600,6 +603,7 @@
         {
           "id": "rohr",
           "speaker": "veit",
+          "mood": "laughing",
           "lines": [
             "Die Luft ist aus einem Rohr gekommen. Druck vom Stausee, hat die Frau mit der Glocke gesagt.",
             "Ich hab genickt. Nicken kann ich."
@@ -644,6 +648,7 @@
         {
           "id": "trocken",
           "speaker": "veit",
+          "mood": "laughing",
           "lines": [
             "Schau dir das an. Schon trocken. So schnell war bei mir noch nie etwas trocken.",
             "„Ich geh, sobald es trocken ist“, hab ich immer gesagt. Elf Jahre lang. Jetzt hab ich den Salat."
@@ -682,6 +687,7 @@
         {
           "id": "war",
           "speaker": "veit",
+          "mood": "silent",
           "lines": [
             "…",
             "Vier Monate hab ich geschimpft, weil sie nicht kommt. Das nehm ich zurück. Alles."
@@ -716,6 +722,7 @@
         {
           "id": "hallo",
           "speaker": "veit",
+          "mood": "laughing",
           "lines": [
             "Du schon wieder. Schön.",
             "Ich hatte gerade angefangen, mit der Dose zu reden. Sie hört besser zu als du.",

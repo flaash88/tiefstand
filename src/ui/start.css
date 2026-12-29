@@ -28,20 +28,20 @@
 #ui .berths.settling * { pointer-events: none; }
 .listed .berths { opacity: 1; animation: rise-in 0.5s ease-out; }
 .berth {
-  --frame: rgb(185 191 174 / 0.5);
+  --frame: var(--line-dim);
   position: relative;
   display: flex;
   background: rgb(11 30 42 / 0.92);
-  box-shadow: 0 calc(-1 * var(--px)) 0 var(--frame), 0 var(--px) 0 var(--frame), calc(-1 * var(--px)) 0 0 var(--frame), var(--px) 0 0 var(--frame);
+  box-shadow: var(--edge);
 }
-.berth.selected { --frame: var(--brass); background: rgb(22 50 63 / 0.96); }
+.berth.selected { --frame: var(--salt); background: var(--picked); }
 #ui .berth-play { flex: 1; min-height: 56px; padding: 0 20px; grid-auto-flow: column; justify-content: start; gap: 18px; text-align: left; }
 #ui .used .berth-play { padding: 0 20px 0 0; }
 #ui .berth :is(.berth-play, .berth-remove):focus-visible { outline: 0; }
 #ui .berth-play.down { translate: 0 2px; }
-.berth strong { font-size: 18px; white-space: nowrap; }
-.vacant { --frame: rgb(185 191 174 / 0.25); }
-.vacant strong { font-weight: 500; font-size: 16px; color: var(--salt-dim); }
+.berth strong { white-space: nowrap; }
+.vacant { --frame: rgb(95 81 56 / 0.6); }
+.vacant strong { color: var(--salt-dim); }
 
 .berth-picture { position: relative; overflow: hidden; width: 192px; height: 108px; background: linear-gradient(#21485a 58%, #d8f6f5 58% calc(58% + 2px), #1c6f86 calc(58% + 2px), #0f3c4c); }
 /* Vom Bild ist nur die Mitte zu sehen, dafür Punkt für Punkt: das Haus und wer davorsteht. */
@@ -68,8 +68,6 @@
   .logo canvas { --size: 7; }
   .berths { gap: 20px; }
   .berth-picture { width: 256px; height: 144px; }
-  .berth strong { font-size: 23px; }
-  .vacant strong { font-size: 19px; }
   .facts { gap: 11px; }
   .facts > span:last-child { font-size: 18px; }
   .notches i { width: 24px; height: 8px; }

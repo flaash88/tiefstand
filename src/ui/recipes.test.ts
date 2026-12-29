@@ -1,0 +1,111 @@
+import { describe, expect, it } from "vitest";
+import type { GameContent, ItemDef, PlayerState, RecipeDef } from "../contracts";
+import { createSoloSession } from "../core/soloSession";
+import { testContent, testMap } from "../core/testContent";
+import { groupOf, GROUPS, moved, sectionsOf } from "./recipes";
+import { ownPlayer } from "./views";
+
+const make = (id: string, cost: Record<string, number>, change: Partial<RecipeDef> = {}): RecipeDef => ({
+  id,
+  station: "anywhere",
+  cost: Object.entries(cost).map(([item, count]) => ({ item, count })),
+  result: { item: id, count: 1 },
+  ...change,
+});
+const items: readonly ItemDef[] = [
+  { id: "kalk", kind: "material" },
+  { id: "holz", kind: "material" },
+  { id: "saege", kind: "tool", miningPower: 1 },
+  { id: "tasche", kind: "tool", airBonusSeconds: 15 },
+  { id: "block", kind: "placeable", places: "ladder" },
+  { id: "suppe", kind: "material" },
+];
+const names: Record<string, string> = { kalk: "Kalkstein", holz: "Treibholz", saege: "Große Säge", tasche: "Lufttasche", block: "Riffblock", suppe: "Süße Suppe" };
+const map = testMap(["....", "####"], { x: 1, y: 0 }, 1);
+const contentWith = (recipes: readonly RecipeDef[], all = items, called = names): GameContent => {
+  const base = testContent(map, { items: all, recipes });
+  return { ...base, texts: { ...base.texts, items: Object.fromEntries(Object.entries(called).map(([id, name]) => [id, { name, description: "" }])) } };
+};
+const content = contentWith([
+  make("saege", { holz: 9 }),
+  make("tasche", { kalk: 5 }),
+  make("block", { kalk: 2 }),
+  make("suppe", { holz: 1 }, { group: "food", station: "harbor" }),
+]);
+const start = ownPlayer(createSoloSession(content, { seed: 1 }));
+const carrying = (counts: Record<string, number>): PlayerState => ({ ...start, inventory: { counts } });
+const order = (player: PlayerState, inHarbor = true, liked: readonly string[] = [], query = "", from = content) =>
+  sectionsOf(from, player, inHarbor, new Set(liked), query).map(({ id, recipes }) => [id, ...recipes.map((recipe) => recipe.id)]);
+
+describe("Rezepte in Gruppen", () => {
+  it("leitet die Gruppe aus dem Ergebnis ab, solange keine dabeisteht", () => {
+    expect(content.recipes.map((recipe) => groupOf(content, recipe))).toEqual(["tool", "diving", "building", "food"]);
+  });
+  it("zeigt nur Gruppen, in denen es etwas gibt", () => {
+    expect(order(carrying({}))).toEqual([["tool", "saege"], ["diving", "tasche"], ["building", "block"], ["food", "suppe"]]);
+  });
+  it("stellt nach oben, was gerade geht, und führt es unten nicht noch einmal", () => {
+    expect(order(carrying({ kalk: 2 }))).toEqual([["now", "block"], ["tool", "saege"], ["diving", "tasche"], ["food", "suppe"]]);
+  });
+  it("lässt weg, was nur im Haus geht, wenn man draußen ist", () => {
+    expect(order(carrying({ holz: 1 }))[0]).toEqual(["now", "suppe"]);
+    expect(order(carrying({ holz: 1 }), false).map(([id]) => id)).not.toContain("now");
+  });
+  it("sammelt Lieblinge und stellt sie unter „Geht jetzt“ voran", () => {
+    expect(order(carrying({}), true, ["block"])[0]).toEqual(["favourites", "block"]);
+    expect(order(carrying({ kalk: 5 }), true, ["block"])[0]).toEqual(["now", "block", "tasche"]);
+  });
+  it("stellt fertiges Werkzeug ans Ende seiner Gruppe", () => {
+    const two = contentWith([make("saege", { holz: 1 }), make("hacke", { holz: 9 })], [...items, { id: "hacke", kind: "tool", miningPower: 1 }]);
+    expect(order(carrying({ saege: 1 }), true, [], "", two)).toEqual([["tool", "hacke", "saege"]]);
+  });
+});
+
+describe("Suche", () => {
+  it.each(["säge", "SAGE", "saege", "  grosse sä", "große säge"])("findet die Große Säge mit „%s“", (query) => {
+    expect(order(carrying({}), true, [], query)).toEqual([["named", "saege"]]);
+  });
+  it("findet auch, wofür man eine Zutat braucht, das Naheliegende zuerst", () => {
+    expect(order(carrying({}), true, [], "kalk")).toEqual([["needing", "block", "tasche"]]);
+    expect(order(carrying({}), true, [], "holz")).toEqual([["needing", "suppe", "saege"]]);
+  });
+  it("verbindet Name und Zutat", () => expect(order(carrying({}), true, [], "luft kalk")).toEqual([["needing", "tasche"]]));
+  it("bleibt leer, wenn nichts passt", () => expect(order(carrying({}), true, [], "wolke")).toEqual([]));
+  it("zeigt bei lauter Leerzeichen wieder alles", () => expect(order(carrying({}), true, [], "   ")).toHaveLength(4));
+});
+
+describe("60 erfundene Rezepte", () => {
+  const many = Array.from({ length: 60 }, (_, index) => make(`ding-${index}`, { kalk: 1 + (index % 9), holz: 1 + (index % 4) }, { group: GROUPS[index % GROUPS.length] ?? "tool" }));
+  const big = contentWith(many, [...items, ...many.map(({ id }): ItemDef => ({ id, kind: "material" }))], { ...names, ...Object.fromEntries(many.map(({ id }) => [id, id])) });
+
+  it.each([0, 4, 99])("stehen mit je %i Kalk und Holz jedes genau einmal da", (count) => {
+    const shown = sectionsOf(big, carrying({ kalk: count, holz: count }), true, new Set(["ding-3", "ding-40"])).flatMap(({ recipes }) => recipes.map(({ id }) => id));
+    expect(shown.toSorted()).toEqual(many.map(({ id }) => id).toSorted());
+  });
+  it("lassen sich mit einer Taste ganz durchlaufen, hin und zurück", () => {
+    const sections = sectionsOf(big, carrying({ kalk: 4, holz: 4 }), true, new Set());
+    const walk = (from: string | null, move: "next" | "previous") => {
+      const seen = [from];
+      for (let i = 0; i < 80; i++) seen.push(moved(sections, seen.at(-1) ?? null, move));
+      return new Set(seen);
+    };
+    expect(walk(moved(sections, null, "first"), "next").size).toBe(60);
+    expect(walk(moved(sections, "ding-0", "last"), "previous").size).toBe(60);
+  });
+  it("springen gruppenweise", () => {
+    const sections = sectionsOf(big, carrying({}), true, new Set());
+    const [first, second] = sections;
+    const top = first?.recipes[0]?.id ?? "";
+    const next = moved(sections, top, "nextSection");
+    expect(next).toBe(second?.recipes[0]?.id);
+    expect(moved(sections, second?.recipes[1]?.id ?? "", "previousSection")).toBe(next);
+    expect(moved(sections, next, "previousSection")).toBe(top);
+    expect(moved(sections, top, "previousSection")).toBe(top);
+  });
+});
+
+it("wählt das erste Rezept, wenn das bisherige nicht mehr dasteht", () => {
+  const sections = sectionsOf(content, carrying({}), true, new Set(), "kalk");
+  expect(moved(sections, "saege", "next")).toBe("block");
+  expect(moved([], "saege", "next")).toBeNull();
+});

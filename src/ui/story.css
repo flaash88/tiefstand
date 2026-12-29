@@ -13,7 +13,7 @@
   background: rgb(11 30 42 / 0.9);
   animation: appear 0.2s ease-out;
 }
-.radio .speaker, .log .speaker { color: var(--brass); font-size: 13px; letter-spacing: 0.04em; }
+.radio .speaker, .log .speaker { display: block; margin-bottom: 4px; color: var(--brass); }
 #ui .radio p { min-height: 1.4em; font-size: 16px; line-height: 1.4; }
 #ui .radio .spoken { position: absolute; width: 1px; height: 1px; min-height: 0; overflow: hidden; clip-path: inset(50%); }
 .signal { position: absolute; right: 14px; top: 13px; display: flex; align-items: flex-end; gap: 3px; height: 14px; }
@@ -69,8 +69,8 @@
 /* ---- Quests ---- */
 
 .quests { position: absolute; left: var(--left); top: calc(var(--top) + min(42vh, 170px * var(--hud, 1)) + 26px); width: 270px; display: grid; gap: 10px; }
-.quest { padding: 7px 11px 9px; background: rgb(11 30 42 / 0.72); border-left: 3px solid var(--brass); }
-.quest strong { color: var(--brass); }
+.quest { padding: 9px 12px 10px; background: rgb(11 30 42 / 0.92); border-left: 3px solid var(--brass); }
+.quest strong { display: block; margin-bottom: 4px; color: var(--brass); }
 .quest p { font-size: 14px; line-height: 1.35; }
 .quest.news { animation: news 1.4s ease-out; }
 .talking .quests { visibility: hidden; }
@@ -139,8 +139,6 @@
   .side-open .signal { display: none; }
   #ui .sound { font-size: 11px; }
 }
-
-.reading .clock { margin-top: 4px; letter-spacing: 0; }
 
 /* ---- Laden ---- */
 

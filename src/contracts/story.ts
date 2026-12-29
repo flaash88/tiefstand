@@ -164,11 +164,15 @@ export interface DialogDef {
   readonly nodes: readonly DialogNode[];
 }
 
+/** Gesicht zum Text. Ohne Angabe schaut die Person ruhig. */
+export type Mood = "laughing" | "silent";
+
 export interface DialogNode {
   readonly id: DialogNodeId;
   /** `null` ist die erzählende Stimme, zum Beispiel beim Betrachten eines Gegenstands. */
   readonly speaker: VoiceId | null;
   readonly lines: readonly string[];
+  readonly mood?: Mood;
   /** Weiter ohne Auswahl. Fehlen `next` und `choices`, endet hier das Gespräch. */
   readonly next?: DialogNodeId;
   readonly choices?: readonly DialogChoice[];

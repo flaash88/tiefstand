@@ -26,26 +26,26 @@ html[data-cursor="none"] { cursor: none; }
 
 #ui[data-controls="keys"] .staff { width: calc(14px * var(--hud)); height: min(42vh, calc(170px * var(--hud))); }
 #ui[data-controls="keys"] .marker { left: calc(50% - 4px); }
-#ui[data-controls="keys"] .reading span { font-size: calc(12px * var(--hud)); }
-#ui[data-controls="keys"] .reading strong { font-size: calc(19px * var(--hud)); }
 #ui[data-controls="keys"] .materials .chip { pointer-events: auto; }
 /* Tasche und Menü nebeneinander, das Material davor. */
 #ui[data-controls="keys"] .menu-button { top: calc(var(--top) + 2px); }
 #ui[data-controls="keys"] .bag-button { right: calc(var(--right) + 72px); }
 #ui[data-controls="keys"] .materials { right: calc(var(--right) + 142px); max-width: calc(50vw - 300px); }
-#ui[data-controls="keys"].side-open :is(.materials, .menu-button, .bag-button) { display: grid; }
+#ui[data-controls="keys"].side-open :is(.menu-button, .bag-button) { display: grid; }
+/* Im Craften-Fenster steht das Material selbst. */
+#ui[data-controls="keys"].side-open:not(:has(.desk:not(.hidden))) .materials { display: grid; }
 
 /* ---- Schnellleiste ---- */
 
 .hotbar { position: absolute; left: 50%; bottom: var(--bottom); transform: translateX(-50%); display: flex; gap: 11px; }
 #ui .slot {
-  --frame: var(--salt-dim);
+  --frame: var(--line-dim);
   position: relative;
   width: 54px;
   height: 54px;
   margin: 3px;
   background: var(--ink);
-  box-shadow: 0 calc(-1 * var(--px)) 0 var(--frame), 0 var(--px) 0 var(--frame), calc(-1 * var(--px)) 0 0 var(--frame), var(--px) 0 0 var(--frame);
+  box-shadow: var(--edge);
 }
 #ui .slot.hidden { display: none; }
 #ui .slot.in-hand { --frame: var(--brass); background: #4a3218; }
@@ -54,7 +54,7 @@ html[data-cursor="none"] { cursor: none; }
 #ui .slot.none .pixels { opacity: 0.35; }
 .slot kbd { position: absolute; left: -4px; top: -6px; }
 .slot.none kbd { opacity: 0.7; }
-.slot .count { position: absolute; right: 2px; bottom: -1px; padding: 0 3px; font-size: 14px; background: var(--ink); }
+.slot .count { position: absolute; right: 2px; bottom: -1px; padding: 0 3px; background: var(--ink); }
 .slot .count:empty { display: none; }
 
 #ui[data-controls="keys"] .messages { bottom: calc(var(--bottom) + 84px); left: 50%; max-width: 420px; }
@@ -65,45 +65,23 @@ html[data-cursor="none"] { cursor: none; }
 /* Das Bauteil liegt bereit, jetzt gehört es in die Hand. */
 #ui .hotbar.wanted .slot:not(.none) { filter: drop-shadow(0 0 5px var(--brass)); animation: beckon 1.1s ease-in-out infinite; }
 
-/* ---- Tasche am PC ---- */
-
-.desk { top: calc(var(--top) + 78px); bottom: auto; max-height: calc(100vh - var(--top) - var(--bottom) - 90px); }
-.desk .columns { display: grid; grid-template-columns: minmax(150px, 1fr) minmax(0, 2.4fr); gap: 22px; padding: 6px 16px 18px; }
-.desk .columns::after { display: none; }
-.desk .slots { display: flex; flex-wrap: wrap; gap: 11px; padding: 3px 0; }
-.desk .empty { padding: 8px 0 !important; text-align: left; }
-.desk .recipes { display: grid; grid-template-columns: repeat(auto-fill, minmax(216px, 1fr)); gap: 13px; padding: 3px; }
-#ui .recipe {
-  --frame: var(--ink-soft);
-  position: relative;
-  grid-template-columns: 42px 1fr;
-  gap: 12px;
-  align-items: center;
-  place-items: center start;
-  min-height: 74px;
-  padding: 8px 12px;
-  box-shadow: 0 calc(-1 * var(--px)) 0 var(--frame), 0 var(--px) 0 var(--frame), calc(-1 * var(--px)) 0 0 var(--frame), var(--px) 0 0 var(--frame);
-}
-#ui .recipe.ready { --frame: var(--brass); background: #3a2a18; }
-#ui .recipe.down { transform: translateY(2px); }
-#ui .recipe:not(.ready) .picture { opacity: 0.55; }
-.recipe .state { font-size: 12px; color: var(--sea); }
-.recipe .state:empty { display: none; }
-@media (max-width: 1100px) {
-  .desk .columns { grid-template-columns: minmax(0, 1fr); gap: 12px; }
-}
-
 /* Schleuse und Gespräch rücken am PC näher an die Figur. */
 #ui[data-controls="keys"] .sluice { top: 50%; right: auto; left: calc(50% + 190px); width: min(440px, calc(50vw - 190px - var(--right))); transform: translateY(-50%); animation-name: appear; }
-#ui[data-controls="keys"] .dialog-box { bottom: calc(var(--bottom) + 40px); }
+#ui[data-controls="keys"] .dialog-box { bottom: calc(var(--bottom) + 24px); }
+@media (min-width: 1700px) and (min-height: 900px) {
+  #ui[data-controls="keys"] .dialog-box { --face: 4; width: 920px; padding: 24px 30px; gap: 33px; }
+  #ui[data-controls="keys"] .dialog-box.in-person { width: 1230px; padding: 24px 30px 24px 24px; }
+  #ui .dialog-box .speaker { font-size: var(--t3); }
+  .dialog-box p { font-size: 25px; }
+  .dialog-box .choices { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 15px 18px; }
+  #ui .dialog-box .choice { min-height: 54px; font-size: 20px; }
+}
 
 /* ---- Hinweis beim Überfahren ---- */
 
 .tooltip { position: absolute; left: 0; top: 0; box-sizing: border-box; width: max-content; max-width: 290px; padding: 9px 13px; }
-.tooltip strong { font-size: 16px; }
+.tooltip strong { font: 400 var(--t2)/1.05 var(--pixel); }
 #ui .tooltip p { margin: 2px 0 6px; color: var(--salt-dim); font-size: 14px; }
 .tooltip small { display: block; margin-top: 6px; font-size: 12.5px; color: var(--sea); }
-.tooltip .need { display: flex; justify-content: space-between; gap: 24px; font-size: 13.5px; }
-.tooltip .need.short b { color: var(--rust); }
 
 @keyframes appear { from { opacity: 0; } }
