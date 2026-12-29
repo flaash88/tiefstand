@@ -6,7 +6,7 @@ import type { Bag } from "./bag";
 import { button, dropFocus, el, keepConfirmKeys, onTap, pixelArt, replay, setText } from "./dom";
 import { createFavourites } from "./favourites";
 import { figureOnScreen } from "./place";
-import { moved, sectionsOf, type Move, type Section, type SectionId } from "./recipes";
+import { filtersOf, moved, sectionsOf, type Filter, type Move, type Section, type SectionId } from "./recipes";
 import { drawSign } from "./signs";
 import type { Tooltip } from "./tooltip";
 import { countOf, itemDef, itemName, ownPlayer, recipeView, timesCraftable } from "./views";
@@ -62,6 +62,7 @@ export function createDesk(game: GameHandle, tooltip: Tooltip, onToggle: (isOpen
   let sections: readonly Section[] = [];
   let selected: RecipeId | null = null;
   let before: RecipeId | null = null;
+  let only: Filter | null = null;
   let seen: readonly unknown[] = [];
   let arranged = "";
   let inHarbor = false;
@@ -108,13 +109,37 @@ export function createDesk(game: GameHandle, tooltip: Tooltip, onToggle: (isOpen
   list.id = "rezepte";
   list.tabIndex = -1;
   list.setAttribute("role", "listbox");
-  /** Zeigt die Maus auf die Liste, bleibt sie, wie sie ist. Sonst träfe der nächste Klick ein anderes Rezept. */
-  const isHeld = () => list.matches(":hover");
-  list.addEventListener("pointerleave", () => {
-    if (isOpen) arrange();
+  const strip = el("div", "filters hidden");
+  strip.setAttribute("role", "group");
+  strip.setAttribute("aria-label", texts.desk.groups);
+  const shelf = el("div", "shelf", strip, list);
+  /** Zeigt die Maus auf Zeichen oder Liste, bleiben sie, wie sie sind. Sonst träfe der nächste Klick etwas anderes. */
+  const isHeld = () => shelf.matches(":hover");
+  shelf.addEventListener("pointerleave", () => {
+    if (isOpen && arrange()) settle();
   });
   list.setAttribute("aria-label", texts.bag.tabs.craft);
   const nothing = el("p", "nothing", texts.desk.nothing);
+
+  const filters = new Map<Filter, HTMLButtonElement>();
+  const filterOf = (id: Filter) => {
+    const known = filters.get(id);
+    if (known) return known;
+    const node = button("filter", texts.desk.sections[id], art(drawSign(id, DULL), "sign off"), art(drawSign(id, IVORY), "sign on"));
+    onTap(node, () => show(only === id ? null : id));
+    tooltip.attach(node, () => [el("strong", "", texts.desk.sections[id])]);
+    filters.set(id, node);
+    return node;
+  };
+  /** Zeigt nur eine Gruppe oder mit `null` wieder alles. Gesucht wird immer überall, darum gibt es nie beides zugleich. */
+  function show(filter: Filter | null): void {
+    only = filter;
+    search.value = "";
+    if (selected !== null) before = selected;
+    arrange();
+    list.scrollTop = 0;
+    settle();
+  }
 
   const search = el("input", "search");
   search.type = "text";
@@ -131,6 +156,7 @@ export function createDesk(game: GameHandle, tooltip: Tooltip, onToggle: (isOpen
   search.addEventListener("focus", release);
   search.addEventListener("input", () => {
     if (selected !== null) before = selected;
+    only = null;
     arrange();
     // Beim Tippen ist immer der erste Treffer gewählt.
     if (search.value.trim()) select(moved(sections, selected, "first"));
@@ -151,10 +177,11 @@ export function createDesk(game: GameHandle, tooltip: Tooltip, onToggle: (isOpen
   const leaveSearch = () => {
     if (document.activeElement === search) list.focus({ preventScroll: true });
   };
-  /** Nach einer Suche ohne Treffer ist wieder gewählt, was es vorher war. */
+  /** Gewählt ist immer etwas, das in der Liste steht: möglichst das von vorhin, sonst das Erste. */
   const settle = () => {
-    if (selected === null) select(before ?? moved(sections, null, "first"));
-    else reveal();
+    const isListed = (id: RecipeId | null) => sections.some(({ recipes }) => recipes.some((recipe) => recipe.id === id));
+    if (isListed(selected)) reveal();
+    else select(isListed(before) ? before : moved(sections, null, "first"));
   };
   // Wer neben das Feld klickt, will nicht mehr tippen. Knöpfe nehmen sich den Fokus nicht selbst.
   const clickedAway = ({ target }: PointerEvent) => {
@@ -203,7 +230,7 @@ export function createDesk(game: GameHandle, tooltip: Tooltip, onToggle: (isOpen
     favourites.toggle(selected);
     arrange();
     describe();
-    reveal();
+    settle();
   }
 
   const costOf = (item: ItemId, need: number, have: number) => {
@@ -282,12 +309,21 @@ export function createDesk(game: GameHandle, tooltip: Tooltip, onToggle: (isOpen
     }
   }
 
-  /** Stellt die Liste neu zusammen, wenn sich etwas verschoben hat. */
-  function arrange(): void {
+  /** Stellt Zeichen und Liste neu zusammen. Liefert, ob sich in der Liste etwas verschoben hat. */
+  function arrange(): boolean {
     mark();
-    sections = sectionsOf(content, ownPlayer(game), inHarbor, favourites.all(), search.value);
+    const player = ownPlayer(game);
+    const liked = favourites.all();
+    const shown = filtersOf(content, player, inHarbor, liked);
+    // Ist die gezeigte Gruppe leer geworden, steht wieder alles da.
+    if (only && !shown.includes(only)) only = null;
+    strip.classList.toggle("hidden", shown.length === 0);
+    const nodes = shown.map(filterOf);
+    if (nodes.length !== strip.childElementCount || nodes.some((node, index) => strip.children[index] !== node)) strip.replaceChildren(...nodes);
+    for (const [id, node] of filters) node.setAttribute("aria-pressed", String(only === id));
+    sections = sectionsOf(content, player, inHarbor, liked, search.value, only);
     const order = JSON.stringify(sections.map(({ id, recipes }) => [id, recipes.map((recipe) => recipe.id)]));
-    if (order === arranged) return;
+    if (order === arranged) return false;
     arranged = order;
     const { scrollTop } = list;
     list.replaceChildren(
@@ -295,6 +331,7 @@ export function createDesk(game: GameHandle, tooltip: Tooltip, onToggle: (isOpen
       ...(sections.length === 0 ? [nothing] : []),
     );
     list.scrollTop = scrollTop;
+    return true;
   }
 
   /* ---- Was man dabeihat ---- */
@@ -326,7 +363,7 @@ export function createDesk(game: GameHandle, tooltip: Tooltip, onToggle: (isOpen
     "side desk framed ruled hidden",
     el("header", "", el("strong", "title", texts.bag.tabs.craft), finder, closeButton),
     el("div", "scale-line"),
-    el("div", "workspace", list, detail),
+    el("div", "workspace", shelf, detail),
     el("div", "scale-line"),
     el("footer", "", el("h2", "", texts.bag.tabs.carried), empty, ...owned.map((entry) => entry.node)),
   );
@@ -357,11 +394,13 @@ export function createDesk(game: GameHandle, tooltip: Tooltip, onToggle: (isOpen
     isOpen = true;
     seen = [];
     search.value = "";
+    only = null;
     portrait.classList.remove("made");
     node.classList.remove("hidden", "on-left");
     node.parentElement?.classList.add("desk-open");
-    list.focus({ preventScroll: true });
     onToggle(true);
+    // Erst jetzt: Ein anderes Fenster, das dabei zugeht, gibt den Fokus ab.
+    list.focus({ preventScroll: true });
   }
   function close(): void {
     if (!isOpen) return;
@@ -394,6 +433,8 @@ export function createDesk(game: GameHandle, tooltip: Tooltip, onToggle: (isOpen
         return true;
       }
       if (code === "KeyE" || code === "Enter" || code === "NumpadEnter") {
+        // Steht der Fokus auf einem Knopf außerhalb, drückt Enter diesen Knopf.
+        if (code !== "KeyE" && document.activeElement instanceof HTMLButtonElement) return false;
         const recipe = chosen();
         if (recipe && !repeat) craft(recipe);
         return true;
@@ -424,11 +465,8 @@ export function createDesk(game: GameHandle, tooltip: Tooltip, onToggle: (isOpen
       empty.classList.toggle("hidden", owned.some(({ id }) => countOf(player.inventory, id) > 0));
       if (isFirst || !isHeld()) arrange();
       else mark();
-      if (isFirst) select(selected ?? moved(sections, null, "first"));
-      else {
-        describe();
-        if (!isHeld()) reveal();
-      }
+      describe();
+      if (isFirst || !isHeld()) settle();
       tooltip.refresh();
     },
     destroy() {

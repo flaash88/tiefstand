@@ -36,7 +36,15 @@
 
 /* ---- Liste ---- */
 
-.list { outline: 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 3px 6px 3px 3px; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+.shelf { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.filters { flex: none; display: flex; gap: 2px; padding: 3px 6px 10px 3px; }
+#ui .filters.hidden { display: none; }
+#ui .filter { flex: 0 1 34px; min-width: 0; height: 32px; display: grid; place-items: center; cursor: pointer; }
+#ui .filter:hover { background: var(--ink-soft); }
+#ui .filter[aria-pressed="true"] { --frame: var(--salt); background: var(--picked); box-shadow: var(--edge); }
+#ui .filter[aria-pressed="true"] .off, #ui .filter:not([aria-pressed="true"]) .on { display: none; }
+
+.list { flex: 0 1 auto; outline: 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 3px 6px 3px 3px; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 #ui .list h2 { display: flex; align-items: center; gap: 8px; margin: 16px 0 8px 8px; scroll-margin: 4px; }
 #ui .list h2:first-child { margin-top: 2px; }
 #ui .recipe { scroll-margin: 4px; width: 100%; min-height: var(--row); display: flex; align-items: center; gap: 12px; padding: 4px 8px; text-align: left; }

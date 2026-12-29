@@ -35,18 +35,48 @@ const spelledOut = (text: string) => text.toLowerCase().replaceAll("ä", "ae").r
 const searchable = (text: string) => `${plain(text)} ${spelledOut(text)}`;
 const wordsOf = (query: string) => plain(query).split(/\s+/).filter(Boolean);
 
-/** Alle Rezepte, jedes genau einmal. Leere Abschnitte fehlen. */
-export function sectionsOf(content: GameContent, player: PlayerState, inHarbor: boolean, favourites: ReadonlySet<RecipeId>, query = ""): readonly Section[] {
-  const entries = content.recipes.map((recipe, index) => {
+/** Was man einzeln ansehen kann, in der Reihenfolge der Zeichen über der Liste. */
+export type Filter = "now" | "favourites" | RecipeGroup;
+const FILTERS: readonly Filter[] = ["now", "favourites", ...GROUPS];
+/** Bis hierher sieht man die ganze Liste auf einen Blick. */
+const FEW = 6;
+
+function entriesOf(content: GameContent, player: PlayerState, inHarbor: boolean, favourites: ReadonlySet<RecipeId>) {
+  return content.recipes.map((recipe, index) => {
     const { status, cost } = recipeView(content, recipe, player, inHarbor);
     const missing = cost.reduce((sum, { need, have }) => sum + Math.max(0, need - have), 0);
     // Was fast geht, steht oben. Werkzeug, das man schon hat, steht unten.
     const rank = status === "ready" ? -1 : status === "owned" ? Infinity : missing;
-    return { recipe, index, rank, isReady: status === "ready", isFavourite: favourites.has(recipe.id) };
+    return { recipe, index, rank, isReady: status === "ready", isFavourite: favourites.has(recipe.id), group: groupOf(content, recipe) };
   });
-  type Entry = (typeof entries)[number];
-  const byRank = (a: Entry, b: Entry) => (a.rank === b.rank ? a.index - b.index : a.rank - b.rank);
-  const section = (id: SectionId, found: readonly Entry[]): readonly Section[] => (found.length === 0 ? [] : [{ id, recipes: found.map(({ recipe }) => recipe) }]);
+}
+type Entry = ReturnType<typeof entriesOf>[number];
+
+const byRank = (a: Entry, b: Entry) => (a.rank === b.rank ? a.index - b.index : a.rank - b.rank);
+const section = (id: SectionId, found: readonly Entry[]): readonly Section[] => (found.length === 0 ? [] : [{ id, recipes: found.map(({ recipe }) => recipe) }]);
+const likedFirst = (a: Entry, b: Entry) => Number(b.isFavourite) - Number(a.isFavourite) || a.index - b.index;
+const belongsTo = (filter: Filter, { isReady, isFavourite, group }: Entry) => (filter === "now" ? isReady : filter === "favourites" ? isFavourite : group === filter);
+
+/** Welche Zeichen über der Liste stehen. Leere Gruppen fehlen, und bei wenigen Rezepten braucht es gar keine. */
+export function filtersOf(content: GameContent, player: PlayerState, inHarbor: boolean, favourites: ReadonlySet<RecipeId>): readonly Filter[] {
+  if (content.recipes.length <= FEW) return [];
+  const entries = entriesOf(content, player, inHarbor, favourites);
+  return FILTERS.filter((filter) => entries.some((entry) => belongsTo(filter, entry)));
+}
+
+/**
+ * Alle Rezepte, jedes genau einmal. Leere Abschnitte fehlen.
+ * Mit `only` nur diese Gruppe, dann aber ganz: auch, was sonst unter „Geht jetzt“ oder bei den Lieblingen steht.
+ */
+export function sectionsOf(
+  content: GameContent,
+  player: PlayerState,
+  inHarbor: boolean,
+  favourites: ReadonlySet<RecipeId>,
+  query = "",
+  only: Filter | null = null,
+): readonly Section[] {
+  const entries = entriesOf(content, player, inHarbor, favourites);
 
   const words = wordsOf(query);
   if (words.length > 0) {
@@ -58,11 +88,13 @@ export function sectionsOf(content: GameContent, player: PlayerState, inHarbor: 
     return [...section("named", named.toSorted(byRank)), ...section("needing", needing.toSorted(byRank))];
   }
 
+  if (only) return section(only, entries.filter((entry) => belongsTo(only, entry)).toSorted(only === "now" ? likedFirst : byRank));
+
   const rest = entries.filter(({ isReady }) => !isReady);
   return [
-    ...section("now", entries.filter(({ isReady }) => isReady).toSorted((a, b) => Number(b.isFavourite) - Number(a.isFavourite) || a.index - b.index)),
+    ...section("now", entries.filter(({ isReady }) => isReady).toSorted(likedFirst)),
     ...section("favourites", rest.filter(({ isFavourite }) => isFavourite).toSorted(byRank)),
-    ...GROUPS.flatMap((group) => section(group, rest.filter(({ recipe, isFavourite }) => !isFavourite && groupOf(content, recipe) === group).toSorted(byRank))),
+    ...GROUPS.flatMap((group) => section(group, rest.filter((entry) => !entry.isFavourite && entry.group === group).toSorted(byRank))),
   ];
 }
 

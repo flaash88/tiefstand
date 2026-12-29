@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { GameContent, ItemDef, PlayerState, RecipeDef } from "../contracts";
 import { createSoloSession } from "../core/soloSession";
 import { testContent, testMap } from "../core/testContent";
-import { groupOf, GROUPS, moved, sectionsOf } from "./recipes";
+import { filtersOf, groupOf, GROUPS, moved, sectionsOf, type Filter } from "./recipes";
 import { ownPlayer } from "./views";
 
 const make = (id: string, cost: Record<string, number>, change: Partial<RecipeDef> = {}): RecipeDef => ({
@@ -34,8 +34,8 @@ const content = contentWith([
 ]);
 const start = ownPlayer(createSoloSession(content, { seed: 1 }));
 const carrying = (counts: Record<string, number>): PlayerState => ({ ...start, inventory: { counts } });
-const order = (player: PlayerState, inHarbor = true, liked: readonly string[] = [], query = "", from = content) =>
-  sectionsOf(from, player, inHarbor, new Set(liked), query).map(({ id, recipes }) => [id, ...recipes.map((recipe) => recipe.id)]);
+const order = (player: PlayerState, inHarbor = true, liked: readonly string[] = [], query = "", from = content, only: Filter | null = null) =>
+  sectionsOf(from, player, inHarbor, new Set(liked), query, only).map(({ id, recipes }) => [id, ...recipes.map((recipe) => recipe.id)]);
 
 describe("Rezepte in Gruppen", () => {
   it("leitet die Gruppe aus dem Ergebnis ab, solange keine dabeisteht", () => {
@@ -58,6 +58,32 @@ describe("Rezepte in Gruppen", () => {
   it("stellt fertiges Werkzeug ans Ende seiner Gruppe", () => {
     const two = contentWith([make("saege", { holz: 1 }), make("hacke", { holz: 9 })], [...items, { id: "hacke", kind: "tool", miningPower: 1 }]);
     expect(order(carrying({ saege: 1 }), true, [], "", two)).toEqual([["tool", "hacke", "saege"]]);
+  });
+});
+
+describe("Eine Gruppe allein", () => {
+  const many = contentWith([
+    ...content.recipes,
+    ...["a", "b", "c"].map((id) => make(id, { holz: 3 }, { group: "building" })),
+  ], [...items, ...["a", "b", "c"].map((id) => ({ id, kind: "material" as const }))]);
+  const filters = (player: PlayerState, liked: readonly string[] = [], from = many) => filtersOf(from, player, true, new Set(liked));
+
+  it("hat kein Zeichen, wenn nichts darin ist", () => {
+    expect(filters(carrying({}))).toEqual(["tool", "diving", "building", "food"]);
+  });
+  it("stellt „Geht jetzt“ und Lieblinge voran", () => {
+    expect(filters(carrying({ kalk: 2 }), ["saege"])).toEqual(["now", "favourites", "tool", "diving", "building", "food"]);
+  });
+  it("braucht bei sechs Rezepten keine Zeichen, bei sieben schon", () => {
+    const six = { ...many, recipes: many.recipes.slice(0, 6) };
+    expect(filters(carrying({ kalk: 2 }), ["saege"], six)).toEqual([]);
+    expect(many.recipes).toHaveLength(7);
+  });
+  it("zeigt sie ganz, auch was gerade geht oder Liebling ist", () => {
+    expect(order(carrying({ kalk: 2 }), true, ["b"], "", many, "building")).toEqual([["building", "block", "a", "b", "c"]]);
+  });
+  it("zeigt alle Lieblinge, auch die, die gerade gehen", () => {
+    expect(order(carrying({ kalk: 2 }), true, ["block", "saege"], "", many, "favourites")).toEqual([["favourites", "block", "saege"]]);
   });
 });
 
