@@ -94,6 +94,47 @@ describe("Wer nicht herankommt", () => {
   });
 });
 
+describe("Umdrehen", () => {
+  /** So oft dreht er in dieser Zeit um. */
+  const turnsOf = (g: ReturnType<typeof fight>, seconds: number) => {
+    let turns = 0;
+    let last = g.actor()?.facing;
+    for (let i = 0; i < seconds / STEP_SECONDS; i++) {
+      g.step();
+      const now = g.actor()?.facing;
+      if (now !== last) turns++;
+      last = now;
+    }
+    return turns;
+  };
+
+  it("ohne Ziel zittert keiner am Rand seines Platzes", () => {
+    for (const species of ["crab", "urchin"]) {
+      for (const seed of [1, 2, 3, 4]) {
+        // Die Figur ist weiter weg, als er sieht.
+        const g = hunt([stranded(species, 26, 4, { position: { x: 28.7, y: 4 } })], HALL, { x: 4, y: 3 });
+        g.patch({ seed });
+        expect(turnsOf(g, 60), `${species}, Startwert ${seed}`).toBeLessThan(25);
+        expect(Math.abs(g.actor()!.position.x - 26)).toBeLessThan(3);
+      }
+    }
+  });
+
+  it("wer Deckung sucht, geht ohne Zögern hinter den Pfosten, auf dem die Figur steht", () => {
+    const post = `${".".repeat(14)}#${".".repeat(15)}`;
+    const rows = [...HALL.slice(0, 3), post, post, "#".repeat(30)];
+    for (const species of ["crab", "urchin"]) {
+      for (const x of [11, 16.5, 18, 20]) {
+        const g = hunt([stranded(species, x, 5)], rows, { x: 14, y: 2 });
+        expect(turnsOf(g, 20), `${species} ab ${x}`).toBeLessThan(12);
+        for (let i = 0; i < 15 / STEP_SECONDS && (g.actor()?.coverSeconds ?? 0) < 4.9; i++) g.step();
+        g.run(3);
+        expect(Math.abs(g.actor()!.position.x - 14.5), `${species} ab ${x}`).toBeLessThan(1.5);
+      }
+    }
+  });
+});
+
 describe("Wer die Figur nicht mehr sieht", () => {
   it("vergisst sie nach einer Weile hinter einer festen Wand, auch wenn sie ganz nah bleibt", () => {
     const rows = [...HALL.slice(0, 4).map(() => `${".".repeat(13)}##${".".repeat(15)}`), "#".repeat(30)];
@@ -208,6 +249,25 @@ describe("Kalkigel im Gelände", () => {
     g.runUntil(() => g.heard("playerHurt").length > 0);
     expect(g.heard("strandedCrashed")).toEqual([]);
     expect(g.actor()?.position.y).toBeLessThan(3.1);
+  });
+
+  it("hüpft nicht vor einem Schlitz, in den er nicht passt", () => {
+    // Über der Stufe ist genau ein Feld Platz, so hoch wie er selbst. Die Krabbe ist flacher und kommt hinein.
+    const rows = [".".repeat(30), ".".repeat(30), `${".".repeat(12)}###${".".repeat(15)}`, ".".repeat(30), `${"#".repeat(15)}${".".repeat(15)}`, "#".repeat(30)];
+    const hops = (species: string) => {
+      const g = hunt([stranded(species, 20, 5, { action: { phase: "idle", elapsedSeconds: 0, target: "a" } })], rows, { x: 10, y: 3 });
+      let airborne = 0;
+      let furthest = 20;
+      for (let i = 0; i < 8 / STEP_SECONDS; i++) {
+        g.step();
+        g.patchFighter({ health: 100 });
+        if ((g.actor()?.velocity.y ?? 0) < 0) airborne += STEP_SECONDS;
+        furthest = Math.min(furthest, g.actor()?.position.x ?? 20);
+      }
+      return { airborne, furthest };
+    };
+    expect(hops("urchin").airborne).toBe(0);
+    expect(hops("crab").furthest).toBeLessThan(14);
   });
 
   it("sucht Deckung, wenn die Stufe zu hoch für ihn ist", () => {

@@ -320,15 +320,22 @@ function advanceBy(step: Step, actor: StrandedState, def: SpeciesDef, world: Wor
     if (!hasHold) return STILL;
   } else {
     if (walkway(world, def, position, side, 0.5, closedTo(step)).next().done) return STILL;
-    const isCrowded = strandedOf(step.state).some((other) => {
-      const way = (other.position.x - position.x) * side;
-      return other.id !== actor.id && !other.isRescued && way > 0.05 && way < def.width / 2 && Math.abs(other.position.y - position.y) < 1;
-    });
-    if (isCrowded) return STILL;
+    if (isCrowded(step, actor, def, side)) return STILL;
   }
+  return go(step, actor, def, side, pace);
+}
+
+function go(step: Step, actor: StrandedState, def: SpeciesDef, side: number, pace = 1): Stride {
   turn(step, actor, side);
   return { walk: side * paceOf(actor, def) * pace };
 }
+
+/** Steht ihm dort schon ein anderer im Weg? */
+const isCrowded = (step: Step, { id, position }: StrandedState, { width }: SpeciesDef, side: number): boolean =>
+  strandedOf(step.state).some((other) => {
+    const way = (other.position.x - position.x) * side;
+    return other.id !== id && !other.isRescued && way > 0.05 && way < width / 2 && Math.abs(other.position.y - position.y) < 1;
+  });
 
 /** Zum nächsten Platz, den die Figur nicht sieht. Gibt es keinen, einfach fort von ihr. Dort erholt er sich. */
 function hide(step: Step, actor: StrandedState, def: SpeciesDef, world: World, prey: PlayerState, isHanging: boolean): Stride {
@@ -343,17 +350,44 @@ function hide(step: Step, actor: StrandedState, def: SpeciesDef, world: World, p
   const away = sideOf(eye.x, actor.position.x);
   if (isHanging) return advanceBy(step, actor, def, world, away, true);
   const wayTo = (side: number) => {
-    let steps = 0;
-    for (const at of walkway(world, def, actor.position, side, WAY, closedTo(step))) {
-      steps++;
-      if (isHidden(at)) return steps;
+    for (const at of closely(world, def, actor.position, side, walkway(world, def, actor.position, side, WAY, closedTo(step)))) {
+      if (isHidden(at)) return Math.abs(at.x - actor.position.x);
     }
     return Infinity;
   };
   // An der Figur vorbei nur, wenn es dort viel näher ist.
   const [back, past] = [wayTo(away), wayTo(-away) * 2];
-  return advanceBy(step, actor, def, world, past < back ? -away : away, false);
+  if (back === Infinity && past === Infinity) return advanceBy(step, actor, def, world, away, false);
+  const side = past < back ? -away : away;
+  return isCrowded(step, actor, def, side) ? STILL : go(step, actor, def, side);
 }
+
+/**
+ * Derselbe Weg in feinen, festen Stellen, bis dicht an die Wand am Ende. Von überall auf dem Weg aus sind es dieselben. Sonst
+ * fände er einen Platz von hier aus, einen Schritt weiter nicht mehr, und kehrte immer wieder um.
+ */
+function* closely(world: World, def: SpeciesDef, from: Vec2, side: number, way: Iterable<Vec2>): Generator<Vec2, void> {
+  const between = function* (start: Vec2, end: number, y: number): Generator<Vec2, void> {
+    for (let i = Math.floor((start.x * side) / FINE + EPSILON) + 1; i * FINE <= end * side + EPSILON; i++) {
+      const at = { x: i * FINE * side, y };
+      if (overlapsSolid(at, world, def) || !isStandingAt(world, def, at)) return;
+      yield at;
+    }
+  };
+  let last = from;
+  for (const at of way) {
+    if (at.y === last.y) yield* between(last, at.x, at.y);
+    else yield at;
+    last = at;
+  }
+  // Nur vor einer Wand geht es noch ein Stück weiter, nicht vor Wasser, Löchern oder dem Hafen.
+  const end = last.x + side * WALL;
+  if (overlapsSolid({ x: end, y: last.y }, world, def)) yield* between(last, end, last.y);
+}
+/** Abstand der Stellen. */
+const FINE = 0.1;
+/** So weit vor einer Wand hört ein Weg höchstens auf. */
+const WALL = 0.5;
 
 /** Der Seestern springt vom Boden zurück an die Decke, wenn eine in der Nähe ist. */
 function climbBack(step: Step, actor: StrandedState, def: SpeciesDef, world: World): Stride | null {
@@ -384,7 +418,10 @@ function stroll(step: Step, actor: StrandedState, def: SpeciesDef, world: World)
   const turnOf = Math.floor((step.state.tick * STEP_SECONDS) / STROLL_SECONDS);
   const mood = randomAt({ seed: step.state.seed, tick: turnOf }, `stroll-${actor.id}`);
   if (mood < 0.5) return STILL;
-  return advanceBy(step, actor, def, world, mood < 0.75 ? -1 : 1, isHanging, STROLL_PACE);
+  const side = mood < 0.75 ? -1 : 1;
+  // Am Rand bleibt er stehen, sonst dreht er dort in jedem Schritt um.
+  const isLeaving = Math.abs(home - side * paceOf(actor, def) * STROLL_PACE * STEP_SECONDS) > STROLL;
+  return isLeaving ? STILL : advanceBy(step, actor, def, world, side, isHanging, STROLL_PACE);
 }
 
 /** Wer weit weg von allen ist, ist schon wieder zu Hause und erholt, wenn jemand kommt. */
