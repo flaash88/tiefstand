@@ -91,7 +91,7 @@ function play(saves: Saves): void {
   // Der Zufall kommt nur hier von außen. Ab dann hängt alles am Startwert der Welt.
   const [seed = 0] = crypto.getRandomValues(new Uint32Array(1));
   const practice = isPractice ? createPractice(content) : null;
-  const session = createSoloSession(content, { seed, saved: saves.initial, secure: saves.secure, before: practice?.before });
+  const session = createSoloSession(content, { seed, saved: practice?.start(seed) ?? saves.initial, secure: saves.secure, before: practice?.before });
   saves.attach(session);
 
   let isPresent = watchPresence(window, (present) => {

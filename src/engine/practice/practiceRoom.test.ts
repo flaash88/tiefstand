@@ -9,7 +9,7 @@ const content = withPracticeRoom(loadWorld(), "?kampf");
 
 function enter() {
   const practice = createPractice(content);
-  const session = createSoloSession(content, { seed: 1, before: practice.before });
+  const session = createSoloSession(content, { seed: 1, saved: practice.start(1), before: practice.before });
   const run = (seconds: number, input: Partial<InputFrame> = {}) => {
     for (let i = 0; i < Math.round(seconds / STEP_SECONDS); i++) session.step({ ...IDLE_INPUT, ...input });
   };
@@ -18,7 +18,6 @@ function enter() {
     if (!own?.fighter) throw new Error("Figur fehlt");
     return { ...own, fighter: own.fighter };
   };
-  run(STEP_SECONDS);
   return { practice, session, run, player };
 }
 
@@ -43,6 +42,8 @@ describe("Übungsraum über die Adresse", () => {
 
   it("beginnt im Freien, mit allem in der Tasche und dem Bootshaken in der Hand", () => {
     const { session, player } = enter();
+    // Bei Schritt 0 käme der Vorspann.
+    expect(session.state.tick).toBeGreaterThan(0);
     expect(overlapsSolid(player().position, session.world, content.tuning.player)).toBe(false);
     expect(player().fighter).toMatchObject({ health: 100, hand: "melee", equipment: { melee: "boat-hook", ranged: "harpoon", gadget: "bucket" } });
     expect(player().inventory.counts).toMatchObject({ "salt-hammer": 1, "algae-soup": 9 });
@@ -54,13 +55,26 @@ describe("Übungsraum über die Adresse", () => {
     expect(session.world.isWet(25, 15)).toBe(false);
   });
 
+  it("lässt einen vom Start bis ans Wasser, wo sich der Eimer füllt, und zurück bis zur Wand", () => {
+    const { run, player } = enter();
+    const walk = (moveX: 1 | -1, until: number) => {
+      for (let i = 0; i < 40 && (player().position.x - until) * moveX < 0; i++) run(0.2, { moveX, jump: i % 2 === 0 });
+      expect((player().position.x - until) * moveX).toBeGreaterThanOrEqual(0);
+      run(0.6);
+    };
+    walk(-1, 11);
+    run(0.7, { aim: { x: 8, y: 17.6 }, build: true });
+    expect(player().fighter.charges).toEqual({ bucket: 2 });
+    walk(1, 38);
+  });
+
   it("die Wand spuckt auf Wunsch, trifft, und Ausweichen hilft", () => {
     const { practice, session, run, player } = enter();
     const heard: string[] = [];
     session.events.on("playerHurt", () => heard.push("getroffen"));
     session.events.on("projectileLanded", ({ on }) => heard.push(on ?? ""));
     // Näher heran, sonst kommt sie nicht so weit.
-    for (let i = 0; i < 9; i++) run(0.3, { moveX: 1, jump: i % 2 === 0 });
+    run(0.6, { moveX: 1 });
     practice.toggleSpit();
     expect(practice.isSpitting).toBe(true);
     run(2);
@@ -71,6 +85,20 @@ describe("Übungsraum über die Adresse", () => {
     run(3);
     expect(heard).toHaveLength(length);
     expect(player().fighter.health).toBeLessThan(100);
+  });
+
+  it("wer zu oft getroffen wird, wird ohnmächtig und wacht am Anfang wieder auf", () => {
+    const { practice, session, run, player } = enter();
+    const start = player().position;
+    const causes: string[] = [];
+    session.events.on("playerBlackedOut", ({ cause }) => causes.push(cause));
+    session.dispatch({ type: "setDifficulty", difficulty: "harsh" });
+    practice.toggleSpit();
+    for (let i = 0; i < 300 && causes.length === 0; i++) run(0.1, { moveX: player().position.x < 30 ? 1 : 0 });
+    expect(causes).toEqual(["health"]);
+    practice.toggleSpit();
+    run(3);
+    expect(player()).toMatchObject({ blackout: null, position: { x: start.x }, fighter: { health: 100 } });
   });
 
   it("fängt auf Wunsch von vorn an, die Schwierigkeit bleibt", () => {

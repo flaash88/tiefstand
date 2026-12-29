@@ -22,7 +22,7 @@ const smooth = (t: number) => {
 /** Winkel der Zielrichtung mit Blick nach rechts. */
 const angleOf = ({ x, y }: Vec2) => Math.atan2(y, Math.abs(x));
 
-const REST = { spear: -62 * DEGREE, hammer: -112 * DEGREE, shot: -24 * DEGREE, bucket: 62 * DEGREE } as const;
+const REST = { spear: -62 * DEGREE, hammer: -142 * DEGREE, shot: -24 * DEGREE, bucket: 62 * DEGREE } as const;
 
 type Style = keyof typeof REST;
 function styleOf(def: WeaponDef | GadgetDef): Style {
@@ -64,7 +64,8 @@ function thrustSpear(def: WeaponDef, { phase, elapsedSeconds, heavy, aim }: Atta
     return { angle: mix(rest.angle, target, t), push: -5 * t - 4 * more + (more > 0.5 ? 0.6 * Math.sin(elapsedSeconds * 80) : 0) };
   }
   if (attack.kind !== "strike") return rest;
-  const FAR = heavy ? 17 : 14;
+  // So weit, dass die Hand am Schaft bleibt und die Spitze zeigt, wie weit er trifft.
+  const FAR = heavy ? 18 : 16;
   if (phase === "strike") return { angle: target, push: mix(-5, FAR, easeOut((elapsedSeconds + 1 / 60) / (attack.activeSeconds * 0.6))) };
   const t = elapsedSeconds / attack.recoverSeconds;
   // Schwer: erst ein Ruck zurück, der heranholt, dann zur Ruhe.

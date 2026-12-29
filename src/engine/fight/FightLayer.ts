@@ -82,7 +82,7 @@ export class FightLayer {
     this.effects = new EffectLayer(scene, stage, art, snap);
     const isFighting = this.content.tuning.combat !== undefined;
     const hidden = (color: number, depth: number, size: number) => stage.put(scene.add.rectangle(0, 0, size, size, color), depth).setVisible(false);
-    this.dots = isFighting ? Array.from({ length: DOTS }, () => hidden(0xf3ead4, DEPTH.target, 1)) : [];
+    this.dots = isFighting ? Array.from({ length: DOTS }, (_, i) => hidden(i % 2 === 0 ? 0xfff6df : 0x16222c, DEPTH.target, 2)) : [];
     this.trail = isFighting ? Array.from({ length: TRAIL }, () => ({ shape: hidden(0xffffff, DEPTH.particles, 2), age: Infinity })) : [];
     if (!isFighting) return;
     addTexture(scene.textures, SPIT, drawSpit());
@@ -322,7 +322,7 @@ export class FightLayer {
       const dot = this.dots[used];
       if (wait > 0 || !dot) continue;
       wait += DOT_EVERY;
-      dot.setVisible(true).setPosition(this.snap(point.x * TILE_SIZE), this.snap(point.y * TILE_SIZE)).setAlpha(0.85 - (0.6 * used) / DOTS);
+      dot.setVisible(true).setPosition(this.snap(point.x * TILE_SIZE), this.snap(point.y * TILE_SIZE)).setAlpha(1 - (0.6 * used) / DOTS);
       used++;
     }
     for (const dot of this.dots.slice(used)) dot.setVisible(false);

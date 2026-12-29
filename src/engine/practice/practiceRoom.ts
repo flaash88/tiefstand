@@ -15,7 +15,7 @@ import {
 } from "../../contracts";
 import { joinSections } from "../../core/sections";
 import { createSimulation } from "../../core/simulation";
-import type { GameSession } from "../../core/soloSession";
+import { SOLO_PLAYER, type GameSession } from "../../core/soloSession";
 import { spitAt } from "../../core/spit";
 import { SKY_ROWS } from "../content";
 import type { PracticeActions } from "./practiceKeys";
@@ -38,7 +38,7 @@ interface RoomFile {
   readonly species: readonly SpeciesDef[];
   readonly names: Readonly<Record<ItemId, string>>;
   readonly texts: {
-    readonly title: string;
+    readonly wall: string;
     readonly health: string;
     readonly hand: string;
     readonly tool: string;
@@ -79,6 +79,8 @@ export function withPracticeRoom(content: GameContent, search: string): GameCont
 }
 
 export interface Practice {
+  /** Womit es losgeht. Der erste Rechenschritt ist schon vorbei, darum kommt auch kein Vorspann. */
+  start(seed: number): GameState;
   /** Greift vor jedem Rechenschritt ein, siehe `SoloOptions.before`. */
   readonly before: (state: GameState) => GameState;
   restart(): void;
@@ -98,17 +100,17 @@ const commandsOf = (player: PlayerId, difficulty: Difficulty) => [
 export function createPractice(content: GameContent): Practice {
   const simulation = createSimulation(content);
   const { spit } = ROOM;
-  let isFresh = true;
+  let wantsRestart = false;
   let isSpitting = false;
   let sinceSpit = 0;
 
   /** Neuer Anfang mit voller Tasche. Die Schwierigkeit bleibt, wie sie war. */
-  const begin = ({ seed, players }: GameState): GameState => {
+  const begin = ({ seed, players, tick }: Pick<GameState, "seed" | "players" | "tick">): GameState => {
     const ids = players.map(({ id }) => id);
     const start = simulation.start({ seed, players: ids });
     const state = { ...start, players: start.players.map((player) => ({ ...player, inventory: { counts: ROOM.gear } })) };
     const commands = players.flatMap(({ id, fighter }) => commandsOf(id, fighter?.difficulty ?? "normal"));
-    return { ...simulation.step(state, { inputs: [], commands }).state, tick: state.tick };
+    return { ...simulation.step(state, { inputs: [], commands }).state, tick: tick + 1 };
   };
 
   const spitNow = (state: GameState): GameState => {
@@ -122,9 +124,10 @@ export function createPractice(content: GameContent): Practice {
   };
 
   return {
+    start: (seed) => begin(simulation.start({ seed, players: [SOLO_PLAYER] })),
     before(state) {
-      if (isFresh) {
-        isFresh = false;
+      if (wantsRestart) {
+        wantsRestart = false;
         sinceSpit = 0;
         return begin(state);
       }
@@ -135,7 +138,7 @@ export function createPractice(content: GameContent): Practice {
       return spitNow(state);
     },
     restart() {
-      isFresh = true;
+      wantsRestart = true;
     },
     toggleSpit() {
       isSpitting = !isSpitting;

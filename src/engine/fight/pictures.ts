@@ -40,12 +40,12 @@ function draw(rows: readonly string[]): PixelImage {
 const HELD: Readonly<Record<ItemId, HeldPicture>> = {
   "boat-hook": {
     image: draw([
-      "............................ii...",
-      "...........................i..I..",
-      "WWWWWWWWWWWWWWWWWWWWWWWWWWrii.i..",
-      "dwwwwwwwwwwwwwwwwwwwwwwwwwriiiiII",
+      "....................................ii...",
+      "...................................i..I..",
+      "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWrii.i..",
+      "dwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwriiiiII",
     ]),
-    grip: { x: 9, y: 3 },
+    grip: { x: 18, y: 3 },
   },
   "salt-hammer": {
     image: draw([

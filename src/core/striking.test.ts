@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { pourPath } from "./pouring";
 import { isCrusted } from "./stranded";
 import { fight, fightContent, stranded } from "./testCombat";
 
@@ -252,6 +253,38 @@ describe("Schöpfeimer", () => {
     g.press("a", { build: true, aim: { x: 9, y: 3 } });
     g.run(0.6);
     expect(g.fighter().charges).toEqual({ bucket: 2 });
+  });
+
+  it("schöpft auch über eine Kante hinweg, aber nicht durch Fels", () => {
+    const dry = ".".repeat(20);
+    // Links unten steht das Meer, die Figur ein Feld hinter der Kante.
+    const shore = ["....................", dry, dry, dry, "......##############", "......##############", "####################"];
+    const g = fight([], fightContent(shore, { x: 7, y: 3 }, [], 5));
+    const sea = { x: 5.3, y: 5.3 };
+    g.press("a", { build: true, aim: sea });
+    g.run(0.6, { a: { aim: sea } });
+    expect(g.fighter().charges).toEqual({ bucket: 2 });
+
+    const walled = shore.map((row, y) => (y < 4 ? `${row.slice(0, 5)}#${row.slice(6)}` : row));
+    const behind = fight([], fightContent(walled, { x: 7, y: 3 }, [], 5));
+    const beyond = { x: 4.7, y: 5.3 };
+    behind.press("a", { build: true, aim: beyond });
+    behind.run(0.6, { a: { aim: beyond } });
+    expect(behind.heard("gadgetEmpty")).toHaveLength(1);
+  });
+
+  it("fliegt weit geschüttet im Bogen bis zum Boden, ohne in der Luft abzuknicken", () => {
+    const { content, world } = { ...fight(), content: fightContent([], { x: 0, y: 0 }) };
+    for (const aim of [{ x: 1, y: 0 }, { x: -0.8, y: 0.6 }, { x: 0.95, y: -0.3 }]) {
+      const hand = { x: 15, y: 3 };
+      const path = pourPath(world(), content, hand, aim, 9, 3);
+      const moves = path.slice(1).map((point, i) => Math.abs(point.x - (path[i]?.x ?? 0)));
+      expect(Math.min(...moves.slice(0, -1))).toBeGreaterThan(0.02);
+      const landed = Math.abs((path.at(-1)?.x ?? 0) - hand.x);
+      expect(landed).toBeLessThanOrEqual(3);
+      // Schräg nach unten gezielt landet er früher.
+      expect(landed).toBeGreaterThan(aim.y > 0 ? 1.4 : 1.9);
+    }
   });
 
   it("sagt, wenn er leer ist", () => {

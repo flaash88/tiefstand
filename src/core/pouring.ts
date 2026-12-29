@@ -8,8 +8,10 @@ import { gapToStranded } from "./striking";
 import type { World } from "./world";
 
 /** So schnell kommt das Wasser am Zielpunkt an, in Feldern pro Sekunde. Bestimmt, wie hoch der Bogen wird. */
-const FLIGHT_SPEED = 10;
+const FLIGHT_SPEED = 8;
 const MIN_FLIGHT_SECONDS = 0.12;
+/** Nach diesem Teil der Weite ist der Bogen wieder auf Höhe der Hand. Den Rest braucht er, um hinunterzufallen. */
+const CARRIES = 0.55;
 /** In so kurzen Stücken wird der Bogen gerechnet. */
 const STRIDE_SECONDS = 0.02;
 /** Wer dem Bogen so nahe kommt, wird im Vorbeifliegen nass. */
@@ -19,17 +21,25 @@ const RUNS_DOWN = 2;
 /** So lange glänzt ein Guss am Boden, dann ist er versickert. */
 const PUDDLE_SECONDS = 0.5;
 
+/** Ab diesem Teil der Weite wird das Wasser zur Seite hin langsamer. So knickt es am Ende nicht ab. */
+const SLOWS_AT = 0.7;
+function fadeOut(way: number, reach: number): number {
+  const beyond = way / reach - SLOWS_AT;
+  const rest = 1 - SLOWS_AT;
+  return beyond <= 0 ? way : reach * (SLOWS_AT + rest * (1 - Math.exp(-beyond / rest)));
+}
+
 /** Bogen des Wassers von der Hand durch den Zielpunkt und weiter bis zum Boden. Weiter als `reach` kommt es nie zur Seite. */
 export function pourPath(world: World, { tuning }: Pick<GameContent, "tuning">, hand: Vec2, aim: Vec2, distance: number, reach: number): readonly Vec2[] {
   const { gravity } = tuning.player;
-  const far = Math.min(distance, reach);
+  const far = Math.min(distance, reach, (reach * CARRIES) / Math.max(CARRIES, Math.abs(aim.x)));
   const flight = Math.max(MIN_FLIGHT_SECONDS, far / FLIGHT_SPEED);
   const start = { x: (aim.x * far) / flight, y: (aim.y * far) / flight - (gravity * flight) / 2 };
   const path = [hand];
   let blockedX: number | null = null;
   for (let t = STRIDE_SECONDS; ; t += STRIDE_SECONDS) {
     const last = path.at(-1) ?? hand;
-    const x = blockedX ?? clamp(hand.x + start.x * t, hand.x - reach, hand.x + reach);
+    const x = blockedX ?? hand.x + Math.sign(start.x) * fadeOut(Math.abs(start.x) * t, reach);
     let y = hand.y + start.y * t + (gravity * t * t) / 2;
     if (Math.floor(y) >= world.height) return path;
     if (blockedX === null && world.isSolid(Math.floor(x), Math.floor(last.y))) blockedX = last.x;
@@ -80,7 +90,13 @@ export function aimsAtWater(content: GameContent, world: World, player: PlayerSt
   const { aim } = player.control.lastInput;
   if (!aim || !world.isUnderWater(aim.x, aim.y)) return false;
   const hand = handOf(player, content);
-  return Math.hypot(aim.x - hand.x, aim.y - hand.y) <= reach && isLineOpen(world, hand, aim);
+  return Math.hypot(aim.x - hand.x, aim.y - hand.y) <= reach && canScoop(world, hand, aim);
+}
+
+/** Geradeaus, oder über die Kante hinweg und dann hinunter. */
+function canScoop(world: World, hand: Vec2, water: Vec2): boolean {
+  const above = { x: water.x, y: hand.y };
+  return isLineOpen(world, hand, water) || (isLineOpen(world, hand, above) && !world.isSolid(Math.floor(above.x), Math.floor(above.y)) && isLineOpen(world, above, water));
 }
 
 /** Ist irgendwo in Reichweite Wasser? */
@@ -89,7 +105,8 @@ export function hasWaterNear(content: GameContent, world: World, player: PlayerS
   for (let y = firstTile(hand.y - reach); y <= lastTile(hand.y + reach); y++) {
     for (let x = firstTile(hand.x - reach); x <= lastTile(hand.x + reach); x++) {
       const isNear = Math.hypot(clamp(hand.x, x, x + 1) - hand.x, clamp(hand.y, y, y + 1) - hand.y) <= reach;
-      if (isNear && world.isWet(x, y) && canReachTo(world, player, { x, y }, content.tuning.player)) return true;
+      if (!isNear || !world.isWet(x, y)) continue;
+      if (canReachTo(world, player, { x, y }, content.tuning.player) || canScoop(world, hand, { x: x + 0.5, y: y + 0.5 })) return true;
     }
   }
   return false;
