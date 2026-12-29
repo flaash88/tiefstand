@@ -97,6 +97,8 @@ export interface GameEventMap {
   /** Nichts mehr drin, und kein Wasser in Reichweite. */
   gadgetEmpty: ByPlayer & { gadget: ItemId };
   difficultyChanged: ByPlayer & { difficulty: Difficulty };
+  /** Etwas mit eigenem Zustand steht jetzt da, siehe `PlacedState`. */
+  fixtureBuilt: ByPlayer & TilePos & { placed: PlacedId; item: ItemId };
   /** Die Figur ruht sich aus und wacht künftig hier auf. */
   restPlaceUsed: ByPlayer & { restPlace: PlacedId };
   stationBuilt: ByPlayer & { station: StationId };
@@ -104,6 +106,8 @@ export interface GameEventMap {
   /** Ein Angriff kündigt sich an. Er kommt nach `seconds`, wenn ihn nichts unterbricht. */
   strandedAnnounced: OfStranded & { seconds: number };
   strandedAttacked: OfStranded;
+  /** Im Rollen gegen etwas Festes geprallt. `side`: Dort steht es, -1 links, 1 rechts. Danach liegt er offen. */
+  strandedCrashed: OfStranded & { side: -1 | 1 };
   /** Ein Treffer eines Spielers. `isLast`: Das war der letzte, er wirkt doppelt so stark. */
   strandedHit: OfStranded &
     ByPlayer & { weapon: ItemId; heavy: boolean; damage: number; crusted: boolean; weakSpot: boolean; isLast: boolean };

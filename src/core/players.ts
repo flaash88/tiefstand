@@ -8,6 +8,8 @@ import { act, paceOf, prepareFighter } from "./fighting";
 import { look } from "./looking";
 import { isHeadUnderWater, isSwimming, movePlayer } from "./movement";
 import { isInHarbor, nearbyObject, spawnPoint } from "./objects";
+import { isThreatened } from "./stranded";
+import { keepResting, nearbyRestPlace, rest } from "./resting";
 import { emit, findPlayer, updatePlayer, updateProgress, type Step } from "./step";
 import { facePartner, startTalk, talkInput } from "./talks";
 
@@ -40,6 +42,7 @@ export function stepPlayer(step: Step, before: PlayerState, input: InputFrame): 
   // Wer redet, geht von selbst und lässt die Hände unten. Ein Stoß schiebt ihn trotzdem.
   const walk = isOut ? null : talkInput(step, id);
   const wanted = walk ?? input;
+  keepResting(step, before, wanted);
   const drive = isOut ? null : prepareFighter(step, id, wanted);
   const ready = findPlayer(step.state, id) ?? before;
   const steering = isOut ? IDLE_INPUT : { ...wanted, moveX: wanted.moveX * paceOf(step.content, ready) };
@@ -84,8 +87,7 @@ function breathe(step: Step, id: PlayerId): void {
   if (!isHeadUnderWater(player, step.worldOf(step.state), tuning)) {
     const refilled = player.airSeconds + (maxAirSeconds / air.refillSeconds) * STEP_SECONDS;
     updatePlayer(step, id, { maxAirSeconds, airSeconds: Math.min(maxAirSeconds, refilled) });
-    // Sobald es Gegner gibt, darf dafür auch keiner in der Nähe sein.
-    if (player.airSeconds >= maxAirSeconds) secure(step, player);
+    if (player.airSeconds >= maxAirSeconds && !isThreatened(step.state, id)) secure(step, player);
     return;
   }
   if (player.presence !== "here") return;
@@ -104,8 +106,13 @@ function interact(step: Step, id: PlayerId): void {
   const player = findPlayer(step.state, id);
   // Wer gerade ein Gespräch führt, tippt sich durch den Text und will nichts anderes auslösen.
   if (!player || step.state.dialogs.some(({ startedBy }) => startedBy === id)) return;
-  const object = nearbyObject(step.content, step.state, step.worldOf(step.state), player);
-  if (!object) return;
+  const world = step.worldOf(step.state);
+  const object = nearbyObject(step.content, step.state, world, player);
+  if (!object) {
+    const place = nearbyRestPlace(step.content, step.state, world, player);
+    if (place) rest(step, id, place);
+    return;
+  }
   emit(step, "objectUsed", { player: id, object: object.id });
 
   const { collectedPickups, foundVoices } = step.state.progress;

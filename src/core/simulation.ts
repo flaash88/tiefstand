@@ -21,6 +21,9 @@ import { aimedObject, isInHarbor, nearbyObject, spawnPoint } from "./objects";
 import { createPlayer, stepPlayer } from "./players";
 import { findPlayer, type Step } from "./step";
 import { advanceStory } from "./story";
+import { isThreatened } from "./stranded";
+import { nearbyRestPlace } from "./resting";
+import { strand } from "./strandings";
 import { advanceProjectiles } from "./projectiles";
 import { advanceWater } from "./water";
 import { createWorld, type World } from "./world";
@@ -45,6 +48,8 @@ export interface Simulation {
   start(options: { readonly seed: number; readonly players: readonly PlayerId[] }): GameState;
   /** Rechnet genau STEP_SECONDS weiter und lässt den übergebenen Zustand unverändert. */
   step(state: GameState, request: StepRequest): StepResult;
+  /** Führt nur Befehle aus. Dabei vergeht keine Zeit, und niemand bewegt sich. */
+  obey(state: GameState, commands: readonly PlayerCommand[]): StepResult;
   worldOf(state: GameState): World;
   focusOf(state: GameState, player: PlayerId): PlayerFocus;
 }
@@ -71,6 +76,8 @@ export function createSimulation(content: GameContent): Simulation {
         nearbyObject: nearbyObject(content, state, world, player)?.id ?? null,
         aimedObject: aimedObject(content, state, world, player)?.id ?? null,
         inHarbor: isInHarbor(content, state, player),
+        nearbyRestPlace: nearbyRestPlace(content, state, world, player)?.id ?? null,
+        isThreatened: isThreatened(state, id),
         ...(player.fighter && { trajectory: trajectoryOf(content, state, world, player) }),
       };
     },
@@ -79,7 +86,7 @@ export function createSimulation(content: GameContent): Simulation {
       if (players.length < 1 || players.length > MAX_PLAYERS || new Set(players).size !== players.length) {
         throw new Error(`1 bis ${MAX_PLAYERS} verschiedene Spieler nötig, bekommen: [${players.join(", ")}]`);
       }
-      return {
+      const state: GameState = {
         mapId: map.id,
         seed,
         tick: 0,
@@ -106,6 +113,15 @@ export function createSimulation(content: GameContent): Simulation {
           memories: [],
         },
       };
+      const step: Step = { content, worldOf, events: [], state };
+      strand(step, true);
+      return step.state;
+    },
+
+    obey(state, commands) {
+      const step: Step = { content, worldOf, events: [], state };
+      for (const command of commands) runCommand(step, command);
+      return step;
     },
 
     step(before, { inputs, commands }) {
@@ -121,6 +137,7 @@ export function createSimulation(content: GameContent): Simulation {
       advanceProjectiles(step);
       advanceWater(step);
       advanceBundles(step);
+      strand(step);
       advanceActors(step);
       advanceClock(step);
       advanceStory(step);

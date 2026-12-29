@@ -9,6 +9,7 @@ import {
   type Moment,
   type PlayerId,
   type PlayerState,
+  type SwimGaze,
   type Vec2,
 } from "../contracts";
 import type { LocateWorld } from "../contracts/modules";
@@ -17,16 +18,18 @@ import type { GameSession } from "../core/soloSession";
 import { drynessOf } from "../core/water";
 import { createWorld } from "../core/world";
 import { BundleLayer } from "./BundleLayer";
+import { PlacedLayer } from "./PlacedLayer";
 import { createCaveCamera } from "./caveCamera";
 import { createCurtain } from "./curtain";
 import { DEPTH } from "./depth";
+import { frameOf, guiseOf, likelyGuises } from "./fight/figureAction";
 import { FightLayer } from "./fight/FightLayer";
 import { createFigureLook, type FigureLook } from "./figureLook";
 import { farLayers, frontLayers, Landscape } from "./landscape/Landscape";
 import type { Painter } from "./landscape/painter";
 import { createPostures, middleOf, situationOf } from "./landscape/posture";
 import { cutPicture, pictureArea } from "./harborPicture";
-import { createPointerWatch, isWalkingBackward } from "./looking";
+import { createGazes, createPointerWatch, isMovingBackward } from "./looking";
 import { createLoweringCamera } from "./loweringCamera";
 import { ObjectLayer } from "./ObjectLayer";
 import { Stage } from "./Stage";
@@ -46,6 +49,8 @@ interface Figure {
   readonly look: FigureLook;
   /** Mitte der Trefferfläche in Bildpunkten der Welt, zuletzt gezeichnet. */
   middle: Vec2 | null;
+  /** Für diese Ausrüstung ist schon alles zum Malen vorgemerkt. */
+  prepared: NonNullable<PlayerState["fighter"]>["equipment"] | null;
 }
 
 /** Hält einen Bildrand innerhalb der Welt, die von Feld `from` bis vor Feld `to` reicht. */
@@ -60,6 +65,7 @@ export class WorldScene extends Phaser.Scene {
   private readonly figures = new Map<PlayerId, Figure>();
   private readonly clock = createStepClock();
   private readonly pointerWatch = createPointerWatch();
+  private readonly gazes = createGazes();
   /** Linke obere Ecke des Bilds in Bildpunkten der Welt. */
   private corner = { x: 0, y: 0 };
   private previousPlayers: readonly PlayerState[] = [];
@@ -67,6 +73,7 @@ export class WorldScene extends Phaser.Scene {
   private tiles!: TileLayer;
   private objects!: ObjectLayer;
   private bundles!: BundleLayer;
+  private placed!: PlacedLayer;
   private water!: WaterLayer;
   private target!: TargetMarker;
   private fight!: FightLayer;
@@ -111,6 +118,7 @@ export class WorldScene extends Phaser.Scene {
     }
     this.tiles = new TileLayer(this, this.stage, this.landscape);
     this.objects = new ObjectLayer(this, this.stage, this.art, content.map.objects, (object) => this.landscape?.depthOf(object) ?? DEPTH.objects);
+    this.placed = new PlacedLayer(this, this.stage, this.session);
     this.bundles = new BundleLayer(this, this.stage, this.session, this.art.drawBundle?.(), (value) => this.snap(value));
     this.water = new WaterLayer(this, this.stage, (value) => this.snap(value));
     this.target = new TargetMarker(this, DEPTH.target);
@@ -138,12 +146,13 @@ export class WorldScene extends Phaser.Scene {
     const layers = this.landscape?.update({ area, rect, seconds, world, state, moment, colors, mouths: this.mouths() });
     this.tiles.update(area, world, state);
     this.objects.update(area, state);
+    this.placed.update(seconds);
     this.bundles.update(seconds, deltaMs / 1000);
     this.water.update(area, world, state, colors);
     if (!this.isWaiting) {
       const { ranSeconds, pendingSeconds } = this.clock;
       const { paused } = this.session;
-      this.fight.update(paused ? 0 : deltaMs / 1000, ranSeconds, paused ? 0 : pendingSeconds);
+      this.fight.update(paused ? 0 : deltaMs / 1000, ranSeconds, pendingSeconds);
     }
     this.moveCurtain(now, area);
     if (this.isWaiting) return;
@@ -192,6 +201,7 @@ export class WorldScene extends Phaser.Scene {
     this.isWorking = input.mine || input.build;
     this.clock.advance(deltaMs / 1000, this.session.paused, () => {
       this.previousPlayers = this.session.state.players;
+      this.fight.remember();
       this.session.step(input.aim ? { ...input, aimMoved: this.pointerWatch.take() } : input);
     });
   }
@@ -284,26 +294,43 @@ export class WorldScene extends Phaser.Scene {
       if (last && Math.hypot(middle.x - last.x, middle.y - last.y) > TELEPORT_DISTANCE * TILE_SIZE) this.postures.forget(player.id);
       figure.middle = middle;
       const posture = this.postures.of(player.id, situationOf(player, feet, look, breathless, this.session.world, tuning), seconds);
-      sprite.setVisible(player.presence !== "gone").setFlipX(player.facing === "left");
+      const now = this.fight.nowOf(player);
+      const dodge = player.fighter?.action?.kind === "dodge" ? player.fighter.action : null;
+      // Wer ohne Richtung ausweicht, springt von der Maus weg und dreht sich dabei um.
+      sprite.setVisible(player.presence !== "gone").setFlipX((dodge?.direction ?? player.facing) === "left");
+      this.prepare(figure, player);
+      const gaze = this.gazeOf(player, middle);
+      const swimming = { ...(breathless && { breathless }), ...(gaze && { gaze }) };
       if (posture.kind === "standing") {
-        // Beim Ausweichen ist sie mitten im Satz, bis es dafür eigene Bilder gibt.
-        const pose = player.fighter?.action?.kind === "dodge" ? "jump" : posture.pose;
-        // Rückwärts laufen die Bilder verkehrt herum, bis es dafür eigene gibt.
-        const frame = isWalkingBackward(player) ? -animation : animation;
+        const { pose } = posture;
+        const guise = pose === "swim" ? swimming : guiseOf(now, { breathless, backward: isMovingBackward(player) });
+        const pictures = look.standing(pose, guise);
         sprite
           .setOrigin(0.5, 1)
-          .setPosition(this.snap(feet.x * TILE_SIZE + this.fight.leanOf(player)), this.snap(feet.y * TILE_SIZE))
-          .setTexture(look.standing(pose, breathless).textureAt(frame));
-        this.fight.follow(player, sprite, feet, pose !== "climb" && pose !== "swim", seconds);
-        continue;
+          .setPosition(this.snap(feet.x * TILE_SIZE + this.fight.recoilOf(player.id)), this.snap(feet.y * TILE_SIZE))
+          .setTexture(pictures.textureAt(pose !== "swim" && now.act ? frameOf(now.act.share, pictures.count) : animation));
+      } else {
+        const texture = posture.kind === "lying" ? look.lying(posture.heading, swimming)?.textureAt(animation) : look.turning(posture.heading, swimming, posture.progress);
+        sprite.setOrigin(0.5, 0.5).setPosition(middle.x, middle.y).setTexture(texture ?? "");
       }
-      const texture =
-        posture.kind === "lying"
-          ? look.lying(posture.heading, breathless)?.textureAt(animation)
-          : look.turning(posture.heading, breathless, posture.progress);
-      sprite.setOrigin(0.5, 0.5).setPosition(middle.x, middle.y).setTexture(texture ?? "");
-      this.fight.follow(player, sprite, feet, false, seconds);
+      this.fight.follow(player, sprite, feet, seconds);
     }
+  }
+
+  /** Malt nach und nach vor, was mit der Ausrüstung gleich zu sehen sein kann. */
+  private prepare(figure: Figure, player: PlayerState): void {
+    const equipment = player.fighter?.equipment;
+    if (equipment && equipment !== figure.prepared) {
+      figure.prepared = equipment;
+      figure.look.prepare(likelyGuises(this.session.content, player));
+    }
+    figure.look.paintNext();
+  }
+
+  /** Beim Schwimmen folgt der Kopf der Maus, so lange wie an Land die ganze Figur. `middle` in Bildpunkten der Welt. */
+  private gazeOf({ id, pose, facing, control, blackout }: PlayerState, middle: Vec2): SwimGaze | undefined {
+    const aim = pose === "swim" && !blackout && (control.lookSeconds ?? 0) > 0 ? (control.lastInput.aim ?? null) : null;
+    return this.gazes.of(id, { x: middle.x / TILE_SIZE, y: middle.y / TILE_SIZE }, aim, facing);
   }
 
   private feetOf({ id, position: to }: PlayerState, blend: number): Vec2 {
@@ -337,8 +364,8 @@ export class WorldScene extends Phaser.Scene {
     const { state, localPlayer } = this.session;
     state.players.forEach(({ id }, slot) => {
       const look = createFigureLook(this.art, { slot, local: id === localPlayer }, (key, image) => addTexture(this.textures, key, image));
-      const sprite = this.stage.put(this.add.image(0, 0, look.standing("idle", false).textureAt(0)).setOrigin(0.5, 1), DEPTH.figures);
-      this.figures.set(id, { sprite, look, middle: null });
+      const sprite = this.stage.put(this.add.image(0, 0, look.standing("idle", {}).textureAt(0)).setOrigin(0.5, 1), DEPTH.figures);
+      this.figures.set(id, { sprite, look, middle: null, prepared: null });
     });
     this.placeFigures(1, 0);
   }

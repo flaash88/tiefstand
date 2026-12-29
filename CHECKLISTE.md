@@ -13,14 +13,30 @@ Diese Liste sorgt dafür, dass nichts Übliches vergessen wird. Sie stammt vom 2
 - [x] Der Browser wird gebeten, die Daten zu behalten
 - [x] Craften mit Gruppen, Suche, Lieblingen, fehlenden Mengen, mehreren auf einmal
 - [x] Der Grund steht dort, wo man hinschaut, wenn etwas nicht geht
-- [ ] Figur schaut zur Maus (F12, M13)
-- [ ] Treffer, die man sieht und spürt: Stillstand, Rückstoß, Splitter (F12, M13)
+- [x] Figur schaut zur Maus (F12, M13)
+- [x] Treffer, die man sieht und spürt: Stillstand, Rückstoß, Splitter (F12, M13)
 - [ ] Dasselbe mit Ton (M11, M13)
-- [ ] Jeder Angriff kündigt sich an, auch nachts lesbar (F12, M13)
-- [ ] Nach einem Treffer kurz sicher, und man sieht es (F12, M13)
-- [ ] Lebensbalken nach dem ersten Treffer, mit Kruste (F12, M18)
-- [ ] Kleine Gestrandete lassen sich ohne Schaden retten (F12)
+- [x] Jeder Angriff kündigt sich an, auch nachts lesbar (F12, M13)
+- [x] Nach einem Treffer kurz sicher, und man sieht es (F12, M13)
+- [x] Lebensbalken nach dem ersten Treffer, mit Kruste (F12, M18)
+- [x] Kleine Gestrandete lassen sich ohne Schaden retten (F12)
 - [ ] Tasche als Fenster, Schnellleiste durch Ziehen und mit Zahlen (M18)
+
+### Prüfstand K10
+
+- **Bewegung:** Die Simulation prüft beide Sprungpuffer. Im Browser wurden die eingebauten
+  Eingaben am PC geprüft. Die genauen Zeitgrenzen stammen aus dem Test mit festen Rechenschritten.
+- **Pause, Craften und Spielstände:** Chromium in 1366 × 768. Escape und die Fokusbehandlung
+  wurden mit Browser-Ereignissen geprüft. Suche, Gruppen, Lieblinge, Fehlgrund und Craften
+  mehrerer Stücke wurden im Spiel ausprobiert. Drei Spielplätze, Autosave, Neuladen,
+  Datei-Export und -Import sowie das Laden der Sicherung vor der Schleuse sind geprüft.
+  Der Browser wurde beim Start um dauerhaften Speicher gebeten.
+- **Kampf:** Die Gegenprobe mit den drei Gegnern, ihren Lebensbalken und den sechs Lagen folgt
+  mit K8. Die Tasche mit frei belegbarer Schnellleiste steht als Entwurf, der Punkt bleibt offen.
+- **Wege:** Die geprüften Rifftauchgänge lassen auch mit acht Sekunden Umweg mindestens
+  8 Sekunden Luft. Im kurzen Gang bleiben 8,02 Sekunden, wenn man mit der Spitzhacke die
+  Kalkrippe im selben Tauchgang öffnet, die Schleuse benutzt und außen auftaucht. Am
+  äußeren Riffhang bleiben 17,25 Sekunden.
 
 ## Bis zum Test des ganzen Riffs
 

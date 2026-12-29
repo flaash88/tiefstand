@@ -3,6 +3,7 @@ import { worksWithTool } from "./fighter";
 import { EPSILON } from "./geometry";
 import { aimedObject } from "./objects";
 import { findPlayer, updatePlayer, type Step } from "./step";
+import { isThreatened } from "./stranded";
 import { isInDialog } from "./talks";
 
 /** So lange schaut die Figur noch zu einer Maus, die ruht. */
@@ -11,8 +12,8 @@ const LOOK_SECONDS = 3;
 const TURN_DISTANCE = 0.75;
 
 /**
- * Dreht die Figur nach der Bewegung zur Maus. Ruht die Maus oder fehlt sie, bleibt es bei der Laufrichtung. `before`: wie die
- * Figur vor der Bewegung stand. Angriffe und Güsse drehen sie danach selbst, bei ihnen zählt, wohin sie gehen.
+ * Dreht die Figur nach der Bewegung zur Maus. Ruht die Maus ohne Gegner oder fehlt sie, bleibt es bei der Laufrichtung. `before`:
+ * wie die Figur vor der Bewegung stand. Angriffe und Güsse drehen sie danach selbst, bei ihnen zählt, wohin sie gehen.
  */
 export function look(step: Step, before: PlayerState, input: InputFrame): void {
   const { id } = before;
@@ -37,7 +38,10 @@ function lookLeft({ content, state, worldOf }: Step, player: PlayerState, input:
   if (!input.aim) return 0;
   const isUsing = input.interact && aimedObject(content, state, worldOf(state), player) !== null;
   if (input.aimMoved || input.mine || input.build || isUsing) return LOOK_SECONDS;
-  const left = (player.control.lookSeconds ?? 0) - STEP_SECONDS;
+  const before = player.control.lookSeconds ?? 0;
+  // Wer im Kampf ruhig auf einen Gegner zielt, dreht ihm nicht plötzlich den Rücken zu.
+  if (before > 0 && isThreatened(state, player.id)) return LOOK_SECONDS;
+  const left = before - STEP_SECONDS;
   return left > EPSILON ? left : 0;
 }
 

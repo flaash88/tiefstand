@@ -29,6 +29,8 @@ interface SoloOptions {
 /** Kennung des einzigen Spielers. Sie steht so auch in jedem Spielstand. */
 export const SOLO_PLAYER = "solo";
 
+/** Einstellungen gelten auch in der Pause sofort. Sonst wären sie verloren, wenn man von dort aus geht oder den Stand mitnimmt. */
+const isSetting = ({ command }: PlayerCommand) => command.type === "setDifficulty";
 const opensSluice = ({ command }: PlayerCommand) => command.type === "setSluiceConsent" && command.consent;
 
 /** Ein Spieler, alles im Browser, ohne Server. */
@@ -43,10 +45,19 @@ export function createSoloSession(content: GameContent, { seed, saved, secure, b
   let securing: "idle" | "running" | "secured" | "failed" = "idle";
 
   const isHalted = () => paused || suspended;
+  const applySettings = () => {
+    const settings = waiting.filter(isSetting);
+    if (!isHalted() || settings.length === 0) return;
+    waiting = waiting.filter((command) => !isSetting(command));
+    const result = simulation.obey(state, settings);
+    state = result.state;
+    for (const event of result.events) events.emit(event);
+  };
   const change = (apply: () => void) => {
     const wasHalted = isHalted();
     apply();
     if (isHalted() !== wasHalted) events.emit({ name: wasHalted ? "gameResumed" : "gamePaused", payload: {} });
+    applySettings();
   };
 
   return {
@@ -66,6 +77,7 @@ export function createSoloSession(content: GameContent, { seed, saved, secure, b
     focusOf: (player) => simulation.focusOf(state, player),
     dispatch(command) {
       waiting.push({ player: SOLO_PLAYER, command });
+      applySettings();
     },
     setPaused(next) {
       change(() => (paused = next));

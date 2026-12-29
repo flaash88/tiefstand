@@ -1,4 +1,4 @@
-import type { GameContent, GameState, MapObject, PlayerState, TuningFile } from "../contracts";
+import type { GameContent, GameState, MapObject, PlayerState, TuningFile, Vec2 } from "../contracts";
 import { allHold } from "./conditions";
 import { canReachTo } from "./sight";
 import type { World } from "./world";
@@ -72,16 +72,17 @@ export function nearbyObject(content: GameContent, state: GameState, world: Worl
   return nearest;
 }
 
-export function isInHarbor(content: GameContent, state: GameState, player: PlayerState): boolean {
-  const { x } = player.position;
-  const middle = player.position.y - content.tuning.player.height / 2;
+export const isInHarbor = (content: GameContent, state: GameState, { position: { x, y } }: PlayerState): boolean =>
+  isInHarborAt(content, state, { x, y: y - content.tuning.player.height / 2 });
+
+export function isInHarborAt(content: GameContent, state: GameState, { x, y }: Vec2): boolean {
   return content.map.objects.some(
     (object) =>
       object.kind === "harbor" &&
       x >= object.x &&
       x < object.x + object.width &&
-      middle >= object.y &&
-      middle < object.y + object.height &&
+      y >= object.y &&
+      y < object.y + object.height &&
       isPresent(state, object),
   );
 }
