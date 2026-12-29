@@ -17,7 +17,7 @@ import type { World } from "./world";
 /** So lange bleibt nass, was Schwall, Guss oder Becken berührt hat, siehe SPIELBUCH.md, Abschnitt 7. */
 const WET_SECONDS = 15;
 /** So schnell kommt ein Gestoßener wieder zum Stehen, in Feldern pro Sekunde im Quadrat. */
-const FRICTION = 30;
+export const FRICTION = 30;
 /** So nah an der Decke klebt er noch. */
 const CLING = 2 * EPSILON;
 /** So lange sucht die Krabbe nach dem ersten Guss Schutz. */
