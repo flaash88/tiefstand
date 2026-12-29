@@ -301,7 +301,8 @@ class Game:
             self.tap(self.page.get_by_role("tab", name="Bauen"))
             self.tap(self.button(".bag").get_by_role("button", name="Leiter", exact=True))
         else:
-            self.page.keyboard.press("1")
+            ladder=self.button(".hotbar").get_by_role("button", name="Leiter", exact=True)
+            self.page.keyboard.press(ladder.locator("kbd").inner_text())
         self.wait("p.selectedPlaceable==='ladder'")
         self.build_ladder()
 
