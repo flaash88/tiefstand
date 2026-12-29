@@ -1,4 +1,5 @@
 import type { GameContent, MapFile } from "../contracts";
+import type { SaveSlotId, SaveSlots } from "../contracts/modules";
 import { joinSections } from "../core/sections";
 import { SKY_ROWS } from "./content";
 import type { SaveStorage } from "./saves";
@@ -15,7 +16,7 @@ const TRENCH_EVERY = 3;
  */
 const TUNNEL = [32, 34] as const;
 
-/** Zeigt diese Adresse die große Karte zum Messen? Darin spielt man ohne Spielstand. */
+/** Zeigt diese Adresse die große Karte zum Messen? Sie fängt bei jedem Öffnen neu an. */
 export const isTestWorld = (search: string) => new URLSearchParams(search).has("testkarte");
 
 /** `?testkarte` in der Adresse: das Riff in einer Welt, so groß wie die fertige. Die Schleuse ist umsonst, damit man gleich messen kann. */
@@ -48,6 +49,16 @@ function around(reef: MapFile): MapFile[] {
     const rows = (isTrench ? caves(x, 0, width, depth, true) : reef.rows).map((row, y) => (y >= TUNNEL[0] && y <= TUNNEL[1] ? ".".repeat(width) : row));
     return [{ ...reef, id: `riff${at}`, objects: [], x, rows }, deep];
   });
+}
+
+/**
+ * Beginnt das Spiel auf der Testkarte. Lädt sich die Seite selbst neu, etwa für die Rückkehr zu einer Sicherung, geht es dort
+ * weiter. Sonst fängt es frisch an, und auch die Sicherungen vom letzten Mal sind weg.
+ */
+export async function playTestWorld(slots: SaveSlots, resumed: SaveSlotId | null): Promise<void> {
+  if (resumed !== null && (await slots.play(resumed)) === null) return;
+  await slots.remove(1);
+  await slots.playNew(1);
 }
 
 /** Speicher, der mit der Seite verschwindet. */

@@ -87,7 +87,8 @@ step(Zustand, { Eingaben und Befehle mit Spieler-ID }) → { neuer Zustand, Erei
   braucht es unter ihr einen offenen Gang, und zwar tiefer als die letzte Schleuse. Sonst ist es dahinter trocken, oder dort bleibt
   nach dem Absenken ein See stehen. Ein Test in `testWorld.test.ts` prüft, ob an der Oberfläche überall Wasser ist.
 - **Testkarte:** `?testkarte` hinter der Adresse zeigt das Riff in einer Welt, so groß wie die fertige: 1248 × 330 Felder. Die
-  Schleuse kostet dort nichts. Gespeichert wird nur bis zum Neuladen, die echten Spielstände bleiben unberührt.
+  Schleuse kostet dort nichts. Sie fängt bei jedem Öffnen neu an. Die Sicherungen vor der Schleuse gelten bis dahin, die echten
+  Spielstände bleiben unberührt.
 
 ## Speichern
 
