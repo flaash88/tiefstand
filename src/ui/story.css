@@ -8,7 +8,7 @@
   left: 50%;
   transform: translateX(-50%);
   box-sizing: border-box;
-  width: min(460px, calc(100vw - 260px));
+  width: min(460px, calc(var(--vw) - 260px));
   padding: 9px 16px 11px;
   background: rgb(11 30 42 / 0.9);
   animation: appear 0.2s ease-out;
@@ -23,10 +23,13 @@
 .signal i:nth-child(3) { animation-delay: -0.13s !important; }
 .signal i:nth-child(4) { animation-delay: -0.22s !important; }
 #ui[data-controls="touch"] .radio { top: var(--top); }
-.side-open .radio { left: calc(50vw - var(--side-width) / 2 + 47px); width: min(460px, calc(100vw - var(--side-width) - 146px)); }
-#ui[data-controls="keys"] .radio { top: calc(var(--top) + 60px); width: min(560px, calc(100vw - 420px)); }
+.side-open .radio { left: calc(var(--vw) / 2 - var(--side-width) / 2 + 47px); width: min(460px, calc(var(--vw) - var(--side-width) - 146px)); }
+/* Er beginnt rechts vom Pegel und, wenn man verletzt ist, rechts von der Kerze. */
+#ui[data-controls="keys"] { --from: 205px; }
+#ui[data-controls="keys"]:has(.candle.shown) { --from: 280px; }
+#ui[data-controls="keys"] .radio { --wide: min(560px, var(--vw) - 420px); top: calc(var(--top) + 68px); left: max(50%, var(--from) + var(--wide) / 2); width: var(--wide); }
 #ui[data-controls="keys"] .radio p { font-size: 17px; }
-#ui[data-controls="keys"].side-open:not(.desk-open) .radio { left: calc(50vw - 180px); }
+#ui[data-controls="keys"].side-open:not(.desk-open) .radio { --wide: min(560px, var(--vw) / 2 + 170px - var(--from)); left: max(var(--vw) / 2 - 180px, var(--from) + var(--wide) / 2); }
 
 /* ---- Das Meer sinkt ---- */
 
@@ -41,14 +44,14 @@
 
 /* ---- Funkgerät ---- */
 
-.radio-log { bottom: auto; max-height: calc(100vh - var(--top) - var(--bottom) - 4px); }
+.radio-log { bottom: auto; max-height: calc(var(--vh) - var(--top) - var(--bottom) - 4px); }
 .log article { padding: 8px 0 10px; border-bottom: 1px solid var(--ink-soft); }
 .log p { font-size: 15px; line-height: 1.4; }
 .log article:not(:first-child) p { color: var(--salt-dim); }
 #ui .radio-log > .choice { flex: none; margin-top: 10px; }
 #ui .radio-log > .choice:disabled { background: rgb(11 30 42 / 0.94); }
 /* Oben verankert: Kommt ein Spruch dazu, darf die Skala nicht unter der Hand wegrutschen. */
-#ui[data-controls="keys"] .radio-log { top: 24vh; right: auto; left: calc(50% + 190px); width: min(440px, calc(50vw - 190px - var(--right))); max-height: 58vh; animation-name: appear; }
+#ui[data-controls="keys"] .radio-log { top: calc(0.24 * var(--vh)); right: auto; left: calc(50% + 190px); width: min(440px, calc(var(--vw) / 2 - 190px - var(--right))); max-height: calc(0.58 * var(--vh)); animation-name: appear; }
 
 .dial { flex: none; padding: 4px 10px 8px; border-bottom: 1px solid var(--ink-soft); }
 .band { display: grid; grid-template-columns: 48px 1fr 48px; gap: 8px; align-items: center; }
@@ -82,7 +85,7 @@
 
 /* ---- Quests ---- */
 
-.quests { position: absolute; left: var(--left); top: calc(var(--top) + min(42vh, 170px * var(--hud, 1)) + 26px); width: 270px; display: grid; gap: 10px; transition: opacity 0.25s; }
+.quests { position: absolute; left: var(--left); top: calc(var(--top) + min(0.42 * var(--vh), 170px * var(--hud, 1)) + 26px); width: 270px; display: grid; gap: 10px; transition: opacity 0.25s; }
 /* Im Weg ist im Weg, auch im Kampf, beim Absenken und während „Fertig“ dasteht. */
 :is(.quests, .pinned).yielding { opacity: 0 !important; }
 .quest { padding: 9px 12px 10px; background: rgb(11 30 42 / 0.92); border-left: 3px solid var(--brass); }

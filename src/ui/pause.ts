@@ -42,6 +42,7 @@ export function createPauseMenu(
   saves: SavePanel | null,
   /** Fehlt, wenn das Spiel keinen Klang hat. */
   volume: HTMLElement | null,
+  size: HTMLElement,
   onToggle: (isOpen: boolean) => void,
 ): PauseMenu {
   /** Im Koop gibt es keine Pause, dort weiß nur das Menü selbst, ob es offen ist. */
@@ -60,7 +61,7 @@ export function createPauseMenu(
   const contents: Readonly<Record<PauseSection, readonly HTMLElement[]>> = {
     quests: [quests],
     readback: [readback.node],
-    settings: [difficulty.node, ...(volume ? [volume] : []), el("div", "choices", fullscreen.node)],
+    settings: [difficulty.node, ...(volume ? [volume] : []), size, el("div", "choices", fullscreen.node)],
     controls: [el("div", "controls", ...keys)],
     saves: saves ? [difficulty.reminder, saves.node] : [],
   };

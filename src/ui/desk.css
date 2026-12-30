@@ -1,65 +1,84 @@
-/* Tasche und Craften am PC. `--dot` ist die Größe eines Bildpunkts der Zeichen, immer ganzzahlig. */
+/*
+ * Tasche und Craften am PC. `--dot` ist die Größe eines Bildpunkts der Zeichen, immer ganzzahlig.
+ * Pixelschrift haben nur die Reiter und der Name des Gewählten. Namen, Zahlen und Abschnitte stehen in der glatten Schrift,
+ * die sich kleiner noch gut liest.
+ */
 
-#ui { --desk-width: min(646px, calc(50vw - 44px)); }
+#ui { --desk-width: min(512px, calc(var(--vw) / 2 - 66px)); }
 /* Was hier drin obenauf liegt, bleibt in diesem Fenster und legt sich nie über das Menü. */
 .desk {
   isolation: isolate;
-  --list: 262px;
-  --row: 50px;
-  --gap: 18px;
+  --list: clamp(180px, 100% - 238px, 206px);
+  --row: 36px;
+  --gap: 16px;
+  --cell: 44px;
+  --cell-gap: 8px;
+  --name: 16px;
+  --small: 13px;
+  --icon: var(--p2);
+  --icon-width: calc(12 * var(--icon));
+  --bag-dot: var(--p4);
   top: calc(var(--top) + 84px);
   bottom: auto;
   width: var(--desk-width);
   /* Darunter bleibt die Schnellleiste frei. */
-  max-height: calc(100vh - var(--top) - var(--bottom) - 156px);
+  max-height: min(500px, calc(var(--vh) - var(--top) - var(--bottom) - 156px));
   box-sizing: border-box;
-  padding: 16px 18px 14px 32px;
-  font-size: 15px;
+  padding: 12px 14px 10px 30px;
+  font-size: var(--small);
 }
 .desk.on-left { right: auto; left: calc(var(--left) + 2px); }
 #ui.desk-left :is(.quests, .level) { visibility: hidden; }
 #ui[data-controls="touch"] .desk { display: none; }
+.desk kbd { font-size: 10px; }
+/* Mit den Tasten gewählt: Die Linie liegt dort, wo auch der Rahmen liegt. Weiter außen schnitten die rollenden Teile sie ab. */
+#ui .desk button:focus-visible { outline-width: var(--px); outline-offset: 0; }
+/* Auf einem gelben Rahmen sähe man die gelbe Linie nicht. */
+#ui .desk :is(.in-hand, .make.ready):focus-visible { outline-color: var(--salt); }
 
-.desk header { align-items: center; gap: 16px; }
+.desk header { align-items: center; gap: 10px; }
 .stage { display: contents; }
-.desk .page { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; }
-.desk-tabs { flex: none; display: flex; align-items: flex-end; gap: 14px; }
+.desk .page { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; padding: 4px 6px 6px; }
+.desk-tabs { flex: none; display: flex; align-items: flex-end; gap: 12px; }
 /* Der Strich gehört zum Reiter vorn. Tab steht am anderen, dorthin führt die Taste. */
-#ui .desk-tab { display: flex; align-items: center; gap: 8px; height: auto; padding: 0 0 6px; font: 400 var(--t2)/1 var(--pixel); color: var(--salt-dim); background: none; box-shadow: inset 0 -3px 0 transparent; }
-#ui .desk-tab[aria-selected="true"] { color: var(--salt); box-shadow: inset 0 -3px 0 var(--brass); }
+#ui .desk-tab { display: flex; align-items: center; gap: 6px; height: auto; padding: 0 0 5px; font: 400 var(--t2)/1 var(--pixel); color: var(--salt-dim); background: none; box-shadow: inset 0 calc(-1 * var(--px)) 0 transparent; }
+#ui .desk-tab[aria-selected="true"] { color: var(--salt); box-shadow: inset 0 calc(-1 * var(--px)) 0 var(--brass); }
 .desk-tab[aria-selected="true"] kbd { display: none; }
 .desk-tab kbd { position: static; }
-#ui .desk .leave { display: flex; gap: 8px; width: auto; height: 32px; padding: 0 2px; font-size: 14px; background: none; box-shadow: none; }
+#ui .desk .leave { flex: none; display: flex; gap: 6px; width: auto; height: 26px; padding: 0 2px; font-size: var(--small); background: none; box-shadow: none; }
 #ui .desk .leave:is(:hover, :focus-visible) { box-shadow: var(--edge); }
 .desk .leave kbd { position: static; }
-.desk .sign { --dot: 2px; flex: none; }
+.desk .leave .pixels { display: none; }
+.desk .sign { --dot: var(--p2); flex: none; }
 
-.finder { flex: 1; min-width: 0; margin-left: auto; max-width: 260px; display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 8px; background: #07161f; box-shadow: 0 0 0 2px var(--line-dim); pointer-events: auto; cursor: text; }
+.finder { flex: 1; min-width: 0; margin-left: auto; max-width: 230px; display: flex; align-items: center; gap: 7px; height: 28px; padding: 0 7px; background: #07161f; box-shadow: 0 0 0 2px var(--line-dim); pointer-events: auto; cursor: text; }
 .finder:focus-within { box-shadow: 0 0 0 2px var(--salt); }
 .finder:focus-within kbd { visibility: hidden; }
 #ui .search { all: unset; flex: 1; min-width: 0; height: 100%; color: var(--salt); font: inherit; cursor: text; user-select: text; -webkit-user-select: text; }
+#ui .search { text-overflow: ellipsis; }
 #ui .search::placeholder { color: var(--salt-dim); opacity: 1; }
 
-.desk .scale-line { flex: none; margin: 10px 0 14px; }
+.desk .scale-line { flex: none; margin: 8px 0 10px; }
 .workspace { flex: 0 1 auto; min-height: 0; display: grid; grid-template-columns: var(--list) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: var(--gap); }
+#ui .desk h2 { font: 700 var(--small)/1.2 var(--plain); }
 
 /* ---- Liste ---- */
 
 .shelf { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
-.filters { flex: none; display: flex; gap: 2px; padding: 3px 6px 10px 3px; }
+.filters { flex: none; display: flex; gap: 2px; padding: 3px 6px 8px 3px; }
 #ui .filters.hidden { display: none; }
-#ui .filter { flex: 0 1 34px; min-width: 0; height: 32px; display: grid; place-items: center; cursor: pointer; }
+#ui .filter { flex: 0 1 28px; min-width: 0; height: 26px; display: grid; place-items: center; cursor: pointer; }
 #ui .filter:hover { background: var(--ink-soft); }
 #ui .filter[aria-pressed="true"] { --frame: var(--salt); background: var(--picked); box-shadow: var(--edge); }
 #ui .filter[aria-pressed="true"] .off, #ui .filter:not([aria-pressed="true"]) .on { display: none; }
 
-.list { flex: 0 1 auto; outline: 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 3px 6px 3px 3px; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
-#ui .list h2 { display: flex; align-items: center; gap: 8px; margin: 16px 0 8px 8px; scroll-margin: 4px; }
+.list { flex: 0 1 auto; outline: 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px 6px 4px 4px; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+#ui .list h2 { display: flex; align-items: center; gap: 7px; margin: 12px 0 6px 6px; scroll-margin: 4px; }
 #ui .list h2:first-child { margin-top: 2px; }
-#ui .recipe { scroll-margin: 4px; width: 100%; min-height: var(--row); display: flex; align-items: center; gap: 12px; padding: 4px 8px; text-align: left; }
-.recipe .picture { --dot: 3px; flex: none; }
-.recipe strong { flex: 1; min-width: 0; font: 400 var(--t2)/1.05 var(--pixel); color: var(--salt-dim); overflow-wrap: anywhere; hyphens: auto; }
-.recipe .times { flex: none; font: 400 var(--t2)/1 var(--pixel); color: var(--salt-dim); }
+#ui .recipe { position: relative; scroll-margin: 4px; width: 100%; min-height: var(--row); display: flex; align-items: center; gap: 10px; padding: 3px 7px; text-align: left; }
+.recipe .picture { --dot: var(--icon); flex: none; }
+.recipe strong { flex: 1; min-width: 0; font-size: var(--name); font-weight: 600; line-height: 1.15; color: var(--salt-dim); overflow-wrap: anywhere; hyphens: auto; }
+.recipe .times { flex: none; font-size: var(--small); font-weight: 600; color: var(--salt-dim); }
 .recipe:not(.ready) .picture { opacity: 0.6; }
 .recipe:is(.ready, .selected) strong { color: var(--salt); }
 /* Der Rahmen liegt außen. Die Zeile daneben darf ihn beim Überfahren nicht zudecken. */
@@ -67,65 +86,72 @@
 #ui .recipe.selected { --frame: var(--salt); background: var(--picked); box-shadow: var(--edge); }
 #ui .recipe.down { translate: 0 2px; }
 #ui .recipe:hover:not(.selected) { background: var(--ink-soft); }
-#ui .nothing { padding: 20px 8px; color: var(--salt-dim); }
+#ui .nothing { padding: 16px 6px; color: var(--salt-dim); }
 
 /* Neu und noch nicht angesehen. Blau, denn Bernstein gehört dem Wichtigsten und Rot der Luft. */
 .new-dot { position: absolute; width: 6px; height: 6px; background: var(--sea); box-shadow: 0 -2px 0 var(--sea), 0 2px 0 var(--sea), -2px 0 0 var(--sea), 2px 0 0 var(--sea), 0 0 0 4px var(--ink); pointer-events: none; }
-#ui .recipe { position: relative; }
-.recipe .new-dot { left: 4px; top: 6px; }
+.desk .new-dot { width: 4px; height: 4px; box-shadow: 0 -2px 0 var(--sea), 0 2px 0 var(--sea), -2px 0 0 var(--sea), 2px 0 0 var(--sea), 0 0 0 3px var(--ink); }
+.recipe .new-dot { left: 4px; top: 5px; }
 .cell .new-dot { right: 1px; top: 1px; }
 #ui .desk-tab { position: relative; }
-.desk-tab .new-dot { right: -10px; top: 0; }
+.desk-tab .new-dot { right: -9px; top: 1px; }
 .bag-button .new-dot { left: 1px; top: 1px; }
 
 /* ---- Das gewählte Rezept ---- */
 
-.detail { min-height: 0; overflow-y: auto; padding: 3px; display: flex; flex-direction: column; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+.detail { min-height: 0; overflow-y: auto; padding: 4px; display: flex; flex-direction: column; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 .detail > * { flex: none; }
-.detail .about { display: flex; gap: 18px; align-items: flex-start; }
-.detail .about > :last-child { min-width: 0; display: grid; justify-items: start; gap: 8px; }
-.detail .portrait { --frame: var(--line-dim); --dot: 7px; flex: none; padding: 10px; background: var(--panel); box-shadow: var(--edge); }
+.detail .about { display: flex; gap: 14px; align-items: flex-start; }
+.detail .about > :last-child { min-width: 0; display: grid; justify-items: start; gap: 5px; }
+.detail .portrait { --frame: var(--line-dim); --dot: var(--p5); flex: none; padding: 7px; background: var(--panel); box-shadow: var(--edge); }
 .detail .portrait.made { animation: made 0.45s ease-out; }
-#ui .detail .name { font: 400 var(--t2)/1.1 var(--pixel); }
-#ui .detail .about p { font-size: 14.5px; line-height: 1.4; color: var(--salt); text-wrap: pretty; }
-.marks { display: flex; flex-wrap: wrap; gap: 2px 20px; margin-top: 10px; }
-#ui :is(.star, .pin) { display: flex; align-items: center; gap: 8px; min-height: 28px; font-size: 14px; color: var(--salt-dim); }
+#ui .detail .name { font: 400 var(--t2)/1 var(--pixel); overflow-wrap: anywhere; hyphens: auto; }
+#ui .detail .about p { font-size: 13.5px; line-height: 1.4; color: var(--salt); text-wrap: pretty; }
+.marks { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 8px; }
+#ui :is(.star, .pin) { display: flex; align-items: center; gap: 6px; min-height: 24px; font-size: var(--small); color: var(--salt-dim); }
 #ui :is(.star, .pin)[aria-pressed="true"] { color: var(--salt); }
 #ui .pin.hidden, #ui .pin[aria-pressed="true"] .off, #ui .pin:not([aria-pressed="true"]) .on { display: none; }
 
-#ui .costs { margin: 14px 0 12px; display: grid; gap: 10px; }
-.costs li { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; gap: 14px; align-items: center; min-height: 48px; }
-.costs .picture { --dot: 3px; }
-.costs strong { display: block; font: 400 var(--t2)/1.05 var(--pixel); overflow-wrap: anywhere; hyphens: auto; }
+#ui .costs { margin: 8px 0; display: grid; gap: 5px; }
+.costs li { display: grid; grid-template-columns: var(--icon-width) minmax(0, 1fr) auto; gap: 10px; align-items: center; min-height: 32px; padding: 0; border: 0; }
+.costs .picture { --dot: var(--icon); }
+.costs strong { display: block; font-size: var(--name); font-weight: 600; line-height: 1.15; overflow-wrap: anywhere; hyphens: auto; }
 /* Volle Kästchen hat man, leere fehlen. So braucht es kein Rot, das gehört der Luft. */
-.pips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
-.pips i { width: 12px; height: 12px; box-sizing: border-box; border: 3px solid #7d8b8b; }
+.pips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+.pips i { width: 9px; height: 9px; box-sizing: border-box; border: 2px solid #7d8b8b; }
 .pips .on { background: var(--salt); border-color: var(--salt); }
-.amounts { display: grid; justify-items: end; gap: 5px; }
-.amounts b { font: 400 var(--t2)/1 var(--pixel); }
-.amounts em { font: 400 var(--t2)/1 var(--pixel); }
+.amounts { display: grid; justify-items: end; gap: 3px; }
+.amounts b { font-size: var(--name); font-weight: 700; line-height: 1.15; }
+.amounts em { font-size: var(--small); font-style: normal; line-height: 1.15; }
 .short .amounts b { color: var(--salt-dim); }
 .spent li { opacity: 0.55; }
 
-.desk .make kbd { font: 700 13px/1.3 ui-rounded, "Trebuchet MS", "Segoe UI", system-ui, sans-serif; }
 /* Muss man rollen, bleiben der Knopf und die Antwort darunter trotzdem im Bild. */
-.act { position: sticky; bottom: -3px; z-index: 1; display: grid; margin: 0 -3px; padding: 3px 3px 0; background: var(--ink); }
-#ui .desk .make { --frame: #44575c; width: auto; max-width: none; height: 48px; margin: 3px; grid-auto-flow: column; justify-content: center; gap: 12px; font: 400 var(--t2)/1 var(--pixel); color: var(--salt-dim); background: var(--panel); }
+.act { position: sticky; bottom: -4px; z-index: 1; display: grid; margin: 0 -4px; padding: 4px 4px 0; background: var(--ink); }
+#ui .desk .make { --frame: #44575c; width: auto; max-width: none; height: 36px; margin: 0 var(--px); grid-auto-flow: column; justify-content: center; gap: 9px; font: 700 var(--name)/1 var(--plain); color: var(--salt-dim); background: var(--panel); }
 #ui .desk .make.ready { --frame: var(--brass); color: var(--salt); background: #5a3c17; }
 #ui .desk .make.ready.down { background: var(--brass); color: var(--ink); }
 /* Bleibt als leere Zeile stehen, sonst springt darunter alles, wenn man aus der Tür geht. */
-#ui .detail .hint { min-height: 1.4em; padding: 8px 0 3px; font-size: 14px; text-align: center; color: var(--salt-dim); }
+#ui .detail .hint { min-height: 1.4em; padding: 5px 0 0; font-size: var(--small); text-align: center; color: var(--salt-dim); }
 #ui .detail .hint.answer { color: var(--salt); }
 #ui .detail .hint.nod { animation: nod 0.24s steps(4); }
 
 /* ---- Dabei ---- */
 
-.desk footer { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; max-height: 88px; overflow-y: auto; padding: 3px; }
-#ui .desk footer h2 { margin: 0 10px 0 0; }
-#ui .desk .empty { padding: 6px 0 !important; }
-#ui .owned { display: flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 7px 0 4px; }
+/* Drei Reihen passen ganz hinein. Der Rand und die Lücken sind so breit wie Rahmen, damit keiner abgeschnitten wird oder an den nächsten stößt. */
+.desk footer { --held: 26px; --lane: calc(2 * var(--px) + 1px); flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: var(--lane); box-sizing: border-box; --step: calc(var(--held) + var(--lane)); max-height: calc(3 * var(--step) + 1px); overflow-y: auto; margin: 0 calc(-1 * var(--px)); padding: calc(var(--px) + 1px); scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+/* Ist es niedrig, nur zwei Reihen. Immer ganze, nie eine halbe. */
+@supports (width: round(down, 3px, 2px)) {
+  .desk footer { max-height: calc(1px + round(down, min(3 * var(--step), 0.132 * var(--vh)), var(--step))); }
+}
+/* Der Verlauf für „hier geht es weiter“ liefe sonst über die Rahmen der letzten Reihe. */
+.desk .page::after { display: none; }
+#ui .desk footer h2 { margin: 0 6px 0 0; }
+#ui .desk .empty { padding: 5px 0 !important; }
+#ui .owned { display: flex; align-items: center; gap: 4px; height: var(--held); padding: 0 5px 0 3px; scroll-margin: 4px; }
 #ui .owned.hidden { display: none; }
-.owned .picture { --dot: 2px; }
+.owned .picture { --dot: var(--p2); }
+.owned .count { font: 600 14px/1 var(--plain); }
 #ui .owned:hover { background: var(--ink-soft); }
 /* Waffe oder Hilfsmittel, das man trägt. */
 #ui .owned.worn { --frame: var(--salt); box-shadow: var(--edge); }
@@ -133,41 +159,39 @@
 
 /* ---- Tasche ---- */
 
-.desk { --cell: 58px; --cell-gap: 9px; }
-.workspace:has(.things) { grid-template-columns: calc(4 * var(--cell) + 3 * var(--cell-gap) + 22px) minmax(0, 1fr); }
-.things { display: flex; flex-wrap: wrap; align-content: flex-start; align-items: flex-start; gap: 14px var(--cell-gap); }
+.workspace:has(.things) { grid-template-columns: calc(4 * var(--cell) + 3 * var(--cell-gap) + 18px) minmax(0, 1fr); }
+.things { display: flex; flex-wrap: wrap; align-content: flex-start; align-items: flex-start; gap: 11px var(--cell-gap); }
 .kind { flex: none; width: calc(4 * var(--cell) + 3 * var(--cell-gap)); }
 .kind.half { width: calc(2 * var(--cell) + var(--cell-gap)); }
-#ui .things h2 { margin: 0 0 8px; white-space: nowrap; }
-#ui .kind.half .sign { display: none; }
+#ui .things h2 { margin: 0 0 6px; white-space: nowrap; }
 .cells { display: flex; flex-wrap: wrap; gap: var(--cell-gap); }
-#ui .cell { --frame: var(--line-dim); --dot: 3px; position: relative; box-sizing: border-box; width: var(--cell); height: var(--cell); min-height: 0; display: grid; place-items: center; background: var(--panel); box-shadow: var(--edge); scroll-margin: 8px; }
+#ui .cell { --frame: var(--line-dim); --dot: var(--icon); position: relative; box-sizing: border-box; width: var(--cell); height: var(--cell); min-height: 0; display: grid; place-items: center; background: var(--panel); box-shadow: var(--edge); scroll-margin: 8px; }
 #ui .cell:hover:not(.selected, .wear) { background: var(--ink-soft); }
 #ui .cell.selected { --frame: var(--salt); background: var(--picked); z-index: 1; }
 #ui .cell.in-hand { --frame: var(--brass); background: #4a3218; }
 #ui .cell.in-hand.selected { --frame: var(--salt); }
-.cell .count { position: absolute; right: 2px; bottom: 1px; padding: 0 1px 0 4px; font: 400 var(--t2)/1 var(--pixel); color: var(--salt); background: inherit; }
+.things + .detail .portrait, .shelf:has(.things) + .detail .portrait { --dot: var(--bag-dot); }
+.cell .count { position: absolute; right: 1px; bottom: 1px; padding: 0 1px 0 3px; font: 700 14px/1 var(--plain); color: var(--salt); background: inherit; }
 .cell .count:empty { display: none; }
-.cell kbd { position: absolute; left: -4px; top: -6px; }
+.cell kbd { position: absolute; left: -4px; top: -5px; }
 #ui .cell.wear { --frame: #44575c; background: transparent; pointer-events: auto; }
 .cell.wear .picture { opacity: 0.35; }
 .away .picture { opacity: 0.35; }
 
-#ui .detail .about p.amount { color: var(--salt-dim); }
+#ui .detail .about p.amount { font-family: var(--plain); color: var(--salt-dim); }
 #ui .detail .amount:empty { display: none; }
-.things + .detail .act, .shelf:has(.things) + .detail .act { position: static; margin-top: 14px; }
-.way { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 5px 10px; padding: 3px 0; font-size: 14px; color: var(--salt-dim); }
-.numbers { display: flex; gap: 4px; }
-.way kbd { position: static; font-size: 12px; }
+.things + .detail .act, .shelf:has(.things) + .detail .act { position: static; margin-top: 10px; }
+.way { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 8px; padding: 3px 0; color: var(--salt-dim); }
+.numbers { display: flex; gap: 3px; }
+.way kbd { position: static; }
 /* Hier liegt es schon. */
 .way .here { background: var(--brass); }
-#ui .used-for h2 { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 16px 0 6px; }
+#ui .used-for h2 { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 12px 0 4px; }
 .used-for kbd, .filters kbd { position: static; flex: none; }
 .filters kbd { align-self: center; margin-left: auto; }
-#ui .use { box-sizing: border-box; justify-items: start; width: 100%; min-height: 44px; display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 2px 6px 2px 0; text-align: left; --dot: 3px; }
-#ui button.use:focus-visible { outline-offset: -3px; }
+#ui .use { box-sizing: border-box; justify-items: start; width: 100%; min-height: 34px; display: grid; grid-template-columns: var(--icon-width) minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 2px 6px 2px 0; text-align: left; --dot: var(--icon); }
 #ui button.use:hover { background: var(--ink-soft); }
-.use strong, .use b { font: 400 var(--t2)/1.05 var(--pixel); color: var(--salt); overflow-wrap: anywhere; hyphens: auto; }
+.use strong, .use b { font-size: var(--name); font-weight: 600; line-height: 1.15; color: var(--salt); overflow-wrap: anywhere; hyphens: auto; }
 
 /* ---- Ziehen ---- */
 
@@ -185,62 +209,46 @@ html.dragging #ui button:hover { filter: none; }
 
 /* ---- Was sonst noch dasteht, weicht in den freien Teil aus ---- */
 
-#ui[data-controls="keys"].desk-open .radio { left: calc((100vw - var(--desk-width) + 186px) / 2); width: min(560px, calc(100vw - var(--desk-width) - 240px)); }
-#ui[data-controls="keys"].desk-left .radio { left: calc((100vw + var(--desk-width) - 114px) / 2); width: min(560px, calc(100vw - var(--desk-width) - 180px)); }
+#ui[data-controls="keys"].desk-open .radio { --wide: min(560px, var(--vw) - var(--desk-width) - 31px - var(--from)); left: max((var(--vw) - var(--desk-width) + 186px) / 2, var(--from) + var(--wide) / 2); }
+#ui[data-controls="keys"].desk-left .radio { left: calc((var(--vw) + var(--desk-width) - 114px) / 2); width: min(560px, calc(var(--vw) - var(--desk-width) - 180px)); }
+
+/* Hier ist die Zeile oben zu kurz für das Wort. Die Taste und ein Kreuz sagen dasselbe. */
+@media (max-width: 1699px), (max-height: 899px) {
+  #ui .desk .leave { font-size: 0; }
+  .desk .leave .pixels { display: block; }
+}
 
 /* ---- Auf kleinen Bildschirmen, auch bei starker Vergrößerung ---- */
 
-@media (max-width: 1240px), (max-height: 680px) {
-  .desk { --list: minmax(0, 0.8fr); --row: 42px; --gap: 14px; padding: 12px 12px 10px 28px; max-height: calc(100vh - var(--top) - var(--bottom) - 90px); }
-  #ui .desk .leave { font-size: 0; }
-  #ui .desk .leave kbd { font-size: 12px; }
-  .desk .scale-line { margin: 6px 0 8px; }
-  .desk { --cell: 46px; --cell-gap: 7px; }
-  #ui .cell { --dot: 2px; }
-  #ui .use { min-height: 34px; grid-template-columns: 24px minmax(0, 1fr) auto; --dot: 2px; }
-  .recipe .picture, .costs .picture { --dot: 2px; }
-  .detail .portrait { --dot: 4px; padding: 6px; }
-  .detail .about { gap: 12px; }
-  #ui .costs { margin: 8px 0; gap: 4px; }
-  .costs li { grid-template-columns: 24px minmax(0, 1fr) auto; gap: 8px; min-height: 40px; }
-  .pips { gap: 3px; margin-top: 4px; }
-  .pips i { width: 9px; height: 9px; border-width: 2px; }
-  #ui .desk .make { height: 40px; }
-}
+/* size.ts misst dafür den Platz, der bei der gewählten Größe bleibt. */
+#ui[data-tight] .desk { --list: minmax(0, 0.85fr); --row: 32px; --gap: 12px; --cell: 40px; --cell-gap: 7px; padding: 10px 10px 8px 26px; }
+#ui[data-tight] .desk .scale-line { margin: 6px 0; }
+#ui[data-tight] .detail .portrait { --dot: var(--p4); padding: 5px; }
+#ui[data-tight] .detail .about { gap: 10px; }
+#ui[data-tight] .detail .about p { font-size: 13px; line-height: 1.3; }
+#ui[data-tight] .marks { margin-top: 3px; }
+#ui[data-tight] .costs { margin: 4px 0; gap: 2px; }
+#ui[data-tight] .desk .make { height: 32px; }
 
 /* ---- Auf großen Bildschirmen ---- */
 
 @media (min-width: 1700px) and (min-height: 900px) {
-  #ui { --desk-width: min(876px, calc(50vw - 60px)); }
-  .desk { --list: 292px; --row: 60px; --gap: 30px; padding: 22px 28px 20px 46px; font-size: 17px; }
-  .desk-tabs { gap: 22px; }
-  #ui .desk-tab { font-size: var(--t3); padding-bottom: 8px; }
-  #ui .desk .leave { font-size: 16px; }
-  .finder { height: 40px; max-width: 300px; }
-  .desk .scale-line { margin: 14px 0 20px; }
-  .desk { --cell: 78px; }
-  .things { row-gap: 20px; }
-  #ui .kind.half .sign { display: block; }
-  #ui .cell { --dot: 4px; }
-  .cell .count { right: 3px; bottom: 2px; }
-  .way { font-size: 16px; }
-  .way kbd { font-size: 13px; }
-  #ui .used-for h2 { margin: 24px 0 8px; }
-  #ui .use { min-height: 58px; grid-template-columns: 48px minmax(0, 1fr) auto; gap: 18px; --dot: 4px; }
-  .recipe .picture { --dot: 4px; }
-  #ui .recipe { gap: 16px; padding: 4px 12px; }
-  .detail .about { gap: 26px; }
-  .detail .portrait { --dot: 11px; padding: 12px; }
-  #ui .detail .name { font-size: var(--t3); }
-  #ui .detail .about p { font-size: 18px; }
-  #ui :is(.star, .pin) { font-size: 16px; }
-  #ui .costs { margin: 22px 0 18px; gap: 14px; }
-  .costs li { grid-template-columns: 48px minmax(0, 1fr) auto; gap: 18px; min-height: 62px; }
-  .costs .picture { --dot: 4px; }
-  .pips i { width: 15px; height: 15px; }
-  .amounts b { font-size: var(--t3); }
-  #ui .desk .make { height: 60px; }
-  #ui .detail .hint { font-size: 18px; }
-  .owned .picture { --dot: 3px; }
-  .desk footer { gap: 4px 10px; max-height: 100px; }
+  #ui { --desk-width: min(660px, calc(var(--vw) / 2 - 66px)); }
+  .desk { --bag-dot: var(--p8); --list: 236px; --row: 44px; --gap: 22px; --cell: 58px; --small: 14px; --icon: var(--p3); max-height: min(680px, calc(var(--vh) - var(--top) - var(--bottom) - 156px)); padding: 16px 20px 14px 36px; }
+  .desk-tabs { gap: 18px; }
+  .desk kbd { font-size: 11px; }
+  .finder { height: 30px; }
+  .desk .scale-line { margin: 10px 0 14px; }
+  .things { row-gap: 15px; }
+  .marks { column-gap: 16px; }
+  #ui .recipe { gap: 12px; padding: 3px 9px; }
+  .detail .about { gap: 18px; }
+  .detail .portrait { --dot: var(--p8); padding: 9px; }
+  #ui .detail .about p { font-size: 14.5px; }
+  #ui .costs { margin: 14px 0; gap: 10px; }
+  .costs li { gap: 14px; min-height: 46px; }
+  .pips i { width: 11px; height: 11px; }
+  #ui .desk .make { height: 45px; }
+  #ui .use { min-height: 44px; gap: 14px; }
+  .desk footer { --held: 28px; }
 }

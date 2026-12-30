@@ -8,7 +8,7 @@ const UNIT = 128;
 /** Erst ab drei Vierteln auf den nächsten Bildpunkt. Zu groß sprengt Fenster, etwas zu klein fällt nicht auf. */
 const ROUND_UP = 0.25;
 /** Größen in den Stylesheets: `--t2` heißt, ein Punkt der Schrift ist zwei CSS-Bildpunkte groß. */
-const SIZES = [2, 3, 4, 5] as const;
+export const LETTER_SIZES = [2, 3, 4, 5] as const;
 
 interface Box {
   readonly left: number;
@@ -132,6 +132,10 @@ export function buildFont(letters: readonly Letter[] = LETTERS): Uint8Array<Arra
   return Uint8Array.from(file);
 }
 
+/** So viele CSS-Bildpunkte, dass am Gerät ganze herauskommen. `density`: Bildpunkte des Geräts je CSS-Bildpunkt. */
+export const wholePixels = (size: number, density: number) => Math.max(1, Math.floor(size * density + ROUND_UP)) / density;
+export const letterSize = (size: number, density: number) => LETTER_HEIGHT * wholePixels(size, density);
+
 let isLoaded = false;
 
 /**
@@ -151,8 +155,7 @@ export function mountLettering(root: HTMLElement, signal: AbortSignal): void {
     }
   }
   const fit = () => {
-    const density = window.devicePixelRatio;
-    for (const size of SIZES) setVar(root, `--t${size}`, `${(LETTER_HEIGHT * Math.max(1, Math.floor(size * density + ROUND_UP))) / density}px`);
+    for (const size of LETTER_SIZES) setVar(root, `--t${size}`, `${letterSize(size, window.devicePixelRatio)}px`);
   };
   fit();
   window.addEventListener("resize", fit, { signal });
