@@ -244,7 +244,7 @@ describe("Kampf hören", () => {
 
   it("die Harpune kennt auch, was erst später gebaut wurde", () => {
     const { emit, names, rebuild } = setup([]);
-    rebuild("wood");
+    rebuild("planks");
     emit("projectileLanded", { projectile: "harpoon", at: { x: 39.9, y: 27 }, on: "ground" });
     expect(names()).toEqual(["bite-harpoon", "hit-wood"]);
   });
