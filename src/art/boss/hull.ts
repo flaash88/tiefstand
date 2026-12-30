@@ -189,22 +189,48 @@ function cellAt(a: number, b: number, isWet: boolean, damage: Damage): Cell | nu
 }
 
 /** Je Zustand ändert sich der Rumpf nie. Ihn für jedes Bild neu auszurechnen, wäre das Teuerste am ganzen Tier. */
-const grids = new Map<string, readonly (Cell | null)[]>();
-function gridOf(isWet: boolean, damage: Damage): readonly (Cell | null)[] {
+type Grid = readonly (Cell | null)[];
+const grids = new Map<string, Grid>();
+function* makeGrid(isWet: boolean, damage: Damage): Generator<undefined, Grid> {
   const key = `${isWet} ${damage}`;
   const known = grids.get(key);
   if (known) return known;
-  const made = Array.from({ length: GRID.width * GRID.height }, (_, i) => cellAt(GRID.a + (i % GRID.width), GRID.b + Math.floor(i / GRID.width), isWet, damage));
+  const made: (Cell | null)[] = [];
+  for (let row = 0; row < GRID.height; row++) {
+    for (let column = 0; column < GRID.width; column++) made.push(cellAt(GRID.a + column, GRID.b + row, isWet, damage));
+    if (row % 3 === 2) yield;
+  }
   grids.set(key, made);
   return made;
+}
+function gridOf(isWet: boolean, damage: Damage): Grid {
+  const steps = makeGrid(isWet, damage);
+  for (;;) {
+    const { done, value } = steps.next();
+    if (done) return value;
+  }
+}
+
+/** Rechnet jeden Zustand des Rumpfs vorab aus, in kleinen Schritten von wenigen Millisekunden. */
+export function* prepareHull(): Generator<undefined, void> {
+  yield* makeGrid(true, 0);
+  for (const damage of [0, 1, 2, 3] as const) yield* makeGrid(false, damage);
+  piecesOf(gridOf(false, 3));
 }
 
 /** In diese Stücke bricht er. Jede Stelle gehört zum nächsten. */
 const CHUNKS = [[-50, 12], [-34, 34], [-26, 8], [-10, 48], [-2, 20], [18, 46], [22, 14], [40, 28]] as const;
-const chunkAt = (a: number, b: number) => CHUNKS.reduce((best, [ca, cb], i) => (Math.hypot(a - ca, (b - cb) * 1.2) < Math.hypot(a - (CHUNKS[best]?.[0] ?? 0), (b - (CHUNKS[best]?.[1] ?? 0)) * 1.2) ? i : best), 0);
+function chunkAt(a: number, b: number): number {
+  let [best, nearest] = [0, Number.POSITIVE_INFINITY];
+  for (const [i, [ca, cb]] of CHUNKS.entries()) {
+    const distance = (a - ca) ** 2 + ((b - cb) * 1.2) ** 2;
+    if (distance < nearest) [best, nearest] = [i, distance];
+  }
+  return best;
+}
 /** Zu welchem Stück jede Stelle gehört, je Raster einmal ausgerechnet. 255: ein loser Krümel, der sonst neben seinem Stück schweben würde. */
-const pieces = new WeakMap<readonly (Cell | null)[], Uint8Array>();
-function piecesOf(grid: readonly (Cell | null)[]): Uint8Array {
+const pieces = new WeakMap<Grid, Uint8Array>();
+function piecesOf(grid: Grid): Uint8Array {
   const known = pieces.get(grid);
   if (known) return known;
   const isOutside = (i: number) => grid[i] !== null && grid[i]?.isInside !== true;

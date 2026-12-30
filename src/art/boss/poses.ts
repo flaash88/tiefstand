@@ -33,6 +33,8 @@ export interface Pose {
   readonly morsel?: boolean;
   /** Wo die Füße stehen, zwei hinten im Schatten, dann drei vorn. Fehlt es: Er sitzt auf dem Boden und hat sie eingezogen. */
   readonly feet?: readonly Vec2[];
+  /** Er steht noch zu tief: Die Beine kommen erst unter dem Rand hervor. */
+  readonly isLow?: boolean;
   readonly face: Face;
   /** So stark glüht die Gefahr, 0 bis 1. */
   readonly danger: number;
@@ -70,7 +72,7 @@ const HILL: Pose = {
 /** Hoch aufgerichtet, die Schere über allem. Der große Schlag. */
 const RAISED: Pose = {
   hull: { foot: at(-20, -29), tilt: -0.24 },
-  claw: { elbow: at(17, -17), wrist: at(13, -40), angle: -1.25, open: 0.85 },
+  claw: { elbow: at(31, -11), wrist: at(20, -40), angle: -1.25, open: 0.85 },
   small: { elbow: at(10, 0), wrist: at(18, -4), angle: -0.3, open: 0.7 },
   feet: [at(-36, 0), at(8, 0), at(-66, 0), at(-22, 0), at(36, -12)],
   face: { ...FACE, stalk: 13, lean: -0.05, gaze: at(0.7, 0.6), mood: "wild", feelers: 0 },
@@ -116,7 +118,7 @@ const KNELT: Pose = {
   claw: { elbow: at(20, -8), wrist: at(37, -8), angle: 0.02, open: 0.3 },
   small: { elbow: at(7, 4), wrist: at(14, 4), angle: 0.8, open: 0.5 },
   feet: [at(-60, 0), at(-14, 0), at(-92, 0), at(-46, 0), at(56, 0)],
-  face: { ...FACE, out: 0.85, stalk: 6, lean: 1.1, gaze: at(0, 0.6), mood: "shut", feelers: 0 },
+  face: { ...FACE, out: 0.93, stalk: 6, lean: 1.1, gaze: at(0, 0.6), mood: "shut", feelers: 0 },
   danger: 0,
 };
 
@@ -153,7 +155,15 @@ function blend(a: Pose, b: Pose, t: number): Pose {
 }
 
 /** Er zieht Beine, Schere und Kopf ein, `share` von 0 bis 1. Rückwärts kommt er wieder heraus. */
-export const tuckedAt = (share: number, after?: After): Pose => blend(after === "rest" ? KNELT : STAND, TUCKED, share);
+export function tuckedAt(share: number, after?: After): Pose {
+  const pose = blend(after === "rest" ? KNELT : STAND, TUCKED, share);
+  // Die Schere dreht sich über den Boden hinweg nach innen, nicht durch ihn hindurch.
+  const lift = Math.sin(share * Math.PI);
+  const { elbow, wrist } = pose.claw;
+  // Die Füße bleiben am Boden, bis der Bauch aufliegt.
+  const feet = (pose.feet ?? []).map(({ x }, i) => at(x, (TUCKED.feet?.[i]?.y ?? 0) * smooth(0.75, 1, share)));
+  return { ...pose, feet, claw: { ...pose.claw, elbow: at(elbow.x, elbow.y - 12 * lift), wrist: at(wrist.x, wrist.y - 27 * lift), open: pose.claw.open * (1 - lift) } };
+}
 
 const moved = (pose: Pose, x: number, y: number, tilt = 0): Pose => ({ ...pose, hull: { foot: at(pose.hull.foot.x + x, pose.hull.foot.y + y), tilt: pose.hull.tilt + tilt } });
 
@@ -202,7 +212,7 @@ export function poseOf(pose: HousedPose, t: number, after: After = "hammer"): Po
       const up = smooth(0, 0.95, t);
       const { feet: _, ...hidden } = blend(HILL, STAND, up);
       const out = smooth(0.1, 0.75, t);
-      return { ...(up > 0.3 ? blend(HILL, STAND, up) : hidden), isTucked: up < 0.5, face: { ...FACE, out, stalk: 4 + out * 6, mood: "calm" } };
+      return { ...(up > 0.18 ? blend(HILL, STAND, up) : hidden), isLow: up < 0.6, isTucked: up < 0.5, face: { ...FACE, out, stalk: 4 + out * 6, mood: "calm" } };
     }
     case "graze": {
       // Er zupft vom Boden und schiebt es sich in den Mund, ganz ohne Eile.
@@ -230,7 +240,7 @@ export function poseOf(pose: HousedPose, t: number, after: After = "hammer"): Po
       const rising = moved(blend(HILL, STAND, up), shake, 0, t > 0.3 && t < 0.7 ? 0.04 * Math.sin(t * 20) : 0);
       const out = smooth(0.42, 0.7, t);
       const { feet: _, ...hidden } = rising;
-      return { ...(up > 0.3 ? rising : hidden), isTucked: up < 0.62 && t < 0.55, face: { ...FACE, out, stalk: 4 + out * 8, mood: t < 0.72 ? "shut" : t < 0.86 ? "tired" : "cross", gaze: at(0.9, 0.3) }, crumbs: Math.min(1, t * 6) * smooth(1, 0.7, t) };
+      return { ...(up > 0.18 ? rising : hidden), isLow: up < 0.55, isTucked: up < 0.62 && t < 0.55, face: { ...FACE, out, stalk: 4 + out * 8, mood: t < 0.72 ? "shut" : t < 0.86 ? "tired" : "cross", gaze: at(0.9, 0.3) }, crumbs: Math.min(1, t * 6) * smooth(1, 0.7, t) };
     }
     case "stand": {
       const breath = 0.5 - 0.5 * Math.cos(t * TURN);

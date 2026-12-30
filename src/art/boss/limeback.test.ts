@@ -3,8 +3,10 @@ import { TILE_SIZE, type PixelImage } from "../../contracts";
 import { DANGER } from "../combat/beast";
 import { Scene, share } from "../landscape/testScene";
 import { bareAt } from "./bare";
-import { drawLimeback, drawLimebackFrame, FRAMES, LIMEBACK_HEIGHT, LIMEBACK_WIDTH, type LimebackLook, type LimebackPictures, type LimebackPose } from "./limeback";
-import { PEACEFUL, poseOf } from "./poses";
+import { onHull } from "./hull";
+import { clawTip } from "./limbs";
+import { drawLimeback, drawLimebackFish, drawLimebackFrame, FISH_FRAMES, FISH_HEIGHT, FRAMES, LIMEBACK_HEIGHT, LIMEBACK_WIDTH, type LimebackLook, type LimebackPictures, type LimebackPose, prepareLimeback } from "./limeback";
+import { PEACEFUL, poseOf, tuckedAt } from "./poses";
 import { ROLLED_FRAMES, rolledAt } from "./rolled";
 
 // Das Riff für die Messung aufzubauen, dauert.
@@ -108,7 +110,7 @@ describe("Der Kalkrücken", () => {
       ["asleep", "peek"], ["peek", "asleep"], ["asleep", "rise"], ["rise", "wander"], ["rise", "graze"], ["wake", "stand"],
       ["hammer", "recover"], ["sweep", "recover", { after: "sweep" }], ["recover", "stand"], ["sweep", "open", { after: "sweep" }], ["open", "stand"],
       ["stand", "kneel"], ["kneel", "rest"], ["rest", "curl", { after: "rest" }], ["stand", "curl"], ["curl", "roll"], ["bump", "dazed"], ["dazed", "stand"], ["dazed", "curl"],
-      ["bare-attack", "bare-recover"], ["bare-attack", "bare-open"], ["bare-recover", "bare"], ["bare-open", "bare"],
+      ["bare-attack", "bare-recover"], ["bare-attack", "bare-open"], ["bare-recover", "bare"], ["bare-open", "bare"], ["bare-cower", "bare-recover", { after: "rest" }],
     ];
     const jumps = chains.map(([from, to, look = {}]) => [`${from} zu ${to}`, changeOf(draw(from).frames.at(-1) as PixelImage, draw(to, look).frames[0] as PixelImage)] as const);
     expect(jumps.filter(([, change]) => change > 0.28)).toEqual([]);
@@ -154,6 +156,12 @@ describe("Der Kalkrücken", () => {
 
   it("die Fische bleiben in sechs Feldern Wasser", () => {
     for (const pose of PEACEFUL) for (const image of draw(pose).frames) expect(topOf(image)).toBeLessThanOrEqual(6 * TILE_SIZE + 4);
+    const rounds = Array.from({ length: FISH_FRAMES }, (_, i) => drawLimebackFish(i));
+    for (const image of rounds) {
+      expect(topOf(image)).toBeLessThan(FISH_HEIGHT - 4);
+      expect(countOf(image, (color) => color === 0xe6f7e0)).toBeGreaterThan(20);
+      expect(Math.max(...column(image, 0), ...column(image, image.width - 1), ...row(image, image.height - 1))).toBe(0);
+    }
   });
 
   it("Schaden und Treffer sieht man in jedem Abschnitt", () => {
@@ -164,6 +172,29 @@ describe("Der Kalkrücken", () => {
       for (let i = 0; i < calm.data.length; i += 4) if (colorAt(calm, i) !== colorAt(hurt, i)) changed++;
       expect(changed).toBeGreaterThan(400);
     }
+  });
+
+  it("wenn er sich einrollt, fährt die Schere über den Boden und nicht durch ihn", () => {
+    for (const after of [undefined, "rest"] as const) {
+      for (let tucked = 0; tucked <= 1; tucked += 0.05) {
+        const { hull, claw } = tuckedAt(tucked, after);
+        expect(clawTip(onHull(hull, 29, 6), claw, 3.1).y).toBeLessThan(5);
+      }
+    }
+  });
+
+  it("er zerbricht, solange er liegt, und kommt ohne Salz heraus", () => {
+    const lying = drawLimebackFrame({ pose: "dazed", inSea: false, crust: "whole", wet: false, hurt: false, damage: 3 }, 12).image;
+    const [before, after] = [draw("burst").frames[0] as PixelImage, draw("burst").frames.at(-1) as PixelImage];
+    expect(Math.abs(topOf(lying) - topOf(before))).toBeLessThan(8);
+    expect(String(after.data)).toBe(String(draw("burst", { crust: "none" }).frames.at(-1)?.data));
+    expect(String(before.data)).not.toBe(String(draw("burst", { crust: "none" }).frames[0]?.data));
+  });
+
+  it("vorab ausrechnen ändert kein Bild", () => {
+    const before = String(draw("stand").frames[3]?.data);
+    expect([...prepareLimeback()].every((step) => step === undefined)).toBe(true);
+    expect(String(drawLimebackFrame({ pose: "stand", inSea: false, crust: "whole", wet: false, hurt: false }, 3).image.data)).toBe(before);
   });
 
   it("ein einzelnes Bild ist dasselbe wie das aus der ganzen Reihe", () => {

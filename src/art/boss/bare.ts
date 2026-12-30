@@ -3,6 +3,7 @@ import { at, blendPoint, lerp, TURN } from "../combat/beast";
 import { Body } from "../combat/body";
 import { type Canvas, smooth } from "../stilprobe/pixels";
 import { blendClaw, type Claw, colorOf, type Face, paintClaw, paintFace, paintLeg, type Skin } from "./limbs";
+import type { After } from "./poses";
 
 /** Der dritte Abschnitt: ohne Haus. Klein, weich und voller Angst. Alles an ihm schützt den Hinterleib. */
 
@@ -36,7 +37,7 @@ const BARE: BareState = {
 };
 const DRAWN: BareState = {
   body: at(-7, -16),
-  claw: { elbow: at(4, -9), wrist: at(-2, -19), angle: -0.85, open: 1.1 },
+  claw: { elbow: at(17, -6), wrist: at(12, -20), angle: -0.95, open: 1.1 },
   small: { elbow: at(6, 0), wrist: at(11, -4), angle: -0.6, open: 0.9 },
   feet: [at(-10, 0), at(16, 0), at(-22, 0), at(8, 0)],
   face: { ...FACE, stalk: 12, lean: -0.25, gaze: at(0.8, 0), mood: "wild", feelers: 0 },
@@ -83,7 +84,8 @@ const stepping = (t: number, grounded: number, lift: number): readonly Vec2[] =>
     return at(foot.x + lerp(-half, half, swing), -lift * Math.sin(swing * Math.PI));
   });
 
-export function bareAt(pose: BarePose, t: number): BareState {
+/** `after`: Für `bare-recover`. Er kommt aus dem Angriff zurück, oder bei `rest` aus dem Kauern hoch. */
+export function bareAt(pose: BarePose, t: number, after?: After): BareState {
   const wave = Math.sin(t * TURN);
   switch (pose) {
     case "bare": {
@@ -105,7 +107,7 @@ export function bareAt(pose: BarePose, t: number): BareState {
     case "bare-attack":
       return t < 0.2 ? { ...blend(DRAWN, SNAPPED, 0.6), danger: 1, streaks: 16 } : t < 0.6 ? { ...SNAPPED, streaks: 34 } : { ...SNAPPED, danger: 0.5 };
     case "bare-recover":
-      return { ...blend(SNAPPED, BARE, smooth(0, 1, t + 1 / BARE_FRAMES["bare-recover"])), face: FACE, danger: 0 };
+      return { ...blend(after === "rest" ? bareAt("bare-cower", 0) : SNAPPED, BARE, smooth(0, 1, t + 1 / BARE_FRAMES["bare-recover"])), face: FACE, danger: 0 };
     case "bare-open": {
       const pant = Math.sin(t * TURN * 4);
       const low = { ...PANTING, body: at(4, -13 + pant), curl: 0.1 + pant * 0.05 };

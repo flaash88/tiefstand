@@ -1,8 +1,8 @@
 import type { PixelImage, StrandedLook, Vec2 } from "../../contracts";
 import { at, Beast, DANGER, lerp, SALT, TURN } from "../combat/beast";
 import { ALGAE, DRY_LIME, DRY_ROCK, WATER } from "../stilprobe/palette";
-import { type Canvas, hash, mix } from "../stilprobe/pixels";
-import { type Damage, onHull, paintBelow, paintHull, paintInside, paintWreck } from "./hull";
+import { type Canvas, hash, mix, smooth } from "../stilprobe/pixels";
+import { type Damage, onHull, paintBelow, paintHull, paintInside, paintWreck, prepareHull } from "./hull";
 import { clawTip, type LegShape, paintClaw, paintFace, paintLeg, type Skin } from "./limbs";
 import { BARE_CLAW, BARE_FRAMES, bareAt, type BarePose, bareShoulder, paintBare } from "./bare";
 import { FRAMES as HOUSED_FRAMES, type HousedPose, type After, type Pose, poseOf, tuckedAt } from "./poses";
@@ -28,7 +28,7 @@ export interface LimebackLook {
   readonly hurt: boolean;
   /** So oft ist er im zweiten Abschnitt schon aufgeprallt. Fehlt es: noch nie. */
   readonly damage?: Damage;
-  /** Für `recover` und `open`: Welcher Angriff war es? Für `curl`: `rest`, wenn er vorher lag. Fehlt es: `hammer`, und `curl` beginnt im Stehen. */
+  /** Für `recover` und `open`: Welcher Angriff war es? Für `curl` und `bare-recover`: `rest`, wenn er vorher lag. Fehlt es: `hammer`, und `curl` beginnt im Stehen. */
   readonly after?: After;
   /** Für `bump`: Auf diesem Bild von `roll` ist er aufgeprallt. */
   readonly impactFrame?: number;
@@ -65,18 +65,6 @@ function paintLegs(canvas: Canvas, skin: Skin, { hull, feet }: Pose, far: boolea
     const foot = feet[i];
     if (!foot || leg.far !== far) continue;
     paintLeg(canvas, skin, onHull(hull, leg.hip, -4), at(foot.x, foot.y - 1), leg.side, LEG, far ? 0.5 : 0, 970 + i * 5);
-  }
-}
-
-/** Er ist nie allein: Fünf kleine Fische ziehen ihre Runden um ihn. Halbe Achse, Höhe der Bahn und wie hoch sie über dem Boden liegt. Sechs Felder Wasser reichen. */
-const FISH = [[62, 7, 58], [44, 5, 72], [78, 9, 44], [56, 6, 80], [70, 8, 64]] as const;
-function paintFish(canvas: Canvas, { hull }: Pose, t: number): void {
-  for (const [i, [width, height, up]] of FISH.entries()) {
-    const angle = (t + i * 0.31) * TURN;
-    const spot = at(hull.foot.x + Math.cos(angle) * width, -up + Math.sin(angle) * height);
-    const isRight = Math.sin(angle) < 0;
-    const rows = Math.round(t * 48 + i) % 2 === 0 ? ["t..bbb.", "ttbbbbk", ".tddbb.", "...d..."] : ["...bbb.", ".tbbbbk", "ttddbb.", "...d..."];
-    canvas.sprite(Math.round(spot.x) - 3, Math.round(spot.y), isRight ? rows : rows.map((row) => [...row].toReversed().join("")), { b: 0xe6f7e0, d: WATER[7] ?? 0, t: WATER[8] ?? 0, k: WATER[0] ?? 0 });
   }
 }
 
@@ -157,7 +145,8 @@ function drawHoused(beast: Beast, look: LimebackLook, posed: Pose, t: number, in
   const { hull, claw, small, face, danger } = pose;
   const shoulder = onHull(hull, 29, 6);
   const dress = { isWet: inSea, t, damage: look.damage ?? 0 };
-  const paintBigClaw = () => paintClaw(canvas, skin, shoulder, claw, BIG, 985, danger, glow);
+  // Zieht er sie gerade ein, leuchten die Schneiden nicht.
+  const paintBigClaw = () => paintClaw(canvas, skin, shoulder, claw, BIG, 985, danger, pose.belly ? undefined : glow);
   const paintHead = () => paintFace(canvas, skin, onHull(hull, 42, 17), face, t, danger > 0.4 ? glow : undefined);
   // Solange er drinnen steckt, liegt der Rumpf vor ihm.
   const isPeeping = face.out < 0.85;
@@ -168,11 +157,12 @@ function drawHoused(beast: Beast, look: LimebackLook, posed: Pose, t: number, in
   paintInside(canvas, hull, dress);
   if (pose.isTucked) paintBigClaw();
   if (isPeeping) paintHead();
+  if (pose.isLow) paintLegs(canvas, skin, pose, false);
   paintHull(canvas, hull, dress);
   const paintSmallClaw = () => paintClaw(canvas, skin, onHull(hull, 36, 7), small, SMALL, 990);
   if (!pose.isTucked && !pose.isEating) paintSmallClaw();
   if (!isPeeping) paintHead();
-  paintLegs(canvas, skin, pose, false);
+  if (!pose.isLow) paintLegs(canvas, skin, pose, false);
   if (!pose.isTucked) {
     paintBigClaw();
     // Hebt er sie über den Kopf, bleibt der wilde Blick davor.
@@ -182,10 +172,9 @@ function drawHoused(beast: Beast, look: LimebackLook, posed: Pose, t: number, in
   if (pose.morsel) paintMorsel(canvas, clawTip(onHull(hull, 36, 7), small, SMALL.size));
   if (look.wet && !inSea) beast.drip([at(-60, -20), at(-30, -19), at(8, -20), at(34, -26), at(56, -14)], t);
   // Der Hügel im Meer hat keine helle Kante. Sie wächst erst, wenn er herausschaut.
-  const seen = inSea && !pose.feet ? face.out : 1;
+  const seen = inSea ? smooth(0, 0.9, face.out) : 1;
   if (seen < 1) canvas.outline(mix(HIDDEN, RIM_WET, seen), false, 3);
   else rim(beast, look, danger);
-  if (inSea) paintFish(canvas, pose, t);
   if (pose.crumbs) paintCrumbs(canvas, pose, index);
   const tip = clawTip(shoulder, claw, BIG.size);
   if (pose.impact !== undefined) paintImpact(canvas, tip.x - 12, pose.impact);
@@ -222,14 +211,16 @@ function drawBurst(beast: Beast, look: LimebackLook, t: number): void {
   // Im letzten Bild liegen die Stücke genau wie in `wreck`.
   const age = Math.max(0, (t - 0.22) / (1 - 1 / FRAMES.burst - 0.22));
   const dress = { isWet: false, t, damage: 3 } as const;
+  // Mit dem Rumpf platzt auch das Salz ab.
+  const freed: LimebackLook = { ...look, crust: "none" };
   if (age === 0) {
     const shake = Math.round(t * FRAMES.burst) % 2 === 0 ? 1 : -1;
     paintRolled(canvas, skinOf(look), { ...rolledAt("dazed", 0.5), x: -14 + shake * 2 }, dress, t);
   } else {
-    paintBare(canvas, glow, skinOf(look), bareAt("bare-cower", t), t);
+    paintBare(canvas, glow, skinOf(freed), bareAt("bare-cower", t), t);
     paintWreck(canvas, place, dress, age);
   }
-  rim(beast, look, 0);
+  rim(beast, age > 0 ? freed : look, 0);
   if (age > 0) paintImpact(canvas, 0, Math.min(1, age * 1.2));
 }
 
@@ -240,7 +231,7 @@ function drawWreck(beast: Beast, look: LimebackLook): void {
 
 function drawBare(beast: Beast, look: LimebackLook, name: BarePose, t: number): void {
   const { canvas, danger: glow } = beast;
-  const state = bareAt(name, t);
+  const state = bareAt(name, t, look.after);
   const shown = look.hurt ? { ...state, body: at(state.body.x - 3, state.body.y + 2), face: { ...state.face, mood: "shut" as const } } : state;
   paintBare(canvas, glow, skinOf(look), shown, t);
   if (look.wet) beast.drip([at(-18, -12), at(-2, -12), at(16, -12)], t);
@@ -273,6 +264,30 @@ export function drawLimebackFrame(look: LimebackLook, index: number): LimebackFr
   else drawWreck(beast, look);
   return { image: beast.canvas.toImage(), ...(THREATS.has(pose) && { danger: beast.danger.toImage() }) };
 }
+
+/** Er ist nie allein: Fünf kleine Fische ziehen ihre Runden um ihn. Halbe Achse, Höhe der Bahn und wie hoch sie über dem Boden liegt. Sechs Felder Wasser reichen. */
+const FISH = [[62, 7, 58], [44, 5, 72], [78, 9, 44], [56, 6, 80], [70, 8, 64]] as const;
+export const FISH_FRAMES = 96;
+export const FISH_WIDTH = 176;
+export const FISH_HEIGHT = 96;
+
+/**
+ * Seine Fische, eine eigene Ebene über ihm und nur im Meer. Sie läuft mit eigener Uhr im Kreis, etwa 16 Bilder je Sekunde, egal was
+ * er gerade tut. Mitte und Unterkante liegen wie bei ihm. Dreht er sich um, bleibt sie, wie sie ist.
+ */
+export function drawLimebackFish(index: number): PixelImage {
+  const { canvas } = new Beast(FISH_WIDTH, FISH_HEIGHT);
+  for (const [i, [width, height, up]] of FISH.entries()) {
+    const angle = (index / FISH_FRAMES + i * 0.31) * TURN;
+    const isRight = Math.sin(angle) < 0;
+    const rows = Math.floor(index / 3 + i) % 2 === 0 ? ["t..bbb.", "ttbbbbk", ".tddbb.", "...d..."] : ["...bbb.", ".tbbbbk", "ttddbb.", "...d..."];
+    canvas.sprite(Math.round(Math.cos(angle) * width) - 3, Math.round(Math.sin(angle) * height - up), isRight ? rows : rows.map((row) => [...row].toReversed().join("")), { b: 0xe6f7e0, d: WATER[7] ?? 0, t: WATER[8] ?? 0, k: WATER[0] ?? 0 });
+  }
+  return canvas.toImage();
+}
+
+/** Einmal beim Laden durchlaufen, ein Schritt je Spielbild. Sonst kostet das erste Bild jedes Rumpfzustands rund ein Zehntel einer Sekunde. */
+export const prepareLimeback = prepareHull;
 
 export function drawLimeback(look: LimebackLook): LimebackPictures {
   const drawn = Array.from({ length: FRAMES[look.pose] }, (_, i) => drawLimebackFrame(look, i));
