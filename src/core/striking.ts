@@ -125,7 +125,8 @@ function hitStranded(step: Step, player: PlayerState, actor: StrandedState, atta
   const def = speciesOf(step.content, actor);
   if (!combat || !def) return;
   const side = Math.sign(actor.position.x - player.position.x) || (player.facing === "right" ? 1 : -1);
-  const isBehind = (actor.facing === "right" ? 1 : -1) === side;
+  // Wer noch halb in ihm steht, ist nicht hinter ihm.
+  const isBehind = (actor.position.x - player.position.x) * (actor.facing === "right" ? 1 : -1) >= def.width / 2;
   const isLying = actor.action.phase === "down" || (def.behavior === "roll" && actor.action.phase === "open");
   const weakSpot = def.weakness === "back" ? isBehind : isLying;
   const crusted = isCrusted(actor);

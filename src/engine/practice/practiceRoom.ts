@@ -48,6 +48,10 @@ interface RoomFile {
     readonly rescued: string;
     readonly before: string;
     readonly seconds: string;
+    readonly landed: string;
+    readonly missed: string;
+    readonly crustedDamage: string;
+    readonly bareDamage: string;
     readonly hits: string;
     readonly used: string;
     readonly heavy: string;

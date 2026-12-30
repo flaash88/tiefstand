@@ -7,6 +7,7 @@ import { DEPTH } from "../depth";
 import type { Stage } from "../Stage";
 import { addTexture } from "../textures";
 import { EffectLayer } from "./EffectLayer";
+import { LootLayer } from "./LootLayer";
 import { Particles, type Burst } from "./Particles";
 import { figureOf, HURT_SECONDS, watchHarpoon, type FigureNow } from "./figureAction";
 import { drawGlow, drawPickaxe } from "./pictures";
@@ -34,6 +35,7 @@ const SLIME = [0xcee896, 0x8ebe78, 0x548058];
 /** Auch dunkle Stücke, sonst sieht man vor hellem Himmel nichts davon. */
 const SALT = [0xf4ecd8, 0x655a5b, 0xcfc2aa, 0x8d8079];
 const SHELL = [0xd88a62, 0xa0503e, 0x6c3230];
+const GAIN = [0xffd9a0, 0xfff2d4];
 const PAIN = [0xffffff, 0xf0b0a0, 0xc8564a];
 
 interface Shot {
@@ -67,6 +69,7 @@ export class FightLayer {
   private readonly particles: Particles;
   private readonly effects: EffectLayer;
   private readonly stranded: StrandedLayer;
+  private readonly loot: LootLayer;
   private shakeLeft = 0;
   private shakeStrength = 0;
   private readonly content: GameContent;
@@ -84,6 +87,9 @@ export class FightLayer {
     this.particles = new Particles(scene, stage, snap);
     this.effects = new EffectLayer(scene, stage, art, snap);
     this.stranded = new StrandedLayer(scene, stage, session, snap, art);
+    this.loot = new LootLayer(scene, stage, this.content, snap, art, (at) =>
+      this.particles.burst({ at, count: 4, colors: GAIN, velocity: { x: 0, y: -1.2 }, spread: 1.6, seconds: 0.3, weight: 0 }),
+    );
     if (!this.content.tuning.combat) return;
     addTexture(scene.textures, GLOW, drawGlow());
     addTexture(scene.textures, PICKAXE, drawPickaxe());
@@ -145,6 +151,7 @@ export class FightLayer {
     }
     this.particles.update(seconds, this.session.world);
     this.effects.update(seconds);
+    this.showLoot(seconds);
     this.stranded.update(seconds, pendingSeconds / STEP_SECONDS);
     this.showShots(pendingSeconds);
     this.trackPour();
@@ -237,6 +244,10 @@ export class FightLayer {
       this.stranded.vanish(actor);
       this.particles.burst({ at: middle, count: 16, colors: DUST, velocity: { x: 0, y: -1.5 }, spread: 3, seconds: 0.6, size: 2, weight: 0 });
     });
+    // Jeder sieht nur, was er selbst bekommt.
+    events.on("itemCollected", ({ player, item, count, source, at }) => {
+      if (source === "loot" && at && player === this.session.localPlayer) this.loot.spill(item, count, at);
+    });
     events.on("crustChanged", ({ actor, at, change }) => {
       const middle = middleOf(actor, at);
       if (change === "broken") this.stranded.crack(actor);
@@ -260,6 +271,11 @@ export class FightLayer {
       this.particles.burst({ at: wall, count: 10, colors: DUST, velocity: { x: -side, y: -0.6 }, spread: 3, seconds: 0.45, size: 2, weight: 0 });
       this.rattle(2);
     });
+  }
+
+  private showLoot(seconds: number): void {
+    const feet = this.feetOf(this.session.localPlayer);
+    if (feet) this.loot.update(seconds, { x: feet.x, y: feet.y - this.content.tuning.player.height / 2 }, this.session.world);
   }
 
   /** Gemalter Effekt aus src/art, sonst eigene Teilchen. */
