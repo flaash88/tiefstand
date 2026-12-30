@@ -42,7 +42,7 @@ Du lebst auf einer Felsnadel im Meer und senkst es Stufe für Stufe ab. Was eben
 | Karte | M |
 | Pause | Esc |
 | Tauchlicht an und aus | L |
-| Im Fenster | Tab wechselt zwischen Tasche und Craften, Pfeile wählen, E craftet oder nimmt in die Hand, 1 bis 9 legt auf die Schnellleiste, Entf nimmt herunter, G merkt einen Liebling, R sucht, N geht durch die Knöpfe. Die Figur läuft solange mit WASD. |
+| Im Fenster | Tab wechselt zwischen Tasche und Craften, Pfeile wählen, E craftet oder nimmt in die Hand, 1 bis 9 legt auf die Schnellleiste, Entf nimmt herunter, G merkt einen Liebling, H heftet ein Rezept an, R sucht, N geht durch die Knöpfe. Die Figur läuft solange mit WASD. |
 
 - **Strg und Alt bleiben frei.** Im Browser schließt Strg+W das Fenster, und W hält man ständig. Fünfmal Umschalt ruft unter Windows eine Rückfrage auf, darum geht Ausweichen auch ohne diese Taste, und jede Taste ist umlegbar.
 - **Leicht und schwer:** Beim Drücken holt die Figur aus. Früh loslassen schlägt leicht, halten schlägt schwer. So fühlt sich beides sofort an.
@@ -347,7 +347,7 @@ Das meiste baut man ab. Je Stufe verlangt mindestens ein Stoff einen eigenen Han
 - **Die Schnellleiste füllt man selbst:** Ding aus Tasche oder Craften auf einen Platz ziehen, oder darüberfahren und die Zahl drücken. Zeigt die Maus auf nichts, gilt das gewählte Ding, so geht es auch nur mit Tastatur. Entf nimmt es wieder herunter. Plätze tauscht man durch Ziehen, hinausziehen leert den Platz, das Ding bleibt in der Tasche. Platz 1 bis 3 nehmen nur Werkzeug, Nahkampf und Fernwaffe, 4 bis 9 alles, was man in die Hand nehmen, bauen oder essen kann.
 - **Neues legt sich selbst in den ersten freien Platz,** bis man die Leiste einmal selbst geordnet hat.
 - **Ordnung ohne Arbeit:** Suchfeld in Tasche und Truhe. Zu zweit und an Truhen dazu: Umschalt-Klick verschiebt, Rechtsklick nimmt die Hälfte. Ein **Stern** schützt ein Ding davor, eingeräumt oder zugeworfen zu werden. Ab der dritten Truhe gibt es „In alle nahen Truhen einräumen“.
-- **Neues Rezept, neues Ding:** trägt einen kleinen Punkt, bis man es angesehen hat.
+- **Neues Rezept, neues Ding:** trägt einen kleinen Punkt, bis man es angesehen hat. Ein Ding ist neu, wenn es zum ersten Mal in der Tasche liegt. Ein Rezept steht von Anfang an da und ist neu, sobald man alles dafür schon einmal in der Hand hatte. Der Punkt steht auch am Reiter und an der Tasche oben rechts, solange dort etwas wartet.
 - **Truhe:** 4 Treibholz, überall aufstellbar, so viele man will. Man gibt ihr einen Namen und eine Farbe. „Gleiches einräumen“ legt alles hinein, was dort schon liegt. Sie ist nie nötig, denn die Tasche ist unbegrenzt. Sie ist für Ordnung, fürs eigene Zuhause und zum Teilen zu zweit. Im Hafen und an Stützpunkten zählt der Inhalt beim Craften mit. Gegner lassen sie in Ruhe, und volle Truhen kann man nicht abbauen.
 
 ## 9. Craften
@@ -366,7 +366,7 @@ Die Esse lohnt sich sofort: Dort verbessert man die ersten Waffen mit Beute aus 
 
 **Finden statt suchen:** Die Rezepte sind von Anfang an in Gruppen geordnet: Werkzeug, Luft und Tauchen, Waffen, Bauteile, Einrichtung, Essen, Kleidung, Material. Jede Gruppe hat ein eigenes Zeichen und erscheint erst, wenn es darin etwas gibt. Dazu „Sofort craftbar“ ganz oben, ein Stern für eigene Lieblinge und ein **Suchfeld,** das auch Zutaten findet: Wer „Kalk“ tippt, sieht alles, wofür man Kalk braucht. Dieselben Gruppen gelten für Tasche und Lager.
 
-**Ein Rezept lässt sich anheften:** Es steht klein am Bildschirmrand, mit dem, was noch fehlt, und verschwindet, wenn es fertig ist.
+**Ein Rezept lässt sich anheften:** Es steht klein am Bildschirmrand, mit dem, was noch fehlt, und verschwindet, wenn es fertig ist. H heftet das gewählte an und nimmt es wieder ab. Es ist immer nur eines, das nächste ersetzt es.
 
 **Zu jeder fehlenden Zutat steht da, wo man sie zuletzt gefunden hat.** Kennt man sie noch nicht, steht dort die Stufe.
 
@@ -442,7 +442,7 @@ Drei Sätze zu je zwei Teilen, Jacke und Helm. Man sieht sie an der Figur, der S
 **Essen gibt nur Vorteile. Niemand verhungert.** Ein Gericht wirkt gleichzeitig, das neue ersetzt das alte. Dauer: 5 Minuten.
 
 - **Kein Durchessen im Kampf:** Essen dauert 1,2 Sekunden, man geht dabei langsam. Danach 12 Sekunden Pause bis zum nächsten Bissen. Die Hälfte heilt sofort, der Rest über 6 Sekunden. Wer ausweicht, bricht ab und behält das Essen.
-- **Was wirkt, sieht man:** ein kleines Bild des Gerichts mit ablaufendem Ring, dazu die Pause bis zum nächsten Bissen.
+- **Was wirkt, sieht man:** ein kleines Bild des Gerichts mit ablaufendem Ring neben der Schnellleiste, dazu die Pause bis zum nächsten Bissen am Platz des Essens.
 - **Endet ein Luftbonus unter Wasser,** gilt er noch bis zum Auftauchen. Zusätzliches Leben verschwindet, ohne dass man daran umfällt.
 - **Heilen, ohne eine Wirkung zu verlieren:** Trockenfisch und Barsch haben keine Wirkung und lassen die alte bestehen.
 
@@ -500,7 +500,7 @@ Drei Sätze zu je zwei Teilen, Jacke und Helm. Man sieht sie an der Figur, der S
 
 ### Waffen
 
-**Man trägt drei Dinge:** eine Nahkampfwaffe, eine Fernwaffe und ein **Hilfsmittel.** Ab dem Algenwald hält man ein zweites Hilfsmittel bereit und wechselt mit X, wirksam ist immer nur eines. Mit einer Waffe in der Hand benutzt die rechte Maustaste das Hilfsmittel. Neben der Leiste sieht man, welches es ist, wie voll und ob es bereit ist. Gewechselt wird jederzeit. **Jede Waffe hat einen schweren Angriff** durch Halten, ein Hilfsmittel nicht.
+**Man trägt drei Dinge:** eine Nahkampfwaffe, eine Fernwaffe und ein **Hilfsmittel.** Ab dem Algenwald hält man ein zweites Hilfsmittel bereit und wechselt mit X, wirksam ist immer nur eines. Mit einer Waffe in der Hand benutzt die rechte Maustaste das Hilfsmittel. In der Leiste sieht man, welches es ist, wie voll und ob es bereit ist. Gewechselt wird jederzeit. **Jede Waffe hat einen schweren Angriff** durch Halten, ein Hilfsmittel nicht.
 
 **Takt** ist die Zeit von Schlag zu Schlag. Alle Zahlen hier sind Startwerte, Kodo stimmt sie beim Spielen ab. **Nicht alles auf einmal:** Entermesser, Bullauge und Spritze lernt man an drei Orten im Wrackfeld, die Spritze zuletzt.
 
@@ -849,7 +849,7 @@ Zwei Spieler, Geschwister. Alles aus `KONZEPT.md` gilt. Jeder spielt seine eigen
 | Luft | +50 % | normal | normal |
 | Bündel | alles behalten | wie beschrieben | alles Material fällt |
 
-Jederzeit umstellbar, ohne Kommentar des Spiels. Dazu: Schriftgröße in drei Stufen, Wackeln und Blitze aus, Farben für Farbfehlsichtige, alle Tasten belegbar, Untertitel für Geräusche, Größe der Oberfläche, stärkerer Kontrast, Ton in fünf Reglern (Gesamt, Musik, Geräusche, Funk, Stimmen), dazu „leise Nacht“ ohne laute Spitzen. **Weiterschlagen durch Halten** für alle, die nicht schnell klicken können, der schwere Angriff liegt dann auf einer eigenen Taste. **Gespräche und Funk nachlesen** kann man im Pausenmenü. Wer nach langer Pause weiterspielt, bekommt auf Wunsch drei Sätze: „Was bisher geschah.“ Große Tiere lassen sich weniger unheimlich zeigen. Im Prototyp genügt ein Gesamtregler, die übrigen kommen im Feinschliff.
+Jederzeit umstellbar, ohne Kommentar des Spiels. Dazu: Schriftgröße in drei Stufen, Wackeln und Blitze aus, Farben für Farbfehlsichtige, alle Tasten belegbar, Untertitel für Geräusche, Größe der Oberfläche, stärkerer Kontrast, Ton in fünf Reglern (Gesamt, Musik, Geräusche, Funk, Stimmen), dazu „leise Nacht“ ohne laute Spitzen. **Weiterschlagen durch Halten** für alle, die nicht schnell klicken können, der schwere Angriff liegt dann auf einer eigenen Taste. **Gespräche und Funk nachlesen** kann man im Pausenmenü, das Neueste oben, samt den eigenen Antworten. Wer nach langer Pause weiterspielt, bekommt auf Wunsch drei Sätze: „Was bisher geschah.“ Große Tiere lassen sich weniger unheimlich zeigen. Im Prototyp genügt ein Gesamtregler, die übrigen kommen im Feinschliff.
 
 ## 18. Aussehen
 

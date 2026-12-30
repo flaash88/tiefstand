@@ -114,7 +114,7 @@ export function createSimulation(content: GameContent): Simulation {
         },
       };
       const step: Step = { content, worldOf, events: [], state };
-      strand(step, true);
+      strand(step, "start");
       return step.state;
     },
 

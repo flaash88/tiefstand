@@ -45,8 +45,10 @@ export function stepPlayer(step: Step, before: PlayerState, input: InputFrame): 
   keepResting(step, before, wanted);
   const drive = isOut ? null : prepareFighter(step, id, wanted);
   const ready = findPlayer(step.state, id) ?? before;
-  const steering = isOut ? IDLE_INPUT : { ...wanted, moveX: wanted.moveX * paceOf(step.content, ready) };
-  const move = movePlayer(ready, steering, world, tuning, STEP_SECONDS, drive);
+  // Bremst das Tempo, nicht die Eingabe: Sonst hielte sich auf der Leiter niemand mehr fest.
+  const pace = paceOf(step.content, ready);
+  const slowed = pace === 1 ? tuning : { ...tuning, runSpeed: tuning.runSpeed * pace, climbSpeed: tuning.climbSpeed * pace };
+  const move = movePlayer(ready, isOut ? IDLE_INPUT : wanted, world, slowed, STEP_SECONDS, drive);
   // Die echte Eingabe merken: Wer beim Aufwachen noch eine Taste hält, hat sie nicht neu gedrückt.
   updatePlayer(step, id, { ...move.player, control: { ...move.player.control, lastInput: input } });
   if (move.jumped) emit(step, "playerJumped", { player: id });

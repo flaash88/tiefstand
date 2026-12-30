@@ -44,6 +44,37 @@ export const miningTool = ({ items }: GameContent, { inventory }: PlayerState): 
     { id: null, power: 0 },
   ).id;
 
+/** Wie voll ein Hilfsmittel ist und ob es bereit ist. */
+export interface GadgetView {
+  readonly total: number;
+  /** So viele Güsse sind drin. Beim Füllen steigt es schon mit. */
+  readonly full: number;
+  readonly isReady: boolean;
+}
+
+export function gadgetView(content: GameContent, { fighter }: PlayerState, id: ItemId): GadgetView | null {
+  const gadget = gadgetOf(content, id);
+  if (!fighter || !gadget) return null;
+  const { charges: total, fillSeconds } = gadget.use;
+  const charges = fighter.charges[id] ?? 0;
+  const action = (fighter.action?.kind === "fill" || fighter.action?.kind === "pour") && fighter.action.gadget === id ? fighter.action : null;
+  const filled = action?.kind === "fill" ? Math.floor((total - charges) * Math.min(1, action.elapsedSeconds / fillSeconds)) : 0;
+  return { total, full: Math.min(total, charges + filled), isReady: charges > 0 && action === null };
+}
+
+/** Welches Gericht noch wirkt, wie lange und wie lange insgesamt. */
+export function boostView({ items }: GameContent, { fighter }: PlayerState): { readonly food: ItemId; readonly secondsLeft: number; readonly seconds: number } | null {
+  const boost = fighter?.boost;
+  const food = items.find((item): item is FoodDef => item.id === boost?.food && item.kind === "food");
+  return boost && food?.boost ? { food: food.id, secondsLeft: boost.secondsLeft, seconds: food.boost.seconds } : null;
+}
+
+/** Wie viel von der Pause bis zum nächsten Bissen noch übrig ist, 1 bis 0. */
+export function biteWait({ tuning }: GameContent, { fighter }: PlayerState): number {
+  const pause = tuning.combat?.eating.cooldownSeconds ?? 0;
+  return fighter && pause > 0 ? Math.min(1, fighter.eatCooldownSeconds / pause) : 0;
+}
+
 /** Was die linke Taste gerade tut. */
 export interface LeftView {
   readonly does: "mine" | "strike" | "shoot";
@@ -77,6 +108,8 @@ export interface RightView {
   readonly count: number;
   /** So viele Güsse passen hinein, sonst 0. */
   readonly total: number;
+  /** Es schüttet oder füllt sich gerade. */
+  readonly isBusy: boolean;
 }
 
 /** `isPointing`: Die Maus zeigt auf ein Ding, das sich benutzen lässt. */
@@ -84,12 +117,13 @@ export function rightView(content: GameContent, player: PlayerState, isPointing:
   const { fighter, selectedPlaceable, inventory } = player;
   const gadget = fighter && usesGadget(fighter) ? gadgetOf(content, fighter.equipment.gadget) : null;
   if (fighter && gadget) {
-    const count = fighter.charges[gadget.id] ?? 0;
-    return { does: count > 0 ? "pour" : "fill", item: gadget.id, count, total: gadget.use.charges };
+    const { full, total } = gadgetView(content, player, gadget.id) ?? { full: 0, total: 0 };
+    const isBusy = fighter.action?.kind === "pour" || fighter.action?.kind === "fill";
+    return { does: (fighter.charges[gadget.id] ?? 0) > 0 ? "pour" : "fill", item: gadget.id, count: full, total, isBusy };
   }
-  if (isPointing) return { does: "interact", item: null, count: 0, total: 0 };
-  if (selectedPlaceable === null || (fighter && fighter.hand !== "tool")) return { does: "none", item: null, count: 0, total: 0 };
-  return { does: "build", item: selectedPlaceable, count: countOf(inventory, selectedPlaceable), total: 0 };
+  if (isPointing) return { does: "interact", item: null, count: 0, total: 0, isBusy: false };
+  if (selectedPlaceable === null || (fighter && fighter.hand !== "tool")) return { does: "none", item: null, count: 0, total: 0, isBusy: false };
+  return { does: "build", item: selectedPlaceable, count: countOf(inventory, selectedPlaceable), total: 0, isBusy: false };
 }
 
 /** Was man in die Hand nehmen kann: Werkzeug mit oder ohne Bauteil, oder eine Waffe. */

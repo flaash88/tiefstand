@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { FighterState, GameContent, PlayerState } from "../contracts";
 import { createSoloSession } from "../core/soloSession";
 import { testContent, testMap } from "../core/testContent";
-import { candleView, createAlarm, createDoubleTap, foodFor, isHolding, leftView, nextGrip, rightView, toHold, usesGadget, whyNotEat } from "./fight";
+import { biteWait, boostView, candleView, createAlarm, createDoubleTap, foodFor, gadgetView, isHolding, leftView, nextGrip, rightView, toHold, usesGadget, whyNotEat } from "./fight";
 import { ownPlayer } from "./views";
 
 const strike = { kind: "strike", windupSeconds: 0.1, damage: 10, reach: 3, knockback: 2, activeSeconds: 0.1, recoverSeconds: 0.2 } as const;
@@ -49,6 +49,32 @@ describe("Kerze", () => {
   });
 });
 
+describe("Hilfsmittel und Essen", () => {
+  it("zeigt, wie voll der Eimer ist und ob er bereit ist", () => {
+    expect(gadgetView(content, player(), "eimer")).toEqual({ total: 2, full: 0, isReady: false });
+    expect(gadgetView(content, player({ charges: { eimer: 1 } }), "eimer")).toEqual({ total: 2, full: 1, isReady: true });
+    expect(gadgetView(content, player({ charges: { eimer: 2 }, action: { kind: "pour", gadget: "eimer", phase: "windup", elapsedSeconds: 0, aim: { x: 1, y: 0 } } as never }), "eimer")).toMatchObject({ full: 2, isReady: false });
+    expect(gadgetView(content, player(), "haken")).toBeNull();
+    expect(gadgetView(content, player(null), "eimer")).toBeNull();
+  });
+
+  it("füllt sich sichtbar", () => {
+    const filling = (elapsedSeconds: number) => gadgetView(content, player({ action: { kind: "fill", gadget: "eimer", elapsedSeconds } }), "eimer");
+    expect(filling(0.1)).toEqual({ total: 2, full: 0, isReady: false });
+    expect(filling(0.3)).toEqual({ total: 2, full: 1, isReady: false });
+  });
+
+  it("sagt, was wirkt und wie lange die Pause noch dauert", () => {
+    expect(boostView(content, player())).toBeNull();
+    expect(boostView(content, player({ boost: { food: "suppe", secondsLeft: 15 } }))).toEqual({ food: "suppe", secondsLeft: 15, seconds: 60 });
+    expect(boostView(content, player({ boost: { food: "keks", secondsLeft: 15 } }))).toBeNull();
+    const eating = { eating: { cooldownSeconds: 12 } };
+    const hungry = { ...content, tuning: { ...content.tuning, combat: eating } } as unknown as GameContent;
+    expect(biteWait(hungry, player({ eatCooldownSeconds: 6 }))).toBe(0.5);
+    expect(biteWait(hungry, player())).toBe(0);
+  });
+});
+
 describe("Maustasten", () => {
   const still = { projectiles: [] };
   it("links baut mit dem Werkzeug ab, sonst schlägt oder wirft es", () => {
@@ -73,7 +99,7 @@ describe("Maustasten", () => {
   });
 
   it("rechts gehört mit einer Waffe dem Hilfsmittel, sonst dem Ding oder dem Bauteil", () => {
-    expect(rightView(content, player({ hand: "melee", charges: { eimer: 2 } }), true)).toEqual({ does: "pour", item: "eimer", count: 2, total: 2 });
+    expect(rightView(content, player({ hand: "melee", charges: { eimer: 2 } }), true)).toEqual({ does: "pour", item: "eimer", count: 2, total: 2, isBusy: false });
     expect(rightView(content, player({ hand: "melee" }), true)).toMatchObject({ does: "fill", count: 0, total: 2 });
     expect(rightView(content, player(), true).does).toBe("interact");
     expect(rightView(content, player({}, { selectedPlaceable: "leiter", inventory: { counts: { leiter: 3 } } }), false)).toMatchObject({ does: "build", item: "leiter", count: 3 });

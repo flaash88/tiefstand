@@ -176,6 +176,7 @@
       "use": "E",
       "favourite": "G",
       "next": "N",
+      "pin": "H",
       "search": "R"
     },
     "tool": "Wirkt von selbst, solange du es hast.",
@@ -205,6 +206,9 @@
     "missing": "{count} fehlt",
     "missingMany": "{count} fehlen",
     "favourite": "Liebling",
+    "pin": "Anheften",
+    "unpin": "Abnehmen",
+    "isNew": "neu",
     "harborOnly": "Geht nur im Haus.",
     "stationMissing": "Dafür fehlt im Haus noch der Werkplatz.",
     "oneIsEnough": "Einmal genügt.",
@@ -220,6 +224,8 @@
     "worn": "Trägst du.",
     "held": "Hältst du.",
     "build": "Rechtsklick: gleich losbauen.",
+    "level": "{full} von {total} Güssen drin.",
+    "levelEmpty": "Leer.",
     "places": "legt es auf diesen Platz",
     "takeOff": "nimmt es von der Leiste",
     "takeOffKey": "Entf",
@@ -228,6 +234,20 @@
     "wear": {
       "helmet": { "name": "Kopf", "empty": "Nur Haare. Bisher hat das gereicht." },
       "jacket": { "name": "Schultern", "empty": "Der Schal wärmt. Aufhalten tut er nichts." }
+    }
+  },
+  "pin": {
+    "ready": "Alles beisammen. C öffnet das Craften.",
+    "harborOnly": "Alles beisammen. Geht nur im Haus.",
+    "stationMissing": "Alles beisammen. Im Haus fehlt noch der Werkplatz.",
+    "done": "Fertig."
+  },
+  "readback": {
+    "talks": "Gespräche",
+    "radio": "Funk",
+    "none": {
+      "talks": "Bisher hast du nur mit dir selbst geredet.",
+      "radio": "Bisher war nur Rauschen."
     }
   },
   "hotbar": {
@@ -264,7 +284,8 @@
       "nothingToEat": "Nichts zu essen dabei.",
       "stillChewing": "Du kaust noch.",
       "notHungry": "Du bist satt.",
-      "boost": "{food} wirkt noch, etwa {minutes} Min."
+      "boost": "{food} wirkt noch, etwa {minutes} Min.",
+      "boostSeconds": "{food} wirkt noch {seconds} Sek."
     }
   },
   "hints": {
@@ -282,7 +303,7 @@
     "coop": "Das Meer wartet nicht. Es ist noch jemand da.",
     "menu": "Pause",
     "resume": "Weiterspielen",
-    "sections": { "quests": "Aufgabe", "settings": "Einstellungen", "controls": "Steuerung", "saves": "Spielstand" },
+    "sections": { "quests": "Aufgabe", "readback": "Nachlesen", "settings": "Einstellungen", "controls": "Steuerung", "saves": "Spielstand" },
     "fullscreen": "Vollbild",
     "window": "Zurück ins Fenster",
     "sound": "Ton",
@@ -329,6 +350,7 @@
           { "key": "Entf", "does": "Von der Leiste nehmen" },
           { "key": "N", "does": "Zum nächsten Knopf" },
           { "key": "G", "does": "Liebling" },
+          { "key": "H", "does": "An den Bildschirmrand heften" },
           { "key": "R", "does": "Suchen" }
         ]
       },

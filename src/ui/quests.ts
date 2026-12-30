@@ -3,17 +3,13 @@ import type { LocateWorld } from "../contracts/modules";
 import texts from "../../content/texte/oberflaeche.json";
 import type { Compass } from "./compass";
 import { button, el, onTap, replay } from "./dom";
-import { toScreen } from "./place";
+import { createInTheWay } from "./place";
 import { ownPlayer, questViews, type QuestView } from "./views";
 
 /** So lange bleibt eine beendete Quest noch stehen. */
 const FAREWELL_MS = 6000;
 /** Am Handy ist kein Platz für eine Liste. Dort erscheint sie nur, wenn sich etwas ändert, und im Pausenmenü. */
 const NEWS_MS = 7000;
-/** So weit reicht das Dach über die Wohnräume hinaus, in Feldern. */
-const ROOF = 3;
-/** So weit reicht die Luft um die Figur, in Feldern. */
-const AIR = 1.6;
 
 export interface QuestList {
   /** Links unter der Messlatte. */
@@ -78,27 +74,14 @@ export function createQuestList(game: GameHandle, compass: Pick<Compass, "isOn" 
     }),
   ];
 
-  const homes = game.content.map.objects.filter((object) => object.kind === "harbor");
-  /** Läge die Liste auf dem Haus, der Figur oder ihrer Luft? Dann tritt sie zurück, im Pausenmenü steht sie weiter. */
-  const isInTheWay = () => {
-    const { x, y } = ownPlayer(game).position;
-    const kept = [
-      ...homes.map((home) => ({ left: home.x, top: home.y - ROOF, right: home.x + home.width, bottom: home.y + home.height })),
-      { left: x - AIR, top: y - game.content.tuning.player.height / 2 - AIR, right: x + AIR, bottom: y },
-    ];
-    const box = node.getBoundingClientRect();
-    return kept.some(({ left, top, right, bottom }) => {
-      const from = toScreen(locate, { x: left, y: top });
-      const to = toScreen(locate, { x: right, y: bottom });
-      return from !== null && to !== null && from.x < box.right && to.x > box.left && from.y < box.bottom && to.y > box.top;
-    });
-  };
+  const isInTheWay = createInTheWay(game, locate);
 
   return {
     node,
     pauseNode,
     update(isHidden) {
-      const isYielding = isInTheWay();
+      // Im Pausenmenü steht sie weiter.
+      const isYielding = isInTheWay(node.getBoundingClientRect(), ownPlayer(game));
       const isCovered = isHidden || isYielding;
       const now = performance.now();
       const passed = now - last;
