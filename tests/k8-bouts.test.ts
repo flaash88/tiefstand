@@ -19,6 +19,8 @@ function playBout(index: number) {
   session.step(IDLE_INPUT);
   log.begin(bout.id, bout.actors.length);
   const soaked = new Set<string>();
+  const crustChanges: GameEventMap["crustChanged"]["change"][] = [];
+  session.events.on("crustChanged", ({ change }) => crustChanges.push(change));
   const hits: { hit: GameEventMap["strandedHit"]; wet: boolean; life: number }[] = [];
   session.events.on("strandedSoaked", ({ actor }) => soaked.add(actor));
   session.events.on("strandedDried", ({ actor }) => soaked.delete(actor));
@@ -65,18 +67,22 @@ function playBout(index: number) {
   }
   const result = log.result;
   if (!result) throw new Error(`Lage ${bout.id} kam zu keinem Ergebnis`);
-  return { result, hits };
+  return { result, hits, crustChanges };
 }
 
 // Der Ergebniszähler des Spiels misst ab der ersten Ankündigung oder dem ersten Treffer.
 // Die ersten fünf Lagen sind Einzelkämpfe. In der letzten zählt er bis zum dritten Sieg.
-const duelSeconds = { min: 3, max: 7 };
+const drySeconds = { min: 4, max: 7 };
+const wetSeconds = { min: 2.5, max: 7 };
 const groupSeconds = { min: 8, max: 12 };
+
+const wetBouts = ["crab-bucket", "urchin"];
 
 describe("K8: Alle sechs Kämpfe im bestehenden Übungsraum", () => {
   it.each(ROOM.bouts.map((bout, index) => ({ bout, index })))("$bout.name", ({ bout, index }) => {
     const { result, hits } = playBout(index);
     if (import.meta.env.VITE_TIEFSTAND_KAMPFPROBE === "1") console.warn(bout.id, JSON.stringify(result));
+    const duelSeconds = wetBouts.includes(bout.id) ? wetSeconds : drySeconds;
     const duration = bout.id === "all" ? groupSeconds : duelSeconds;
     expect(result.isWon).toBe(true);
     expect(result.bout).toBe(bout.id);
@@ -89,12 +95,12 @@ describe("K8: Alle sechs Kämpfe im bestehenden Übungsraum", () => {
     expect(hits.filter(({ hit }) => hit.isLast)).toHaveLength(bout.actors.length);
   });
 
-  it.each(["crab-bucket", "urchin"])("%s braucht nass vier bis fünf leichte Hakentreffer", (id) => {
+  it.each(wetBouts)("%s braucht nass fünf bis sechs leichte Hakentreffer", (id) => {
     const { hits } = playBout(ROOM.bouts.findIndex((bout) => bout.id === id));
     const blows = hits.filter(({ hit }) => hit.damage > 0);
     expect(blows.every(({ hit, wet }) => wet && hit.weapon === "boat-hook" && !hit.heavy)).toBe(true);
-    expect(blows.length).toBeGreaterThanOrEqual(4);
-    expect(blows.length).toBeLessThanOrEqual(5);
+    expect(blows.length).toBeGreaterThanOrEqual(5);
+    expect(blows.length).toBeLessThanOrEqual(6);
   });
 
   it("lässt dem Seestern nach dem leichten Harpunentreffer genug Leben für den Haken", () => {
@@ -104,6 +110,15 @@ describe("K8: Alle sechs Kämpfe im bestehenden Übungsraum", () => {
     expect(first?.hit.heavy).toBe(false);
     expect(first?.life).toBeGreaterThan(1);
     expect(hits.some(({ hit }) => hit.weapon === "boat-hook" && hit.heavy)).toBe(true);
+  });
+
+  it("knackt die Kruste trocken mit zwei schweren Hammerschlägen", () => {
+    const { hits, crustChanges } = playBout(ROOM.bouts.findIndex(({ id }) => id === "crab-hammer"));
+    expect(crustChanges).toEqual(["cracked", "broken"]);
+    expect(hits.slice(0, 2).map(({ hit }) => hit)).toMatchObject([
+      { weapon: "salt-hammer", heavy: true, crusted: true },
+      { weapon: "salt-hammer", heavy: true, crusted: true },
+    ]);
   });
 
   it("besiegt dieselbe Krabbe mit mitgebrachtem Wasser schneller als mit dem Hammer", () => {

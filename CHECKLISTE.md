@@ -31,11 +31,10 @@ Diese Liste sorgt dafür, dass nichts Übliches vergessen wird. Sie stammt vom 2
   mehrerer Stücke wurden im Spiel ausprobiert. Drei Spielplätze, Autosave, Neuladen,
   Datei-Export und -Import sowie das Laden der Sicherung vor der Schleuse sind geprüft.
   Der Browser wurde beim Start um dauerhaften Speicher gebeten.
-- **Kampf:** Die sechs Lagen liefen in der Simulation bis zum Ergebnis durch. Die Zeiten und
-  Zielbereiche der neuen Abstimmung stehen im Spielbuch, Abschnitt 11. Am PC wurden die nasse
-  Krabbe mit vier und der nasse Igel mit fünf leichten Hakentreffern besiegt. Der erste leichte
-  Harpunentreffer ließ dem Seestern 33 Leben. Der Weg an den drei Gestrandeten vorbei bis zu Veit
-  wurde geprüft.
+- **Kampf:** Die sechs Lagen liefen in der Simulation bis zum Ergebnis durch. Zeitfenster,
+  Treffermengen und die Krustenprobe stehen im Spielbuch, Abschnitt 11. Bootshaken und
+  schwerer Hammer behalten ihren ursprünglichen Takt. Der Weg an den drei Gestrandeten
+  vorbei bis zu Veit wurde geprüft.
 - **Tasche:** In Chromium bei 1366 × 768 wurden Reiterwechsel, Suche und das Belegen der
   Schnellleiste mit Maus und Zahlen geprüft.
 - **Wege:** Die geprüften Rifftauchgänge lassen auch mit acht Sekunden Umweg mindestens

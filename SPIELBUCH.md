@@ -476,11 +476,11 @@ Drei Sätze zu je zwei Teilen, Jacke und Helm. Man sieht sie an der Figur, der S
 - **Höchstens drei Gegner** greifen gleichzeitig an, alle anderen lauern.
 - **Nichts trifft aus dem Nichts:** Kein Gegner beginnt einen Angriff von weiter weg, als der kleinste Bildschirm zeigt. Fliegt doch etwas von außen herein, leuchtet vorher der Rand in dieser Richtung.
 - **Nach einem Treffer** ist man 0,6 Sekunden sicher.
-- **Das Besondere: Wasser als Waffe.** Wer verkrustet ist, schluckt 35 % des Schadens. Es gibt zwei Wege hindurch:
+- **Das Besondere: Wasser als Waffe.** Wer verkrustet ist, schluckt die Hälfte des Schadens. Es gibt zwei Wege hindurch:
 
   | | Nass machen | Salzhammer |
   |---|---|---|
-  | Kruste | löst sich ganz auf | bricht: bei Kleinen nach 1 schweren Treffer, bei Großen nach 2, bei Bossen nach 3. Der brechende Treffer zählt noch als Treffer auf die Kruste. |
+  | Kruste | löst sich ganz auf | bricht: bei Salzkrabbe, Kalkigel und Großen nach 2 schweren Treffern, bei anderen Kleinen nach 1, bei Bossen nach 3. Der brechende Treffer zählt noch als Treffer auf die Kruste. |
   | Hält | 15 Sekunden | 8 Sekunden, dann verkrustet sie wieder |
   | Dazu | jede Art reagiert anders, siehe Tabelle | wirft um, trifft alle im Umkreis von 2 Feldern, unterbricht Angriffe |
   | Braucht | Schöpfeimer, Restsee, aufgebrochenes Becken, Regen, später die Spritze | nur Geduld und Mut |
@@ -494,7 +494,7 @@ Drei Sätze zu je zwei Teilen, Jacke und Helm. Man sieht sie an der Figur, der S
 - **Unerreichbar heißt sicher für beide:** Wird ein Gegner von einem Platz aus beschossen, an den er nicht herankommt, sucht er sofort Deckung.
 - **Wenig Leben klingt anders als wenig Luft:** Der Herzschlag gehört der Luft. Wenig Leben hört man am Atem und sieht es an der Kerze.
 - **Waffenwechsel** geht jederzeit, das Nachschwingen des letzten Schlags bleibt.
-- **Rechnung:** Grundschaden mal Verbesserung mal Essen, dann Schwachstelle (mal 1,5), dann Kruste (mal 0,65). Gerundet wird erst beim Rest an Leben. Brand läuft einmal, ein neuer Treffer setzt ihn zurück.
+- **Rechnung:** Grundschaden mal Verbesserung mal Essen, dann Schwachstelle (mal 1,5), dann Kruste (mal 0,5). Gerundet wird erst beim Rest an Leben. Brand läuft einmal, ein neuer Treffer setzt ihn zurück.
 - **Geworfenes lenkt ab.** Alles, was laut aufschlägt, zieht Gegner an, die einen noch nicht bemerkt haben.
 - **Gegner kommen nach 3 Tagen wieder,** nie im Hafen, nie im Umkreis von 5 Feldern um einen Rastplatz, 15 um einen ausgebauten.
 
@@ -506,8 +506,8 @@ Drei Sätze zu je zwei Teilen, Jacke und Helm. Man sieht sie an der Figur, der S
 
 | Waffe | Platz | Kosten | Schaden | Takt | Reichweite | Wofür |
 |---|---|---|---|---|---|---|
-| Bootshaken | Werkbank | 2 Treibholz, 2 Wrackblech | 12 | 0,82 s | 3 | Schwer: heranziehen, auch von Decken und hinter Schilden hervor |
-| Salzhammer | Werkbank | 4 Kalk, 2 Treibholz | 19 | 0,9 s | 2 | Schwer (28 Schaden, 2,2 s): bricht Krusten, wirft um |
+| Bootshaken | Werkbank | 2 Treibholz, 2 Wrackblech | 12 | 0,45 s | 3 | Schwer: heranziehen, auch von Decken und hinter Schilden hervor |
+| Salzhammer | Werkbank | 4 Kalk, 2 Treibholz | 22 | 0,9 s | 2 | Schwer (30 Schaden, 1,2 s): bricht Krusten, wirft um |
 | Harpune | Werkbank | 2 Wrackblech, 2 Algenfaser | 19 leicht, 18 schwer | 1,4 s mit Zurückholen | 10 | unter 2 Feldern halber Schaden. Schwer: hält einen Gegner an der Leine. Geht als einzige auch unter Wasser (Abschnitt 3) |
 | Entermesser | Esse | 5 Eisen, 1 Tauwerk | 8 | 0,3 s | 1,5 | dritter Schlag doppelt, wenn alle drei in 1,2 s sitzen. Schwer (18 Schaden, 0,8 s): ein Stich, doppelt gegen alles, was gerade offen oder am Boden liegt. Stark gegen Weiches, schwach gegen Kruste |
 | **Ruderblatt** | Fund im Kielbogen | – | 10 | 0,55 s | 2,5 | breiter Schlag. Schwer: stellt sich quer, fängt 0,35 s lang einen Angriff ab und schlägt mit 18 zurück. Nasse fliegen dabei doppelt so weit. Gegen den großen Schlag eines Bosses hilft es nicht. |
@@ -545,13 +545,13 @@ Eimer, Schwamm und die vier neuen Hilfsmittel bleiben, wie sie sind.
 
 ### Gestrandete
 
-**Schaden** gilt für 100 Leben auf „Normal“. Am Anfang verzeiht das Spiel neun bis zehn Treffer, später mit passender Rüstung sieben bis zehn. Ein Kampf gegen einen einzelnen kleinen Gegner dauert 3 bis 7 Sekunden, gegen Große 8 bis 15.
+**Schaden** gilt für 100 Leben auf „Normal“. Am Anfang verzeiht das Spiel neun bis zehn Treffer, später mit passender Rüstung sieben bis zehn. Die trockenen Einzelkämpfe der sechs Übungslagen dauern 4 bis 7 Sekunden. Mit Wasser sind schon 2,5 Sekunden in Ordnung. Gegen Große sind 8 bis 15 Sekunden das Ziel.
 
 | Stufe | Wer | Leben | Schaden | Kruste | Verhalten | Schwäche | Nass |
 |---|---|---|---|---|---|---|---|
-| 1 | **Salzkrabbe** | 56 | 12 | klein | läuft seitlich an, kneift | Rücken | wird langsam |
+| 1 | **Salzkrabbe** | 76 | 12 | klein, 2 schwere Treffer | läuft seitlich an, kneift | Rücken | wird langsam |
 | 1 | **Spuckseestern** | 52 | 10 | – | klebt an Decken, spuckt im Bogen | Bootshaken holt ihn herunter | rutscht ab und fällt |
-| 1 | **Kalkigel** | 56 | 14 | klein | rollt bergab | prallt von Wänden ab und liegt dann offen | kann nicht mehr rollen |
+| 1 | **Kalkigel** | 72 | 14 | klein, 2 schwere Treffer | rollt bergab | prallt von Wänden ab und liegt dann offen | kann nicht mehr rollen |
 | 2 | **Moorhüpfer** | 28 | 10 | – | kommt zu dritt, springt | landet ungeschickt | **springt höher.** Besser trocken lassen. |
 | 2 | **Irrlichtqualle** | 20 | 12 | – | schwebt, lockt mit Licht in den Morast | jedes eigene Licht: Leuchtglas, Laterne, später die Leuchtpistole | folgt dem Wasser und lässt sich weglocken |
 | 2 | **Schlickaal** | 45 | 16 | groß | taucht im Morast auf und ab, verkrustet auf trockenem Boden | Blasen verraten ihn | wird weich, aber schnell |
@@ -562,18 +562,18 @@ Eimer, Schwamm und die vier neuen Hilfsmittel bleiben, wie sie sind.
 | 4 | **Schulschwarm** | 5 je Fisch | 6 | – | viele kleine, bilden eine Gestalt | Flächenangriffe | **formt sich schneller neu** |
 | 4 | **Türsteher** | 180 | 24 | groß | Hummer, der in einem Eingang wohnt | klopfen, dann kommt er heraus | öffnet die Scheren |
 
-**Abstimmung im Übungsraum:** Salzkrabbe und Kalkigel brauchen nass vier bis fünf leichte Hakentreffer. Dafür haben beide 56 Leben. Durch die höhere Durchlässigkeit der Kruste bleibt ein trockener Kampf im Zeitfenster. Der leichte Haken schwingt länger nach. Heftige Hammerschläge brechen die Kruste weiterhin, brauchen aber länger zum Zurückholen. Mitgebrachtes Wasser ist so schneller als der Hammer. Wer Wasser erst holen muss, ist mit dem Hammer schneller. Der Spuckseestern hat nach einem leichten Harpunentreffer aus mindestens zwei Feldern Entfernung noch 33 von 52 Leben. Der schwere Schuss macht weiter 18 Schaden und hält das Tier an der Leine.
+**Abstimmung im Übungsraum:** Mit 66 Leben reichten in der Probe nass noch vier Hakentreffer. Mit 76 Leben für die Salzkrabbe und 72 für den Kalkigel sind es mit Rücken- oder Wandtreffer fünf bis sechs leichte Hakentreffer. Der leichte Haken braucht 0,45 Sekunden je Schlag, der schwere Hammer 1,2 Sekunden. Die Kruste lässt die Hälfte des Schadens durch und braucht zwei schwere Schläge. Mitgebrachtes Wasser bleibt der schnellste Weg. Muss man Wasser erst holen, ist der Hammer schneller. Gegen die intakte Kruste kann eine Harpune allein länger brauchen. Der Spuckseestern hat nach einem leichten Harpunentreffer aus mindestens zwei Feldern Entfernung noch 33 von 52 Leben. Der schwere Schuss macht weiter 18 Schaden und hält das Tier an der Leine.
 
 Die Probe auf „Normal“ misst wie die Ergebnisanzeige ab der ersten Ankündigung oder dem ersten Treffer. Die Dreierlage zählt bis zum letzten Gegner und hat ein eigenes Zeitfenster von 8 bis 12 Sekunden.
 
 | Lage | Ausrüstung | Gemessen | Ziel |
 |---|---|---|---|
-| 1 | Krabbe, Haken | 5,23 s | 3–7 s |
-| 2 | Krabbe, Haken und Eimer | 3,13 s, 4 Hakentreffer | 3–7 s |
-| 3 | Krabbe, Salzhammer | 3,67 s | 3–7 s |
-| 4 | Seestern, Harpune und Haken | 4,33 s | 3–7 s |
-| 5 | Igel, Wand, Haken und Eimer | 4,12 s, 4 Hakentreffer | 3–7 s |
-| 6 | Alle drei | 10,50 s | 8–12 s |
+| 1 | Krabbe, Haken | 6,12 s | 4–7 s |
+| 2 | Krabbe, Haken und Eimer | 2,52 s, 5 Hakentreffer | 2,5–7 s |
+| 3 | Krabbe, Salzhammer | 4,80 s | 4–7 s |
+| 4 | Seestern, Harpune und Haken | 4,33 s | 4–7 s |
+| 5 | Igel, Wand, Haken und Eimer | 3,50 s, 5 Hakentreffer | 2,5–7 s |
+| 6 | Alle drei | 9,27 s | 8–12 s |
 
 **Beute:** Jeder lässt sicher ein Stück zurück, nur die Möwenbande nicht. Wer seine Schwäche ausnutzt, bekommt zwei. Der Schulschwarm greift als ein Gegner an.
 
@@ -591,10 +591,10 @@ Für den ersten Kampftest. Zeiten in Sekunden.
 
 | Waffe | Ausholen | trifft | Nachschwingen |
 |---|---|---|---|
-| Bootshaken | 0,12 | 0,1 | 0,6 |
+| Bootshaken | 0,12 | 0,1 | 0,23 |
 | Bootshaken schwer | 0,4 | 0,15 | 0,35 |
 | Salzhammer | 0,35 | 0,1 | 0,45 |
-| Salzhammer schwer | 0,6 | 0,15 | 1,45 |
+| Salzhammer schwer | 0,6 | 0,15 | 0,45 |
 | Harpune | 0,2 | Flug 20 Felder je s | bis sie zurück ist |
 | Eimer | 0,25 | 3 Felder breit | 0,25, füllen 0,5 |
 

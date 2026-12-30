@@ -1,7 +1,7 @@
 {
   "species": [
     {
-      "id": "salt-crab", "behavior": "scuttle", "width": 1.5, "height": 0.8, "health": 56, "speed": 4, "wetSpeedFactor": 0.4, "sight": 8, "crustHits": 1, "hide": "shell", "weakness": "back",
+      "id": "salt-crab", "behavior": "scuttle", "width": 1.5, "height": 0.8, "health": 76, "speed": 4, "wetSpeedFactor": 0.4, "sight": 8, "crustHits": 2, "hide": "shell", "weakness": "back",
       "attack": {"damage": 12, "reach": 1.5, "announceSeconds": 0.5, "attackSeconds": 0.2, "openSeconds": 0.7, "pauseSeconds": 1.2, "knockback": 5},
       "drops": [{"item": "shell-shard", "count": 1}, {"item": "crab-claw", "count": 1}]
     },
@@ -11,7 +11,7 @@
       "drops": [{"item": "venom-sac", "count": 1}]
     },
     {
-      "id": "lime-urchin", "behavior": "roll", "width": 1, "height": 1, "health": 56, "speed": 4, "sight": 10, "crustHits": 1, "hide": "shell", "weakness": "down",
+      "id": "lime-urchin", "behavior": "roll", "width": 1, "height": 1, "health": 72, "speed": 4, "sight": 10, "crustHits": 2, "hide": "shell", "weakness": "down",
       "attack": {"damage": 14, "reach": 0, "announceSeconds": 0.7, "attackSeconds": 2, "openSeconds": 1.5, "pauseSeconds": 1.5, "speed": 9, "knockback": 8},
       "drops": [{"item": "shell-shard", "count": 1}]
     }

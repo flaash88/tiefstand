@@ -14,13 +14,13 @@
     {"id": "reef-block", "kind": "placeable", "places": "dead-coral"},
     {
       "id": "boat-hook", "kind": "weapon", "slot": "melee",
-      "light": {"kind": "strike", "windupSeconds": 0.12, "activeSeconds": 0.1, "recoverSeconds": 0.6, "damage": 12, "reach": 3, "knockback": 5},
+      "light": {"kind": "strike", "windupSeconds": 0.12, "activeSeconds": 0.1, "recoverSeconds": 0.23, "damage": 12, "reach": 3, "knockback": 5},
       "heavy": {"kind": "strike", "windupSeconds": 0.4, "activeSeconds": 0.15, "recoverSeconds": 0.35, "damage": 12, "reach": 3, "knockback": 0, "pulls": true}
     },
     {
       "id": "salt-hammer", "kind": "weapon", "slot": "melee",
-      "light": {"kind": "strike", "windupSeconds": 0.35, "activeSeconds": 0.1, "recoverSeconds": 0.45, "damage": 19, "reach": 2, "knockback": 8},
-      "heavy": {"kind": "strike", "windupSeconds": 0.6, "activeSeconds": 0.15, "recoverSeconds": 1.45, "damage": 28, "reach": 2, "knockback": 9, "around": true, "breaksCrust": true, "knocksDown": true}
+      "light": {"kind": "strike", "windupSeconds": 0.35, "activeSeconds": 0.1, "recoverSeconds": 0.45, "damage": 22, "reach": 2, "knockback": 8},
+      "heavy": {"kind": "strike", "windupSeconds": 0.6, "activeSeconds": 0.15, "recoverSeconds": 0.45, "damage": 30, "reach": 2, "knockback": 9, "around": true, "breaksCrust": true, "knocksDown": true}
     },
     {
       "id": "harpoon", "kind": "weapon", "slot": "ranged",
