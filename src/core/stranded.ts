@@ -1,8 +1,10 @@
 import {
   STEP_SECONDS,
+  type ActorAction,
   type ActorId,
   type GameContent,
   type GameState,
+  type SpeciesAttack,
   type SpeciesDef,
   type StrandedState,
   type TilePos,
@@ -20,11 +22,12 @@ const WET_SECONDS = 15;
 export const FRICTION = 30;
 /** So nah an der Decke klebt er noch. */
 const CLING = 2 * EPSILON;
-/** So lange sucht die Krabbe nach dem ersten Guss Schutz. */
-const WET_COVER_SECONDS = 3;
 
 export const speciesOf = ({ species = [] }: GameContent, { species: id }: Pick<StrandedState, "species">): SpeciesDef | undefined =>
   species.find((def) => def.id === id);
+
+/** Wie dieser Angriff zählt. Nass begonnen, gilt bis zum Ende, was `wetAttack` sagt. */
+export const attackOf = ({ attack, wetAttack }: Pick<SpeciesDef, "attack" | "wetAttack">, { wet = false }: Pick<ActorAction, "wet">): SpeciesAttack => (wet ? { ...attack, ...wetAttack } : attack);
 
 /** Schützt die Kruste gerade? Nässe löst sie auf, schwere Treffer brechen sie, beides nur für eine Weile. */
 export const isCrusted = ({ crust, wetSeconds }: StrandedState): boolean => crust !== null && crust.brokenSeconds === 0 && wetSeconds === 0;
@@ -77,7 +80,7 @@ function startle(step: Step, actor: StrandedState): void {
   if (!def || actor.isRescued || phase === "down") return;
   const isBusy = phase === "announce" || phase === "attack";
   if (def.behavior === "scuttle") {
-    updateStranded(step, actor.id, { coverSeconds: WET_COVER_SECONDS, coverSide: 0, ...(phase === "announce" && { action: { phase: "idle", elapsedSeconds: 0, target } }) });
+    updateStranded(step, actor.id, { coverSeconds: def.wetFlight?.seconds ?? 0, coverSide: 0, ...(phase === "announce" && { action: { phase: "idle", elapsedSeconds: 0, target } }) });
   }
   if (def.behavior === "roll" && isBusy) updateStranded(step, actor.id, { action: { phase: "open", elapsedSeconds: 0, target } });
   if (def.behavior === "cling" && isClinging(actor, def, step.worldOf(step.state))) {

@@ -1,13 +1,13 @@
 import * as Phaser from "phaser";
 import { STEP_SECONDS, TILE_SIZE, type ActorId, type ArtProvider, type PixelImage, type SpeciesDef, type StrandedLook, type StrandedState, type Vec2 } from "../../contracts";
 import type { GameSession } from "../../core/soloSession";
-import { isClinging, speciesOf, strandedOf } from "../../core/stranded";
+import { attackOf, isClinging, speciesOf, strandedOf } from "../../core/stranded";
 import { DEPTH } from "../depth";
 import type { Stage } from "../Stage";
 import { addTexture } from "../textures";
 import { recoilAt } from "./recoil";
-import { frameAt, keyOf, likelyLooks, lookOf } from "./strandedLook";
-import { drawOutline } from "./strandedPictures";
+import { frameAt, keyOf, likelyLooks, lookOf, stingAt } from "./strandedLook";
+import { drawOutline, drawSting, STING_FRAMES } from "./strandedPictures";
 
 /** Bewegt er sich in einem Schritt weiter, wurde er versetzt und gleitet nicht dorthin. */
 const TELEPORT_DISTANCE = 2;
@@ -27,6 +27,8 @@ interface Pictures {
 interface Shown {
   readonly sprite: Phaser.GameObjects.Image;
   readonly danger: Phaser.GameObjects.Image;
+  /** Die Spitzen des nassen Igels. Entsteht, wenn er zum ersten Mal zusticht. */
+  sting?: Phaser.GameObjects.Image;
   before: Vec2;
   now: Vec2;
   way: number;
@@ -40,6 +42,8 @@ interface Fading {
   readonly sprite: Phaser.GameObjects.Image;
   age: number;
 }
+
+const stingTexture = ({ id }: SpeciesDef, frame: number) => `stranded-${id}-stich-${frame}`;
 
 /** Zeigt die Gestrandeten: ein Bild in der Welt und darüber, vor Nacht und Nebel, was Gefahr anzeigt. */
 export class StrandedLayer {
@@ -76,6 +80,7 @@ export class StrandedLayer {
     const shown = this.shown.get(id);
     if (!shown) return;
     shown.danger.destroy();
+    shown.sting?.destroy();
     shown.sprite.setTint(AFTERGLOW).setTintMode(Phaser.TintModes.FILL);
     this.fading.push({ sprite: shown.sprite, age: 0 });
     this.shown.delete(id);
@@ -112,10 +117,11 @@ export class StrandedLayer {
       shown.recoil.age += seconds;
       this.place(actor, def, shown, blend, isClinging(actor, def, world));
     }
-    for (const [id, { sprite, danger }] of this.shown) {
+    for (const [id, { sprite, danger, sting }] of this.shown) {
       if (actors.some((actor) => actor.id === id)) continue;
       sprite.destroy();
       danger.destroy();
+      sting?.destroy();
       this.shown.delete(id);
     }
     this.fading = this.fading.filter((gone) => {
@@ -136,9 +142,9 @@ export class StrandedLayer {
     const at = { x: from.x + (to.x - from.x) * blend, y: from.y + (to.y - from.y) * blend };
     const isMoving = Math.abs(to.x - from.x) / STEP_SECONDS > STANDING;
     // Der Treffer selbst zählt schon als vergangen, sobald der Schritt fertig ist, darum ein Schritt weniger.
-    const look = lookOf(actor, { isMoving, isClinging: hangs, sinceHit: since(actor.hitAtTick) - STEP_SECONDS, sinceBroken: since(shown.brokenAt) - STEP_SECONDS });
+    const look = lookOf(actor, { isMoving, isClinging: hangs, sinceHit: since(actor.hitAtTick) - STEP_SECONDS, sinceBroken: since(shown.brokenAt) - STEP_SECONDS }, def.behavior);
     const { frames, danger: glowing } = this.picturesOf(def, look);
-    const frame = frameAt(look, def, { elapsedSeconds: actor.action.elapsedSeconds, way: shown.way, seconds: this.seconds }, frames.length);
+    const frame = frameAt(look, def, { action: actor.action, way: shown.way, seconds: this.seconds }, frames.length);
 
     const x = this.snap(at.x * TILE_SIZE + recoilAt(shown.recoil.age, shown.recoil.side));
     const y = this.snap((hangs ? at.y - def.height : at.y) * TILE_SIZE);
@@ -147,7 +153,17 @@ export class StrandedLayer {
     const glow = glowing[frame];
     danger.setVisible(glow !== undefined);
     if (glow !== undefined) danger.setTexture(glow);
+    this.sting(actor, def, shown, x, y);
     shown.middle = { x: at.x, y: at.y - def.height / 2 };
+  }
+
+  private sting({ action }: StrandedState, def: SpeciesDef, shown: Shown, x: number, y: number): void {
+    const share = stingAt(action, def);
+    shown.sting?.setVisible(share !== null);
+    if (share === null) return;
+    const texture = stingTexture(def, Math.min(STING_FRAMES - 1, Math.floor(share * STING_FRAMES)));
+    shown.sting ??= this.stage.put(this.scene.add.image(0, 0, texture), DEPTH.danger).setOrigin(0.5, 1);
+    shown.sting.setTexture(texture).setPosition(x, y);
   }
 
   private add({ id, position }: StrandedState): Shown {
@@ -163,6 +179,9 @@ export class StrandedLayer {
   private prepare(def: SpeciesDef): void {
     if (this.prepared.has(def.id)) return;
     this.prepared.add(def.id);
+    if (def.behavior === "roll" && def.wetAttack) {
+      for (const [i, image] of drawSting(def, attackOf(def, { wet: true }).reach).entries()) addTexture(this.scene.textures, stingTexture(def, i), image);
+    }
     this.waiting.push(...likelyLooks(def).map((look) => ({ def, look })));
     // Das allererste Bild muss sofort da sein.
     const [first] = this.waiting;

@@ -75,6 +75,8 @@ export interface ActorAction {
   readonly target: PlayerId | null;
   /** Wen dieser Angriff schon getroffen hat. */
   readonly struck?: readonly PlayerId[];
+  /** Nass begonnen: Bis `open` vorbei ist, gilt `SpeciesDef.wetAttack`, auch wenn er inzwischen trocknet. */
+  readonly wet?: boolean;
 }
 
 /** Jemand, der im Hafen lebt oder zu Gast ist. Name und Texte hängen an der Stimme. */

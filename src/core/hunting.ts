@@ -9,7 +9,7 @@ import { randomAt } from "./random";
 import { isLineOpen } from "./sight";
 import { spitAt } from "./spit";
 import { emit, type Step } from "./step";
-import { countDown, findStranded, isClinging, nameOf, speciesOf, strandedOf, updateStranded } from "./stranded";
+import { attackOf, countDown, findStranded, isClinging, nameOf, speciesOf, strandedOf, updateStranded } from "./stranded";
 import type { World } from "./world";
 
 /** Wen er einmal bemerkt hat, den verliert er erst so viel weiter weg aus den Augen. */
@@ -100,7 +100,13 @@ const touches = (content: GameContent, actor: StrandedState, def: SpeciesDef, { 
   return Math.abs(x - actor.position.x) < (width + def.width) / 2 && y > actor.position.y - def.height && y - height < actor.position.y;
 };
 
+/** Trifft es von hier aus jemanden an dieser Stelle? Die Stacheln des nassen Igels stehen nach allen Seiten, die Schere nur nach vorn. */
+const reaches = (content: GameContent, at: Vec2, side: number, def: SpeciesDef, target: Vec2, reach: number) =>
+  pinches(content, at, side, def, target, reach) || (def.behavior === "roll" && pinches(content, at, -side, def, target, reach));
+
 const inPhase = (phase: ActorAction["phase"], target: string | null): ActorAction => ({ phase, elapsedSeconds: 0, target });
+/** Der nächste Teil desselben Angriffs. */
+const goOn = (phase: ActorAction["phase"], { target, wet = false }: ActorAction): ActorAction => ({ ...inPhase(phase, target), ...(wet && { wet }) });
 
 /** Ist noch einer der wenigen Plätze zum Angreifen frei? */
 function hasTurn(step: Step, id: string): boolean {
@@ -119,13 +125,13 @@ export function decide(step: Step, id: string, world: World): Stride {
   const elapsedSeconds = action.elapsedSeconds + STEP_SECONDS;
   const isOver = (seconds: number) => elapsedSeconds >= seconds - EPSILON;
   const carryOn = () => updateStranded(step, id, { action: { ...action, elapsedSeconds } });
-  const { attack } = def;
+  const attack = attackOf(def, action);
 
   switch (action.phase) {
     case "announce":
       if (!isOver(attack.announceSeconds)) carryOn();
       else {
-        updateStranded(step, id, { action: { ...inPhase("attack", action.target), struck: [] } });
+        updateStranded(step, id, { action: { ...goOn("attack", action), struck: [] } });
         emit(step, "strandedAttacked", nameOf(actor));
         if (def.behavior === "cling") spit(step, actor, def);
       }
@@ -149,15 +155,17 @@ function tire(step: Step, { id, pauseSeconds = 0, coverSeconds = 0 }: StrandedSt
 // ---- Angriff ----
 
 function strike(step: Step, actor: StrandedState, def: SpeciesDef, isOver: boolean, elapsedSeconds: number): Stride {
-  const { attack } = def;
+  const attack = attackOf(def, actor.action);
   const side = forward(actor);
+  // Nass sticht der Igel im Stehen zu.
+  const isRolling = def.behavior === "roll" && !actor.action.wet;
   if (def.behavior !== "cling") {
     for (const player of step.state.players) {
       if (actor.action.struck?.includes(player.id) || isSafe(player)) continue;
       const isHit =
-        def.behavior === "roll"
+        isRolling
           ? touches(step.content, actor, def, player.position)
-          : pinches(step.content, actor.position, side, def, player.position, attack.reach) &&
+          : reaches(step.content, actor.position, side, def, player.position, attack.reach) &&
             isLineOpen(step.worldOf(step.state), middleOf(actor, def), { x: player.position.x, y: player.position.y - step.content.tuning.player.height / 2 });
       if (!isHit) continue;
       const hasHit = hurtPlayer(step, player.id, { by: def.id, damage: attack.damage, from: actor.position, knockback: attack.knockback });
@@ -167,10 +175,10 @@ function strike(step: Step, actor: StrandedState, def: SpeciesDef, isOver: boole
   }
   const { action } = findStranded(step.state, actor.id) ?? actor;
   // Vor dem Hafen kommt er zum Stehen.
-  const isStopped = def.behavior === "roll" && closedTo(step)({ x: actor.position.x + (side * def.width) / 2, y: actor.position.y });
+  const isStopped = isRolling && closedTo(step)({ x: actor.position.x + (side * def.width) / 2, y: actor.position.y });
   const ends = isOver || isStopped;
-  updateStranded(step, actor.id, { action: ends ? inPhase("open", action.target) : { ...action, elapsedSeconds } });
-  return def.behavior === "roll" && !ends ? { walk: side * (attack.speed ?? def.speed) } : STILL;
+  updateStranded(step, actor.id, { action: ends ? goOn("open", action) : { ...action, elapsedSeconds } });
+  return isRolling && !ends ? { walk: side * (attack.speed ?? def.speed) } : STILL;
 }
 
 /** Gegen eine Wand gerollt: Er prallt ab, schaut in die andere Richtung und liegt offen. */
@@ -250,22 +258,33 @@ function roam(step: Step, before: StrandedState, def: SpeciesDef, world: World):
   const givesUp = unreachedSeconds >= PATIENCE || (wasJustHit && !can.reaches && isFirmlyThere);
   if (givesUp) updateStranded(step, id, { coverSeconds: COVER_SECONDS, coverSide: 0, unreachedSeconds: 0 });
   else if (unreachedSeconds !== (actor.unreachedSeconds ?? 0)) updateStranded(step, id, { unreachedSeconds });
-  if (givesUp || (actor.coverSeconds ?? 0) > 0) return hide(step, actor, def, world, prey, isHanging);
+  const isReady = can.now && (actor.pauseSeconds ?? 0) === 0;
+  if (givesUp || (actor.coverSeconds ?? 0) > 0) {
+    if (givesUp || !isReady || !isCornered(actor, def) || !hasTurn(step, id)) return hide(step, actor, def, world, prey, isHanging);
+    // Wer ihr auf der Flucht im Nacken sitzt, den schnappt sie. Danach flieht sie nicht mehr.
+    updateStranded(step, id, { coverSeconds: 0 });
+  }
 
   const side = sideTo(actor, prey.position.x);
   turn(step, actor, side);
+  const isWet = actor.wetSeconds > 0;
   // Nass kann der Igel nicht rollen.
-  const isUnable = def.behavior === "roll" && actor.wetSeconds > 0;
-  if (can.now && !isUnable && (actor.pauseSeconds ?? 0) === 0) {
+  const isUnable = def.behavior === "roll" && isWet && !def.wetAttack;
+  if (isReady && !isUnable) {
     if (hasTurn(step, id)) {
-      updateStranded(step, id, { action: inPhase("announce", prey.id) });
-      emit(step, "strandedAnnounced", { ...nameOf(actor), seconds: def.attack.announceSeconds });
+      const action = { ...inPhase("announce", prey.id), ...(isWet && { wet: true }) };
+      updateStranded(step, id, { action });
+      emit(step, "strandedAnnounced", { ...nameOf(actor), seconds: attackOf(def, action).announceSeconds });
     }
     return STILL;
   }
   if (can.now || isUnable || can.stays || isAlignedWith(actor, prey.position.x)) return STILL;
   return advanceBy(step, actor, def, world, side, isHanging);
 }
+
+/** Flieht sie schon lang genug, um nach dem zu schnappen, der ihr nachrückt? */
+const isCornered = ({ wetSeconds, coverSeconds = 0 }: StrandedState, { wetFlight }: SpeciesDef): boolean =>
+  wetSeconds > 0 && wetFlight !== undefined && coverSeconds <= wetFlight.seconds - wetFlight.snapAfterSeconds + EPSILON;
 
 /** Vergisst, was ihn aufgehalten hat. */
 function settleDown(step: Step, { id, unreachedSeconds = 0, unseenSeconds = 0 }: StrandedState): void {
@@ -294,25 +313,26 @@ function reachFrom(step: Step, actor: StrandedState, def: SpeciesDef, world: Wor
   const side = sideTo(actor, target.x);
   const chest = { x: target.x, y: target.y - content.tuning.player.height / 2 };
   const eye = middleOf(actor, def);
-  const reach = def.attack.reach * EAGER;
+  const isWet = actor.wetSeconds > 0;
+  const reach = attackOf(def, { wet: isWet }).reach * EAGER;
   if (def.behavior === "cling") {
     const now = Math.hypot(chest.x - eye.x, chest.y - eye.y) <= def.attack.reach && isLineOpen(world, eye, chest);
     return { now, reaches: now, stays: !isHanging };
   }
   const isClosed = closedTo(step);
-  if (def.behavior === "roll") {
+  if (def.behavior === "roll" && !(isWet && def.wetAttack)) {
     const isThere = (at: Vec2) => touches(content, { ...actor, position: at }, def, target);
     const canGet = (climbs: boolean) => isThere(position) || some(walkway(world, def, position, side, WAY, isClosed, climbs), isThere);
     // Er rollt nur, wo keine Stufe im Weg ist, und nur, was man auch kommen sieht. Sonst läuft er erst näher heran.
     const isNear = Math.hypot(chest.x - eye.x, chest.y - eye.y) <= def.sight;
     return { now: isNear && canGet(false) && isLineOpen(world, eye, chest), reaches: canGet(true), stays: false };
   }
-  const now = pinches(content, position, side, def, target, reach) && isLineOpen(world, eye, chest);
-  const reaches =
+  const now = reaches(content, position, side, def, target, reach) && isLineOpen(world, eye, chest);
+  const canReach =
     now ||
-    some(walkway(world, def, position, side, WAY, isClosed), (at) => pinches(content, at, side, def, target, reach) && isLineOpen(world, middleOf({ position: at }, def), chest));
+    some(walkway(world, def, position, side, WAY, isClosed), (at) => reaches(content, at, side, def, target, reach) && isLineOpen(world, middleOf({ position: at }, def), chest));
   const gap = Math.abs(target.x - position.x) - def.width / 2;
-  return { now, reaches, stays: gap < LURK && !isAmongFirst(step, actor, target) };
+  return { now, reaches: canReach, stays: gap < LURK && !isAmongFirst(step, actor, target) };
 }
 
 /** Gehört er zu den Nächsten, die herandürfen? Alle anderen lauern. */
