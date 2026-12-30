@@ -120,7 +120,7 @@ const choices = list(shape({ id: checkId, text: checkText }, { when: conditions,
 const nodes = list(shape({ id: checkId, speaker, lines }, { next: checkId, choices, needsAll: bool, mood: oneOf("laughing", "silent") }), 1);
 const objects = list(tagged("kind", {
   spawn: {}, radio: {}, harbor: { width: count, height: count }, sluice: { repairCost: list(stack), lowersToY: whole },
-  voice: { voice: checkId }, pickup: { contents: stack }, prop: { look: checkId, usable: bool },
+  voice: { voice: checkId }, stranded: { species: checkId }, pickup: { contents: stack }, prop: { look: checkId, usable: bool },
 }, { id: checkId, x: whole, y: whole }, { when: conditions, entrance: tilePosition }), 1);
 
 const questTarget = tagged("to", {

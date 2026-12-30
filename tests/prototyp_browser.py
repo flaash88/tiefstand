@@ -176,7 +176,8 @@ class Game:
     def ready(self):
         self.page.wait_for_function("window.k3Scene?.stage && !window.k3Scene.isWaiting", timeout=120000,polling=100)
         self.page.bring_to_front()
-        self.page.keyboard.press("Shift")
+        # Umschalt löst im fertigen Kampfprototyp Ausweichen aus und verändert die Ladeposition.
+        self.page.keyboard.press("F8")
         tick=self.page.evaluate("session.state.tick")
         self.wait(f"s.tick>{tick}",30000)
 
@@ -274,12 +275,14 @@ class Game:
         panel = ".bag" if self.mobile else ".desk"
         row = self.button(f"{panel} [data-recipe='{recipe}']" + (" .make" if self.mobile else ""))
         make = row if self.mobile else self.button(f"{panel} .make")
+        crafted = f"k3Events.filter(e=>e.type==='itemCrafted' && e.recipe==={json.dumps(recipe)}).length"
+        previous = self.page.evaluate(crafted)
+        if not self.mobile:
+            self.tap(row)
         for i in range(count):
-            if not self.mobile:
-                self.tap(row)
             expect(make).to_be_enabled()
             self.tap(make)
-            self.wait(f"k3Events.filter(e=>e.type==='itemCrafted' && e.recipe==={json.dumps(recipe)}).length>={i+1}")
+            self.wait(f"{crafted}==={previous+i+1}")
         self.tap(self.button(f"{panel} header .square"))
 
     def back_to_harbor(self):

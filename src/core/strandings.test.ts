@@ -1,11 +1,18 @@
 import { describe, expect, it } from "vitest";
-import type { MapObject, PlacedState } from "../contracts";
+import type { GameContent, MapObject, PlacedState } from "../contracts";
+import { readSave, writeSave } from "./saves";
+import { SOLO_PLAYER } from "./soloSession";
 import { fight, fightContent, testCombat } from "./testCombat";
 import { testGame } from "./testGame";
 
 const rows = (width = 90) => [".".repeat(width), ".".repeat(width), ".".repeat(width), ".".repeat(width), "#".repeat(width)];
 const spot = (x: number, change: Partial<MapObject> = {}) => ({ id: `platz-${x}`, kind: "stranded", species: "crab", x, y: 3, ...change }) as MapObject;
 const game = (objects: readonly MapObject[], surfaceY?: number) => testGame(fightContent(rows(), { x: 10, y: 3 }, objects, surfaceY));
+/** Wie `game`, aber die Tiere sehen so weit wie im Spiel. */
+const watchful = (objects: readonly MapObject[], surfaceY?: number): GameContent => {
+  const content = fightContent(rows(), { x: 10, y: 3 }, objects, surfaceY);
+  return { ...content, species: (content.species ?? []).map((def) => ({ ...def, sight: 8 })) };
+};
 const kinds = (g: ReturnType<typeof game>) => (g.state().actors ?? []).map(({ id }) => id);
 const onDay = (g: ReturnType<typeof game>, day: number) => {
   g.patch({ clock: { ...g.state().clock, day } });
@@ -27,6 +34,32 @@ describe("Stranden", () => {
     g.patch({ water: { ...g.state().water, surfaceY: 20 } });
     g.run(1.1);
     expect(kinds(g)).toEqual(["platz-70"]);
+  });
+
+  it("beim Absenken bleibt jeder zurück, wo das Wasser gerade abläuft, auch wenn jemand in der Nähe ist", () => {
+    const g = testGame(watchful([spot(15), spot(30)], 0));
+    g.patch({ water: { ...g.state().water, lowering: { sluice: "tor", fromY: 0, toY: 4, elapsedSeconds: 0, durationSeconds: 4 } } });
+    const seen: number[] = [];
+    for (let i = 0; i < 240; i++) {
+      g.step();
+      if (kinds(g).includes("platz-30")) seen.push(g.state().water.surfaceY);
+    }
+    // Sobald das Feld trocken ist, nicht erst eine Sekunde später.
+    expect(seen[0]).toBeGreaterThanOrEqual(3);
+    expect(seen[0]).toBeLessThan(3.05);
+    expect(g.state().water.lowering).toBeNull();
+    // Der andere läge der Figur vor den Füßen.
+    expect(kinds(g)).toEqual(["platz-30"]);
+  });
+
+  it("beim Laden, wenn er noch fehlt, aber nie vor den Füßen", () => {
+    const content = watchful([spot(15), spot(30)]);
+    const g = testGame(content, [SOLO_PLAYER]);
+    g.patch({ actors: [] });
+    g.run(1.1);
+    expect(kinds(g)).toEqual([]);
+    const loaded = readSave(writeSave(g.state(), "2027-01-01T00:00:00.000Z"), content);
+    expect("state" in loaded && loaded.state.actors?.map(({ id }) => id)).toEqual(["platz-30"]);
   });
 
   it("unbekannte Arten bleiben weg", () => {

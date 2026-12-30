@@ -9,13 +9,19 @@ import { addTexture } from "../textures";
 import { EffectLayer } from "./EffectLayer";
 import { Particles, type Burst } from "./Particles";
 import { figureOf, HURT_SECONDS, watchHarpoon, type FigureNow } from "./figureAction";
-import { drawGlow } from "./pictures";
+import { drawGlow, drawPickaxe } from "./pictures";
 import { recoilAt } from "./recoil";
 import { StrandedLayer } from "./StrandedLayer";
+import { liftOf, swingAt, TRAIL, type Swing } from "./swing";
 
 const GLOW = "danger-glow";
+const PICKAXE = "pickaxe-swing";
+/** Was ohne Spitzhacke hält und unter einem Hieb zerspringt. */
+const BRITTLE = "brittle-limestone";
 /** So weit vor der Figur hält die Hand die Leine, in Bildpunkten der Welt. */
 const REACH = 9;
+/** So weit vor der Schulter hält sie die Spitzhacke, in Bildpunkten der Welt. */
+const GRIP = 4;
 /** So lange zittert das Bild nach einem schweren Schlag. */
 const SHAKE_SECONDS = 0.2;
 /** Ein Treffer hält das Bild so lange an, der letzte doppelt. Siehe SPIELBUCH.md, Abschnitt 4. */
@@ -38,6 +44,10 @@ interface Shot {
 
 interface Shown {
   readonly line: Phaser.GameObjects.Rectangle;
+  /** Erst die Nachbilder, zuletzt die Spitzhacke selbst. */
+  readonly pickaxe: readonly Phaser.GameObjects.Image[];
+  /** Der letzte Hieb: wohin, und Zeit seit dem Bruch. */
+  hit: { readonly at: Vec2; age: number };
   /** Fliegt gerade ihre Harpune? Und wie lange ist die letzte zurück? */
   isHarpoonOut: boolean;
   sinceCatch: number;
@@ -76,6 +86,7 @@ export class FightLayer {
     this.stranded = new StrandedLayer(scene, stage, session, snap, art);
     if (!this.content.tuning.combat) return;
     addTexture(scene.textures, GLOW, drawGlow());
+    addTexture(scene.textures, PICKAXE, drawPickaxe());
     this.listen();
   }
 
@@ -91,6 +102,11 @@ export class FightLayer {
     return recoil ? recoilAt(recoil.age, recoil.side) : 0;
   }
 
+  /** So weit geht die Figur bei einem Hieb gerade mit, in Bildpunkten der Welt. */
+  lungeOf(player: PlayerState): number {
+    return this.swingOf(player, player.position)?.lunge ?? 0;
+  }
+
   /** Was die Figur gerade tut und in der Hand hat. */
   nowOf(player: PlayerState): FigureNow {
     const { hurtSeconds = 0, sinceCatch = Infinity, isHarpoonOut = false } = this.figures.get(player.id) ?? {};
@@ -102,6 +118,7 @@ export class FightLayer {
     if (!player.fighter) return;
     const shown = this.figures.get(player.id) ?? this.add(player.id);
     this.showHurt(player, shown, sprite, seconds);
+    this.showSwing(player, shown, sprite, feet);
     const harpoon = harpoonOf(this.session.state, player.id);
     const { sinceCatch, isHarpoonOut } = watchHarpoon(this.session.state, player.id, shown);
     shown.sinceCatch = sinceCatch + seconds;
@@ -122,7 +139,10 @@ export class FightLayer {
   update(lapse: number, ran: number, pendingSeconds: number): void {
     this.shakeLeft = Math.max(0, this.shakeLeft - lapse);
     const seconds = ran;
-    for (const { recoil } of this.figures.values()) recoil.age += seconds;
+    for (const { recoil, hit } of this.figures.values()) {
+      recoil.age += seconds;
+      hit.age += seconds;
+    }
     this.particles.update(seconds, this.session.world);
     this.effects.update(seconds);
     this.stranded.update(seconds, pendingSeconds / STEP_SECONDS);
@@ -139,6 +159,15 @@ export class FightLayer {
       this.show("chips", side, { at, count: heavy ? 18 : 8, colors: STONE, velocity: { x: -side * 3, y: -3 }, spread: heavy ? 6 : 4, seconds: 0.5 });
       this.show("dust", side, { at, count: heavy ? 14 : 5, colors: DUST, velocity: { x: 0, y: -0.6 }, spread: heavy ? 5 : 2, seconds: 0.45, size: 2, weight: 0 });
       this.rattle(heavy ? 3 : 1);
+    });
+    events.on("tileMined", ({ player, x, y, tile }) => {
+      const at = { x: x + 0.5, y: y + 0.5 };
+      const shown = this.figures.get(player);
+      if (shown && (this.content.tiles.find(({ id }) => id === tile)?.mining?.power ?? 0) > 0) shown.hit = { at, age: 0 };
+      if (tile !== BRITTLE) return;
+      this.show("crumble", (this.feetOf(player)?.x ?? x) < at.x ? 1 : -1, { at, count: 18, colors: STONE, velocity: { x: 0, y: -3 }, spread: 5, seconds: 0.6 });
+      // Nimmt sie gleich das nächste Feld mit, rüttelt es nur noch nach, sonst verliert man das Ziel aus den Augen.
+      this.rattle(this.shakeLeft > 0 ? 0.6 : 1.5);
     });
     events.on("playerDodged", ({ player }) => {
       const at = this.feetOf(player);
@@ -260,7 +289,8 @@ export class FightLayer {
 
   private add(id: PlayerId): Shown {
     const line = this.stage.put(this.scene.add.rectangle(0, 0, 1, 1, 0xd8c8a0).setOrigin(0, 0.5), DEPTH.figures);
-    const shown: Shown = { line, isHarpoonOut: false, sinceCatch: Infinity, hurtSeconds: 0, recoil: { side: 1, age: Infinity } };
+    const pickaxe = Array.from({ length: TRAIL + 1 }, () => this.stage.put(this.scene.add.image(0, 0, PICKAXE).setOrigin(0.06, 0.5).setVisible(false), DEPTH.particles + 0.1));
+    const shown: Shown = { line, pickaxe, hit: { at: { x: 0, y: 0 }, age: Infinity }, isHarpoonOut: false, sinceCatch: Infinity, hurtSeconds: 0, recoil: { side: 1, age: Infinity } };
     this.figures.set(id, shown);
     return shown;
   }
@@ -285,6 +315,26 @@ export class FightLayer {
     const { graceSeconds = 0 } = player.fighter ?? {};
     const isBlinking = graceSeconds > 0 && !player.blackout && shown.hurtSeconds === 0;
     sprite.setAlpha(isBlinking && Math.floor(graceSeconds * 14) % 2 === 0 ? 0.45 : 1);
+  }
+
+  /** Holt sie gleich zum nächsten Feld aus, geht das dem letzten Hieb vor. */
+  private swingOf(player: PlayerState, feet: Vec2): Swing | null {
+    const hit = this.figures.get(player.id)?.hit;
+    const lift = liftOf(this.session.world, player);
+    const { at, age } = lift ? { at: { x: lift.tile.x + 0.5, y: lift.tile.y + 0.5 }, age: lift.age } : (hit ?? { at: feet, age: Infinity });
+    const hand = handOf({ ...player, position: feet }, this.content);
+    return player.fighter?.action || player.blackout ? null : swingAt(age, { x: at.x - hand.x, y: at.y - hand.y });
+  }
+
+  private showSwing(player: PlayerState, { pickaxe }: Shown, sprite: Phaser.GameObjects.Image, feet: Vec2): void {
+    const swing = this.swingOf(player, feet);
+    for (const image of pickaxe) image.setVisible(false);
+    if (!swing || !sprite.visible) return;
+    const hand = handOf({ ...player, position: feet }, this.content);
+    for (const [i, { angle, alpha }] of [...swing.trail, { angle: swing.angle, alpha: 1 }].entries()) {
+      const [x, y] = [hand.x * TILE_SIZE + swing.lunge + Math.cos(angle) * GRIP, hand.y * TILE_SIZE + Math.sin(angle) * GRIP];
+      pickaxe[i]?.setVisible(true).setAlpha(alpha).setPosition(this.snap(x), this.snap(y)).setRotation(angle);
+    }
   }
 
   private stretch(line: Phaser.GameObjects.Rectangle, from: Vec2, to: Vec2): void {

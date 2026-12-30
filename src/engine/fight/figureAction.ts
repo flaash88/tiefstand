@@ -96,10 +96,11 @@ const directionOf = ({ y }: Vec2): AimDirection => (y < -STEEP ? "up" : y > STEE
 export const frameOf = (share: number, frames: number): number => Math.max(0, Math.min(frames - 1, Math.floor(share * frames + 1e-6)));
 
 /** Nur was das Bild ändert, sonst entstünde dasselbe mehrmals. */
-export function guiseOf({ holds, act }: FigureNow, { breathless, backward }: { readonly breathless: boolean; readonly backward: boolean }): Guise {
+export function guiseOf({ holds, act }: FigureNow, { breathless, backward, pose }: { readonly breathless: boolean; readonly backward: boolean; readonly pose: PlayerPose }): Guise {
   if (!act) return { ...(breathless && { breathless }), ...(backward && { backward }), ...(holds !== undefined && { holds }) };
   const { look: action } = act;
-  if (action.kind === "eat") return { action, ...(backward && { backward }) };
+  // Auf der Leiter bleibt die Waffe auf dem Rücken, sonst legt sie sie zum Essen weg.
+  if (action.kind === "eat") return { action, ...(backward && { backward }), ...(pose === "climb" && holds !== undefined && { holds }) };
   return { action, ...((action.kind === "dodge" || action.kind === "hurt") && holds !== undefined && { holds }) };
 }
 
@@ -108,10 +109,10 @@ export function likelyGuises({ items }: GameContent, { fighter }: PlayerState): 
   if (!fighter) return [];
   const { melee, ranged, gadget } = fighter.equipment;
   const defs = [melee, ranged].flatMap((id) => items.flatMap((item) => (item.id === id && item.kind === "weapon" ? [item] : [])));
-  const calm = { breathless: false, backward: false };
+  const calm = { breathless: false };
   const now = (pose: PlayerPose, act: FigureAction | null, holds?: ItemId, backward = false) => ({
     pose,
-    guise: guiseOf({ ...(holds !== undefined && { holds }), act: act && { look: act, share: 0 } }, { ...calm, backward }),
+    guise: guiseOf({ ...(holds !== undefined && { holds }), act: act && { look: act, share: 0 } }, { ...calm, backward, pose }),
   });
   const attacks = (aim: AimDirection) =>
     defs.flatMap(({ id: weapon, light }) =>
