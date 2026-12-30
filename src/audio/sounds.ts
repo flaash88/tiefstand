@@ -46,7 +46,8 @@ export type SoundName =
   | "gift"
   | "craft"
   | "radio-on"
-  | "radio-off";
+  | "radio-off"
+  | "crumble";
 
 /** Ein Teil eines Klangs. Jeder wird für sich gerechnet und erst beim Spielen dazugelegt, jedes Mal ein wenig anders. */
 interface Part {
@@ -846,6 +847,39 @@ const RECIPES: Readonly<Record<SoundName, Recipe>> = {
           }
         },
       },
+    ],
+  },
+  // Mürber Kalk bricht mit einem einzigen Schlag: ein satter Stoß, es knackt durch, Brocken poltern, und zuletzt rieselt der Staub.
+  crumble: {
+    takes: 3,
+    level: 0.9,
+    parts: [
+      {
+        seconds: 0.5,
+        level: 1,
+        paint: (track) => {
+          track.tone({ from: track.vary(118, 0.06), to: 41, decay: 0.34, attack: 0.003, gain: 1 });
+          track.tone({ from: track.vary(330, 0.06), to: 120, decay: 0.16, attack: 0.002, gain: 0.95 });
+          track.hiss({ from: 1900, to: 420, decay: 0.12, gain: 0.55 });
+        },
+      },
+      {
+        seconds: 0.3,
+        level: 0.95,
+        paint: (track) => {
+          for (let index = 0; index < 5; index++) track.ring({ at: 0.004 + index * track.vary(0.021, 0.5), gain: 1 - index * 0.14, strike: 0.0008, modes: [[track.vary(860, 0.25), 0.05, 1], [track.vary(1900, 0.25), 0.03, 0.8], [track.vary(3300, 0.2), 0.016, 0.5]] });
+        },
+      },
+      {
+        at: 0.09,
+        seconds: 1.1,
+        level: 0.95,
+        paint: (track) => {
+          track.hiss({ from: 700, to: 230, decay: 0.42, attack: 0.03, gain: 0.7 });
+          debris(track, { over: 0.75, count: 17, low: 190, high: 950, decay: 0.09 });
+        },
+      },
+      { at: 0.35, seconds: 1.7, level: 0.34, paint: (track) => track.grains({ over: 1.4, count: 75, low: 1300, high: 4800, decay: 0.016, gain: 1 }) },
     ],
   },
 };

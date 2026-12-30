@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ItemDef } from "../contracts";
+import { loadContent } from "../engine/content";
 import { ICON_SIZE, drawDisc, drawGlyph, drawItem } from "./icons";
 
 const material = (id: string): ItemDef => ({ id, kind: "material" });
@@ -15,6 +16,16 @@ describe("Symbole", () => {
       expect([width, height, data.length]).toEqual([ICON_SIZE, ICON_SIZE, ICON_SIZE * ICON_SIZE * 4]);
       expect(visible(data)).toBeGreaterThan(20);
     }
+  });
+
+  it("gibt es für jeden Gegenstand im Spiel, keiner zeigt nur eine Ersatzkiste und keine zwei sehen gleich aus", () => {
+    const { items } = loadContent();
+    const shapeOf = (item: ItemDef) => drawItem(item).data.filter((_, index) => index % 4 === 3).join("");
+    const spare = [shapeOf({ id: "?", kind: "material" }), shapeOf({ id: "?", kind: "placeable", places: "x" })];
+    // Kalk darf so aussehen, er ist das Vorbild für den Ersatz. Eckig wie die Kiste ist auch der Riffblock.
+    const without = items.filter((item) => spare.includes(shapeOf(item)) && !["limestone", "reef-block"].includes(item.id));
+    expect(without.map(({ id }) => id)).toEqual([]);
+    expect(new Set(items.map((item) => drawItem(item).data.join())).size).toBe(items.length);
   });
 
   it("geben unbekannten Gegenständen ein festes, unterscheidbares Bild", () => {
