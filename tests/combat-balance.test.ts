@@ -20,7 +20,7 @@ const profiles = [
   { name: "Zweimal verbessert", upgraded: true, foodFactor: 1 },
   { name: "Verbessert mit Algensuppe", upgraded: true, foodFactor: soup.boost?.damageFactor ?? 1 },
   { name: "Verbessert mit Scharfem Krebs (ab Moor)", upgraded: true, foodFactor: 1.15 },
-];
+] as const;
 type Profile = (typeof profiles)[number];
 type Water = "none" | "carried" | "fetch";
 
@@ -102,6 +102,8 @@ function probe(weapon: WeaponDef, enemy: SpeciesDef, profile: Profile, water: Wa
 const duels = profiles.flatMap((profile) => species.flatMap((enemy) => weapons.map((weapon) => ({
   profile: profile.name, enemy: enemy.id, weapon: weapon.id,
   ...probe(weapon, enemy, profile, "none"),
+  withWater: enemy.crustHits !== undefined && !(weapon.heavy.kind === "strike" && weapon.heavy.breaksCrust)
+    ? probe(weapon, enemy, profile, "carried") : undefined,
 }))));
 
 // Ausgabe auf Wunsch: VITE_TIEFSTAND_KAMPFPROBE=1 npm test -- tests/combat-balance.test.ts
@@ -115,11 +117,22 @@ describe("K7: Kampfprobe", () => {
     expect(weapons).toHaveLength(3);
     for (const duel of duels) {
       const context = `${duel.profile}: ${duel.weapon} / ${duel.enemy}`;
-      requireContent(duel.seconds >= 3 && duel.seconds <= 7, `${context}: ${duel.seconds.toFixed(2)} s außerhalb von 3–7 s`);
+      // Gegen eine intakte Kruste braucht eine ungeeignete Waffe Zeit. Mit dem Eimer im Gepäck bleibt sie brauchbar.
+      const seconds = Math.min(duel.seconds, duel.withWater?.seconds ?? Infinity);
+      requireContent(duel.seconds >= 3 && seconds <= 7, `${context}: trocken ${duel.seconds.toFixed(2)} s, beste Vorbereitung ${seconds.toFixed(2)} s`);
     }
     const winners = profiles.flatMap(({ name }) => species.map(({ id }) =>
       duels.filter(({ profile, enemy }) => profile === name && enemy === id).toSorted((a, b) => a.seconds - b.seconds)[0]?.weapon));
     expect(new Set(winners)).toEqual(new Set(weapons.map(({ id }) => id)));
+  });
+
+  it("behält schnelle Waffen und halbiert den Schaden an intakter Kruste", () => {
+    const hook = weapons.find(({ id }) => id === "boat-hook");
+    const hammer = weapons.find(({ id }) => id === "salt-hammer");
+    if (!hook || !hammer) throw new Error("Haken und Hammer fehlen");
+    expect(cycle(hook.light)).toBeLessThanOrEqual(0.5);
+    expect(cycle(hammer.heavy)).toBeLessThanOrEqual(1.3);
+    expect(tuning.crust.damageFactor).toBe(0.5);
   });
 
   it("belohnt mitgebrachtes Wasser und spart mit dem Hammer den Hin- und Rückweg", () => {
@@ -129,6 +142,9 @@ describe("K7: Kampfprobe", () => {
     const crusted = species.filter(({ crustHits }) => crustHits !== undefined);
     expect(crusted).toHaveLength(2);
     for (const enemy of crusted) {
+      const { hits } = probe(hook, enemy, profiles[0], "carried");
+      expect(hits, `${enemy.id}: leichte Hakentreffer ohne Kruste`).toBeGreaterThanOrEqual(5);
+      expect(hits).toBeLessThanOrEqual(6);
       for (const profile of profiles) {
         const carried = probe(hook, enemy, profile, "carried").seconds;
         const dry = probe(hammer, enemy, profile, "none").seconds;
