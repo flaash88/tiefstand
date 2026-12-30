@@ -7,7 +7,7 @@ import { point, SALT, TURN } from "./beast";
 /**
  * Vier Treffer, die man an der Form erkennt, nicht erst an der Farbe: Auf der Kruste staubt es nur flach und matt. Bricht sie,
  * fliegen Platten nach allen Seiten. Das weiche Tier gibt rund und warm nach. Ein voll ausgeholter Schlag schiebt eine Druckwelle
- * zu beiden Seiten hinaus. Rechts ist vom Schlag weg.
+ * hinter dem Tier hinaus. Rechts ist vom Schlag weg, links steht, wer schlägt.
  */
 export type BlowKind = Extract<EffectKind, "crust" | "shatter" | "flesh" | "heavy">;
 
@@ -115,21 +115,23 @@ function paintShatter(canvas: Canvas, age: number): void {
 const FLESH: Ramp = [0xa8503c, 0xe07a50, 0xf8a874, 0xffd0a0, RIM];
 /** Wie weit der Klatscher in jede Richtung reicht. Ungleich, sonst wird eine Blume daraus. */
 const LOBES = Array.from({ length: 9 }, (_, i) => ({ angle: (TURN * (i + 0.6 * hash(i, 0, 988))) / 9, long: 0.55 + 0.75 * hash(i, 1, 988), wide: 0.17 + 0.1 * hash(i, 2, 988) }));
-const DROPS = Array.from({ length: 12 }, (_, i) => ({ angle: -2.5 + (3.6 * (i + 0.6 * hash(i, 2, 986))) / 12, far: 17 + 14 * hash(i, 0, 986), size: 0.8 + (i % 3) * 0.6, life: 0.5 + 0.45 * hash(i, 1, 986) }));
+/** Wenige, und nach oben oder hinten: Vor dem Tier ist die Schere, auf die man achten muss. */
+const DROPS = Array.from({ length: 5 }, (_, i) => ({ angle: -1.9 + (2.1 * (i + 0.6 * hash(i, 2, 986))) / 5, far: 14 + 6 * hash(i, 0, 986), size: 0.7 + (i % 2) * 0.5, life: 0.5 + 0.45 * hash(i, 1, 986) }));
+/** So weit reicht der Fleck ohne seine Zacken. Klein genug, dass man auch bei schnellen Hieben das Tier dahinter sieht. */
+const CORE = 2.6;
 
-/** Der Klatscher: ein nasser Fleck, der auseinanderläuft und dabei innen leer wird. */
+/** Der Klatscher: ein nasser Fleck, der kurz auseinanderläuft. */
 function paintSmack(canvas: Canvas, age: number): void {
-  const size = 1 + 0.55 * easeOut(age);
-  const inner = 11 * size * (age * 2.2 - 0.3);
+  const size = 1 + 0.4 * easeOut(age);
   canvas.each((x, y) => {
     const [angle, far] = [Math.atan2(y, x), Math.hypot(x, y * 1.1)];
-    let edge = 4.5;
+    let edge = CORE;
     for (const lobe of LOBES) {
       const off = Math.abs(((angle - lobe.angle + 3 * Math.PI) % TURN) - Math.PI) / lobe.wide;
-      if (off < 1) edge = Math.max(edge, 4.5 + 9 * lobe.long * (1 - off) ** 0.7);
+      if (off < 1) edge = Math.max(edge, CORE + 5 * lobe.long * (1 - off) ** 0.7);
     }
     edge *= size;
-    if (far <= edge && far >= inner) canvas.set(x, y, pick(FLESH, 1.05 - 0.75 * (far / edge) ** 1.4, 0, 0, 0));
+    if (far <= edge) canvas.set(x, y, pick(FLESH, 1.05 - 0.75 * (far / edge) ** 1.4, 0, 0, 0));
   });
 }
 
@@ -138,7 +140,7 @@ function paintFlesh(canvas: Canvas, age: number): void {
   const out = 0.7 + 0.3 * easeOut(age);
   for (const { angle, far, size, life } of DROPS) {
     if (age > life) continue;
-    const [x, y] = [Math.cos(angle) * far * out, Math.sin(angle) * far * out + 12 * age * age];
+    const [x, y] = [Math.cos(angle) * far * out, Math.sin(angle) * far * out + 8 * age * age];
     const radius = size * (1.1 - 0.4 * age);
     for (let dy = -radius; dy <= radius; dy += 0.5) for (let dx = -radius; dx <= radius; dx += 0.5) if (Math.hypot(dx, dy) <= radius) canvas.set(x + dx, y + dy, FLESH[dy < 0 ? 3 : 2] ?? 0);
     canvas.line(x, y, x - Math.cos(angle) * radius * 2, y - Math.sin(angle) * radius * 2, FLESH[1] ?? 0);
@@ -151,16 +153,16 @@ function paintFlesh(canvas: Canvas, age: number): void {
 const DUST: Ramp = [DRY_ROCK[3] ?? 0, DRY_ROCK[4] ?? 0, DRY_ROCK[5] ?? 0, DRY_ROCK[6] ?? 0, DRY_ROCK[7] ?? 0];
 /** So tief unter der Mitte eines Kleinen liegt der Boden. */
 const GROUND = 8;
-const ROLLS = Array.from({ length: 22 }, (_, i) => ({ side: (i % 2 === 0 ? -1 : 1) * (0.75 + 0.5 * hash(i, 0, 987)), up: 10 * hash(i, 1, 987) ** 2, radius: 2.8 + 3 * hash(i, 2, 987) }));
+const ROLLS = Array.from({ length: 22 }, (_, i) => ({ side: (i % 2 === 0 ? -1 : 1) * (0.75 + 0.5 * hash(i, 0, 987)), up: 10 * hash(i, 1, 987) ** 2, radius: 2.8 + 3 * hash(i, 2, 987) })).map((roll) => (roll.side < 0 ? { ...roll, up: roll.up * 0.3, radius: roll.radius * 0.6 } : roll));
 
-/** Zwei Bögen zu den Seiten, oben und unten bleibt es offen: Dort stehen der Lebensbalken und das nächste Ausholen. */
+/** Zwei Bögen hinter dem Tier. Oben bleibt es offen für Lebensbalken und Ausholen, links für die Figur und die Schere vor ihr. */
 function paintWave(canvas: Canvas, age: number): void {
   for (const [behind, thick] of [[0, 4.6], [8, 2.2]] as const) {
     const radius = 30 + 24 * easeOut(age) - behind;
     canvas.each((x, y) => {
-      const along = Math.abs(Math.atan2(y, Math.abs(x))) / (x > 0 ? 0.85 : 0.6);
+      const along = Math.abs(Math.atan2(y, x)) / 0.85;
       if (along >= 1) return;
-      const width = thick * (x > 0 ? 1 : 0.65) * (1 - along ** 2) * (1 - age) ** 0.9;
+      const width = thick * (1 - along ** 2) * (1 - age) ** 0.9;
       const far = Math.hypot(x, y);
       if (width >= 0.5 && far <= radius && far >= radius - width) canvas.set(x, y, radius - far < width * 0.55 ? RIM : 0xffdca4);
     });
@@ -193,7 +195,7 @@ export const BLOWS: Readonly<Record<BlowKind, Blow>> = {
         if (age < 0.25) paintCracks(canvas, age);
       },
     } },
-  flesh: { frames: 5, size: [80, 72], paint: paintFlesh, shine: { frames: 2, paint: paintSmack } },
+  flesh: { frames: 3, size: [48, 44], paint: paintFlesh, shine: { frames: 2, paint: paintSmack } },
   heavy: {
     frames: 6,
     size: [132, 96],
