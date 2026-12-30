@@ -506,7 +506,7 @@ Drei Sätze zu je zwei Teilen, Jacke und Helm. Man sieht sie an der Figur, der S
 |---|---|---|---|---|---|---|
 | Bootshaken | Werkbank | 2 Treibholz, 2 Wrackblech | 12 | 0,45 s | 3 | Schwer: heranziehen, auch von Decken und hinter Schilden hervor |
 | Salzhammer | Werkbank | 4 Kalk, 2 Treibholz | 22 | 0,9 s | 2 | Schwer (30 Schaden, 1,2 s): bricht Krusten, wirft um |
-| Harpune | Werkbank | 2 Wrackblech, 2 Algenfaser | 18 | 1,4 s mit Zurückholen | 10 | unter 2 Feldern halber Schaden. Schwer: hält einen Gegner an der Leine. Geht als einzige auch unter Wasser (Abschnitt 3) |
+| Harpune | Werkbank | 2 Wrackblech, 2 Algenfaser | 19 leicht, 18 schwer | 1,4 s mit Zurückholen | 10 | unter 2 Feldern halber Schaden. Schwer: hält einen Gegner an der Leine. Geht als einzige auch unter Wasser (Abschnitt 3) |
 | Entermesser | Esse | 5 Eisen, 1 Tauwerk | 8 | 0,3 s | 1,5 | dritter Schlag doppelt, wenn alle drei in 1,2 s sitzen. Schwer (18 Schaden, 0,8 s): ein Stich, doppelt gegen alles, was gerade offen oder am Boden liegt. Stark gegen Weiches, schwach gegen Kruste |
 | **Ruderblatt** | Fund im Kielbogen | – | 10 | 0,55 s | 2,5 | breiter Schlag. Schwer: stellt sich quer, fängt 0,35 s lang einen Angriff ab und schlägt mit 18 zurück. Nasse fliegen dabei doppelt so weit. Gegen den großen Schlag eines Bosses hilft es nicht. |
 | **Tangsichel** | Werkbank | 3 Riesentang, 2 Wrackblech, 1 Harz | 9 | 0,35 s | 2 | Schwer (17 Schaden, 0,9 s): ein Satz 2 Felder nach vorn, schneidet im Vorbeigehen. Schützt dabei nicht. Schwach gegen Kruste |
@@ -547,8 +547,8 @@ Eimer, Schwamm und die vier neuen Hilfsmittel bleiben, wie sie sind.
 
 | Stufe | Wer | Leben | Schaden | Kruste | Verhalten | Schwäche | Nass |
 |---|---|---|---|---|---|---|---|
-| 1 | **Salzkrabbe** | 24 | 12 | klein | läuft seitlich an, kneift | Rücken | wird langsam |
-| 1 | **Spuckseestern** | 18 | 10 | – | klebt an Decken, spuckt im Bogen | Bootshaken holt ihn herunter | rutscht ab und fällt |
+| 1 | **Salzkrabbe** | 26 | 12 | klein | läuft seitlich an, kneift | Rücken | wird langsam |
+| 1 | **Spuckseestern** | 20 | 10 | – | klebt an Decken, spuckt im Bogen | Bootshaken holt ihn herunter | rutscht ab und fällt |
 | 1 | **Kalkigel** | 30 | 14 | klein | rollt bergab | prallt von Wänden ab und liegt dann offen | kann nicht mehr rollen |
 | 2 | **Moorhüpfer** | 28 | 10 | – | kommt zu dritt, springt | landet ungeschickt | **springt höher.** Besser trocken lassen. |
 | 2 | **Irrlichtqualle** | 20 | 12 | – | schwebt, lockt mit Licht in den Morast | jedes eigene Licht: Leuchtglas, Laterne, später die Leuchtpistole | folgt dem Wasser und lässt sich weglocken |
@@ -559,6 +559,8 @@ Eimer, Schwamm und die vier neuen Hilfsmittel bleiben, wie sie sind.
 | 4 | **Laternenfisch auf Beinen** | 90 | 18 | klein | macht Straßenlaternen aus | nur im Licht verwundbar | leuchtet selbst |
 | 4 | **Schulschwarm** | 5 je Fisch | 6 | – | viele kleine, bilden eine Gestalt | Flächenangriffe | **formt sich schneller neu** |
 | 4 | **Türsteher** | 180 | 24 | groß | Hummer, der in einem Eingang wohnt | klopfen, dann kommt er heraus | öffnet die Scheren |
+
+**Abstimmung im Übungsraum:** Mit 26 Leben hält die trockene Salzkrabbe gegen den Bootshaken gut drei Sekunden durch. Der Spuckseestern überlebt mit 20 Leben den ersten leichten Harpunentreffer und kann danach mit dem Haken heruntergeholt werden. Der leichte Harpunenschuss braucht 19 Schaden, damit die Probe gegen die verkrustete Krabbe unter sieben Sekunden bleibt. Der schwere Schuss bleibt bei 18 und hält dafür das Tier an der Leine.
 
 **Beute:** Jeder lässt sicher ein Stück zurück, nur die Möwenbande nicht. Wer seine Schwäche ausnutzt, bekommt zwei. Der Schulschwarm greift als ein Gegner an.
 
