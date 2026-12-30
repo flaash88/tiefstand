@@ -1,6 +1,7 @@
 import type { TileId } from "../contracts";
 import { BLOW_SOUNDS, type BlowSound } from "./blowSounds";
 import { FIGHT_SOUNDS, type FightSound } from "./fightSounds";
+import { LOOT_SOUNDS, type LootSound } from "./lootSounds";
 import { bubble, chime, clink, debris, groanWood, shimmer, type Part, type Recipe } from "./matter";
 import { OPENING_RECIPES, type OpeningSound } from "./openingSounds";
 import { render, type Samples } from "./synth";
@@ -54,7 +55,8 @@ export type SoundName =
   | FightSound
   | "crumble"
   | OpeningSound
-  | BlowSound;
+  | BlowSound
+  | LootSound;
 
 const RECIPES: Readonly<Record<SoundName, Recipe>> = {
   // Schritte: Ferse, Ballen, und was darunter nachgibt. Weich angesetzt, nie wie ein Schlag.
@@ -835,6 +837,7 @@ const RECIPES: Readonly<Record<SoundName, Recipe>> = {
   ...OPENING_RECIPES,
   // Neues immer ans Ende: An der Stelle in dieser Liste hängt, wie ein Klang ausfällt.
   ...BLOW_SOUNDS,
+  ...LOOT_SOUNDS,
 };
 
 export const SOUND_NAMES = Object.keys(RECIPES) as SoundName[];
