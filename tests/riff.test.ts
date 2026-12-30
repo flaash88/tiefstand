@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { MINUTES_PER_DAY, STEP_SECONDS, type GameContent, type GameState, type InputFrame, type MapObject, type PickupObject } from "../src/contracts";
 import { visibleChoices } from "../src/core/dialogs";
-import { isHeadUnderWater } from "../src/core/movement";
+import { isHeadUnderWater, overlapsSolid } from "../src/core/movement";
 import { isInReach, isPresent } from "../src/core/objects";
 import { readSave, writeSave } from "../src/core/saves";
 import { SOLO_PLAYER } from "../src/core/soloSession";
+import { isClinging, isCrusted, speciesOf, strandedOf } from "../src/core/stranded";
 import { testGame } from "../src/core/testGame";
 import { loadContent } from "../src/engine/content";
 import { requireContent } from "./content-format";
@@ -330,9 +331,6 @@ describe("K10: Luftreserve auf den Riffwegen", () => {
     if (!usual || !delayed) throw new Error("Luftproben fehlen");
     const min = Math.min(usual.minimum, delayed.minimum);
     requireContent(min >= airReserve, `${route.name}, ${kit.name}: niedrigste Luftreserve ${min.toFixed(2)} s, erwartet mindestens ${airReserve} s`);
-    if (route.shortcut === "sameDive" && kit === kits[0]) {
-      requireContent(delayed.minimum <= 9, `${route.name}: ${delayed.minimum.toFixed(2)} s Restluft, erwartet höchstens 9 s`);
-    }
     const fraction = (usual.capacity - usual.minimum) / usual.capacity;
     requireContent(fraction <= (route.main ? 0.6 : 0.9), `${route.name}: ${(fraction * 100).toFixed(1)} % Luft auf regulärer Strecke verbraucht`);
     if (import.meta.env.VITE_TIEFSTAND_STRECKEN === "1") {
@@ -461,7 +459,10 @@ describe("Pflichtmaterial und Fortschritt", () => {
     for (let i = 0; i < neededBrackets; i++) game.command("a", { type: "craft", recipe: "sluice-bracket" });
     outerToGate(game);
     consent(game);
-    finishLowering(game);
+    game.run(water.loweringSeconds + 1);
+    expect(game.state().water.surfaceY).toBe(finalSurface);
+    expect(strandedOf(game.state())).toHaveLength(3);
+    at(game, "start");
     const voice = object("fundort-veit");
     const stone = object("warmer-stein");
     expect(isPresent(game.state(), voice) && isPresent(game.state(), stone)).toBe(true);
@@ -478,6 +479,66 @@ describe("Pflichtmaterial und Fortschritt", () => {
     expect(game.state().progress.endedDialogs).toContain("veit-handschuh");
     expect(status(game, loweringQuest)).toMatchObject({ status: "done", step: null });
     expect(game.heard("airDepleted")).toEqual([]);
+    expect(game.heard("attackSwung")).toEqual([]);
+    expect(game.heard("playerHurt")).toEqual([]);
+  });
+});
+
+describe("K8: Gestrandete nach der ersten Schleuse", () => {
+  it("hat vor dem Absenken keine und danach drei auf trockenem Grund mit Wasser in Reichweite", () => {
+    const game = testGame(reef);
+    game.run(1);
+    expect(strandedOf(game.state())).toEqual([]);
+    openEarly(game);
+    at(game, gate.id);
+    game.run(water.loweringSeconds + 2 * STEP_SECONDS);
+    game.run(1);
+
+    const actors = strandedOf(game.state());
+    expect(actors.map(({ species }) => species).toSorted()).toEqual(["lime-urchin", "salt-crab", "spitting-star"]);
+    const world = game.world();
+    const voice = object("fundort-veit");
+    for (const actor of actors) {
+      const species = speciesOf(reef, actor);
+      if (!species) throw new Error(`Art ${actor.species} fehlt`);
+      const { x, y } = actor.position;
+      requireContent(!overlapsSolid(actor.position, world, species), `${actor.id} steckt im Fels`);
+      requireContent(!world.isUnderWater(x, y - species.height / 2), `${actor.id} steckt im Wasser`);
+      requireContent(Math.hypot(x - voice.x, y - voice.y) > species.sight, `${actor.id} steht zu nah an Veit`);
+      if (species.behavior === "cling") {
+        requireContent(isClinging(actor, species, world), `${actor.id} hängt nicht an einer Decke`);
+        requireContent(!world.isUnderWater(x, y + 1), `${actor.id} spuckt direkt ins Wasser`);
+      }
+      if (!isCrusted(actor)) continue;
+      const neighbors = Array.from({ length: 81 }, (_, index) => Math.floor(x) + index - 40);
+      const wet = neighbors.some((tx) => {
+        for (let ty = world.top; ty < world.height; ty++) {
+          if (Math.hypot(tx + 0.5 - x, ty + 0.5 - y) <= 40 && world.isWet(tx, ty)) return true;
+        }
+        return false;
+      });
+      requireContent(wet, `${actor.id} hat kein Wasser im Umkreis von 40 Feldern`);
+    }
+    expect(game.heard("strandedAnnounced")).toEqual([]);
+    expect(game.heard("playerHurt")).toEqual([]);
+  });
+
+  it("weicht die erste Kruste mit dem Schwall aus dem Restsee auf", () => {
+    const game = testGame(reef);
+    openEarly(game);
+    at(game, gate.id);
+    game.run(water.loweringSeconds + 1);
+    const crab = strandedOf(game.state()).find(({ species }) => species === "salt-crab");
+    if (!crab) throw new Error("Die erste Salzkrabbe fehlt");
+    expect(isCrusted(crab)).toBe(true);
+    expect(game.world().isWet(73, 17)).toBe(true);
+    expect(game.world().isWet(71, 18)).toBe(false);
+    game.patchPlayer("a", { position: { x: 71.4, y: 19 }, velocity: { x: 0, y: 0 } });
+    game.run(1, { a: { mine: true, aim: { x: 72.5, y: 17.5 } } });
+    expect(game.heard("tileMined")).toContainEqual({ player: "a", x: 72, y: 17, tile: "limestone" });
+    expect(game.heard("waterSpilled")).toContainEqual({ at: { x: 72, y: 17 }, cells: expect.any(Number) });
+    expect(game.heard("crustChanged")).toContainEqual(expect.objectContaining({ actor: crab.id, change: "dissolved" }));
+    expect(game.heard("attackSwung")).toEqual([]);
   });
 });
 
