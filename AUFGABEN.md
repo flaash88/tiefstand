@@ -151,7 +151,7 @@ Voraussetzung: F11
 - Wasser wirkt überall gleich: Guss, Schwall, Restsee, Regen
 - Retten statt besiegen, mit derselben Beute. Wiederkommen nach 3 Tagen, nie nahe am Hafen oder Rastplatz.
 - Einfacher Rastplatz zum Aufwachen und Heilen. Schwierigkeit: Gemütlich, Normal, Rau.
-- `?kampf` öffnet einen Übungsraum mit den sechs Lagen aus `SPIELBUCH.md`, Abschnitt 22, jede mit Alt und einer Ziffer wählbar (die Ziffern allein gehören der Schnellleiste) und mit R sofort wiederholbar. Er misst Dauer, Treffer, benutzte Waffen und Essen und zeigt das am Ende. Der eigene Spielstand bleibt unberührt.
+- `?kampf` öffnet einen Übungsraum mit den sechs Lagen aus `SPIELBUCH.md`, Abschnitt 22, jede mit Alt und einer Ziffer wählbar (die Ziffern allein gehören der Schnellleiste) und mit R sofort wiederholbar. Er misst Dauer, eigene Treffer und Fehlschläge, Schaden mit und ohne Kruste, eingesteckte Treffer, benutzte Waffen und Essen und zeigt das am Ende. Beim Wechsel der Lage verschwindet das Ergebnis. Der eigene Spielstand bleibt unberührt.
 - Alles im Kern, für mehrere Spieler gedacht, mit Tests. Ein Treffer reagiert im nächsten Bild.
 - Kein Kampf unter Wasser. „Wehren und jagen“ kommt mit Schritt 4b.
 

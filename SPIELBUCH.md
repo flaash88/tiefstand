@@ -564,9 +564,9 @@ Eimer, Schwamm und die vier neuen Hilfsmittel bleiben, wie sie sind.
 
 **Abstimmung im Übungsraum:** Mit 26 Leben hält die trockene Salzkrabbe gegen den Bootshaken gut drei Sekunden durch. Der Spuckseestern überlebt mit 20 Leben den ersten leichten Harpunentreffer und kann danach mit dem Haken heruntergeholt werden. Der leichte Harpunenschuss braucht 19 Schaden, damit die Probe gegen die verkrustete Krabbe unter sieben Sekunden bleibt. Der schwere Schuss bleibt bei 18 und hält dafür das Tier an der Leine.
 
-**Beute:** Jeder lässt sicher ein Stück zurück, nur die Möwenbande nicht. Wer seine Schwäche ausnutzt, bekommt zwei. Der Schulschwarm greift als ein Gegner an.
+**Beute:** Jeder lässt sicher ein Stück zurück, nur die Möwenbande nicht. Wer seine Schwäche ausnutzt, bekommt zwei. Der Schulschwarm greift als ein Gegner an. Die Stücke sind sofort in der Tasche. Man sieht sie trotzdem: Sie springen aus dem Tier, liegen kurz am Boden und fliegen dann zur Figur.
 
-**Sie reagieren auf das, was geschieht:** Die Krabbe sucht nach dem ersten Guss Schutz, der Igel wechselt nach einem Aufprall die Richtung, der Rostkrebs holt sich seinen Schild zurück. Man sieht es immer kommen. Dazu verschiedene Lagen: Höhe, Enge, Regen, Wasser daneben, zwei Arten zusammen.
+**Sie reagieren auf das, was geschieht:** Die Krabbe sucht nach dem ersten Guss Schutz. Sie flieht seitwärts und schaut die Figur dabei an. Ihr Rücken zählt nur, wenn man wirklich hinter sie kommt, also nicht auf der Flucht und nicht, solange man noch halb in ihr steht. Der Igel wechselt nach einem Aufprall die Richtung, der Rostkrebs holt sich seinen Schild zurück. Man sieht es immer kommen. Dazu verschiedene Lagen: Höhe, Enge, Regen, Wasser daneben, zwei Arten zusammen.
 
 ### Die ersten drei, genau
 

@@ -105,8 +105,8 @@ export class StrandedLayer {
       this.prepare(def);
       const shown = this.shown.get(actor.id) ?? this.add(actor);
       if (isNewStep) {
-        const step = Math.abs(actor.position.x - shown.now.x);
-        shown.way += step > TELEPORT_DISTANCE ? 0 : step;
+        const step = (actor.position.x - shown.now.x) * (actor.facing === "left" ? -1 : 1);
+        shown.way += Math.abs(step) > TELEPORT_DISTANCE ? 0 : step;
         shown.now = actor.position;
       }
       shown.recoil.age += seconds;

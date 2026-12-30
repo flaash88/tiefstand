@@ -44,6 +44,25 @@ describe("Was ein Übungskampf misst", () => {
     });
   });
 
+  it("zählt eigene Treffer, Fehlschläge und den Schaden mit und ohne Kruste getrennt", () => {
+    const log = setup();
+    const hit = (damage: number, crusted: boolean) =>
+      log.hear("strandedHit", { ...crab, player: "solo", weapon: "boat-hook", heavy: false, damage, crusted, weakSpot: false, isLast: false }, 1);
+    hit(4, true);
+    hit(4, true);
+    hit(12, false);
+    // Der Haken zieht nur: ein Treffer ohne Schaden.
+    hit(0, false);
+    log.hear("attackMissed", { player: "solo", weapon: "boat-hook", heavy: false }, 2);
+    log.hear("strandedSettled", { ...crab, outcome: "defeated" }, 3);
+    // Eine Harpune, die erst danach leer zurückkommt, zählt nicht mehr.
+    log.hear("attackMissed", { player: "solo", weapon: "harpoon", heavy: false }, 4);
+    expect(log.result).toMatchObject({ landed: 4, missed: 1, crustedDamage: 8, bareDamage: 12, hits: 0 });
+    log.begin("star", 1);
+    log.hear("strandedSettled", { ...crab, outcome: "defeated" }, 5);
+    expect(log.result).toMatchObject({ landed: 0, missed: 0, crustedDamage: 0, bareDamage: 0 });
+  });
+
   it("wer ohnmächtig wird, hat verloren, und danach zählt nichts mehr", () => {
     const log = setup();
     log.hear("strandedAnnounced", { ...crab, seconds: 0.5 }, 0);

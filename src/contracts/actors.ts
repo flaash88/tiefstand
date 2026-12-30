@@ -51,6 +51,8 @@ export interface StrandedState extends ActorBase {
   readonly coverSeconds?: number;
   /** Rechenschritt, in dem es auf dem Weg zur Deckung zuletzt umgedreht hat. Fehlt es: noch nie. */
   readonly coverTurnedAtTick?: number;
+  /** Zu dieser Seite flieht es gerade, wenn es dabei woandershin schaut. 0 oder fehlt: Es läuft, wohin es schaut. */
+  readonly coverSide?: -1 | 0 | 1;
   /** Hängt am Haken: Nach `waitSeconds` geht es in `seconds` Sekunden `way` Felder zur Seite, nach rechts positiv. */
   readonly pull?: { readonly waitSeconds: number; readonly seconds: number; readonly way: number } | null;
 }

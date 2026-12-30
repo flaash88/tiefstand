@@ -50,6 +50,12 @@ describe("Welches Bild gerade dran ist", () => {
     expect(at("idle", 0, 1.13)).toBe(1);
     expect(at("attack", 1.5, 2, "urchin")).toBe(4);
   });
+
+  it("geht er rückwärts, laufen die Gehbilder rückwärts", () => {
+    const look = lookOf(crab(), { ...calm, isMoving: true });
+    const frames = [0, -0.13, -0.26, -1].map((way) => frameAt(look, defOf("crab"), { elapsedSeconds: 0, way, seconds: 0 }, 8));
+    expect(frames).toEqual([0, 6, 5, 0]);
+  });
 });
 
 describe("Vorher malen", () => {

@@ -1,6 +1,6 @@
 import type { ActorAction } from "./actors";
 import type { AttackAction, ProjectileKind, SpeciesDef } from "./combat";
-import type { MapObject, TileDef } from "./content";
+import type { ItemDef, MapObject, TileDef } from "./content";
 import type { LandscapeArt } from "./landscape";
 import type { PlayerPose } from "./player";
 import type { ItemId } from "./world";
@@ -126,6 +126,11 @@ export interface ArtProvider {
    * Beim Rollen (`attack` der Art `roll`) ist er eine Umdrehung, das sind vier Felder.
    */
   drawStranded?(species: SpeciesDef, look: StrandedLook): readonly PixelImage[];
+  /**
+   * Ein Stück Beute, das aus einem Tier springt, am Boden liegt und zur Figur fliegt. Liegt mittig auf der Unterkante. Fehlt es, nimmt
+   * die Engine das Bild aus der Tasche.
+   */
+  drawLoot?(item: ItemDef): PixelImage;
   /** Fliegt nach rechts, die Engine dreht es in die Flugrichtung. Die Leine zeichnet sie selbst. */
   drawProjectile?(kind: ProjectileKind): PixelImage;
   /**
