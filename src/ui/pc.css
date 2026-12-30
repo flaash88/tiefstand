@@ -210,7 +210,8 @@ html[data-cursor="none"] { cursor: none; }
 
 /* ---- Im Kampf ---- */
 
-#ui.fighting:not(.side-open) :is(.materials, .bag-button, .menu-button):not(:hover, :focus-visible, :focus-within) { opacity: 0.28; transition-duration: 0.25s; }
+/* Das Material oben rechts bleibt stehen: Dort zählt die Beute hoch. */
+#ui.fighting:not(.side-open) :is(.bag-button, .menu-button):not(:hover, :focus-visible, :focus-within) { opacity: 0.28; transition-duration: 0.25s; }
 #ui[data-controls="keys"].fighting:not(.side-open) :is(.quests, .compass, .pinned) { opacity: 0.28; transition-duration: 0.25s; }
 
 /* ---- Schwierigkeit ---- */

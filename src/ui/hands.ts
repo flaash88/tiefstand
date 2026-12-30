@@ -13,6 +13,8 @@ export interface Hands {
    * geht oder dazu nichts zu sagen ist.
    */
   use(item: ItemId): string | null;
+  /** Dasselbe von der Schnellleiste aus. Dort bleibt eine Waffe in der Hand, auch wenn man ihre Zahl noch einmal drückt. */
+  take(item: ItemId): string | null;
   /** Hält oder trägt man es gerade? */
   isUsed(item: ItemId): boolean;
   /** Q: isst, was gerade am besten passt. */
@@ -57,9 +59,10 @@ export function createHands(game: GameHandle): Hands {
     return kind === "gadget" ? player.fighter?.equipment.gadget === item : isHolding(player, item);
   };
 
-  return {
+  const hands: Hands = {
     grip,
     isUsed,
+    take: (item) => (weaponOf(content, item) && isUsed(item) ? null : hands.use(item)),
     use(item) {
       const player = ownPlayer(game);
       const def = itemDef(content, item);
@@ -97,4 +100,5 @@ export function createHands(game: GameHandle): Hands {
       return null;
     },
   };
+  return hands;
 }

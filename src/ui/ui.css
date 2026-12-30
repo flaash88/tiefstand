@@ -220,6 +220,8 @@ kbd {
 .over-figure { position: absolute; left: 0; top: 0; width: max-content; }
 .note { display: none; max-width: min(380px, 60vw); padding: 7px 14px !important; text-align: center; text-wrap: balance; }
 .note.shown { display: block; animation: rise 0.18s ease-out; }
+.loot { display: grid; justify-items: center; gap: 3px; }
+#ui .loot p { display: flex; align-items: center; gap: 7px; width: max-content; padding: 3px 10px 3px 5px; font-size: 1.1em; font-weight: 700; color: var(--salt); background: rgb(11 30 42 / 0.92); }
 
 /* ---- Hinweis am Ding ---- */
 
