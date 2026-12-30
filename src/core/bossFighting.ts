@@ -1,4 +1,4 @@
-import { STEP_SECONDS, type BossState, type FallingRock, type PlayerState, type Vec2 } from "../contracts";
+import { STEP_SECONDS, type BossObject, type BossState, type FallingRock, type PlayerState, type Vec2 } from "../contracts";
 import { buildingsIn, returnBuildings } from "./bossArena";
 import { boxesOf, boxOfTile, findBoss, nameOfBoss, overlaps, reachOf, sectionOf, updateBoss, type BossSetup, type Box } from "./bossState";
 import { hurtPlayer } from "./fighting";
@@ -7,6 +7,7 @@ import { planLimeback } from "./limeback";
 import { randomAt } from "./random";
 import { emit, type Step } from "./step";
 import { countDown } from "./stranded";
+import type { World } from "./world";
 
 const PLANS = { limeback: planLimeback };
 /** So weit fliegt, wen ein Stein trifft. */
@@ -146,7 +147,7 @@ function addRocks(step: Step, setup: BossSetup, rocks: readonly FallingRock[]): 
   const boss = findBoss(step.state, setup.object.id);
   if (!boss) return;
   updateBoss(step, boss.id, { rocks: [...boss.rocks, ...rocks] });
-  for (const rock of rocks) emit(step, "rockLoosened", { at: landingOf(step, setup, rock), seconds: rock.secondsLeft, ...(rock.pillar !== undefined && { pillar: rock.pillar }) });
+  for (const rock of rocks) emit(step, "rockLoosened", { at: landingOf(step.worldOf(step.state), setup.object, rock), seconds: rock.secondsLeft, ...(rock.pillar !== undefined && { pillar: rock.pillar }) });
 }
 
 /** Einer fällt dorthin, wo gerade jemand steht, die übrigen links und rechts davon. */
@@ -172,10 +173,9 @@ function loosenPillar(step: Step, setup: BossSetup, { id, position }: BossState)
 }
 
 /** Wo er aufschlägt: auf dem Ersten, was darunter fest ist, also auch auf einem Steg über dem Kopf. Eine Säule steht immer am Boden. */
-function landingOf(step: Step, { object }: BossSetup, { x, pillar }: Pick<FallingRock, "x" | "pillar">): Vec2 {
+export function landingOf(world: World, object: BossObject, { x, pillar }: Pick<FallingRock, "x" | "pillar">): Vec2 {
   const floor = object.y + 1;
   if (pillar !== undefined) return { x, y: floor };
-  const world = step.worldOf(step.state);
   let { y } = object.arena;
   while (y < floor && !world.isSolid(Math.floor(x), y)) y++;
   return { x, y };
@@ -195,7 +195,7 @@ function land(step: Step, setup: BossSetup, rock: FallingRock, { damage, width }
   const boss = findBoss(step.state, setup.object.id);
   if (!boss) return;
   const { pillar } = rock;
-  const at = landingOf(step, setup, rock);
+  const at = landingOf(step.worldOf(step.state), setup.object, rock);
   if (pillar !== undefined) updateBoss(step, boss.id, { pillars: boss.pillars.map((stands, index) => stands || index === pillar) });
   emit(step, "rockLanded", { at, ...(pillar !== undefined && { pillar }) });
   const half = (pillar === undefined ? width : PILLAR_WIDTH) / 2;

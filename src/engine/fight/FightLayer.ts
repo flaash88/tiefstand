@@ -6,9 +6,12 @@ import type { GameSession } from "../../core/soloSession";
 import { DEPTH } from "../depth";
 import type { Stage } from "../Stage";
 import { addTexture } from "../textures";
+import { listenToBosses } from "../boss/bossEffects";
+import { BossLayer } from "../boss/BossLayer";
 import { EffectLayer } from "./EffectLayer";
 import { bounceAt, bouncesOff, clearOf, headingOf, poseOf, type Pose } from "./bounce";
 import { LootLayer } from "./LootLayer";
+import { DUST, GAIN, PAIN, SALT, SHELL, SLIME, STONE, WATER } from "./colors";
 import { Particles, type Burst } from "./Particles";
 import { figureOf, HURT_SECONDS, watchHarpoon, type FigureNow } from "./figureAction";
 import { drawGlow, drawPickaxe } from "./pictures";
@@ -34,15 +37,6 @@ const HIT_STOP_SECONDS = 0.05;
 /** Was ein Treffer auf ein Tier zeigt. */
 const BLOWS = ["crust", "shatter", "flesh", "heavy"] as const;
 
-const STONE = [0xd8d2c0, 0xa79f8e, 0x716a60];
-const DUST = [0xcfc6b0, 0xb4ab98];
-const WATER = [0xbfeaf0, 0x7cc4d4, 0xffffff];
-const SLIME = [0xcee896, 0x8ebe78, 0x548058];
-/** Auch dunkle Stücke, sonst sieht man vor hellem Himmel nichts davon. */
-const SALT = [0xf4ecd8, 0x655a5b, 0xcfc2aa, 0x8d8079];
-const SHELL = [0xd88a62, 0xa0503e, 0x6c3230];
-const GAIN = [0xffd9a0, 0xfff2d4];
-const PAIN = [0xffffff, 0xf0b0a0, 0xc8564a];
 
 interface Shot {
   readonly image: Phaser.GameObjects.Image;
@@ -83,6 +77,7 @@ export class FightLayer {
   private readonly particles: Particles;
   private readonly effects: EffectLayer;
   private readonly stranded: StrandedLayer;
+  private readonly bosses: BossLayer;
   private readonly loot: LootLayer;
   private shakeLeft = 0;
   private shakeStrength = 0;
@@ -101,6 +96,7 @@ export class FightLayer {
     this.particles = new Particles(scene, stage, snap);
     this.effects = new EffectLayer(scene, stage, art, snap);
     this.stranded = new StrandedLayer(scene, stage, session, snap, art, (actor, feet, hasLanded) => this.showDragged(actor, feet, hasLanded));
+    this.bosses = new BossLayer(scene, stage, session, snap, art.bosses ?? {}, (burst) => this.particles.burst(burst));
     this.loot = new LootLayer(scene, stage, this.content, snap, art, (at) =>
       this.particles.burst({ at, count: 4, colors: GAIN, velocity: { x: 0, y: -1.2 }, spread: 1.6, seconds: 0.3, weight: 0 }),
     );
@@ -155,6 +151,7 @@ export class FightLayer {
   /** Vor jedem Rechenschritt: Von hier gleitet alles weiter. */
   remember(): void {
     this.stranded.remember();
+    this.bosses.remember();
   }
 
   /** `lapse`: Zeit seit dem letzten Bild. `ran`: so viel davon ist vergangen. Beim Stillstand zittert nur noch die Kamera. */
@@ -170,6 +167,7 @@ export class FightLayer {
     this.effects.update(seconds);
     this.showLoot(seconds);
     this.stranded.update(seconds, pendingSeconds / STEP_SECONDS);
+    this.bosses.update(seconds, pendingSeconds / STEP_SECONDS);
     this.showShots(seconds, pendingSeconds);
     this.trackPour();
     this.showPuddles();
@@ -212,12 +210,18 @@ export class FightLayer {
     events.on("gadgetFilled", ({ player }) => this.splashAt(player, 8));
     events.on("gadgetEmpty", ({ player }) => this.splashAt(player, 2));
     events.on("projectileLanded", ({ projectile, at, on }) => {
-      // Was ein Treffer auf ein Tier zeigt, hängt von der Kruste ab und kommt mit `strandedHit`.
-      if (on === "stranded") return;
+      // Was ein Treffer auf ein Tier zeigt, hängt von der Kruste ab und kommt mit `strandedHit` oder `bossHit`.
+      if (on === "stranded" || on === "boss") return;
       const [kind, colors] = on === "water" ? (["splash", WATER] as const) : projectile === "spit" ? (["slime", SLIME] as const) : (["chips", STONE] as const);
       this.show(kind, 1, { at, count: projectile === "spit" ? 14 : 7, colors, velocity: { x: 0, y: -2 }, spread: 4, seconds: 0.4 });
     });
     this.listenToStranded();
+    listenToBosses(this.session, this.bosses, {
+      show: (kind, side, burst) => this.show(kind, side, burst),
+      burst: (burst) => particles.burst(burst),
+      rattle: (strength) => this.rattle(strength),
+      hold: (hits) => this.hold(HIT_STOP_SECONDS * hits),
+    });
     events.on("playerHurt", ({ player, from }) => {
       this.hold(HIT_STOP_SECONDS);
       const shown = this.figures.get(player);

@@ -1,6 +1,8 @@
 import { art } from "./art";
+import { drawLimebackFish, drawLimebackFrame, FISH_FRAMES, FRAMES as LIMEBACK_FRAMES, prepareLimeback } from "./art/boss/limeback";
 import { drawItem } from "./art/icons";
 import { mountAudio, mountTitleMusic } from "./audio";
+import type { ArtProvider } from "./contracts";
 import type { MountedAudio, MountedStart, WorldShown } from "./contracts/modules";
 import { createSoloSession } from "./core/soloSession";
 import { loadWorld } from "./engine/content";
@@ -39,6 +41,10 @@ const painter =
     landscape,
     Array.from({ length: painters }, () => new Worker(new URL("./painter.worker.ts", import.meta.url), { type: "module" })),
   );
+
+const bosses = {
+  limeback: { frames: LIMEBACK_FRAMES, prepare: prepareLimeback, draw: drawLimebackFrame, company: { frames: FISH_FRAMES, draw: drawLimebackFish } },
+} as unknown as NonNullable<ArtProvider["bosses"]>;
 
 let markShown = () => {};
 const worldShown: WorldShown = new Promise((resolve) => (markShown = resolve));
@@ -117,7 +123,7 @@ function play(saves: Saves): void {
     listenForPractice(window, practice, () => root.classList.contains("desk-open"));
     showPracticePanel(root, session, practice);
   }
-  engine = startEngine(stage, { session, input: ui.input, art: { drawLoot: drawItem, ...art }, painter: painter ?? null, frameDrawn: display.frameDrawn, worldShown: markShown });
+  engine = startEngine(stage, { session, input: ui.input, art: { drawLoot: drawItem, bosses, ...art }, painter: painter ?? null, frameDrawn: display.frameDrawn, worldShown: markShown });
 
   let picturedAt = -Infinity;
   session.events.on("gameSaved", async () => {
