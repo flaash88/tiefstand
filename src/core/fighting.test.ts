@@ -4,7 +4,7 @@ import { hurtPlayer } from "./fighting";
 import { readSave, writeSave } from "./saves";
 import type { Step } from "./step";
 import { testContent, testMap } from "./testContent";
-import { fight, fightContent, stranded } from "./testCombat";
+import { fight, fightContent, stranded, testCombat } from "./testCombat";
 import { testGame } from "./testGame";
 
 const ROWS = 4;
@@ -395,6 +395,23 @@ describe("Essen", () => {
     g.command("a", { type: "eat", item: "soup" });
     g.command("a", { type: "eat", item: "hook" });
     expect(g.rejections()).toEqual(["missingItems", "unknownId"]);
+  });
+
+  it("klettert dabei auch langsamer, hinauf und hinunter, und hält sich weiter fest", () => {
+    const rows = [...Array.from({ length: 12 }, () => ".....H....."), "###########"];
+    for (const moveY of [1, -1]) {
+      const climb = (isEating: boolean) => {
+        const g = fight([], fightContent(rows, { x: 5, y: 6 }));
+        g.patchPlayer("a", { position: { x: 5.5, y: 7 }, pose: "climb" });
+        if (isEating) g.command("a", { type: "eat", item: "soup" });
+        const from = g.player().position.y;
+        g.run(0.5, { a: { moveY } });
+        expect(g.player().pose).toBe("climb");
+        return Math.abs(g.player().position.y - from);
+      };
+      expect(climb(false)).toBeGreaterThan(1);
+      expect(climb(true) / climb(false)).toBeCloseTo(testCombat.eating.speedFactor, 1);
+    }
   });
 });
 
