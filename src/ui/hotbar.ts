@@ -21,7 +21,7 @@ export interface Hotbar {
   readonly dragged: HTMLElement;
   /** `label`: Wie das Ding heißt, auf das die Maus zeigt, wenn ein Rechtsklick es benutzt. */
   update(player: PlayerState, aimsWith: AimsWith, label: string | null): void;
-  /** Taste 1 bis 9. Dieselbe noch einmal legt weg, was in der Hand ist. */
+  /** Taste 1 bis 9. Zurück zum Werkzeug geht es mit 1. Nur ein Bauteil legt dieselbe Zahl auch wieder weg. */
   pick(place: number): void;
   turn(direction: 1 | -1): void;
   /** Q. */
@@ -89,14 +89,14 @@ export function createHotbar(game: GameHandle, tooltip: Tooltip, hands: Hands, n
   };
   const pickWorn = (slot: EquipmentSlot) => {
     const item = ownPlayer(game).fighter?.equipment[slot] ?? null;
-    say(item === null ? words.places[slot].empty : hands.use(item));
+    say(item === null ? words.places[slot].empty : hands.take(item));
   };
   const pick = (place: number) => {
     if (place === 0) return hands.grip({ hand: "tool", placeable: null });
     if (place === 1) return pickWorn("melee");
     if (place === 2) return pickWorn("ranged");
     const item = itemAt(content, ownPlayer(game), place);
-    say(item === null ? words.free.how : hands.use(item));
+    say(item === null ? words.free.how : hands.take(item));
   };
   const eat = () => say(hands.eat());
 

@@ -116,8 +116,9 @@ function createMaterials(game: GameHandle, tooltip: Tooltip) {
     recent.set(item, entry);
   };
   const stopListening = [
-    game.events.on("itemCollected", ({ player, item, count }) => {
-      if (player === game.localPlayer) gained(item, count);
+    game.events.on("itemCollected", ({ player, item, count, source }) => {
+      // Beute steht schon an der Figur, siehe loot.ts. Hier zählt nur die Anzahl neben dem Bild hoch.
+      if (player === game.localPlayer && source !== "loot") gained(item, count);
     }),
     game.events.on("itemCrafted", ({ player, result }) => {
       if (player === game.localPlayer) gained(result.item, result.count);

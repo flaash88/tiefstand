@@ -3,7 +3,7 @@ import type { GameContent, SpeciesDef, StrandedState } from "../contracts";
 import { createSoloSession } from "../core/soloSession";
 import { testContent, testMap } from "../core/testContent";
 import { drawLifebar, shakeAt } from "./lifebars";
-import { createWounds, EMPTY_SECONDS, SHOWN_SECONDS } from "./wounds";
+import { createWounds, CRUST_SECONDS, EMPTY_SECONDS, SHOWN_SECONDS, type CrustChange } from "./wounds";
 
 const crab: SpeciesDef = {
   id: "krabbe", behavior: "scuttle", width: 1.5, height: 0.5, health: 24, speed: 4, sight: 8, crustHits: 2, hide: "shell", weakness: "back",
@@ -19,7 +19,7 @@ const crabAt = (change: Partial<StrandedState> = {}): StrandedState => ({
   crust: { hits: 0, brokenSeconds: 0 }, action: { phase: "idle", elapsedSeconds: 0, target: null }, isRescued: false, isOutwitted: false, ...change,
 });
 const having = (...actors: StrandedState[]) => ({ ...start, actors });
-const blow = (change: object = {}) => ({ actor: "k1", species: "krabbe", at: { x: 2, y: 1 }, damage: 4, isLast: false, ...change });
+const blow = (change: object = {}) => ({ actor: "k1", species: "krabbe", at: { x: 2, y: 1 }, damage: 4, isLast: false, crusted: false, ...change });
 
 describe("Lebensbalken", () => {
   it("steht erst nach dem ersten Treffer da und zeigt, was er gekostet hat", () => {
@@ -27,7 +27,7 @@ describe("Lebensbalken", () => {
     expect(wounds.views(having(crabAt()), 1)).toEqual([]);
     wounds.hit(blow(), 1);
     expect(wounds.views(having(crabAt({ health: 20 })), 1)).toEqual([
-      { id: "k1", at: { x: 2, y: 0.5 }, width: 1.5, health: 20, max: 24, before: 24, crust: { left: 2, total: 2 }, secondsSinceHit: 0 },
+      { id: "k1", at: { x: 2, y: 0.5 }, width: 1.5, health: 20, max: 24, before: 24, crust: { left: 2, total: 2, change: null }, secondsSinceHit: 0 },
     ]);
   });
 
@@ -45,10 +45,20 @@ describe("Lebensbalken", () => {
     const wounds = createWounds(content);
     wounds.hit(blow(), 0);
     const crustOf = (change: Partial<StrandedState>) => wounds.views(having(crabAt(change)), 0)[0]?.crust;
-    expect(crustOf({ crust: { hits: 1, brokenSeconds: 0 } })).toEqual({ left: 1, total: 2 });
-    expect(crustOf({ crust: { hits: 2, brokenSeconds: 8 } })).toEqual({ left: 0, total: 2 });
-    expect(crustOf({ wetSeconds: 15 })).toEqual({ left: 0, total: 2 });
-    expect(crustOf({})).toEqual({ left: 2, total: 2 });
+    expect(crustOf({ crust: { hits: 1, brokenSeconds: 0 } })).toMatchObject({ left: 1, total: 2 });
+    expect(crustOf({ crust: { hits: 2, brokenSeconds: 8 } })).toMatchObject({ left: 0, total: 2 });
+    expect(crustOf({ wetSeconds: 15 })).toMatchObject({ left: 0, total: 2 });
+    expect(crustOf({})).toMatchObject({ left: 2, total: 2 });
+  });
+
+  it("weiß kurz, was mit der Kruste geschehen ist", () => {
+    const wounds = createWounds(content);
+    wounds.hit(blow(), 1);
+    wounds.crustChanged({ actor: "k1", change: "dissolved" }, 2);
+    const changeAt = (seconds: number) => wounds.views(having(crabAt({ wetSeconds: 15 })), seconds)[0]?.crust?.change;
+    expect(changeAt(2)).toEqual({ kind: "dissolved", seconds: 0 });
+    expect(changeAt(2.5)).toEqual({ kind: "dissolved", seconds: 0.5 });
+    expect(changeAt(2.01 + CRUST_SECONDS)).toBeNull();
   });
 
   it("hat bei Weichen keine Kruste", () => {
@@ -63,6 +73,13 @@ describe("Lebensbalken", () => {
     wounds.hit(blow({ isLast: true }), 0);
     expect(wounds.views(having(), 0)[0]).toMatchObject({ health: 0, before: 4, max: 24, at: { x: 2, y: 0.5 } });
     expect(wounds.views(having(), EMPTY_SECONDS)).toEqual([]);
+  });
+
+  it("lässt die Kruste auch brechen, wenn der Schlag hindurch schon der letzte war", () => {
+    const wounds = createWounds(content);
+    wounds.views(having(crabAt({ health: 9 })), 0);
+    wounds.hit(blow({ damage: 9, isLast: true, crusted: true }), 1);
+    expect(wounds.views(having(), 1)[0]?.crust).toEqual({ left: 0, total: 2, change: { kind: "broken", seconds: 0 } });
   });
 
   it("verschwindet sofort, wenn jemand gerettet ist oder einfach nicht mehr da", () => {
@@ -101,32 +118,60 @@ describe("Lebensbalken", () => {
 });
 
 describe("Bild des Lebensbalkens", () => {
-  const look = { width: 1.5, health: 12, max: 24, before: 12, crust: null, secondsSinceHit: 1 };
+  const look = { width: 1.5, health: 24, max: 24, before: 24, crust: null, secondsSinceHit: 1 };
+  /** Oben ist Platz für Kristalle, unten für Tropfen. Dazwischen liegt der eine Balken. */
+  const [TOP, BOTTOM] = [4, 7];
   const colorAt = (image: ReturnType<typeof drawLifebar>, x: number, y: number) => image.data.slice((y * image.width + x) * 4, (y * image.width + x) * 4 + 3).reduce((all, part) => all * 256 + part, 0);
+  const isRed = (color: number) => color >> 16 > 150 && ((color >> 8) & 255) < 160;
+  const redShare = (image: ReturnType<typeof drawLifebar>, until = image.width - 1) => {
+    let red = 0;
+    for (let y = TOP; y <= BOTTOM; y++) for (let x = 1; x < until; x++) if (isRed(colorAt(image, x, y))) red++;
+    return red / ((until - 1) * (BOTTOM - TOP + 1));
+  };
+  const crusted = (left: number, change: CrustChange | null = null) => ({ ...look, crust: { left, total: 2, change } });
 
-  it("ist zur Hälfte voll, wenn das halbe Leben fehlt", () => {
-    const image = drawLifebar(look);
-    expect([image.width, image.height]).toEqual([26, 5]);
-    expect(colorAt(image, 12, 2)).not.toBe(colorAt(image, 13, 2));
-    expect(colorAt(image, 1, 2)).toBe(colorAt(image, 12, 2));
+  it("ist zur Hälfte voll, wenn das halbe Leben fehlt, und das Leben ist rot", () => {
+    const image = drawLifebar({ ...look, health: 12, before: 12 });
+    for (let y = TOP; y <= BOTTOM; y++) expect([1, 12, 13, 24].map((x) => isRed(colorAt(image, x, y)))).toEqual([true, true, false, false]);
   });
 
   it("zeigt einem Lebenden immer noch einen Punkt und einem Besiegten keinen", () => {
-    const dot = (health: number) => colorAt(drawLifebar({ ...look, max: 900, health, before: health }), 1, 2);
-    expect(dot(1)).toBe(colorAt(drawLifebar(look), 1, 2));
-    expect(dot(0)).toBe(colorAt(drawLifebar(look), 20, 2));
+    const dot = (health: number) => isRed(colorAt(drawLifebar({ ...look, max: 900, health, before: health }), 1, 6));
+    expect(dot(1)).toBe(true);
+    expect(dot(0)).toBe(false);
   });
 
   it("hebt das Verlorene erst hell heraus und lässt es dann verschwinden", () => {
-    const lost = (secondsSinceHit: number) => colorAt(drawLifebar({ ...look, before: 24, secondsSinceHit }), 23, 2);
+    const lost = (secondsSinceHit: number) => colorAt(drawLifebar({ ...look, health: 12, secondsSinceHit }), 23, 6);
     expect(lost(0)).toBe(0xf4fbff);
-    expect(lost(1)).toBe(colorAt(drawLifebar(look), 23, 2));
+    expect(lost(1)).toBe(colorAt(drawLifebar({ ...look, health: 0, before: 0 }), 23, 6));
   });
 
-  it("teilt die Kruste in so viele Stücke, wie sie Treffer hält", () => {
-    const image = drawLifebar({ ...look, crust: { left: 1, total: 2 } });
-    expect(image.height).toBe(8);
-    expect(colorAt(image, 2, 1)).not.toBe(colorAt(image, 20, 1));
+  it("deckt das Leben mit Salz zu, solange die Kruste hält, und nur dort, wo noch Leben ist", () => {
+    expect(redShare(drawLifebar(look))).toBe(1);
+    expect(redShare(drawLifebar(crusted(2)))).toBeLessThan(0.35);
+    expect(redShare(drawLifebar(crusted(0)))).toBe(1);
+    const half = drawLifebar({ ...crusted(2), health: 12, before: 12 });
+    expect(colorAt(half, 20, 6)).toBe(colorAt(drawLifebar({ ...look, health: 0, before: 0 }), 20, 6));
+  });
+
+  it("bekommt Risse, durch die man das Rot sieht", () => {
+    expect(redShare(drawLifebar(crusted(1)))).toBeGreaterThan(redShare(drawLifebar(crusted(2))) + 0.04);
+  });
+
+  it("platzt auch dort ab, wo der brechende Schlag eben Leben gekostet hat", () => {
+    const image = drawLifebar({ ...crusted(0, { kind: "broken", seconds: 0.05 }), health: 6, secondsSinceHit: 0.05 });
+    const salty = Array.from({ length: 24 }, (_, x) => colorAt(image, 1 + x, 5)).filter((color) => color === 0xd9ceb0).length;
+    expect(salty).toBeGreaterThan(12);
+  });
+
+  it("zerfließt im Wasser nach und nach und bricht unter dem Hammer weg", () => {
+    for (const kind of ["dissolved", "broken"] as const) {
+      const shares = [0, 0.3, 0.5, 0.75].map((seconds) => redShare(drawLifebar(crusted(0, { kind, seconds }))));
+      expect(shares[0]).toBeLessThan(0.5);
+      expect(shares[2]).toBeGreaterThan(shares[0] ?? 1);
+      expect(shares[3]).toBe(1);
+    }
   });
 
   it("zuckt nur kurz", () => {
