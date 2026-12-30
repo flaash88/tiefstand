@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { FighterState, GameContent, PlayerState } from "../contracts";
 import { createSoloSession } from "../core/soloSession";
 import { testContent, testMap } from "../core/testContent";
-import { candleView, createAlarm, createDoubleTap, foodFor, isHolding, leftView, nextGrip, numberOfPart, rightView, toHold, usesGadget } from "./fight";
+import { candleView, createAlarm, createDoubleTap, foodFor, isHolding, leftView, nextGrip, rightView, toHold, usesGadget, whyNotEat } from "./fight";
 import { ownPlayer } from "./views";
 
 const strike = { kind: "strike", windupSeconds: 0.1, damage: 10, reach: 3, knockback: 2, activeSeconds: 0.1, recoverSeconds: 0.2 } as const;
@@ -90,13 +90,14 @@ describe("Maustasten", () => {
 
 describe("Auswählen", () => {
   it("geht mit dem Mausrad im Kreis durch Werkzeug, Waffen und vorhandene Bauteile", () => {
-    let now = player({}, { inventory: { counts: { leiter: 2 } }, selectedPlaceable: null });
+    const hotbar = { places: [null, "keks", "leiter", "haken", null, null], isArranged: true };
+    let now = player({}, { inventory: { counts: { leiter: 2, keks: 1 } }, hotbar, selectedPlaceable: null });
     const seen: string[] = [];
     for (let turn = 0; turn < 4; turn++) {
       const next = nextGrip(content, now, 1);
       if (!next) throw new Error("nichts zu wählen");
       seen.push(`${next.hand} ${next.placeable}`);
-      now = player({ hand: next.hand }, { inventory: now.inventory, selectedPlaceable: next.placeable });
+      now = player({ hand: next.hand }, { inventory: now.inventory, hotbar, selectedPlaceable: next.placeable });
     }
     expect(seen).toEqual(["melee null", "ranged null", "tool leiter", "tool null"]);
     expect(nextGrip(content, player(), -1)).toEqual({ hand: "ranged", placeable: null });
@@ -113,11 +114,6 @@ describe("Auswählen", () => {
     expect(toHold(armed, { hand: "tool", placeable: "leiter" })).toEqual([{ type: "takeInHand", hand: "tool" }]);
     expect(toHold(player({}, { selectedPlaceable: "leiter" }), { hand: "melee", placeable: null })).toEqual([{ type: "takeInHand", hand: "melee" }]);
     expect(toHold(player(null), { hand: "tool", placeable: "leiter" })).toEqual([{ type: "selectPlaceable", item: "leiter" }]);
-  });
-
-  it("gibt Bauteilen mit Waffen die Zahlen ab 4", () => {
-    expect([0, 5, 6].map((index) => numberOfPart(index, true))).toEqual([4, 9, null]);
-    expect(numberOfPart(0, false)).toBe(1);
   });
 });
 
@@ -140,6 +136,15 @@ describe("Essen", () => {
     expect(foodFor(content, carrying(all))).toBe("suppe");
     expect(foodFor(content, carrying({ brot: 1 }))).toBe("notHungry");
     expect(foodFor(content, carrying(all, { boost: { food: "suppe", secondsLeft: 40 } }))).toBe("notHungry");
+  });
+
+  it("lässt sich auch einzeln wählen, aber nicht vergeuden", () => {
+    expect(whyNotEat(content, carrying(all, { health: 90 }), "brot")).toBeNull();
+    expect(whyNotEat(content, carrying(all), "brot")).toBe("notHungry");
+    expect(whyNotEat(content, carrying(all), "suppe")).toBeNull();
+    expect(whyNotEat(content, carrying(all, { boost: { food: "suppe", secondsLeft: 40 } }), "suppe")).toBe("notHungry");
+    expect(whyNotEat(content, carrying({}, { health: 10 }), "brot")).toBe("nothingToEat");
+    expect(whyNotEat(content, carrying(all, { health: 10, eatCooldownSeconds: 1 }), "brot")).toBe("stillChewing");
   });
 
   it("sagt, warum es nicht geht", () => {
