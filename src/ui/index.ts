@@ -219,9 +219,15 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
     mouse.release();
     presses.releaseAll();
   }
-  const intro = createIntro(game, releaseAll, sound);
+  /** Lauftasten bleiben: Wer sie zum Ende hin schon hält, läuft gleich los. */
+  function releasePointers(): void {
+    stick.release();
+    mouse.release();
+    presses.releaseAll();
+  }
+  const intro = createIntro({ game, root, toggleFullscreen, onDone: releasePointers, sound, locate, worldShown });
   const rotate = createRotateHint(game, releaseAll);
-  const loading = createLoading(root, worldShown, signal, () => {
+  const loading = createLoading(root, worldShown?.then(() => intro?.ready), signal, () => {
     // Geklickt hat bisher niemand auf etwas, das er sah. Laufen und Zielen gelten weiter.
     mouse.release();
     presses.releaseAll();
@@ -428,11 +434,11 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
     updatePad(player, focus);
     updateCursor(player, focus);
     giveWay();
-    hints.update(player, focus, input.read(), isFighting || isSideOpen() || dialogView(game) !== null);
+    hints.update(player, focus, input.read(), intro?.isOpen() || isFighting || isSideOpen() || dialogView(game) !== null);
     sluice.update(player);
     radio.update();
     radioWindow.update();
-    quests.update(isFighting || dialogView(game) !== null || breath.isTelling() || !radio.node.classList.contains("hidden"));
+    quests.update(intro?.isOpen() || isFighting || dialogView(game) !== null || breath.isTelling() || !radio.node.classList.contains("hidden"));
     bag.update(player, focus.inHarbor);
     desk.update(player, focus.inHarbor);
   }
@@ -466,7 +472,7 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
       notes.destroy();
       lifebars.destroy();
       rotate.destroy();
-      root.classList.remove("sea-sinks", "fighting", "no-world");
+      root.classList.remove("sea-sinks", "fighting", "no-world", "opening");
       delete page.dataset.cursor;
       root.replaceChildren();
     },

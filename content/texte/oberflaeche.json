@@ -94,14 +94,18 @@
     "healthOf": "{now} von {max}"
   },
   "intro": {
-    "next": "Weiter",
-    "land": "An Land gehen",
     "skip": "Überspringen",
-    "pages": [
-      { "lines": ["Deine Großmutter Edda ist vor drei Wochen gestorben.", "Geerbt hast du ein Funkgerät, fest auf eine Frequenz gestellt."] },
-      { "lines": ["Gestern um 19 Uhr hast du es eingeschaltet."], "radio": ["Pegeldienst. Stufe fünf. Unverändert. Nebel bis in die Früh.", "Gute Nacht da oben."] },
-      { "lines": ["Das war Eddas Stimme.", "Eine Aufnahme war es nicht. Sie kannte den Nebel vor deinem Fenster."] },
-      { "lines": ["Also bist du dem Signal nachgefahren, bis das Boot auf Fels saß.", "Oben steht ein Haus. Zwei Tassen am Tisch. Eine angefangene Partie Schach."] }
+    "lines": [
+      ["Deine Großmutter Edda ist vor drei Wochen gestorben."],
+      ["Geerbt hast du ein Funkgerät, fest auf eine Frequenz gestellt."],
+      ["Gestern um 19 Uhr hast du es eingeschaltet."],
+      ["Pegeldienst.", "Stufe fünf.", "Unverändert."],
+      ["Nebel bis in die Früh."],
+      ["Gute Nacht da oben."],
+      ["Das war Eddas Stimme."],
+      ["Eine Aufnahme war es nicht. Sie kannte den Nebel vor deinem Fenster."],
+      ["Also bist du dem Signal nachgefahren, bis das Boot auf Fels saß."],
+      ["Oben steht ein Haus. Zwei Tassen am Tisch. Eine angefangene Partie Schach."]
     ]
   },
   "radio": {

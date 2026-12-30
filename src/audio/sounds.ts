@@ -1,6 +1,7 @@
 import type { TileId } from "../contracts";
 import { FIGHT_SOUNDS, type FightSound } from "./fightSounds";
 import { bubble, chime, clink, debris, groanWood, shimmer, type Part, type Recipe } from "./matter";
+import { OPENING_RECIPES, type OpeningSound } from "./openingSounds";
 import { render, type Samples } from "./synth";
 
 /** Wonach etwas klingt, wenn man darauf tritt oder schlägt. */
@@ -50,7 +51,8 @@ export type SoundName =
   | "radio-on"
   | "radio-off"
   | FightSound
-  | "crumble";
+  | "crumble"
+  | OpeningSound;
 
 const RECIPES: Readonly<Record<SoundName, Recipe>> = {
   // Schritte: Ferse, Ballen, und was darunter nachgibt. Weich angesetzt, nie wie ein Schlag.
@@ -793,7 +795,7 @@ const RECIPES: Readonly<Record<SoundName, Recipe>> = {
     ],
   },
 
-  // Immer am Ende: Die Stelle in dieser Liste ist auch der Startwert, und was Daniel gehört hat, soll so bleiben.
+  // Die Stelle in dieser Liste ist auch der Startwert, und was Daniel gehört hat, soll so bleiben: Neues kommt immer ans Ende.
   ...FIGHT_SOUNDS,
   // Mürber Kalk bricht mit einem einzigen Schlag: ein satter Stoß, es knackt durch, Brocken poltern, und zuletzt rieselt der Staub.
   crumble: {
@@ -828,6 +830,7 @@ const RECIPES: Readonly<Record<SoundName, Recipe>> = {
       { at: 0.35, seconds: 1.7, level: 0.34, paint: (track) => track.grains({ over: 1.4, count: 75, low: 1300, high: 4800, decay: 0.016, gain: 1 }) },
     ],
   },
+  ...OPENING_RECIPES,
 };
 
 export const SOUND_NAMES = Object.keys(RECIPES) as SoundName[];

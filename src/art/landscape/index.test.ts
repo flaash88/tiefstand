@@ -400,6 +400,17 @@ describe("Kulissen", () => {
     expect(hidden(map.startSurfaceY, "dry")).toEqual(sunken.map(({ id }) => id));
   });
 
+  it("beim Absenken ist immer genau ein Boot zu sehen, und nie eines in der Höhle darunter", () => {
+    const worldOf = createWorld(map, content.tiles);
+    const boats = landscape.scenery(map).filter(({ id }) => id.startsWith("boot"));
+    for (let step = 0; step < 400; step++) {
+      const surfaceY = map.startSurfaceY + 0.02 + step / 20;
+      const world = worldOf({ water: { surfaceY, lowering: null, pools: [] }, tileChanges: [] });
+      const shown = boats.filter((def) => isSceneryShown(def, surfaceY, world)).map(({ id }) => id);
+      expect(shown, `Pegel ${surfaceY}`).toEqual([surfaceY > 15 ? "boot-trocken" : "boot"]);
+    }
+  });
+
   it("Kulissen dieser Karte tauchen auf keiner anderen auf", () => {
     expect(landscape.scenery({ ...map, id: "woanders" })).toEqual([]);
   });
