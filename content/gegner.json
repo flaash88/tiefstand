@@ -7,7 +7,7 @@
       "drops": [{"item": "shell-shard", "count": 1}, {"item": "crab-claw", "count": 1}]
     },
     {
-      "id": "spitting-star", "behavior": "cling", "width": 1, "height": 0.7, "health": 52, "speed": 1, "sight": 10, "hide": "soft", "weakness": "down",
+      "id": "spitting-star", "behavior": "cling", "width": 1, "height": 0.7, "health": 73, "speed": 1, "sight": 10, "hide": "soft", "weakness": "down",
       "attack": {"damage": 10, "reach": 8, "announceSeconds": 0.6, "attackSeconds": 0.1, "openSeconds": 0.8, "pauseSeconds": 1.8, "speed": 9, "knockback": 6},
       "drops": [{"item": "venom-sac", "count": 1}]
     },

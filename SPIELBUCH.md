@@ -595,7 +595,7 @@ Eimer, Schwamm und die vier neuen Hilfsmittel bleiben, wie sie sind.
 | Stufe | Wer | Leben | Schaden | Kruste | Verhalten | Schwäche | Nass |
 |---|---|---|---|---|---|---|---|
 | 1 | **Salzkrabbe** | 76 | 12 | klein, 2 schwere Treffer | läuft seitlich an, kneift | Rücken | wird langsam, flieht kurz und stellt sich dann |
-| 1 | **Spuckseestern** | 52 | 10 | – | klebt an Decken, spuckt im Bogen | Bootshaken holt ihn herunter | rutscht ab und fällt |
+| 1 | **Spuckseestern** | 73 | 10 | – | klebt an Decken, spuckt im Bogen | Bootshaken holt ihn herunter | rutscht ab und fällt |
 | 1 | **Kalkigel** | 72 | 14 | klein, 2 schwere Treffer | rollt bergab | prallt von Wänden ab und liegt dann offen | kann nicht mehr rollen, sticht im Stehen ringsum zu |
 | 2 | **Moorhüpfer** | 28 | 10 | – | kommt zu dritt, springt | landet ungeschickt | **springt höher.** Besser trocken lassen. |
 | 2 | **Irrlichtqualle** | 20 | 12 | – | schwebt, lockt mit Licht in den Morast | jedes eigene Licht: Leuchtglas, Laterne, später die Leuchtpistole | folgt dem Wasser und lässt sich weglocken |
@@ -607,18 +607,18 @@ Eimer, Schwamm und die vier neuen Hilfsmittel bleiben, wie sie sind.
 | 4 | **Schulschwarm** | 5 je Fisch | 6 | – | viele kleine, bilden eine Gestalt | Flächenangriffe | **formt sich schneller neu** |
 | 4 | **Türsteher** | 180 | 24 | groß | Hummer, der in einem Eingang wohnt | klopfen, dann kommt er heraus | öffnet die Scheren |
 
-**Abstimmung im Übungsraum:** Mit 66 Leben reichten in der Probe nass noch vier Hakentreffer. Mit 76 Leben für die Salzkrabbe und 72 für den Kalkigel sind es mit Rücken- oder Wandtreffer fünf bis sechs leichte Hakentreffer. Von vorn braucht die nasse Krabbe sieben, denn sie schaut die Figur dabei an. Der leichte Haken braucht 0,45 Sekunden je Schlag, der schwere Hammer 1,2 Sekunden. Die Kruste lässt die Hälfte des Schadens durch und braucht zwei schwere Schläge. Mitgebrachtes Wasser bleibt der schnellste Weg. Muss man Wasser erst holen, ist der Hammer schneller. Gegen die intakte Kruste kann eine Harpune allein länger brauchen. Der Spuckseestern hat nach einem leichten Harpunentreffer aus mindestens zwei Feldern Entfernung noch 33 von 52 Leben. Der schwere Schuss macht weiter 18 Schaden und hält das Tier 2,7 Sekunden an der Leine, das Herunterfallen zählt mit. Danach springt der Seestern mit einem einzigen Satz zurück an die Decke.
+**Abstimmung im Übungsraum:** Mit 66 Leben reichten in der Probe nass noch vier Hakentreffer. Mit 76 Leben für die Salzkrabbe und 72 für den Kalkigel sind es mit Rücken- oder Wandtreffer fünf bis sechs leichte Hakentreffer. Von vorn braucht die nasse Krabbe sieben, denn sie schaut die Figur dabei an. Der leichte Haken braucht 0,45 Sekunden je Schlag, der schwere Hammer 1,2 Sekunden. Die Kruste lässt die Hälfte des Schadens durch und braucht zwei schwere Schläge. Mitgebrachtes Wasser bleibt der schnellste Weg. Muss man Wasser erst holen, ist der Hammer schneller. Gegen die intakte Kruste kann eine Harpune allein länger brauchen. Der Spuckseestern hat nach einem leichten Harpunentreffer aus mindestens zwei Feldern Entfernung noch 54 von 73 Leben. Mit 52 Leben lag er nach schwerem Schuss und zwei Hakentreffern in unter 3 Sekunden, weil er jetzt länger an der Leine hängt. Mit 73 reicht eine Leine nicht mehr aus: Wer nach jedem Schlag 0,35 Sekunden bis zum nächsten Druck braucht, ist in rund 4,6 Sekunden fertig. Mehr Leben geht nicht: Ab 74 braucht der Haken einen Schlag mehr, ab 77 dauert Lage 6 länger als 12 Sekunden. Mit der Harpune allein fällt er in rund 6 Sekunden, mit dem Haken allein in rund 11, denn er springt immer wieder an die Decke. Der schwere Schuss macht weiter 18 Schaden und hält das Tier 2,7 Sekunden an der Leine, das Herunterfallen zählt mit. Danach springt der Seestern mit einem einzigen Satz zurück an die Decke.
 
-Die Probe auf „Normal“ misst wie die Ergebnisanzeige ab der ersten Ankündigung oder dem ersten Treffer. Die Dreierlage zählt bis zum letzten Gegner und hat ein eigenes Zeitfenster von 8 bis 12 Sekunden. Nachgemessen auf `444fd72` mit der Übungsraumprobe aus `tests/k8-bouts.test.ts`.
+Die Probe auf „Normal“ misst wie die Ergebnisanzeige ab der ersten Ankündigung oder dem ersten Treffer. Die Dreierlage zählt bis zum letzten Gegner und hat ein eigenes Zeitfenster von 8 bis 12 Sekunden. Nachgemessen auf `444fd72` mit der Übungsraumprobe aus `tests/k8-bouts.test.ts`, Lage 1, 2, 4 und 6 noch einmal nach den Änderungen an Haken und Leine (#130). Die schwere Harpune in Lage 4 misst `src/engine/practice/star.test.ts`.
 
 | Lage | Ausrüstung | Gemessen | Gegentreffer | Ziel |
 |---|---|---|---:|---|
 | 1 | Krabbe, Haken | 6,12 s | 3 | 4–7 s |
 | 2 | Krabbe, Haken und Eimer | 3,60 s, 7 Hakentreffer von vorn | 1 | 2,5–7 s |
 | 3 | Krabbe, Salzhammer | 4,80 s | 2 | 4–7 s |
-| 4 | Seestern, Harpune und Haken | 4,33 s | 1 | 4–7 s |
+| 4 | Seestern, Harpune und Haken | 5,37 s, mit schwerer Harpune 4,57–4,73 s | 1 | 4–7 s |
 | 5 | Igel, Wand, Haken und Eimer | 3,50 s, 5 Hakentreffer | 1 | 2,5–7 s |
-| 6 | Alle drei | 10,50 s | 4 | 8–12 s |
+| 6 | Alle drei | 11,90 s | 4 | 8–12 s |
 
 **Wasser ist der schnellste Weg und lässt den Gegner weiter angreifen.** Die Werte oben gelten für die Probe ohne Ausweichen. Mit gezieltem Ausweichen gewinnt die Figur Lage 2 in 5,32 s, Lage 5 in 6,20 s und Lage 3 in 6,53 s. In allen drei Läufen bleibt sie unverletzt.
 

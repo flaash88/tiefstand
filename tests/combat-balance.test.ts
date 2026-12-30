@@ -47,7 +47,9 @@ function probe(weapon: WeaponDef, enemy: SpeciesDef, profile: Profile, water: Wa
   // Bei der Krabbe erst den Kneifer ausspielen und herumrollen. Am Überhang erst zur Sichtlinie laufen
   // und die erste Spucke abwarten. Der Hammer braucht von dort noch die Kante zum Tiefschlag.
   const crabOpening = (enemy.sight - attack.reach) / enemy.speed + attack.announceSeconds + attack.attackSeconds + flank;
-  const ceilingOpening = 14 / runSpeed + attack.announceSeconds + attack.attackSeconds;
+  // Der Anmarsch zur Sichtlinie zählt nicht als Kampf: Wie im Übungsraum läuft die Uhr ab der ersten Ankündigung.
+  const walk = isCeiling ? 14 / runSpeed : 0;
+  const ceilingOpening = walk + attack.announceSeconds + attack.attackSeconds;
   const rollOpening = ranged ? Math.max(0, waitAtWall - light.windupSeconds - range / light.speed + 0.01) : waitAtWall + flank;
   let time = isCeiling ? ceilingOpening : isBack ? crabOpening : rollOpening;
   if (isCeiling && !ranged) time += heavy.kind === "strike" && heavy.pulls ? regroup : 4 / runSpeed;
@@ -66,6 +68,8 @@ function probe(weapon: WeaponDef, enemy: SpeciesDef, profile: Profile, water: Wa
     const mustPull = isCeiling && water === "none" && hits === 1 && heavy.kind === "strike" && heavy.pulls;
     const shouldBreak = crustOnAt(time + heavy.windupSeconds) && heavy.kind === "strike" && heavy.breaksCrust;
     const move = mustPull || shouldBreak ? heavy : light;
+    // Nach dem Liegen springt der Seestern zurück an die Decke, und wer schlagen will, muss jedes Mal hinterher.
+    if (isCeiling && !ranged && downUntil > 0 && time + move.windupSeconds >= downUntil) time += fallFromCeiling;
     const ready = time + move.windupSeconds + (move.kind === "shot" ? range / move.speed : 0);
     let contact = ready;
     if (isRolling) {
@@ -80,7 +84,7 @@ function probe(weapon: WeaponDef, enemy: SpeciesDef, profile: Profile, water: Wa
     const damage = move.damage * closeFactor * upgrade * profile.foodFactor
       * (weak ? tuning.weakSpotFactor : 1) * (crustOn ? tuning.crust.damageFactor : 1);
     health = Math.max(0, Math.round(health - damage));
-    if (health === 0) return { seconds: contact, hits };
+    if (health === 0) return { seconds: contact, fight: contact - walk, hits };
 
     if (crustOn && shouldBreak) {
       if (crustHits === 0) crustHits = enemy.crustHits ?? 0;
@@ -108,7 +112,7 @@ const duels = profiles.flatMap((profile) => species.flatMap((enemy) => weapons.m
 
 // Ausgabe auf Wunsch: VITE_TIEFSTAND_KAMPFPROBE=1 npm test -- tests/combat-balance.test.ts
 if (import.meta.env.VITE_TIEFSTAND_KAMPFPROBE === "1") {
-  console.warn(duels.map(({ profile, enemy, weapon, seconds, hits }) => `${profile}\t${enemy}\t${weapon}\t${seconds.toFixed(2)} s\t${hits}`).join("\n") + "\n");
+  console.warn(duels.map(({ profile, enemy, weapon, fight, hits }) => `${profile}\t${enemy}\t${weapon}\t${fight.toFixed(2)} s\t${hits}`).join("\n") + "\n");
 }
 
 describe("K7: Kampfprobe", () => {
@@ -118,8 +122,8 @@ describe("K7: Kampfprobe", () => {
     for (const duel of duels) {
       const context = `${duel.profile}: ${duel.weapon} / ${duel.enemy}`;
       // Gegen eine intakte Kruste braucht eine ungeeignete Waffe Zeit. Mit dem Eimer im Gepäck bleibt sie brauchbar.
-      const seconds = Math.min(duel.seconds, duel.withWater?.seconds ?? Infinity);
-      requireContent(duel.seconds >= 3 && seconds <= 7, `${context}: trocken ${duel.seconds.toFixed(2)} s, beste Vorbereitung ${seconds.toFixed(2)} s`);
+      const seconds = Math.min(duel.fight, duel.withWater?.fight ?? Infinity);
+      requireContent(duel.fight >= 3 && seconds <= 7, `${context}: trocken ${duel.fight.toFixed(2)} s, beste Vorbereitung ${seconds.toFixed(2)} s`);
     }
     const winners = profiles.flatMap(({ name }) => species.map(({ id }) =>
       duels.filter(({ profile, enemy }) => profile === name && enemy === id).toSorted((a, b) => a.seconds - b.seconds)[0]?.weapon));
