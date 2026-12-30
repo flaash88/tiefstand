@@ -77,6 +77,8 @@ export interface ActorAction {
   readonly struck?: readonly PlayerId[];
   /** Nass begonnen: Bis `open` vorbei ist, gilt `SpeciesDef.wetAttack`, auch wenn er inzwischen trocknet. */
   readonly wet?: boolean;
+  /** Nur in `down`: Der schwere Haken hat ihn umgeworfen. Dann zählt jeder Treffer als Schwachstelle, egal von wo. */
+  readonly isExposed?: boolean;
 }
 
 /** Jemand, der im Hafen lebt oder zu Gast ist. Name und Texte hängen an der Stimme. */

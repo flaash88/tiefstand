@@ -152,7 +152,7 @@ const beaten = { ...fainted, blackout: { cause: "health", elapsedSeconds: 0.5, d
 const fullToday = {
   ...fullFour,
   players: [{ ...beaten, hotbar: { places: ["ladder", null, null, null, null, null], isArranged: true } }],
-  actors: [{ ...crab, spawn: "bucht", steadySeconds: 2, isOutwitted: true, coverSeconds: 2, coverSide: -1, isRescued: false }, resident],
+  actors: [{ ...crab, spawn: "bucht", steadySeconds: 2, isOutwitted: true, action: { ...crab.action, isExposed: true }, coverSeconds: 2, coverSide: -1, isRescued: false }, resident],
   projectiles: [
     { ...flying, id: "harpune-1", kind: "harpoon", player: "solo", weapon: "harpoon", heavy: false, isReturning: true, caught: "krabbe-1", outSeconds: 0.7, hasHit: true },
     { ...flying, id: "spucke-1", kind: "spit", actor: "stern-1", species: "spuckseestern" },
