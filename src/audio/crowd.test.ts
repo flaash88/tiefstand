@@ -38,7 +38,25 @@ describe("Vieles zugleich", () => {
   });
 
   it("kennt die Reihenfolge aus dem Spielbuch", () => {
-    const ranks = (["heart", "faint", "hit-coral", "gate", "gull", "lap"] satisfies SoundName[]).map(rankOf);
-    expect(ranks).toEqual(["life", "life", "own", "own", "world", "world"]);
+    const ranks = (["warn-crab", "heart", "hurt", "hit-coral", "gate", "blow-shell", "snap-crab", "scuttle", "gull", "lap"] satisfies SoundName[]).map(rankOf);
+    expect(ranks).toEqual(["warning", "life", "life", "own", "own", "own", "foe", "foe", "world", "world"]);
+  });
+
+  it("eine Warnung kommt immer durch, auch wenn alles voll ist", () => {
+    for (const busy of ["heart", "blow-shell", "scuttle", "drip"] as const) {
+      const crowd = createCrowd();
+      for (let index = 0; index < 12; index++) crowd.admit(busy, "world", index, 1);
+      expect(crowd.admit("warn-star", "world", 20, 0.2)).toEqual({ kind: "play", id: 12, instead: 0 });
+      // Und was danach kommt, nimmt ihr den Platz nicht wieder weg.
+      expect(crowd.admit("last", "world", 21, 1)).not.toMatchObject({ instead: 12 });
+    }
+  });
+
+  it("Beine und Stacheln weichen dem eigenen Treffer", () => {
+    const crowd = createCrowd();
+    crowd.admit("scuttle", "world", 0, 1);
+    for (let index = 1; index < 12; index++) crowd.admit("bite-hook", "world", index, 1);
+    expect(crowd.admit("blow-soft", "world", 12, 1)).toEqual({ kind: "play", id: 12, instead: 0 });
+    expect(crowd.admit("roll", "world", 13, 1)).toEqual({ kind: "skip" });
   });
 });

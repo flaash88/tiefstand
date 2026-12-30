@@ -3,6 +3,7 @@ import { renderMusic } from "./music/fragments";
 
 function buffersOf(part: Rendered): Transferable[] {
   if (part.kind === "take") return [part.samples.buffer];
+  if (part.kind === "rhythm") return part.rhythm.channels.map(({ buffer }) => buffer);
   if (part.kind === "music") return part.music.channels.map(({ buffer }) => buffer);
   return [part.loops.soft, part.loops.deep, part.loops.radio, ...part.loops.cave].map(({ buffer }) => buffer);
 }

@@ -84,6 +84,10 @@ const breeze: Instrument = ({ samples, rate, random }, tones) => {
   }
 };
 
+/** Vom Bruchstück an Land übernimmt der Rhythmus im Kampf den Takt. */
+export const LAND = { tempo: 108, lead: 0.1 } as const;
+export const BAR_SECONDS = (beatsPerBar * 60) / LAND.tempo;
+
 type Player = (steps: readonly Step[], play: (instrument: Instrument, tones: readonly Tone[], place?: Partial<Omit<Part, "samples">>) => void, random: () => number) => void;
 
 const PLAYERS: Readonly<Record<MusicPlace | "title", { readonly tempo: number; readonly echo: number; readonly tail: number; readonly isWide?: true; readonly perform: Player }>> = {
@@ -119,14 +123,14 @@ const PLAYERS: Readonly<Record<MusicPlace | "title", { readonly tempo: number; r
   },
   /** Trocken: kurz, hölzern, mit Lücken. */
   land: {
-    tempo: 108,
+    tempo: LAND.tempo,
     echo: 0.4,
     tail: 1.6,
     isWide: true,
     perform(steps, play, random) {
-      play(strings, tonesOf(steps, { tempo: 108, hold: 0.42, gain: 0.75 }, random), { pan: 0.15, room: 0.1 });
+      play(strings, tonesOf(steps, { ...LAND, hold: 0.42, gain: 0.75 }, random), { pan: 0.15, room: 0.1 });
       // Das Holz schlägt nur an, wo ein langer Ton steht. Dazwischen bleibt Luft.
-      play(wood, tonesOf(steps.filter(({ beats }) => beats >= 1), { tempo: 108, hold: 0.3, gain: 0.5 }, random), { pan: -0.3, room: 0.14, gain: 0.7 });
+      play(wood, tonesOf(steps.filter(({ beats }) => beats >= 1), { ...LAND, hold: 0.3, gain: 0.5 }, random), { pan: -0.3, room: 0.14, gain: 0.7 });
     },
   },
   /** Nass: schwebend, mit viel Raum. */
