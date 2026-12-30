@@ -53,6 +53,8 @@ export interface GameEventMap {
   itemCollected: ByPlayer & ItemStack & { source: "mined" | "pickup" | "gift" | "loot"; at?: Vec2 };
   itemCrafted: ByPlayer & { recipe: RecipeId; result: ItemStack };
   tileMined: ByPlayer & TilePos & { tile: TileId };
+  /** „Ich stecke fest“ hat die Figur versetzt. */
+  playerUnstuck: ByPlayer & { from: Vec2; to: Vec2 };
   tileBuilt: ByPlayer & TilePos & { tile: TileId };
 
   playerJumped: ByPlayer;

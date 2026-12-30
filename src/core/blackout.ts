@@ -36,6 +36,8 @@ export function comeRound(step: Step, id: PlayerId): void {
   updatePlayer(step, id, {
     airSeconds: player.maxAirSeconds,
     blackout: null,
+    // Der Weg zurück an den Unglücksort wäre eine Abkürzung.
+    trail: [],
     position: wakingPlace(step, player),
     velocity: { x: 0, y: 0 },
     pose: "idle",

@@ -349,14 +349,12 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private showTarget(): void {
-    const { content, localPlayer, state, world } = this.session;
+    const { content, localPlayer, world } = this.session;
     const focus = this.session.focusOf(localPlayer);
-    const at = focus.targetTile;
-    const held = state.players.find(({ id }) => id === localPlayer)?.selectedPlaceable;
-    const item = content.items.find(({ id }) => id === held);
     // Auf freiem Feld wird gebaut, sonst abgebaut.
-    const isBuilding = at !== null && world.tileAt(at.x, at.y) === null && item?.kind === "placeable";
-    this.target.update(focus, isBuilding ? { tile: item.places, isWet: world.isWet(at.x, at.y) } : null);
+    const preview = focus.buildPreview;
+    const item = content.items.find(({ id }) => id === preview?.item);
+    this.target.update(focus, preview && item?.kind === "placeable" ? { tile: item.places, isWet: world.isWet(preview.at.x, preview.at.y) } : null);
   }
 
   /** Später dazukommende Mitspieler kommen mit F5. */

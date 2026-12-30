@@ -19,6 +19,7 @@ import { eat, equip, fillEmptySlot, setDifficulty, takeInHand } from "./fighting
 import { addItems, hasItems } from "./inventory";
 import { isInHarbor, isInReach, isPresent } from "./objects";
 import { emit, findPlayer, updatePlayer, updateProgress, type Step } from "./step";
+import { unstick } from "./unstick";
 
 /** Führt einen Befehl aus. Befehle von Unbekannten und Ausgestiegenen bleiben ohne Wirkung. */
 export function runCommand(step: Step, { player: id, command }: PlayerCommand): void {
@@ -59,6 +60,8 @@ function execute(step: Step, player: PlayerState, command: GameCommand): Command
       return takeInHand(step, player, command.hand);
     case "eat":
       return eat(step, player, command.item);
+    case "unstick":
+      return unstick(step, player);
     case "buildStation":
       return "notImplemented";
   }
