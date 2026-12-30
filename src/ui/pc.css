@@ -244,7 +244,7 @@ html[data-cursor="none"] { cursor: none; }
 #ui .size-choice[aria-checked="true"] { background: var(--picked); --frame: var(--salt); }
 /* Am Handy gibt es nur eine Größe. Am Laptop darf man auch mit dem Finger wählen, sie gilt dann ab der nächsten Mausbewegung. */
 @media not (any-pointer: fine) {
-  .size { display: none; }
+  #ui[data-controls="touch"] .size { display: none; }
 }
 /* In groß reicht die Schnellleiste weiter nach links. Was daneben stand, rückt darüber, und nur eine Aufgabe zeigt ihren Text. */
 @media (max-width: 1899px), (max-height: 899px) {
