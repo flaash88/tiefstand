@@ -49,6 +49,7 @@ Du lebst auf einer Felsnadel im Meer und senkst es Stufe für Stufe ab. Was eben
 - **Die Figur schaut zur Maus,** im Stehen, Laufen und Springen. Wer nach links läuft und nach rechts zielt, geht rückwärts, gleich schnell. Sie dreht sich erst, wenn die Maus deutlich auf der anderen Seite ist, damit sie nicht zappelt.
   - Wird die Maus 3 Sekunden nicht bewegt und keine Maustaste gehalten, schaut sie wieder dorthin, wohin sie läuft. Hat es ein Gegner auf sie abgesehen, bleibt der Blick bei der Maus. Wer nur mit Tastatur spielt, merkt also nichts davon.
   - Beim Schwimmen zeigt der Körper, wohin man schwimmt, nur der Kopf dreht sich mit. Auf Leitern, beim Ausweichen und im Gespräch zählt die Maus nicht.
+- **Beim Sprung bleibt das Bild unten,** damit man das Tier unter sich weiter sieht. Es geht erst nach der Landung auf einer anderen Höhe mit, oder sofort, wenn die Figur tiefer fällt oder dem oberen Rand nahe kommt.
 - **Reichweiten:** abbauen und benutzen 2 Felder, bauen 6, Waffen laut Tabelle.
 - **Links ist immer „Hand benutzen“:** Mit der Hacke wird abgebaut, mit der Waffe zugeschlagen. Die Leiste zeigt, was man hält, und an ihren Enden, was die linke und die rechte Maustaste gerade tun.
 - **Zahlen:** Sobald man kämpfen kann, ist 1 das Werkzeug, 2 die Nahkampfwaffe, 3 die Fernwaffe. 4 bis 9 füllt man selbst (Abschnitt 8). Zurück zum Werkzeug geht es mit 1. Die Zahl der Waffe, die man schon hält, tut nichts: Wer im Kampf zweimal drückt, steht sonst ohne Waffe da. Nur ein Bauteil legt dieselbe Zahl wieder weg.
@@ -212,8 +213,8 @@ Sieben je Stufe, davon höchstens drei für die Hauptgeschichte. Mindestens eine
 - **Abbau:** Risse in drei Stufen, Splitter in der Farbe des Materials, ein eigener Ton je Material. Fundstücke fliegen von selbst zur Figur. Liegt hinter dem Gestein ein Hohlraum, klingt es hohl.
 - **Bauen** geht überall, wo Platz ist, auch unter Wasser. Alles Gebaute lässt sich mit der Hand wieder abbauen und kommt vollständig zurück. Reichweite 6 Felder. Bauteile brauchen eine Berührung mit Boden, Wand oder einem anderen Bauteil, Statik gibt es sonst keine.
 - **Vor dem Setzen sieht man, was entsteht:** Das Bauteil steht durchscheinend an seinem Platz. Geht es nicht, ist es rostrot durchgestrichen, und der Grund steht daneben: „Zu weit weg“, „Hier hält nichts“, „Da steht jemand“.
-- **Taste halten baut weiter:** eine Reihe Stege oder eine Leiter in einem Zug. Treppen, Dächer und Möbel lassen sich spiegeln.
-- **Stege** lassen einen von unten durch, und mit S und Leertaste fällt man hindurch.
+- **Taste halten baut weiter:** eine Reihe Stege oder eine Leiter in einem Zug. Mit der Maus dorthin, wohin man zeigt, ohne sie in einer Linie vom letzten Stück weiter. Treppen, Dächer und Möbel lassen sich spiegeln.
+- **Stege** lassen einen von unten durch, und mit S und Leertaste fällt man hindurch, immer eine Lage auf einmal. Eine einzelne Lage hält auch seitlich nicht auf, sonst käme man unter einen Steg in Sprunghöhe gar nicht erst darunter. Übereinander gesetzt sind Stege eine Wand. Für Wasser und Tiere bleibt jeder Steg dicht und fest.
 - **Rückwände** liegen hinter der Figur und machen aus vier Wänden ein Zimmer. Es gibt sie aus jedem Wandstoff, sie sind nur fürs Auge und nie Pflicht.
 - **Vorausbauen lohnt sich:** Leitern, Seile und Stege, die man unter Wasser setzt, sind nach dem Absenken der Weg durchs Gebirge. **Wegzeichen** leuchten im Dunkeln, zeigen in eine Richtung und bleiben auch trocken stehen.
 - **Wasser vorbereiten:** Ein Becken über einer Stelle, an der man kämpfen will, und ein Schleusentor daran. Aufgemacht, steht unten alles kurz unter Wasser.
@@ -533,7 +534,8 @@ Drei Sätze zu je zwei Teilen, Jacke und Helm. Man sieht sie an der Figur, der S
 - **Lebensbalken:** Nach dem ersten Treffer erscheint über dem Gegner ein schmaler Balken, **immer nur einer.** Das Leben ist warmes Rot. Solange die Kruste schützt, liegt sie als Salzschicht darauf: Im Wasser zerfließt sie, unter dem Hammer bekommt sie Risse und bricht weg. Ein eigener Balken für die Kruste war in den Tests unverständlich. Er zuckt bei jedem Treffer und verschwindet 5 Sekunden nach dem letzten. Keine Schadenszahlen. So hat es Daniel entschieden.
 - **Man sieht den Zustand auch am Tier selbst:** Haarrisse, bevor die Kruste bricht, Tropfen und Glanz, solange es nass ist, matte Kristalle, kurz bevor sie wiederkommt. Beim Ausholen mit Eimer oder Spritze zeigt eine feine Linie die Flugbahn.
 - **Heranziehen schadet Nassen nicht:** Wer nass ist, kommt am Haken ohne Schaden mit. Sonst wäre eine nasse Krabbe nach zwei Zügen besiegt, bevor sie das Wasser erreicht, und Retten ginge nicht.
-- **Niemand wird festgenagelt:** Wer gehalten, umgeworfen oder geblendet war, ist danach 4 Sekunden dagegen gefeit. Das gilt für Gegner.
+- **Der schwere Haken wirft um, trocken wie nass:** Er zieht das Tier heran, es überschlägt sich sichtbar und landet auf dem Rücken. Danach liegt es rund 1 Sekunde offen, und jeder Treffer zählt als Schwachstelle, egal von wo. Doppelte Beute gibt das allein nicht, dafür muss man weiter die Schwäche der Art ausnutzen. So hat es Daniel entschieden, denn nass sah der Zug ohne Schaden wie ein Fehlschlag aus.
+- **Niemand wird festgenagelt:** Wer gehalten, umgeworfen oder geblendet war, ist danach 4 Sekunden dagegen gefeit. Das gilt für Gegner. Trifft ihn der schwere Haken in dieser Zeit, stemmt er sich sichtbar dagegen und bleibt stehen.
 - **Unerreichbar heißt sicher für beide:** Wird ein Gegner von einem Platz aus beschossen, an den er nicht herankommt, sucht er sofort Deckung.
 - **Wenig Leben klingt anders als wenig Luft:** Der Herzschlag gehört der Luft. Wenig Leben hört man am Atem und sieht es an der Kerze.
 - **Waffenwechsel** geht jederzeit, das Nachschwingen des letzten Schlags bleibt.
@@ -549,9 +551,9 @@ Drei Sätze zu je zwei Teilen, Jacke und Helm. Man sieht sie an der Figur, der S
 
 | Waffe | Platz | Kosten | Schaden | Takt | Reichweite | Wofür |
 |---|---|---|---|---|---|---|
-| Bootshaken | Werkbank | 2 Treibholz, 2 Wrackblech | 12 | 0,45 s | 3 | Schwer: heranziehen, auch von Decken und hinter Schilden hervor |
+| Bootshaken | Werkbank | 2 Treibholz, 2 Wrackblech | 12 | 0,45 s | 3 | Schwer: heranziehen und umwerfen, auch von Decken und hinter Schilden hervor. Danach rund 1 s offen |
 | Salzhammer | Werkbank | 4 Kalk, 2 Treibholz | 22 | 0,9 s | 2 | Schwer (30 Schaden, 1,2 s): bricht Krusten, wirft um |
-| Harpune | Werkbank | 2 Wrackblech, 2 Algenfaser | 19 leicht, 18 schwer | 1,4 s mit Zurückholen | 10 | unter 2 Feldern halber Schaden. Schwer: hält einen Gegner an der Leine. Geht als einzige auch unter Wasser (Abschnitt 3) |
+| Harpune | Werkbank | 2 Wrackblech, 2 Algenfaser | 19 leicht, 18 schwer | 1,4 s mit Zurückholen | 10 | unter 2 Feldern halber Schaden. Schwer: hält einen Gegner 2,7 s an der Leine. Geht als einzige auch unter Wasser (Abschnitt 3) |
 | Entermesser | Esse | 5 Eisen, 1 Tauwerk | 8 | 0,3 s | 1,5 | dritter Schlag doppelt, wenn alle drei in 1,2 s sitzen. Schwer (18 Schaden, 0,8 s): ein Stich, doppelt gegen alles, was gerade offen oder am Boden liegt. Stark gegen Weiches, schwach gegen Kruste |
 | **Ruderblatt** | Fund im Kielbogen | – | 10 | 0,55 s | 2,5 | breiter Schlag. Schwer: stellt sich quer, fängt 0,35 s lang einen Angriff ab und schlägt mit 18 zurück. Nasse fliegen dabei doppelt so weit. Gegen den großen Schlag eines Bosses hilft es nicht. |
 | **Tangsichel** | Werkbank | 3 Riesentang, 2 Wrackblech, 1 Harz | 9 | 0,35 s | 2 | Schwer (17 Schaden, 0,9 s): ein Satz 2 Felder nach vorn, schneidet im Vorbeigehen. Schützt dabei nicht. Schwach gegen Kruste |
@@ -595,7 +597,7 @@ Eimer, Schwamm und die vier neuen Hilfsmittel bleiben, wie sie sind.
 | Stufe | Wer | Leben | Schaden | Kruste | Verhalten | Schwäche | Nass |
 |---|---|---|---|---|---|---|---|
 | 1 | **Salzkrabbe** | 76 | 12 | klein, 2 schwere Treffer | läuft seitlich an, kneift | Rücken | wird langsam, flieht kurz und stellt sich dann |
-| 1 | **Spuckseestern** | 52 | 10 | – | klebt an Decken, spuckt im Bogen | Bootshaken holt ihn herunter | rutscht ab und fällt |
+| 1 | **Spuckseestern** | 73 | 10 | – | klebt an Decken, spuckt im Bogen | Bootshaken holt ihn herunter | rutscht ab und fällt |
 | 1 | **Kalkigel** | 72 | 14 | klein, 2 schwere Treffer | rollt bergab | prallt von Wänden ab und liegt dann offen | kann nicht mehr rollen, sticht im Stehen ringsum zu |
 | 2 | **Moorhüpfer** | 28 | 10 | – | kommt zu dritt, springt | landet ungeschickt | **springt höher.** Besser trocken lassen. |
 | 2 | **Irrlichtqualle** | 20 | 12 | – | schwebt, lockt mit Licht in den Morast | jedes eigene Licht: Leuchtglas, Laterne, später die Leuchtpistole | folgt dem Wasser und lässt sich weglocken |
@@ -607,18 +609,18 @@ Eimer, Schwamm und die vier neuen Hilfsmittel bleiben, wie sie sind.
 | 4 | **Schulschwarm** | 5 je Fisch | 6 | – | viele kleine, bilden eine Gestalt | Flächenangriffe | **formt sich schneller neu** |
 | 4 | **Türsteher** | 180 | 24 | groß | Hummer, der in einem Eingang wohnt | klopfen, dann kommt er heraus | öffnet die Scheren |
 
-**Abstimmung im Übungsraum:** Mit 66 Leben reichten in der Probe nass noch vier Hakentreffer. Mit 76 Leben für die Salzkrabbe und 72 für den Kalkigel sind es mit Rücken- oder Wandtreffer fünf bis sechs leichte Hakentreffer. Von vorn braucht die nasse Krabbe sieben, denn sie schaut die Figur dabei an. Der leichte Haken braucht 0,45 Sekunden je Schlag, der schwere Hammer 1,2 Sekunden. Die Kruste lässt die Hälfte des Schadens durch und braucht zwei schwere Schläge. Mitgebrachtes Wasser bleibt der schnellste Weg. Muss man Wasser erst holen, ist der Hammer schneller. Gegen die intakte Kruste kann eine Harpune allein länger brauchen. Der Spuckseestern hat nach einem leichten Harpunentreffer aus mindestens zwei Feldern Entfernung noch 33 von 52 Leben. Der schwere Schuss macht weiter 18 Schaden und hält das Tier an der Leine.
+**Abstimmung im Übungsraum:** Mit 66 Leben reichten in der Probe nass noch vier Hakentreffer. Mit 76 Leben für die Salzkrabbe und 72 für den Kalkigel sind es mit Rücken- oder Wandtreffer fünf bis sechs leichte Hakentreffer. Von vorn braucht die nasse Krabbe sieben, denn sie schaut die Figur dabei an. Der leichte Haken braucht 0,45 Sekunden je Schlag, der schwere Hammer 1,2 Sekunden. Die Kruste lässt die Hälfte des Schadens durch und braucht zwei schwere Schläge. Mitgebrachtes Wasser bleibt der schnellste Weg. Muss man Wasser erst holen, ist der Hammer schneller. Gegen die intakte Kruste kann eine Harpune allein länger brauchen. Der Spuckseestern hat nach einem leichten Harpunentreffer aus mindestens zwei Feldern Entfernung noch 54 von 73 Leben. Mit 52 Leben lag er nach schwerem Schuss und zwei Hakentreffern in unter 3 Sekunden, weil er jetzt länger an der Leine hängt. Mit 73 reicht eine Leine nicht mehr aus: Wer nach jedem Schlag 0,35 Sekunden bis zum nächsten Druck braucht, ist in rund 4,6 Sekunden fertig. Mehr Leben geht nicht: Ab 74 braucht der Haken einen Schlag mehr, ab 77 dauert Lage 6 länger als 12 Sekunden. Mit der Harpune allein fällt er in rund 6 Sekunden, mit dem Haken allein in rund 11, denn er springt immer wieder an die Decke. Der schwere Schuss macht weiter 18 Schaden und hält das Tier 2,7 Sekunden an der Leine, das Herunterfallen zählt mit. Danach springt der Seestern mit einem einzigen Satz zurück an die Decke.
 
-Die Probe auf „Normal“ misst wie die Ergebnisanzeige ab der ersten Ankündigung oder dem ersten Treffer. Die Dreierlage zählt bis zum letzten Gegner und hat ein eigenes Zeitfenster von 8 bis 12 Sekunden. Nachgemessen auf `444fd72` mit der Übungsraumprobe aus `tests/k8-bouts.test.ts`.
+Die Probe auf „Normal“ misst wie die Ergebnisanzeige ab der ersten Ankündigung oder dem ersten Treffer. Die Dreierlage zählt bis zum letzten Gegner und hat ein eigenes Zeitfenster von 8 bis 12 Sekunden. Nachgemessen auf `444fd72` mit der Übungsraumprobe aus `tests/k8-bouts.test.ts`, Lage 1, 2, 4 und 6 noch einmal nach den Änderungen an Haken und Leine (#130). Die schwere Harpune in Lage 4 misst `src/engine/practice/star.test.ts`.
 
 | Lage | Ausrüstung | Gemessen | Gegentreffer | Ziel |
 |---|---|---|---:|---|
 | 1 | Krabbe, Haken | 6,12 s | 3 | 4–7 s |
 | 2 | Krabbe, Haken und Eimer | 3,60 s, 7 Hakentreffer von vorn | 1 | 2,5–7 s |
 | 3 | Krabbe, Salzhammer | 4,80 s | 2 | 4–7 s |
-| 4 | Seestern, Harpune und Haken | 4,33 s | 1 | 4–7 s |
+| 4 | Seestern, Harpune und Haken | 5,37 s, mit schwerer Harpune 4,57–4,73 s | 1 | 4–7 s |
 | 5 | Igel, Wand, Haken und Eimer | 3,50 s, 5 Hakentreffer | 1 | 2,5–7 s |
-| 6 | Alle drei | 10,50 s | 4 | 8–12 s |
+| 6 | Alle drei | 11,90 s | 4 | 8–12 s |
 
 **Wasser ist der schnellste Weg und lässt den Gegner weiter angreifen.** Die Werte oben gelten für die Probe ohne Ausweichen. Mit gezieltem Ausweichen gewinnt die Figur Lage 2 in 5,32 s, Lage 5 in 6,20 s und Lage 3 in 6,53 s. In allen drei Läufen bleibt sie unverletzt.
 
@@ -845,7 +847,7 @@ Seltene Ereignisse (Abschnitt 23) bestaunt man. In Begebenheiten greift man ein.
 - **Drei Spielstände** am Startbildschirm, jeder mit Bild vom eigenen Hafen, „Schleusen offen: 2 von 5“ (nach dem Ende steht dort etwas anderes), Tag und Spielzeit. Anklicken, weiterspielen. Löschen fragt nach.
 - **Jeder Spielstand hat seine eigenen Sicherungen** „Bevor das Meer sank“.
 - **Umziehen:** Mit dem Koop-Server genügt ein kurzer Code, um am anderen Gerät weiterzuspielen. Die Datei bleibt als Notlösung, klein unter „Umziehen“.
-- **„Ich stecke fest“** im Pausenmenü bringt die Figur an die letzte sichere Stelle zurück. Material, Luft und Leben ändern sich dadurch nicht.
+- **„Ich stecke fest“** im Pausenmenü bringt die Figur an die letzte sichere Stelle zurück. Material, Luft und Leben ändern sich dadurch nicht. Es geht höchstens alle 5 Sekunden ein kurzes Stück den eigenen Weg zurück, also nie schneller als zu Fuß, und nicht, während ein Tier angreift. Nach einer Ohnmacht führt es nicht an den Unglücksort.
 - **Nichts geht still verloren:** Das Spiel bittet den Browser, die Daten zu behalten. Klappt das Speichern nicht, steht das deutlich da. **Ohne gelungene Sicherung lässt sich keine Schleuse öffnen.**
 
 ### Nach dem Ende

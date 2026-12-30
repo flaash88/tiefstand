@@ -185,7 +185,7 @@ function uiText(value: unknown, path: string): void {
 
 export const formats: Readonly<Record<string, Check>> = {
   "kacheln.json": shape({ tiles: list(shape({ id: checkId, solid: bool, climbable: bool }, {
-    mining: shape({ seconds: positive, power: zeroOrMore, drops: list(stack) }), whenDry: checkId, growth: bool, holdsWater: bool,
+    mining: shape({ seconds: positive, power: zeroOrMore, drops: list(stack) }), whenDry: checkId, growth: bool, holdsWater: bool, oneWay: bool,
   }), 1) }),
   "gegenstaende.json": shape({ items: list(tagged("kind", {
     material: {}, tool: {}, placeable: { places: checkId },

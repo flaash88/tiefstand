@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BOUNCE_SECONDS, bounceAt, bouncesOff, headingOf, poseOf } from "./bounce";
+import { BOUNCE_SECONDS, bounceAt, bouncesOff, clearOf, headingOf, poseOf } from "./bounce";
 
 const FAR = 100;
 const NONE = { x: 0, y: 0, turn: 0 };
@@ -135,5 +135,37 @@ describe("Wo die Leine hängt", () => {
     const straight = poseOf(NONE, 0, 15);
     expect(flying.leash).toEqual(flying.middle);
     expect(straight.leash).toEqual(straight.tip);
+  });
+});
+
+describe("Schaft, der im Tier steckt", () => {
+  const LONG = 32;
+  /** Der Boden liegt bei 0, darüber ist alles frei. */
+  const isFree = ({ y }: { readonly y: number }) => y <= 0;
+  const lowest = (heading: number, tip: number) => tip - Math.sin(heading) * LONG;
+
+  it("bleibt, wie er steckt, solange er Platz hat", () => {
+    expect(clearOf(-1, { x: 0, y: -60 }, LONG, isFree)).toBe(-1);
+    expect(clearOf(0.4, { x: 0, y: -5 }, LONG, isFree)).toBe(0.4);
+  });
+
+  it("legt sich auf den Boden, statt darin zu stecken, nach beiden Seiten", () => {
+    for (const heading of [-0.8, -1.4, -Math.PI + 0.8]) {
+      const lying = clearOf(heading, { x: 0, y: -5 }, LONG, isFree);
+      expect(lowest(lying, -5)).toBeLessThanOrEqual(0.01);
+      expect(lowest(lying, -5)).toBeGreaterThan(-2);
+      expect(Math.sign(Math.cos(lying))).toBe(Math.sign(Math.cos(heading)));
+    }
+  });
+
+  it("dreht sich dabei ohne Sprung, während das Tier fällt", () => {
+    const headings = Array.from({ length: 41 }, (_, i) => clearOf(-0.8, { x: 0, y: -45 + i }, LONG, isFree));
+    expect(Math.max(...headings.slice(1).map((heading, i) => Math.abs(heading - headings[i]!)))).toBeLessThan(0.1);
+  });
+
+  it("hebt sich auch über eine Stufe", () => {
+    const step = ({ x, y }: { readonly x: number; readonly y: number }) => y <= (x < -20 ? -16 : 0);
+    const lying = clearOf(0, { x: 0, y: -5 }, LONG, step);
+    expect(-5 - Math.sin(lying) * LONG).toBeLessThan(-16);
   });
 });

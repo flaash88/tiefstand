@@ -100,7 +100,7 @@ function openPerRow(world: World, left: number, right: number, top: number, bott
 }
 
 /** Läuft weich an und weich aus, egal wie sich das Ziel unterwegs verschiebt: eine Feder, die nie überschwingt. */
-function glide(from: number, to: number, speed: number, seconds: number): readonly [value: number, speed: number] {
+export function glide(from: number, to: number, speed: number, seconds: number): readonly [value: number, speed: number] {
   const stiffness = 2 / SMOOTH_SECONDS;
   const decay = Math.exp(-stiffness * seconds);
   const reach = MAX_SPEED * SMOOTH_SECONDS;
