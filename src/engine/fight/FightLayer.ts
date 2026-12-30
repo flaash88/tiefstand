@@ -216,7 +216,7 @@ export class FightLayer {
       this.show(kind, 1, { at, count: projectile === "spit" ? 14 : 7, colors, velocity: { x: 0, y: -2 }, spread: 4, seconds: 0.4 });
     });
     this.listenToStranded();
-    listenToBosses(this.session, this.bosses, {
+    listenToBosses({ content: this.content, events, playerAt: (id) => this.feetOf(id) }, this.bosses, {
       show: (kind, side, burst) => this.show(kind, side, burst),
       burst: (burst) => particles.burst(burst),
       rattle: (strength) => this.rattle(strength),

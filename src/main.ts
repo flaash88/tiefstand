@@ -42,9 +42,9 @@ const painter =
     Array.from({ length: painters }, () => new Worker(new URL("./painter.worker.ts", import.meta.url), { type: "module" })),
   );
 
-const bosses = {
+const bosses: ArtProvider["bosses"] = {
   limeback: { frames: LIMEBACK_FRAMES, prepare: prepareLimeback, draw: drawLimebackFrame, company: { frames: FISH_FRAMES, draw: drawLimebackFish } },
-} as unknown as NonNullable<ArtProvider["bosses"]>;
+};
 
 let markShown = () => {};
 const worldShown: WorldShown = new Promise((resolve) => (markShown = resolve));
