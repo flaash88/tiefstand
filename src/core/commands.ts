@@ -1,14 +1,17 @@
-import type {
-  CommandFailure,
-  GameCommand,
-  ItemId,
-  ObjectId,
-  PlayerCommand,
-  PlayerId,
-  PlayerState,
-  RecipeId,
-  SluiceObject,
-  TuneRadioCommand,
+import {
+  HOTBAR_KINDS,
+  HOTBAR_PLACES,
+  type CommandFailure,
+  type GameCommand,
+  type HotbarState,
+  type ItemId,
+  type ObjectId,
+  type PlayerCommand,
+  type PlayerId,
+  type PlayerState,
+  type RecipeId,
+  type SluiceObject,
+  type TuneRadioCommand,
 } from "../contracts";
 import { useUp } from "./bundles";
 import { handleDialogCommand, withdrawVotes } from "./dialogs";
@@ -39,6 +42,8 @@ function execute(step: Step, player: PlayerState, command: GameCommand): Command
       return craft(step, player, command.recipe);
     case "selectPlaceable":
       return selectPlaceable(step, player, command.item);
+    case "arrangeHotbar":
+      return arrangeHotbar(step, player, command.hotbar);
     case "repairSluice":
       return repairSluice(step, player, command.sluice);
     case "setSluiceConsent":
@@ -84,6 +89,15 @@ function selectPlaceable(step: Step, player: PlayerState, id: ItemId | null): Co
   }
   updatePlayer(step, player.id, { selectedPlaceable: id });
   if (id !== null && player.fighter) takeInHand(step, player, "tool");
+  return null;
+}
+
+/** Was wo liegt, entscheidet der Spieler. Geprüft wird nur, was in einem Spielstand nichts zu suchen hätte. */
+function arrangeHotbar(step: Step, player: PlayerState, { places, isArranged }: HotbarState): CommandFailure | null {
+  const isAllowed = (id: ItemId) => step.content.items.some((item) => item.id === id && HOTBAR_KINDS.includes(item.kind));
+  const used = places.filter((id) => id !== null);
+  if (places.length !== HOTBAR_PLACES || !used.every(isAllowed) || new Set(used).size !== used.length) return "unknownId";
+  updatePlayer(step, player.id, { hotbar: { places: [...places], isArranged } });
   return null;
 }
 

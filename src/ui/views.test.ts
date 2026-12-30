@@ -4,7 +4,7 @@ import { createSoloSession } from "../core/soloSession";
 import { loadContent } from "../engine/content";
 import { testContent, testMap, testTuning } from "../core/testContent";
 import texts from "../../content/texte/oberflaeche.json";
-import { airView, callingRadio, clockText, dialogView, hotbarView, isBeside, levelView, loweringChanges, miningRefusal, miningView, nextPlaceable, ownPlayer, questViews, radioLog, recipeView, sluiceView, timesCraftable } from "./views";
+import { airView, callingRadio, clockText, dialogView, isBeside, levelView, loweringChanges, miningRefusal, miningView, ownPlayer, questViews, radioLog, recipeView, sluiceView, timesCraftable } from "./views";
 
 /** Oben Erz, für das es Werkzeug braucht, darunter Fels. */
 const map = testMap(["....", "....", "oooo", "####"], { x: 1, y: 1 }, 1);
@@ -244,37 +244,6 @@ describe("Schleuse", () => {
     expect(standing(5, 2)).toBe(true);
     expect(standing(5.5, 2)).toBe(false);
     expect(standing(2.5, 6)).toBe(false);
-  });
-});
-
-describe("Schnellleiste", () => {
-  const parts: GameContent = {
-    ...content,
-    items: [
-      { id: "holz", kind: "material" },
-      { id: "leiter", kind: "placeable", places: "ladder" },
-      { id: "steg", kind: "placeable", places: "ladder" },
-      { id: "block", kind: "placeable", places: "ladder" },
-    ],
-  };
-  const holding = (selectedPlaceable: string | null, counts: Record<string, number>) => player({ selectedPlaceable, inventory: { counts } });
-
-  it("gibt jedem Bauteil seinen festen Platz, auch wenn gerade keines da ist", () => {
-    expect(hotbarView(parts, holding("block", { block: 2, holz: 5 }))).toEqual([
-      { item: "leiter", count: 0, inHand: false },
-      { item: "steg", count: 0, inHand: false },
-      { item: "block", count: 2, inHand: true },
-    ]);
-  });
-
-  it("blättert mit dem Rad nur durch das, was man hat, und im Kreis", () => {
-    const counts = { leiter: 1, block: 1 };
-    expect(nextPlaceable(parts, holding("leiter", counts), 1)).toBe("block");
-    expect(nextPlaceable(parts, holding("block", counts), 1)).toBe("leiter");
-    expect(nextPlaceable(parts, holding("leiter", counts), -1)).toBe("block");
-    expect(nextPlaceable(parts, holding(null, counts), 1)).toBe("leiter");
-    expect(nextPlaceable(parts, holding(null, counts), -1)).toBe("block");
-    expect(nextPlaceable(parts, holding(null, {}), 1)).toBeNull();
   });
 });
 
