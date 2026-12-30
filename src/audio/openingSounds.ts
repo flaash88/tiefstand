@@ -1,9 +1,8 @@
-import type { Recipe } from "./sounds";
+import type { Recipe } from "./matter";
 import type { Track } from "./synth";
 
 /**
- * Was nur in der Eröffnung klingt: das Zimmer mit der Uhr, der Schalter am Funkgerät, das Boot. Nur `sounds.ts` holt sich
- * diese Datei, und nur Typen kommen von dort zurück. Sonst stünden die Rezepte beim Laden noch nicht bereit.
+ * Was nur in der Eröffnung klingt: das Zimmer mit der Uhr, der Schalter am Funkgerät, das Boot.
  */
 export type OpeningSound = "clock-tick" | "rain-drop" | "clock-jump" | "clock-strike" | "toggle" | "oar" | "oarlock" | "hull" | "landing";
 

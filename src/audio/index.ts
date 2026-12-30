@@ -3,16 +3,18 @@ import type { MountAudio, SoundControls } from "../contracts/modules";
 import { watchPresence } from "../engine/presence";
 import { createAmbience, type Spot } from "./ambience";
 import { BRITTLE, crumbleAfter } from "./crumble";
+import { createFight, weaknessOf } from "./fight";
 import { beatsAt, dangerOf } from "./heartbeat";
 import { RATE, type Loops, type Rendered } from "./library";
 import { backgroundOf, cuesBetween, isDay, mixAt, type LoweringTime } from "./lowering";
 import { createMotion, groundOf, hasWetFeet, type Motion } from "./motion";
 import type { RenderedMusic } from "./music/fragments";
 import { createMusicPlayer, type MusicPlayer } from "./music/player";
+import type { RenderedRhythm, Threat } from "./music/rhythm";
 import { createOpening, createOpeningDesk, MELODY, type Opening, type OpeningPlayer } from "./opening";
 import { OPENING_RECIPES, type OpeningSound } from "./openingSounds";
 import { materialOf, type SoundName } from "./sounds";
-import { createStage, type Placement, type Stage } from "./stage";
+import { createStage, type Placement, type Sounding, type Stage } from "./stage";
 import { listen, type Surroundings } from "./surroundings";
 import { createRandom, type Samples } from "./synth";
 import { CHANNELS, createVolumes, loudnessOf } from "./volume";
@@ -89,6 +91,8 @@ export const mountAudio: MountAudio = (game) => {
   let music: MusicPlayer | null = null;
   /** Fertige Musik, solange der Browser noch keinen Ton erlaubt. */
   const waitingMusic: RenderedMusic[] = [];
+  const waitingRhythm: RenderedRhythm[] = [];
+  /** Bis dahin steht ein Angriff bevor, der einen selbst meint. */
   let radioNoise: number | null = null;
   let around: Surroundings | null = null;
   let listenedAt = -Infinity;
@@ -133,17 +137,15 @@ export const mountAudio: MountAudio = (game) => {
   const earOf = ({ position }: PlayerState) => ({ x: position.x, y: position.y - tuning.player.height * EAR });
 
   /** Was geschieht, während der Ton schläft, wird nicht nachgeholt. Und hinter der Eröffnung läuft das Spiel noch stumm an. */
-  const play = (name: SoundName, placement?: Placement) => {
-    if (context?.state === "running" && !opening) stage?.play(name, placement);
-  };
+  const play = (name: SoundName, placement?: Placement): Sounding | null => (context?.state === "running" && !opening ? (stage?.play(name, placement) ?? null) : null);
   /** Klang an einer Stelle der Welt, so wie ihn die eigene Figur hört. */
-  const playAt = (name: SoundName, at: { readonly x: number; readonly y: number }, { gain = 1, ...placement }: Placement = {}) => {
+  const playAt = (name: SoundName, at: { readonly x: number; readonly y: number }, { gain = 1, atLeast = 0, ...placement }: Placement & { readonly atLeast?: number } = {}): Sounding | null => {
     const own = playerOf(game.localPlayer);
-    if (!own) return;
+    if (!own) return null;
     const ear = earOf(own);
     const [dx, dy] = [at.x - ear.x, at.y - ear.y];
     const distance = Math.max(0, Math.hypot(dx, dy) - tuning.player.reach);
-    play(name, { ...placement, gain: gain / (1 + (distance / HALF_AS_LOUD) ** 2), side: dx / FULLY_ASIDE });
+    return play(name, { ...placement, gain: Math.max(atLeast, gain / (1 + (distance / HALF_AS_LOUD) ** 2)), side: dx / FULLY_ASIDE });
   };
 
   let isPresent = watchPresence(window, (present) => {
@@ -157,6 +159,7 @@ export const mountAudio: MountAudio = (game) => {
     stage = createStage(context, loops, takes);
     music = createMusicPlayer(game, stage, random);
     for (const piece of waitingMusic.splice(0)) music.add(piece);
+    for (const rhythm of waitingRhythm.splice(0)) music.addRhythm(rhythm);
     wake();
   }
   const renderer = new Worker(new URL("./render.worker.ts", import.meta.url), { type: "module" });
@@ -170,6 +173,11 @@ export const mountAudio: MountAudio = (game) => {
     if (data.kind === "music") {
       if (music) music.add(data.music);
       else waitingMusic.push(data.music);
+      return;
+    }
+    if (data.kind === "rhythm") {
+      if (music) music.addRhythm(data.rhythm);
+      else waitingRhythm.push(data.rhythm);
       return;
     }
     ({ loops } = data);
@@ -240,7 +248,10 @@ export const mountAudio: MountAudio = (game) => {
     }),
     events.on("tileMined", ({ x, y, tile }) => {
       const place = { x: x + 0.5, y: y + 0.5 };
-      if (tile !== BRITTLE) return playAt(`break-${materialOf(tile)}`, place);
+      if (tile !== BRITTLE) {
+        playAt(`break-${materialOf(tile)}`, place);
+        return;
+      }
       playAt("crumble", place, crumbleAfter(crumbledAt, game.state.tick));
       crumbledAt = game.state.tick;
     }),
@@ -270,6 +281,14 @@ export const mountAudio: MountAudio = (game) => {
       play("wake", { direct: "world", delay: WAKE_DELAY });
     }),
   ];
+
+  const fight = createFight(game, { at: playAt, own: play });
+  /** Wie ernst es gerade ist. Danach richtet sich der Rhythmus. */
+  const threatOf = (own: PlayerState | undefined): Threat => {
+    const isThreatened = game.focusOf(game.localPlayer).isThreatened ?? false;
+    const isAttacked = (game.state.actors ?? []).some((actor) => actor.kind === "stranded" && actor.action.target === game.localPlayer && (actor.action.phase === "announce" || actor.action.phase === "attack"));
+    return { isThreatened, isUrgent: isAttacked || (isThreatened && own !== undefined && weaknessOf(own) > 0) };
+  };
 
   /** Schritte, Züge und Schläge aller Spieler. */
   const move = () => {
@@ -340,7 +359,7 @@ export const mountAudio: MountAudio = (game) => {
     }
     if (around.isSubmerged && !own.blackout && now > nextBreath) {
       const [least, most] = BREATHS;
-      nextBreath = now + (least + random() * (most - least)) * 1000 * (1 - 0.45 * danger);
+      nextBreath = now + (least + random() * (most - least)) * 1000 * (1 - 0.45 * Math.max(danger, weaknessOf(own)));
       play("breath", { direct: "world", pitch: 0.92 + random() * 0.16 });
     }
   };
@@ -408,6 +427,10 @@ export const mountAudio: MountAudio = (game) => {
     // Das Spiel kommt über `hush` weich dazu, auch wenn jemand gleich am Anfang überspringt.
     stage?.setLoudness("world", loudnessOf(volumes.read("world")));
   };
+  const isShortOfAir = () => {
+    const own = playerOf(game.localPlayer);
+    return own !== undefined && !own.blackout && dangerOf(own.airSeconds, tuning.air.warningSeconds) > 0;
+  };
 
   let frame = 0;
   let conductedAt = 0;
@@ -431,9 +454,8 @@ export const mountAudio: MountAudio = (game) => {
       if (own) around = listen(game.world, earOf(own), game.state.water.surfaceY);
       if (around) stage.surround(around, mixAt(loweringTime()));
       stage.hush(opening ? Number(opening.mix.world > 0) : isResting ? PAUSED : own?.blackout ? FAINT : 1);
-      const isShort = own && !own.blackout && dangerOf(own.airSeconds, tuning.air.warningSeconds) > 0;
-      stage.giveWay(isShort ? "life" : radioNoise === null ? null : "voice");
     }
+    stage.giveWay(!isResting && fight.isWarned() ? "warning" : isShortOfAir() ? "life" : radioNoise === null ? null : "voice");
     if (!opening) stage.radio(radioNoise === null || isResting ? 0 : 0.3 + 0.7 * radioNoise);
     if (game.paused || opening) {
       music?.rest();
@@ -441,10 +463,11 @@ export const mountAudio: MountAudio = (game) => {
       return;
     }
     if (around && now - conductedAt > LISTEN_EVERY_MS) {
-      music?.update((now - conductedAt) / 1000, around, loweringTime(), radioNoise !== null);
+      music?.update((now - conductedAt) / 1000, around, loweringTime(), radioNoise !== null, threatOf(playerOf(game.localPlayer)));
       conductedAt = now;
     }
     move();
+    fight.update(around?.isSubmerged ?? false);
     murmur(now, Math.min(1, (now - heardAt) / 1000));
     heardAt = now;
     strain();
@@ -491,6 +514,7 @@ export const mountAudio: MountAudio = (game) => {
       renderer.terminate();
       melodist?.terminate();
       for (const stop of stopListening) stop();
+      fight.stop();
       void context?.close().catch(() => {});
       context = null;
       stage = null;

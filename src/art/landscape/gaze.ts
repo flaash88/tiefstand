@@ -2,12 +2,12 @@ import type { SwimGaze, Vec2 } from "../../contracts";
 import type { Canvas } from "../stilprobe/pixels";
 
 const HALF = Math.SQRT1_2;
-/** Richtung des Blicks und die Maske dazu: `g` Glas, `h` Glanz, `i` Rand, `r` Licht auf der Kante. Der Glanz sitzt immer oben. */
+/** Richtung des Blicks und die Maske dazu: `g` Glas, `h` Glanz, `i` Rand, `r` Licht auf der Kante. Der Glanz sitzt immer oben. Nach oben ist mehr Glas zu sehen, sonst gleicht ein Blick dem anderen. */
 const GAZES: Readonly<Record<SwimGaze, { readonly direction: Vec2; readonly mask: readonly string[] }>> = {
   front: { direction: { x: 1, y: 0 }, mask: ["iiir", "ighr", "iggr", "iiir"] },
-  "front-up": { direction: { x: HALF, y: -HALF }, mask: [".irr", "ighr", "iggi", ".ii."] },
-  up: { direction: { x: 0, y: -1 }, mask: ["rrrr", "ighi", "iggi", "iiii"] },
-  "back-up": { direction: { x: -HALF, y: -HALF }, mask: ["rri.", "rhgi", "iggi", ".ii."] },
+  "front-up": { direction: { x: HALF, y: -HALF }, mask: ["irrr", "gghr", "iggr", ".igi"] },
+  up: { direction: { x: 0, y: -1 }, mask: ["rrrr", "ghhg", "gggg", "iiii"] },
+  "back-up": { direction: { x: -HALF, y: -HALF }, mask: ["rrri", "rhgg", "rggi", "igi."] },
   back: { direction: { x: -1, y: 0 }, mask: ["riii", "rhgi", "rggi", "riii"] },
   "back-down": { direction: { x: -HALF, y: HALF }, mask: [".ii.", "ihgi", "rggi", "rri."] },
   down: { direction: { x: 0, y: 1 }, mask: ["iiii", "ighi", "iggi", "rrrr"] },

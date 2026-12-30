@@ -15,12 +15,12 @@ Diese Liste sorgt dafür, dass nichts Übliches vergessen wird. Sie stammt vom 2
 - [x] Der Grund steht dort, wo man hinschaut, wenn etwas nicht geht
 - [x] Figur schaut zur Maus (F12, M13)
 - [x] Treffer, die man sieht und spürt: Stillstand, Rückstoß, Splitter (F12, M13)
-- [ ] Dasselbe mit Ton (M11, M13)
+- [x] Dasselbe mit Ton (M11, M13)
 - [x] Jeder Angriff kündigt sich an, auch nachts lesbar (F12, M13)
 - [x] Nach einem Treffer kurz sicher, und man sieht es (F12, M13)
 - [x] Lebensbalken nach dem ersten Treffer, mit Kruste (F12, M18)
 - [x] Kleine Gestrandete lassen sich ohne Schaden retten (F12)
-- [ ] Tasche als Fenster, Schnellleiste durch Ziehen und mit Zahlen (M18)
+- [x] Tasche als Fenster, Schnellleiste durch Ziehen und mit Zahlen (M18)
 
 ### Prüfstand K10
 
@@ -31,8 +31,11 @@ Diese Liste sorgt dafür, dass nichts Übliches vergessen wird. Sie stammt vom 2
   mehrerer Stücke wurden im Spiel ausprobiert. Drei Spielplätze, Autosave, Neuladen,
   Datei-Export und -Import sowie das Laden der Sicherung vor der Schleuse sind geprüft.
   Der Browser wurde beim Start um dauerhaften Speicher gebeten.
-- **Kampf:** Die Gegenprobe mit den drei Gegnern, ihren Lebensbalken und den sechs Lagen folgt
-  mit K8. Die Tasche mit frei belegbarer Schnellleiste steht als Entwurf, der Punkt bleibt offen.
+- **Kampf:** Die sechs Lagen liefen in der Simulation bis zum Ergebnis durch. Im PC-Format
+  wurden die Lagen mit der Tastatur gewählt und der Weg an den drei Gestrandeten vorbei bis
+  zu Veit geprüft.
+- **Tasche:** In Chromium bei 1366 × 768 wurden Reiterwechsel, Suche und das Belegen der
+  Schnellleiste mit Maus und Zahlen geprüft.
 - **Wege:** Die geprüften Rifftauchgänge lassen auch mit acht Sekunden Umweg mindestens
   8 Sekunden Luft. Im kurzen Gang bleiben 8,02 Sekunden, wenn man mit der Spitzhacke die
   Kalkrippe im selben Tauchgang öffnet, die Schleuse benutzt und außen auftaucht. Am
