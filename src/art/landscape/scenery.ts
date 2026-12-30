@@ -12,6 +12,8 @@ import { BERTH, openAir, openWater, type Prop, SHORE, world } from "./props";
 
 /** Der Sims unter dem Boot. */
 const LEDGE = 16 * TILE_SIZE;
+/** So tief unter dem Meer liegt hier der Grund, wenn das Boot aufsitzt. */
+const AFLOAT = { x: 30.5 * TILE_SIZE, depth: 8 * TILE_SIZE };
 
 const isOpened: Condition = { is: "sluiceOpened", sluice: "riffschleuse" };
 const house = (when: readonly Condition[], notch: number): Prop => ({
@@ -73,15 +75,17 @@ const PROPS: ReadonlyMap<string, Prop> = new Map<string, Prop>([
   ["pegellatte", gauge("wet", SHORE)],
   ["pegellatte-trocken", gauge("dry", 31 * TILE_SIZE)],
   // Mit dem Boot ist man gekommen. Es liegt genau dort, wo die Eröffnung es zurücklässt. Sinkt das Meer, sinkt es mit, bis
-  // es auf dem Sims darunter aufsitzt, den Bug am Fels.
+  // es auf dem Sims darunter aufsitzt, den Bug am Fels. Das Bild reicht weit nach links unten, weil die Mitte seiner
+  // Unterkante entscheidet, ob es zu sehen ist: Dort ist es genau so lange nass, wie das Boot schwimmt. Direkt unter dem
+  // Boot liegt eine Höhle, in der es sonst wieder auftauchte.
   [
     "boot",
     {
       def: { place: "behindTerrain", only: "wet", floats: true, sway: { x: 0, y: 0.05, seconds: 7 } },
-      left: BERTH.x - 56,
+      left: 2 * AFLOAT.x - BERTH.x - 56,
       right: BERTH.x + 56,
       top: SHORE - 54,
-      bottom: SHORE + 8,
+      bottom: SHORE + AFLOAT.depth,
       paint: (canvas) => paintBoat(canvas, BERTH.x, SHORE, { rower: null, isLit: true }),
     },
   ],

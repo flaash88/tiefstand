@@ -178,6 +178,8 @@ html:has(> body > #ui.no-world) { cursor: var(--cursor-arrow); }
 /* Bis zum letzten Bild gehört der Bildschirm der Eröffnung. */
 #ui.opening > :not(.intro, .loading, .rotate) { visibility: hidden !important; }
 .intro { position: absolute; inset: 0; overflow: hidden; pointer-events: auto; touch-action: none; cursor: var(--cursor-arrow); }
+/* Bis zum ersten Bild steht die Ladeanzeige. Danach darf die Welt nicht durchblitzen, sie ist das Ende der Geschichte. */
+#ui:not(.no-world) .intro.waiting { background: #08131b; }
 .intro.leaving { pointer-events: none; }
 .intro-film { position: absolute; inset: 0; width: 100%; height: 100%; }
 /* Der dunkle Streifen hält die Zeile auch vor Meer und Fels lesbar. */

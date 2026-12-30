@@ -161,7 +161,10 @@ export function createHarbor(onTide: (sunk: number) => void): Harbor {
     for (let row = Math.max(0, Math.floor(y / size)); row * size < Math.min(y + height, world.height * TILE_SIZE); row++) {
       for (let column = Math.floor(x / size); column * size < x + width; column++) spots.push({ column, row });
     }
-    const isNear = ({ x: at, y: feet }: SceneryDef) => (at + 12) * TILE_SIZE > x && (at - 12) * TILE_SIZE < x + width && (feet - 9) * TILE_SIZE < y + height && feet * TILE_SIZE > y;
+    const isNear = (def: SceneryDef) => {
+      const { x: at, y: feet } = placeScenery(def, state.water.surfaceY, 0);
+      return (at + 16) * TILE_SIZE > x && (at - 16) * TILE_SIZE < x + width && (feet - 12) * TILE_SIZE < y + height && feet * TILE_SIZE > y;
+    };
     const props = scenery.filter((def) => isNear(def) && allHold(state, def.when, null) && isSceneryShown(def, state.water.surfaceY, world));
 
     const [sky, blocks, sprites] = await Promise.all([

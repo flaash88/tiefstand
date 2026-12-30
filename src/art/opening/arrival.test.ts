@@ -7,7 +7,7 @@ import { drawBoatFrames } from "./boat";
 import type { Surface, View } from "./scene";
 
 const VIEWS: readonly View[] = [{ width: 640, height: 360 }, { width: 455, height: 256 }, { width: 864, height: 400 }];
-const originOf = ({ width, height }: View) => ({ x: 872 - width / 2, y: 180 - height / 2 });
+const originOf = ({ width }: View) => ({ x: 872 - width / 2, y: 0 });
 
 let arrival: Arrival;
 beforeAll(() => {
@@ -45,7 +45,7 @@ function paint(seconds: number, view: View) {
 
 describe("Ankunft im Hafen", () => {
   it("verdeckt die Welt lückenlos, bis der Nebel aufreißt", () => {
-    for (const view of VIEWS) for (const seconds of [38, 39.3, 40.5, TEARS_AT]) for (const { alpha, x, y } of paint(seconds, view).points) expect(alpha, `${seconds} s bei ${x}, ${y}`).toBeGreaterThan(0.99);
+    for (const view of VIEWS) for (const seconds of [38, 39.3, 40.2, 40.7, 41, TEARS_AT]) for (const { alpha, x, y } of paint(seconds, view).points) expect(alpha, `${seconds} s bei ${x}, ${y}`).toBeGreaterThan(0.99);
   });
 
   it("gibt die Welt Stück für Stück frei, und am Ende liegt nichts mehr darüber", () => {
@@ -71,8 +71,9 @@ describe("Ankunft im Hafen", () => {
     const [boat] = drawScenery("boot");
     expect(waterline).toBeGreaterThan(0);
     const alphaAt = (image: PixelImage, column: number, row: number) => image.data.slice((row * image.width + column) * 4, (row * image.width + column) * 4 + 4).join();
-    // Das Bild der Kulisse beginnt 54 Zeilen über dem Meer.
-    for (let row = 3; row < height - 8; row++) for (let column = 0; column < width; column += 3) expect(alphaAt(boat!, column, row - (waterline - 54))).toBe(alphaAt(empty, column, row));
+    // Das Bild der Kulisse beginnt 54 Zeilen über dem Meer und endet rechts mit dem Boot.
+    const left = boat!.width - width;
+    for (let row = 3; row < height - 8; row++) for (let column = 0; column < width; column += 3) expect(alphaAt(boat!, left + column, row - (waterline - 54))).toBe(alphaAt(empty, column, row));
     expect(SHORE).toBe(176);
   });
 });

@@ -58,6 +58,22 @@ describe("Tastatur", () => {
     expect(keyboard.direction()).toEqual({ x: 0, y: 0 });
   });
 
+  it("wer schon vor dem Ende der Eröffnung losläuft, läuft danach weiter, solange die Taste gedrückt bleibt", () => {
+    const { keyboard, send, talk } = setup();
+    talk(true);
+    send("keydown", "KeyD");
+    send("keydown", "KeyA");
+    send("keyup", "KeyA");
+    expect(keyboard.direction()).toEqual({ x: 0, y: 0 });
+    talk(false);
+    // Mit dem Ende der Pause lässt die Oberfläche alles los.
+    keyboard.release();
+    send("keydown", "KeyD", { repeat: true });
+    expect(keyboard.direction()).toEqual({ x: 1, y: 0 });
+    send("keyup", "KeyD");
+    expect(keyboard.direction()).toEqual({ x: 0, y: 0 });
+  });
+
   it("gibt im Gespräch keine Taste an Figur oder Tasche weiter", () => {
     const { heard, presses, keyboard, send, talk } = setup();
     talk(true);

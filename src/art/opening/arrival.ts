@@ -3,7 +3,7 @@ import { BERTH, SHORE } from "../landscape/props";
 import { GLOW, WATER } from "../stilprobe/palette";
 import { Canvas, clamp, clouds, pick, type Ramp } from "../stilprobe/pixels";
 import { drawBoatFrames } from "./boat";
-import { smooth, type Surface, type View } from "./scene";
+import { LAST_STROKE, smooth, type Surface, type View } from "./scene";
 import { createSea, type Sea, START } from "./voyage";
 
 /** Hier stößt es an, danach zieht eine Nebelbank vorbei. Reißt sie auf, liegt es leer da, und wer darin saß, ist schon oben. */
@@ -122,22 +122,23 @@ export function createArrival(sea: Sea = createSea()): Arrival {
     paint(surface, seconds, { width, height }, corner) {
       // In schmalen Fenstern läge das Boot halb neben dem Bild. Dann schaut man zuerst zu ihm und folgt danach dem Licht zum
       // Haus. Sobald der Nebel aufreißt, muss alles genau über der Welt liegen.
-      const aside = Math.max(0, corner.x + BERTH_MARGIN - BERTH.x) * (1 - smooth(LANDED - 0.4, TEARS_AT, seconds));
-      const origin = { x: corner.x - aside, y: corner.y };
+      const widest = Math.max(0, corner.x + BERTH_MARGIN - BERTH.x);
+      const pan = widest * smooth(LANDED - 0.4, TEARS_AT, seconds);
+      const origin = { x: corner.x - widest + pan, y: corner.y };
       const shore = SHORE - origin.y;
       const cover = 1 - smooth(43.6, 46, seconds);
       if (cover > 0) {
-        loop(surface, fog, 300 + seconds * 5, shore - COVER_HEIGHT + 60, width, 1);
+        loop(surface, fog, 300 + pan * 0.6 + seconds * 5, shore - COVER_HEIGHT + 60, width, 1);
         if (shore - COVER_HEIGHT + 60 > 0) surface.rect(0, 0, width, shore - COVER_HEIGHT + 60, FOG[2] ?? 0);
         // Das Meer der Überfahrt, nur träger: Hier liegt das Riff davor.
-        const place = { middle: width / 2, drop: shore - 175, at: START + (seconds - 37) * 0.35, seconds };
+        const place = { middle: width / 2 - pan, drop: shore - 175, at: START + (seconds - 37) * 0.35, seconds };
         if (shore + 200 < height) surface.rect(0, shore + 200, width, height - shore - 200, WATER[0] ?? 0);
         for (let row = 0; row < sea.rows; row++) {
           if (row === 2) paintBoat();
           sea.paintRow(surface, row, place);
-          if (row === 1) loop(surface, banks, seconds * 11, shore - 150, width, 0.9);
+          if (row === 1) loop(surface, banks, pan + seconds * 11, shore - 150, width, 0.9);
         }
-        loop(surface, banks, 420 + seconds * 14, shore - 70, width, 0.5);
+        loop(surface, banks, 420 + pan + seconds * 14, shore - 70, width, 0.5);
         for (const { x, y, from, seconds: lasts, radius } of HOLES) {
           const size = radius * smooth(from, from + lasts, seconds);
           const next = RADII.findIndex((candidate) => candidate > size);
@@ -168,8 +169,8 @@ export function createArrival(sea: Sea = createSea()): Arrival {
       }
       // Fetzen ziehen noch eine Weile davon, dann liegt nichts mehr über der Welt.
       const wisps = smooth(37.8, 38.6, seconds) * (1 - smooth(43.8, CLEAR_AT - 0.1, seconds));
-      loop(surface, frontBanks, 200 + seconds * 24, shore - 70, width, 0.6 * wisps);
-      loop(surface, banks, 500 + seconds * 17, shore - 240, width, 0.55 * wisps);
+      loop(surface, frontBanks, 200 + pan + seconds * 24, shore - 70, width, 0.6 * wisps);
+      loop(surface, banks, 500 + pan + seconds * 17, shore - 240, width, 0.55 * wisps);
 
       function paintBoat(): void {
         if (seconds > 42.2) return;
@@ -178,7 +179,7 @@ export function createArrival(sea: Sea = createSea()): Arrival {
         const bump = seconds < LANDED ? 0 : Math.exp(-(seconds - LANDED) * 5) * Math.sin((seconds - LANDED) * 16) * 3;
         const x = BERTH.x - 56 * (1 - way) - bump;
         const bob = Math.sin(seconds * 1.7) * 0.8;
-        const stroke = ((seconds - 38.6) / 2 + 2) % 1;
+        const stroke = ((seconds - LAST_STROKE) / 2 + 2) % 1;
         const frame = seconds < 39.8 ? boat.rowing[Math.floor(stroke * boat.rowing.length)] : boat.rowing[0];
         const left = x - origin.x - boat.width / 2;
         if (frame) surface.draw(frame, left, shore - boat.waterline + bob);

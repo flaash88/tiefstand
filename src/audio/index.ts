@@ -9,6 +9,7 @@ import { createMotion, groundOf, hasWetFeet, type Motion } from "./motion";
 import type { RenderedMusic } from "./music/fragments";
 import { createMusicPlayer, type MusicPlayer } from "./music/player";
 import { createOpening, createOpeningDesk, MELODY, type Opening, type OpeningPlayer } from "./opening";
+import { OPENING_RECIPES, type OpeningSound } from "./openingSounds";
 import { materialOf, type SoundName } from "./sounds";
 import { createStage, type Placement, type Stage } from "./stage";
 import { listen, type Surroundings } from "./surroundings";
@@ -393,6 +394,8 @@ export const mountAudio: MountAudio = (game) => {
     desk?.close();
     melodist?.terminate();
     [opening, desk, melodist, melody] = [null, null, null, null];
+    // Die kommen nicht wieder.
+    for (const name of Object.keys(OPENING_RECIPES) as OpeningSound[]) takes.delete(name);
     stage?.radio(0);
     // Das Spiel kommt über `hush` weich dazu, auch wenn jemand gleich am Anfang überspringt.
     stage?.setLoudness("world", loudnessOf(volumes.read("world")));

@@ -23,8 +23,8 @@ export type FilmOrder =
   | { readonly kind: "worldReady" }
   | { readonly kind: "stop" };
 
-/** Diese Stelle steht beim Start in der Mitte des Bilds, in Bildpunkten der Welt. Gilt nur, bis das Spiel es genau sagt. */
-const GUESS = { x: 872, y: 180 };
+/** Diese Spalte steht beim Start in der Mitte des Bilds, oben beginnt es mit der Welt. Gilt nur, bis das Spiel es genau sagt. */
+const GUESS = 872;
 const FROM_DARK = 0.9;
 /** Überblendung im Raster, wie im Entwurf: vom Fenster aufs Meer. */
 const DISSOLVE = { from: 29.6, to: 30.5 } as const;
@@ -78,6 +78,8 @@ export function createFilm(canvas: OffscreenCanvas, tell: (seconds: number) => v
     if (frame?.zoom !== next.zoom) drawGrids(next.zoom);
     frame = next;
     paint();
+    // Auch ohne Fokus soll man erfahren, dass das erste Bild steht.
+    tell(seconds);
   }
 
   function paint(): void {
@@ -90,7 +92,7 @@ export function createFilm(canvas: OffscreenCanvas, tell: (seconds: number) => v
     const shot = SHOTS.find(({ until }) => seconds < until);
     if (shot) scenes[shot.scene].paint(surface, seconds, view);
     else {
-      const origin = frame.world ? { x: -frame.world.x / zoom, y: -frame.world.y / zoom } : { x: GUESS.x - view.width / 2, y: GUESS.y - view.height / 2 };
+      const origin = frame.world ? { x: -frame.world.x / zoom, y: -frame.world.y / zoom } : { x: GUESS - view.width / 2, y: 0 };
       arrival.paint(surface, seconds, view, origin);
     }
     if (overContext && seconds >= DISSOLVE.from && seconds < DISSOLVE.to) {

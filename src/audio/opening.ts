@@ -1,3 +1,4 @@
+import { LAST_STROKE } from "../art/opening/scene";
 import { needleAt } from "../art/opening/voice";
 import { LOOP_RATE, RATE, type Loops } from "./library";
 import { MUSIC_RATE, type RenderedMusic } from "./music/fragments";
@@ -119,10 +120,10 @@ const MOMENTS: readonly OpeningCue[] = [
   { at: SWITCHED_ON + 0.06, sound: "radio-on", gain: 0.7, isRadio: true },
   { at: SWITCHED_OFF, sound: "toggle", gain: 0.8, pitch: 0.92, side: 0.1 },
   { at: SWITCHED_OFF, sound: "radio-off", gain: 1, isRadio: true },
-  // Von weitem: zwei vorsichtige Schläge, dann sitzt es auf.
-  { at: 38.4, sound: "oar", gain: 0.42, pitch: 1.12 },
-  { at: 38.62, sound: "oarlock", gain: 0.5, pitch: 1.1 },
-  { at: 39.6, sound: "oar", gain: 0.36, pitch: 1.16 },
+  // Von weitem: ein letzter Schlag, es gleitet aus, dann sitzt es auf.
+  { at: LAST_STROKE, sound: "oar", gain: 0.42, pitch: 1.12 },
+  { at: LAST_STROKE + 0.22, sound: "oarlock", gain: 0.5, pitch: 1.1 },
+  { at: 39.7, sound: "lap", gain: 0.32, pitch: 1.1 },
   { at: 40.3, sound: "landing", gain: 1, side: 0.08 },
   { at: 40.75, sound: "hull", gain: 0.55, pitch: 0.92 },
   { at: 41.45, sound: "rope", gain: 0.6, side: 0.2 },

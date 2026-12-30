@@ -1,19 +1,27 @@
 import type { GameHandle } from "../contracts";
 import type { LocateWorld, SoundControls, WorldShown } from "../contracts/modules";
 import texts from "../../content/texte/oberflaeche.json";
-import { TEARS_AT } from "../art/opening/arrival";
 import { watchPresence } from "../engine/presence";
 import { viewOf } from "../engine/view";
 import { button, el, onTap } from "./dom";
 import { type FilmOrder, OPENING_SECONDS, type Frame } from "./opening/film";
 import { subtitleAt } from "./opening/subtitles";
 
-/** Kurz bevor man durch den Nebel sieht, läuft die Welt an: Wasser und Rauch sollen sich schon bewegen. */
-const WORLD_STARTS_AT = TEARS_AT + 1.8;
+/**
+ * Sobald man mehr als das Haus sieht, läuft die Welt an, denn Wasser und Rauch sollen sich bewegen. Früher geht es nicht:
+ * Nach fünf Sekunden springt die Uhr auf 16:40, und das Spiel soll um 16:30 beginnen.
+ */
+const WORLD_STARTS_AT = OPENING_SECONDS - 4.9;
+/** Diese Tasten gehören dem Spiel und tun hier nichts. Alle anderen behält der Browser. */
+const PLAYS = /^(?:Key|Digit|Numpad|Arrow|Shift|Space|Enter)/;
 const LEAVE_MS = 700;
 
 export interface Intro {
   readonly node: HTMLElement;
+  /** Das erste Bild ist da, oder es kommt keines mehr. */
+  readonly ready: Promise<void>;
+  /** Der Film läuft noch. */
+  isOpen(): boolean;
   /** Liefert, ob der Anfang die Taste genommen hat. */
   handleKey(event: KeyboardEvent): boolean;
   destroy(): void;
@@ -22,6 +30,7 @@ export interface Intro {
 export interface IntroOptions {
   readonly game: GameHandle;
   readonly root: HTMLElement;
+  toggleFullscreen(): void;
   /** Genau einmal, egal ob zu Ende geschaut oder übersprungen. */
   readonly onDone: () => void;
   readonly sound?: SoundControls | undefined;
@@ -30,7 +39,7 @@ export interface IntroOptions {
 }
 
 /** Die Eröffnung, nur bei einem neuen Spiel. Sie endet genau in der Spielansicht, die unter ihr schon läuft. */
-export function createIntro({ game, root, onDone, sound, locate, worldShown }: IntroOptions): Intro | null {
+export function createIntro({ game, root, toggleFullscreen, onDone, sound, locate, worldShown }: IntroOptions): Intro | null {
   if (game.state.tick > 0) return null;
   // Ohne eigene Zeichenfläche für den Worker geht es gleich im Hafen los.
   if (!("transferControlToOffscreen" in HTMLCanvasElement.prototype)) return null;
@@ -39,8 +48,8 @@ export function createIntro({ game, root, onDone, sound, locate, worldShown }: I
   const line = el("p", "intro-line");
   line.style.opacity = "0";
   const skipButton = button("skip", skip, skip, el("kbd", "", "Esc"));
-  const node = el("div", "intro", canvas, line, skipButton);
-  node.setAttribute("aria-label", lines.flatMap(({ parts }) => parts.map(({ text }) => text)).join(" "));
+  const node = el("div", "intro waiting", canvas, line, skipButton);
+  node.setAttribute("aria-label", lines.flat().join(" "));
   onTap(skipButton, finish);
 
   let isOver = false;
@@ -48,6 +57,10 @@ export function createIntro({ game, root, onDone, sound, locate, worldShown }: I
   let watching = 0;
   let sent = "";
 
+  let isReady: (() => void) | undefined;
+  const ready = new Promise<void>((resolve) => {
+    isReady = resolve;
+  });
   const film = new Worker(new URL("./opening/film.worker.ts", import.meta.url), { type: "module", name: "opening" });
   const order = (message: FilmOrder) => film.postMessage(message, {});
   // Lässt sich der Film nicht zeigen, soll niemand vor einem dunklen Bild sitzen.
@@ -86,6 +99,8 @@ export function createIntro({ game, root, onDone, sound, locate, worldShown }: I
 
   function follow(seconds: number): void {
     if (isOver) return;
+    node.classList.remove("waiting");
+    isReady?.();
     sound?.opening?.(seconds);
     const shown = subtitleAt(lines, seconds);
     if (shown && line.textContent !== shown.text) line.textContent = shown.text;
@@ -106,6 +121,7 @@ export function createIntro({ game, root, onDone, sound, locate, worldShown }: I
   function finish(): void {
     if (isOver) return;
     isOver = true;
+    isReady?.();
     sound?.opening?.(null);
     order({ kind: "stop" });
     cancelAnimationFrame(watching);
@@ -132,10 +148,18 @@ export function createIntro({ game, root, onDone, sound, locate, worldShown }: I
 
   return {
     node,
+    ready,
+    isOpen: () => !isOver,
     handleKey({ code, repeat }) {
-      if (isOver) return false;
-      if (code === "Escape" && !repeat) finish();
-      else if (code === "Tab") return false;
+      // Ein hastiges zweites Esc soll nicht gleich das Menü öffnen.
+      if (isOver) return code === "Escape" && node.isConnected;
+      const isOnSkip = document.activeElement === skipButton && /^(?:Enter|NumpadEnter|Space)$/.test(code);
+      if (code === "Tab") skipButton.focus();
+      else if (code === "Escape" || isOnSkip) {
+        if (!repeat) finish();
+      } else if (code === "KeyF") {
+        if (!repeat) toggleFullscreen();
+      } else return PLAYS.test(code);
       return true;
     },
     destroy() {

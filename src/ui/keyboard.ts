@@ -50,6 +50,8 @@ export function createKeyboard(target: Window, options: KeyboardOptions): Keyboa
   const { presses, talk, toggleBag, close, pickSlot, toggleFullscreen, eat, now, onUse, onAutoAim, onSteer } = options;
   const isSecondTap = createDoubleTap(now);
   const held = new Set<string>();
+  /** Losgelaufen, während noch etwas anderes die Tasten hatte, etwa die Eröffnung. Danach muss man nicht neu drücken. */
+  const early = new Set<string>();
   const isHeld = (codes: readonly string[]) => codes.some((code) => held.has(code));
 
   const down = (event: KeyboardEvent) => {
@@ -57,6 +59,7 @@ export function createKeyboard(target: Window, options: KeyboardOptions): Keyboa
     if (event.ctrlKey || event.metaKey || event.altKey) return;
     if (talk(event)) {
       event.preventDefault();
+      if (MOVE_KEYS.has(code) && !event.repeat) early.add(code);
       onUse();
       return;
     }
@@ -66,7 +69,11 @@ export function createKeyboard(target: Window, options: KeyboardOptions): Keyboa
     if (!MOVE_KEYS.has(code) && !action && !tab && !slot && code !== "Escape" && code !== "KeyF" && code !== "KeyQ") return;
     event.preventDefault();
     // Beim Halten schickt der Browser den Druck immer wieder. Es zählt nur der erste.
-    if (event.repeat) return;
+    if (event.repeat) {
+      if (early.has(code)) held.add(code);
+      return;
+    }
+    early.delete(code);
     if (AUTO_AIM.has(code)) onAutoAim();
     if (action) presses.press(action, code);
     else if (slot) pickSlot(Number(slot) - 1);
@@ -88,6 +95,7 @@ export function createKeyboard(target: Window, options: KeyboardOptions): Keyboa
   };
   const up = ({ code }: KeyboardEvent) => {
     held.delete(code);
+    early.delete(code);
     presses.lift(code);
   };
 
