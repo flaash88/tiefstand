@@ -35,7 +35,7 @@
 #ui.sea-sinks:not(.side-open) :is(.hotbar, .materials, .bag-button, .menu-button):not(:hover, :focus-visible, :focus-within) { opacity: 0.28; }
 #ui.sea-sinks :is(.hotbar, .materials, .bag-button, .menu-button):is(:hover, :focus-visible, :focus-within) { transition-duration: 0.15s; }
 /* Aufgaben stehen am PC danach noch da. Am Handy sieht man sie nur kurz, wenn es etwas Neues gibt, also dann ganz. */
-#ui[data-controls="keys"].sea-sinks:not(.side-open) :is(.quests, .compass, .pinned):not(.yielding) { opacity: 0.28; }
+#ui[data-controls="keys"].sea-sinks:not(.side-open) :is(.quests, .compass, .pinned) { opacity: 0.28; }
 
 /* ---- Funkgerät ---- */
 
@@ -70,6 +70,7 @@
 
 .sifts { display: flex; gap: 12px; margin: 0 3px 12px; }
 #ui .sift { --frame: var(--line-dim); min-height: 40px; padding: 0 16px; font: 400 var(--t2)/1 var(--pixel); color: var(--salt-dim); background: var(--panel); box-shadow: var(--edge); }
+#ui[data-controls="touch"] .sift { min-height: 48px; }
 #ui .sift[aria-checked="true"] { --frame: var(--salt); color: var(--salt); background: var(--picked); }
 .readback article { display: grid; gap: 5px; padding: 12px 3px 14px; }
 #ui .readback p { font-size: 16px; line-height: 1.4; color: var(--salt); text-wrap: pretty; }
@@ -80,7 +81,8 @@
 /* ---- Quests ---- */
 
 .quests { position: absolute; left: var(--left); top: calc(var(--top) + min(42vh, 170px * var(--hud, 1)) + 26px); width: 270px; display: grid; gap: 10px; transition: opacity 0.25s; }
-.quests.yielding { opacity: 0; }
+/* Im Weg ist im Weg, auch im Kampf, beim Absenken und während „Fertig“ dasteht. */
+:is(.quests, .pinned).yielding { opacity: 0 !important; }
 .quest { padding: 9px 12px 10px; background: rgb(11 30 42 / 0.92); border-left: 3px solid var(--brass); }
 .quest strong { display: block; margin-bottom: 4px; color: var(--brass); }
 .quest p { font-size: 14px; line-height: 1.35; }

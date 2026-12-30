@@ -131,10 +131,11 @@ export function createCraftPage(game: GameHandle, { tooltip, search, hands, hotb
     settle();
   }
 
-  /** Beim Tippen huscht mancher Treffer nur durch. Angesehen ist er erst, wenn man das Suchfeld verlässt oder selbst wählt. */
+  /** Beim Tippen huscht mancher Treffer nur durch. Angesehen ist er erst, wenn man das Suchfeld verlässt oder selbst wählt.
+   * Ein Druck in die Liste ist noch keins von beiden: Was er wählt, steht erst beim Loslassen fest. */
   let isGuess = false;
   const noteSeen = () => {
-    if (selected === null || !news().recipes.has(selected) || !isShown() || (isGuess && document.activeElement === search)) return;
+    if (selected === null || !news().recipes.has(selected) || !isShown() || (isGuess && (document.activeElement === search || list.matches(":active")))) return;
     memory.change({ recipes: [...memory.now().recipes, selected] });
   };
   const searched = () => {

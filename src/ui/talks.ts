@@ -15,19 +15,16 @@ export interface Talk {
 }
 
 /**
- * Hängt eine Stelle an. Was schon dasteht, kommt nicht noch einmal: Viele Gespräche kehren zur selben Frage zurück.
- * Das Gespräch rückt dabei nach hinten, denn es ist das neueste.
+ * Hängt eine Stelle an, auch wenn sie schon einmal dasteht: Nur so weiß man, wann das Gespräch zuletzt war, und das auch noch,
+ * wenn jemand zu einer Sicherung zurückkehrt. Beim Nachlesen kommt sie nur einmal vor.
  */
 export function withHeard(talks: Memories["talks"], dialog: DialogId, [tick, node, choice]: Heard): Memories["talks"] {
-  const { [dialog]: before = [], ...others } = talks;
-  if (before.some(([, at, chosen]) => at === node && (choice === undefined || chosen === choice))) {
-    return Object.keys(talks).at(-1) === dialog ? talks : { ...others, [dialog]: before };
-  }
+  const before = talks[dialog] ?? [];
   // Die Antwort gehört zu der Stelle, an der man gerade steht.
   const last = before.at(-1);
   const isAnswerToLast = choice !== undefined && last?.[1] === node && last[2] === undefined;
   const next: Heard = choice === undefined ? [tick, node] : [tick, node, choice];
-  return { ...others, [dialog]: [...(isAnswerToLast ? before.slice(0, -1) : before), next] };
+  return { ...talks, [dialog]: [...(isAnswerToLast ? before.slice(0, -1) : before), next] };
 }
 
 /**
@@ -53,21 +50,21 @@ function rebuilt({ nodes }: DialogDef, decisions: GameState["progress"]["decisio
 export function talksOf({ content, state }: Pick<GameHandle, "content" | "state">, heard: Memories["talks"]): readonly Talk[] {
   const { endedDialogs, decisions } = state.progress;
   // Was niemand mitgeschrieben hat, war davor.
-  const order = [...endedDialogs.filter((id) => !(id in heard)), ...Object.keys(heard).filter((id) => endedDialogs.includes(id))];
+  const lastAt = (id: DialogId) => heard[id]?.at(-1)?.[0] ?? -1;
+  const order = endedDialogs.toSorted((a, b) => lastAt(a) - lastAt(b));
   return order
     .flatMap((id) => content.texts.dialogs.filter((dialog) => dialog.id === id))
     .map((dialog): Talk => {
       const told = new Set<string>();
+      const isFirstTime = (what: string) => !told.has(what) && Boolean(told.add(what));
       const lines = (heard[dialog.id] ?? rebuilt(dialog, decisions)).flatMap(([, id, chosen]): readonly ToldLine[] => {
         const node = dialog.nodes.find((candidate) => candidate.id === id);
         if (!node) return [];
-        const isFirst = !told.has(id);
-        told.add(id);
         const { speaker: voice } = node;
         const answer = node.choices?.find((choice) => choice.id === chosen)?.text;
         return [
-          ...(isFirst ? node.lines.map((text) => ({ kind: voice === null ? ("told" as const) : ("voice" as const), voice, text })) : []),
-          ...(answer === undefined ? [] : [{ kind: "answer" as const, voice: null, text: answer }]),
+          ...(isFirstTime(id) ? node.lines.map((text) => ({ kind: voice === null ? ("told" as const) : ("voice" as const), voice, text })) : []),
+          ...(answer === undefined || !isFirstTime(`${id}/${chosen}`) ? [] : [{ kind: "answer" as const, voice: null, text: answer }]),
         ];
       });
       return { id: dialog.id, lines };

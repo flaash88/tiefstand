@@ -36,12 +36,14 @@ const after = (endedDialogs: readonly string[], heard: Memories["talks"] = {}, c
 const textsOf = (talks: ReturnType<typeof talksOf>) => talks.map(({ lines }) => lines.map(({ text }) => text));
 
 describe("Gespräche nachlesen", () => {
-  it("schreibt mit, was gesagt und geantwortet wurde, jede Stelle nur einmal", () => {
+  it("schreibt mit, was gesagt und geantwortet wurde, und zeigt jede Stelle nur einmal", () => {
     let talks: Memories["talks"] = {};
     for (const step of [[1, "hallo"], [2, "frage"], [3, "frage", "wetter"], [4, "nass"], [5, "frage"], [6, "frage", "gehen"]] as const) talks = withHeard(talks, "tuer", step);
     expect(talks["tuer"]).toEqual([[1, "hallo"], [3, "frage", "wetter"], [4, "nass"], [6, "frage", "gehen"]]);
     expect(textsOf(after(["tuer"], talks))).toEqual([["Ja?", "Was willst du wissen?", "Das Wetter?", "Nass.", "Nichts."]]);
-    expect(withHeard(talks, "tuer", [7, "frage", "wetter"])).toBe(talks);
+    const again = withHeard(withHeard(talks, "tuer", [7, "frage"]), "tuer", [8, "frage", "wetter"]);
+    expect(again["tuer"]?.at(-1)).toEqual([8, "frage", "wetter"]);
+    expect(textsOf(after(["tuer"], again))).toEqual(textsOf(after(["tuer"], talks)));
   });
 
   it("zeigt nur Beendetes, das Neueste zuerst", () => {

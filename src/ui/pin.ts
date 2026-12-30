@@ -76,8 +76,10 @@ export function createPin(game: GameHandle, memory: Memory, chipsBottom: () => n
         }
       }
       const isPinned = !node.classList.contains("hidden");
-      // Was man gerade bekommen hat, steht dann links daneben statt darunter.
-      node.parentElement?.classList.toggle("has-pin", isPinned);
+      // Was man gerade bekommen hat, steht dann links daneben statt darunter, und bleibt dort, bis es verschwindet.
+      const { parentElement: root } = node;
+      if (isPinned) root?.classList.add("has-pin");
+      else if (root?.classList.contains("has-pin") && !root.querySelector(".gains p")) root.classList.remove("has-pin");
       if (!isPinned) return;
       setVar(node, "--chips", `${Math.round(chipsBottom())}px`);
       node.classList.toggle("yielding", isInTheWay(node.getBoundingClientRect(), player));

@@ -313,6 +313,7 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
     bagDot.show(items.size + recipes.size > 0);
   };
   const stopListening = [
+    game.events.on("gameSaved", () => memory.saved(game.state.tick)),
     game.events.on("itemCrafted", ({ player, recipe, result }) => {
       if (player !== game.localPlayer) return;
       const { items, recipes } = memory.now();

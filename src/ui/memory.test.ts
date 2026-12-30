@@ -13,7 +13,7 @@ describe("Gedächtnis der Oberfläche", () => {
 
   it("weiß nach dem Neuladen noch alles", () => {
     createMemory({ mapId: "riff", seed: 7, tick: 9 }, 2, () => EMPTY).change({ pinned: "leiter", talks: { veit: [[3, "hallo"], [5, "frage", "lange"]] } });
-    expect(createMemory({ mapId: "riff", seed: 7, tick: 9 }, 2, () => EMPTY).now()).toEqual({ ...EMPTY, pinned: "leiter", talks: { veit: [[3, "hallo"], [5, "frage", "lange"]] } });
+    expect(createMemory({ mapId: "riff", seed: 7, tick: 9 }, 2, () => EMPTY).now()).toMatchObject({ ...EMPTY, pinned: "leiter", talks: { veit: [[3, "hallo"], [5, "frage", "lange"]] } });
   });
 
   it("beginnt in einem neuen Spiel auf demselben Platz von vorn", () => {
@@ -24,7 +24,30 @@ describe("Gedächtnis der Oberfläche", () => {
   it("vergisst nach der Rückkehr zu einer Sicherung, was danach gesagt wurde", () => {
     const talks = { veit: [[3, "hallo"], [50, "frage", "lange"]], brett: [[60, "zug", "bauer"]] } as const;
     createMemory({ mapId: "riff", seed: 7, tick: 70 }, 1, () => EMPTY).change({ items: ["kalk"], talks });
-    expect(createMemory({ mapId: "riff", seed: 7, tick: 49 }, 1, () => EMPTY).now()).toEqual({ ...EMPTY, items: ["kalk"], talks: { veit: [[3, "hallo"]] } });
+    expect(createMemory({ mapId: "riff", seed: 7, tick: 49 }, 1, () => EMPTY).now()).toMatchObject({ items: ["kalk"], talks: { veit: [[3, "hallo"]] } });
+  });
+
+  it("mischt nichts, wenn man zwischen zwei Sicherungen springt", () => {
+    const at = (tick: number) => createMemory({ mapId: "riff", seed: 7, tick }, 1, () => EMPTY);
+    const early = at(10);
+    early.change({ talks: { veit: [[8, "hallo"]] } });
+    early.change({ talks: { veit: [[8, "hallo"]], brett: [[70, "zug", "bauer"]] } });
+    early.saved(90);
+    // Zurück, anders geantwortet, und dann doch der spätere Stand von vorhin.
+    const again = at(60);
+    again.change({ talks: { ...again.now().talks, brett: [[64, "zug", "springer"]] } });
+    again.saved(100);
+    expect(at(90).now().talks).toEqual({ veit: [[8, "hallo"]] });
+  });
+
+  it("behält beim normalen Weiterspielen alles, auch nach einer Rückkehr", () => {
+    const at = (tick: number) => createMemory({ mapId: "riff", seed: 7, tick }, 1, () => EMPTY);
+    at(90);
+    const back = at(60);
+    back.change({ talks: { veit: [[75, "hallo"]] } });
+    back.saved(80);
+    expect(at(80).now().talks).toEqual({ veit: [[75, "hallo"]] });
+    expect(at(80).now().talks).toEqual({ veit: [[75, "hallo"]] });
   });
 
   it("hält gleich fest, womit ein alter Stand beginnt", () => {

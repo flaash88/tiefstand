@@ -129,7 +129,7 @@ export function createPauseMenu(
       else if (code === "ArrowLeft") here.tab.focus();
     } else if (code === "ArrowRight") {
       (inside.find((part) => part.getAttribute("aria-checked") === "true") ?? inside[0])?.focus();
-    } else if (step !== 0 && shown === "readback" && activeElement !== here.tab) {
+    } else if (step !== 0 && shown === "readback" && activeElement !== here.tab && here.page.scrollHeight > here.page.clientHeight) {
       // Mit der Maus geöffnet hat kein Knopf den Fokus. Wer dann einen Pfeil drückt, will weiterlesen.
       scroll(here.page, step);
     } else if (step !== 0) {

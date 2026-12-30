@@ -126,7 +126,12 @@ export function createBagPage(game: GameHandle, { tooltip, hands, hotbar, memory
   /** Gewählt ist immer etwas, das zu sehen ist. Ist das Letzte davon weg, rückt das Nächste nach. */
   function settle(before: readonly ItemId[], isRevealed: boolean): void {
     // Wer nur zusieht oder weiterblättert, dem rutscht die Liste nicht weg.
-    if (selected !== null && shown.includes(selected)) return select(selected, isRevealed);
+    if (selected !== null && shown.includes(selected)) {
+      const wasGuess = isGuess;
+      select(selected, isRevealed);
+      isGuess = wasGuess;
+      return;
+    }
     const at = selected === null ? 0 : Math.max(0, before.indexOf(selected));
     select(shown[Math.min(at, shown.length - 1)] ?? null, isRevealed || !list.matches(":hover"));
   }
@@ -271,10 +276,11 @@ export function createBagPage(game: GameHandle, { tooltip, hands, hotbar, memory
 
   const node = el("div", "page", el("div", "workspace", el("div", "shelf", list), detail));
 
-  /** Beim Tippen huscht mancher Treffer nur durch. Angesehen ist er erst, wenn man das Suchfeld verlässt oder selbst wählt. */
+  /** Beim Tippen huscht mancher Treffer nur durch. Angesehen ist er erst, wenn man das Suchfeld verlässt oder selbst wählt.
+   * Ein Druck in die Liste ist noch keins von beiden: Was er wählt, steht erst beim Loslassen fest. */
   let isGuess = false;
   const noteSeen = () => {
-    if (selected === null || !news().items.has(selected) || !isShown() || (isGuess && document.activeElement === search)) return;
+    if (selected === null || !news().items.has(selected) || !isShown() || (isGuess && (document.activeElement === search || list.matches(":active")))) return;
     memory.change({ items: [...memory.now().items, selected] });
   };
 

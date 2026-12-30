@@ -14,13 +14,14 @@ export interface Memories {
   readonly items: readonly ItemId[];
   readonly recipes: readonly RecipeId[];
   readonly pinned: RecipeId | null;
-  /** Was gesagt wurde. Das zuletzt geführte Gespräch steht hinten. */
   readonly talks: Readonly<Record<DialogId, readonly Heard[]>>;
 }
 
 export interface Memory {
   now(): Memories;
   change(next: Partial<Memories>): void;
+  /** Der Spielstand ist gerade mit diesem Rechenschritt gespeichert worden. */
+  saved(tick: number): void;
 }
 
 const isTexts = (value: unknown): value is readonly string[] => Array.isArray(value) && value.every((entry) => typeof entry === "string");
@@ -28,21 +29,33 @@ const isHeard = (value: unknown): value is Heard => Array.isArray(value) && type
 const isTalks = (value: unknown): value is Memories["talks"] =>
   typeof value === "object" && value !== null && !Array.isArray(value) && Object.values(value).every((steps) => Array.isArray(steps) && steps.every(isHeard));
 
-/** Wer zu einer Sicherung zurückkehrt, hat manches noch nicht gesagt. Was er schon angesehen hat, bleibt dagegen angesehen. */
-const until = (talks: Memories["talks"], tick: number): Memories["talks"] =>
-  Object.fromEntries(Object.entries(talks).flatMap(([dialog, steps]) => {
-    const said = steps.filter(([at]) => at <= tick);
-    return said.length > 0 ? [[dialog, said]] : [];
-  }));
+/** Was gespeichert liegt: das Gedächtnis und wohin es gehört. */
+interface Stored extends Memories {
+  readonly seed: number;
+  /** Rechenschritt des Stands, zu dem es zuletzt gespeichert wurde. */
+  readonly at: number;
+  /** Bis hierher ist der Verlauf sicher. Fehlt es, ist noch nie jemand zu einer Sicherung zurückgekehrt. */
+  readonly sure?: number;
+}
 
 /** Liest, was gespeichert ist. `null`: Es gehört zu einem anderen Spiel oder ist unbrauchbar. */
-export function readMemories(text: string | null, { seed, tick }: Pick<GameState, "seed" | "tick">): Memories | null {
+export function readMemories(text: string | null, { seed, tick }: Pick<GameState, "seed" | "tick">): Stored | null {
   try {
     const saved: unknown = JSON.parse(text ?? "null");
     if (typeof saved !== "object" || saved === null) return null;
-    const { seed: from, owned, items, recipes, pinned, talks } = saved as Partial<Record<keyof Memories | "seed", unknown>>;
-    if (from !== seed || !isTexts(owned) || !isTexts(items) || !isTexts(recipes) || !isTalks(talks)) return null;
-    return { owned, items, recipes, pinned: typeof pinned === "string" ? pinned : null, talks: until(talks, tick) };
+    const { seed: from, at, sure, owned, items, recipes, pinned, talks } = saved as Partial<Record<keyof Stored, unknown>>;
+    if (from !== seed || typeof at !== "number" || !isTexts(owned) || !isTexts(items) || !isTexts(recipes) || !isTalks(talks)) return null;
+    const known = { seed, at: tick, owned, items, recipes, pinned: typeof pinned === "string" ? pinned : null };
+    const until = typeof sure === "number" ? sure : Infinity;
+    if (at === tick) return { ...known, talks, ...(until < Infinity ? { sure: until } : {}) };
+    // Ein anderer Stand derselben Welt, etwa eine Sicherung. Gemeinsam haben beide nur, was vor der frühesten Abzweigung liegt.
+    // Was man schon angesehen hat, bleibt dagegen angesehen.
+    const shared = Math.min(until, at, tick);
+    const said = Object.entries(talks).flatMap(([dialog, steps]) => {
+      const kept = steps.filter(([when]) => when <= shared);
+      return kept.length > 0 ? [[dialog, kept] as const] : [];
+    });
+    return { ...known, talks: Object.fromEntries(said), sure: shared };
   } catch {
     return null;
   }
@@ -66,14 +79,14 @@ export function createMemory(
   } catch {
     // Ohne Speicher gilt es bis zum Neuladen.
   }
-  let now = readMemories(saved, { seed, tick }) ?? first();
-  const change = (next: Partial<Memories>) => {
+  let now: Stored = readMemories(saved, { seed, tick }) ?? { seed, at: tick, ...first() };
+  const change = (next: Partial<Stored>) => {
     now = { ...now, ...next };
     try {
-      storage()?.setItem(key, JSON.stringify({ seed, ...now }));
+      storage()?.setItem(key, JSON.stringify(now));
     } catch {}
   };
   // Gleich festhalten, womit es beginnt. Sonst gälte nach dem Neuladen als neu, was man inzwischen verbraucht hat.
   change({});
-  return { now: () => now, change };
+  return { now: () => now, change, saved: (at) => change({ at }) };
 }
