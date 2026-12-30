@@ -1,5 +1,5 @@
 import type * as Phaser from "phaser";
-import { STEP_SECONDS, TILE_SIZE, type ArtProvider, type EffectKind, type GameContent, type HarpoonState, type PlayerId, type PlayerState, type ProjectileKind, type ProjectileState, type Vec2 } from "../../contracts";
+import { STEP_SECONDS, TILE_SIZE, type ArtProvider, type EffectKind, type GameContent, type HarpoonState, type PlayerId, type PlayerState, type ProjectileKind, type ProjectileState, type StrandedState, type Vec2 } from "../../contracts";
 import { handOf } from "../../core/fighter";
 import { harpoonOf } from "../../core/striking";
 import type { GameSession } from "../../core/soloSession";
@@ -7,7 +7,7 @@ import { DEPTH } from "../depth";
 import type { Stage } from "../Stage";
 import { addTexture } from "../textures";
 import { EffectLayer } from "./EffectLayer";
-import { bounceAt, bouncesOff, headingOf, poseOf, type Pose } from "./bounce";
+import { bounceAt, bouncesOff, clearOf, headingOf, poseOf, type Pose } from "./bounce";
 import { LootLayer } from "./LootLayer";
 import { Particles, type Burst } from "./Particles";
 import { figureOf, HURT_SECONDS, watchHarpoon, type FigureNow } from "./figureAction";
@@ -50,6 +50,8 @@ interface Shot {
   readonly glow: Phaser.GameObjects.Image | null;
   /** Wohin die Harpune zuletzt zeigte. */
   heading: number;
+  /** Sie steckt in einem Tier oder kommt gerade daraus zurück. */
+  isStuck: boolean;
 }
 
 interface Shown {
@@ -98,7 +100,7 @@ export class FightLayer {
     this.content = session.content;
     this.particles = new Particles(scene, stage, snap);
     this.effects = new EffectLayer(scene, stage, art, snap);
-    this.stranded = new StrandedLayer(scene, stage, session, snap, art);
+    this.stranded = new StrandedLayer(scene, stage, session, snap, art, (actor, feet, hasLanded) => this.showDragged(actor, feet, hasLanded));
     this.loot = new LootLayer(scene, stage, this.content, snap, art, (at) =>
       this.particles.burst({ at, count: 4, colors: GAIN, velocity: { x: 0, y: -1.2 }, spread: 1.6, seconds: 0.3, weight: 0 }),
     );
@@ -241,12 +243,21 @@ export class FightLayer {
     const hideOf = (species: string) => this.content.species?.find(({ id }) => id === species)?.hide ?? "shell";
     const widthOf = (species: string) => this.content.species?.find(({ id }) => id === species)?.width ?? 1;
     const middleOf = (actor: string, at: Vec2) => this.stranded.middleOf(actor) ?? at;
-    events.on("strandedHit", ({ actor, species, at, player, weapon, heavy, crusted, isLast, damage }) => {
+    events.on("strandedHit", ({ actor, species, at, player, weapon, heavy, crusted, isLast, damage, tug }) => {
       const force = isLast ? 2 : 1;
       this.hold(HIT_STOP_SECONDS * force);
       const side = (this.feetOf(player)?.x ?? at.x) > at.x ? -1 : 1;
-      this.stranded.flinch(actor, side * force);
+      // Am Haken geht es zur Figur hin, nicht von ihr weg.
+      if (tug) this.stranded.tug(actor, -side, tug);
+      else this.stranded.flinch(actor, side * force);
+      if (damage === 0) this.stranded.spare(actor);
       const middle = middleOf(actor, at);
+      if (tug === "braced") {
+        // Er stemmt die Beine in den Boden: Dort fliegt der Staub, und zwar zur Figur hin.
+        for (const foot of [-0.4, 0.4]) this.particles.burst({ at: { x: at.x + foot * widthOf(species), y: at.y - 0.1 }, count: 12, colors: DUST, velocity: { x: -side * 4, y: -1.4 }, spread: 1.6, seconds: 0.5, size: 2, weight: 0 });
+        // Der Haken rutscht ab.
+        this.particles.burst({ at: { x: middle.x - side * 0.2, y: middle.y - 0.3 }, count: 9, colors: STONE, velocity: { x: -side * 6, y: -3 }, spread: 3, seconds: 0.35 });
+      }
       // Die Splitter lösen sich dort, wo die Waffe trifft, und fliegen von dort zurück und hoch.
       const contact = { x: middle.x - side * widthOf(species) * 0.4, y: middle.y };
       // Wer nur gezogen wird, verliert nichts, also spritzt auch nichts.
@@ -284,7 +295,8 @@ export class FightLayer {
     events.on("strandedSoaked", ({ actor, at }) => {
       this.particles.burst({ at: middleOf(actor, at), count: 12, colors: WATER, velocity: { x: 0, y: -3 }, spread: 3, seconds: 0.45 });
     });
-    events.on("strandedDowned", ({ at }) => {
+    events.on("strandedDowned", ({ actor, at }) => {
+      this.stranded.flip(actor);
       this.particles.burst({ at: { x: at.x, y: at.y - 0.1 }, count: 9, colors: DUST, velocity: { x: 0, y: -0.7 }, spread: 2.4, seconds: 0.4, size: 2, weight: 0 });
     });
     events.on("strandedCrashed", ({ actor, at, side }) => {
@@ -294,6 +306,18 @@ export class FightLayer {
       this.particles.burst({ at: wall, count: 10, colors: DUST, velocity: { x: -side, y: -0.6 }, spread: 3, seconds: 0.45, size: 2, weight: 0 });
       this.rattle(2);
     });
+  }
+
+  /** Solange ihn der Haken schleift, staubt oder tropft es hinter ihm. Dann schlägt er auf dem Rücken auf. */
+  private showDragged({ wetSeconds }: StrandedState, feet: Vec2, hasLanded: boolean): void {
+    const isWet = wetSeconds > 0;
+    if (!hasLanded) {
+      this.particles.burst({ at: { x: feet.x, y: feet.y - 0.4 }, count: isWet ? 3 : 1, colors: isWet ? WATER : DUST, velocity: { x: 0, y: -2 }, spread: 2.4, seconds: 0.45, size: isWet ? 1 : 2, weight: isWet ? 1 : 0 });
+      return;
+    }
+    for (const side of [-1, 1]) this.particles.burst({ at: { x: feet.x + side * 0.5, y: feet.y - 0.1 }, count: 14, colors: DUST, velocity: { x: side * 3, y: -0.8 }, spread: 1.4, seconds: 0.45, size: 2, weight: 0 });
+    if (isWet) this.particles.burst({ at: { x: feet.x, y: feet.y - 0.2 }, count: 14, colors: WATER, velocity: { x: 0, y: -5 }, spread: 4, seconds: 0.5 });
+    this.rattle(2);
   }
 
   private showLoot(seconds: number): void {
@@ -387,6 +411,14 @@ export class FightLayer {
     return poseOf(bounceAt(isReturning ? age : Infinity, side, room), heading, (TIP - 0.5) * image.width);
   }
 
+  /** Fällt das Tier hin, legt sich der Schaft auf den Boden, statt darin zu stecken. */
+  private layDown({ rotation }: Pose, tip: Vec2, width: number): { readonly rotation: number } {
+    const { world } = this.session;
+    // Der Schaft ist drei Bildpunkte dick, die Hälfte liegt unter seiner Mitte.
+    const isFree = ({ x, y }: Vec2) => !world.isSolid(Math.floor(x / TILE_SIZE), Math.floor((y + 1.5) / TILE_SIZE));
+    return { rotation: clearOf(rotation, tip, TIP * width, isFree) };
+  }
+
   /** Wohin der Schuss ging. Trifft er aus nächster Nähe, steht die Harpune schon, bevor man sie zum ersten Mal sieht. */
   private aimOf({ player, weapon }: HarpoonState): number {
     const action = this.session.state.players.find(({ id }) => id === player)?.fighter?.action;
@@ -400,7 +432,7 @@ export class FightLayer {
     const glow = isDanger ? this.stage.put(this.scene.add.image(0, 0, GLOW), DEPTH.danger) : null;
     const image = this.stage.put(this.scene.add.image(0, 0, this.textureOf(shot.kind)), isDanger ? DEPTH.danger + 0.1 : DEPTH.figures + 0.2);
     if (!isDanger) image.setOrigin(TIP, 0.5);
-    const added = { image, glow, heading: shot.kind === "harpoon" ? this.aimOf(shot) : 0 };
+    const added = { image, glow, heading: shot.kind === "harpoon" ? this.aimOf(shot) : 0, isStuck: false };
     this.shots.set(shot.id, added);
     return added;
   }
@@ -419,7 +451,10 @@ export class FightLayer {
         continue;
       }
       shown.heading = headingOf(shot, shown.heading, seconds);
-      const { tip, leash, rotation } = this.poseOfHarpoon(shot, shown);
+      if (shot.caught !== null) shown.isStuck = true;
+      const pose = this.poseOfHarpoon(shot, shown);
+      const { tip, leash } = pose;
+      const { rotation } = shown.isStuck ? this.layDown(pose, { x: x + tip.x, y: y + tip.y }, image.width) : pose;
       image.setPosition(this.snap(x + tip.x), this.snap(y + tip.y)).setRotation(rotation);
       const shooter = this.figures.get(shot.player);
       if (shooter) this.stretch(shooter.line, shooter.grip, { x: x + leash.x, y: y + leash.y });

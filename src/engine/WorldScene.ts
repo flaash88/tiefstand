@@ -20,6 +20,7 @@ import { createWorld } from "../core/world";
 import { BundleLayer } from "./BundleLayer";
 import { PlacedLayer } from "./PlacedLayer";
 import { createCaveCamera } from "./caveCamera";
+import { createJumpCamera, keepInView } from "./jumpCamera";
 import { createCurtain } from "./curtain";
 import { DEPTH } from "./depth";
 import { frameOf, guiseOf, likelyGuises } from "./fight/figureAction";
@@ -81,6 +82,7 @@ export class WorldScene extends Phaser.Scene {
   private readonly postures = createPostures();
   private readonly lessMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   private readonly cave = createCaveCamera();
+  private readonly jump = createJumpCamera();
   /** Baut die eigene Figur gerade ab oder etwas hin? */
   private isWorking = false;
   private readonly lowering = createLoweringCamera(() => this.lessMotion.matches);
@@ -234,7 +236,7 @@ export class WorldScene extends Phaser.Scene {
   /**
    * Folgt der eigenen Figur bis zum Rand der Welt und liefert die Felder im Bild. Es zählt die Mitte der Trefferfläche. Mit der
    * Lage des Bilds spränge die Welt, wenn sich die Figur hinlegt oder aufsteht. In Höhlen rückt das Bild dorthin, wo mehr Raum
-   * ist, und sinkt das Meer, führt die Wasserlinie mit.
+   * ist, bei einem Sprung bleibt es unten, und sinkt das Meer, führt die Wasserlinie mit.
    */
   private moveCamera(): TileArea {
     const { world, localPlayer, state, content } = this.session;
@@ -244,7 +246,10 @@ export class WorldScene extends Phaser.Scene {
 
     const middle = { x: middleX / TILE_SIZE, y: middleY / TILE_SIZE };
     const shown = { columns: width / TILE_SIZE, rows: height / TILE_SIZE };
-    const followed = this.cave.look(middle, content.tuning.player.height / 2, shown, world, this.seconds, this.isWorking);
+    const halfHeight = content.tuning.player.height / 2;
+    const pose = state.players.find(({ id }) => id === localPlayer)?.pose ?? "idle";
+    const held = { x: middle.x, y: this.jump.follow(middle, pose, this.seconds) };
+    const followed = keepInView(this.cave.look(held, halfHeight, shown, world, this.seconds, this.isWorking), middle.y + halfHeight, shown.rows);
     const { top, shake } = this.lowering.look(followed, middle.y, shown.rows, state.water, this.seconds);
     const jolt = this.fight.shake;
     const along = (wanted: number, trembling: number, screen: number, view: number, from: number, to: number) => {

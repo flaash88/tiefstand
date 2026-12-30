@@ -305,7 +305,7 @@ const isActor = kinds<ActorState>({
     health: isPositiveOrZero,
     wetSeconds: isPositiveOrZero,
     crust: orNull(shape<Crust>({ hits: isPositiveOrZero, brokenSeconds: isPositiveOrZero })),
-    action: shape<ActorAction>({ phase: oneOf("idle", "announce", "attack", "open", "down"), elapsedSeconds: isPositiveOrZero, target: orNull(isText), struck: orMissing(listOf(isText)), wet: orMissing(isFlag) }),
+    action: shape<ActorAction>({ phase: oneOf("idle", "announce", "attack", "open", "down"), elapsedSeconds: isPositiveOrZero, target: orNull(isText), struck: orMissing(listOf(isText)), wet: orMissing(isFlag), isExposed: orMissing(isFlag) }),
     spawn: orMissing(isText),
     steadySeconds: orMissing(isPositiveOrZero),
     isOutwitted: orMissing(isFlag),
