@@ -96,7 +96,7 @@ Schwarz ist Ada. Es ist eine **geschriebene Partie mit Abzweigungen**, kein frei
 
 ### Der Kalkrücken (1): Einsiedlerkrebs unter einem Bootsrumpf, 400 Leben
 *Startwerte:* Abschnitte 120, 140 und 140 Leben, die ersten zwei verkrustet. Angriffe 18 Schaden, der große Schlag 35, Ankündigung mindestens 0,7 s. Nach jedem dritten Angriff 3 Sekunden offen, das reicht auch zum Essen. Zwischen den Abschnitten 5 Sekunden Ruhe.
-1. **Der Hügel:** Nur Beine und Scheren sichtbar. Er schlägt auf den Boden, Steine fallen. Beine treffen, bis er einknickt.
+1. **Der Hügel:** Nur Beine, Scheren und die Stielaugen schauen heraus, denn am Blick erkennt man, was er vorhat. Er schlägt auf den Boden, Steine fallen. Beine treffen, bis er einknickt.
 2. **Das Boot:** Er rollt sich ein und walzt durch die Arena. Hinter Kalksäulen locken, jede bricht dabei. Drei Aufpraller öffnen den Rumpf. Fünf Säulen stehen da, danach fällt eine neue von der Decke.
 3. **Ohne Haus:** Klein, schnell, verängstigt. Er sucht den Rumpf. Links in der Arena liegt ein Restsee mit losem Randstein, den man schon ab Abschnitt 1 lösen kann. Im dritten macht das Wasser ihn langsam und ruhig. Bei jedem Neubeginn steht alles wieder da.
 - *Lehrt* die zweite Stufe für Bootshaken, Salzhammer, Harpune und Ruderblatt. *Erlegen:* Rumpfplatte (ein einfacher Schild, später hält das Bullauge damit auch Angriffe von oben). *Heimbringen:* ihm ein neues Haus bauen, 6 Stege genügen, und sie bleiben bei ihm. Er trägt es in Stufe 2 noch. Seine alte Schere lässt er da (der Salzhammer wirft auch Große um).
