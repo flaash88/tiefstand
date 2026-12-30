@@ -3,7 +3,8 @@ import { drawGlyph, drawItem } from "../art/icons";
 import texts from "../../content/texte/oberflaeche.json";
 import { button, el, onTap, pixelArt, replay, setText, setVar } from "./dom";
 import { createDrags } from "./drag";
-import { foodFor, gadgetOf, isRefusal, leftView, nextGrip, rightView, type LeftView, type RightView } from "./fight";
+import { boostText, createEffect } from "./effect";
+import { biteWait, foodFor, gadgetView, isRefusal, leftView, nextGrip, rightView, type LeftView, type RightView } from "./fight";
 import type { Hands } from "./hands";
 import { drawMouse } from "./pixels";
 import { clear, FIXED, itemAt, placeOf, PLACES, put, settled, shift, takes } from "./places";
@@ -45,10 +46,15 @@ interface Slot {
   readonly node: HTMLButtonElement;
   readonly count: HTMLElement;
   readonly picture: HTMLElement;
+  /** Güsse im Hilfsmittel, wenn hier eines liegt. */
+  readonly level: HTMLElement;
 }
 const WORN = ["melee", "ranged", "gadget"] as const;
 /** So viele Rechenschritte bekommt die Spiellogik, Neues einzuordnen, bevor die Leiste noch einmal fragt. */
 const PATIENCE = 30;
+
+/** Volle und leere Tropfen. Eine Zahl müsste man lesen, die sieht man. */
+const drops = (full: number, total: number) => Array.from({ length: total }, (_, index) => el("i", index < full ? "drop full" : "drop"));
 
 /** Zeichnet nur neu, wenn sich das Bild ändert. */
 const show = (picture: HTMLElement, id: string, draw: () => PixelImage, scale = 3) => {
@@ -99,10 +105,11 @@ export function createHotbar(game: GameHandle, tooltip: Tooltip, hands: Hands, n
   const createSlot = (label: string, key: string, onPick: () => void, about: () => readonly HTMLElement[]): Slot => {
     const count = el("span", "count");
     const picture = el("span", "picture");
-    const node = button("slot", label, ...(key ? [el("kbd", "", key)] : []), picture, count);
+    const level = el("span", "drops");
+    const node = button("slot", label, ...(key ? [el("kbd", "", key)] : []), picture, count, level);
     onTap(node, onPick);
     tooltip.attach(node, about);
-    return { node, count, picture };
+    return { node, count, picture, level };
   };
   const about = (item: ItemId, how: string) => [el("strong", "", itemName(content, item)), el("p", "", content.texts.items[item]?.description ?? ""), el("small", "", how)];
   const showItem = (picture: HTMLElement, item: ItemId, scale?: number) => show(picture, item, () => drawItem(itemDef(content, item)), scale);
@@ -123,8 +130,16 @@ export function createHotbar(game: GameHandle, tooltip: Tooltip, hands: Hands, n
   /** Wirkt ein Gericht noch, steht es dabei. */
   const boostLine = (item: ItemId | null) => {
     const boost = ownPlayer(game).fighter?.boost;
-    if (!boost || (item !== null && item !== boost.food)) return [];
-    return [el("small", "", words.food.boost.replace("{food}", itemName(content, boost.food)).replace("{minutes}", String(Math.ceil(boost.secondsLeft / 60))))];
+    return !boost || (item !== null && item !== boost.food) ? [] : [el("small", "", boostText(itemName(content, boost.food), boost.secondsLeft))];
+  };
+  /** Wie viele Güsse in einem Hilfsmittel sind, und ob es gerade zu gebrauchen ist. */
+  const showLevel = ({ node: slot, level }: Slot, player: PlayerState, item: ItemId | null) => {
+    const view = item === null ? null : gadgetView(content, player, item);
+    const next = view ? `${view.full}/${view.total}` : "";
+    slot.classList.toggle("waits", view !== null && !view.isReady);
+    if ((level.dataset.shown ?? "") === next) return;
+    level.dataset.shown = next;
+    level.replaceChildren(...(view ? drops(view.full, view.total) : []));
   };
   /** Wie man benutzt, was auf einem eigenen Platz liegt. */
   const howTo = (item: ItemId, place: number) => {
@@ -202,19 +217,21 @@ export function createHotbar(game: GameHandle, tooltip: Tooltip, hands: Hands, n
     left.node.classList.toggle("busy", isBusy);
     setVar(left.node, "--windup", windup.toFixed(2));
   };
-  const showRight = ({ does, item, count, total }: RightView, objectLabel: string | null) => {
+  const showRight = ({ does, item, count, total, isBusy }: RightView, objectLabel: string | null) => {
     if (item) showItem(right.picture, item, 2);
     else show(right.picture, does === "interact" ? "interact" : "", () => drawGlyph(does === "interact" ? "interact" : "build"), 2);
     setText(right.label, does === "interact" && objectLabel ? objectLabel : words.does[does]);
     right.node.classList.toggle("idle", does === "none" || (does === "build" && count === 0));
+    right.node.classList.toggle("busy", isBusy);
     const amount = does === "build" ? `×${count}` : total > 0 ? `${count}/${total}` : "";
     if (right.amount.dataset.shown !== amount) {
       right.amount.dataset.shown = amount;
-      right.amount.replaceChildren(...(total > 0 ? Array.from({ length: total }, (_, index) => el("i", index < count ? "drop full" : "drop")) : [amount]));
+      right.amount.replaceChildren(...(total > 0 ? drops(count, total) : [amount]));
     }
   };
 
-  const node = el("div", "hotbar", left.node, gear, el("div", "parts-in-reach", ...own.map((slot) => slot.node)), food.node, right.node);
+  const effect = createEffect(game, tooltip);
+  const node = el("div", "hotbar", left.node, gear, el("div", "parts-in-reach", ...own.map((slot) => slot.node)), food.node, right.node, effect.node);
   let hadFood = "";
   let askedAt = -Infinity;
 
@@ -234,19 +251,21 @@ export function createHotbar(game: GameHandle, tooltip: Tooltip, hands: Hands, n
     if (best) showItem(tool.picture, best);
     else show(tool.picture, "", () => drawGlyph("mine"));
     tool.node.classList.toggle("in-hand", isTool && player.selectedPlaceable === null);
-    for (const { place, node: slot, picture, count } of worn) {
+    for (const entry of worn) {
+      const { place, node: slot, picture } = entry;
       const item = fighter?.equipment[place] ?? null;
       if (item) showItem(picture, item);
       else show(picture, "", () => drawPlace(place));
       slot.classList.toggle("none", item === null);
       slot.classList.toggle("in-hand", item !== null && (place === "gadget" ? !isTool : fighter?.hand === place));
-      if (place === "gadget") setText(count, item && gadgetOf(content, item) ? String(fighter?.charges[item] ?? 0) : "");
+      showLevel(entry, player, item);
     }
     gadgetSlot?.node.classList.toggle("hidden", !fighter?.equipment.gadget);
   };
 
   const showOwn = (player: PlayerState) => {
-    for (const { place, node: slot, picture, count } of own) {
+    for (const entry of own) {
+      const { place, node: slot, picture, count } = entry;
       const item = itemAt(content, player, place);
       const owned = item === null ? 0 : countOf(player.inventory, item);
       const kind = item === null ? null : itemDef(content, item).kind;
@@ -258,6 +277,7 @@ export function createHotbar(game: GameHandle, tooltip: Tooltip, hands: Hands, n
       const label = item === null ? words.free.name : itemName(content, item);
       if (slot.getAttribute("aria-label") !== label) slot.setAttribute("aria-label", label);
       setText(count, owned > 0 && kind !== "weapon" && kind !== "gadget" ? String(owned) : "");
+      showLevel(entry, player, owned > 0 ? item : null);
       slot.classList.toggle("none", owned === 0);
       slot.classList.toggle("part", kind === "placeable");
       slot.classList.toggle("in-hand", item !== null && kind !== "gadget" && hands.isUsed(item));
@@ -270,20 +290,21 @@ export function createHotbar(game: GameHandle, tooltip: Tooltip, hands: Hands, n
     const shown = isRefusal(next) ? (content.items.find(({ id, kind }) => kind === "food" && countOf(player.inventory, id) > 0)?.id ?? null) : next;
     const eating = fighter?.action?.kind === "eat" ? fighter.action.food : null;
     const place = shown === null ? null : placeOf(content, player, shown);
-    const boosting = fighter?.boost?.food ?? null;
+    const wait = biteWait(content, player).toFixed(2);
+    setVar(food.node, "--wait", wait);
     for (const { place: at, node: slot, quick } of own) {
-      slot.classList.toggle("boosted", boosting !== null && itemAt(content, player, at) === boosting);
+      const item = itemAt(content, player, at);
+      setVar(slot, "--wait", item !== null && itemDef(content, item).kind === "food" ? wait : "0.00");
       const isNext = shown !== null && at === place;
       if (isNext !== quick.isConnected) {
         if (isNext) slot.append(quick);
         else quick.remove();
       }
-      if (eating && hadFood !== eating && itemAt(content, player, at) === eating) replay(slot, "eaten");
+      if (eating && hadFood !== eating && item === eating) replay(slot, "eaten");
     }
     // Liegt es schon auf einem Platz, steht Q dort dabei. Ein zweites Bild davon braucht niemand.
-    const alone = shown !== null && place === null ? shown : boosting !== null && placeOf(content, player, boosting) === null ? boosting : null;
+    const alone = place === null ? shown : null;
     food.node.classList.toggle("hidden", alone === null);
-    food.node.classList.toggle("boosted", boosting !== null);
     if (alone) showItem(food.picture, alone);
     setText(food.count, shown ? String(countOf(player.inventory, shown)) : "");
     food.node.classList.toggle("none", isRefusal(next));
@@ -300,6 +321,7 @@ export function createHotbar(game: GameHandle, tooltip: Tooltip, hands: Hands, n
       showWorn(player);
       showOwn(player);
       showFood(player);
+      effect.update(player);
       showLeft(leftView(content, game.state, player));
       showRight(rightView(content, player, aimsWith === "mouse" && label !== null), label);
     },

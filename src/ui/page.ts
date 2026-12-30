@@ -1,6 +1,8 @@
 import type { ItemId, PlayerState } from "../contracts";
 import type { Hands } from "./hands";
 import type { Hotbar } from "./hotbar";
+import type { Memory } from "./memory";
+import type { News } from "./news";
 import type { Tooltip } from "./tooltip";
 
 /** Was ein Reiter vom Fenster bekommt. */
@@ -8,6 +10,9 @@ export interface PageTools {
   readonly tooltip: Tooltip;
   readonly hands: Hands;
   readonly hotbar: Hotbar;
+  readonly memory: Memory;
+  /** Was noch einen Punkt trägt. Jedes Mal dasselbe, solange sich nichts daran ändert. */
+  news(): News;
   /** Ein Feld für beide Reiter. Wer wechselt, sucht drüben weiter. */
   readonly search: HTMLInputElement;
   close(): void;

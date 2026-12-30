@@ -14,6 +14,8 @@ export interface Hud {
   update(player: PlayerState, isThreatened: boolean): void;
   /** Zeigt auf der Messlatte, wohin das Meer sinken würde. `null` blendet es aus. */
   previewLevel(surfaceY: number | null): void;
+  /** Bis hierher reicht oben rechts das Material. Mit vielen Sorten sind es mehrere Zeilen. */
+  chipsBottom(): number;
   destroy(): void;
 }
 
@@ -32,6 +34,7 @@ export function createHud(game: GameHandle, tooltip: Tooltip): Hud {
       materials.update(player);
     },
     previewLevel: level.preview,
+    chipsBottom: materials.bottom,
     destroy() {
       candle.destroy();
       materials.destroy();
@@ -126,6 +129,7 @@ function createMaterials(game: GameHandle, tooltip: Tooltip) {
 
   return {
     node,
+    bottom: () => strip.getBoundingClientRect().bottom,
     update({ inventory }: PlayerState) {
       if (inventory === seen) return;
       for (const { id, amount, chip } of chips) {

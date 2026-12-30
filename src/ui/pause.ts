@@ -3,10 +3,11 @@ import texts from "../../content/texte/oberflaeche.json";
 import { button, dropFocus, el, keepConfirmKeys, onTap } from "./dom";
 import { createDifficultyPanel } from "./difficulty";
 import { createFullscreenButton, toggleFullscreen } from "./fullscreen";
+import type { Readback } from "./readback";
 import type { SavePanel } from "./saves";
 import { ownPlayer } from "./views";
 
-const SECTIONS = ["quests", "settings", "controls", "saves"] as const;
+const SECTIONS = ["quests", "readback", "settings", "controls", "saves"] as const;
 export type PauseSection = (typeof SECTIONS)[number];
 
 export interface PauseMenu {
@@ -18,6 +19,10 @@ export interface PauseMenu {
   handleKey(event: KeyboardEvent): boolean;
   destroy(): void;
 }
+
+/** So weit rollt ein Druck auf einen Pfeil, wenn es keinen Knopf mehr gibt. */
+const SCROLL_STEP = 90;
+const scroll = (page: HTMLElement, step: number) => page.scrollBy({ top: step * SCROLL_STEP });
 
 /** Tasten der Figur und der Fenster, die in der Pause nichts tun. */
 const RESTING = /^(?:Key[A-Z]|Digit\d|Numpad\d|Arrow\w+|Space)$/;
@@ -32,6 +37,7 @@ const keysOf = ({ title, keys: rows }: { readonly title: string; readonly keys: 
 export function createPauseMenu(
   game: GameHandle,
   quests: HTMLElement,
+  readback: Readback,
   /** Fehlt im Koop, dort liegt die Welt auf dem Server. */
   saves: SavePanel | null,
   /** Fehlt, wenn das Spiel keinen Klang hat. */
@@ -53,6 +59,7 @@ export function createPauseMenu(
   const keys = [...texts.pause.controls.map(keysOf), fight];
   const contents: Readonly<Record<PauseSection, readonly HTMLElement[]>> = {
     quests: [quests],
+    readback: [readback.node],
     settings: [difficulty.node, ...(volume ? [volume] : []), el("div", "choices", fullscreen.node)],
     controls: [el("div", "controls", ...keys)],
     saves: saves ? [difficulty.reminder, saves.node] : [],
@@ -116,11 +123,15 @@ export function createPauseMenu(
       if (step !== 0) {
         const next = (step > 0 ? inside.slice(marked + 1) : inside.slice(0, marked).toReversed()).find((part) => !group?.contains(part));
         const chosen = next?.closest("[role=radiogroup]")?.querySelector<HTMLElement>("[aria-checked=true]");
-        (chosen ?? next)?.focus();
+        if (next) (chosen ?? next).focus();
+        else scroll(here.page, step);
       } else if (group && neighbour && group.contains(neighbour)) neighbour.focus();
       else if (code === "ArrowLeft") here.tab.focus();
     } else if (code === "ArrowRight") {
-      inside[0]?.focus();
+      (inside.find((part) => part.getAttribute("aria-checked") === "true") ?? inside[0])?.focus();
+    } else if (step !== 0 && shown === "readback" && activeElement !== here.tab && here.page.scrollHeight > here.page.clientHeight) {
+      // Mit der Maus geöffnet hat kein Knopf den Fokus. Wer dann einen Pfeil drückt, will weiterlesen.
+      scroll(here.page, step);
     } else if (step !== 0) {
       const usable = sections.filter(({ tab }) => tab.offsetParent !== null);
       const next = usable[Math.max(0, Math.min(usable.length - 1, usable.indexOf(here) + step))];
@@ -147,6 +158,7 @@ export function createPauseMenu(
     if (isOpen) {
       saves?.reset();
       difficulty.refresh();
+      readback.refresh();
       fight.classList.toggle("hidden", !ownPlayer(game).fighter);
       show(wanted ?? (saves?.isFailing() ? "saves" : "quests"));
     }
