@@ -37,8 +37,13 @@ const HEAVY = { gain: 1.25, pitch: 0.84 } as const;
 const LIGHT = { gain: 1, pitch: 1 } as const;
 /** Wer es auf einen selbst abgesehen hat, den hört man auch vom anderen Bildrand gut. */
 const AIMED_AT_ME = 0.6;
-/** Auf der Kruste bleibt vom Schlag wenig übrig. */
-const ON_CRUST = 0.7;
+/** Auf der Kruste klingt das Eisen kaum noch und tiefer. Den Ton macht das Salz. */
+const ON_CRUST = { gain: 0.2, pitch: 0.6 } as const;
+const DULL = { gain: 1.3, pitch: 0.75 } as const;
+/** Auch unter einer Schale sitzt ein weiches Tier. Liegt sie frei, hört man es mit. */
+const UNDER_SHELL = 0.75;
+/** Der letzte Treffer hat selbst einen tiefen Schlag. Zwei davon übereinander wären nur laut. */
+const HEAVY_WITH_LAST = 0.6;
 /** So lange nach dem leichten Ausholen spannt es sich für den schweren. */
 const HOLDS = 0.06;
 const STRAIN_PITCH: Readonly<Record<Tool, number>> = { hook: 1.15, hammer: 0.72, harpoon: 1 };
@@ -161,12 +166,24 @@ export function createFight(game: Game, ears: Ears): Fight {
         ears.at(bite, at, { gain: 0.5, pitch: 0.9 });
         return;
       }
-      ears.at(bite, at, { gain: gain * (crusted ? ON_CRUST : 1), pitch });
-      ears.at(crusted ? "blow-crust" : `blow-${speciesOf(species)?.hide ?? "shell"}`, at, { gain, pitch });
+      if (crusted) {
+        ears.at(bite, at, { gain: gain * ON_CRUST.gain, pitch: pitch * ON_CRUST.pitch });
+        ears.at("blow-crust", at, { gain: gain * DULL.gain, pitch: pitch * DULL.pitch });
+        ears.at("salt-dust", at, { gain });
+      } else {
+        const hide = speciesOf(species)?.hide ?? "shell";
+        ears.at(bite, at, { gain, pitch });
+        ears.at(`blow-${hide}`, at, { gain, pitch });
+        if (hide === "shell") ears.at("blow-soft", at, { gain: gain * UNDER_SHELL, pitch });
+      }
+      if (heavy) ears.at("heavy-blow", at, { gain: isLast ? HEAVY_WITH_LAST : 1 });
       if (weakSpot && !crusted) ears.at("weak", at, { pitch });
       if (isLast) ears.at("last", at, { gain });
     }),
-    events.on("crustChanged", ({ at, change }) => ears.at(`crust-${change}`, at)),
+    events.on("crustChanged", ({ at, change }) => {
+      ears.at(`crust-${change}`, at);
+      if (change === "broken") ears.at("crust-burst", at);
+    }),
     events.on("projectileLanded", ({ projectile, at, on }) => {
       if (on === "water") ears.at("splash", at, { gain: 0.35, pitch: 1.5 });
       else if (projectile === "spit") ears.at("spit", at);
