@@ -131,6 +131,26 @@ describe("Umdrehen", () => {
     }
   });
 
+  it("wer Deckung sucht, überlegt es sich nicht in jedem Schritt anders, wenn die Figur sich bewegt", () => {
+    for (const species of ["crab", "urchin"]) {
+      // Die Figur wechselt schnell die Seite, und mit ihr die Seite, auf der er sicherer wäre.
+      const g = hunt([stranded(species, 15, 4, { coverSeconds: 5, action: { phase: "idle", elapsedSeconds: 0, target: "a" } })]);
+      let turns = 0;
+      for (let i = 0; i < 20; i++) turns += turnsOf(g, 0.05, { x: i % 2 === 0 ? 13 : 17, y: 3 });
+      expect(turns, `${species}`).toBeGreaterThan(0);
+      expect(turns, `${species}`).toBeLessThan(4);
+    }
+  });
+
+  it("wer von weit weg über eine Stufe in Deckung will, findet den Weg von überall", () => {
+    // Über der Stufe hängt ein Fels so, dass er erst dicht davor hinaufspringen kann.
+    const rows = Array.from({ length: 7 }, (_, y) => Array.from({ length: 30 }, (__, x) => (y === 6 || (x === 11 && y === 4) || (x === 13 && y === 5) ? "#" : ".")).join(""));
+    const g = hunt([stranded("crab", 6.5, 6, { coverSeconds: 5, action: { phase: "idle", elapsedSeconds: 0, target: "a" } })], rows, { x: 2, y: 6 });
+    let turns = 0;
+    for (let i = 0; i < 30; i++) turns += turnsOf(g, STEP_SECONDS, { x: 10.5 - 0.1 * i, y: 6 });
+    expect(turns).toBeLessThan(3);
+  });
+
   it("unter einer Figur, die genau über ihm in der Luft ist, zittert keiner", () => {
     const rows = [HALL[0] ?? "", HALL[0] ?? "", ...HALL];
     for (const species of ["crab", "urchin"]) {

@@ -2,6 +2,7 @@ import { TICKS_PER_SECOND, type PlayerId, type PlayerState, type RadioMessageId 
 import type { MountAudio, SoundControls } from "../contracts/modules";
 import { watchPresence } from "../engine/presence";
 import { createAmbience, type Spot } from "./ambience";
+import { BRITTLE, crumbleAfter } from "./crumble";
 import { createFight, weaknessOf } from "./fight";
 import { beatsAt, dangerOf } from "./heartbeat";
 import { RATE, type Loops, type Rendered } from "./library";
@@ -94,6 +95,8 @@ export const mountAudio: MountAudio = (game) => {
   let sampledAt = -Infinity;
   const ambience = createAmbience(random);
   let nextBreath = 0;
+  /** Der Rechenschritt, in dem zuletzt mürber Kalk brach. */
+  let crumbledAt = -Infinity;
   let isUnder: boolean | null = null;
   const dippedAt = { press: -Infinity, relief: -Infinity };
   let streak = 0;
@@ -233,7 +236,15 @@ export const mountAudio: MountAudio = (game) => {
       const force = Math.min(1, speed / tuning.player.maxFallSpeed);
       playAt(ground === "water" ? "step-water" : `step-${ground}`, player.position, { gain: 0.8 + 1.8 * force, pitch: 0.95 - 0.25 * force });
     }),
-    events.on("tileMined", ({ x, y, tile }) => playAt(`break-${materialOf(tile)}`, { x: x + 0.5, y: y + 0.5 })),
+    events.on("tileMined", ({ x, y, tile }) => {
+      const place = { x: x + 0.5, y: y + 0.5 };
+      if (tile !== BRITTLE) {
+        playAt(`break-${materialOf(tile)}`, place);
+        return;
+      }
+      playAt("crumble", place, crumbleAfter(crumbledAt, game.state.tick));
+      crumbledAt = game.state.tick;
+    }),
     events.on("tileBuilt", ({ x, y, tile }) => playAt(`hit-${materialOf(tile)}`, { x: x + 0.5, y: y + 0.5 }, { pitch: 0.8, gain: 1.1 })),
     events.on("itemCollected", ({ player, source }) => player === game.localPlayer && collected(source)),
     // Alles auf einmal wieder da, das klingt wie ein Geschenk.
