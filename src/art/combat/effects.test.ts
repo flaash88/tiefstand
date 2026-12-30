@@ -91,7 +91,29 @@ describe("vier Treffer, die man auseinanderhält", () => {
 
   it("der schwere Schlag legt sich außen herum und lässt die Mitte frei", () => {
     for (const image of framesOf("heavy")) expect(inMiddle(image, 12)).toBe(0);
-    for (const kind of ["crust", "flesh"] as const) expect(inMiddle(framesOf(kind)[0]!, 11)).toBeGreaterThan(200);
+    expect(inMiddle(framesOf("crust")[0]!, 11)).toBeGreaterThan(200);
+    expect(inMiddle(framesOf("flesh")[0]!, 6)).toBeGreaterThan(80);
+  });
+
+  it("der Stern am weichen Tier bleibt klein und kurz, auch bei schnellen Hieben sieht man Tier und Schere", () => {
+    const frames = framesOf("flesh");
+    expect(frames.length * 0.06).toBeLessThan(0.2);
+    for (const image of frames) {
+      expect(spread(image).left).toBeLessThanOrEqual(13);
+      expect(spread(image).right).toBeLessThanOrEqual(24);
+    }
+    // Eine Krabbe ist 24 Bildpunkte breit und 13 hoch.
+    expect(inMiddle(frames[0]!, 24)).toBeLessThan(24 * 13);
+  });
+
+  it("die Druckwelle läuft hinter dem Tier hinaus: Vor ihm, wo die Figur steht, liegt nur flacher Staub", () => {
+    for (const image of framesOf("heavy")) {
+      const [middle, ground] = [image.width / 2, image.height / 2];
+      let high = 0;
+      for (let y = 0; y < ground - 1; y++) for (let x = 0; x < middle; x++) if (alphaAt(image, x, y) > 0) high = Math.max(high, ground - y);
+      expect(high).toBeLessThanOrEqual(2);
+      expect(spread(image).right).toBeGreaterThan(28);
+    }
   });
 
   it.each(KINDS)("%s leuchtet auch nachts, genau dort, wo es am Tag zu sehen ist", (kind) => {
