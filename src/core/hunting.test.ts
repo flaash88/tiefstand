@@ -80,6 +80,22 @@ describe("Salzkrabbe", () => {
     expect(g.actor()?.position.y).toBeCloseTo(6, 1);
   });
 
+  it("dreht sich auch im Fallen mit und bietet dabei keinen Rücken an", () => {
+    const rows = [".".repeat(30), ".".repeat(30), ".".repeat(30), ".".repeat(30), `${"#".repeat(15)}${".".repeat(15)}`, `${"#".repeat(15)}${".".repeat(15)}`, "#".repeat(30)];
+    const g = hunt([floor(14, { wetSeconds: 15, coverSeconds: 5, action: { phase: "idle", elapsedSeconds: 0, target: "a" } })], rows, { x: 10, y: 3 });
+    g.runUntil(() => g.actor()!.position.y > 4.4);
+    const { x, y } = g.actor()!.position;
+    g.patchPlayer("a", { position: { x: x + 1.5, y } });
+    g.step();
+    expect(g.actor()!.position.y).toBeLessThan(5.9);
+    expect(g.actor()?.facing).toBe("right");
+    // Der Weg nach unten bleibt derselbe.
+    expect(g.actor()!.position.x).toBeGreaterThan(x);
+    g.patch({ actors: [{ ...g.actor()!, velocity: { x: 0, y: 0 } }] });
+    g.run(0.3, { a: { mine: true, aim: { x, y } } });
+    expect(g.heard("strandedHit")[0]?.weakSpot ?? false).toBe(false);
+  });
+
   it("dreht sich mit, wenn die Figur auf der Flucht an ihr vorbeiläuft", () => {
     const g = hunt([floor(14, { wetSeconds: 15, coverSeconds: 5, action: { phase: "idle", elapsedSeconds: 0, target: "a" } })]);
     g.run(0.3);

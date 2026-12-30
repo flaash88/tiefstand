@@ -225,7 +225,10 @@ function roam(step: Step, before: StrandedState, def: SpeciesDef, world: World):
   const isHanging = isClinging(actor, def, world);
   const isStanding = isStandingAt(world, def, actor.position);
   // In der Luft geht es dorthin weiter, wohin er lief. Der Seestern fällt gerade hinunter.
-  if (!isStanding && !isHanging) return actor.velocity.x === 0 && def.behavior !== "cling" ? { walk: headingOf(actor) * paceOf(actor, def) } : STILL;
+  if (!isStanding && !isHanging) {
+    if (prey && actor.coverSide) watch(step, actor, def, prey);
+    return actor.velocity.x === 0 && def.behavior !== "cling" ? { walk: headingOf(actor) * paceOf(actor, def) } : STILL;
+  }
 
   if (def.behavior === "cling" && !isHanging && actor.wetSeconds === 0) {
     const back = climbBack(step, actor, def, world);
@@ -359,12 +362,7 @@ const isCrowded = (step: Step, { id, position }: StrandedState, { width }: Speci
 /** Zum nächsten Platz, den die Figur nicht sieht. Gibt es keinen, einfach fort von ihr. Dort erholt er sich. */
 function hide(step: Step, actor: StrandedState, def: SpeciesDef, world: World, prey: PlayerState, isHanging: boolean): Stride {
   const eye = { x: prey.position.x, y: prey.position.y - step.content.tuning.player.height / 2 };
-  const isSideways = def.behavior === "scuttle";
-  const watch = () => {
-    const now = findStranded(step.state, actor.id);
-    if (isSideways && now) turn(step, now, sideTo(actor, prey.position.x));
-  };
-  watch();
+  watch(step, actor, def, prey);
   const isHidden = (at: Vec2) => !isLineOpen(world, eye, middleOf({ position: at }, def));
   if (isHidden(actor.position)) {
     const { tick } = step.state;
@@ -394,10 +392,19 @@ function hide(step: Step, actor: StrandedState, def: SpeciesDef, world: World, p
   const isWayKnown = side === wanted && Math.min(back, past) < Infinity;
   const stride = !isWayKnown ? advanceBy(step, actor, def, world, side, isHanging) : isCrowded(step, actor, def, side) ? STILL : go(step, actor, def, side);
   if (stride.walk !== 0 && side !== headingOf(actor)) updateStranded(step, actor.id, { coverTurnedAtTick: tick });
-  if (stride.walk !== 0 && isSideways) updateStranded(step, actor.id, { coverSide: side < 0 ? -1 : 1 });
-  watch();
+  if (stride.walk !== 0 && isSideways(def)) updateStranded(step, actor.id, { coverSide: side < 0 ? -1 : 1 });
+  watch(step, actor, def, prey);
   return stride;
 }
+
+const isSideways = (def: SpeciesDef) => def.behavior === "scuttle";
+
+/** Wer seitwärts flieht, lässt die Figur dabei nicht aus den Augen, auch nicht im Fallen. */
+function watch(step: Step, actor: StrandedState, def: SpeciesDef, prey: PlayerState): void {
+  const now = findStranded(step.state, actor.id);
+  if (isSideways(def) && now) turn(step, now, sideTo(actor, prey.position.x));
+}
+
 /** So lange bleibt er auf dem Weg zur Deckung bei der Seite, für die er sich entschieden hat. */
 const DECIDED_SECONDS = 0.5;
 

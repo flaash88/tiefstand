@@ -85,7 +85,7 @@ Die Aufgaben dazu entstehen mit Schritt 4.
 - [ ] Stufe 2: Wurfnetz, Tangsichel, Schleuder, Stolpertau, Rettungsring
 - [ ] Stufe 3: Entermesser, Bullauge, Spritze, Schwamm, Leuchtpistole, Nietzange, Nebelhorn
 - [ ] Stufe 4: Ankerkette, Spannarmbrust, Kippkübel
-- [ ] Zweite Verbesserung auch ohne Boss erreichbar
+- [ ] Zweite Verbesserung und die Rezepte aus Bossstücken auch ohne Boss erreichbar
 
 ## Im Feinschliff
 

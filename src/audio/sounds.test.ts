@@ -123,6 +123,52 @@ describe("Klänge", () => {
       expect(late("blow-crust")).toBeLessThan(late("blow-soft"));
     });
 
+    describe("vier Treffer, die man blind auseinanderhält", () => {
+      /** So legt `fight.ts` sie übereinander: Klang, Lautstärke, Tonhöhe. */
+      type Layer = readonly [SoundName, number, number];
+      const mix = (...layers: readonly Layer[]): Samples => {
+        const mixed = new Float32Array(1.6 * RATE);
+        for (const [name, gain, pitch] of layers) {
+          const samples = whole(name);
+          for (let i = 0; i < Math.min(mixed.length, samples.length / pitch); i++) mixed[i] = (mixed[i] ?? 0) + (samples[Math.floor(i * pitch)] ?? 0) * levelOf(name) * gain;
+        }
+        return mixed;
+      };
+      const crust = mix(["bite-hook", 0.2, 0.6], ["blow-crust", 1.3, 0.75], ["salt-dust", 1, 1]);
+      const soft = mix(["bite-hook", 1, 1], ["blow-soft", 1, 1]);
+      const shell = mix(["bite-hook", 1, 1], ["blow-shell", 1, 1], ["blow-soft", 0.75, 1]);
+      const heavy = mix(["bite-hook", 1.25, 0.84], ["blow-shell", 1.25, 0.84], ["blow-soft", 0.94, 0.84], ["heavy-blow", 1, 1]);
+      const broken = mix(["crust-broken", 1, 1], ["crust-burst", 1, 1]);
+      /** Anteil der Energie über dieser Tonhöhe. Zweimal gefiltert, sonst mogeln sich die Bässe mit hinein. */
+      const above = (samples: Samples, hertz: number) => {
+        const step = 1 - Math.exp((-2 * Math.PI * hertz) / RATE);
+        const pass = (input: Samples): Samples => {
+          let low = 0;
+          return input.map((value) => value - (low += step * (value - low)));
+        };
+        return energy(pass(pass(samples))) / energy(samples);
+      };
+
+      it("die Kruste ist dumpf und rieselt nach, das freie Tier ist lauter", () => {
+        expect(above(crust, 1000)).toBeLessThan(above(shell, 1000));
+        expect(above(crust, 1000) * energy(crust)).toBeLessThan(above(shell, 1000) * energy(shell) * 0.4);
+        for (const free of [soft, shell]) expect(energy(free)).toBeGreaterThan(energy(crust) * 2);
+        const late = (samples: Samples) => energy(samples.subarray(0.12 * RATE)) / energy(samples);
+        expect(late(crust)).toBeGreaterThan(late(shell) * 1.5);
+      });
+
+      it("der Bruch ist der hellste und hat viel mehr Wucht als der Schlag davor", () => {
+        expect(above(broken, 1000)).toBeGreaterThan(above(crust, 1000) * 2);
+        expect(energy(broken)).toBeGreaterThan(energy(crust) * 3);
+      });
+
+      it("ein voll ausgeholter Schlag geht in den Bauch, kein leichter kommt so tief", () => {
+        const deep = (samples: Samples) => energy(samples.map(((low) => (value: number) => (low += 0.012 * (value - low)))(0)));
+        for (const light of [soft, shell, crust]) expect(deep(heavy)).toBeGreaterThan(deep(light) * 6);
+        expect(above(heavy, 2000)).toBeLessThan(above(shell, 2000));
+      });
+    });
+
     it("der letzte Treffer wirkt doppelt so stark", () => {
       for (const bite of ["bite-hook", "bite-hammer", "bite-harpoon"] as const) {
         for (const blow of ["blow-soft", "blow-shell"] as const) {
