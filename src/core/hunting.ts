@@ -9,7 +9,7 @@ import { randomAt } from "./random";
 import { isLineOpen } from "./sight";
 import { spitAt } from "./spit";
 import { emit, type Step } from "./step";
-import { attackOf, countDown, findStranded, isClinging, nameOf, speciesOf, strandedOf, updateStranded } from "./stranded";
+import { attackOf, countDown, findStranded, isClinging, isRollingAttack, nameOf, speciesOf, strandedOf, updateStranded } from "./stranded";
 import type { World } from "./world";
 
 /** Wen er einmal bemerkt hat, den verliert er erst so viel weiter weg aus den Augen. */
@@ -158,7 +158,7 @@ function strike(step: Step, actor: StrandedState, def: SpeciesDef, isOver: boole
   const attack = attackOf(def, actor.action);
   const side = forward(actor);
   // Nass sticht der Igel im Stehen zu.
-  const isRolling = def.behavior === "roll" && !actor.action.wet;
+  const isRolling = isRollingAttack(def, actor.action);
   if (def.behavior !== "cling") {
     for (const player of step.state.players) {
       if (actor.action.struck?.includes(player.id) || isSafe(player)) continue;

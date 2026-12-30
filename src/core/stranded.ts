@@ -29,6 +29,10 @@ export const speciesOf = ({ species = [] }: GameContent, { species: id }: Pick<S
 /** Wie dieser Angriff zählt. Nass begonnen, gilt bis zum Ende, was `wetAttack` sagt. */
 export const attackOf = ({ attack, wetAttack }: Pick<SpeciesDef, "attack" | "wetAttack">, { wet = false }: Pick<ActorAction, "wet">): SpeciesAttack => (wet ? { ...attack, ...wetAttack } : attack);
 
+/** Ist dieser Angriff ein Rollen? Nass begonnen, sticht der Igel im Stehen zu. */
+export const isRollingAttack = ({ behavior }: Pick<SpeciesDef, "behavior">, { phase, wet }: Pick<ActorAction, "phase" | "wet">): boolean =>
+  behavior === "roll" && (phase === "announce" || phase === "attack") && !wet;
+
 /** Schützt die Kruste gerade? Nässe löst sie auf, schwere Treffer brechen sie, beides nur für eine Weile. */
 export const isCrusted = ({ crust, wetSeconds }: StrandedState): boolean => crust !== null && crust.brokenSeconds === 0 && wetSeconds === 0;
 
@@ -78,11 +82,10 @@ function startle(step: Step, actor: StrandedState): void {
   const def = speciesOf(step.content, actor);
   const { phase, target } = actor.action;
   if (!def || actor.isRescued || phase === "down") return;
-  const isBusy = phase === "announce" || phase === "attack";
   if (def.behavior === "scuttle") {
     updateStranded(step, actor.id, { coverSeconds: def.wetFlight?.seconds ?? 0, coverSide: 0, ...(phase === "announce" && { action: { phase: "idle", elapsedSeconds: 0, target } }) });
   }
-  if (def.behavior === "roll" && isBusy) updateStranded(step, actor.id, { action: { phase: "open", elapsedSeconds: 0, target } });
+  if (isRollingAttack(def, actor.action)) updateStranded(step, actor.id, { action: { phase: "open", elapsedSeconds: 0, target } });
   if (def.behavior === "cling" && isClinging(actor, def, step.worldOf(step.state))) {
     updateStranded(step, actor.id, { action: { phase: "down", elapsedSeconds: 0, target: null } });
     emit(step, "strandedDowned", nameOf(actor));

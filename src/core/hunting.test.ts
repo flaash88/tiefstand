@@ -459,6 +459,35 @@ describe("Kalkigel", () => {
       expect(g.actor()?.action.phase).toBe("idle");
     });
 
+    it("prallt er beim Zustechen nicht ab, wenn ihn ein Haken gegen die Wand stößt", () => {
+      // Die Wand beginnt bei x = 29.
+      const g = hunt([wet(28.48)], PIT, { x: 26, y: 3 });
+      g.runUntil(() => g.actor()?.action.phase === "announce");
+      g.run(0.85);
+      g.step({ a: { mine: true, aim: { x: 28.5, y: 3.5 } } });
+      g.runUntil(() => g.heard("strandedHit").length > 0);
+      expect(g.heard("strandedHit")).toMatchObject([{ actor: "urchin-1", weapon: "hook" }]);
+      expect(g.actor()?.action).toMatchObject({ phase: "attack", wet: true });
+      const { x } = g.actor()!.position;
+      g.runUntil(() => g.actor()?.action.phase === "open");
+      // Der Stoß hat ihn wirklich bis an die Wand gebracht.
+      expect(x).toBeGreaterThan(28.45);
+      expect(g.actor()?.position.x).toBeCloseTo(28.5, 1);
+      expect(g.heard("strandedCrashed")).toEqual([]);
+      expect(g.actor()).toMatchObject({ facing: "left", action: { wet: true } });
+      g.run(1.05);
+      expect(g.actor()?.action.phase).toBe("idle");
+    });
+
+    it("wirft ihn ein neuer Guss beim Zustechen nicht um, auch wenn er gerade trocken war", () => {
+      const g = hunt([wet(12.2, { wetSeconds: 0.3 })]);
+      g.runUntil(() => g.actor()?.action.phase === "announce" && g.actor()?.wetSeconds === 0);
+      g.patch({ water: { ...g.state().water, spills: [{ cells: [{ x: 11, y: 3 }, { x: 12, y: 3 }], secondsLeft: 0.1 }] } });
+      g.step();
+      expect(g.actor()?.wetSeconds).toBe(15);
+      expect(g.actor()?.action).toMatchObject({ phase: "announce", wet: true });
+    });
+
     it("rollt er auch dann nicht los, wenn er mitten im Zustechen trocknet", () => {
       const g = hunt([wet(12.2, { wetSeconds: 0.3 })]);
       g.runUntil(() => g.actor()?.action.phase === "attack");
