@@ -7,6 +7,7 @@ import { createFight, weaknessOf } from "./fight";
 import { beatsAt, dangerOf } from "./heartbeat";
 import { RATE, type Loops, type Rendered } from "./library";
 import { backgroundOf, cuesBetween, isDay, mixAt, type LoweringTime } from "./lowering";
+import { createLootEars } from "./loot";
 import { createMotion, groundOf, hasWetFeet, type Motion } from "./motion";
 import type { RenderedMusic } from "./music/fragments";
 import { createMusicPlayer, type MusicPlayer } from "./music/player";
@@ -256,7 +257,10 @@ export const mountAudio: MountAudio = (game) => {
       crumbledAt = game.state.tick;
     }),
     events.on("tileBuilt", ({ x, y, tile }) => playAt(`hit-${materialOf(tile)}`, { x: x + 0.5, y: y + 0.5 }, { pitch: 0.8, gain: 1.1 })),
-    events.on("itemCollected", ({ player, source }) => player === game.localPlayer && collected(source)),
+    events.on("itemCollected", ({ player, source, item, count, at }) => {
+      // Beute klingt erst, wenn sie bei der Figur ankommt.
+      if (player === game.localPlayer && !(source === "loot" && loot.spill(item, count, at))) collected(source);
+    }),
     // Alles auf einmal wieder da, das klingt wie ein Geschenk.
     events.on("bundleCollected", ({ player }) => player === game.localPlayer && collected("gift")),
     events.on("itemCrafted", ({ player }) => player === game.localPlayer && play("craft")),
@@ -283,6 +287,7 @@ export const mountAudio: MountAudio = (game) => {
   ];
 
   const fight = createFight(game, { at: playAt, own: play });
+  const loot = createLootEars(game, play);
   /** Wie ernst es gerade ist. Danach richtet sich der Rhythmus. */
   const threatOf = (own: PlayerState | undefined): Threat => {
     const isThreatened = game.focusOf(game.localPlayer).isThreatened ?? false;
@@ -468,6 +473,7 @@ export const mountAudio: MountAudio = (game) => {
     }
     move();
     fight.update(around?.isSubmerged ?? false);
+    loot.update();
     murmur(now, Math.min(1, (now - heardAt) / 1000));
     heardAt = now;
     strain();

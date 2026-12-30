@@ -2,6 +2,7 @@ import { TILE_SIZE, type ArtProvider, type MapObjectKind, type PixelImage } from
 import { drawBundle } from "./bundle";
 import { drawEffect, drawEffectLight } from "./combat/effects";
 import { drawAction } from "./combat/fighting";
+import { drawLoot } from "./combat/loot";
 import { drawProjectile } from "./combat/projectiles";
 import { drawDanger, drawStranded } from "./combat/stranded";
 import { drawItem } from "./icons";
@@ -88,6 +89,7 @@ export const art: ArtProvider = {
   drawEffect,
   drawEffectLight,
   drawProjectile,
+  drawLoot,
 
   drawObject(object) {
     if (isScenic(object)) return null;
