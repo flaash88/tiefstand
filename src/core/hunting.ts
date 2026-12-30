@@ -365,7 +365,6 @@ function hide(step: Step, actor: StrandedState, def: SpeciesDef, world: World, p
     return STILL;
   }
   const away = sideOf(eye.x, actor.position.x);
-  if (isHanging) return advanceBy(step, actor, def, world, away, true);
   const wayTo = (side: number) => {
     // Zwei Stellen nebeneinander, sonst liefe er über eine zu schmale hinaus und kehrte um. Direkt vor einer Wand genügt eine.
     let found: number | null = null;
@@ -378,11 +377,19 @@ function hide(step: Step, actor: StrandedState, def: SpeciesDef, world: World, p
     return Infinity;
   };
   // An der Figur vorbei nur, wenn es dort viel näher ist.
-  const [back, past] = [wayTo(away), wayTo(-away) * 2];
-  if (back === Infinity && past === Infinity) return advanceBy(step, actor, def, world, away, false);
-  const side = past < back ? -away : away;
-  return isCrowded(step, actor, def, side) ? STILL : go(step, actor, def, side);
+  const [back, past] = isHanging ? [Infinity, Infinity] : [wayTo(away), wayTo(-away) * 2];
+  const wanted = past < back ? -away : away;
+  // Bewegt sich die Figur, wechselt die bessere Seite womöglich in jedem Schritt. Er bleibt darum kurz bei seiner.
+  const { tick } = step.state;
+  const hasJustTurned = actor.coverTurnedAtTick !== undefined && (tick - actor.coverTurnedAtTick) * STEP_SECONDS < DECIDED_SECONDS;
+  const side = hasJustTurned ? forward(actor) : wanted;
+  const isWayKnown = side === wanted && Math.min(back, past) < Infinity;
+  const stride = !isWayKnown ? advanceBy(step, actor, def, world, side, isHanging) : isCrowded(step, actor, def, side) ? STILL : go(step, actor, def, side);
+  if (findStranded(step.state, actor.id)?.facing !== actor.facing) updateStranded(step, actor.id, { coverTurnedAtTick: tick });
+  return stride;
 }
+/** So lange bleibt er auf dem Weg zur Deckung bei der Seite, für die er sich entschieden hat. */
+const DECIDED_SECONDS = 0.5;
 
 /**
  * Derselbe Weg in feinen, festen Stellen, bis dicht an die Stufe oder Wand davor. Von überall auf dem Weg aus sind es dieselben.

@@ -30,9 +30,9 @@ export function* walkway(world: World, body: Body, from: Vec2, side: number, mos
     let y = at.y;
     if (isBlocked({ x, y })) {
       if (!climbs) return;
-      // Eine Stufe: Über ihm und darüber muss Platz sein.
+      // Eine Stufe: Über ihm und darüber muss Platz sein. Er springt erst, wenn er sie berührt.
       y -= STEP_UP;
-      if (isBlocked({ x: at.x, y }) || isBlocked({ x, y })) return;
+      if (isBlocked({ x: contactWith(body, x, side), y }) || isBlocked({ x, y })) return;
       // Nur ganze Stufen haben oben einen Boden. Auf ihn stellt er sich.
       y = Math.ceil(y - EPSILON);
       if (isBlocked({ x, y }) || isBlocked({ x, y: y - HEADROOM })) return;
@@ -43,6 +43,12 @@ export function* walkway(world: World, body: Body, from: Vec2, side: number, mos
     if (world.isUnderWater(x, landing - CONTACT * 10) || isClosed(at)) return;
     yield at;
   }
+}
+
+/** Wo er steht, wenn er die Kante berührt, in der er bei `x` schon steckt. */
+function contactWith({ width }: Body, x: number, side: number): number {
+  const column = Math.floor(x + (side * width) / 2);
+  return side > 0 ? column - width / 2 - EPSILON : column + 1 + width / 2 + EPSILON;
 }
 
 function landingBelow(world: World, body: Body, { x, y }: Vec2): number | null {
