@@ -386,6 +386,20 @@ describe("Spuckseestern", () => {
   });
 });
 
+describe("Spuckseestern in einer hohen Höhle", () => {
+  it("kommt mit einem einzigen Sprung zurück an die Decke, statt darunter auf und ab zu hüpfen", () => {
+    const cave = ["#".repeat(30), ...Array.from({ length: 7 }, () => ".".repeat(30)), "#".repeat(30)];
+    const g = hunt([stranded("star", 15, 8)], cave);
+    const heights: number[] = [];
+    for (let tick = 0; tick < 120; tick++) {
+      g.step();
+      heights.push(g.actor()!.position.y);
+    }
+    expect(heights.slice(1).filter((y, i) => y > heights[i]! + 0.001)).toEqual([]);
+    expect(heights[45]).toBeCloseTo(1.6, 2);
+  });
+});
+
 describe("Kalkigel", () => {
   const PIT = [".".repeat(30), "#............................#", "#............................#", "#............................#", "#".repeat(30)];
   it("rollt nach der Ankündigung los, trifft durch Berührung und prallt von der Wand ab", () => {

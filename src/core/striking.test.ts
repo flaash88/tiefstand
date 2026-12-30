@@ -198,6 +198,95 @@ describe("Schwere Schläge", () => {
   });
 });
 
+describe("Schwerer Haken", () => {
+  const wet = { wetSeconds: 15 };
+
+  it.each([["trocken", {}], ["nass", wet]])("zieht %s heran und wirft um", (_, change) => {
+    const g = fight([stranded("crab", 13, 4, change)]);
+    g.hold();
+    expect(g.actor()?.action.phase).toBe("down");
+    expect(g.heard("strandedHit")).toMatchObject([{ tug: "pulled" }]);
+    g.run(0.4);
+    expect(g.actor()?.position.x).toBeLessThan(12);
+    expect(g.actor()?.action.phase).toBe("down");
+  });
+
+  it("schadet Nassen beim Ziehen nicht, Trockenen schon", () => {
+    const damageOf = (change: object) => {
+      const g = fight([stranded("crab", 13, 4, change)]);
+      g.hold();
+      return g.heard("strandedHit")[0]?.damage;
+    };
+    expect(damageOf(wet)).toBe(0);
+    expect(damageOf(soft)).toBe(12);
+  });
+
+  it.each(["crab", "star", "urchin"])("danach zählt bei %s jeder Treffer als Schwachstelle, auch von vorn, und nur solange er liegt", (species) => {
+    const g = fight([stranded(species, 12.5, 4, { ...wet, health: 200 })]);
+    g.hold();
+    g.tap();
+    g.runUntil(() => g.actor()?.action.phase === "idle");
+    g.run(0.5);
+    g.tap();
+    expect(g.heard("strandedHit")).toMatchObject([{ damage: 0 }, { damage: 15, weakSpot: true }, { damage: 10, weakSpot: false }]);
+  });
+
+  it("legt auch offen, wer schon vom Hammer liegt, aber nicht länger", () => {
+    const g = fight([stranded("crab", 12.5, 4, { ...wet, action: { phase: "down", elapsedSeconds: 0.2, target: null } })]);
+    g.runUntil(() => g.heard("strandedHit").length > 0, { a: { mine: true } });
+    expect(g.actor()?.action.elapsedSeconds).toBeGreaterThan(0.5);
+    expect(g.actor()?.action.isExposed).toBe(true);
+  });
+
+  it("vom Hammer umgeworfen zählt bei der Krabbe weiter nur der Rücken", () => {
+    const g = fight([stranded("crab", 12, 4, { ...wet, action: { phase: "down", elapsedSeconds: 0, target: null } })]);
+    g.tap();
+    expect(g.actor()?.action.phase).toBe("down");
+    expect(g.heard("strandedHit").at(-1)).toMatchObject({ weakSpot: false });
+  });
+
+  it("doppelte Beute gibt es bei der Krabbe weiter nur für den Rücken", () => {
+    const g = fight([stranded("crab", 12.5, 4, { ...wet, health: 15 })]);
+    g.hold();
+    g.run(0.3);
+    g.tap();
+    expect(g.heard("strandedHit").at(-1)).toMatchObject({ weakSpot: true, isLast: true });
+    expect(g.counts().claw).toBe(1);
+  });
+
+  it("wer eben erst lag, stemmt sich dagegen: kein Zug, kein Umwerfen, und es wird gemeldet", () => {
+    const g = fight([stranded("crab", 13, 4, { ...wet, steadySeconds: 3 })]);
+    g.hold();
+    g.run(0.4);
+    expect(g.heard("strandedHit")).toMatchObject([{ tug: "braced", damage: 0 }]);
+    expect(g.actor()?.position.x).toBe(13);
+    expect(g.actor()?.action.phase).toBe("idle");
+  });
+
+  it("andere Schläge melden keinen Zug", () => {
+    const g = fight([stranded("crab", 12, 4)]);
+    g.tap();
+    expect(g.heard("strandedHit")[0]?.tug).toBeUndefined();
+  });
+
+  it.each([["trocken", 0], ["nass", 99]])("hält %s niemanden dauerhaft am Boden: Zwischen zwei Zügen steht er vier Sekunden", (_, wetSeconds) => {
+    const g = fight([stranded("crab", 12, 4, { wetSeconds, health: 9999 })]);
+    const phases: { lies: boolean; seconds: number }[] = [];
+    for (let i = 0; i < Math.round(20 / STEP_SECONDS); i++) {
+      const { action } = g.fighter();
+      g.step({ a: { mine: action?.kind !== "attack" || action.phase === "windup" } });
+      const lies = g.actor()?.action.phase === "down";
+      const last = phases.at(-1);
+      if (last?.lies === lies) last.seconds += STEP_SECONDS;
+      else phases.push({ lies, seconds: STEP_SECONDS });
+    }
+    const whole = phases.slice(1, -1);
+    expect(whole.length).toBeGreaterThan(4);
+    expect(Math.max(...whole.filter(({ lies }) => lies).map(({ seconds }) => seconds))).toBeLessThan(1.1);
+    expect(Math.min(...whole.filter(({ lies }) => !lies).map(({ seconds }) => seconds))).toBeGreaterThan(3.9);
+  });
+});
+
 describe("Harpune", () => {
   const armed = (...args: Parameters<typeof fight>) => {
     const g = fight(...args);
