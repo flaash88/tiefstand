@@ -76,13 +76,16 @@ export function dropFocus(): void {
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
 }
 
-/** `scale`: So viele CSS-Pixel ist ein Grafikpixel groß. Immer ganzzahlig, sonst werden Pixel ungleich. */
+/**
+ * `scale`: So viele CSS-Pixel ist ein Grafikpixel groß. Immer ganzzahlig, sonst werden Pixel ungleich. In Fenstern, die mit der
+ * Größe der Anzeige wachsen, rückt das Stylesheet ihn auf ganze Bildpunkte des Geräts (`--p3` für drei, siehe size.ts).
+ */
 export function pixelArt(image: PixelImage, scale: number, className = ""): HTMLCanvasElement {
   const canvas = el("canvas", `pixels ${className}`.trim());
   canvas.width = image.width;
   canvas.height = image.height;
-  canvas.style.width = `${image.width * scale}px`;
-  canvas.style.height = `${image.height * scale}px`;
+  canvas.style.width = `calc(${image.width} * var(--p${scale}, ${scale}px))`;
+  canvas.style.height = `calc(${image.height} * var(--p${scale}, ${scale}px))`;
   canvas.setAttribute("aria-hidden", "true");
   const context = canvas.getContext("2d");
   if (!context) throw new Error("Dieser Browser kann keine 2D-Grafik zeichnen");

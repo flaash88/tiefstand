@@ -90,7 +90,8 @@ Die Aufgaben dazu entstehen mit Schritt 4.
 
 ## Im Feinschliff
 
-- [ ] Schriftgröße, Größe der Oberfläche, Kontrast, Farben für Farbfehlsichtige
+- [x] Größe der Anzeige: klein, normal, groß
+- [ ] Schriftgröße, Kontrast, Farben für Farbfehlsichtige
 - [ ] Wackeln und Blitze aus, Untertitel für Geräusche, alle Tonregler
 - [ ] Weiterschlagen durch Halten
 - [ ] Große Tiere weniger unheimlich

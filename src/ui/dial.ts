@@ -86,7 +86,9 @@ export function createDial(onTuned: (radio: ObjectId, frequency: number) => void
   });
   // Man schiebt die Skala, nicht den Zeiger.
   scale.addEventListener("pointermove", ({ pointerId, clientX }) => {
-    if (drag?.pointer === pointerId) move(drag.at - (clientX - drag.x) / KHZ_PX);
+    // Bei großer Anzeige ist auch die Skala größer, als sie selbst weiß.
+    const zoom = scale.getBoundingClientRect().width / scale.offsetWidth || 1;
+    if (drag?.pointer === pointerId) move(drag.at - (clientX - drag.x) / (KHZ_PX * zoom));
   });
   const drop = ({ pointerId }: PointerEvent) => {
     if (drag?.pointer === pointerId) drag = null;
