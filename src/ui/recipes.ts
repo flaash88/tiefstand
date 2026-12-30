@@ -1,6 +1,6 @@
 /** Ordnet die Rezepte: was gerade geht, Lieblinge, Gruppen, Suche. Ohne Browser, damit es sich testen lässt. */
 import type { GameContent, ItemId, PlayerState, RecipeDef, RecipeGroup, RecipeId, StationId } from "../contracts";
-import { itemDef, itemName, recipeView } from "./views";
+import { itemDef, itemName, recipeView, type CostView, type RecipeView } from "./views";
 
 /** Gruppen für Tasche und Craften. `material`: Was nur in etwas anderem steckt, auch wenn man es selbst craftet. */
 export type Group = RecipeGroup | "material";
@@ -111,6 +111,19 @@ export function sectionsOf(
     ...section("favourites", rest.filter(({ isFavourite }) => isFavourite).toSorted(byRank)),
     ...GROUPS.flatMap((group) => section(group, rest.filter((entry) => !entry.isFavourite && entry.group === group).toSorted(byRank))),
   ];
+}
+
+/** Das angeheftete Rezept am Bildschirmrand. */
+export interface PinView {
+  /** Nur, was noch fehlt. */
+  readonly missing: readonly CostView[];
+  readonly status: Exclude<RecipeView["status"], "owned">;
+}
+
+/** `null`: Es ist fertig, man hat es schon, und ein zweites braucht niemand. */
+export function pinView(content: GameContent, recipe: RecipeDef, player: PlayerState, inHarbor: boolean, stations: readonly StationId[] = []): PinView | null {
+  const { cost, status } = recipeView(content, recipe, player, inHarbor, stations);
+  return status === "owned" ? null : { missing: cost.filter(({ need, have }) => have < need), status };
 }
 
 export type Move = "next" | "previous" | "nextSection" | "previousSection" | "first" | "last";

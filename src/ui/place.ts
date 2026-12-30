@@ -1,4 +1,4 @@
-import { TILE_SIZE, type PlayerState, type Vec2 } from "../contracts";
+import { TILE_SIZE, type GameHandle, type PlayerState, type Vec2 } from "../contracts";
 import type { LocateWorld } from "../contracts/modules";
 
 /** Ein Punkt der Welt am Bildschirm und die Größe eines Felds, beides in CSS-Bildpunkten. */
@@ -25,6 +25,27 @@ export interface Box {
 }
 
 const overlaps = (a: Box, b: Box) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+
+/** So weit reicht das Dach über die Wohnräume hinaus, in Feldern. */
+const ROOF = 3;
+/** So weit reicht die Luft um die Figur, in Feldern. */
+const AIR = 1.6;
+
+/** Läge etwas an diesem Platz auf dem Haus, der Figur oder ihrer Luft? Dann soll es zurücktreten. */
+export function createInTheWay({ content }: Pick<GameHandle, "content">, locate: LocateWorld | undefined): (box: Box, player: PlayerState) => boolean {
+  const homes = content.map.objects.filter((object) => object.kind === "harbor");
+  return (box, { position: { x, y } }) => {
+    const kept = [
+      ...homes.map((home) => ({ left: home.x, top: home.y - ROOF, right: home.x + home.width, bottom: home.y + home.height })),
+      { left: x - AIR, top: y - content.tuning.player.height / 2 - AIR, right: x + AIR, bottom: y },
+    ];
+    return kept.some(({ left, top, right, bottom }) => {
+      const from = toScreen(locate, { x: left, y: top });
+      const to = toScreen(locate, { x: right, y: bottom });
+      return from !== null && to !== null && overlaps(box, { left: from.x, top: from.y, right: to.x, bottom: to.y });
+    });
+  };
+}
 
 /** So weit muss `box` hinauf, bis sie nichts davon mehr verdeckt. 0: Sie steht schon frei. */
 export function liftOver(box: Box, obstacles: readonly (Box | null)[]): number {

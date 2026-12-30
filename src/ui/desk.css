@@ -69,6 +69,15 @@
 #ui .recipe:hover:not(.selected) { background: var(--ink-soft); }
 #ui .nothing { padding: 20px 8px; color: var(--salt-dim); }
 
+/* Neu und noch nicht angesehen. Blau, denn Bernstein gehört dem Wichtigsten und Rot der Luft. */
+.new-dot { position: absolute; width: 6px; height: 6px; background: var(--sea); box-shadow: 0 -2px 0 var(--sea), 0 2px 0 var(--sea), -2px 0 0 var(--sea), 2px 0 0 var(--sea), 0 0 0 4px var(--ink); pointer-events: none; }
+#ui .recipe { position: relative; }
+.recipe .new-dot { left: 4px; top: 6px; }
+.cell .new-dot { right: 1px; top: 1px; }
+#ui .desk-tab { position: relative; }
+.desk-tab .new-dot { right: -10px; top: 0; }
+.bag-button .new-dot { left: 1px; top: 1px; }
+
 /* ---- Das gewählte Rezept ---- */
 
 .detail { min-height: 0; overflow-y: auto; padding: 3px; display: flex; flex-direction: column; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
@@ -79,8 +88,10 @@
 .detail .portrait.made { animation: made 0.45s ease-out; }
 #ui .detail .name { font: 400 var(--t2)/1.1 var(--pixel); }
 #ui .detail .about p { font-size: 14.5px; line-height: 1.4; color: var(--salt); text-wrap: pretty; }
-#ui .star { display: flex; align-items: center; gap: 8px; min-height: 28px; font-size: 14px; color: var(--salt-dim); }
-#ui .star[aria-pressed="true"] { color: var(--salt); }
+.marks { display: flex; flex-wrap: wrap; gap: 2px 20px; margin-top: 10px; }
+#ui :is(.star, .pin) { display: flex; align-items: center; gap: 8px; min-height: 28px; font-size: 14px; color: var(--salt-dim); }
+#ui :is(.star, .pin)[aria-pressed="true"] { color: var(--salt); }
+#ui .pin.hidden, #ui .pin[aria-pressed="true"] .off, #ui .pin:not([aria-pressed="true"]) .on { display: none; }
 
 #ui .costs { margin: 14px 0 12px; display: grid; gap: 10px; }
 .costs li { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; gap: 14px; align-items: center; min-height: 48px; }
@@ -222,7 +233,7 @@ html.dragging #ui button:hover { filter: none; }
   .detail .portrait { --dot: 11px; padding: 12px; }
   #ui .detail .name { font-size: var(--t3); }
   #ui .detail .about p { font-size: 18px; }
-  #ui .star { font-size: 16px; }
+  #ui :is(.star, .pin) { font-size: 16px; }
   #ui .costs { margin: 22px 0 18px; gap: 14px; }
   .costs li { grid-template-columns: 48px minmax(0, 1fr) auto; gap: 18px; min-height: 62px; }
   .costs .picture { --dot: 4px; }

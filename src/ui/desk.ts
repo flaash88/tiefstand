@@ -5,8 +5,11 @@ import type { Bag } from "./bag";
 import { createBagPage } from "./bagPage";
 import { createCraftPage } from "./craftPage";
 import { button, dropFocus, el, keepConfirmKeys, onTap, sizedArt } from "./dom";
+import { createDot } from "./dot";
 import type { Hands } from "./hands";
 import type { Hotbar } from "./hotbar";
+import type { Memory } from "./memory";
+import type { News } from "./news";
 import type { Page, PageTools } from "./page";
 import { figureOnScreen } from "./place";
 import { drawSign } from "./signs";
@@ -33,6 +36,8 @@ export interface DeskOptions {
   readonly tooltip: Tooltip;
   readonly hands: Hands;
   readonly hotbar: Hotbar;
+  readonly memory: Memory;
+  news(): News;
   onToggle(isOpen: boolean): void;
   /** Lässt alle gehaltenen Tasten los, bevor jemand tippt. */
   release(): void;
@@ -40,7 +45,7 @@ export interface DeskOptions {
 }
 
 /** Tasche und Craften am PC, zwei Reiter in einem Fenster. Es liegt neben der Figur und hält das Spiel nicht an. */
-export function createDesk(game: GameHandle, { tooltip, hands, hotbar, onToggle, release, locate }: DeskOptions): Desk {
+export function createDesk(game: GameHandle, { tooltip, hands, hotbar, memory, news, onToggle, release, locate }: DeskOptions): Desk {
   let isOpen = false;
   /** C öffnet wieder, was zuletzt vorn war. */
   let tab: Tab = "craft";
@@ -104,7 +109,7 @@ export function createDesk(game: GameHandle, { tooltip, hands, hotbar, onToggle,
 
   /* ---- Reiter ---- */
 
-  const toolsFor = (own: Tab): PageTools => ({ tooltip, hands, hotbar, search, close, isShown: () => isOpen && tab === own });
+  const toolsFor = (own: Tab): PageTools => ({ tooltip, hands, hotbar, memory, news, search, close, isShown: () => isOpen && tab === own });
   const craftPage = createCraftPage(game, toolsFor("craft"));
   const bagPage = createBagPage(game, toolsFor("carried"), (recipe) => {
     search.value = "";
@@ -116,11 +121,12 @@ export function createDesk(game: GameHandle, { tooltip, hands, hotbar, onToggle,
 
   const names: Readonly<Record<Tab, string>> = { carried: texts.carried.title, craft: texts.bag.tabs.craft };
   const tabs = (["carried", "craft"] as const).map((id) => {
-    const node = button("desk-tab", names[id], el("kbd", "", texts.desk.keys.tab), names[id]);
+    const dot = createDot();
+    const node = button("desk-tab", names[id], el("kbd", "", texts.desk.keys.tab), names[id], dot.node);
     node.setAttribute("role", "tab");
     node.tabIndex = -1;
     onTap(node, () => switchTo(id));
-    return { id, node };
+    return { id, node, dot };
   });
   const tabRow = el("div", "desk-tabs", ...tabs.map((entry) => entry.node));
   tabRow.setAttribute("role", "tablist");
@@ -149,7 +155,7 @@ export function createDesk(game: GameHandle, { tooltip, hands, hotbar, onToggle,
 
   /** Reihum durch die Knöpfe des Reiters, die keine eigene Taste haben. Tab wechselt ja schon den Reiter, und Umschalt weicht aus. */
   function nextButton(): void {
-    const buttons = [...stage.querySelectorAll<HTMLButtonElement>("button:not([role=option], .cell, .make, .star)")].filter((node) => node.checkVisibility());
+    const buttons = [...stage.querySelectorAll<HTMLButtonElement>("button:not([role=option], .cell, .make, .star, .pin)")].filter((node) => node.checkVisibility());
     const at = buttons.findIndex((node) => node === document.activeElement);
     buttons[(at + 1) % buttons.length]?.focus();
   }
@@ -263,6 +269,8 @@ export function createDesk(game: GameHandle, { tooltip, hands, hotbar, onToggle,
       latest = { player, inHarbor };
       giveWay(player);
       pages[tab].update(player, inHarbor);
+      const { items, recipes } = news();
+      for (const { id, dot } of tabs) dot.show((id === "carried" ? items : recipes).size > 0);
     },
     destroy() {
       window.removeEventListener("pointerdown", clickedAway, { capture: true });

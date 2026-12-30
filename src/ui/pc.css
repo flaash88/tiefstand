@@ -57,6 +57,36 @@ html[data-cursor="none"] { cursor: none; }
 #ui .slot kbd.quick { left: auto; right: -4px; }
 .slot .count { position: absolute; right: 2px; bottom: -1px; padding: 0 3px; background: var(--ink); }
 .slot .count:empty { display: none; }
+/* Güsse im Hilfsmittel, wie auf der rechten Maustaste. */
+.slot .drops { position: absolute; left: 0; right: 0; bottom: 3px; display: flex; justify-content: center; gap: 4px; }
+.slot .drops:empty { display: none; }
+.drop { width: 8px; height: 8px; background: var(--ink); box-shadow: inset 0 0 0 2px var(--salt-dim), 0 0 0 2px var(--ink); }
+.drop.full { background: var(--sea); box-shadow: 0 0 0 2px var(--ink); }
+#ui .slot.waits .picture { opacity: 0.45; }
+/* Die Pause bis zum nächsten Bissen läuft nach unten ab. */
+.slot::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--wait, 0) * 100%); background: rgb(11 30 42 / 0.62); pointer-events: none; }
+
+/* ---- Was vom Essen noch wirkt ---- */
+
+.effect { --dot: 2px; position: absolute; left: calc(100% + 14px); bottom: 3px; display: grid; place-items: center; pointer-events: auto; }
+.effect > * { grid-area: 1 / 1; }
+.effect .ring { padding: 2px; background: rgb(11 30 42 / 0.92); border-radius: 50%; }
+.effect.begins { animation: bump 0.28s ease-out; }
+.effect.ending .ring { animation: ending 1s steps(2, jump-none) infinite; }
+@keyframes ending { to { opacity: 0.35; } }
+
+/* ---- Angeheftetes Rezept ---- */
+
+.pinned { position: absolute; right: calc(var(--right) + 2px); top: calc(var(--top) + 78px); box-sizing: border-box; width: 214px; display: grid; gap: 6px; padding: 9px 12px 10px; background: rgb(11 30 42 / 0.92); border-left: 3px solid var(--line-text); transition: opacity 0.25s; }
+.pinned.yielding { opacity: 0; }
+.pinned .head, .pinned .lacks { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: center; gap: 9px; }
+.pinned .lacks { font-size: 14px; }
+.pinned .lacks b { color: var(--salt-dim); }
+.pinned p { font-size: 14px; line-height: 1.35; }
+.pinned.done { animation: farewell 1.8s ease-in both; }
+@keyframes farewell { 0% { background: #1c4050; } 60% { opacity: 1; } 100% { opacity: 0; } }
+.save-warning:not(.hidden) ~ .pinned { top: calc(var(--top) + 156px); }
+#ui:is(.side-open, .talking) .pinned, #ui[data-controls="touch"] :is(.pinned, .new-dot) { display: none; }
 
 .prompt { display: flex; align-items: center; gap: 8px; padding: 6px 12px !important; font-weight: 700; }
 .prompt kbd { font-size: 13px; }
@@ -124,7 +154,6 @@ html[data-cursor="none"] { cursor: none; }
 .gear { padding-right: 14px; margin-right: 3px; border-right: 3px solid var(--line-dim); }
 .slot .picture, .plate .picture { display: grid; place-items: center; }
 #ui .slot.food { margin-left: 14px; }
-#ui .slot.boosted { --frame: var(--line-text); }
 #ui .slot.eaten { animation: bump 0.28s ease-out; }
 .plate {
   position: relative;
@@ -145,10 +174,9 @@ html[data-cursor="none"] { cursor: none; }
 .plate .does { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .plate .amount { height: 14px; color: var(--salt-dim); }
 .plate .amount:empty { display: none; }
-.plate .drop { display: inline-block; width: 8px; height: 8px; margin: 2px 5px 0 0; background: transparent; box-shadow: inset 0 0 0 2px var(--salt-dim); }
-.plate .drop.full { background: var(--sea); box-shadow: none; }
+.plate .drop { display: inline-block; margin: 2px 6px 0 2px; }
 .plate.idle :is(.picture, .words) { opacity: 0.45; }
-.plate.busy :is(.picture, .words) { opacity: 0.55; }
+.plate.busy :is(.picture, .does) { opacity: 0.55; }
 .press { display: grid; place-items: center; min-width: 24px; }
 #ui .hotbar[data-aims="mouse"] .press kbd, #ui .hotbar[data-aims="keys"] .press .mouse { display: none; }
 /* Füllt sich beim Ausholen. Ist der Balken voll, wird der Schlag schwer. */
@@ -183,7 +211,7 @@ html[data-cursor="none"] { cursor: none; }
 /* ---- Im Kampf ---- */
 
 #ui.fighting:not(.side-open) :is(.materials, .bag-button, .menu-button):not(:hover, :focus-visible, :focus-within) { opacity: 0.28; transition-duration: 0.25s; }
-#ui[data-controls="keys"].fighting:not(.side-open) :is(.quests, .compass) { opacity: 0.28; transition-duration: 0.25s; }
+#ui[data-controls="keys"].fighting:not(.side-open) :is(.quests, .compass, .pinned) { opacity: 0.28; transition-duration: 0.25s; }
 
 /* ---- Schwierigkeit ---- */
 

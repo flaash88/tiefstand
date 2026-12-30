@@ -1,7 +1,8 @@
-import type { DialogChoiceId, GameHandle } from "../contracts";
+import type { DialogChoiceId, DialogId, GameHandle } from "../contracts";
 import type { LocateWorld } from "../contracts/modules";
 import texts from "../../content/texte/oberflaeche.json";
 import { button, el, onTap, pixelArt } from "./dom";
+import type { Heard } from "./memory";
 import { figureOnScreen } from "./place";
 import { drawPortrait } from "./portraits";
 import { dialogView, ownPlayer, type DialogView } from "./views";
@@ -28,7 +29,13 @@ export interface Dialog {
 }
 
 /** Gespräch am unteren Rand, oder oben, wenn es sonst auf der Figur läge. Ohne Auswahl blättert ein Tipp irgendwohin weiter, mit Auswahl zählen nur die Antworten. */
-export function createDialog(game: GameHandle, onToggle: (isOpen: boolean) => void, locate?: LocateWorld): Dialog {
+export function createDialog(
+  game: GameHandle,
+  onToggle: (isOpen: boolean) => void,
+  /** Jede Stelle, die jemand gesehen hat, und jede Antwort. Zum Nachlesen. */
+  onHeard: (dialog: DialogId, heard: Heard) => void,
+  locate?: LocateWorld,
+): Dialog {
   const box = el("div", "dialog-box framed");
   box.setAttribute("aria-live", "polite");
   const node = el("div", "dialog hidden", box);
@@ -47,6 +54,7 @@ export function createDialog(game: GameHandle, onToggle: (isOpen: boolean) => vo
     if (!shown || !isSettled()) return;
     const { dialog, node: at } = shown.running;
     game.dispatch({ type: "chooseInDialog", dialog, node: at, choice });
+    onHeard(dialog, [at, choice]);
   };
   onTap(node, advance);
 
@@ -102,6 +110,7 @@ export function createDialog(game: GameHandle, onToggle: (isOpen: boolean) => vo
       if (view) {
         render(view);
         giveWay();
+        onHeard(view.running.dialog, [view.running.node]);
       } else {
         box.replaceChildren();
         node.classList.remove("on-top");

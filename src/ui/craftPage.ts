@@ -2,7 +2,9 @@ import type { CommandFailure, GameHandle, ItemId, PlayerState, RecipeDef, Recipe
 import { drawItem } from "../art/icons";
 import texts from "../../content/texte/oberflaeche.json";
 import { button, el, onRightClick, onTap, replay, setText, sizedArt as art } from "./dom";
+import { createDot } from "./dot";
 import { createFavourites } from "./favourites";
+import type { News } from "./news";
 import { NOTE_MS } from "./note";
 import type { Page, PageTools } from "./page";
 import { filtersOf, moved, sectionsOf, type Filter, type Move, type Section, type SectionId } from "./recipes";
@@ -40,7 +42,7 @@ export interface CraftPage extends Page {
 }
 
 /** Craften: links die Rezepte, rechts das gewählte groß, unten, was man dabeihat. */
-export function createCraftPage(game: GameHandle, { tooltip, search, hands, hotbar, close, isShown }: PageTools): CraftPage {
+export function createCraftPage(game: GameHandle, { tooltip, search, hands, hotbar, memory, news, close, isShown }: PageTools): CraftPage {
   const { content } = game;
   const favourites = createFavourites();
   let sections: readonly Section[] = [];
@@ -61,7 +63,9 @@ export function createCraftPage(game: GameHandle, { tooltip, search, hands, hotb
       const { item, count } = recipe.result;
       const name = itemName(content, item);
       const star = art(drawSign("favourites", DULL), "sign favourite");
-      const node = button("recipe", count > 1 ? `${name} ×${count}` : name, icon(item, "picture"), el("strong", "", name), star, count > 1 ? el("span", "times", `×${count}`) : "");
+      const label = count > 1 ? `${name} ×${count}` : name;
+      const dot = createDot();
+      const node = button("recipe", label, dot.node, icon(item, "picture"), el("strong", "", name), star, count > 1 ? el("span", "times", `×${count}`) : "");
       node.dataset.recipe = recipe.id;
       node.id = `rezept-${recipe.id}`;
       // Durch die Liste geht es mit den Pfeiltasten. Tab springt an ihr vorbei.
@@ -79,7 +83,7 @@ export function createCraftPage(game: GameHandle, { tooltip, search, hands, hotb
         craftMany(recipe);
       });
       hotbar.attachDrag(node, () => item);
-      return [recipe.id, { recipe, node, star }] as const;
+      return [recipe.id, { recipe, node, star, dot, label }] as const;
     }),
   );
   const heads = new Map<SectionId, HTMLElement>();
@@ -156,6 +160,9 @@ export function createCraftPage(game: GameHandle, { tooltip, search, hands, hotb
   const starLabel = el("span");
   const star = button("star", texts.desk.favourite, el("span", "stars"), starLabel, el("kbd", "", texts.desk.keys.favourite));
   onTap(star, toggleFavourite);
+  const pinLabel = el("span");
+  const pin = button("pin", texts.desk.pin, art(drawSign("pin", IVORY), "sign off"), art(drawSign("pin", AMBER), "sign on"), pinLabel, el("kbd", "", texts.desk.keys.pin));
+  onTap(pin, togglePin);
   const costs = el("ul", "costs");
   const makeLabel = el("span", "", texts.bag.make);
   const make = button("make", texts.bag.make, el("kbd", "", texts.desk.keys.craft), makeLabel);
@@ -168,7 +175,7 @@ export function createCraftPage(game: GameHandle, { tooltip, search, hands, hotb
     if (recipe) craftMany(recipe);
   });
   const hint = el("p", "hint");
-  const detail = el("div", "detail", el("div", "about", portrait, el("div", "", title, words, star)), costs, el("div", "act", make, hint));
+  const detail = el("div", "detail", el("div", "about", portrait, el("div", "", title, words)), el("div", "marks", star, pin), costs, el("div", "act", make, hint));
 
   function toggleFavourite(): void {
     if (selected === null) return;
@@ -176,6 +183,13 @@ export function createCraftPage(game: GameHandle, { tooltip, search, hands, hotb
     arrange();
     describe();
     settle();
+  }
+
+  /** Angeheftet ist höchstens eines. Was man schon hat und nur einmal braucht, lässt sich nicht anheften. */
+  function togglePin(): void {
+    if (selected === null || pin.classList.contains("hidden")) return;
+    memory.change({ pinned: memory.now().pinned === selected ? null : selected });
+    describe();
   }
 
   /** Was man schon hat und nur einmal braucht: nur noch, woraus es ist. */
@@ -250,6 +264,11 @@ export function createCraftPage(game: GameHandle, { tooltip, search, hands, hotb
     hint.classList.toggle("answer", said !== null || place !== null);
     const isFavourite = favourites.all().has(recipe.id);
     star.setAttribute("aria-pressed", String(isFavourite));
+    const isPinned = memory.now().pinned === recipe.id;
+    pin.classList.toggle("hidden", isOwned);
+    pin.setAttribute("aria-pressed", String(isPinned));
+    pin.setAttribute("aria-label", isPinned ? texts.desk.unpin : texts.desk.pin);
+    setText(pinLabel, isPinned ? texts.desk.unpin : texts.desk.pin);
     setText(starLabel, texts.desk.favourite);
     star.firstElementChild?.replaceChildren(art(isFavourite ? drawSign("favourites", AMBER) : drawSign("star", IVORY), "sign"));
   }
@@ -264,6 +283,7 @@ export function createCraftPage(game: GameHandle, { tooltip, search, hands, hotb
       if (id === null) reader.removeAttribute("aria-activedescendant");
       else reader.setAttribute("aria-activedescendant", `rezept-${id}`);
     }
+    if (id !== null && isShown() && news().recipes.has(id)) memory.change({ recipes: [...memory.now().recipes, id] });
     describe();
     // Unter der Maus rollt nichts weg, sonst ginge der zweite Klick daneben.
     if (isRevealed) reveal();
@@ -284,6 +304,18 @@ export function createCraftPage(game: GameHandle, { tooltip, search, hands, hotb
     for (const [id, { recipe, node, star: sign }] of rows) {
       node.classList.toggle("ready", viewOf(recipe, player).status === "ready");
       sign.classList.toggle("hidden", !liked.has(id));
+    }
+  }
+
+  let marked: News["recipes"] | null = null;
+  function markNew(): void {
+    const { recipes } = news();
+    if (recipes === marked) return;
+    marked = recipes;
+    for (const [id, { node, dot, label }] of rows) {
+      const isNew = recipes.has(id);
+      dot.show(isNew);
+      node.setAttribute("aria-label", isNew ? `${label}, ${texts.desk.isNew}` : label);
     }
   }
 
@@ -390,10 +422,15 @@ export function createCraftPage(game: GameHandle, { tooltip, search, hands, hotb
         if (!repeat) toggleFavourite();
         return true;
       }
+      if (code === "KeyH") {
+        if (!repeat) togglePin();
+        return true;
+      }
       return false;
     },
     update(player: PlayerState, isInHarbor: boolean) {
-      const now = [player.inventory, player.selectedPlaceable, isInHarbor, player.fighter?.equipment, player.fighter?.hand, game.state.progress.stations];
+      markNew();
+      const now = [player.inventory, player.selectedPlaceable, isInHarbor, player.fighter?.equipment, player.fighter?.hand, game.state.progress.stations, memory.now().pinned];
       if (now.every((value, index) => value === seen[index])) return;
       const isFirst = seen.length === 0;
       seen = now;

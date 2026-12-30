@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { GameContent, ItemDef, PlayerState, RecipeDef } from "../contracts";
 import { createSoloSession } from "../core/soloSession";
 import { testContent, testMap } from "../core/testContent";
-import { filtersOf, groupOf, groupOfItem, GROUPS, moved, sectionsOf, type Filter } from "./recipes";
+import { filtersOf, groupOf, groupOfItem, GROUPS, moved, pinView, sectionsOf, type Filter } from "./recipes";
 import { loadWorld } from "../engine/content";
 import { ownPlayer } from "./views";
 
@@ -143,4 +143,17 @@ it("wählt das erste Rezept, wenn das bisherige nicht mehr dasteht", () => {
   const sections = sectionsOf(content, carrying({}), true, new Set(), "kalk");
   expect(moved(sections, "saege", "next")).toBe("block");
   expect(moved([], "saege", "next")).toBeNull();
+});
+
+describe("Angeheftetes Rezept", () => {
+  const recipeOf = (id: string) => content.recipes.find((recipe) => recipe.id === id) as RecipeDef;
+  it("nennt nur, was noch fehlt", () => {
+    expect(pinView(content, recipeOf("tasche"), carrying({ kalk: 2 }), false)).toEqual({ status: "missingItems", missing: [{ item: "kalk", need: 5, have: 2 }] });
+    expect(pinView(content, recipeOf("tasche"), carrying({ kalk: 5 }), false)).toEqual({ status: "ready", missing: [] });
+  });
+  it("sagt, wenn es am Ort liegt, und verschwindet, wenn man es hat", () => {
+    expect(pinView(content, recipeOf("suppe"), carrying({ holz: 1 }), false)).toEqual({ status: "harborOnly", missing: [] });
+    expect(pinView(content, recipeOf("tasche"), carrying({ tasche: 1 }), false)).toBeNull();
+    expect(pinView(content, recipeOf("block"), carrying({ block: 3 }), false)?.status).toBe("missingItems");
+  });
 });

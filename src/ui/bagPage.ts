@@ -4,6 +4,9 @@ import texts from "../../content/texte/oberflaeche.json";
 import { isPresent } from "../core/objects";
 import { carriedGroups, stepped, usesOf, type Step } from "./carried";
 import { button, el, onRightClick, onTap, replay, setText, sizedArt } from "./dom";
+import { createDot } from "./dot";
+import { gadgetView } from "./fight";
+import type { News } from "./news";
 import { NOTE_MS } from "./note";
 import type { Page, PageTools } from "./page";
 import { fits, placeOf, PLACES } from "./places";
@@ -29,7 +32,7 @@ const verbOf = (def: ItemDef): Verb | null => {
 };
 
 /** Die Tasche: links alles, was man dabeihat, rechts das gewählte Ding und wofür man es braucht. */
-export function createBagPage(game: GameHandle, { tooltip, hands, hotbar, search, close, isShown }: PageTools, showRecipe: (id: RecipeId) => void): Page {
+export function createBagPage(game: GameHandle, { tooltip, hands, hotbar, memory, news, search, close, isShown }: PageTools, showRecipe: (id: RecipeId) => void): Page {
   const { content } = game;
   let selected: ItemId | null = null;
   let shown: readonly ItemId[] = [];
@@ -45,7 +48,8 @@ export function createBagPage(game: GameHandle, { tooltip, hands, hotbar, search
     content.items.map(({ id, kind }) => {
       const count = el("span", "count");
       const number = el("kbd", "hidden");
-      const node = button("cell", itemName(content, id), icon(id), count, number);
+      const dot = createDot();
+      const node = button("cell", itemName(content, id), icon(id), count, number, dot.node);
       node.id = `ding-${id}`;
       node.tabIndex = -1;
       node.setAttribute("role", "option");
@@ -64,7 +68,7 @@ export function createBagPage(game: GameHandle, { tooltip, hands, hotbar, search
         close();
       });
       hotbar.attachDrag(node, () => id);
-      return [id, { node, count, number }] as const;
+      return [id, { node, count, number, dot }] as const;
     }),
   );
   const wear = WEAR.map((place) => {
@@ -203,7 +207,9 @@ export function createBagPage(game: GameHandle, { tooltip, hands, hotbar, search
     const isAlone = isSingle(content, id);
     // Das Werkzeug lässt sich nicht weglegen. Ist es schon in der Hand, gibt es nichts zu drücken.
     const isHeldTool = def.kind === "tool" && isUsed;
-    setText(amount, isAlone ? (isWorn ? texts.carried.worn : isHeldTool ? texts.carried.held : "") : texts.carried.count.replace("{count}", String(countOf(player.inventory, id))));
+    const level = gadgetView(content, player, id);
+    const inside = level ? (level.full > 0 ? texts.carried.level.replace("{full}", String(level.full)).replace("{total}", String(level.total)) : texts.carried.levelEmpty) : "";
+    setText(amount, isAlone ? [isWorn ? texts.carried.worn : isHeldTool ? texts.carried.held : "", inside].filter(Boolean).join(" ") : texts.carried.count.replace("{count}", String(countOf(player.inventory, id))));
 
     const verb = verbOf(def);
     act.classList.toggle("hidden", verb === null && def.kind !== "tool");
@@ -246,6 +252,7 @@ export function createBagPage(game: GameHandle, { tooltip, hands, hotbar, search
   function select(id: ItemId | null, isRevealed = true): void {
     if (said && said.item !== id) said = null;
     selected = id;
+    if (id !== null && isShown() && news().items.has(id)) memory.change({ items: [...memory.now().items, id] });
     for (const [item, { node }] of cells) {
       node.classList.toggle("selected", item === id);
       node.setAttribute("aria-selected", String(item === id));
@@ -263,6 +270,19 @@ export function createBagPage(game: GameHandle, { tooltip, hands, hotbar, search
   }
 
   const node = el("div", "page", el("div", "workspace", el("div", "shelf", list), detail));
+
+  let marked: News["items"] | null = null;
+  function markNew(): void {
+    const { items } = news();
+    if (items === marked) return;
+    marked = items;
+    for (const [id, { node: cell, dot }] of cells) {
+      const isNew = items.has(id);
+      dot.show(isNew);
+      const name = itemName(content, id);
+      cell.setAttribute("aria-label", isNew ? `${name}, ${texts.desk.isNew}` : name);
+    }
+  }
 
   return {
     node,
@@ -297,8 +317,9 @@ export function createBagPage(game: GameHandle, { tooltip, hands, hotbar, search
       return false;
     },
     update(player: PlayerState) {
+      markNew();
       const { progress } = game.state;
-      const now = [player.inventory, player.selectedPlaceable, player.hotbar, player.fighter?.equipment, player.fighter?.hand, progress.repairedSluices, progress.openedSluices];
+      const now = [player.inventory, player.selectedPlaceable, player.hotbar, player.fighter?.equipment, player.fighter?.hand, player.fighter?.charges, progress.repairedSluices, progress.openedSluices];
       if (now.every((value, index) => value === seen[index])) return;
       const isFirst = seen.length === 0;
       seen = now;
