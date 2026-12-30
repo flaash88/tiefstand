@@ -30,6 +30,11 @@ export class EffectLayer {
     private readonly snap: (value: number) => number,
   ) {}
 
+  /** Malt sie, solange noch niemand zusieht. Beim ersten Schlag hielte das Malen sonst das Bild an. */
+  prepare(kinds: readonly EffectKind[]): void {
+    for (const kind of kinds) this.framesOf(kind);
+  }
+
   /** `false`: Dafür gibt es noch kein Bild. */
   play(kind: EffectKind, { x, y }: Vec2, side: number): boolean {
     const layers = this.framesOf(kind).flatMap((frames, i) => {

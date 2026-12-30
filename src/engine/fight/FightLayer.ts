@@ -1,5 +1,5 @@
 import type * as Phaser from "phaser";
-import { STEP_SECONDS, TILE_SIZE, type ArtProvider, type EffectKind, type GameContent, type PlayerId, type PlayerState, type ProjectileKind, type ProjectileState, type Vec2 } from "../../contracts";
+import { STEP_SECONDS, TILE_SIZE, type ArtProvider, type EffectKind, type GameContent, type HarpoonState, type PlayerId, type PlayerState, type ProjectileKind, type ProjectileState, type Vec2 } from "../../contracts";
 import { handOf } from "../../core/fighter";
 import { harpoonOf } from "../../core/striking";
 import type { GameSession } from "../../core/soloSession";
@@ -7,6 +7,7 @@ import { DEPTH } from "../depth";
 import type { Stage } from "../Stage";
 import { addTexture } from "../textures";
 import { EffectLayer } from "./EffectLayer";
+import { bounceAt, type Bounce } from "./bounce";
 import { LootLayer } from "./LootLayer";
 import { Particles, type Burst } from "./Particles";
 import { figureOf, HURT_SECONDS, watchHarpoon, type FigureNow } from "./figureAction";
@@ -27,6 +28,9 @@ const GRIP = 4;
 const SHAKE_SECONDS = 0.2;
 /** Ein Treffer hält das Bild so lange an, der letzte doppelt. Siehe SPIELBUCH.md, Abschnitt 4. */
 const HIT_STOP_SECONDS = 0.05;
+
+/** Was ein Treffer auf ein Tier zeigt. */
+const BLOWS = ["crust", "shatter", "flesh", "heavy"] as const;
 
 const STONE = [0xd8d2c0, 0xa79f8e, 0x716a60];
 const DUST = [0xcfc6b0, 0xb4ab98];
@@ -56,6 +60,8 @@ interface Shown {
   hurtSeconds: number;
   /** Rückstoß: Seite, zu der es sie schiebt, und Zeit seit dem Treffer. */
   recoil: { readonly side: number; age: number };
+  /** Ihr letzter Treffer auf eine Kruste: Seite, zu der die Harpune abprallt, und Zeit seitdem. */
+  bounce: { readonly side: number; age: number };
 }
 
 /**
@@ -93,6 +99,7 @@ export class FightLayer {
     if (!this.content.tuning.combat) return;
     addTexture(scene.textures, GLOW, drawGlow());
     addTexture(scene.textures, PICKAXE, drawPickaxe());
+    this.effects.prepare(BLOWS);
     this.listen();
   }
 
@@ -133,7 +140,8 @@ export class FightLayer {
     if (!harpoon) return;
     const side = player.facing === "left" ? -1 : 1;
     const hand = handOf({ ...player, position: feet }, this.content);
-    this.stretch(shown.line, { x: hand.x * TILE_SIZE + side * REACH, y: hand.y * TILE_SIZE + 1 }, { x: harpoon.position.x * TILE_SIZE, y: harpoon.position.y * TILE_SIZE });
+    const { x, y } = this.bounceOf(harpoon);
+    this.stretch(shown.line, { x: hand.x * TILE_SIZE + side * REACH, y: hand.y * TILE_SIZE + 1 }, { x: harpoon.position.x * TILE_SIZE + x, y: harpoon.position.y * TILE_SIZE + y });
   }
 
   /** Vor jedem Rechenschritt: Von hier gleitet alles weiter. */
@@ -145,8 +153,9 @@ export class FightLayer {
   update(lapse: number, ran: number, pendingSeconds: number): void {
     this.shakeLeft = Math.max(0, this.shakeLeft - lapse);
     const seconds = ran;
-    for (const { recoil, hit } of this.figures.values()) {
+    for (const { recoil, hit, bounce } of this.figures.values()) {
       recoil.age += seconds;
+      bounce.age += seconds;
       hit.age += seconds;
     }
     this.particles.update(seconds, this.session.world);
@@ -195,6 +204,8 @@ export class FightLayer {
     events.on("gadgetFilled", ({ player }) => this.splashAt(player, 8));
     events.on("gadgetEmpty", ({ player }) => this.splashAt(player, 2));
     events.on("projectileLanded", ({ projectile, at, on }) => {
+      // Was ein Treffer auf ein Tier zeigt, hängt von der Kruste ab und kommt mit `strandedHit`.
+      if (on === "stranded") return;
       const [kind, colors] = on === "water" ? (["splash", WATER] as const) : projectile === "spit" ? (["slime", SLIME] as const) : (["chips", STONE] as const);
       this.show(kind, 1, { at, count: projectile === "spit" ? 14 : 7, colors, velocity: { x: 0, y: -2 }, spread: 4, seconds: 0.4 });
     });
@@ -232,11 +243,14 @@ export class FightLayer {
       const middle = middleOf(actor, at);
       // Die Splitter lösen sich dort, wo die Waffe trifft, und fliegen von dort zurück und hoch.
       const contact = { x: middle.x - side * widthOf(species) * 0.4, y: middle.y };
-      const [kind, colors] = crusted ? (["chips", SALT] as const) : hideOf(species) === "soft" ? (["slime", SLIME] as const) : (["chips", SHELL] as const);
-      // Wer nur gezogen wird, verliert auch nichts.
+      // Wer nur gezogen wird, verliert nichts, also spritzt auch nichts.
+      const [kind, colors] = crusted ? (["crust", SALT] as const) : damage === 0 ? (["dust", DUST] as const) : (["flesh", hideOf(species) === "soft" ? SLIME : SHELL] as const);
       const count = damage === 0 ? 3 : (heavy ? 18 : 12) * force;
       this.show(kind, side, { at: contact, count, colors, velocity: { x: -side * 2, y: -5 }, spread: 5 * Math.sqrt(force), seconds: 0.5, size: isLast || heavy ? 2 : 1 });
+      if (heavy && (damage > 0 || crusted)) this.show("heavy", side, { at: middle, count: 10, colors: DUST, velocity: { x: 0, y: -0.6 }, spread: 5, seconds: 0.45, size: 2, weight: 0 });
       if (heavy || isLast) this.rattle(isLast ? 3 : 2);
+      const shooter = this.figures.get(player);
+      if (shooter && crusted) shooter.bounce = { side: -side, age: 0 };
     });
     events.on("strandedSettled", ({ actor, at, outcome }) => {
       const middle = middleOf(actor, at);
@@ -250,7 +264,10 @@ export class FightLayer {
     });
     events.on("crustChanged", ({ actor, at, change }) => {
       const middle = middleOf(actor, at);
-      if (change === "broken") this.stranded.crack(actor);
+      if (change === "broken") {
+        this.stranded.crack(actor);
+        this.show("shatter", 1, { at: middle, count: 12, colors: SALT, velocity: { x: 0, y: -4 }, spread: 7, seconds: 0.6, size: 2 });
+      }
       if (change === "broken" || change === "cracked") {
         this.particles.burst({ at: middle, count: change === "broken" ? 22 : 9, colors: SALT, velocity: { x: 0, y: -4 }, spread: 5, seconds: 0.6, size: 2 });
       }
@@ -306,7 +323,7 @@ export class FightLayer {
   private add(id: PlayerId): Shown {
     const line = this.stage.put(this.scene.add.rectangle(0, 0, 1, 1, 0xd8c8a0).setOrigin(0, 0.5), DEPTH.figures);
     const pickaxe = Array.from({ length: TRAIL + 1 }, () => this.stage.put(this.scene.add.image(0, 0, PICKAXE).setOrigin(0.06, 0.5).setVisible(false), DEPTH.particles + 0.1));
-    const shown: Shown = { line, pickaxe, hit: { at: { x: 0, y: 0 }, age: Infinity }, isHarpoonOut: false, sinceCatch: Infinity, hurtSeconds: 0, recoil: { side: 1, age: Infinity } };
+    const shown: Shown = { line, pickaxe, hit: { at: { x: 0, y: 0 }, age: Infinity }, isHarpoonOut: false, sinceCatch: Infinity, hurtSeconds: 0, recoil: { side: 1, age: Infinity }, bounce: { side: 1, age: Infinity } };
     this.figures.set(id, shown);
     return shown;
   }
@@ -357,6 +374,13 @@ export class FightLayer {
     line.setPosition(from.x, from.y).setScale(Math.max(1, Math.hypot(to.x - from.x, to.y - from.y)), 0.7).setRotation(Math.atan2(to.y - from.y, to.x - from.x));
   }
 
+  /** Hält die Kruste, prallt die Harpune ab. Nur wer an der Leine hängt, hält sie fest. */
+  private bounceOf({ player, position, isReturning }: HarpoonState): Bounce {
+    const { side = 1, age = Infinity } = this.figures.get(player)?.bounce ?? {};
+    const room = Math.abs(position.x - (this.feetOf(player)?.x ?? position.x)) * TILE_SIZE;
+    return bounceAt(isReturning ? age : Infinity, side, room);
+  }
+
   /** Spucke ist Gefahr und leuchtet auch nachts. Die eigene Harpune ist keine. */
   private addShot(shot: ProjectileState): Shot {
     const isDanger = shot.kind === "spit";
@@ -373,7 +397,8 @@ export class FightLayer {
       const { image, glow } = this.shots.get(shot.id) ?? this.addShot(shot);
       const x = (shot.position.x + shot.velocity.x * pendingSeconds) * TILE_SIZE;
       const y = (shot.position.y + shot.velocity.y * pendingSeconds) * TILE_SIZE;
-      image.setPosition(this.snap(x), this.snap(y));
+      const bounce = shot.kind === "harpoon" ? this.bounceOf(shot) : null;
+      image.setPosition(this.snap(x + (bounce?.x ?? 0)), this.snap(y + (bounce?.y ?? 0)));
       glow?.setPosition(image.x, image.y);
       if (shot.kind === "spit") {
         image.setRotation(Math.atan2(shot.velocity.y, shot.velocity.x));
@@ -383,8 +408,8 @@ export class FightLayer {
       // Auf dem Rückweg wird sie rückwärts gezogen und zeigt weiter nach vorn. Steckt sie, bleibt sie, wie sie ist.
       const isMoving = Math.hypot(shot.velocity.x, shot.velocity.y) > 0.5;
       const turn = shot.isReturning ? Math.PI : 0;
-      image.setOrigin(0.85, 0.5);
-      if (isMoving) image.setRotation(Math.atan2(shot.velocity.y, shot.velocity.x) + turn);
+      image.setOrigin(bounce?.turn ? 0.5 : 0.85, 0.5);
+      if (isMoving) image.setRotation(Math.atan2(shot.velocity.y, shot.velocity.x) + turn + (bounce?.turn ?? 0));
     }
     for (const [id, { image, glow }] of this.shots) {
       if (projectiles.some((shot) => shot.id === id)) continue;

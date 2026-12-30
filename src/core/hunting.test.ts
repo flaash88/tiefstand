@@ -155,9 +155,11 @@ describe("Salzkrabbe", () => {
     expect(g.actor()?.facing).toBe("right");
     // Der Weg nach unten bleibt derselbe.
     expect(g.actor()!.position.x).toBeGreaterThan(x);
-    g.patch({ actors: [{ ...g.actor()!, velocity: { x: 0, y: 0 } }] });
-    g.run(0.3, { a: { mine: true, aim: { x, y } } });
-    expect(g.heard("strandedHit")[0]?.weakSpot ?? false).toBe(false);
+    // Beide auf gleicher Höhe unten, ihre Flucht dauert noch an.
+    g.runUntil(() => g.actor()!.position.y > 5.9 && g.player().position.y > 5.9);
+    expect(g.actor()?.coverSeconds).toBeGreaterThan(2);
+    g.tap(g.actor()!.position);
+    expect(g.heard("strandedHit")).toMatchObject([{ weakSpot: false, damage: 10 }]);
   });
 
   it("dreht sich mit, wenn die Figur auf der Flucht an ihr vorbeiläuft", () => {
