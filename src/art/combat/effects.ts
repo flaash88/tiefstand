@@ -3,6 +3,7 @@ import { RIM } from "../landscape/figure";
 import { DRY_LIME, DRY_ROCK, INK } from "../stilprobe/palette";
 import { Canvas, type Color, hash, pick, type Ramp } from "../stilprobe/pixels";
 import { SALT, SLIME, WATER } from "./beast";
+import { drawBlow, drawBlowLight, isBlow } from "./blows";
 
 /**
  * Kurze Effekte. Schon das erste Bild zeigt sie voll da, denn genau dieses steht beim Anhalten still. Danach werden es schnell
@@ -158,8 +159,9 @@ function paintCrumble(canvas: Canvas, age: number): void {
 const blankCrumble = () => new Canvas(128, 80, -64, -40);
 const blank = () => new Canvas(72, 56, -36, -28);
 
-export const drawEffect = (kind: EffectKind): readonly PixelImage[] =>
-  Array.from({ length: kind === "crumble" ? CRUMBLE_FRAMES : FRAMES }, (_, index) => {
+export function drawEffect(kind: EffectKind): readonly PixelImage[] {
+  if (isBlow(kind)) return drawBlow(kind);
+  return Array.from({ length: kind === "crumble" ? CRUMBLE_FRAMES : FRAMES }, (_, index) => {
     if (kind === "crumble") {
       const canvas = blankCrumble();
       paintCrumble(canvas, index / CRUMBLE_FRAMES);
@@ -173,12 +175,14 @@ export const drawEffect = (kind: EffectKind): readonly PixelImage[] =>
     else paintDrops(canvas, age, index, 963, [SLIME[4] ?? 0, SLIME[3] ?? 0, SLIME[1] ?? 0], true);
     return canvas.toImage();
   });
+}
 
-export const drawEffectLight = (kind: EffectKind): readonly PixelImage[] =>
-  kind !== "chips"
-    ? []
-    : Array.from({ length: FRAMES }, (_, index) => {
-        const canvas = blank();
-        paintStar(canvas, index);
-        return canvas.toImage();
-      });
+export function drawEffectLight(kind: EffectKind): readonly PixelImage[] {
+  if (isBlow(kind)) return drawBlowLight(kind);
+  if (kind !== "chips") return [];
+  return Array.from({ length: FRAMES }, (_, index) => {
+    const canvas = blank();
+    paintStar(canvas, index);
+    return canvas.toImage();
+  });
+}

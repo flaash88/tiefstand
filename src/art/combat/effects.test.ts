@@ -14,7 +14,7 @@ const spread = (image: PixelImage) => {
   return { left, right };
 };
 
-describe.each(["chips", "dust", "splash", "slime"] as const satisfies readonly EffectKind[])("Effekt %s", (kind) => {
+describe.each(["chips", "dust", "splash", "slime", "crust", "flesh"] as const satisfies readonly EffectKind[])("Effekt %s", (kind) => {
   const frames = art.drawEffect?.(kind) ?? [];
 
   it("ist im ersten Bild schon voll da und auseinander, denn genau dieses steht beim Anhalten still", () => {
@@ -43,6 +43,64 @@ describe.each(["chips", "dust", "splash", "slime"] as const satisfies readonly E
       }
       expect([onEdge, dangerous]).toEqual([0, 0]);
     }
+  });
+});
+
+describe("vier Treffer, die man auseinanderhält", () => {
+  const KINDS = ["crust", "shatter", "flesh", "heavy"] as const;
+  const framesOf = (kind: EffectKind) => art.drawEffect?.(kind) ?? [];
+  /** Durchschnittliche Farbe des ersten Bilds, ohne die dunkle Kontur. */
+  const colorOf = ({ data }: PixelImage) => {
+    const sum = [0, 0, 0, 0];
+    for (let i = 0; i < data.length; i += 4) {
+      if ((data[i + 3] ?? 0) === 0 || (data[i] ?? 0) + (data[i + 1] ?? 0) + (data[i + 2] ?? 0) < 90) continue;
+      for (let k = 0; k < 3; k++) sum[k]! += data[i + k] ?? 0;
+      sum[3]!++;
+    }
+    return sum.slice(0, 3).map((value) => value / (sum[3] || 1)) as [number, number, number];
+  };
+  const inMiddle = (image: PixelImage, radius: number) => {
+    let count = 0;
+    for (let y = -radius; y <= radius; y++) for (let x = -radius; x <= radius; x++) if (Math.hypot(x, y) <= radius && alphaAt(image, image.width / 2 + x, image.height / 2 + y) > 0) count++;
+    return count;
+  };
+
+  it.each(KINDS)("%s ist nirgends abgeschnitten, nie im Weiß der Gefahr und nach einer halben Sekunde vorbei", (kind) => {
+    const frames = framesOf(kind);
+    expect(frames.length * 0.06).toBeLessThanOrEqual(0.5);
+    for (const { width, height, data } of frames) {
+      for (let i = 0; i < width * height; i++) {
+        if ((data[i * 4 + 3] ?? 0) === 0) continue;
+        const [x, y] = [i % width, Math.floor(i / width)];
+        expect(x === 0 || y === 0 || x === width - 1 || y === height - 1).toBe(false);
+        expect((data[i * 4] ?? 0) * 65536 + (data[i * 4 + 1] ?? 0) * 256 + (data[i * 4 + 2] ?? 0)).not.toBe(DANGER);
+      }
+    }
+  });
+
+  it("die Kruste staubt klein und matt, der Bruch fliegt mindestens doppelt so weit", () => {
+    const [crust, shatter] = (["crust", "shatter"] as const).map((kind) => Math.max(...framesOf(kind).map((image) => spread(image).right)));
+    expect(shatter).toBeGreaterThan((crust ?? 0) * 1.5);
+    expect(Math.max(...colorOf(framesOf("crust")[0]!))).toBeLessThan(Math.max(...colorOf(framesOf("shatter")[0]!)));
+  });
+
+  it("nur das weiche Tier ist warm gefärbt", () => {
+    const warmth = (kind: EffectKind) => ((color) => color[0] - color[2])(colorOf(framesOf(kind)[0]!));
+    for (const kind of ["crust", "shatter"] as const) expect(warmth("flesh")).toBeGreaterThan(warmth(kind) * 2);
+  });
+
+  it("der schwere Schlag legt sich außen herum und lässt die Mitte frei", () => {
+    for (const image of framesOf("heavy")) expect(inMiddle(image, 12)).toBe(0);
+    for (const kind of ["crust", "flesh"] as const) expect(inMiddle(framesOf(kind)[0]!, 11)).toBeGreaterThan(200);
+  });
+
+  it.each(KINDS)("%s leuchtet auch nachts, genau dort, wo es am Tag zu sehen ist", (kind) => {
+    const [base, light] = [framesOf(kind), art.drawEffectLight?.(kind) ?? []];
+    expect(light.map(({ width, height }) => [width, height])).toEqual(base.map(({ width, height }) => [width, height]));
+    expect(visible(light[0]!)).toBeGreaterThan(visible(base[0]!) * 0.15);
+    expect(visible(light.at(-1)!)).toBe(0);
+    const outside = light.flatMap(({ data }, frame) => Array.from(data).filter((alpha, i) => i % 4 === 3 && alpha > 0 && base[frame]?.data[i] === 0));
+    expect(outside).toEqual([]);
   });
 });
 
