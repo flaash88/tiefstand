@@ -1,6 +1,7 @@
 import type { GameSession } from "../../core/soloSession";
 import { createBoutLog, HEARD, type BoutResult } from "./boutLog";
 import { ROOM, type Practice } from "./practiceRoom";
+import { resultLines, resultToShow } from "./resultLines";
 
 const STYLE = `
 .practice { position: absolute; left: 50%; top: var(--top, 12px); transform: translateX(-50%); width: 600px; box-sizing: border-box; padding: 7px 10px;
@@ -23,20 +24,6 @@ function make<K extends keyof HTMLElementTagNameMap>(tag: K, text = "", ...child
   node.textContent = text;
   node.append(...children);
   return node;
-}
-
-const number = (value: number) => value.toLocaleString("de", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-
-/** So steht es am Ende eines Kampfs da, eine Zeile je Eintrag. */
-export function resultLines({ isWon, seconds, before, hits, damage, rescued, used }: BoutResult, nameOf: (id: string) => string): readonly string[] {
-  const { texts } = ROOM;
-  const time = `${number(seconds)} ${texts.seconds}`;
-  const items = used.map(({ item, count, heavy }) => `${nameOf(item)} ${count}×${heavy > 0 ? ` (${heavy} ${texts.heavy})` : ""}`);
-  return [
-    `${isWon ? texts.won : texts.lost}, ${time}${before === null ? "" : `, ${texts.before} ${number(before)} ${texts.seconds}`}`,
-    `${texts.hits}: ${hits}${damage > 0 ? ` (−${damage})` : ""}${rescued > 0 ? `, ${texts.rescued}: ${rescued}` : ""}`,
-    `${texts.used}: ${items.join(", ") || texts.nothing}`,
-  ];
 }
 
 /** Kleine Tafel: die sechs Lagen, ihre Tasten und am Ende das Ergebnis. */
@@ -77,11 +64,11 @@ export function showPracticePanel(parent: HTMLElement, session: GameSession, pra
       log.begin(practice.bout.id, practice.bout.actors.length);
       buttons.forEach((button, i) => button.classList.toggle("now", ROOM.bouts[i] === practice.bout));
     }
-    // Das Ergebnis bleibt stehen, bis der nächste Kampf entschieden ist.
-    if (!log.result || shown === log.result) return;
-    shown = log.result;
-    const [head = "", ...rest] = resultLines(shown, nameOf);
-    result.replaceChildren(make("strong", head), ...rest.map((line) => make("p", line)));
+    const next = resultToShow(shown, log.result, practice.bout.id);
+    if (next === shown) return;
+    shown = next;
+    const [head = "", ...rest] = shown ? resultLines(shown, nameOf) : [];
+    result.replaceChildren(...(shown ? [make("strong", head), ...rest.map((line) => make("p", line))] : []));
   };
   update();
 }

@@ -49,8 +49,8 @@ export interface GameEventMap {
   /** Volle Stunde, `hour` von 0 bis 23. */
   hourStruck: { day: number; hour: number };
 
-  /** Material ist im Inventar gelandet. */
-  itemCollected: ByPlayer & ItemStack & { source: "mined" | "pickup" | "gift" | "loot" };
+  /** Material ist im Inventar gelandet. `at`: Mitte des Tiers, aus dem es kommt, nur bei `loot`. */
+  itemCollected: ByPlayer & ItemStack & { source: "mined" | "pickup" | "gift" | "loot"; at?: Vec2 };
   itemCrafted: ByPlayer & { recipe: RecipeId; result: ItemStack };
   tileMined: ByPlayer & TilePos & { tile: TileId };
   tileBuilt: ByPlayer & TilePos & { tile: TileId };

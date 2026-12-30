@@ -56,6 +56,7 @@ function goHome(step: Step, actor: StrandedState, health: number): void {
     action: { phase: "idle", elapsedSeconds: 0, target: null },
     isOutwitted: false,
     coverSeconds: 0,
+    coverSide: 0,
     pauseSeconds: 0,
     unreachedSeconds: 0,
     unseenSeconds: 0,

@@ -10,7 +10,7 @@ Ziel: ein Riff, eine Schleuse, eine Stimme. Zuerst allein, dann zu zweit. Regeln
 4. **Daniel testet am PC** und gibt frei oder schickt Feedback
 5. **Nachbessern:** F8, M8, M9, K5. Dann gleichzeitig **Sehen und Hören:** M7 (vorgezogen), M10, M11, M12, K6 und **Fundament:** F9, F10. Danach **Kampf im Riff** mit der Karte, in zwei Hälften:
    - **5a Die drei kleinen Gegner:** F11, dann gleichzeitig F12, K7, M13, M14, danach K8 und M18, nebenbei M20 (die Eröffnung). **Daniel testet die sechs Lagen.** Der Boss beginnt erst, wenn sich der Kampf gut anfühlt.
-   - **5b Der Kalkrücken, die Karte und was noch fehlt:** F13, F14, F15, M15, M16, M17, M19, K9, K10. Daniel testet das ganze Riff.
+   - **5b Der Kalkrücken, die Karte und was noch fehlt:** F13, F14, F15, F16, M15, M16, M17, M19, M21, K9, K10, K11. Daniel testet das ganze Riff.
 6. **Koop:** F5, dann M6, M5 und K4
 7. **Daniel testet zu zweit** und gibt frei. Danach geht es nach `SPIELBUCH.md`, Abschnitt 22, weiter.
 
@@ -151,7 +151,7 @@ Voraussetzung: F11
 - Wasser wirkt überall gleich: Guss, Schwall, Restsee, Regen
 - Retten statt besiegen, mit derselben Beute. Wiederkommen nach 3 Tagen, nie nahe am Hafen oder Rastplatz.
 - Einfacher Rastplatz zum Aufwachen und Heilen. Schwierigkeit: Gemütlich, Normal, Rau.
-- `?kampf` öffnet einen Übungsraum mit den sechs Lagen aus `SPIELBUCH.md`, Abschnitt 22, jede mit Alt und einer Ziffer wählbar (die Ziffern allein gehören der Schnellleiste) und mit R sofort wiederholbar. Er misst Dauer, Treffer, benutzte Waffen und Essen und zeigt das am Ende. Der eigene Spielstand bleibt unberührt.
+- `?kampf` öffnet einen Übungsraum mit den sechs Lagen aus `SPIELBUCH.md`, Abschnitt 22, jede mit Alt und einer Ziffer wählbar (die Ziffern allein gehören der Schnellleiste) und mit R sofort wiederholbar. Er misst Dauer, eigene Treffer und Fehlschläge, Schaden mit und ohne Kruste, eingesteckte Treffer, benutzte Waffen und Essen und zeigt das am Ende. Beim Wechsel der Lage verschwindet das Ergebnis. Der eigene Spielstand bleibt unberührt.
 - Alles im Kern, für mehrere Spieler gedacht, mit Tests. Ein Treffer reagiert im nächsten Bild.
 - Kein Kampf unter Wasser. „Wehren und jagen“ kommt mit Schritt 4b.
 
@@ -177,6 +177,14 @@ Voraussetzung: **Daniels Freigabe der sechs Lagen.** Zwei PRs. Regeln in `SPIELB
 - **Bauvorschau:** Der Kern sagt vor dem Setzen, ob es geht, und nennt den Grund. Halten baut weiter.
 - „Ich stecke fest“ im Kern, ohne Abkürzung und ohne Gewinn
 - **Ruderblatt:** Abfangen und Gegenschlag. So bauen, dass das Bullauge es später mitbenutzt. Fund als Objekt, das jeder Spieler einmal bekommt.
+
+### F16: Dinge aus Beute
+Voraussetzung: **Daniels Freigabe der sechs Lagen.** Regeln in `SPIELBUCH.md`, Abschnitt 8, 9 und 11.
+
+- Beute nach der Tabelle: ein sicheres Stück, das zweite für Schwäche **oder** Rettung, je Begegnung höchstens eines. Der Bonus bleibt beim Laden erhalten.
+- Hangklemme und Prallkeil im Kern, mit Vorschau. Der Spuckbalg kommt erst nach Daniels Test.
+- Zu zweit: Wer ein Rezept als Zweiter zum ersten Mal baut, zahlt keine Tierbeute.
+- Geschenk an geretteten Stellen: nach drei Tagen ein Stück, das nächste erst nach dem Abholen
 
 ### F5: Koop
 Voraussetzung: Daniels Freigabe des Prototyps
@@ -401,6 +409,12 @@ Voraussetzung: F13, M13. Grafik-Chat. Ablauf in `SPIELBUCH-GEHEIM.md`.
 - Drei Abschnitte mit eigener Haltung, eigene Ankündigungen, Bossmusik. Man hört ihn, bevor man ihn sieht.
 - Bilder und Clips für Daniel nur vom Beginn des Kampfes, nie von der Wahl am Ende
 
+### M21: Dinge aus Beute, Bild und Bedienung
+Voraussetzung: F16
+
+- **Grafik-Chat:** Hangklemme und Prallkeil in der Welt und in der Hand, Abseilen, das Umklappen beim Aufprall, eigene Töne. Man soll ohne Text verstehen, was sie tun.
+- **Fenster-Chat:** Am Zeichen der Beute sieht man, ob es ein Stück war oder beide. Die Tasche nennt bei neuer Beute zuerst das Ding, das man daraus gleich bauen kann.
+
 ## Kodo
 
 ### K1: Inhalte des Riffs
@@ -472,6 +486,13 @@ Voraussetzung: F15 für das Ruderblatt, die Checkliste sofort
 - Test für Funde: Jede Waffe, die man findet, bleibt nach jeder Schleuse erreichbar.
 - Test für Strecken: Es bleiben immer mindestens 8 Sekunden Luft übrig.
 - `CHECKLISTE.md` durchgehen und den Stand eintragen. Danach vor jeder Freigabe durch Daniel.
+
+### K11: Beute in Zahlen
+Voraussetzung: F16 für die Dinge, die Daten sofort nach Daniels Freigabe der sechs Lagen
+
+- Beute, Bonus und Preise nach `SPIELBUCH.md`, Abschnitt 8 und 9, als Daten
+- Tests, je einmal allein und zu zweit, mit leerem Lager: Nach der ersten Begegnung lässt sich etwas Neues bauen. Kein Gegenstand verlangt mehr als drei Begegnungen. Wer nur rettet, bekommt alles, was man durch Kämpfen bekommt.
+- Eine siebte Lage im Übungsraum: Krabbe mit Hangklemme am Hang, Igel mit Prallkeil auf offenem Boden
 
 ### K4: Koop-Prüfung
 Voraussetzung: F5

@@ -4,6 +4,9 @@ import { pourPath } from "./pouring";
 import { isCrusted } from "./stranded";
 import { fight, fightContent, stranded } from "./testCombat";
 
+const hall = fightContent([...Array.from({ length: 4 }, () => ".".repeat(30)), "#".repeat(30)], { x: 10, y: 3 });
+/** Dieselbe Halle, aber sie sehen die Figur. */
+const sighted = { ...hall, species: (hall.species ?? []).map((def) => ({ ...def, sight: 10 })) };
 const soft = { crust: { hits: 0, brokenSeconds: 99 } };
 
 describe("Treffer", () => {
@@ -19,6 +22,24 @@ describe("Treffer", () => {
     expect(left({ ...soft, facing: "right" })).toMatchObject([25, { weakSpot: true }]);
     // 40 − 10 × 1,5 × 0,3 = 35,5
     expect(left({ facing: "right" })[0]).toBe(36);
+  });
+
+  it("der Rücken zählt erst, wenn man wirklich hinter ihr steht und nicht noch halb in ihr", () => {
+    const isWeak = (x: number, facing: "left" | "right") => {
+      const g = fight([stranded("crab", x, 4, { ...soft, facing })]);
+      g.tap();
+      return g.heard("strandedHit")[0]?.weakSpot;
+    };
+    expect(isWeak(10.7, "right")).toBe(false);
+    expect(isWeak(11.1, "right")).toBe(true);
+    expect(isWeak(11.1, "left")).toBe(false);
+  });
+
+  it("eine fliehende Krabbe trifft man von vorn", () => {
+    const g = fight([stranded("crab", 11.8, 4, { wetSeconds: 15, coverSeconds: 5, action: { phase: "idle", elapsedSeconds: 0, target: "a" } })], sighted);
+    g.run(0.2);
+    g.tap();
+    expect(g.heard("strandedHit")).toMatchObject([{ weakSpot: false }]);
   });
 
   it("trifft jeden nur einmal je Schlag, aber alle in Reichweite", () => {
@@ -92,7 +113,7 @@ describe("Besiegt", () => {
     expect(g.actor()).toBeUndefined();
     expect(g.heard("strandedHit")[0]?.isLast).toBe(true);
     expect(g.heard("strandedSettled")).toMatchObject([{ actor: "crab-1", outcome: "defeated" }]);
-    expect(g.heard("itemCollected")).toEqual([{ player: "a", item: "claw", count: 1, source: "loot" }]);
+    expect(g.heard("itemCollected")).toEqual([{ player: "a", item: "claw", count: 1, source: "loot", at: { x: 12, y: 3.6 } }]);
     expect(g.state().progress.encounters).toEqual([{ spawn: "bucht", outcome: "defeated", day: 1 }]);
   });
 

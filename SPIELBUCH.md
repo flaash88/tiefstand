@@ -288,17 +288,43 @@ Mit jeder Schleuse entsteht an der neuen Haltestelle des Lifts ein **unterer Ste
 
 **Wann man was hat:** Nach Schleuse 1 taucht man in Gebiet 2 und kämpft in Gebiet 1, und so weiter.
 
-### Was Gegner zurücklassen und wofür es gut ist
+### Was Tiere zurücklassen und was daraus wird
 
-| Beute | Von | Wofür |
+**Das Tier bestimmt das Material, das Können den Bonus.** Jedes Tier gibt sicher ein Stück. Wer seine Schwäche ausnutzt **oder es rettet,** bekommt ein zweites, nie mehr. Der Bonus bleibt am Tier gemerkt, egal wer danach womit weitermacht. Zufall gibt es dabei keinen, auch keine seltenen Varianten, keine Güteklassen und nichts Besonderes für den letzten Treffer.
+
+| Tier | Sicher | Dafür gibt es das zweite Stück |
 |---|---|---|
-| **Panzersplitter** | Salzkrabbe, Kalkigel, Rostkrebs, Türsteher | Panzerjacke, erste Verbesserung für Haken, Hammer, Ruderblatt, Nietzange, Bullauge und Ankerkette |
-| **Schere** | Salzkrabbe, Türsteher | Scharfer Krebs, Klammern und Haken zum Einrichten |
-| **Sehne** | Moorhüpfer, Schlickaal, Kabelwurm | erste Verbesserung für Harpune, Schleuder, Tangsichel, Spannarmbrust und Wurfnetz, stärkere Angel |
-| **Giftblase** | Spuckseestern, Irrlichtqualle | Köder für große Fische, ab dem ersten Fund. Später die erste Verbesserung für Entermesser und Leuchtpistole |
-| **Tinte** | Laternenfisch, Schulschwarm | erste Verbesserung für die Spritze, Farben für Bilder und Schilder |
+| Salzkrabbe | Schere | Rücken treffen. Das zweite Stück ist ein Panzersplitter. |
+| Kalkigel | Panzersplitter | gegen eine Wand rollen lassen |
+| Spuckseestern | Giftblase | mit dem Haken von der Decke holen |
+| Moorhüpfer | Sehne | bei der Landung erwischen |
+| Irrlichtqualle | Giftblase | mit eigenem Licht aus dem Morast locken |
+| Schlickaal | Sehne | an den Blasen erkennen und beim Auftauchen abfangen |
+| Rostkrebs | Panzersplitter | hinter dem Schild treffen |
+| Kabelwurm | Sehne | erkennen, bevor er zugreift |
+| Laternenfisch | Tinte | selbst nass machen, damit er leuchtet |
+| Schulschwarm, gilt als einer | Tinte | mehrere mit einem Angriff erwischen |
+| Türsteher | Schere | durch Klopfen herauslocken. Das zweite Stück ist ein Panzersplitter. |
 
-Die Möwenbande lässt nichts zurück als das, was sie gestohlen hat. Verbessern kostet beim ersten Mal 3 Stück aus dem Gebiet und 2 Beute. **Von Bossen:** je ein einmaliges Stück.
+Die Möwenbande lässt nichts zurück als das, was sie gestohlen hat. Beim Retten kommt die Beute aus Abgelegtem: einer leeren Hülle, abgestreifter Haut, etwas aus dem Nest.
+
+**Schon das erste Stück reicht für etwas Neues.** Es soll etwas ermöglichen, das man vorher nicht konnte (Abschnitt 9, Dinge aus Beute). Erst danach verbessert Beute, was man schon hat.
+
+| Beute | Wofür |
+|---|---|
+| **Panzersplitter** | Prallkeil, Panzerjacke, erste Verbesserung für Haken, Hammer, Ruderblatt, Nietzange, Bullauge und Ankerkette |
+| **Schere** | Hangklemme, erste Verbesserung für die Harpune, Scharfer Krebs, Klammern und Haken zum Einrichten |
+| **Sehne** | erste Verbesserung für Schleuder, Tangsichel, Spannarmbrust und Wurfnetz, stärkere Angel |
+| **Giftblase** | Spuckbalg, Köder für große Fische (1 Giftblase, 1 Algenfaser, ohne passenden Fisch bleibt er erhalten), erste Verbesserung für Spritze, Entermesser und Leuchtpistole |
+| **Tinte** | Farben für Bilder und Schilder, dazu ein eigener Gegenstand in Stufe 4 |
+
+**Bei diesen fünf Arten bleibt es,** sonst wird die Tasche voll. Bossstücke kommen dazu, die stehen in Abschnitt 11.
+
+**Niemand muss farmen.** Verbessern kostet beim ersten Mal 3 Stück aus dem Gebiet und **1 Beute.** Für jeden Gegenstand reichen höchstens drei Begegnungen, ohne Schlafen und ohne Händler dazwischen. Was knapp wird, bekommt einen niedrigeren Preis oder eine feste Fundstelle.
+
+**Zu zweit** fällt die Tierbeute für den Zweiten weg: Hat einer etwas gebaut oder verbessert, zahlt der andere beim ersten Mal nur die gewöhnlichen Stoffe. Das gilt auch, wenn er später dazukommt.
+
+**Wofür etwas gut ist, erfährt man ohne Nachschlagen:** Die Tasche nennt es sofort. Im Skizzenbuch zeigt ein beobachtetes Tier seine Schwäche und seine Beute, von dort geht es mit einem Klick zum Rezept. Wer gleich kämpft oder rettet, bekommt denselben Eintrag beim Einsammeln. Zu zweit haben ihn beide. Es gibt keine Mindestzeit und keinen Bonus für Vollständigkeit.
 
 ### Der Faden: Fund, Bau, Weg
 
@@ -399,6 +425,23 @@ Die Esse lohnt sich sofort: Dort verbessert man die ersten Waffen mit Beute aus 
 | Schwamm | Hand | 1 Schwamm | vollsaugen, 6 Felder weit werfen: ein Guss Wasser. Er bleibt liegen und macht den Boden 10 Sekunden nass. Danach wieder aufheben. |
 | Halterung | Werkbank | 1 Wrackblech, 1 Kalk | Teil für Schleusen |
 
+### Dinge aus Beute
+
+Jedes gibt es je Figur einmal, es geht nie verloren und verbraucht sich nicht. **Zuerst Hangklemme und Prallkeil,** der Spuckbalg folgt, wenn die beiden im Test wirklich benutzt werden.
+
+| Ding | Platz | Kosten | Wirkung |
+|---|---|---|---|
+| **Hangklemme** | Werkbank | 1 Schere, 1 Wrackblech, 1 Algenfaser | klemmt eine Leine an einer Kante fest. **Mit Tier:** Wer es am Haken hat, macht die Leine fest und hat 5 Sekunden die Hände frei, das Tier rutscht nicht zurück. Es darf weiter zum Wasser und auch angreifen. Zu zweit übernimmt der andere die Leine. **Ohne Tier:** Man seilt sich bis zu 8 Felder ab. Nur hinunter, hinauf braucht man weiter Leitern. Durch die Salzschicht geht es nicht. Unten holt ein Ruck die Klemme nach. |
+| **Prallkeil** | Werkbank | 1 Panzersplitter, 2 Kalk | aufstellen, wo man will. Für einen rollenden Igel zählt er einmal als Wand und klappt dann um. Zum Aufrichten geht man hin. Ein schwerer Schleuderschuss prallt daran ab. Andere Tiere hält er nicht auf. |
+| **Spuckbalg** | Werkbank | 1 Giftblase, 1 Segeltuch, 2 Algenfaser | einen Guss aus dem Eimer einfüllen und unter eine Decke hängen. Trifft ihn ein Schuss, fällt der Guss senkrecht herunter. |
+
+**Vorgemerkt, noch nicht beauftragt.** Jedes wird erst gebaut, wenn der Weg dort danach verlangt:
+
+- **Schere:** Tangschere, die den Stiel unten festhält oder aufsteigen lässt (Stufe 2)
+- **Giftblase:** Blasenpfeife, die am Hafen pfeift, wenn eine Kammer vollläuft (mit der Unterwasserbasis), Laternenmantel, der scheue Tiere vom Weg lockt (Stufe 2)
+- **Sehne:** Rückholleine für das Leuchtglas, Federriemen für höhere Sprünge und sicheres Landen im Morast (Stufe 2), Nietenfänger, der eine Platte beim Lösen festhält (Stufe 3)
+- **Tinte:** Dunkelschirm, der eine Laterne nur nach einer Seite leuchten lässt, oder eine Tintenfahne, die Strömungen zeigt (Stufe 4)
+
 ### Bauteile
 
 | Bauteil | Kosten |
@@ -434,7 +477,7 @@ Drei Sätze zu je zwei Teilen, Jacke und Helm. Man sieht sie an der Figur, der S
 | Satz | Kosten | Schutz | Dazu |
 |---|---|---|---|
 | Ölzeug | 6 Segeltuch, 4 Harz | 15 % | Regen und Morast bremsen nicht |
-| Panzerjacke | 8 Panzersplitter, 4 Eisen | 30 % | Rückstoß halbiert |
+| Panzerjacke | 3 Panzersplitter, 4 Eisen | 30 % | Rückstoß halbiert |
 | Pegelwärter-Uniform | 6 Stoff, 4 Messing, 2 Perlmutt | 40 % | Bewohner reagieren darauf |
 
 ## 10. Essen
@@ -459,7 +502,7 @@ Drei Sätze zu je zwei Teilen, Jacke und Helm. Man sieht sie an der Figur, der S
 | Muschelnudeln | 3 Muscheln, 1 Mehl | 50 | Rückstoß halbiert, Strömung zieht nur halb |
 | Kirtagskrapfen | 1 Mehl, 1 Zucker, 1 Ei | 30 | alle Bewohner freuen sich |
 | Eddas Tee | 1 Moorkraut, 1 Wasser | 10 | man hört Verstecktes lauter |
-| Alles-Eintopf | fünf beliebige essbare Dinge | 10 je verschiedener Zutat | eine zufällige Wirkung aus dieser Liste, nie eine schlechte |
+| Alles-Eintopf | fünf beliebige essbare Dinge | 10 je verschiedener Zutat | Die erste Zutat bestimmt die Wirkung: Sie ist die eines Gerichts, in dem diese Zutat vorkommt. Man sieht sie vor dem Kochen. |
 
 **Woher die Zutaten kommen:** Fisch vom Angeln oder mit der Harpune, Barsch nur vom Angeln, Muscheln aus Riff und Ort, Scheren von Krabben, Moorpilz und Moorkraut aus dem trockenen Moor, Gemüse von Rosa (später auch aus dem Garten), Eier aus der Möwenkolonie, Bohnen, Zucker und Mehl aus Vorratskisten der Schiffe und vom Händler. Wasser hat jede Küche.
 
@@ -538,7 +581,7 @@ Drei Sätze zu je zwei Teilen, Jacke und Helm. Man sieht sie an der Figur, der S
 
 **Verbessern,** zweimal je Waffe:
 
-1. **Erste Stufe:** ein Viertel mehr Schaden oder Vorrat, **und etwas, das man sofort in der Hand spürt.** Sie kostet Material und Beute (Abschnitt 8). Haken: greift ein Feld weiter. Hammer: holt schwer 0,1 s schneller aus. Harpune: fliegt schneller. Ruderblatt: fängt 0,05 s länger ab. Entermesser: verzeiht 0,2 s mehr zwischen den Schlägen. Sichel: springt ein Feld weiter. Schleuder: fliegt flacher. Nietzange: die Stelle bleibt eine Sekunde länger offen. Armbrust: man geht beim Spannen normal schnell. Kette: schwingt kürzer nach. Leuchtpistole: lädt schneller. Netz: fängt vier statt drei. Bullauge: lässt Angriffe 0,35 statt 0,25 s lang abprallen. Spritze: zwei Güsse mehr.
+1. **Erste Stufe:** ein Viertel mehr Schaden, bei Netz, Bullauge und Spritze stattdessen das, was hier steht, **und etwas, das man sofort in der Hand spürt.** Sie kostet Material und Beute (Abschnitt 8). Haken: greift ein Feld weiter. Hammer: holt schwer 0,1 s schneller aus. Harpune: fliegt schneller. Ruderblatt: fängt 0,05 s länger ab. Entermesser: verzeiht 0,2 s mehr zwischen den Schlägen. Sichel: springt ein Feld weiter. Schleuder: fliegt flacher. Nietzange: die Stelle bleibt eine Sekunde länger offen. Armbrust: man geht beim Spannen normal schnell. Kette: schwingt kürzer nach. Leuchtpistole: lädt schneller. Netz: fängt vier statt drei. Bullauge: lässt Angriffe 0,35 statt 0,25 s lang abprallen. Spritze: zwei Güsse mehr.
 2. **Zweite Stufe:** eine von zwei neuen Eigenschaften, jederzeit umbaubar. Zum Beispiel: Harpune holt schneller zurück oder zieht stärker. Hammer wirft weiter um oder bricht Krusten länger. Spritze sprüht breiter oder fasst mehr. Dafür muss man wissen, wie es geht, und das lernt man aus der Begegnung mit einem Boss. **Es zählt nicht, wie sie ausging:** Erlegen und Heimbringen bringen verschiedenes, aber gleich viel. **Wer einen Boss auslässt, verpasst nichts für immer:** Nach der nächsten Schleuse lernt man es auch am Hafen, für mehr Beute.
 
 Eimer, Schwamm und die vier neuen Hilfsmittel bleiben, wie sie sind.
@@ -562,22 +605,22 @@ Eimer, Schwamm und die vier neuen Hilfsmittel bleiben, wie sie sind.
 | 4 | **Schulschwarm** | 5 je Fisch | 6 | – | viele kleine, bilden eine Gestalt | Flächenangriffe | **formt sich schneller neu** |
 | 4 | **Türsteher** | 180 | 24 | groß | Hummer, der in einem Eingang wohnt | klopfen, dann kommt er heraus | öffnet die Scheren |
 
-**Abstimmung im Übungsraum:** Mit 66 Leben reichten in der Probe nass noch vier Hakentreffer. Mit 76 Leben für die Salzkrabbe und 72 für den Kalkigel sind es mit Rücken- oder Wandtreffer fünf bis sechs leichte Hakentreffer. Der leichte Haken braucht 0,45 Sekunden je Schlag, der schwere Hammer 1,2 Sekunden. Die Kruste lässt die Hälfte des Schadens durch und braucht zwei schwere Schläge. Mitgebrachtes Wasser bleibt der schnellste Weg. Muss man Wasser erst holen, ist der Hammer schneller. Gegen die intakte Kruste kann eine Harpune allein länger brauchen. Der Spuckseestern hat nach einem leichten Harpunentreffer aus mindestens zwei Feldern Entfernung noch 33 von 52 Leben. Der schwere Schuss macht weiter 18 Schaden und hält das Tier an der Leine.
+**Abstimmung im Übungsraum:** Mit 66 Leben reichten in der Probe nass noch vier Hakentreffer. Mit 76 Leben für die Salzkrabbe und 72 für den Kalkigel sind es mit Rücken- oder Wandtreffer fünf bis sechs leichte Hakentreffer. Von vorn braucht die nasse Krabbe sieben, denn sie schaut die Figur auf der Flucht an. Der leichte Haken braucht 0,45 Sekunden je Schlag, der schwere Hammer 1,2 Sekunden. Die Kruste lässt die Hälfte des Schadens durch und braucht zwei schwere Schläge. Mitgebrachtes Wasser bleibt der schnellste Weg. Muss man Wasser erst holen, ist der Hammer schneller. Gegen die intakte Kruste kann eine Harpune allein länger brauchen. Der Spuckseestern hat nach einem leichten Harpunentreffer aus mindestens zwei Feldern Entfernung noch 33 von 52 Leben. Der schwere Schuss macht weiter 18 Schaden und hält das Tier an der Leine.
 
 Die Probe auf „Normal“ misst wie die Ergebnisanzeige ab der ersten Ankündigung oder dem ersten Treffer. Die Dreierlage zählt bis zum letzten Gegner und hat ein eigenes Zeitfenster von 8 bis 12 Sekunden.
 
 | Lage | Ausrüstung | Gemessen | Ziel |
 |---|---|---|---|
 | 1 | Krabbe, Haken | 6,12 s | 4–7 s |
-| 2 | Krabbe, Haken und Eimer | 2,52 s, 5 Hakentreffer | 2,5–7 s |
+| 2 | Krabbe, Haken und Eimer | 3,48 s, 7 Hakentreffer von vorn | 2,5–7 s |
 | 3 | Krabbe, Salzhammer | 4,80 s | 4–7 s |
 | 4 | Seestern, Harpune und Haken | 4,33 s | 4–7 s |
 | 5 | Igel, Wand, Haken und Eimer | 3,50 s, 5 Hakentreffer | 2,5–7 s |
-| 6 | Alle drei | 9,27 s | 8–12 s |
+| 6 | Alle drei | 9,90 s | 8–12 s |
 
-**Beute:** Jeder lässt sicher ein Stück zurück, nur die Möwenbande nicht. Wer seine Schwäche ausnutzt, bekommt zwei. Der Schulschwarm greift als ein Gegner an.
+**Beute:** Jeder lässt sicher ein Stück zurück, nur die Möwenbande nicht. Wer seine Schwäche ausnutzt, bekommt zwei. Der Schulschwarm greift als ein Gegner an. Die Stücke sind sofort in der Tasche. Man sieht sie trotzdem: Sie springen aus dem Tier, liegen kurz am Boden und fliegen dann zur Figur.
 
-**Sie reagieren auf das, was geschieht:** Die Krabbe sucht nach dem ersten Guss Schutz, der Igel wechselt nach einem Aufprall die Richtung, der Rostkrebs holt sich seinen Schild zurück. Man sieht es immer kommen. Dazu verschiedene Lagen: Höhe, Enge, Regen, Wasser daneben, zwei Arten zusammen.
+**Sie reagieren auf das, was geschieht:** Die Krabbe sucht nach dem ersten Guss Schutz. Sie flieht seitwärts und schaut die Figur dabei an. Ihr Rücken zählt nur, wenn man wirklich hinter sie kommt, also nicht auf der Flucht und nicht, solange man noch halb in ihr steht. Der Igel wechselt nach einem Aufprall die Richtung, der Rostkrebs holt sich seinen Schild zurück. Man sieht es immer kommen. Dazu verschiedene Lagen: Höhe, Enge, Regen, Wasser daneben, zwei Arten zusammen.
 
 ### Die ersten drei, genau
 
@@ -598,7 +641,7 @@ Für den ersten Kampftest. Zeiten in Sekunden.
 | Harpune | 0,2 | Flug 20 Felder je s | bis sie zurück ist |
 | Eimer | 0,25 | 3 Felder breit | 0,25, füllen 0,5 |
 
-**Zurückbringen statt besiegen:** Jeden kleinen Gestrandeten kann man auch retten. Nass machen, mit dem Bootshaken oder mit Licht zum nächsten Wasser bringen, fertig. Es dauert länger, bringt dieselbe Beute, und an dieser Stelle bleibt es danach ruhig. Was man rettet, schwimmt dort weiter und hinterlässt alle paar Tage etwas Nützliches, eine Schere, einen Panzer. Wer nur rettet, dem fehlt also nie ein Material. So gilt im Kleinen, was bei den Bossen gilt.
+**Zurückbringen statt besiegen:** Jeden kleinen Gestrandeten kann man auch retten. Nass machen, mit dem Bootshaken oder mit Licht zum nächsten Wasser bringen, fertig. Es dauert länger, **bringt dafür immer beide Stücke,** und an dieser Stelle bleibt es danach ruhig. Was man rettet, schwimmt dort weiter und legt nach drei Tagen ein Stück seiner Beute ab, das nächste erst, wenn man es geholt hat. Wer nur rettet, dem fehlt also nie ein Material. Wie man große Gestrandete heimbringt, wird vor dem Bau ihrer Stufe festgelegt. Es muss auch allein und ohne besonderen Fund gehen. So gilt im Kleinen, was bei den Bossen gilt.
 
 Unter Wasser: Ohrenqualle, Strömungsloch, Muräne im Loch, Klappmuschel, Tintenwolke, Zitterrochen. Berührung kostet 4 bis 8 Sekunden Luft. Wie man sich wehrt, steht in Abschnitt 3.
 
@@ -621,6 +664,8 @@ Unter Wasser: Ohrenqualle, Strömungsloch, Muräne im Loch, Klappmuschel, Tinten
 - **Großer Balken am unteren Rand,** mit dem Namen und den drei Abschnitten.
 - **Am Ende steht eine Wahl:** erlegen oder heimbringen. Beides hat Folgen, keine ist die richtige. Heimgebrachte sieht man in späteren Stufen wieder.
 - **Beide Wege bringen gleich viel,** nur anderes: Das eine Stück bekommt man, das andere wird einem gelassen.
+- **Ein Bossstück wird nie verbraucht.** Es öffnet an der Werkbank eine eigene Seite mit drei Einträgen, die es sonst nirgends gibt: zwei, die davon abhängen, ob man erlegt oder heimgebracht hat, und einen für den Hafen. Gebaut wird aus gewöhnlichen Stoffen. **Sie eröffnen etwas Neues,** statt nur mehr Schaden zu machen, und kein Weg setzt sie voraus.
+- **Nichts ist für immer verpasst:** Nach der nächsten Schleuse lernt man die Einträge des anderen Wegs am Hafen nach, für 1 Beute nach Wahl. Wer den Boss ausgelassen hat, lernt dort beide Wege. Nur das Original und seine Spur in der Welt gehören zur eigenen Entscheidung. Der Händler führt keine Bossstücke.
 - Nach drei Niederlagen gibt ein Bewohner einen Tipp. Vor der Arena steht immer ein Rastplatz.
 
 ## 12. Menschen
