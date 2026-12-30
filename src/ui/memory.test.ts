@@ -12,26 +12,45 @@ describe("Gedächtnis der Oberfläche", () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it("weiß nach dem Neuladen noch alles", () => {
-    createMemory({ mapId: "riff", seed: 7 }, 2, () => EMPTY).change({ pinned: "leiter", talks: { veit: [["hallo"], ["frage", "lange"]] } });
-    expect(createMemory({ mapId: "riff", seed: 7 }, 2, () => EMPTY).now()).toEqual({ ...EMPTY, pinned: "leiter", talks: { veit: [["hallo"], ["frage", "lange"]] } });
+    createMemory({ mapId: "riff", seed: 7, tick: 9 }, 2, () => EMPTY).change({ pinned: "leiter", talks: { veit: [[3, "hallo"], [5, "frage", "lange"]] } });
+    expect(createMemory({ mapId: "riff", seed: 7, tick: 9 }, 2, () => EMPTY).now()).toEqual({ ...EMPTY, pinned: "leiter", talks: { veit: [[3, "hallo"], [5, "frage", "lange"]] } });
   });
 
   it("beginnt in einem neuen Spiel auf demselben Platz von vorn", () => {
-    createMemory({ mapId: "riff", seed: 7 }, 1, () => EMPTY).change({ pinned: "leiter" });
-    expect(createMemory({ mapId: "riff", seed: 8 }, 1, () => EMPTY).now().pinned).toBeNull();
+    createMemory({ mapId: "riff", seed: 7, tick: 9 }, 1, () => EMPTY).change({ pinned: "leiter" });
+    expect(createMemory({ mapId: "riff", seed: 8, tick: 9 }, 1, () => EMPTY).now().pinned).toBeNull();
   });
 
-  it("trennt Plätze und Übungsraum", () => {
-    createMemory({ mapId: "riff", seed: 7 }, 1, () => EMPTY).change({ pinned: "leiter" });
-    createMemory({ mapId: "raum", seed: 9 }, 1, () => EMPTY).change({ pinned: "steg" });
-    expect(createMemory({ mapId: "riff", seed: 7 }, 3, () => EMPTY).now().pinned).toBeNull();
-    expect(createMemory({ mapId: "riff", seed: 7 }, 1, () => EMPTY).now().pinned).toBe("leiter");
+  it("vergisst nach der Rückkehr zu einer Sicherung, was danach gesagt wurde", () => {
+    const talks = { veit: [[3, "hallo"], [50, "frage", "lange"]], brett: [[60, "zug", "bauer"]] } as const;
+    createMemory({ mapId: "riff", seed: 7, tick: 70 }, 1, () => EMPTY).change({ items: ["kalk"], talks });
+    expect(createMemory({ mapId: "riff", seed: 7, tick: 49 }, 1, () => EMPTY).now()).toEqual({ ...EMPTY, items: ["kalk"], talks: { veit: [[3, "hallo"]] } });
+  });
+
+  it("hält gleich fest, womit ein alter Stand beginnt", () => {
+    createMemory({ mapId: "riff", seed: 7, tick: 9 }, 1, () => ({ ...EMPTY, owned: ["holz"] }));
+    expect(createMemory({ mapId: "riff", seed: 7, tick: 9 }, 1, () => EMPTY).now().owned).toEqual(["holz"]);
+  });
+
+  it("lässt den echten Platz auf der Testkarte in Ruhe", () => {
+    createMemory({ mapId: "riff", seed: 7, tick: 9 }, 1, () => EMPTY).change({ pinned: "leiter" });
+    const trial = createMemory({ mapId: "riff", seed: 8, tick: 0 }, 1, () => EMPTY, () => null);
+    trial.change({ pinned: "steg" });
+    expect(trial.now().pinned).toBe("steg");
+    expect(createMemory({ mapId: "riff", seed: 7, tick: 9 }, 1, () => EMPTY).now().pinned).toBe("leiter");
+  });
+
+  it("trennt Plätze und Karten", () => {
+    createMemory({ mapId: "riff", seed: 7, tick: 9 }, 1, () => EMPTY).change({ pinned: "leiter" });
+    createMemory({ mapId: "raum", seed: 9, tick: 9 }, 1, () => EMPTY).change({ pinned: "steg" });
+    expect(createMemory({ mapId: "riff", seed: 7, tick: 9 }, 3, () => EMPTY).now().pinned).toBeNull();
+    expect(createMemory({ mapId: "riff", seed: 7, tick: 9 }, 1, () => EMPTY).now().pinned).toBe("leiter");
   });
 
   it("nimmt nichts Unbrauchbares und kommt ohne Speicher aus", () => {
-    for (const text of [null, "", "{", "3", '{"seed":7}', JSON.stringify({ seed: 7, ...EMPTY, talks: { veit: [[1]] } }), JSON.stringify({ seed: 7, ...EMPTY, items: "x" })]) expect(readMemories(text, 7)).toBeNull();
+    for (const text of [null, "", "{", "3", '{"seed":7}', JSON.stringify({ seed: 7, ...EMPTY, talks: { veit: [[1]] } }), JSON.stringify({ seed: 7, ...EMPTY, items: "x" })]) expect(readMemories(text, { seed: 7, tick: 9 })).toBeNull();
     vi.stubGlobal("localStorage", undefined);
-    const memory = createMemory({ mapId: "riff", seed: 7 }, undefined, () => EMPTY);
+    const memory = createMemory({ mapId: "riff", seed: 7, tick: 9 }, undefined, () => EMPTY);
     memory.change({ pinned: "leiter" });
     expect(memory.now().pinned).toBe("leiter");
   });

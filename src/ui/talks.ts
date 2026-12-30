@@ -1,7 +1,6 @@
 /** Gespräche zum Nachlesen. Ohne Browser, damit es sich testen lässt. */
 import type { DialogChoice, DialogDef, DialogId, GameHandle, GameState, VoiceId } from "../contracts";
 import type { Heard, Memories } from "./memory";
-import { voiceName } from "./views";
 
 export interface ToldLine {
   /** `answer`: Das hat man selbst gesagt oder getan. */
@@ -12,20 +11,23 @@ export interface ToldLine {
 
 export interface Talk {
   readonly id: DialogId;
-  /** Wer darin zuerst spricht. `null`: Es erzählt nur jemand. */
-  readonly speaker: string | null;
   readonly lines: readonly ToldLine[];
 }
 
-/** Hängt eine Stelle an. Was schon dasteht, kommt nicht noch einmal: Viele Gespräche kehren zur selben Frage zurück. */
-export function withHeard(talks: Memories["talks"], dialog: DialogId, [node, choice]: Heard): Memories["talks"] {
-  const before = talks[dialog] ?? [];
-  if (before.some(([at, chosen]) => at === node && (choice === undefined || chosen === choice))) return talks;
+/**
+ * Hängt eine Stelle an. Was schon dasteht, kommt nicht noch einmal: Viele Gespräche kehren zur selben Frage zurück.
+ * Das Gespräch rückt dabei nach hinten, denn es ist das neueste.
+ */
+export function withHeard(talks: Memories["talks"], dialog: DialogId, [tick, node, choice]: Heard): Memories["talks"] {
+  const { [dialog]: before = [], ...others } = talks;
+  if (before.some(([, at, chosen]) => at === node && (choice === undefined || chosen === choice))) {
+    return Object.keys(talks).at(-1) === dialog ? talks : { ...others, [dialog]: before };
+  }
   // Die Antwort gehört zu der Stelle, an der man gerade steht.
   const last = before.at(-1);
-  const isAnswerToLast = choice !== undefined && last?.[0] === node && last[1] === undefined;
-  const next: Heard = choice === undefined ? [node] : [node, choice];
-  return { ...talks, [dialog]: [...(isAnswerToLast ? before.slice(0, -1) : before), next] };
+  const isAnswerToLast = choice !== undefined && last?.[1] === node && last[2] === undefined;
+  const next: Heard = choice === undefined ? [tick, node] : [tick, node, choice];
+  return { ...others, [dialog]: [...(isAnswerToLast ? before.slice(0, -1) : before), next] };
 }
 
 /**
@@ -36,11 +38,11 @@ function rebuilt({ nodes }: DialogDef, decisions: GameState["progress"]["decisio
   const isTaken = ({ effects = [] }: DialogChoice) => effects.some((effect) => effect.do === "decide" && decisions[effect.decision] === effect.option);
   const steps: Heard[] = [];
   let at = nodes[0];
-  while (at && !steps.some(([node]) => node === at?.id)) {
+  while (at && !steps.some(([, node]) => node === at?.id)) {
     const { id, choices, next } = at;
     const taken = choices?.find(isTaken);
     const ways = new Set(choices?.map((choice) => choice.next));
-    steps.push(taken ? [id, taken.id] : [id]);
+    steps.push(taken ? [0, id, taken.id] : [0, id]);
     const to = taken ? taken.next : choices ? (ways.size === 1 ? [...ways][0] : undefined) : next;
     at = nodes.find((node) => node.id === to);
   }
@@ -50,11 +52,13 @@ function rebuilt({ nodes }: DialogDef, decisions: GameState["progress"]["decisio
 /** Alle beendeten Gespräche, das neueste zuerst. */
 export function talksOf({ content, state }: Pick<GameHandle, "content" | "state">, heard: Memories["talks"]): readonly Talk[] {
   const { endedDialogs, decisions } = state.progress;
-  return endedDialogs
+  // Was niemand mitgeschrieben hat, war davor.
+  const order = [...endedDialogs.filter((id) => !(id in heard)), ...Object.keys(heard).filter((id) => endedDialogs.includes(id))];
+  return order
     .flatMap((id) => content.texts.dialogs.filter((dialog) => dialog.id === id))
     .map((dialog): Talk => {
       const told = new Set<string>();
-      const lines = (heard[dialog.id] ?? rebuilt(dialog, decisions)).flatMap(([id, chosen]): readonly ToldLine[] => {
+      const lines = (heard[dialog.id] ?? rebuilt(dialog, decisions)).flatMap(([, id, chosen]): readonly ToldLine[] => {
         const node = dialog.nodes.find((candidate) => candidate.id === id);
         if (!node) return [];
         const isFirst = !told.has(id);
@@ -66,8 +70,7 @@ export function talksOf({ content, state }: Pick<GameHandle, "content" | "state"
           ...(answer === undefined ? [] : [{ kind: "answer" as const, voice: null, text: answer }]),
         ];
       });
-      const first = lines.find(({ voice }) => voice !== null)?.voice ?? null;
-      return { id: dialog.id, speaker: first === null ? null : voiceName({ content, state }, first), lines };
+      return { id: dialog.id, lines };
     })
     .filter(({ lines }) => lines.length > 0)
     .toReversed();

@@ -131,13 +131,21 @@ export function createCraftPage(game: GameHandle, { tooltip, search, hands, hotb
     settle();
   }
 
+  /** Beim Tippen huscht mancher Treffer nur durch. Angesehen ist er erst, wenn man das Suchfeld verlässt oder selbst wählt. */
+  let isGuess = false;
+  const noteSeen = () => {
+    if (selected === null || !news().recipes.has(selected) || !isShown() || (isGuess && document.activeElement === search)) return;
+    memory.change({ recipes: [...memory.now().recipes, selected] });
+  };
   const searched = () => {
     if (selected !== null) before = selected;
     only = null;
     arrange();
     // Beim Tippen ist immer der erste Treffer gewählt.
-    if (search.value.trim()) select(moved(sections, selected, "first"));
-    else settle();
+    if (search.value.trim()) {
+      select(moved(sections, selected, "first"));
+      isGuess = true;
+    } else settle();
   };
   /** Gewählt ist immer etwas, das in der Liste steht: möglichst das von vorhin, sonst das Erste. */
   const settle = () => {
@@ -275,6 +283,7 @@ export function createCraftPage(game: GameHandle, { tooltip, search, hands, hotb
 
   function select(id: RecipeId | null, isRevealed = true): void {
     selected = id;
+    isGuess = false;
     for (const [recipe, { node }] of rows) {
       node.classList.toggle("selected", recipe === id);
       node.setAttribute("aria-selected", String(recipe === id));
@@ -283,7 +292,6 @@ export function createCraftPage(game: GameHandle, { tooltip, search, hands, hotb
       if (id === null) reader.removeAttribute("aria-activedescendant");
       else reader.setAttribute("aria-activedescendant", `rezept-${id}`);
     }
-    if (id !== null && isShown() && news().recipes.has(id)) memory.change({ recipes: [...memory.now().recipes, id] });
     describe();
     // Unter der Maus rollt nichts weg, sonst ginge der zweite Klick daneben.
     if (isRevealed) reveal();
@@ -429,6 +437,7 @@ export function createCraftPage(game: GameHandle, { tooltip, search, hands, hotb
       return false;
     },
     update(player: PlayerState, isInHarbor: boolean) {
+      noteSeen();
       markNew();
       const now = [player.inventory, player.selectedPlaceable, isInHarbor, player.fighter?.equipment, player.fighter?.hand, game.state.progress.stations, memory.now().pinned];
       if (now.every((value, index) => value === seen[index])) return;

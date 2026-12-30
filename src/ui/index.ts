@@ -6,6 +6,8 @@ import texts from "../../content/texte/oberflaeche.json";
 import { createActionPresses, type Action } from "./actions";
 import { createBag, type BagTab } from "./bag";
 import { createBlackout } from "./blackout";
+import { isPracticeRoom } from "../engine/practice/practiceRoom";
+import { isTestWorld } from "../engine/testWorld";
 import { createBreath } from "./breath";
 import { createCompass } from "./compass";
 import { createDesk } from "./desk";
@@ -79,7 +81,9 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
   const sideBox = () => sideWindows().find((window) => window.isOpen())?.node.getBoundingClientRect() ?? null;
   const radioBottom = () => (radio.node.classList.contains("hidden") ? 0 : radio.node.getBoundingClientRect().bottom);
   const notes = createNote(game, () => [breath.box(), prompt.box(), ...hints.boxes()], sideBox, radioBottom, locate);
-  const memory = createMemory(game.state, saves?.slot, () => firstMemories(content, ownPlayer(game).inventory));
+  const { search } = window.location;
+  const isTrial = isTestWorld(search) || isPracticeRoom(search);
+  const memory = createMemory(game.state, saves?.slot, () => firstMemories(content, ownPlayer(game).inventory), () => (isTrial ? null : localStorage));
   let newsFor: readonly unknown[] = [];
   let latestNews: News = { items: new Set(), recipes: new Set() };
   const news = () => {
@@ -129,7 +133,7 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
     mouse.release();
     presses.releaseAll();
     if (isOpen) closeSide();
-  }, (id, heard) => memory.change({ talks: withHeard(memory.now().talks, id, heard) }), locate);
+  }, (id, ...heard) => memory.change({ talks: withHeard(memory.now().talks, id, [game.state.tick, ...heard]) }), locate);
   const compass = createCompass(game, saves?.slot);
   const quests = createQuestList(game, compass, locate);
   const savePanel = saves ? createSavePanel(game, saves, isTouch, () => pause.open("saves")) : null;
@@ -144,7 +148,7 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
     releaseAll();
   });
 
-  const pin = createPin(game, memory, locate);
+  const pin = createPin(game, memory, hud.chipsBottom, locate);
   const bagDot = createDot();
   const bagButton = button("square bag-button", texts.hud.bag, pixelArt(drawGlyph("bag"), 3), el("kbd", "", texts.bag.keys.craft), bagDot.node);
   onTap(bagButton, () => (isTouch() ? bag.open() : desk.toggle("craft")));
@@ -309,9 +313,11 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
     bagDot.show(items.size + recipes.size > 0);
   };
   const stopListening = [
-    game.events.on("itemCrafted", ({ player, result }) => {
-      const { items } = memory.now();
-      if (player === game.localPlayer && !items.includes(result.item)) memory.change({ items: [...items, result.item] });
+    game.events.on("itemCrafted", ({ player, recipe, result }) => {
+      if (player !== game.localPlayer) return;
+      const { items, recipes } = memory.now();
+      if (!items.includes(result.item)) memory.change({ items: [...items, result.item] });
+      if (!recipes.includes(recipe)) memory.change({ recipes: [...recipes, recipe] });
     }),
     game.events.on("commandRejected", ({ player, command, reason }) => {
       if (player !== game.localPlayer) return;

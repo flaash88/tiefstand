@@ -38,17 +38,19 @@ const textsOf = (talks: ReturnType<typeof talksOf>) => talks.map(({ lines }) => 
 describe("Gespräche nachlesen", () => {
   it("schreibt mit, was gesagt und geantwortet wurde, jede Stelle nur einmal", () => {
     let talks: Memories["talks"] = {};
-    for (const step of [["hallo"], ["frage"], ["frage", "wetter"], ["nass"], ["frage"], ["frage", "gehen"]] as const) talks = withHeard(talks, "tuer", step);
-    expect(talks["tuer"]).toEqual([["hallo"], ["frage", "wetter"], ["nass"], ["frage", "gehen"]]);
+    for (const step of [[1, "hallo"], [2, "frage"], [3, "frage", "wetter"], [4, "nass"], [5, "frage"], [6, "frage", "gehen"]] as const) talks = withHeard(talks, "tuer", step);
+    expect(talks["tuer"]).toEqual([[1, "hallo"], [3, "frage", "wetter"], [4, "nass"], [6, "frage", "gehen"]]);
     expect(textsOf(after(["tuer"], talks))).toEqual([["Ja?", "Was willst du wissen?", "Das Wetter?", "Nass.", "Nichts."]]);
-    expect(withHeard(talks, "tuer", ["frage", "wetter"])).toBe(talks);
+    expect(withHeard(talks, "tuer", [7, "frage", "wetter"])).toBe(talks);
   });
 
-  it("zeigt nur Beendetes, das Neueste zuerst, und nennt Fremde nicht beim Namen", () => {
-    const heard = { tuer: [["hallo"]], brett: [["zug", "nein"]] } as const;
+  it("zeigt nur Beendetes, das Neueste zuerst", () => {
+    const heard = { tuer: [[1, "hallo"]], brett: [[2, "zug", "nein"]] } as const;
+    const ids = (talks: Memories["talks"]) => after(["tuer", "seite", "brett"], talks).map(({ id }) => id);
     expect(after([], heard)).toEqual([]);
-    expect(after(["tuer", "brett"], heard).map(({ id, speaker }) => [id, speaker])).toEqual([["brett", null], ["tuer", "Stimme"]]);
-    expect(after(["tuer"], heard, { foundVoices: ["nachbar"] })[0]?.speaker).toBe("Nachbar");
+    expect(ids(heard)).toEqual(["brett", "tuer", "seite"]);
+    // Noch einmal an der Tür, ohne dass dort etwas Neues fällt.
+    expect(ids(withHeard(heard, "tuer", [9, "hallo"]))).toEqual(["tuer", "brett", "seite"]);
   });
 
   it("zeigt ohne Mitschrift nur, was sicher gesagt wurde", () => {
@@ -58,6 +60,6 @@ describe("Gespräche nachlesen", () => {
   });
 
   it("übergeht Gespräche und Stellen, die es nicht mehr gibt", () => {
-    expect(after(["weg", "tuer"], { tuer: [["fort"]] })).toEqual([]);
+    expect(after(["weg", "tuer"], { tuer: [[1, "fort"]] })).toEqual([]);
   });
 });

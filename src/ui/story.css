@@ -35,7 +35,7 @@
 #ui.sea-sinks:not(.side-open) :is(.hotbar, .materials, .bag-button, .menu-button):not(:hover, :focus-visible, :focus-within) { opacity: 0.28; }
 #ui.sea-sinks :is(.hotbar, .materials, .bag-button, .menu-button):is(:hover, :focus-visible, :focus-within) { transition-duration: 0.15s; }
 /* Aufgaben stehen am PC danach noch da. Am Handy sieht man sie nur kurz, wenn es etwas Neues gibt, also dann ganz. */
-#ui[data-controls="keys"].sea-sinks:not(.side-open) :is(.quests, .compass, .pinned) { opacity: 0.28; }
+#ui[data-controls="keys"].sea-sinks:not(.side-open) :is(.quests, .compass, .pinned):not(.yielding) { opacity: 0.28; }
 
 /* ---- Funkgerät ---- */
 

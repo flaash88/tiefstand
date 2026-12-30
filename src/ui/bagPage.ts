@@ -252,7 +252,7 @@ export function createBagPage(game: GameHandle, { tooltip, hands, hotbar, memory
   function select(id: ItemId | null, isRevealed = true): void {
     if (said && said.item !== id) said = null;
     selected = id;
-    if (id !== null && isShown() && news().items.has(id)) memory.change({ items: [...memory.now().items, id] });
+    isGuess = false;
     for (const [item, { node }] of cells) {
       node.classList.toggle("selected", item === id);
       node.setAttribute("aria-selected", String(item === id));
@@ -270,6 +270,13 @@ export function createBagPage(game: GameHandle, { tooltip, hands, hotbar, memory
   }
 
   const node = el("div", "page", el("div", "workspace", el("div", "shelf", list), detail));
+
+  /** Beim Tippen huscht mancher Treffer nur durch. Angesehen ist er erst, wenn man das Suchfeld verlässt oder selbst wählt. */
+  let isGuess = false;
+  const noteSeen = () => {
+    if (selected === null || !news().items.has(selected) || !isShown() || (isGuess && document.activeElement === search)) return;
+    memory.change({ items: [...memory.now().items, selected] });
+  };
 
   let marked: News["items"] | null = null;
   function markNew(): void {
@@ -296,6 +303,7 @@ export function createBagPage(game: GameHandle, { tooltip, hands, hotbar, memory
       arrange();
       // Beim Tippen ist immer der erste Treffer gewählt.
       select(shown[0] ?? null);
+      isGuess = true;
     },
     pointed: (byKeys) => (byKeys ? undefined : shown.find((id) => cells.get(id)?.node.matches(":hover"))) ?? selected,
     handleKey({ code, repeat }) {
@@ -317,6 +325,7 @@ export function createBagPage(game: GameHandle, { tooltip, hands, hotbar, memory
       return false;
     },
     update(player: PlayerState) {
+      noteSeen();
       markNew();
       const { progress } = game.state;
       const now = [player.inventory, player.selectedPlaceable, player.hotbar, player.fighter?.equipment, player.fighter?.hand, player.fighter?.charges, progress.repairedSluices, progress.openedSluices];

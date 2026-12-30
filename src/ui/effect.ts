@@ -33,6 +33,7 @@ export function createEffect(game: GameHandle, tooltip: Tooltip): Effect {
   node.setAttribute("role", "img");
   let food: ItemId | null = null;
   let step = -1;
+  let left = "";
   tooltip.attach(node, () => {
     const boost = boostView(content, ownPlayer(game));
     if (!boost) return [];
@@ -47,6 +48,7 @@ export function createEffect(game: GameHandle, tooltip: Tooltip): Effect {
       node.classList.toggle("hidden", !boost);
       if (!boost) {
         if (food !== null && node.matches(":hover")) tooltip.hide();
+        else if (food !== null) tooltip.refresh();
         food = null;
         return;
       }
@@ -55,6 +57,12 @@ export function createEffect(game: GameHandle, tooltip: Tooltip): Effect {
         picture.replaceChildren(sizedArt(drawItem(itemDef(content, food)), "dish"));
         node.setAttribute("aria-label", itemName(content, food));
         replay(node, "begins");
+      }
+      // Dieselbe Zeile steht auch im Hinweis am Platz des Essens.
+      const text = boostText(itemName(content, food), boost.secondsLeft);
+      if (text !== left) {
+        left = text;
+        tooltip.refresh();
       }
       const next = ringStep(boost.secondsLeft, boost.seconds);
       node.classList.toggle("ending", boost.secondsLeft <= LAST_SECONDS);

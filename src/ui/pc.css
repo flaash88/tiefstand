@@ -77,7 +77,7 @@ html[data-cursor="none"] { cursor: none; }
 
 /* ---- Angeheftetes Rezept ---- */
 
-.pinned { position: absolute; right: calc(var(--right) + 2px); top: calc(var(--top) + 78px); box-sizing: border-box; width: 214px; display: grid; gap: 6px; padding: 9px 12px 10px; background: rgb(11 30 42 / 0.92); border-left: 3px solid var(--line-text); transition: opacity 0.25s; }
+.pinned { position: absolute; right: calc(var(--right) + 2px); top: max(calc(var(--top) + 78px), calc(var(--chips, 0px) + 10px)); box-sizing: border-box; width: 214px; display: grid; gap: 6px; padding: 9px 12px 10px; background: rgb(11 30 42 / 0.92); border-left: 3px solid var(--line-text); transition: opacity 0.25s; }
 .pinned.yielding { opacity: 0; }
 .pinned .head, .pinned .lacks { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: center; gap: 9px; }
 .pinned .lacks { font-size: 14px; }
@@ -85,6 +85,7 @@ html[data-cursor="none"] { cursor: none; }
 .pinned p { font-size: 14px; line-height: 1.35; }
 .pinned.done { animation: farewell 1.8s ease-in both; }
 @keyframes farewell { 0% { background: #1c4050; } 60% { opacity: 1; } 100% { opacity: 0; } }
+#ui.has-pin .gains { margin-right: 82px; }
 .save-warning:not(.hidden) ~ .pinned { top: calc(var(--top) + 156px); }
 #ui:is(.side-open, .talking) .pinned, #ui[data-controls="touch"] :is(.pinned, .new-dot) { display: none; }
 
@@ -211,7 +212,7 @@ html[data-cursor="none"] { cursor: none; }
 /* ---- Im Kampf ---- */
 
 #ui.fighting:not(.side-open) :is(.materials, .bag-button, .menu-button):not(:hover, :focus-visible, :focus-within) { opacity: 0.28; transition-duration: 0.25s; }
-#ui[data-controls="keys"].fighting:not(.side-open) :is(.quests, .compass, .pinned) { opacity: 0.28; transition-duration: 0.25s; }
+#ui[data-controls="keys"].fighting:not(.side-open) :is(.quests, .compass, .pinned):not(.yielding) { opacity: 0.28; transition-duration: 0.25s; }
 
 /* ---- Schwierigkeit ---- */
 

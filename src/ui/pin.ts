@@ -2,7 +2,7 @@ import type { GameHandle, PlayerState, RecipeId } from "../contracts";
 import type { LocateWorld } from "../contracts/modules";
 import { drawItem } from "../art/icons";
 import texts from "../../content/texte/oberflaeche.json";
-import { el, pixelArt, replay } from "./dom";
+import { el, pixelArt, replay, setVar } from "./dom";
 import type { Memory } from "./memory";
 import { createInTheWay } from "./place";
 import { pinView } from "./recipes";
@@ -17,8 +17,8 @@ export interface Pin {
   destroy(): void;
 }
 
-/** Das angeheftete Rezept, klein am rechten Rand: was noch fehlt, und wenn nichts mehr fehlt, wo es weitergeht. */
-export function createPin(game: GameHandle, memory: Memory, locate?: LocateWorld): Pin {
+/** Das angeheftete Rezept, klein am rechten Rand unter dem Material: was noch fehlt, und wenn nichts mehr fehlt, wo es weitergeht. */
+export function createPin(game: GameHandle, memory: Memory, chipsBottom: () => number, locate?: LocateWorld): Pin {
   const { content } = game;
   const words = texts.pin;
   const node = el("div", "pinned hidden");
@@ -27,6 +27,8 @@ export function createPin(game: GameHandle, memory: Memory, locate?: LocateWorld
   let shown = "";
   /** Bis dahin steht „Fertig“ da, auch wenn schon nichts mehr angeheftet ist. */
   let doneUntil = 0;
+  /** Fertig, aber das Fenster zum Craften liegt noch darüber. Die Zeit läuft erst, wenn man es sieht. */
+  let isWaiting = false;
 
   const icon = (item: string, scale: number) => pixelArt(drawItem(itemDef(content, item)), scale);
   const head = (id: RecipeId) => {
@@ -37,11 +39,10 @@ export function createPin(game: GameHandle, memory: Memory, locate?: LocateWorld
   const stopListening = game.events.on("itemCrafted", ({ player, recipe }) => {
     if (player !== game.localPlayer || recipe !== memory.now().pinned) return;
     memory.change({ pinned: null });
-    doneUntil = performance.now() + DONE_MS;
+    isWaiting = true;
     shown = "";
     node.replaceChildren(head(recipe), el("p", "", words.done));
-    node.classList.remove("hidden");
-    replay(node, "done");
+    node.classList.remove("hidden", "done");
   });
 
   return {
@@ -53,13 +54,19 @@ export function createPin(game: GameHandle, memory: Memory, locate?: LocateWorld
       if (!recipe || !view) {
         // Gefunden statt gecraftet, oder ein Rezept, das es nicht mehr gibt.
         if (pinned !== null) memory.change({ pinned: null });
-        if (performance.now() >= doneUntil) node.classList.add("hidden");
+        if (isWaiting && node.checkVisibility()) {
+          isWaiting = false;
+          doneUntil = performance.now() + DONE_MS;
+          replay(node, "done");
+        }
+        if (!isWaiting && performance.now() >= doneUntil) node.classList.add("hidden");
         shown = "";
       } else {
         const now = JSON.stringify([recipe.id, view]);
         if (now !== shown) {
           shown = now;
           doneUntil = 0;
+          isWaiting = false;
           node.classList.remove("hidden", "done");
           node.replaceChildren(
             head(recipe.id),
@@ -68,7 +75,12 @@ export function createPin(game: GameHandle, memory: Memory, locate?: LocateWorld
           );
         }
       }
-      if (!node.classList.contains("hidden")) node.classList.toggle("yielding", isInTheWay(node.getBoundingClientRect(), player));
+      const isPinned = !node.classList.contains("hidden");
+      // Was man gerade bekommen hat, steht dann links daneben statt darunter.
+      node.parentElement?.classList.toggle("has-pin", isPinned);
+      if (!isPinned) return;
+      setVar(node, "--chips", `${Math.round(chipsBottom())}px`);
+      node.classList.toggle("yielding", isInTheWay(node.getBoundingClientRect(), player));
     },
     destroy: stopListening,
   };

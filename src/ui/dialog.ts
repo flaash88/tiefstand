@@ -1,8 +1,7 @@
-import type { DialogChoiceId, DialogId, GameHandle } from "../contracts";
+import type { DialogChoiceId, DialogId, DialogNodeId, GameHandle } from "../contracts";
 import type { LocateWorld } from "../contracts/modules";
 import texts from "../../content/texte/oberflaeche.json";
 import { button, el, onTap, pixelArt } from "./dom";
-import type { Heard } from "./memory";
 import { figureOnScreen } from "./place";
 import { drawPortrait } from "./portraits";
 import { dialogView, ownPlayer, type DialogView } from "./views";
@@ -32,8 +31,8 @@ export interface Dialog {
 export function createDialog(
   game: GameHandle,
   onToggle: (isOpen: boolean) => void,
-  /** Jede Stelle, die jemand gesehen hat, und jede Antwort. Zum Nachlesen. */
-  onHeard: (dialog: DialogId, heard: Heard) => void,
+  /** Jede Stelle, die jemand gesehen hat, und jede Antwort, die gegolten hat. Zum Nachlesen. */
+  onHeard: (dialog: DialogId, node: DialogNodeId, choice?: DialogChoiceId) => void,
   locate?: LocateWorld,
 ): Dialog {
   const box = el("div", "dialog-box framed");
@@ -42,6 +41,8 @@ export function createDialog(
   let shown: DialogView | null = null;
   let answers: readonly HTMLButtonElement[] = [];
   let shownSince = 0;
+  /** Gilt erst, wenn das Gespräch daraufhin weitergeht. Von zwei zugleich gedrückten zählt die erste. */
+  let answered: DialogChoiceId | null = null;
 
   const isSettled = () => performance.now() - shownSince >= SETTLE_MS;
 
@@ -54,7 +55,7 @@ export function createDialog(
     if (!shown || !isSettled()) return;
     const { dialog, node: at } = shown.running;
     game.dispatch({ type: "chooseInDialog", dialog, node: at, choice });
-    onHeard(dialog, [at, choice]);
+    answered ??= choice;
   };
   onTap(node, advance);
 
@@ -104,13 +105,15 @@ export function createDialog(
       if (!view && !shown) return;
       if (view && shown && isSameText(view, shown)) return;
       const wasOpen = shown !== null;
+      if (shown && answered !== null) onHeard(shown.running.dialog, shown.running.node, answered);
+      answered = null;
       shown = view;
       shownSince = performance.now();
       node.classList.toggle("hidden", !view);
       if (view) {
         render(view);
         giveWay();
-        onHeard(view.running.dialog, [view.running.node]);
+        onHeard(view.running.dialog, view.running.node);
       } else {
         box.replaceChildren();
         node.classList.remove("on-top");
