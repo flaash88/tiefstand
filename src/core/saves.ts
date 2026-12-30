@@ -8,6 +8,8 @@ import {
   type ActorState,
   type AttackAction,
   type Blackout,
+  type BossAction,
+  type BossState,
   type BundleState,
   type Crust,
   type DecisionMemory,
@@ -15,6 +17,7 @@ import {
   type DrainedPool,
   type EatAction,
   type EncounterState,
+  type FallingRock,
   type FighterAction,
   type FighterState,
   type FillAction,
@@ -145,6 +148,7 @@ function fitToContent(state: GameState, content: GameContent, worldOf: (state: G
     tileChanges,
     ...(state.bundles && { bundles: fitBundles(state.bundles, world, content) }),
     ...(state.actors && { actors: state.actors.filter(isKnownActor).map(fitActor) }),
+    ...(state.bosses && { bosses: state.bosses.flatMap((boss) => fitBoss(content, boss) ?? []) }),
     ...(state.projectiles && {
       projectiles: state.projectiles.filter((shot) => (shot.kind === "harpoon" ? items.has(shot.weapon) : isKnownSpecies(shot.species))),
     }),
@@ -173,6 +177,26 @@ function fitToContent(state: GameState, content: GameContent, worldOf: (state: G
         return isKnown ? quest : { ...quest, step: steps[0]?.id ?? null };
       }),
     },
+  };
+}
+
+/** Zwischen zwei Fassungen des Spiels können Arena und Abschnitte anders geworden sein. Was entschieden ist, bleibt entschieden. */
+function fitBoss(content: GameContent, boss: BossState): BossState | null {
+  const setup = setupOf(content, boss.id);
+  if (!setup || setup.def.id !== boss.boss) return null;
+  const { def, object } = setup;
+  const section = Math.min(boss.section, def.sections.length - 1);
+  const { width } = sectionOf(def, { section });
+  const { attack } = boss.action;
+  const isUnknown = attack !== undefined && def.attacks[attack] === undefined;
+  return {
+    ...boss,
+    section,
+    health: Math.min(boss.health, fullHealth(def, { section, healthFactor: boss.healthFactor })),
+    position: { x: clamp(boss.position.x, object.floor.from + width / 2, object.floor.to - width / 2), y: homeOf(object).y },
+    pillars: (object.pillars ?? []).map((_, index) => boss.pillars[index] ?? true),
+    rocks: boss.rocks.filter(({ pillar }) => pillar === undefined || pillar < (object.pillars?.length ?? 0)),
+    ...(isUnknown && { action: { phase: "idle", elapsedSeconds: 0 } }),
   };
 }
 
@@ -301,6 +325,35 @@ const isPlayer = shape<PlayerState>({
   }),
 });
 
+const isFate = oneOf("slay", "release");
+const isBoss = shape<BossState>({
+  id: isText,
+  boss: isText,
+  mode: oneOf("waiting", "fighting", "resting", "yielded", "leading", "settled"),
+  section: (value) => isWhole(value) && value >= 0,
+  health: isPositiveOrZero,
+  position: isPoint,
+  facing: oneOf("left", "right"),
+  moving: isNumber,
+  action: shape<BossAction>({ phase: oneOf("idle", "wake", "announce", "attack", "recover", "open", "dazed"), elapsedSeconds: isPositiveOrZero, attack: orMissing(isText), struck: orMissing(texts) }),
+  hunts: texts,
+  attacks: isPositiveOrZero,
+  pauseSeconds: isPositiveOrZero,
+  wetSeconds: isPositiveOrZero,
+  crust: orNull(shape<Crust>({ hits: isPositiveOrZero, brokenSeconds: isPositiveOrZero })),
+  pillars: listOf(isFlag),
+  bumps: isPositiveOrZero,
+  rocks: listOf(shape<FallingRock>({ x: isNumber, secondsLeft: isPositiveOrZero, pillar: orMissing((value) => isWhole(value) && value >= 0) })),
+  wreckX: orMissing(isNumber),
+  healthFactor: orMissing(isPositive),
+  absentSeconds: orMissing(isPositiveOrZero),
+  lost: orMissing(shape<NonNullable<BossState["lost"]>>({ fromStart: isFlag })),
+  losses: isPositiveOrZero,
+  hitAtTick: orMissing(isPositiveOrZero),
+  votes: recordOf(isFate),
+  fate: orMissing(isFate),
+});
+
 const isActor = kinds<ActorState>({
   stranded: shape<StrandedState>({
     ...actorFields,
@@ -396,7 +449,7 @@ const checkState = shape<GameState>({
   // Im Koop liegt die Welt auf dem Server, ein Stand zum Mitnehmen hat genau eine Figur.
   players: (value) => Array.isArray(value) && value.length === 1 && value.every(isPlayer),
   water: isWater,
-  tileChanges: listOf(shape<ElementOf<GameState["tileChanges"]>>({ ...tilePos, tile: orNull(isText), day: orMissing(isCount) })),
+  tileChanges: listOf(shape<ElementOf<GameState["tileChanges"]>>({ ...tilePos, tile: orNull(isText), day: orMissing(isCount), by: orMissing(isText) })),
   caveVersion: orMissing(isCount),
   bundles: orMissing(
     listOf(
@@ -409,6 +462,7 @@ const checkState = shape<GameState>({
     ),
   ),
   actors: orMissing(listOf(isActor)),
+  bosses: orMissing(listOf(isBoss)),
   projectiles: orMissing(listOf(isProjectile)),
   placed: orMissing(listOf(isPlaced)),
   dialogs: listOf(

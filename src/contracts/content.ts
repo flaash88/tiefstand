@@ -1,6 +1,7 @@
 /** Formate der Dateien in content/. Beschreibung mit Regeln: content/README.md. */
 
 import type { SpeciesId } from "./actors";
+import type { BossArena, BossDef } from "./boss";
 import type { CombatTuning, FoodDef, GadgetDef, SpeciesDef, WeaponDef } from "./combat";
 import type { ItemStack } from "./inventory";
 import type { PlacedKind } from "./placed";
@@ -274,6 +275,11 @@ export interface StrandedObject extends MapObjectBase {
   readonly species: SpeciesId;
 }
 
+/** Hier strandet ein Boss, sobald das Feld trocken liegt. */
+export interface BossObject extends MapObjectBase, BossArena {
+  readonly kind: "boss";
+}
+
 /** Alles andere, was herumsteht: Schachbrett, Becken, Bank. Was beim Benutzen passiert, steht in Quests und Dialogen. */
 export interface PropObject extends MapObjectBase {
   readonly kind: "prop";
@@ -291,6 +297,7 @@ export type MapObject =
   | VoiceObject
   | PickupObject
   | StrandedObject
+  | BossObject
   | PropObject;
 export type MapObjectKind = MapObject["kind"];
 
@@ -368,6 +375,7 @@ export interface GameContent {
   readonly recipes: readonly RecipeDef[];
   readonly stations?: readonly StationDef[];
   readonly species?: readonly SpeciesDef[];
+  readonly bosses?: readonly BossDef[];
   readonly tuning: TuningFile;
   readonly map: MapFile;
   readonly quests: readonly QuestDef[];

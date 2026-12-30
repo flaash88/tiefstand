@@ -11,6 +11,7 @@ import {
   type TilePos,
   type TuningFile,
 } from "../contracts";
+import { arenaAt } from "./bossState";
 import { firstTile, lastTile } from "./geometry";
 import { addItems, payItems } from "./inventory";
 import { spawnPoint } from "./objects";
@@ -72,7 +73,9 @@ export function dropBundle(step: Step, id: PlayerId, loses: DifficultyTuning["lo
   const inventory = payItems(player.inventory, items);
   if (!inventory || items.length === 0) return;
 
-  const { x, y } = player.position;
+  // In einer Boss-Arena soll niemand für seine Sachen noch einmal hineinmüssen.
+  const arena = arenaAt(step.content, step.state, { x: player.position.x, y: player.position.y - 0.01 });
+  const { x, y } = arena ? { x: arena.outside.x, y: arena.outside.y + 1 } : player.position;
   // Mitten im Feld, damit es nirgends in einer Wand steckt. Je Figur entsteht höchstens eines pro Schritt.
   const bundle: BundleState = { id: `${id}-${step.state.tick}`, owner: id, position: { x: Math.floor(x) + 0.5, y }, items };
   updatePlayer(step, id, { inventory, gathered: NOTHING });

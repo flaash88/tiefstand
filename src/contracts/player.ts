@@ -1,3 +1,4 @@
+import type { BossFocus } from "./boss";
 import type { FighterState } from "./combat";
 import type { ItemDef } from "./content";
 import type { InputFrame } from "./input";
@@ -156,6 +157,8 @@ export interface PlayerFocus {
   readonly nearbyRestPlace?: PlacedId | null;
   /** Ein Gestrandeter hat es auf die Figur abgesehen. Dann zeigt sich die Kerze, und Hinweise treten zurück. */
   readonly isThreatened?: boolean;
+  /** Der Boss, in dessen Arena die Figur steht, bis sein Schicksal entschieden ist. Sonst `null`. */
+  readonly boss?: BossFocus | null;
   /** Beim Ausholen mit Eimer oder Fernwaffe: So würde es fliegen, von der Hand bis zum Ziel. Sonst `null`. */
   readonly trajectory?: readonly Vec2[] | null;
   /** Steht die Figur im Hafen? Dann gehen auch Rezepte mit `station: "harbor"`. */
