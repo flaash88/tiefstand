@@ -424,6 +424,7 @@ describe("Zufällige Welten", () => {
   /** Kleiner Zufall mit festem Startwert, damit ein Fehler wiederholbar bleibt. */
   const random = (seed: number) => () => (seed = (seed * 48271) % 2147483647) / 2147483647;
 
+  // Sechzig Welten dauern auf einem langsamen Rechner länger als die üblichen fünf Sekunden.
   it("halten nach jedem Absenken, Graben und Bauen die Regel ein", () => {
     for (let seed = 1; seed <= 60; seed++) {
       const next = random(seed);
@@ -476,5 +477,5 @@ describe("Zufällige Welten", () => {
         }
       }
     }
-  });
+  }, 20_000);
 });

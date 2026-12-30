@@ -11,7 +11,8 @@
     "gravity": 38,
     "maxFallSpeed": 18,
     "waterGravityFactor": 0.2,
-    "reach": 2
+    "reach": 2,
+    "buildReach": 6
   },
   "air": {
     "baseSeconds": 30,

@@ -204,7 +204,7 @@ export const formats: Readonly<Record<string, Check>> = {
       width: positive, height: positive, runSpeed: positive, climbSpeed: positive, swimSpeed: positive, jumpHeight: positive,
       jumpGraceSeconds: zeroOrMore, jumpBufferSeconds: zeroOrMore, gravity: positive, maxFallSpeed: positive,
       waterGravityFactor: ratio, reach: positive,
-    }),
+    }, { buildReach: positive }),
     air: shape({ baseSeconds: positive, warningSeconds: zeroOrMore, refillSeconds: positive }),
     water: shape({ loweringSeconds: positive }),
     time: shape({ dayLengthSeconds: positive, startMinuteOfDay: zeroOrMore }),
