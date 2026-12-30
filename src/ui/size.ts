@@ -9,6 +9,8 @@ export type DisplaySize = keyof typeof ZOOM;
 const SIZES = Object.keys(ZOOM) as readonly DisplaySize[];
 /** So viel Platz braucht die Oberfläche mindestens. In einem kleineren Fenster wächst sie weniger, statt übereinanderzuliegen. */
 const ROOM = { width: 1080, height: 610 } as const;
+/** Bleibt bei der gewählten Größe weniger übrig, rücken Tasche und Craften enger zusammen (`data-tight`). */
+const TIGHT = { width: 1240, height: 680 } as const;
 /** So groß kann ein Punkt gemalter Bilder in den Stylesheets sein: `--p3` sind drei Bildpunkte. */
 const DOTS = [1, 2, 3, 4, 5, 6, 7, 8] as const;
 
@@ -43,6 +45,8 @@ export function createSizePanel(root: HTMLElement, signal: AbortSignal): HTMLEle
   const apply = () => {
     const zoom = zoomFor(choice.read(), window.innerWidth, window.innerHeight);
     const density = window.devicePixelRatio * zoom;
+    root.dataset.size = choice.read();
+    root.toggleAttribute("data-tight", window.innerWidth / zoom < TIGHT.width || window.innerHeight / zoom < TIGHT.height);
     setVar(root, "--zoom", String(zoom));
     for (const size of LETTER_SIZES) setVar(root, `--zoomed-t${size}`, `${letterSize(size, density)}px`);
     for (const dot of DOTS) setVar(root, `--zoomed-p${dot}`, `${wholePixels(dot, density)}px`);
@@ -56,6 +60,8 @@ export function createSizePanel(root: HTMLElement, signal: AbortSignal): HTMLEle
     onTap(node, () => {
       choice.write(id);
       show();
+      // Die Seite ist jetzt anders hoch. Die Wahl soll im Bild bleiben.
+      node.scrollIntoView({ block: "nearest" });
     });
     return { id, node };
   });

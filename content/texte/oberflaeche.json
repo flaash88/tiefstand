@@ -201,7 +201,7 @@
     },
     "groups": "Nur eine Gruppe zeigen",
     "search": "Rezepte suchen",
-    "searchFor": "Name oder Zutat",
+    "searchFor": "Name, Zutat",
     "nothing": "Dazu fällt dir nichts ein. Dem Meer auch nicht.",
     "missing": "{count} fehlt",
     "missingMany": "{count} fehlen",

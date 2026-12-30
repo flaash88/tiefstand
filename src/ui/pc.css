@@ -242,5 +242,14 @@ html[data-cursor="none"] { cursor: none; }
 #ui .size-choice { --frame: var(--line-dim); min-height: 36px; padding: 0 10px; font-size: 16px; font-weight: 700; background: var(--panel); box-shadow: var(--edge); }
 #ui .size-choice:hover { background: var(--ink-soft); }
 #ui .size-choice[aria-checked="true"] { background: var(--picked); --frame: var(--salt); }
-#ui[data-controls="touch"] .size { display: none; }
+/* Am Handy gibt es nur eine Größe. Am Laptop darf man auch mit dem Finger wählen, sie gilt dann ab der nächsten Mausbewegung. */
+@media not (any-pointer: fine) {
+  .size { display: none; }
+}
+/* In groß reicht die Schnellleiste weiter nach links. Was daneben stand, rückt darüber, und nur eine Aufgabe zeigt ihren Text. */
+@media (max-width: 1899px), (max-height: 899px) {
+  #ui[data-controls="keys"][data-size="large"] .saved-sign { bottom: calc(var(--bottom) + 70px); }
+  #ui[data-controls="keys"][data-size="large"] :is(.quests.led .quest:not(.chosen), .quests:not(.led) .quest ~ .quest) :is(p, strong) { margin: 0; }
+  #ui[data-controls="keys"][data-size="large"] :is(.quests.led .quest:not(.chosen), .quests:not(.led) .quest ~ .quest) p { display: none; }
+}
 #ui[data-controls="keys"] .volume { min-height: 38px; }

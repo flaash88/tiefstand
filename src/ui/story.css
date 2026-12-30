@@ -24,10 +24,12 @@
 .signal i:nth-child(4) { animation-delay: -0.22s !important; }
 #ui[data-controls="touch"] .radio { top: var(--top); }
 .side-open .radio { left: calc(var(--vw) / 2 - var(--side-width) / 2 + 47px); width: min(460px, calc(var(--vw) - var(--side-width) - 146px)); }
-#ui[data-controls="keys"] .radio { top: calc(var(--top) + 60px); width: min(560px, calc(var(--vw) - 420px)); }
+/* Er beginnt rechts vom Pegel und, wenn man verletzt ist, rechts von der Kerze. */
+#ui[data-controls="keys"] { --from: 205px; }
+#ui[data-controls="keys"]:has(.candle.shown) { --from: 280px; }
+#ui[data-controls="keys"] .radio { --wide: min(560px, var(--vw) - 420px); top: calc(var(--top) + 68px); left: max(50%, var(--from) + var(--wide) / 2); width: var(--wide); }
 #ui[data-controls="keys"] .radio p { font-size: 17px; }
-/* Zwischen Pegel und Fenster. */
-#ui[data-controls="keys"].side-open:not(.desk-open) .radio { left: max(var(--vw) / 2 - 180px, 205px + min(280px, var(--vw) / 4 - 17px)); width: min(560px, var(--vw) / 2 - 35px); }
+#ui[data-controls="keys"].side-open:not(.desk-open) .radio { --wide: min(560px, var(--vw) / 2 + 170px - var(--from)); left: max(var(--vw) / 2 - 180px, var(--from) + var(--wide) / 2); }
 
 /* ---- Das Meer sinkt ---- */
 
