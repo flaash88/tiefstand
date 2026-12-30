@@ -20,7 +20,7 @@ const profiles = [
   { name: "Zweimal verbessert", upgraded: true, foodFactor: 1 },
   { name: "Verbessert mit Algensuppe", upgraded: true, foodFactor: soup.boost?.damageFactor ?? 1 },
   { name: "Verbessert mit Scharfem Krebs (ab Moor)", upgraded: true, foodFactor: 1.15 },
-];
+] as const;
 type Profile = (typeof profiles)[number];
 type Water = "none" | "carried" | "fetch";
 
@@ -129,6 +129,9 @@ describe("K7: Kampfprobe", () => {
     const crusted = species.filter(({ crustHits }) => crustHits !== undefined);
     expect(crusted).toHaveLength(2);
     for (const enemy of crusted) {
+      const { hits } = probe(hook, enemy, profiles[0], "carried");
+      expect(hits, `${enemy.id}: leichte Hakentreffer ohne Kruste`).toBeGreaterThanOrEqual(4);
+      expect(hits).toBeLessThanOrEqual(5);
       for (const profile of profiles) {
         const carried = probe(hook, enemy, profile, "carried").seconds;
         const dry = probe(hammer, enemy, profile, "none").seconds;
