@@ -1,14 +1,16 @@
 import type { GameHandle } from "../contracts";
-import type { SoundControls } from "../contracts/modules";
+import type { LocateWorld, SoundControls, WorldShown } from "../contracts/modules";
 import texts from "../../content/texte/oberflaeche.json";
+import { TEARS_AT } from "../art/opening/arrival";
+import { watchPresence } from "../engine/presence";
+import { viewOf } from "../engine/view";
 import { button, el, onTap } from "./dom";
-import { noisyText, typingMs } from "./noise";
+import { type FilmOrder, OPENING_SECONDS, type Frame } from "./opening/film";
+import { subtitleAt } from "./opening/subtitles";
 
-/** So verrauscht klingt der erste Pegeldienst. */
-const NOISE = 0.35;
-const LINE_GAP_MS = 500;
-/** Wasserlinie je Seite, als Anteil der Bildhöhe von oben. Mit jeder Seite sinkt das Meer. */
-const TIDE = [54, 62, 69, 76];
+/** Kurz bevor man durch den Nebel sieht, läuft die Welt an: Wasser und Rauch sollen sich schon bewegen. */
+const WORLD_STARTS_AT = TEARS_AT + 1.8;
+const LEAVE_MS = 700;
 
 export interface Intro {
   readonly node: HTMLElement;
@@ -17,94 +19,130 @@ export interface Intro {
   destroy(): void;
 }
 
-/** Die Vorgeschichte, nur bei einem neuen Spiel. Solange steht die Welt still. */
-export function createIntro(game: GameHandle, onDone: () => void, sound?: SoundControls): Intro | null {
-  if (game.state.tick > 0) return null;
-  const { pages, next, land, skip } = texts.intro;
-  let page = 0;
-  let frame = 0;
+export interface IntroOptions {
+  readonly game: GameHandle;
+  readonly root: HTMLElement;
+  /** Genau einmal, egal ob zu Ende geschaut oder übersprungen. */
+  readonly onDone: () => void;
+  readonly sound?: SoundControls | undefined;
+  readonly locate?: LocateWorld | undefined;
+  readonly worldShown?: WorldShown | undefined;
+}
 
-  const text = el("div", "intro-text");
-  const forward = button("choice main", next, el("span", "", next), el("kbd", "", texts.dialog.nextKey));
+/** Die Eröffnung, nur bei einem neuen Spiel. Sie endet genau in der Spielansicht, die unter ihr schon läuft. */
+export function createIntro({ game, root, onDone, sound, locate, worldShown }: IntroOptions): Intro | null {
+  if (game.state.tick > 0) return null;
+  // Ohne eigene Zeichenfläche für den Worker geht es gleich im Hafen los.
+  if (!("transferControlToOffscreen" in HTMLCanvasElement.prototype)) return null;
+  const { lines, skip } = texts.intro;
+  const canvas = el("canvas", "intro-film");
+  const line = el("p", "intro-line");
   const skipButton = button("skip", skip, skip, el("kbd", "", "Esc"));
-  const node = el("div", "intro", text, el("div", "intro-sea", forward, skipButton));
-  onTap(forward, advance);
+  const node = el("div", "intro", canvas, line, skipButton);
+  node.setAttribute("aria-label", lines.flatMap(({ parts }) => parts.map(({ text }) => text)).join(" "));
   onTap(skipButton, finish);
 
-  function show(): void {
-    cancelAnimationFrame(frame);
-    sound?.radio(null);
-    node.style.setProperty("--tide", `${TIDE[Math.min(page, TIDE.length - 1)]}%`);
-    // Auf der letzten Seite gibt es nichts mehr zu überspringen.
-    skipButton.classList.toggle("hidden", page === pages.length - 1);
-    const current = pages[page];
-    if (!current) return;
-    const lines = current.lines.map((line, index) => {
-      const shown = el("p", "", line);
-      shown.style.animationDelay = `${0.35 + index * 0.9}s`;
-      return shown;
-    });
-    text.replaceChildren(...lines);
-    if ("radio" in current && current.radio) playRadio(current.radio, 1400);
-    const label = page === pages.length - 1 ? land : next;
-    forward.setAttribute("aria-label", label);
-    if (forward.firstElementChild) forward.firstElementChild.textContent = label;
-  }
+  let isOver = false;
+  let isWorldRunning = false;
+  let watching = 0;
+  let sent = "";
 
-  function playRadio(lines: readonly string[], delay: number): void {
-    const from = performance.now() + delay;
-    let start = 0;
-    const nodes = lines.map((line) => {
-      const entry = { line, start, node: el("p", "intro-radio") };
-      entry.node.setAttribute("aria-label", line);
-      start += typingMs(line, NOISE) + LINE_GAP_MS;
-      return entry;
-    });
-    text.append(...nodes.map((entry) => entry.node));
-    const draw = () => {
-      const now = performance.now() - from;
-      for (const entry of nodes) entry.node.textContent = now < entry.start ? "\u00a0" : noisyText(entry.line, NOISE, now - entry.start) || "\u00a0";
-      const line = nodes.findLast((entry) => now >= entry.start);
-      const isReceiving = line !== undefined && now < line.start + typingMs(line.line, NOISE);
-      sound?.radio(line && now < start - LINE_GAP_MS ? (isReceiving ? NOISE : 0) : null);
-      if (now < start) frame = requestAnimationFrame(draw);
+  const film = new Worker(new URL("./opening/film.worker.ts", import.meta.url), { type: "module", name: "opening" });
+  const order = (message: FilmOrder) => film.postMessage(message);
+  // Lässt sich der Film nicht zeigen, soll niemand vor einem dunklen Bild sitzen.
+  film.addEventListener("error", finish);
+  film.addEventListener("message", ({ data }: MessageEvent<number>) => follow(data));
+  const surface = canvas.transferControlToOffscreen();
+  film.postMessage({ kind: "canvas", canvas: surface }, [surface]);
+
+  let isPresent = watchPresence(window, (present) => {
+    isPresent = present;
+    if (!isOver) order({ kind: "run", isRunning: present });
+  });
+  order({ kind: "run", isRunning: isPresent });
+  void worldShown?.then(() => order({ kind: "worldReady" }));
+  if (!worldShown) order({ kind: "worldReady" });
+
+  /** Liegt bildpunktgenau über dem Spiel. Sonst spränge die Welt, wenn der Nebel weg ist. */
+  function measure(): void {
+    if (isOver) return;
+    const { width, height } = root.getBoundingClientRect();
+    const density = window.devicePixelRatio || 1;
+    const { cssPixel, zoom } = viewOf(width, height, density);
+    const place = locate?.() ?? null;
+    const pixel = cssPixel * zoom * density;
+    const frame: Frame = {
+      width: Math.max(1, Math.round(width * density)),
+      height: Math.max(1, Math.round(height * density)),
+      zoom: Math.max(1, Math.round(pixel)),
+      world: place && { x: place.left * density, y: place.top * density },
     };
-    draw();
+    const next = JSON.stringify(frame);
+    if (next !== sent) order({ kind: "frame", frame });
+    sent = next;
+    watching = requestAnimationFrame(measure);
   }
 
-  function advance(): void {
-    page++;
-    if (page < pages.length) show();
-    else finish();
+  function follow(seconds: number): void {
+    if (isOver) return;
+    sound?.opening?.(seconds);
+    const shown = subtitleAt(lines, seconds);
+    if (shown && line.textContent !== shown.text) line.textContent = shown.text;
+    line.classList.toggle("on-air", shown?.isRadio ?? false);
+    line.style.opacity = String(shown?.alpha ?? 0);
+    // Zum Schluss gibt es nichts mehr zu überspringen.
+    skipButton.classList.toggle("hidden", seconds > OPENING_SECONDS - 2);
+    if (seconds >= WORLD_STARTS_AT) startWorld();
+    if (seconds >= OPENING_SECONDS) finish();
+  }
+
+  function startWorld(): void {
+    if (isWorldRunning) return;
+    isWorldRunning = true;
+    game.setPaused(false);
   }
 
   function finish(): void {
-    if (node.classList.contains("leaving")) return;
-    cancelAnimationFrame(frame);
-    sound?.radio(null);
+    if (isOver) return;
+    isOver = true;
+    sound?.opening?.(null);
+    order({ kind: "stop" });
+    cancelAnimationFrame(watching);
+    startWorld();
+    root.classList.remove("opening");
     node.classList.add("leaving");
-    node.addEventListener("transitionend", () => node.remove(), { once: true });
-    // Falls der Übergang ausfällt, etwa bei reduzierter Bewegung.
-    window.setTimeout(() => node.remove(), 1500);
-    game.setPaused(false);
+    const leave = node.animate([{ opacity: 1 }, { opacity: 0 }], { duration: LEAVE_MS, easing: "ease-in", fill: "forwards" });
+    leave.addEventListener("finish", remove);
+    // Die Anzeigen kommen erst jetzt dazu, sanft, damit das Bild selbst nicht springt.
+    for (const part of root.querySelectorAll(":scope > :not(style, .loading, .intro, .rotate, .blackout, .vignette)")) {
+      part.animate([{ opacity: 0 }, {}], { duration: LEAVE_MS, easing: "ease-out" });
+    }
     onDone();
   }
 
+  function remove(): void {
+    film.terminate();
+    node.remove();
+  }
+
   game.setPaused(true);
-  show();
+  root.classList.add("opening");
+  measure();
 
   return {
     node,
-    handleKey({ code, repeat, target }) {
-      if (node.classList.contains("leaving")) return false;
-      if (repeat) return true;
-      // Ist ein Knopf mit Tab gewählt, bekommt er seine Tasten selbst.
-      if (target instanceof HTMLButtonElement && (code === "Enter" || code === "Space")) return false;
-      if (["KeyE", "Space", "Enter", "NumpadEnter", "ArrowRight", "KeyD"].includes(code)) advance();
-      else if (code === "Escape") finish();
-      else return /^(?:Key|Digit|Arrow)/.test(code);
+    handleKey({ code, repeat }) {
+      if (isOver) return false;
+      if (code === "Escape" && !repeat) finish();
+      else if (code === "Tab") return false;
       return true;
     },
-    destroy: () => cancelAnimationFrame(frame),
+    destroy() {
+      isOver = true;
+      cancelAnimationFrame(watching);
+        sound?.opening?.(null);
+      film.terminate();
+      root.classList.remove("opening");
+    },
   };
 }

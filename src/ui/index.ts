@@ -194,7 +194,7 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
     mouse.release();
     presses.releaseAll();
   }
-  const intro = createIntro(game, releaseAll, sound);
+  const intro = createIntro({ game, root, onDone: releaseAll, sound, locate, worldShown });
   const rotate = createRotateHint(game, releaseAll);
   const loading = createLoading(root, worldShown, signal, () => {
     // Geklickt hat bisher niemand auf etwas, das er sah. Laufen und Zielen gelten weiter.
@@ -411,7 +411,7 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
       notes.destroy();
       lifebars.destroy();
       rotate.destroy();
-      root.classList.remove("sea-sinks", "fighting", "no-world");
+      root.classList.remove("sea-sinks", "fighting", "no-world", "opening");
       delete page.dataset.cursor;
       root.replaceChildren();
     },

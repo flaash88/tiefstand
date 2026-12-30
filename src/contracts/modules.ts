@@ -109,6 +109,11 @@ export interface SoundControls {
    * `message`: welcher Spruch es ist. Fehlt es, rauscht nur der Kanal, etwa beim Drehen an der Frequenz.
    */
   radio(noise: number | null, message?: RadioMessageId): void;
+  /**
+   * Zeit der Eröffnung. Kommt jedes Bild. `null`: vorbei oder übersprungen, dann verstummt alles in höchstens 0,2 s, auch
+   * angefangene Klänge.
+   */
+  opening?(seconds: number | null): void;
 }
 
 /** Wo die Welt gerade am Bildschirm liegt, in CSS-Bildpunkten. */

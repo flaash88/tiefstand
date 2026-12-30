@@ -94,14 +94,18 @@
     "healthOf": "{now} von {max}"
   },
   "intro": {
-    "next": "Weiter",
-    "land": "An Land gehen",
     "skip": "Überspringen",
-    "pages": [
-      { "lines": ["Deine Großmutter Edda ist vor drei Wochen gestorben.", "Geerbt hast du ein Funkgerät, fest auf eine Frequenz gestellt."] },
-      { "lines": ["Gestern um 19 Uhr hast du es eingeschaltet."], "radio": ["Pegeldienst. Stufe fünf. Unverändert. Nebel bis in die Früh.", "Gute Nacht da oben."] },
-      { "lines": ["Das war Eddas Stimme.", "Eine Aufnahme war es nicht. Sie kannte den Nebel vor deinem Fenster."] },
-      { "lines": ["Also bist du dem Signal nachgefahren, bis das Boot auf Fels saß.", "Oben steht ein Haus. Zwei Tassen am Tisch. Eine angefangene Partie Schach."] }
+    "lines": [
+      { "until": 4.1, "parts": [{ "at": 0.4, "text": "Deine Großmutter Edda ist vor drei Wochen gestorben." }] },
+      { "until": 8.6, "parts": [{ "at": 5.1, "text": "Geerbt hast du ein Funkgerät, fest auf eine Frequenz gestellt." }] },
+      { "until": 11.6, "parts": [{ "at": 9, "text": "Gestern um 19 Uhr hast du es eingeschaltet." }] },
+      { "until": 18.1, "isRadio": true, "parts": [{ "at": 13.5, "text": "Pegeldienst." }, { "at": 15.3, "text": "Stufe fünf." }, { "at": 16.9, "text": "Unverändert." }] },
+      { "until": 20.9, "isRadio": true, "parts": [{ "at": 18.7, "text": "Nebel bis in die Früh." }] },
+      { "until": 23, "isRadio": true, "parts": [{ "at": 21.3, "text": "Gute Nacht da oben." }] },
+      { "until": 25.6, "parts": [{ "at": 23.9, "text": "Das war Eddas Stimme." }] },
+      { "until": 29.9, "parts": [{ "at": 26, "text": "Eine Aufnahme war es nicht. Sie kannte den Nebel vor deinem Fenster." }] },
+      { "until": 36.9, "parts": [{ "at": 31.2, "text": "Also bist du dem Signal nachgefahren, bis das Boot auf Fels saß." }] },
+      { "until": 46.6, "parts": [{ "at": 42.2, "text": "Oben steht ein Haus. Zwei Tassen am Tisch. Eine angefangene Partie Schach." }] }
     ]
   },
   "radio": {

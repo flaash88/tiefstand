@@ -8,6 +8,7 @@ import { backgroundOf, cuesBetween, isDay, mixAt, type LoweringTime } from "./lo
 import { createMotion, groundOf, hasWetFeet, type Motion } from "./motion";
 import type { RenderedMusic } from "./music/fragments";
 import { createMusicPlayer, type MusicPlayer } from "./music/player";
+import { createOpening, createOpeningDesk, MELODY, type Opening, type OpeningPlayer } from "./opening";
 import { materialOf, type SoundName } from "./sounds";
 import { createStage, type Placement, type Stage } from "./stage";
 import { listen, type Surroundings } from "./surroundings";
@@ -49,6 +50,8 @@ const HOLD_BREATH_MS = 1200;
 /** Mehrere Funde auf einmal kommen kurz nacheinander, in Sekunden. */
 const ARPEGGIO = 0.06;
 const AT_ONCE_MS = 20;
+/** So viele Sekunden vor ihrem ersten Ton wird die Titelmelodie der Eröffnung gerechnet. Früher hat das Laden der Welt Vorrang. */
+const MELODY_LEAD = 22;
 /** Alle so viele Sekunden atmet man unter Wasser aus, mindestens und höchstens. Mit knapper Luft öfter. */
 const BREATHS = [2.6, 4.4] as const;
 /** So nah am Steg hört man den Hafen, in Feldern. */
@@ -110,6 +113,11 @@ export const mountAudio: MountAudio = (game) => {
     }),
   );
   let heardLowering: LoweringTime | null = null;
+  let opening: Opening | null = null;
+  let openingSeconds = 0;
+  let desk: OpeningPlayer | null = null;
+  let melodist: Worker | null = null;
+  let melody: RenderedMusic | null = null;
 
   const feet = new Map<PlayerId, Feet>();
   const feetOf = (id: PlayerId) => {
@@ -120,9 +128,9 @@ export const mountAudio: MountAudio = (game) => {
   const playerOf = (id: PlayerId) => game.state.players.find((player) => player.id === id);
   const earOf = ({ position }: PlayerState) => ({ x: position.x, y: position.y - tuning.player.height * EAR });
 
-  /** Was geschieht, während der Ton schläft, wird nicht nachgeholt. */
+  /** Was geschieht, während der Ton schläft, wird nicht nachgeholt. Und hinter der Eröffnung läuft das Spiel noch stumm an. */
   const play = (name: SoundName, placement?: Placement) => {
-    if (context?.state === "running") stage?.play(name, placement);
+    if (context?.state === "running" && !opening) stage?.play(name, placement);
   };
   /** Klang an einer Stelle der Welt, so wie ihn die eigene Figur hört. */
   const playAt = (name: SoundName, at: { readonly x: number; readonly y: number }, { gain = 1, ...placement }: Placement = {}) => {
@@ -170,6 +178,7 @@ export const mountAudio: MountAudio = (game) => {
     if (!context) return;
     const loudness = isPresent ? loudnessOf(volumes.read("all")) : 0;
     for (const channel of CHANNELS) stage?.setLoudness(channel, channel === "all" ? loudness : loudnessOf(volumes.read(channel)));
+    for (const channel of ["all", "world", "radio", "music"] as const) desk?.setLoudness(channel, channel === "all" ? loudness : loudnessOf(volumes.read(channel)));
     // Ohne Erlaubnis des Browsers schlägt das fehl. Die nächste Taste versucht es wieder.
     if (loudness > 0) context.resume().catch(() => {});
     else sleep = window.setTimeout(() => void context?.suspend().catch(() => {}), FADE_OUT_MS);
@@ -363,18 +372,46 @@ export const mountAudio: MountAudio = (game) => {
     play(behind.sound, { gain: behind.gain, pitch: behind.pitch, onAir: true });
   };
 
+  /** Die Eröffnung hat ihr eigenes Pult. Vom Spiel klingt daneben nur, was sie schon durchlässt. */
+  const stageOpening = (now: number) => {
+    if (!opening || !stage) return;
+    if (!desk && context && loops) {
+      desk = createOpeningDesk(context, loops, takes, () => melody);
+      wake();
+    }
+    opening.follow(openingSeconds, now, desk);
+    stage.setLoudness("world", loudnessOf(volumes.read("world")) * opening.mix.world);
+    stage.radio(opening.mix.radio);
+    if (melodist || openingSeconds < MELODY.from - MELODY_LEAD) return;
+    melodist = new Worker(new URL("./render.worker.ts", import.meta.url), { type: "module", name: "title" });
+    melodist.addEventListener("message", ({ data }: MessageEvent<Rendered>) => {
+      if (data.kind === "music") melody = data.music;
+    });
+  };
+  const endOpening = () => {
+    if (!opening) return;
+    desk?.close();
+    melodist?.terminate();
+    [opening, desk, melodist, melody] = [null, null, null, null];
+    stage?.radio(0);
+    // Das Spiel kommt über `hush` weich dazu, auch wenn jemand gleich am Anfang überspringt.
+    stage?.setLoudness("world", loudnessOf(volumes.read("world")));
+  };
+
   let frame = 0;
   let conductedAt = 0;
   let heardAt = 0;
   const update = () => {
     frame = requestAnimationFrame(update);
     if (!stage || context?.state !== "running") {
+      opening?.follow(openingSeconds, performance.now(), null);
       heardLowering = null;
       music?.halt();
       conductedAt = performance.now();
       return;
     }
     const now = performance.now();
+    stageOpening(now);
     // Vor dem ersten Rechenschritt läuft der Anfang der Geschichte. Der gehört mit zum Spiel und klingt voll.
     const isResting = game.paused && game.state.tick > 0;
     if (now - listenedAt > LISTEN_EVERY_MS) {
@@ -382,12 +419,12 @@ export const mountAudio: MountAudio = (game) => {
       const own = playerOf(game.localPlayer);
       if (own) around = listen(game.world, earOf(own), game.state.water.surfaceY);
       if (around) stage.surround(around, mixAt(loweringTime()));
-      stage.hush(isResting ? PAUSED : own?.blackout ? FAINT : 1);
+      stage.hush(opening ? Number(opening.mix.world > 0) : isResting ? PAUSED : own?.blackout ? FAINT : 1);
       const isShort = own && !own.blackout && dangerOf(own.airSeconds, tuning.air.warningSeconds) > 0;
       stage.giveWay(isShort ? "life" : radioNoise === null ? null : "voice");
     }
-    stage.radio(radioNoise === null || isResting ? 0 : 0.3 + 0.7 * radioNoise);
-    if (game.paused) {
+    if (!opening) stage.radio(radioNoise === null || isResting ? 0 : 0.3 + 0.7 * radioNoise);
+    if (game.paused || opening) {
       music?.rest();
       conductedAt = now;
       return;
@@ -421,6 +458,17 @@ export const mountAudio: MountAudio = (game) => {
       radioNoise = noise;
       speaking = message;
     },
+    opening(seconds) {
+      if (seconds === null) {
+        endOpening();
+        return;
+      }
+      openingSeconds = seconds;
+      if (opening) return;
+      opening = createOpening();
+      // Die Taste, die das Spiel gestartet hat, zählt dem Browser auch noch für diesen Ton.
+      start();
+    },
   };
 
   return {
@@ -430,6 +478,7 @@ export const mountAudio: MountAudio = (game) => {
       clearTimeout(sleep);
       listeners.abort();
       renderer.terminate();
+      melodist?.terminate();
       for (const stop of stopListening) stop();
       void context?.close().catch(() => {});
       context = null;

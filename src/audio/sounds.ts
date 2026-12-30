@@ -1,4 +1,5 @@
 import type { TileId } from "../contracts";
+import { OPENING_RECIPES, type OpeningSound } from "./openingSounds";
 import { render, type Samples, type Track } from "./synth";
 
 /** Wonach etwas klingt, wenn man darauf tritt oder schlägt. */
@@ -46,7 +47,8 @@ export type SoundName =
   | "gift"
   | "craft"
   | "radio-on"
-  | "radio-off";
+  | "radio-off"
+  | OpeningSound;
 
 /** Ein Teil eines Klangs. Jeder wird für sich gerechnet und erst beim Spielen dazugelegt, jedes Mal ein wenig anders. */
 interface Part {
@@ -58,7 +60,7 @@ interface Part {
   readonly paint: (track: Track) => void;
 }
 
-interface Recipe {
+export interface Recipe {
   /** Wie viele Fassungen es gibt, sonst `TAKES`. Was man selten hört, braucht weniger und ist beim Start schneller fertig. */
   readonly takes?: number;
   /** Lautstärke im Spiel, 1 ist volle Aussteuerung. */
@@ -848,6 +850,9 @@ const RECIPES: Readonly<Record<SoundName, Recipe>> = {
       },
     ],
   },
+
+  // An der Stelle in der Liste hängt der Startwert. Neues kommt darum immer ans Ende, sonst klingt alles danach anders.
+  ...OPENING_RECIPES,
 };
 
 export const SOUND_NAMES = Object.keys(RECIPES) as SoundName[];
