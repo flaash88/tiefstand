@@ -85,13 +85,55 @@ describe("Wer sie abprallen lässt", () => {
 });
 
 describe("Wohin sie zeigt", () => {
-  it("folgt ihrem Flug und zeigt auf dem Rückweg weiter nach vorn", () => {
-    expect(headingOf({ velocity: { x: 0, y: 20 }, isReturning: false }, 0)).toBeCloseTo(Math.PI / 2);
-    expect(Math.cos(headingOf({ velocity: { x: -9, y: 0 }, isReturning: true }, 0))).toBeCloseTo(1);
+  const FRAME = 1 / 60;
+  const back = (x: number, y: number) => ({ velocity: { x, y }, isReturning: true });
+
+  it("zeigt im Flug sofort dorthin, wohin sie fliegt", () => {
+    expect(headingOf({ velocity: { x: 0, y: 20 }, isReturning: false }, 0, FRAME)).toBeCloseTo(Math.PI / 2);
+  });
+
+  it("zeigt auf dem Rückweg weiter nach vorn", () => {
+    expect(headingOf(back(-9, 0), 0, FRAME)).toBeCloseTo(0);
+    expect(Math.cos(headingOf(back(9, 0), Math.PI, FRAME))).toBeCloseTo(-1);
   });
 
   it("merkt es sich, solange sie fast steht, damit sie auch aus nächster Nähe den Überschlag zeigt", () => {
-    expect(headingOf({ velocity: { x: 0, y: 0 }, isReturning: true }, 0.4)).toBe(0.4);
-    expect(headingOf({ velocity: { x: -0.3, y: 0 }, isReturning: true }, Math.PI)).toBe(Math.PI);
+    expect(headingOf({ velocity: { x: 0, y: 0 }, isReturning: true }, 0.4, FRAME)).toBe(0.4);
+    expect(headingOf(back(-0.3, 0), Math.PI, FRAME)).toBe(Math.PI);
+  });
+
+  it("schwenkt nahe der Hand ohne Sprung herum, wenn die Figur an ihr vorbeiläuft und sie dabei schneller wird", () => {
+    const way = [0, 0.2, 0.45, 0.55, 1, 3, 6, ...Array.from({ length: 60 }, () => 8)];
+    const headings = [2.4];
+    for (const speed of way) headings.push(headingOf(back(-speed, 0.1 * speed), headings.at(-1)!, FRAME));
+    const turns = headings.slice(1).map((heading, i) => Math.abs(heading - headings[i]!));
+    expect(Math.max(...turns)).toBeLessThan(0.16);
+    expect(Math.cos(headings.at(-1)! - Math.atan2(-0.1, 1))).toBeCloseTo(1);
+  });
+
+  it("nimmt beim Schwenken den kürzeren Weg", () => {
+    // 3,1 und das Ziel bei −3,04 liegen über den halben Kreis nur 0,14 auseinander.
+    expect(headingOf(back(9, 0.9), 3.1, FRAME)).toBeGreaterThan(3.1);
+  });
+
+  it("schwenkt nicht, solange das Bild stillsteht", () => {
+    expect(headingOf(back(9, 0), 1, 0)).toBe(1);
+  });
+});
+
+describe("Wo die Leine hängt", () => {
+  it("immer auf dem Schaft, in jedem Bild des Überschlags", () => {
+    for (let age = 0; age < 1.2; age += 1 / 60) {
+      const { leash, middle, rotation } = poseOf(bounceAt(age, -1, FAR), 0.6, 15);
+      const across = (leash.x - middle.x) * -Math.sin(rotation) + (leash.y - middle.y) * Math.cos(rotation);
+      expect(across).toBeCloseTo(0);
+    }
+  });
+
+  it("beim Überschlag an ihrer Mitte, sonst an der Spitze", () => {
+    const flying = poseOf(bounceAt(0.1, -1, FAR), 0, 15);
+    const straight = poseOf(NONE, 0, 15);
+    expect(flying.leash).toEqual(flying.middle);
+    expect(straight.leash).toEqual(straight.tip);
   });
 });

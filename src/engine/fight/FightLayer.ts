@@ -7,7 +7,7 @@ import { DEPTH } from "../depth";
 import type { Stage } from "../Stage";
 import { addTexture } from "../textures";
 import { EffectLayer } from "./EffectLayer";
-import { bounceAt, bouncesOff, headingOf, poseOf } from "./bounce";
+import { bounceAt, bouncesOff, headingOf, poseOf, type Pose } from "./bounce";
 import { LootLayer } from "./LootLayer";
 import { Particles, type Burst } from "./Particles";
 import { figureOf, HURT_SECONDS, watchHarpoon, type FigureNow } from "./figureAction";
@@ -54,6 +54,8 @@ interface Shot {
 
 interface Shown {
   readonly line: Phaser.GameObjects.Rectangle;
+  /** Hier hält die Hand die Leine, in Bildpunkten der Welt. */
+  grip: Vec2;
   /** Erst die Nachbilder, zuletzt die Spitzhacke selbst. */
   readonly pickaxe: readonly Phaser.GameObjects.Image[];
   /** Der letzte Hieb: wohin, und Zeit seit dem Bruch. */
@@ -144,8 +146,8 @@ export class FightLayer {
     if (!harpoon) return;
     const side = player.facing === "left" ? -1 : 1;
     const hand = handOf({ ...player, position: feet }, this.content);
-    const { x, y } = this.leashEnd(harpoon);
-    this.stretch(shown.line, { x: hand.x * TILE_SIZE + side * REACH, y: hand.y * TILE_SIZE + 1 }, { x: harpoon.position.x * TILE_SIZE + x, y: harpoon.position.y * TILE_SIZE + y });
+    // Gespannt wird sie erst, wenn auch die Harpune für dieses Bild am Platz ist.
+    shown.grip = { x: hand.x * TILE_SIZE + side * REACH, y: hand.y * TILE_SIZE + 1 };
   }
 
   /** Vor jedem Rechenschritt: Von hier gleitet alles weiter. */
@@ -166,7 +168,7 @@ export class FightLayer {
     this.effects.update(seconds);
     this.showLoot(seconds);
     this.stranded.update(seconds, pendingSeconds / STEP_SECONDS);
-    this.showShots(pendingSeconds);
+    this.showShots(seconds, pendingSeconds);
     this.trackPour();
     this.showPuddles();
   }
@@ -327,7 +329,7 @@ export class FightLayer {
   private add(id: PlayerId): Shown {
     const line = this.stage.put(this.scene.add.rectangle(0, 0, 1, 1, 0xd8c8a0).setOrigin(0, 0.5), DEPTH.figures);
     const pickaxe = Array.from({ length: TRAIL + 1 }, () => this.stage.put(this.scene.add.image(0, 0, PICKAXE).setOrigin(0.06, 0.5).setVisible(false), DEPTH.particles + 0.1));
-    const shown: Shown = { line, pickaxe, hit: { at: { x: 0, y: 0 }, age: Infinity }, isHarpoonOut: false, sinceCatch: Infinity, hurtSeconds: 0, recoil: { side: 1, age: Infinity }, bounce: { side: 1, age: Infinity } };
+    const shown: Shown = { line, grip: { x: 0, y: 0 }, pickaxe, hit: { at: { x: 0, y: 0 }, age: Infinity }, isHarpoonOut: false, sinceCatch: Infinity, hurtSeconds: 0, recoil: { side: 1, age: Infinity }, bounce: { side: 1, age: Infinity } };
     this.figures.set(id, shown);
     return shown;
   }
@@ -379,19 +381,17 @@ export class FightLayer {
   }
 
   /** Hält die Kruste, prallt die Harpune ab. Nur wer an der Leine hängt, hält sie fest. */
-  private poseOfHarpoon({ player, position, isReturning }: HarpoonState, { image, heading }: Shot): ReturnType<typeof poseOf> & { readonly isTumbling: boolean } {
+  private poseOfHarpoon({ player, position, isReturning }: HarpoonState, { image, heading }: Shot): Pose {
     const { side = 1, age = Infinity } = this.figures.get(player)?.bounce ?? {};
     const room = Math.abs(position.x - (this.feetOf(player)?.x ?? position.x)) * TILE_SIZE;
-    const bounce = bounceAt(isReturning ? age : Infinity, side, room);
-    return { ...poseOf(bounce, heading, (TIP - 0.5) * image.width), isTumbling: bounce.turn !== 0 };
+    return poseOf(bounceAt(isReturning ? age : Infinity, side, room), heading, (TIP - 0.5) * image.width);
   }
 
-  /** Solange sie sich überschlägt, hängt die Leine an ihrer Mitte, sonst schaute sie daneben heraus. */
-  private leashEnd(harpoon: HarpoonState): Vec2 {
-    const shown = this.shots.get(harpoon.id);
-    if (!shown) return { x: 0, y: 0 };
-    const { tip, middle, isTumbling } = this.poseOfHarpoon(harpoon, shown);
-    return isTumbling ? middle : tip;
+  /** Wohin der Schuss ging. Trifft er aus nächster Nähe, steht die Harpune schon, bevor man sie zum ersten Mal sieht. */
+  private aimOf({ player, weapon }: HarpoonState): number {
+    const action = this.session.state.players.find(({ id }) => id === player)?.fighter?.action;
+    if (action?.kind === "attack" && action.weapon === weapon) return Math.atan2(action.aim.y, action.aim.x);
+    return this.sideOf(player) < 0 ? Math.PI : 0;
   }
 
   /** Spucke ist Gefahr und leuchtet auch nachts. Die eigene Harpune ist keine. */
@@ -400,14 +400,12 @@ export class FightLayer {
     const glow = isDanger ? this.stage.put(this.scene.add.image(0, 0, GLOW), DEPTH.danger) : null;
     const image = this.stage.put(this.scene.add.image(0, 0, this.textureOf(shot.kind)), isDanger ? DEPTH.danger + 0.1 : DEPTH.figures + 0.2);
     if (!isDanger) image.setOrigin(TIP, 0.5);
-    // Trifft sie aus nächster Nähe, steht sie schon, bevor man sie zum ersten Mal sieht. Dann zeigt sie, wohin die Figur schaut.
-    const ahead = shot.kind === "harpoon" && this.sideOf(shot.player) < 0 ? Math.PI : 0;
-    const added = { image, glow, heading: ahead };
+    const added = { image, glow, heading: shot.kind === "harpoon" ? this.aimOf(shot) : 0 };
     this.shots.set(shot.id, added);
     return added;
   }
 
-  private showShots(pendingSeconds: number): void {
+  private showShots(seconds: number, pendingSeconds: number): void {
     const { projectiles = [] } = this.session.state;
     for (const shot of projectiles) {
       const shown = this.shots.get(shot.id) ?? this.addShot(shot);
@@ -420,9 +418,11 @@ export class FightLayer {
         this.particles.burst({ at: shot.position, count: Math.random() < 0.35 ? 1 : 0, colors: SLIME, velocity: { x: 0, y: 0 }, spread: 0.6, seconds: 0.35, weight: 0.4 });
         continue;
       }
-      shown.heading = headingOf(shot, shown.heading);
-      const { tip, rotation } = this.poseOfHarpoon(shot, shown);
+      shown.heading = headingOf(shot, shown.heading, seconds);
+      const { tip, leash, rotation } = this.poseOfHarpoon(shot, shown);
       image.setPosition(this.snap(x + tip.x), this.snap(y + tip.y)).setRotation(rotation);
+      const shooter = this.figures.get(shot.player);
+      if (shooter) this.stretch(shooter.line, shooter.grip, { x: x + leash.x, y: y + leash.y });
     }
     for (const [id, { image, glow }] of this.shots) {
       if (projectiles.some((shot) => shot.id === id)) continue;
