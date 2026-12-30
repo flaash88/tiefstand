@@ -77,7 +77,7 @@ function startle(step: Step, actor: StrandedState): void {
   if (!def || actor.isRescued || phase === "down") return;
   const isBusy = phase === "announce" || phase === "attack";
   if (def.behavior === "scuttle") {
-    updateStranded(step, actor.id, { coverSeconds: WET_COVER_SECONDS, ...(phase === "announce" && { action: { phase: "idle", elapsedSeconds: 0, target } }) });
+    updateStranded(step, actor.id, { coverSeconds: WET_COVER_SECONDS, coverSide: 0, ...(phase === "announce" && { action: { phase: "idle", elapsedSeconds: 0, target } }) });
   }
   if (def.behavior === "roll" && isBusy) updateStranded(step, actor.id, { action: { phase: "open", elapsedSeconds: 0, target } });
   if (def.behavior === "cling" && isClinging(actor, def, step.worldOf(step.state))) {
@@ -102,12 +102,14 @@ export function knockDown(step: Step, actor: StrandedState): boolean {
 export function settle(step: Step, actor: StrandedState, outcome: "defeated" | "rescued"): void {
   emit(step, "strandedSettled", { ...nameOf(actor), outcome });
   const pieces = actor.isOutwitted ? 2 : 1;
+  const def = speciesOf(step.content, actor);
+  const at = { x: actor.position.x, y: actor.position.y - (def?.height ?? 0) / 2 };
   for (const { id, presence } of step.state.players) {
     if (presence === "gone") continue;
-    for (const { item, count } of speciesOf(step.content, actor)?.drops ?? []) {
+    for (const { item, count } of def?.drops ?? []) {
       const stack = { item, count: count * pieces };
       gather(step, id, stack);
-      emit(step, "itemCollected", { player: id, ...stack, source: "loot" });
+      emit(step, "itemCollected", { player: id, ...stack, source: "loot", at });
     }
   }
   if (actor.spawn !== undefined) {

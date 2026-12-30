@@ -189,7 +189,7 @@ const isCount = (value: unknown): value is number => isWhole(value) && value > 0
 const isPositiveOrZero: Check = (value) => isNumber(value) && value >= 0;
 const isPositive: Check = (value) => isNumber(value) && value > 0;
 
-const oneOf = (...options: readonly string[]): Check => (value) => options.some((option) => option === value);
+const oneOf = (...options: readonly (string | number)[]): Check => (value) => options.some((option) => option === value);
 const orNull = (check: Check): Check => (value) => value === null || check(value);
 const orMissing = (check: Check): Check => (value) => value === undefined || check(value);
 const listOf = (check: Check): Check => (value) => Array.isArray(value) && value.every(check);
@@ -312,6 +312,7 @@ const isActor = kinds<ActorState>({
     isRescued: orMissing(isFlag),
     hitAtTick: orMissing(isPositiveOrZero),
     coverTurnedAtTick: orMissing(isPositiveOrZero),
+    coverSide: orMissing(oneOf(-1, 0, 1)),
     pauseSeconds: orMissing(isPositiveOrZero),
     unreachedSeconds: orMissing(isPositiveOrZero),
     unseenSeconds: orMissing(isPositiveOrZero),

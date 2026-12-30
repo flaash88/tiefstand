@@ -45,7 +45,7 @@ function crustOf(actor: StrandedState): StrandedLook["crust"] {
 export const keyOf = (species: string, { phase, moving, crust, wet, clinging, hurt, rescued }: StrandedLook): string =>
   ["stranded", species, phase, moving, crust, wet, clinging, hurt, rescued].join("-");
 
-/** `way`: zurückgelegter Weg in Feldern. `seconds`: irgendeine laufende Zeit. */
+/** `way`: zurückgelegter Weg in Feldern, rückwärts zählt er herunter. `seconds`: irgendeine laufende Zeit. */
 export function frameAt(
   { phase, moving, rescued }: StrandedLook,
   { behavior, attack }: Pick<SpeciesDef, "behavior" | "attack">,
@@ -53,7 +53,7 @@ export function frameAt(
   frames: number,
 ): number {
   const once = (duration: number) => Math.min(frames - 1, Math.floor((elapsedSeconds / duration) * frames + 1e-6));
-  const circle = (turns: number) => Math.floor((turns % 1) * frames);
+  const circle = (turns: number) => Math.floor((((turns % 1) + 1) % 1) * frames);
   if (phase === "announce") return once(attack.announceSeconds);
   if (phase === "open") return once(attack.openSeconds);
   if (phase === "attack") return behavior === "roll" ? circle(way / ROLL_FIELDS) : once(attack.attackSeconds);

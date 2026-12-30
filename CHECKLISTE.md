@@ -20,6 +20,7 @@ Diese Liste sorgt dafür, dass nichts Übliches vergessen wird. Sie stammt vom 2
 - [x] Nach einem Treffer kurz sicher, und man sieht es (F12, M13)
 - [x] Lebensbalken nach dem ersten Treffer, mit Kruste (F12, M18)
 - [x] Kleine Gestrandete lassen sich ohne Schaden retten (F12)
+- [x] Beute springt sichtbar heraus und fliegt zur Figur (F12)
 - [x] Tasche als Fenster, Schnellleiste durch Ziehen und mit Zahlen (M18)
 
 ### Prüfstand K10

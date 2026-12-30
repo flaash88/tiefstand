@@ -49,6 +49,8 @@ const STILL: Stride = { walk: 0 };
 
 const middleOf = ({ position: { x, y } }: Pick<StrandedState, "position">, { height }: Pick<SpeciesDef, "height">): Vec2 => ({ x, y: y - height / 2 });
 const sideOf = (from: number, to: number) => (to < from ? -1 : 1);
+/** Die Krabbe flieht seitwärts und schaut dabei zur Figur. Alle anderen laufen, wohin sie schauen. */
+const headingOf = (actor: StrandedState) => ((actor.coverSeconds ?? 0) > 0 && actor.coverSide) || forward(actor);
 const facingOf = (side: number) => (side < 0 ? "left" : "right");
 const forward = ({ facing }: StrandedState) => (facing === "left" ? -1 : 1);
 /** Steht jemand genau über oder unter ihm? Dann schaut er weiter, wohin er schaut, und bleibt stehen. Sonst liefe er immer hin und her. */
@@ -222,8 +224,8 @@ function roam(step: Step, before: StrandedState, def: SpeciesDef, world: World):
   if ((prey?.id ?? null) !== actor.action.target) updateStranded(step, id, { action: inPhase("idle", prey?.id ?? null) });
   const isHanging = isClinging(actor, def, world);
   const isStanding = isStandingAt(world, def, actor.position);
-  // In der Luft geht es dorthin weiter, wohin er schaut. Der Seestern fällt gerade hinunter.
-  if (!isStanding && !isHanging) return actor.velocity.x === 0 && def.behavior !== "cling" ? { walk: forward(actor) * paceOf(actor, def) } : STILL;
+  // In der Luft geht es dorthin weiter, wohin er lief. Der Seestern fällt gerade hinunter.
+  if (!isStanding && !isHanging) return actor.velocity.x === 0 && def.behavior !== "cling" ? { walk: headingOf(actor) * paceOf(actor, def) } : STILL;
 
   if (def.behavior === "cling" && !isHanging && actor.wetSeconds === 0) {
     const back = climbBack(step, actor, def, world);
@@ -243,7 +245,7 @@ function roam(step: Step, before: StrandedState, def: SpeciesDef, world: World):
   // Ein Sprung zählt noch nicht als unerreichbarer Platz.
   const isFirmlyThere = prey.pose !== "jump" && prey.pose !== "fall";
   const givesUp = unreachedSeconds >= PATIENCE || (wasJustHit && !can.reaches && isFirmlyThere);
-  if (givesUp) updateStranded(step, id, { coverSeconds: COVER_SECONDS, unreachedSeconds: 0 });
+  if (givesUp) updateStranded(step, id, { coverSeconds: COVER_SECONDS, coverSide: 0, unreachedSeconds: 0 });
   else if (unreachedSeconds !== (actor.unreachedSeconds ?? 0)) updateStranded(step, id, { unreachedSeconds });
   if (givesUp || (actor.coverSeconds ?? 0) > 0) return hide(step, actor, def, world, prey, isHanging);
 
@@ -357,6 +359,12 @@ const isCrowded = (step: Step, { id, position }: StrandedState, { width }: Speci
 /** Zum nächsten Platz, den die Figur nicht sieht. Gibt es keinen, einfach fort von ihr. Dort erholt er sich. */
 function hide(step: Step, actor: StrandedState, def: SpeciesDef, world: World, prey: PlayerState, isHanging: boolean): Stride {
   const eye = { x: prey.position.x, y: prey.position.y - step.content.tuning.player.height / 2 };
+  const isSideways = def.behavior === "scuttle";
+  const watch = () => {
+    const now = findStranded(step.state, actor.id);
+    if (isSideways && now) turn(step, now, sideTo(actor, prey.position.x));
+  };
+  watch();
   const isHidden = (at: Vec2) => !isLineOpen(world, eye, middleOf({ position: at }, def));
   if (isHidden(actor.position)) {
     const { tick } = step.state;
@@ -382,10 +390,12 @@ function hide(step: Step, actor: StrandedState, def: SpeciesDef, world: World, p
   // Bewegt sich die Figur, wechselt die bessere Seite womöglich in jedem Schritt. Er bleibt darum kurz bei seiner.
   const { tick } = step.state;
   const hasJustTurned = actor.coverTurnedAtTick !== undefined && (tick - actor.coverTurnedAtTick) * STEP_SECONDS < DECIDED_SECONDS;
-  const side = hasJustTurned ? forward(actor) : wanted;
+  const side = hasJustTurned ? headingOf(actor) : wanted;
   const isWayKnown = side === wanted && Math.min(back, past) < Infinity;
   const stride = !isWayKnown ? advanceBy(step, actor, def, world, side, isHanging) : isCrowded(step, actor, def, side) ? STILL : go(step, actor, def, side);
-  if (findStranded(step.state, actor.id)?.facing !== actor.facing) updateStranded(step, actor.id, { coverTurnedAtTick: tick });
+  if (stride.walk !== 0 && side !== headingOf(actor)) updateStranded(step, actor.id, { coverTurnedAtTick: tick });
+  if (stride.walk !== 0 && isSideways) updateStranded(step, actor.id, { coverSide: side < 0 ? -1 : 1 });
+  watch();
   return stride;
 }
 /** So lange bleibt er auf dem Weg zur Deckung bei der Seite, für die er sich entschieden hat. */

@@ -53,6 +53,41 @@ describe("Salzkrabbe", () => {
     expect(way).toBeLessThan(1);
   });
 
+  it("nass flieht sie seitwärts und lässt die Figur dabei nicht aus den Augen", () => {
+    for (const [x, facing, away] of [[14, "left", 1], [7, "right", -1]] as const) {
+      const g = hunt([floor(x)]);
+      g.run(0.1);
+      g.patch({ actors: [{ ...g.actor()!, wetSeconds: 15, coverSeconds: 3, action: { phase: "idle", elapsedSeconds: 0, target: "a" } }] });
+      for (let i = 0; i < 2 / STEP_SECONDS; i++) {
+        g.step();
+        expect(g.actor()?.facing, `ab ${x}`).toBe(facing);
+      }
+      expect((g.actor()!.position.x - x) * away, `ab ${x}`).toBeGreaterThan(2);
+    }
+  });
+
+  it("flieht auch über eine Stufe hinunter weiter weg von der Figur, ohne in der Luft umzukehren", () => {
+    const rows = [".".repeat(30), ".".repeat(30), ".".repeat(30), ".".repeat(30), `${"#".repeat(15)}${".".repeat(15)}`, `${"#".repeat(15)}${".".repeat(15)}`, "#".repeat(30)];
+    const g = hunt([floor(14, { wetSeconds: 15, coverSeconds: 5, action: { phase: "idle", elapsedSeconds: 0, target: "a" } })], rows, { x: 10, y: 3 });
+    let furthest = 14;
+    for (let i = 0; i < 2.5 / STEP_SECONDS; i++) {
+      g.step();
+      const { x } = g.actor()!.position;
+      expect(x).toBeGreaterThanOrEqual(furthest - 1e-6);
+      furthest = x;
+      expect(g.actor()?.facing).toBe("left");
+    }
+    expect(g.actor()?.position.y).toBeCloseTo(6, 1);
+  });
+
+  it("dreht sich mit, wenn die Figur auf der Flucht an ihr vorbeiläuft", () => {
+    const g = hunt([floor(14, { wetSeconds: 15, coverSeconds: 5, action: { phase: "idle", elapsedSeconds: 0, target: "a" } })]);
+    g.run(0.3);
+    g.patchPlayer("a", { position: { x: 17, y: 4 } });
+    g.run(0.1);
+    expect(g.actor()?.facing).toBe("right");
+  });
+
   it("wer fern bleibt, im Wasser schwimmt oder ohnmächtig ist, wird nicht angegriffen", () => {
     const far = hunt([floor(25)]);
     far.run(3);
@@ -96,13 +131,18 @@ describe("Wer nicht herankommt", () => {
 
 describe("Umdrehen", () => {
   /** So oft dreht er in dieser Zeit um. `place`: Hier hängt die Figur solange in der Luft. */
+  /** Wohin er läuft. Auf der Flucht ist das bei der Krabbe nicht dort, wohin sie schaut. */
+  const headingOf = (actor: StrandedState | undefined) => {
+    const side = (actor?.coverSeconds ?? 0) > 0 ? actor?.coverSide : 0;
+    return side ? (side < 0 ? "left" : "right") : actor?.facing;
+  };
   const turnsOf = (g: ReturnType<typeof fight>, seconds: number, place?: { x: number; y: number }) => {
     let turns = 0;
-    let last = g.actor()?.facing;
+    let last = headingOf(g.actor());
     for (let i = 0; i < seconds / STEP_SECONDS; i++) {
       if (place) g.patchPlayer("a", { position: place, velocity: { x: 0, y: 0 } });
       g.step();
-      const now = g.actor()?.facing;
+      const now = headingOf(g.actor());
       if (now !== last) turns++;
       last = now;
     }
