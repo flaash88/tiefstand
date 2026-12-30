@@ -30,18 +30,37 @@ export interface MovementResult {
 }
 
 const wetAt = (player: PlayerState, line: number, world: World, tuning: PlayerTuning) =>
-  world.isUnderWater(player.position.x, player.position.y - tuning.height * line);
+  isWetAt(world, player.position.x, player.position.y - tuning.height * line);
+
+/** Ein Steg hält Wasser auf, aber die Figur schwimmt hindurch. In seiner oberen Hälfte zählt, was darüber ist, in der unteren, was darunter ist. */
+function isWetAt(world: World, x: number, y: number): boolean {
+  const column = Math.floor(x);
+  let row = Math.floor(y);
+  if (!world.isOneWay(column, row)) return world.isUnderWater(x, y);
+  const side = y - row < 0.5 ? -1 : 1;
+  while (world.isOneWay(column, row)) row += side;
+  return world.isUnderWater(x, side < 0 ? row + 1 - EPSILON : row);
+}
 
 export const isSwimming = (player: PlayerState, world: World, tuning: PlayerTuning) =>
   wetAt(player, SWIM_LINE, world, tuning);
 export const isHeadUnderWater = (player: PlayerState, world: World, tuning: PlayerTuning) =>
   wetAt(player, BREATH_LINE, world, tuning);
 
-/** Steckt eine Figur mit den Füßen an diesem Punkt in etwas Festem? Bloßes Berühren zählt nicht. */
-export function overlapsSolid({ x, y }: Vec2, world: World, { width, height }: Pick<PlayerTuning, "width" | "height">): boolean {
+type Body = Pick<PlayerTuning, "width" | "height">;
+
+/** Steckt jemand mit den Füßen an diesem Punkt in etwas Festem? Bloßes Berühren zählt nicht. */
+export const overlapsSolid = (feet: Vec2, world: World, body: Body): boolean => touches(feet, body, (x, y) => world.isSolid(x, y));
+/** Wie `overlapsSolid`, aber für Figuren: Ein Steg hält sie nicht auf. */
+export const isStuckAt = (feet: Vec2, world: World, body: Body): boolean => touches(feet, body, (x, y) => world.isSolid(x, y) && !world.isOneWay(x, y));
+/** Liegt genau unter den Füßen ein Steg? */
+const isOnPlank = ({ x, y }: Vec2, world: World, { width }: Body): boolean =>
+  Math.abs(y - firstTile(y)) <= CONTACT && touches({ x, y: firstTile(y) + 1 }, { width, height: 1 }, (column, row) => world.isOneWay(column, row));
+
+function touches({ x, y }: Vec2, { width, height }: Body, isHit: (x: number, y: number) => boolean): boolean {
   for (let ty = firstTile(y - height); ty <= lastTile(y); ty++) {
     for (let tx = firstTile(x - width / 2); tx <= lastTile(x + width / 2); tx++) {
-      if (world.isSolid(tx, ty)) return true;
+      if (isHit(tx, ty)) return true;
     }
   }
   return false;
@@ -66,7 +85,13 @@ export function movePlayer(
 ): MovementResult {
   const { control } = player;
   const halfWidth = tuning.width / 2;
-  const blocked = (atX: number, atY: number) => overlapsSolid({ x: atX, y: atY }, world, tuning);
+  const blocked = (atX: number, atY: number) => isStuckAt({ x: atX, y: atY }, world, tuning);
+  const isStacked = (column: number, row: number) => world.isOneWay(column, row) && (world.isOneWay(column, row - 1) || world.isOneWay(column, row + 1));
+  /** Übereinander sind Stege eine Wand, außer in den Reihen, in denen die Figur gerade durch einen hindurchgeht. */
+  const walled = (atX: number) => {
+    const isInside = (row: number) => touches({ x: fromX, y: row + 1 }, { width: tuning.width, height: 1 }, (column) => world.isOneWay(column, row));
+    return touches({ x: atX, y }, tuning, (column, row) => (isStacked(column, row) ? !isInside(row) : world.isSolid(column, row) && !world.isOneWay(column, row)));
+  };
 
   let { x, y } = player.position;
   let { x: vx, y: vy } = player.velocity;
@@ -78,7 +103,8 @@ export function movePlayer(
   /** Auf dem obersten Feld einer Leiter kann man stehen, solange man nicht hinunter will. */
   const isLadderTop = (row: number) => vertical !== 1 && climbable(row) && !climbable(row - 1);
   const isOnLadder = () => climbable(lastTile(y)) || climbable(Math.floor(y - tuning.height * SWIM_LINE));
-  const isSupported = () => blocked(x, y + CONTACT) || (isLadderTop(firstTile(y)) && y - firstTile(y) < CONTACT);
+  const isHeldFast = () => blocked(x, y + CONTACT) || (isLadderTop(firstTile(y)) && y - firstTile(y) < CONTACT);
+  const isSupported = () => isHeldFast() || (!dropping && isOnPlank({ x, y }, world, tuning));
 
   const swimming = isSwimming(player, world, tuning);
   const breathing = !isHeadUnderWater(player, world, tuning);
@@ -89,6 +115,8 @@ export function movePlayer(
   const jumpPressed = input.jump && !control.lastInput.jump;
   let jumpBuffer = jumpPressed ? tuning.jumpBufferSeconds : Math.max(0, control.jumpBufferSeconds - dt);
   const wantsJump = jumpPressed || jumpBuffer > 0;
+  /** Mit S und Springen fällt man durch den Steg, auf dem man steht. */
+  const dropping = !drive && wantsJump && vertical === 1 && vy >= 0 && player.pose !== "climb" && !isHeldFast() && isOnPlank({ x, y }, world, tuning);
   let jumped = false;
   const jump = (height = tuning.jumpHeight) => {
     jumped = true;
@@ -118,7 +146,7 @@ export function movePlayer(
   const fromX = x;
   x += vx * dt;
   if (drive?.staysOnGround && isSupported()) x = lastFooting(fromX, x);
-  const pushesWall = blocked(x, y);
+  const pushesWall = walled(x);
   if (pushesWall) {
     x = vx > 0 ? lastTile(x + halfWidth) - halfWidth : firstTile(x - halfWidth) + 1 + halfWidth;
     vx = 0;
@@ -126,9 +154,12 @@ export function movePlayer(
 
   // Senkrecht
   let grounded = !climbing && !floating && vy >= 0 && isSupported();
-  const canJump = !drive && (swimming ? breathing : grounded || control.airborneSeconds <= tuning.jumpGraceSeconds);
+  const canJump = !drive && !dropping && (swimming ? breathing : grounded || control.airborneSeconds <= tuning.jumpGraceSeconds);
   if (!climbing && !jumped && wantsJump && canJump) jump();
   if (!jumped && pushesWall && vertical !== 1 && vy >= 0) climbOut();
+  // Endet die Leiter unter einem Steg, geht es mit demselben Stick hinauf.
+  if (!jumped && grounded && vertical === -1 && climbable(firstTile(y)) && world.isOneWay(Math.floor(x), firstTile(y) - 1)) jump(LADDER_STEP + CLEARANCE);
+  if (dropping) jumpBuffer = 0;
   if (jumped) grounded = false;
 
   const fromY = y;
@@ -153,7 +184,8 @@ export function movePlayer(
   if (y > fromY) {
     const nextEdge = lastTile(fromY) + 1;
     const ontoLadder = !climbing && isLadderTop(nextEdge) && y + CONTACT >= nextEdge;
-    if (blocked(x, y + CONTACT) || ontoLadder) {
+    const ontoPlank = !dropping && y + CONTACT >= nextEdge && isOnPlank({ x, y: nextEdge }, world, tuning);
+    if (blocked(x, y + CONTACT) || ontoLadder || ontoPlank) {
       y = blocked(x, y + CONTACT) ? lastTile(y + CONTACT) : nextEdge;
       if (!swimming && !climbing) landingSpeed = vy;
       grounded = true;
@@ -197,9 +229,14 @@ export function movePlayer(
     }
   }
 
+  /** Liegt hier etwas Festes unter den Füßen, Stege eingeschlossen? */
+  function stands(atX: number, atY: number): boolean {
+    return overlapsSolid({ x: atX, y: atY + CONTACT }, world, tuning);
+  }
+
   /** Wer an der Oberfläche oder oben auf der Leiter gegen eine Kante drängt, will hinauf. */
   function climbOut(): void {
-    const isOnLadderStep = climbing || (grounded && !blocked(x, y + CONTACT));
+    const isOnLadderStep = climbing || (grounded && !stands(x, y));
     const reach = swimming && breathing ? tuning.jumpHeight : isOnLadderStep ? LADDER_STEP : 0;
     const rise = riseToLedge(Math.sign(stickX), reach);
     if (rise === null) return;
@@ -212,7 +249,7 @@ export function movePlayer(
     const ahead = x + side * CLEARANCE;
     for (let top = lastTile(y); y - top <= reach + EPSILON; top--) {
       if (blocked(x, top)) return null;
-      if (!blocked(ahead, top) && blocked(ahead, top + CONTACT)) return y - top;
+      if (!overlapsSolid({ x: ahead, y: top }, world, tuning) && stands(ahead, top)) return y - top;
     }
     return null;
   }
@@ -241,7 +278,7 @@ export function movePlayer(
 
   function airborneNow(): number {
     if (grounded || climbing) return 0;
-    // Nach einem Sprung ist die Frist für den späten Absprung verbraucht.
-    return jumped ? tuning.jumpGraceSeconds + dt : control.airborneSeconds + dt;
+    // Nach einem Sprung oder einem Fall durch den Steg ist die Frist für den späten Absprung verbraucht.
+    return jumped || dropping ? tuning.jumpGraceSeconds + dt : control.airborneSeconds + dt;
   }
 }

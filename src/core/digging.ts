@@ -1,5 +1,7 @@
 import {
   STEP_SECONDS,
+  type BuildPreview,
+  type BuildProblem,
   type FixtureDef,
   type GameContent,
   type GameState,
@@ -57,14 +59,17 @@ function rowsBetween(from: number, to: number): number[] {
   return Array.from({ length: Math.abs(to - from) + 1 }, (_, index) => from + index * direction);
 }
 
+function isNear(content: GameContent, player: PlayerState, at: TilePos, tiles: number): boolean {
+  const { column, headRow, footRow, reach } = aimOf(content, player, tiles);
+  return Math.abs(at.x - column) <= reach && at.y >= headRow - reach && at.y <= footRow + reach;
+}
+
 /** Das Feld unter dem freien Zielpunkt, soweit die Figur hinkommt. `undefined`, wenn die Logik selbst zielen soll. */
 function aimedTile(content: GameContent, world: World, player: PlayerState, tiles: number): TilePos | null | undefined {
   const { aim } = player.control.lastInput;
   if (!aim) return undefined;
   const at = { x: Math.floor(aim.x), y: Math.floor(aim.y) };
-  const { column, headRow, footRow, reach } = aimOf(content, player, tiles);
-  const isNear = Math.abs(at.x - column) <= reach && at.y >= headRow - reach && at.y <= footRow + reach;
-  return isNear && world.isInside(at.x, at.y) && canReachTo(world, player, at, content.tuning.player) ? at : null;
+  return isNear(content, player, at, tiles) && world.isInside(at.x, at.y) && canReachTo(world, player, at, content.tuning.player) ? at : null;
 }
 
 interface MineTarget {
@@ -122,13 +127,43 @@ function mineTarget(content: GameContent, state: GameState, world: World, player
 
 /** Wo das gewählte Bauteil landen würde. */
 export function buildTarget(content: GameContent, state: GameState, world: World, player: PlayerState): TilePos | null {
+  const preview = buildPreview(content, state, world, player);
+  return preview && !preview.problem ? preview.at : null;
+}
+
+/** Was mit dem gewählten Bauteil gerade entstünde, oder warum es nicht geht. `null`: Nichts gewählt, oder dort steht schon eine Kachel. */
+export function buildPreview(content: GameContent, state: GameState, world: World, player: PlayerState): BuildPreview | null {
+  const { selectedPlaceable: item } = player;
+  if (item === null) return null;
+  const problemAt = problemsOf(content, state, world, player);
+  if (!problemAt) return null;
+  const { aim } = player.control.lastInput;
+  const { buildReach = content.tuning.player.reach } = content.tuning.player;
+  if (aim) {
+    const at = { x: Math.floor(aim.x), y: Math.floor(aim.y) };
+    if (!world.isInside(at.x, at.y) || world.tileAt(at.x, at.y) !== null) return null;
+    return { at, item, problem: isNear(content, player, at, buildReach) ? problemAt(at) : "tooFar" };
+  }
+  const open = ownChoices(content, player, buildReach).filter((at) => world.isInside(at.x, at.y) && world.tileAt(at.x, at.y) === null);
+  const line = player.control.building ? open.filter((at) => continues(player, at)) : open;
+  const at = line.find((candidate) => problemAt(candidate) === null) ?? line[0];
+  return at ? { at, item, problem: problemAt(at) } : null;
+}
+
+/** Wer ohne Maus weiterbaut, setzt nur an: seitwärts eine Reihe, mit dem Stick nach oben oder unten eine Säule. */
+function continues({ control: { building, lastInput } }: PlayerState, at: TilePos): boolean {
+  if (!building) return true;
+  const [dx, dy] = [Math.abs(at.x - building.at.x), Math.abs(at.y - building.at.y)];
+  return stickDirection(lastInput.moveY) === 0 ? dy === 0 && dx === 1 : dx === 0 && dy === 1;
+}
+
+/** Prüft ein offenes Feld. `null`: Dort lässt sich bauen. Der wichtigste Grund kommt zuerst. */
+function problemsOf(content: GameContent, state: GameState, world: World, player: PlayerState): ((at: TilePos) => BuildProblem | null) | null {
   const item = content.items.find(({ id }) => id === player.selectedPlaceable);
   const tile = placedTile(content, player);
   if (!tile && item?.kind !== "fixture") return null;
   const isSolid = tile?.solid ?? false;
-  const { width, height, reach: usualReach, buildReach = usualReach } = content.tuning.player;
-  const { column, headRow, footRow, forward, vertical, lean, reach } = aimOf(content, player, buildReach);
-
+  const { width, height } = content.tuning.player;
   // Auch der Rückkehrpunkt bleibt frei, sonst wacht jemand mitten in einer Planke auf.
   const keepFree = [spawnPoint(content.map), ...state.players.filter(({ presence }) => presence !== "gone").map(({ position }) => position)];
   const isKeptFree = ({ x, y }: TilePos) =>
@@ -139,36 +174,34 @@ export function buildTarget(content: GameContent, state: GameState, world: World
         y + 1 > position.y - height + EPSILON &&
         y < position.y - EPSILON,
     );
-  const isFree = (at: TilePos) =>
-    world.isInside(at.x, at.y) &&
-    world.tileAt(at.x, at.y) === null &&
-    at.y < world.saltY &&
+  const hasNeighbor = ({ x, y }: TilePos) => [[0, 1], [-1, 0], [1, 0], [0, -1]].some(([dx = 0, dy = 0]) => world.tileAt(x + dx, y + dy) !== null);
+  return (at) => {
+    if (!canReachTo(world, player, at, content.tuning.player)) return "blocked";
+    if (holdsPlaced(state, at) || content.map.objects.some((object) => object.x === at.x && object.y === at.y && occupiesTile(state, object))) return "occupied";
+    if (isSolid && holdsBundle(state, at)) return "occupied";
+    if (isSolid && (isKeptFree(at) || holdsStranded(content, state, at))) return "someoneThere";
+    if (isContested(state, at, CONTESTED)) return "enemyNear";
+    if (at.y >= world.saltY || (tile ? !mayChange(content.map, at, tile.id) : isReserved(content.map, at))) return "protected";
     // Ein Ding mit eigenem Zustand braucht festen Boden und trockene Füße. Eine Kachel braucht nur einen Nachbarn.
-    (tile ? mayChange(content.map, at, tile.id) : world.isSolid(at.x, at.y + 1) && !world.isWet(at.x, at.y) && !isReserved(content.map, at)) &&
-    !holdsPlaced(state, at) &&
-    !isContested(state, at, CONTESTED) &&
-    [[0, 1], [-1, 0], [1, 0], [0, -1]].some(([dx = 0, dy = 0]) => world.tileAt(at.x + dx, at.y + dy) !== null) &&
-    !content.map.objects.some((object) => object.x === at.x && object.y === at.y && occupiesTile(state, object)) &&
-    !(isSolid && (isKeptFree(at) || holdsBundle(state, at) || holdsStranded(content, state, at))) &&
-    canReachTo(world, player, at, content.tuning.player);
-  const aimed = aimedTile(content, world, player, buildReach);
-  if (aimed !== undefined) return aimed && isFree(aimed) ? aimed : null;
+    if (!tile && world.isWet(at.x, at.y)) return "wet";
+    return hasNeighbor(at) && (tile || world.isSolid(at.x, at.y + 1)) ? null : "noSupport";
+  };
+}
 
+/** Diese Felder nimmt die Figur ohne freien Zielpunkt, das liebste zuerst. */
+function ownChoices(content: GameContent, player: PlayerState, buildReach: number): TilePos[] {
+  const isSolid = placedTile(content, player)?.solid ?? false;
+  const { width } = content.tuning.player;
+  const { column, headRow, footRow, forward, vertical, lean, reach } = aimOf(content, player, buildReach);
   // Festes braucht Platz neben der Figur, Leitern dürfen direkt daneben oder am eigenen Platz stehen.
   const edge = player.position.x + (forward * width) / 2;
   const front = isSolid ? (forward > 0 ? lastTile(edge) + 1 : firstTile(edge) - 1) : column + forward;
   const own = isSolid ? [] : rowsBetween(footRow, headRow).map((y) => ({ x: column, y }));
 
-  let candidates: TilePos[];
-  if (vertical < 0) {
-    candidates = [...own, ...rowsBetween(headRow - 1, headRow - reach).map((y) => ({ x: column + lean, y }))];
-  } else if (vertical > 0) {
-    candidates = rowsBetween(footRow + 1, footRow + reach).map((y) => ({ x: column + lean, y }));
-  } else {
-    // Erst die Lücke im Boden vor den Füßen schließen, dann davor hochbauen.
-    candidates = [...rowsBetween(footRow + 1, headRow).map((y) => ({ x: front, y })), ...own];
-  }
-  return candidates.find(isFree) ?? null;
+  if (vertical < 0) return [...own, ...rowsBetween(headRow - 1, headRow - reach).map((y) => ({ x: column + lean, y }))];
+  if (vertical > 0) return rowsBetween(footRow + 1, footRow + reach).map((y) => ({ x: column + lean, y }));
+  // Erst die Lücke im Boden vor den Füßen schließen, dann davor hochbauen.
+  return [...rowsBetween(footRow + 1, headRow).map((y) => ({ x: front, y })), ...own];
 }
 
 /** Was `InputFrame.mine` oder `build` gerade treffen würde. */
@@ -231,22 +264,49 @@ function growthOn(world: World, ground: TilePos): { at: TilePos; def: TileDef }[
   }
 }
 
-/** Setzt das gewählte Bauteil auf das Zielfeld. */
-export function build(step: Step, id: PlayerId): void {
+/** Halten baut weiter: mit der Maus, wohin man zeigt, ohne sie als Reihe oder Säule. */
+export function keepBuilding(step: Step, id: PlayerId, input: InputFrame, isNewPress: boolean): void {
+  const player = findPlayer(step.state, id);
+  if (!player) return;
+  const { building } = player.control;
+  const remember = (next: NonNullable<PlayerState["control"]["building"]> | null) => {
+    const now = findPlayer(step.state, id);
+    if (now) updatePlayer(step, id, { control: { ...now.control, building: next } });
+  };
+  if (!input.build) {
+    if (building) remember(null);
+    return;
+  }
+  if (!input.aim && !isNewPress) {
+    if (!building) return;
+    if (building.seconds + EPSILON < BUILD_PACE) return remember({ ...building, seconds: building.seconds + STEP_SECONDS });
+  }
+  const at = build(step, id);
+  if (at) remember({ at, seconds: 0 });
+}
+/** So schnell geht es ohne Maus weiter. Sonst stünde eine ganze Leiter in einem Augenblick da. */
+const BUILD_PACE = 0.08;
+
+/** Setzt das gewählte Bauteil auf das Zielfeld und liefert es. */
+function build(step: Step, id: PlayerId): TilePos | null {
   const player = findPlayer(step.state, id);
   const item = player?.selectedPlaceable;
-  if (!player || !item) return;
+  if (!player || !item) return null;
   const world = step.worldOf(step.state);
   const target = buildTarget(step.content, step.state, world, player);
   const def = step.content.items.find((candidate) => candidate.id === item);
-  if (target && def?.kind === "fixture") return setUp(step, player, def, target);
+  if (target && def?.kind === "fixture") {
+    setUp(step, player, def, target);
+    return target;
+  }
   const tile = placedTile(step.content, player);
   const inventory = payItems(player.inventory, [{ item, count: 1 }]);
-  if (!target || !tile || !inventory) return;
+  if (!target || !tile || !inventory) return null;
 
   changeTiles(step, [{ ...target, tile: tile.id, day: step.state.clock.day }]);
   updatePlayer(step, id, { inventory, selectedPlaceable: inventory.counts[item] === undefined ? null : item });
   emit(step, "tileBuilt", { player: id, ...target, tile: tile.id });
+  return target;
 }
 
 /** Stellt etwas mit eigenem Zustand auf. Am eigenen Rastplatz wacht man auch auf, ohne sich erst hinzusetzen. */
