@@ -1,4 +1,4 @@
-import { LAST_STROKE } from "../art/opening/scene";
+import { LAST_STROKE, TEARS_AT } from "../art/opening/scene";
 import { needleAt } from "../art/opening/voice";
 import { LOOP_RATE, RATE, type Loops } from "./library";
 import { MUSIC_RATE, type RenderedMusic } from "./music/fragments";
@@ -202,7 +202,8 @@ export function createOpening(): Opening {
       still = seconds === heard ? still + Math.min(LONGEST_LOOK, now - lookedAt) : 0;
       lookedAt = now;
       if (seconds === heard) {
-        if (still >= STANDS_STILL) rest(desk);
+        // Hier wartet der Film auf die Welt. Man sieht weiter Nebel und Meer, also hört man sie auch.
+        if (still >= STANDS_STILL && seconds !== TEARS_AT) rest(desk);
         return;
       }
       const isElsewhere = heard === null || seconds < heard || seconds - heard > ELSEWHERE;

@@ -2,9 +2,9 @@ import { beforeAll, describe, expect, it } from "vitest";
 import type { PixelImage } from "../../contracts";
 import { SHORE } from "../landscape/props";
 import { drawScenery } from "../landscape/scenery";
-import { type Arrival, CLEAR_AT, createArrival, LANDED, TEARS_AT, whiteout } from "./arrival";
+import { type Arrival, CLEAR_AT, createArrival, LANDED, whiteout } from "./arrival";
 import { drawBoatFrames } from "./boat";
-import type { Surface, View } from "./scene";
+import { TEARS_AT, type Surface, type View } from "./scene";
 
 const VIEWS: readonly View[] = [{ width: 640, height: 360 }, { width: 455, height: 256 }, { width: 864, height: 400 }];
 const originOf = ({ width }: View) => ({ x: 872 - width / 2, y: 0 });

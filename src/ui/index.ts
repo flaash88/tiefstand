@@ -13,6 +13,7 @@ import { createDialog } from "./dialog";
 import { button, el, onTap, pixelArt, setText, setVar } from "./dom";
 import { toggleFullscreen } from "./fullscreen";
 import { createAlarm, usesGadget } from "./fight";
+import { createHands } from "./hands";
 import { createHints, type Hand } from "./hints";
 import { createHotbar } from "./hotbar";
 import { createHud } from "./hud";
@@ -41,7 +42,7 @@ import { createActionPad, createStick } from "./touch";
 import storyStyles from "./story.css?inline";
 import styles from "./ui.css?inline";
 import { createVolumePanel } from "./volume";
-import { countOf, dialogView, hotbarView, itemDef, miningRefusal, miningView, ownPlayer } from "./views";
+import { countOf, dialogView, itemDef, miningRefusal, miningView, ownPlayer } from "./views";
 
 /** Alles, was einen Klick selbst nimmt. Stick und Knopffläche sind am PC unsichtbar, dort geht die Maus in die Welt. */
 const WINDOWS = "button, .framed, .dialog, .pause, .rotate, .intro, .chip";
@@ -72,7 +73,8 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
   const sideBox = () => sideWindows().find((window) => window.isOpen())?.node.getBoundingClientRect() ?? null;
   const radioBottom = () => (radio.node.classList.contains("hidden") ? 0 : radio.node.getBoundingClientRect().bottom);
   const notes = createNote(game, () => [breath.box(), prompt.box(), ...hints.boxes()], sideBox, radioBottom, locate);
-  const hotbar = createHotbar(game, tooltip, notes.show);
+  const hands = createHands(game);
+  const hotbar = createHotbar(game, tooltip, hands, notes.show);
   const trajectory = createTrajectory(locate);
   const lifebars = createLifebars(game, locate);
 
@@ -93,7 +95,7 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
   };
   const sideWindows = () => [bag, desk, sluice, radioWindow];
   const bag = createBag(game, (isOpen) => sideToggled(isOpen ? bag : null));
-  const desk = createDesk(game, tooltip, (isOpen) => sideToggled(isOpen ? desk : null), releaseAll, locate);
+  const desk = createDesk(game, { tooltip, hands, hotbar, onToggle: (isOpen) => sideToggled(isOpen ? desk : null), release: releaseAll, locate });
   const sluice = createSluice(game, hud, notes.show, (isOpen) => sideToggled(isOpen ? sluice : null));
   const radio = createRadio(game, sound);
   const breath = createBreath(game, isTouch, radio.node, locate);
@@ -236,6 +238,7 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
     sluice.node,
     radioWindow.node,
     dialog.node,
+    hotbar.dragged,
     tooltip.node,
     blackout.node,
     pause.node,
@@ -259,6 +262,12 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
     const refusal = miningRefusal(game, focus, player);
     if (refusal) notes.show(texts.notes[refusal]);
   };
+  /** Was vor dem Bauen fehlt: die Wahl, der Platz auf der Leiste oder das Bauteil selbst. */
+  const whyNoPart = ({ hotbar: shelf, inventory }: PlayerState) => {
+    const parts = content.items.filter(({ id, kind }) => kind === "placeable" && countOf(inventory, id) > 0);
+    if (parts.some(({ id }) => shelf?.places.includes(id))) return texts.hotbar.pickFirst;
+    return parts.length > 0 ? texts.hotbar.layFirst : texts.hotbar.makeFirst;
+  };
   function pressed(action: Action): void {
     if (loading.isOpen()) return;
     const player = ownPlayer(game);
@@ -272,7 +281,7 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
     if (player.selectedPlaceable !== null) {
       if (countOf(player.inventory, player.selectedPlaceable) === 0) notes.show(texts.notes.usedUp);
     } else if (isTouch()) bag.open("build");
-    else notes.show(hotbarView(content, player).some(({ count }) => count > 0) ? texts.hotbar.pickFirst : texts.hotbar.makeFirst);
+    else notes.show(whyNoPart(player));
   }
   const stopListening = [
     game.events.on("commandRejected", ({ player, command, reason }) => {
@@ -403,6 +412,7 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
       mouse.destroy();
       bag.destroy();
       desk.destroy();
+      hotbar.destroy();
       sluice.destroy();
       radio.destroy();
       radioWindow.destroy();

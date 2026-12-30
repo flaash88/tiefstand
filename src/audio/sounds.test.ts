@@ -103,6 +103,13 @@ describe("Klänge", () => {
     }
   });
 
+  it("mürber Kalk bricht satter als gewöhnlicher Stein: lauter, tiefer und mit langem Nachrieseln", () => {
+    const [brittle, stone] = [whole("crumble"), whole("break-stone")];
+    expect(peakOf(brittle) * levelOf("crumble")).toBeGreaterThan(peakOf(stone) * levelOf("break-stone"));
+    expect(share(brittle, 60)).toBeGreaterThan(share(stone, 60) * 1.2);
+    expect(brittle.length).toBeGreaterThan(1.5 * RATE);
+  });
+
   it("Holz klingt dumpfer als Koralle", () => {
     expect(share(whole("hit-wood"), 400)).toBeGreaterThan(share(whole("hit-coral"), 400));
     expect(share(whole("hit-coral"), 3500)).toBeGreaterThan(share(whole("hit-wood"), 3500));

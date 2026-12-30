@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import type { GameContent, ItemDef, PlayerState, RecipeDef } from "../contracts";
 import { createSoloSession } from "../core/soloSession";
 import { testContent, testMap } from "../core/testContent";
-import { filtersOf, groupOf, GROUPS, moved, sectionsOf, type Filter } from "./recipes";
+import { filtersOf, groupOf, groupOfItem, GROUPS, moved, sectionsOf, type Filter } from "./recipes";
+import { loadWorld } from "../engine/content";
 import { ownPlayer } from "./views";
 
 const make = (id: string, cost: Record<string, number>, change: Partial<RecipeDef> = {}): RecipeDef => ({
@@ -40,6 +41,13 @@ const order = (player: PlayerState, inHarbor = true, liked: readonly string[] = 
 describe("Rezepte in Gruppen", () => {
   it("leitet die Gruppe aus dem Ergebnis ab, solange keine dabeisteht", () => {
     expect(content.recipes.map((recipe) => groupOf(content, recipe))).toEqual(["tool", "diving", "building", "food"]);
+  });
+  it("zählt, was nur in etwas anderem steckt, zum Material und nicht zu den Bauteilen", () => {
+    const real = loadWorld();
+    const bracket = real.recipes.find(({ id }) => id === "sluice-bracket");
+    expect(bracket && groupOf(real, bracket)).toBe("material");
+    expect(groupOfItem(real, "sluice-bracket")).toBe("material");
+    expect(["limestone", "ladder", "rest-place", "bucket", "air-pouch"].map((id) => groupOfItem(real, id))).toEqual(["material", "building", "building", "tool", "diving"]);
   });
   it("zeigt nur Gruppen, in denen es etwas gibt", () => {
     expect(order(carrying({}))).toEqual([["tool", "saege"], ["diving", "tasche"], ["building", "block"], ["food", "suppe"]]);
@@ -101,7 +109,8 @@ describe("Suche", () => {
 });
 
 describe("60 erfundene Rezepte", () => {
-  const many = Array.from({ length: 60 }, (_, index) => make(`ding-${index}`, { kalk: 1 + (index % 9), holz: 1 + (index % 4) }, { group: GROUPS[index % GROUPS.length] ?? "tool" }));
+  const CRAFTED = GROUPS.filter((group) => group !== "material");
+  const many = Array.from({ length: 60 }, (_, index) => make(`ding-${index}`, { kalk: 1 + (index % 9), holz: 1 + (index % 4) }, { group: CRAFTED[index % CRAFTED.length] ?? "tool" }));
   const big = contentWith(many, [...items, ...many.map(({ id }): ItemDef => ({ id, kind: "material" }))], { ...names, ...Object.fromEntries(many.map(({ id }) => [id, id])) });
 
   it.each([0, 4, 99])("stehen mit je %i Kalk und Holz jedes genau einmal da", (count) => {

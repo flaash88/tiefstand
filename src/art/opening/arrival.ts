@@ -3,13 +3,11 @@ import { BERTH, SHORE } from "../landscape/props";
 import { GLOW, WATER } from "../stilprobe/palette";
 import { Canvas, clamp, clouds, pick, type Ramp } from "../stilprobe/pixels";
 import { drawBoatFrames } from "./boat";
-import { LAST_STROKE, smooth, type Surface, type View } from "./scene";
+import { LAST_STROKE, smooth, TEARS_AT, type Surface, type View } from "./scene";
 import { createSea, type Sea, START } from "./voyage";
 
 /** Hier stößt es an, danach zieht eine Nebelbank vorbei. Reißt sie auf, liegt es leer da, und wer darin saß, ist schon oben. */
 export const LANDED = 40.3;
-/** Ab hier sieht man durch die ersten Löcher die echte Welt. Vorher muss sie fertig sein. */
-export const TEARS_AT = 41.3;
 /** So weit weg vom linken Rand soll die Mitte des Boots zu sehen sein. */
 const BERTH_MARGIN = 125;
 /** Danach liegt nichts mehr über der Welt. */

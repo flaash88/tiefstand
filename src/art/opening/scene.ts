@@ -37,6 +37,9 @@ export interface Scene {
 /** Der letzte Ruderschlag vor dem Anlegen. Bild und Klang richten sich danach. */
 export const LAST_STROKE = 38.6;
 
+/** Ab hier sieht man durch die ersten Löcher die echte Welt. Vorher muss sie fertig sein. */
+export const TEARS_AT = 41.3;
+
 /** 0 vor `from`, 1 nach `to`, dazwischen weich. */
 export function smooth(from: number, to: number, seconds: number): number {
   const share = Math.min(1, Math.max(0, (seconds - from) / (to - from)));

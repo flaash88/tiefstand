@@ -42,7 +42,7 @@ Du lebst auf einer Felsnadel im Meer und senkst es Stufe für Stufe ab. Was eben
 | Karte | M |
 | Pause | Esc |
 | Tauchlicht an und aus | L |
-| Im Craften-Fenster | Pfeile wählen, E craftet, G merkt einen Liebling, Tab sucht. Die Figur läuft solange mit WASD. |
+| Im Fenster | Tab wechselt zwischen Tasche und Craften, Pfeile wählen, E craftet oder nimmt in die Hand, 1 bis 9 legt auf die Schnellleiste, Entf nimmt herunter, G merkt einen Liebling, R sucht, N geht durch die Knöpfe. Die Figur läuft solange mit WASD. |
 
 - **Strg und Alt bleiben frei.** Im Browser schließt Strg+W das Fenster, und W hält man ständig. Fünfmal Umschalt ruft unter Windows eine Rückfrage auf, darum geht Ausweichen auch ohne diese Taste, und jede Taste ist umlegbar.
 - **Leicht und schwer:** Beim Drücken holt die Figur aus. Früh loslassen schlägt leicht, halten schlägt schwer. So fühlt sich beides sofort an.
@@ -341,8 +341,10 @@ Das meiste baut man ab. Je Stufe verlangt mindestens ein Stoff einen eigenen Han
 
 ### Tasche, Schnellleiste und Truhen
 
-- **C öffnet ein Fenster mit zwei Reitern:** Tasche und Craften. Die Tasche zeigt alles, was man dabei hat, in denselben Gruppen wie das Craften, mit Menge, Beschreibung und wofür man es braucht.
-- **Die Schnellleiste füllt man selbst:** Ding aus Tasche oder Craften auf einen Platz ziehen, oder darüberfahren und die Zahl drücken. Plätze tauscht man durch Ziehen, hinausziehen leert den Platz, das Ding bleibt in der Tasche. Platz 1 bis 3 nehmen nur Werkzeug, Nahkampf und Fernwaffe, 4 bis 9 alles, was man in die Hand nehmen, bauen oder essen kann.
+- **C öffnet ein Fenster mit zwei Reitern:** Tasche und Craften. Die Tasche zeigt alles, was man dabei hat, in denselben Gruppen wie das Craften und dazu Material, mit Menge, Beschreibung und wofür man es braucht.
+- **Was nur in etwas anderem steckt, ist Material,** auch wenn man es craftet, etwa die Halterung für die Schleuse. Bauteile sind nur Dinge, die man hinstellt.
+- **Kopf und Schultern haben in der Tasche eigene Plätze,** von Anfang an sichtbar und leer. Dorthin kommen Helm und Jacke.
+- **Die Schnellleiste füllt man selbst:** Ding aus Tasche oder Craften auf einen Platz ziehen, oder darüberfahren und die Zahl drücken. Zeigt die Maus auf nichts, gilt das gewählte Ding, so geht es auch nur mit Tastatur. Entf nimmt es wieder herunter. Plätze tauscht man durch Ziehen, hinausziehen leert den Platz, das Ding bleibt in der Tasche. Platz 1 bis 3 nehmen nur Werkzeug, Nahkampf und Fernwaffe, 4 bis 9 alles, was man in die Hand nehmen, bauen oder essen kann.
 - **Neues legt sich selbst in den ersten freien Platz,** bis man die Leiste einmal selbst geordnet hat.
 - **Ordnung ohne Arbeit:** Suchfeld in Tasche und Truhe. Zu zweit und an Truhen dazu: Umschalt-Klick verschiebt, Rechtsklick nimmt die Hälfte. Ein **Stern** schützt ein Ding davor, eingeräumt oder zugeworfen zu werden. Ab der dritten Truhe gibt es „In alle nahen Truhen einräumen“.
 - **Neues Rezept, neues Ding:** trägt einen kleinen Punkt, bis man es angesehen hat.
@@ -362,7 +364,7 @@ Das meiste baut man ab. Je Stufe verlangt mindestens ein Stoff einen eigenen Han
 
 Die Esse lohnt sich sofort: Dort verbessert man die ersten Waffen mit Beute aus dem Kalkgebirge. Die Eisenrezepte zeigt sie erst, wenn man Eisen kennt.
 
-**Finden statt suchen:** Die Rezepte sind von Anfang an in Gruppen geordnet: Werkzeug, Luft und Tauchen, Waffen, Bauteile, Einrichtung, Essen, Kleidung. Jede Gruppe hat ein eigenes Zeichen und erscheint erst, wenn es darin etwas gibt. Dazu „Sofort craftbar“ ganz oben, ein Stern für eigene Lieblinge und ein **Suchfeld,** das auch Zutaten findet: Wer „Kalk“ tippt, sieht alles, wofür man Kalk braucht. Dieselben Gruppen gelten für Tasche und Lager.
+**Finden statt suchen:** Die Rezepte sind von Anfang an in Gruppen geordnet: Werkzeug, Luft und Tauchen, Waffen, Bauteile, Einrichtung, Essen, Kleidung, Material. Jede Gruppe hat ein eigenes Zeichen und erscheint erst, wenn es darin etwas gibt. Dazu „Sofort craftbar“ ganz oben, ein Stern für eigene Lieblinge und ein **Suchfeld,** das auch Zutaten findet: Wer „Kalk“ tippt, sieht alles, wofür man Kalk braucht. Dieselben Gruppen gelten für Tasche und Lager.
 
 **Ein Rezept lässt sich anheften:** Es steht klein am Bildschirmrand, mit dem, was noch fehlt, und verschwindet, wenn es fertig ist.
 
@@ -914,7 +916,7 @@ Die ersten zehn Minuten erklären alles, ohne etwas zu erklären:
 
 **Nach zehn Minuten weiß man auch, warum man das Meer senkt:** Eddas Stimme kommt von ganz unten, und Veit sitzt unten fest. Beides hört und sieht man, niemand hält einen Vortrag. Der Hebel im Pegelhaus hat fünf Kerben, die Peilnadel am Funkgerät zeigt hinunter. Und man ahnt, dass dabei etwas verloren geht.
 
-1. **Die Eröffnung, rund 48 Sekunden, bewegt und ohne Erzähler:** Regen am Fenster, die Kiste mit dem Nachlass, die Uhr springt auf 19 Uhr, das Funkgerät leuchtet auf und spricht. Beim Wort „Nebel“ zieht draußen Nebel auf. Dann das Boot, dann reißt der Nebel auf, und die Kamera steht genau in der Spielansicht. Entwurf und Zeiten in `docs/entwurf/eroeffnung/`. Jederzeit überspringbar, beim Laden eines Spielstands entfällt sie. Danach das Spiegelbild im Wasser (ab Schritt 3), Ankunft, das Haus. Man bewegt sich, weil man sich umsehen will.
+1. **Die Eröffnung, rund 48 Sekunden, bewegt und ohne Erzähler:** Regen am Fenster, die Kiste mit dem Nachlass, die Uhr springt auf 19 Uhr, das Funkgerät leuchtet auf und spricht. Beim Wort „Nebel“ zieht draußen Nebel auf. Dann das Boot, dann reißt der Nebel auf, und die Kamera steht genau in der Spielansicht. Entwurf und Zeiten in `docs/entwurf/eroeffnung/`. Jederzeit überspringbar, beim Laden eines Spielstands entfällt sie. Das Boot liegt danach leer im Hafen. Sinkt das Meer, bleibt es auf dem Sims darunter liegen. Danach das Spiegelbild im Wasser (ab Schritt 3), Ankunft, das Haus. Man bewegt sich, weil man sich umsehen will.
 2. Das Schachbrett lehrt Benutzen, die Kiste Einsammeln, die Leiter Craften.
 3. Der erste Tauchgang ist kurz, hell und ungefährlich. Man sieht die Schleuse von fern.
 4. Um 19 Uhr der Pegeldienst. Danach will man wissen, wer da spricht.

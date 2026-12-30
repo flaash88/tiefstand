@@ -151,7 +151,7 @@ const beaten = { ...fainted, blackout: { cause: "health", elapsedSeconds: 0.5, d
 /** Derselbe Stand, wie ihn Version 5 schreibt, mit allem, was zum Kampf gehört. */
 const fullToday = {
   ...fullFour,
-  players: [beaten],
+  players: [{ ...beaten, hotbar: { places: ["ladder", null, null, null, null, null], isArranged: true } }],
   actors: [{ ...crab, spawn: "bucht", steadySeconds: 2, isOutwitted: true, isRescued: false }, resident],
   projectiles: [
     { ...flying, id: "harpune-1", kind: "harpoon", player: "solo", weapon: "harpoon", heavy: false, isReturning: true, caught: "krabbe-1", outSeconds: 0.7, hasHit: true },
@@ -357,6 +357,12 @@ describe("Spielstand nach einem Update der Inhalte", () => {
   it("vergisst Gegenstände, die es nicht mehr gibt", () => {
     const state = loaded(full, { ...content, items: content.items.filter(({ id }) => id !== "chalk" && id !== "ladder") });
     expect(state.players[0]).toMatchObject({ inventory: { counts: { bottle: 1 } }, selectedPlaceable: null });
+  });
+
+  it("räumt die Schnellleiste auf: Unbekanntes, Doppeltes und Material fallen weg, es bleiben genau sechs Plätze", () => {
+    const withBar = (places: readonly (string | null)[]) => loaded({ ...full, players: [{ ...full.players[0], hotbar: { places, isArranged: true } }] }).players[0]?.hotbar;
+    expect(withBar(["weg", "ladder", "ladder", "chalk"])).toEqual({ places: [null, "ladder", null, null, null, null], isArranged: true });
+    expect(withBar([null, null, null, null, null, null, "ladder"])?.places).toEqual([null, null, null, null, null, null]);
   });
 
   it("vergisst Kacheln, die es nicht mehr gibt oder die außerhalb der Karte liegen", () => {

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { TEARS_AT } from "../art/opening/scene";
 import type { Loops } from "./library";
 import type { RenderedMusic } from "./music/fragments";
 import { AHEAD, createOpening, createOpeningDesk, CUES, MELODY, mixAt, type OpeningCue, type OpeningDesk, type OpeningMix } from "./opening";
@@ -75,6 +76,17 @@ describe("Partitur der Eröffnung", () => {
     run(END + 1);
     expect(log.hushed).toBe(2);
     expect(started.map(({ cue }) => cue)).toEqual(CUES);
+  });
+
+  it("wartet der Film im Nebel auf die Welt, ist das Meer weiter zu hören, und danach geht es ohne Sprung weiter", () => {
+    const { frame, started, log, opening } = listen();
+    for (let seconds = 40; seconds < TEARS_AT; seconds += 1 / 60) frame(seconds);
+    for (let index = 0; index < 300; index++) frame(TEARS_AT);
+    expect(log.hushed).toBe(1);
+    expect(opening.mix.water).toBeGreaterThan(0);
+    for (let seconds = TEARS_AT + 1 / 60; seconds < END + 1; seconds += 1 / 60) frame(seconds);
+    expect(log.hushed).toBe(1);
+    expect(started.map(({ cue }) => cue)).toEqual(CUES.filter(({ at }) => at > 40));
   });
 
   it("ein einzelnes langes Bild ist noch kein Stillstand", () => {

@@ -1,8 +1,8 @@
 import type { Vec2 } from "../../contracts";
-import { createArrival, TEARS_AT, WHITE, whiteout, type Arrival } from "../../art/opening/arrival";
+import { createArrival, WHITE, whiteout, type Arrival } from "../../art/opening/arrival";
 import { createClock, createReceiver } from "../../art/opening/closeups";
 import { createRoom } from "../../art/opening/room";
-import type { Scene, View } from "../../art/opening/scene";
+import { TEARS_AT, type Scene, type View } from "../../art/opening/scene";
 import { createSea, createVoyage } from "../../art/opening/voyage";
 import { createSurface } from "./surface";
 

@@ -54,6 +54,7 @@ html[data-cursor="none"] { cursor: none; }
 #ui .slot.none .pixels { opacity: 0.35; }
 .slot kbd { position: absolute; left: -4px; top: -6px; }
 .slot.none kbd { opacity: 0.7; }
+#ui .slot kbd.quick { left: auto; right: -4px; }
 .slot .count { position: absolute; right: 2px; bottom: -1px; padding: 0 3px; background: var(--ink); }
 .slot .count:empty { display: none; }
 
@@ -62,7 +63,7 @@ html[data-cursor="none"] { cursor: none; }
 .prompt .hidden { display: none; }
 
 /* Das Bauteil liegt bereit, jetzt gehört es in die Hand. */
-#ui .hotbar.wanted .parts-in-reach .slot:not(.none) { filter: drop-shadow(0 0 5px var(--brass)); animation: beckon 1.1s ease-in-out infinite; }
+#ui .hotbar.wanted .parts-in-reach .slot.part:not(.none) { filter: drop-shadow(0 0 5px var(--brass)); animation: beckon 1.1s ease-in-out infinite; }
 
 /* Schleuse und Gespräch rücken am PC näher an die Figur. */
 #ui[data-controls="keys"] .sluice { top: 50%; right: auto; left: calc(50% + 190px); width: min(440px, calc(50vw - 190px - var(--right))); transform: translateY(-50%); animation-name: appear; }
@@ -123,8 +124,8 @@ html[data-cursor="none"] { cursor: none; }
 .gear { padding-right: 14px; margin-right: 3px; border-right: 3px solid var(--line-dim); }
 .slot .picture, .plate .picture { display: grid; place-items: center; }
 #ui .slot.food { margin-left: 14px; }
-#ui .slot.food.boosted { --frame: var(--line-text); }
-#ui .slot.food.eaten { animation: bump 0.28s ease-out; }
+#ui .slot.boosted { --frame: var(--line-text); }
+#ui .slot.eaten { animation: bump 0.28s ease-out; }
 .plate {
   position: relative;
   display: grid;
@@ -153,11 +154,14 @@ html[data-cursor="none"] { cursor: none; }
 /* Füllt sich beim Ausholen. Ist der Balken voll, wird der Schlag schwer. */
 .plate-left::after { content: ""; position: absolute; left: 0; bottom: 0; width: 100%; height: 4px; background: var(--salt); transform: scaleX(var(--windup, 0)); transform-origin: left; }
 @media (max-width: 1500px) {
-  .plate { width: 142px; padding: 0 7px; gap: 6px; }
+  .plate { width: 164px; padding: 0 7px; gap: 6px; }
   .hotbar, .gear, .parts-in-reach { gap: 7px; }
   #ui .slot { width: 48px; height: 48px; }
   .gear { padding-right: 9px; margin-right: 2px; }
   #ui .slot.food { margin-left: 8px; }
+}
+@media (max-width: 1340px) {
+  .plate { width: 142px; }
 }
 @media (max-width: 1200px) {
   .plate { width: 116px; grid-template-columns: auto minmax(0, 1fr); }
