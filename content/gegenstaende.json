@@ -25,7 +25,7 @@
     {
       "id": "harpoon", "kind": "weapon", "slot": "ranged",
       "light": {"kind": "shot", "windupSeconds": 0.2, "damage": 19, "reach": 10, "knockback": 4, "speed": 20, "cycleSeconds": 1.4, "close": {"within": 2, "factor": 0.5}},
-      "heavy": {"kind": "shot", "windupSeconds": 0.5, "damage": 18, "reach": 10, "knockback": 0, "speed": 20, "cycleSeconds": 1.7, "close": {"within": 2, "factor": 0.5}, "leashSeconds": 2}
+      "heavy": {"kind": "shot", "windupSeconds": 0.5, "damage": 18, "reach": 10, "knockback": 0, "speed": 20, "cycleSeconds": 1.7, "close": {"within": 2, "factor": 0.5}, "leashSeconds": 2.7}
     },
     {"id": "bucket", "kind": "gadget", "use": {"kind": "pour", "charges": 2, "windupSeconds": 0.25, "recoverSeconds": 0.25, "fillSeconds": 0.5, "reach": 3, "width": 3}},
     {"id": "algae-soup", "kind": "food", "heals": 25, "eatSeconds": 1.2, "boost": {"seconds": 300, "airBonusSeconds": 10}},

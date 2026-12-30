@@ -11,7 +11,7 @@ import {
   type Vec2,
 } from "../contracts";
 import { gather } from "./bundles";
-import { approach, clamp, EPSILON, firstTile, lastTile } from "./geometry";
+import { approach, EPSILON, firstTile, lastTile } from "./geometry";
 import { overlapsSolid } from "./movement";
 import { emit, updateProgress, type Step } from "./step";
 import type { World } from "./world";
@@ -92,12 +92,15 @@ function startle(step: Step, actor: StrandedState): void {
   }
 }
 
+/** Lag er eben erst? Dann ist er noch dagegen gefeit. */
+export const isSteady = ({ steadySeconds = 0 }: Pick<StrandedState, "steadySeconds">): boolean => steadySeconds > 0;
+
 /**
  * Wirft um, holt herunter oder hält fest, wenn er nicht gerade dagegen gefeit ist. Wer schon liegt, bleibt deshalb nicht länger
  * liegen. Meldet, ob es gewirkt hat.
  */
 export function knockDown(step: Step, actor: StrandedState): boolean {
-  if ((actor.steadySeconds ?? 0) > 0) return false;
+  if (isSteady(actor)) return false;
   if (actor.action.phase === "down") return true;
   emit(step, "strandedDowned", nameOf(actor));
   updateStranded(step, actor.id, { action: { phase: "down", elapsedSeconds: 0, target: null } });
@@ -198,7 +201,8 @@ export function move(step: Step, actor: StrandedState, def: SpeciesDef, world: W
   if (leap !== undefined) vy = -leap;
   if (isHeld && vy >= 0) vy = 0;
   else {
-    vy = clamp(vy + gravity * STEP_SECONDS, -maxFallSpeed, maxFallSpeed);
+    // Nur der Fall hat ein Höchsttempo. Gekappt käme der Seestern nicht mehr bis zur Decke.
+    vy = Math.min(vy + gravity * STEP_SECONDS, maxFallSpeed);
     y += vy * STEP_SECONDS;
     if (isBlocked({ x, y })) {
       y = vy > 0 ? lastTile(y) : firstTile(y - def.height) + 1 + def.height;

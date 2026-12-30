@@ -17,7 +17,7 @@ import { boostOf, handOf, updateFighter } from "./fighter";
 import { clamp, stickDirection } from "./geometry";
 import { isLineOpen } from "./sight";
 import { emit, findPlayer, type Step } from "./step";
-import { findStranded, isCrusted, knockDown, nameOf, settle, speciesOf, strandedOf, updateStranded, getUp } from "./stranded";
+import { findStranded, isCrusted, knockDown, nameOf, settle, speciesOf, strandedOf, updateStranded, getUp, isSteady } from "./stranded";
 import type { World } from "./world";
 
 /** So weit nach beiden Seiten des Ziels trifft ein Schlag, als Kosinus des Winkels: rund 60 Grad. */
@@ -128,17 +128,20 @@ function hitStranded(step: Step, player: PlayerState, actor: StrandedState, atta
   // Wer noch halb in ihm steht, ist nicht hinter ihm.
   const isBehind = (actor.position.x - player.position.x) * (actor.facing === "right" ? 1 : -1) >= def.width / 2;
   const isLying = actor.action.phase === "down" || (def.behavior === "roll" && actor.action.phase === "open");
-  const weakSpot = def.weakness === "back" ? isBehind : isLying;
+  const isOutwitted = def.weakness === "back" ? isBehind : isLying;
+  // Vom schweren Haken umgeworfen liegt jeder offen da. Doppelte Beute bringt trotzdem nur die eigene Schwäche.
+  const weakSpot = isOutwitted || actor.action.isExposed === true;
   const crusted = isCrusted(actor);
   const strength = attack.damage * factor * (boostOf(step.content, player)?.damageFactor ?? 1);
+  const pulls = attack.kind === "strike" && attack.pulls === true;
   // Nasse zieht der Haken nur. So bringt man sie lebend zum Wasser.
-  const isCarried = attack.kind === "strike" && attack.pulls === true && actor.wetSeconds > 0;
+  const isCarried = pulls && actor.wetSeconds > 0;
   const damage = isCarried ? 0 : strength * (weakSpot ? combat.weakSpotFactor : 1) * (crusted ? combat.crust.damageFactor : 1);
   const health = Math.max(0, Math.round(actor.health - damage));
   const isLast = health === 0;
 
-  emit(step, "strandedHit", { ...nameOf(actor), player: player.id, weapon, heavy, damage: actor.health - health, crusted, weakSpot, isLast });
-  updateStranded(step, actor.id, { health, isOutwitted: actor.isOutwitted || weakSpot, hitAtTick: step.state.tick });
+  emit(step, "strandedHit", { ...nameOf(actor), player: player.id, weapon, heavy, damage: actor.health - health, crusted, weakSpot, isLast, ...(pulls && !isLast && { tug: isSteady(actor) ? "braced" : "pulled" }) });
+  updateStranded(step, actor.id, { health, isOutwitted: actor.isOutwitted || isOutwitted, hitAtTick: step.state.tick });
   const hit = findStranded(step.state, actor.id);
   if (!hit) return;
   if (isLast) return settle(step, hit, "defeated");
@@ -150,6 +153,8 @@ function hitStranded(step: Step, player: PlayerState, actor: StrandedState, atta
   if (attack.breaksCrust && crusted) crack(step, hit, def.crustHits ?? 1);
   const falls = (attack.knocksDown || attack.pulls) && knockDown(step, findStranded(step.state, actor.id) ?? hit);
   if (!falls || !attack.pulls) return;
+  const { action } = findStranded(step.state, actor.id) ?? hit;
+  updateStranded(step, actor.id, { action: { ...action, isExposed: true } });
   const way = player.position.x + side * PULLED_TO - actor.position.x;
   // Im Augenblick des Treffers zuckt er nur. Heran geht es, während die Figur den Haken zurückholt.
   const pull = { waitSeconds: attack.activeSeconds, seconds: attack.recoverSeconds * PULL_SHARE, way };
