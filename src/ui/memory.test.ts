@@ -40,6 +40,20 @@ describe("Gedächtnis der Oberfläche", () => {
     expect(at(90).now().talks).toEqual({ veit: [[8, "hallo"]] });
   });
 
+  it("vergisst, was nach dem letzten Speichern gesagt wurde, wenn genau dieser Stand geladen wird", () => {
+    const at = (tick: number) => createMemory({ mapId: "riff", seed: 7, tick }, 1, () => EMPTY);
+    const before = at(900);
+    before.change({ talks: { brett: [[950, "zug", "nein"]] } });
+    before.saved(972);
+    before.change({ talks: { brett: [[950, "zug", "nein"], [1067, "zug", "springer"]] } });
+    const again = at(972);
+    expect(again.now().talks).toEqual({ brett: [[950, "zug", "nein"]] });
+    // Der verworfene Verlauf kann noch als Datei kommen. Was seither gesagt wurde, gehört nicht zu ihm.
+    again.change({ talks: { ...again.now().talks, veit: [[1000, "hallo"]] } });
+    again.saved(1100);
+    expect(at(1070).now().talks).toEqual({ brett: [[950, "zug", "nein"]] });
+  });
+
   it("behält beim normalen Weiterspielen alles, auch nach einer Rückkehr", () => {
     const at = (tick: number) => createMemory({ mapId: "riff", seed: 7, tick }, 1, () => EMPTY);
     at(90);

@@ -46,16 +46,18 @@ export function readMemories(text: string | null, { seed, tick }: Pick<GameState
     const { seed: from, at, sure, owned, items, recipes, pinned, talks } = saved as Partial<Record<keyof Stored, unknown>>;
     if (from !== seed || typeof at !== "number" || !isTexts(owned) || !isTexts(items) || !isTexts(recipes) || !isTalks(talks)) return null;
     const known = { seed, at: tick, owned, items, recipes, pinned: typeof pinned === "string" ? pinned : null };
-    const until = typeof sure === "number" ? sure : Infinity;
-    if (at === tick) return { ...known, talks, ...(until < Infinity ? { sure: until } : {}) };
-    // Ein anderer Stand derselben Welt, etwa eine Sicherung. Gemeinsam haben beide nur, was vor der frühesten Abzweigung liegt.
-    // Was man schon angesehen hat, bleibt dagegen angesehen.
-    const shared = Math.min(until, at, tick);
-    const said = Object.entries(talks).flatMap(([dialog, steps]) => {
-      const kept = steps.filter(([when]) => when <= shared);
+    const steps = Object.values(talks).flat();
+    // Was nach dem letzten Speichern gesagt wurde, gibt es in diesem Stand nicht, auch wenn sonst alles zusammenpasst.
+    const isSameRun = at === tick && steps.every(([when]) => when <= tick);
+    // Bei einem anderen Stand derselben Welt, etwa einer Sicherung, ist nur sicher, was vor der frühesten Abzweigung liegt.
+    const forked = Math.min(typeof sure === "number" ? sure : Infinity, isSameRun ? Infinity : Math.min(at, tick));
+    const limit = at === tick ? tick : forked;
+    const said = Object.entries(talks).flatMap(([dialog, heard]) => {
+      const kept = heard.filter(([when]) => when <= limit);
       return kept.length > 0 ? [[dialog, kept] as const] : [];
     });
-    return { ...known, talks: Object.fromEntries(said), sure: shared };
+    // Was man schon angesehen hat, bleibt dagegen angesehen.
+    return { ...known, talks: Object.fromEntries(said), ...(forked < Infinity ? { sure: forked } : {}) };
   } catch {
     return null;
   }
