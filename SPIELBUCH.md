@@ -514,7 +514,7 @@ Drei Sätze zu je zwei Teilen, Jacke und Helm. Man sieht sie an der Figur, der S
 
 - **Jeder Angriff kündigt sich an:** mindestens 0,4 Sekunden, mit Haltung, Ton und einem hellen Rand. Wer aufpasst, wird nie unfair getroffen.
 - **Ausweichen:** kurzer Satz über 3 Felder, 0,3 Sekunden unverwundbar, danach 0,8 Sekunden Pause. Man kommt durch Gegner hindurch, nicht durch Wände, und fällt nicht von Kanten. Keine Ausdaueranzeige.
-- **Wucht:** Treffer halten das Bild für 0,05 Sekunden an, dazu Splitter, Rückstoß, ein Ton je Panzerung. Stillstand, Rückstoß und Splitter beginnen im selben Bild. Der letzte Treffer wirkt doppelt so stark. Ein Schlag hält das Bild nur einmal an, egal wie viele er trifft, und im Koop nur bei dem, der schlägt.
+- **Wucht:** Treffer halten das Bild für 0,05 Sekunden an, dazu Splitter, Rückstoß, ein Ton je Panzerung. Stillstand, Rückstoß und Splitter beginnen im selben Bild. Der letzte Treffer wirkt doppelt so stark. Ein Schlag hält das Bild nur einmal an, egal wie viele er trifft, und im Koop nur bei dem, der schlägt. Man sieht, ob ein Treffer sitzt: An der Kruste staubt es nur, und die Harpune prallt ab und überschlägt sich. Ohne Kruste spritzt es.
 - **Gefahr leuchtet:** Was einen Angriff anzeigt oder treffen kann, dunkeln Nacht und Nebel nicht ab.
 - **Höchstens drei Gegner** greifen gleichzeitig an, alle anderen lauern.
 - **Nichts trifft aus dem Nichts:** Kein Gegner beginnt einen Angriff von weiter weg, als der kleinste Bildschirm zeigt. Fliegt doch etwas von außen herein, leuchtet vorher der Rand in dieser Richtung.
