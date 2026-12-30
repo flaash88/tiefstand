@@ -1,3 +1,5 @@
+import type { HarpoonState, ItemId, Vec2 } from "../../contracts";
+
 /** So lange überschlägt sich die Harpune, wenn sie an der Kruste abprallt. */
 export const BOUNCE_SECONDS = 0.36;
 /** So lange holt die Leine danach auf, was sie zurückgesprungen ist. */
@@ -10,6 +12,44 @@ export interface Bounce {
   readonly x: number;
   readonly y: number;
   readonly turn: number;
+}
+
+/** Langsamer als so viele Felder pro Sekunde sagt ihr Weg nicht, wohin sie zeigt. */
+const DRIFTING = 0.5;
+/** So schnell schwenkt sie auf dem Rückweg höchstens herum, im Bogenmaß pro Sekunde. */
+const SWING = 9;
+
+/** Prallt sie bei diesem Treffer ab? Mit anderen Waffen nicht, auch wenn sie noch unterwegs ist, und nicht, wenn sie jemanden hält. */
+export const bouncesOff = (harpoon: Pick<HarpoonState, "weapon" | "caught"> | undefined, weapon: ItemId, crusted: boolean): boolean =>
+  crusted && harpoon?.weapon === weapon && harpoon.caught === null;
+
+/**
+ * Wohin sie zeigt. Auf dem Rückweg wird sie rückwärts gezogen und zeigt weiter nach vorn. Steckt sie oder kommt sie kaum vom Fleck,
+ * bleibt sie, wie sie war: `before`. Läuft die Figur an ihr vorbei, zieht die Leine plötzlich andersherum, dann schwenkt sie nach.
+ */
+export function headingOf({ velocity: { x, y }, isReturning }: Pick<HarpoonState, "velocity" | "isReturning">, before: number, seconds: number): number {
+  if (Math.hypot(x, y) <= DRIFTING) return before;
+  if (!isReturning) return Math.atan2(y, x);
+  const wanted = Math.atan2(-y, -x) - before;
+  const shortest = Math.atan2(Math.sin(wanted), Math.cos(wanted));
+  return before + Math.sign(shortest) * Math.min(Math.abs(shortest), SWING * seconds);
+}
+
+export interface Pose {
+  readonly tip: Vec2;
+  readonly middle: Vec2;
+  /** Hier hängt die Leine: an der Spitze und, solange sie sich überschlägt, an der Mitte. */
+  readonly leash: Vec2;
+  readonly rotation: number;
+}
+
+/** Wie sie dabei liegt, von der Stelle aus gemessen, an der ihre Spitze ohne Abprallen wäre. `arm`: von der Mitte bis zur Spitze. */
+export function poseOf({ x, y, turn }: Bounce, heading: number, arm: number): Pose {
+  // Sie dreht sich um ihre Mitte. Würde nur der Drehpunkt umgeschaltet, ruckte sie am Anfang und am Ende.
+  const middle = { x: x - Math.cos(heading) * arm, y: y - Math.sin(heading) * arm };
+  const rotation = heading + turn;
+  const tip = { x: middle.x + Math.cos(rotation) * arm, y: middle.y + Math.sin(rotation) * arm };
+  return { tip, middle, leash: turn === 0 ? tip : middle, rotation };
 }
 
 /**
