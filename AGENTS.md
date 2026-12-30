@@ -27,6 +27,11 @@ Dein Startauftrag nennt deinen Namen. Fehlt er, frag Daniel, bevor du etwas änd
    - Beides steht in der PR-Beschreibung unter „Verträge“, damit es die anderen sehen.
 5. Nimm nur Aufgaben aus `AUFGABEN.md`, die deinen Namen tragen und deren Voraussetzungen in `main` sind.
 6. Kodo prüft PRs von Ferdl und Mira. Ferdl prüft PRs von Kodo. Das Review kommt als Kommentar und beginnt mit `Review von <Name>:`.
+   **Vertretung:** Sagt Daniel, dass jemand am Limit ist, gilt bis zu dessen Rückkehr ohne weitere Erlaubnis:
+   - Fehlt Kodo, prüft Ferdl die PRs von Mira und Mira (Fenster-Chat) die von Ferdl.
+   - Fehlt Mira, prüft Kodo wie sonst. Fehlt Ferdl, prüft Mira (Fenster-Chat) die PRs von Kodo.
+   - Ist nur einer übrig, prüft der Planer (der Chat, der die Planungs-PRs schreibt). Er merged nur nach Daniels Ja.
+   - Wer vertritt, schreibt das ins Review. Niemand prüft oder merged den eigenen PR, und was Daniel entscheidet, bleibt bei Daniel. Was in Vertretung gemergt wurde, wird später nicht noch einmal geprüft.
 7. **Der Prüfer merged selbst**, wenn das CI grün ist, sein Review keine offenen Punkte hat und der Branch auf dem Stand von `main` ist. **Ausnahme:** Kamen in `main` seit dem letzten Abgleich nur Dokumente dazu (`.md`-Dateien und `docs/`) und gibt es keinen Konflikt, darf er ohne neuen Abgleich mergen. Niemand merged seinen eigenen PR. Kommen nach dem Review neue Commits dazu, wird neu geprüft. Fehlt dem Prüfer das Recht zu mergen, schreibt er das in den PR.
    **Daniel entscheidet vor dem Merge** bei: Miras Stilprobe (M2), Änderungen an `KONZEPT.md`, `STORY.md` oder diesen Regeln, größere Änderungen am Spielbuch (Zahlen abstimmen darf Kodo selbst), neuen laufenden Kosten oder Diensten. Prototyp und Koop gibt er nach dem Testen frei. Solche PRs beginnen mit „Daniel entscheidet:“ und einer klaren Frage.
 8. Beginne jede PR-Beschreibung mit deinem Namen und der Aufgabennummer. Schreib auf Deutsch, was sich ändert und wie Daniel es am PC testet. Er liest PRs oft unterwegs, darum gehören Bilder dazu, die für sich sprechen.
