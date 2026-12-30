@@ -1,7 +1,7 @@
 import type { Difficulty, Hand } from "./combat";
 import type { GameContent } from "./content";
 import type { GameEvents } from "./events";
-import type { PlayerFocus } from "./player";
+import type { HotbarState, PlayerFocus } from "./player";
 import type { GameState } from "./save";
 import type {
   DialogChoiceId,
@@ -22,6 +22,8 @@ export type GameCommand =
   | { readonly type: "selectPlaceable"; readonly item: ItemId | null }
   /** Waffe oder Hilfsmittel an seinen Platz stecken. Was dort war, bleibt in der Tasche. */
   | { readonly type: "equip"; readonly item: ItemId }
+  /** Belegt die eigenen Plätze der Schnellleiste neu, immer alle auf einmal. Man darf auch hinlegen, was man noch nicht hat. */
+  | { readonly type: "arrangeHotbar"; readonly hotbar: HotbarState }
   /** Geht jederzeit. Das Nachschwingen des letzten Schlags bleibt. */
   | { readonly type: "takeInHand"; readonly hand: Hand }
   | { readonly type: "eat"; readonly item: ItemId }

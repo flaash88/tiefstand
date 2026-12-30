@@ -1,5 +1,7 @@
 import {
   CAVE_VERSION,
+  HOTBAR_KINDS,
+  HOTBAR_PLACES,
   MINUTES_PER_DAY,
   SAVE_VERSION,
   type ActorAction,
@@ -19,6 +21,7 @@ import {
   type GameContent,
   type GameState,
   type HarpoonState,
+  type HotbarState,
   type InventoryState,
   type ItemStack,
   type PlacedState,
@@ -90,6 +93,14 @@ function fitToContent(state: GameState, content: GameContent, worldOf: (state: G
   const fitItems = ({ counts }: InventoryState): InventoryState => ({
     counts: Object.fromEntries(Object.entries(counts).filter(([item]) => items.has(item))),
   });
+  const onHotbar = new Set(content.items.filter(({ kind }) => HOTBAR_KINDS.includes(kind)).map(({ id }) => id));
+  const fitHotbar = ({ places, isArranged }: HotbarState): HotbarState => ({
+    isArranged,
+    places: Array.from({ length: HOTBAR_PLACES }, (_, index) => {
+      const id = places[index] ?? null;
+      return id !== null && onHotbar.has(id) && places.indexOf(id) === index ? id : null;
+    }),
+  });
   const isStuck = ({ position }: PlayerState) => overlapsSolid(position, world, content.tuning.player);
   /** Wer versetzt wird, steht nicht mehr neben der Person. Das Gespräch mit ihr ist damit vorbei. */
   const leftTalking = new Set(state.players.filter((player) => player.talk && isStuck(player)).map(({ id }) => id));
@@ -99,6 +110,7 @@ function fitToContent(state: GameState, content: GameContent, worldOf: (state: G
       ...(isStuck(player) && { position: spawnPoint(content.map), velocity: { x: 0, y: 0 }, talk: null }),
       inventory: fitItems(player.inventory),
       ...(player.fighter && { fighter: fitFighter(content, player.fighter) }),
+      ...(player.hotbar && { hotbar: fitHotbar(player.hotbar) }),
       ...(player.gathered && { gathered: fitItems(player.gathered) }),
       selectedPlaceable: player.selectedPlaceable !== null && items.has(player.selectedPlaceable) ? player.selectedPlaceable : null,
     };
@@ -270,6 +282,7 @@ const isPlayer = shape<PlayerState>({
   resting: orMissing(orNull(isText)),
   talk: orMissing(orNull(shape<TalkState>({ with: isText, standX: isNumber }))),
   selectedPlaceable: orNull(isText),
+  hotbar: orMissing(shape<HotbarState>({ places: listOf(orNull(isText)), isArranged: isFlag })),
   control: shape<Control>({
     lastInput: isInput,
     airborneSeconds: isPositiveOrZero,

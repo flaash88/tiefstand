@@ -1,11 +1,13 @@
 /** Ordnet die Rezepte: was gerade geht, Lieblinge, Gruppen, Suche. Ohne Browser, damit es sich testen lässt. */
-import type { GameContent, PlayerState, RecipeDef, RecipeGroup, RecipeId, StationId } from "../contracts";
+import type { GameContent, ItemId, PlayerState, RecipeDef, RecipeGroup, RecipeId, StationId } from "../contracts";
 import { itemDef, itemName, recipeView } from "./views";
 
-export const GROUPS: readonly RecipeGroup[] = ["tool", "diving", "weapon", "building", "furniture", "food", "clothing"];
+/** Gruppen für Tasche und Craften. `material`: Was nur in etwas anderem steckt, auch wenn man es selbst craftet. */
+export type Group = RecipeGroup | "material";
+export const GROUPS: readonly Group[] = ["tool", "diving", "weapon", "building", "furniture", "food", "clothing", "material"];
 
 /** `named` und `needing` gibt es nur beim Suchen: Treffer im Namen und Treffer in den Zutaten. */
-export type SectionId = "now" | "favourites" | RecipeGroup | "named" | "needing";
+export type SectionId = "now" | "favourites" | Group | "named" | "needing";
 
 export interface Section {
   readonly id: SectionId;
@@ -13,10 +15,18 @@ export interface Section {
 }
 
 /** Steht im Rezept keine Gruppe, folgt sie aus dem, was dabei entsteht. */
-export function groupOf(content: GameContent, recipe: RecipeDef): RecipeGroup {
-  if (recipe.group) return recipe.group;
-  const item = itemDef(content, recipe.result.item);
+export const groupOf = (content: GameContent, { group, result }: RecipeDef): Group => group ?? groupByKind(content, result.item);
+
+/** Dieselbe Gruppe, wenn man es schon hat. */
+export function groupOfItem(content: GameContent, id: ItemId): Group {
+  const recipe = content.recipes.find(({ result }) => result.item === id);
+  return recipe ? groupOf(content, recipe) : groupByKind(content, id);
+}
+
+function groupByKind(content: GameContent, id: ItemId): Group {
+  const item = itemDef(content, id);
   switch (item.kind) {
+    case "material":
     case "weapon":
     case "food":
       return item.kind;
@@ -24,7 +34,8 @@ export function groupOf(content: GameContent, recipe: RecipeDef): RecipeGroup {
       return "tool";
     case "tool":
       return item.airBonusSeconds === undefined ? "tool" : "diving";
-    default:
+    case "placeable":
+    case "fixture":
       return "building";
   }
 }
@@ -34,9 +45,14 @@ const spelledOut = (text: string) => text.toLowerCase().replaceAll("ä", "ae").r
 /** Findet „Säge“ mit säge, sage und saege. */
 const searchable = (text: string) => `${plain(text)} ${spelledOut(text)}`;
 const wordsOf = (query: string) => plain(query).split(/\s+/).filter(Boolean);
+/** Stehen alle gesuchten Wörter in diesem Text? Wer nichts sucht, findet alles. */
+export const finds = (query: string, text: string) => {
+  const target = searchable(text);
+  return wordsOf(query).every((word) => target.includes(word));
+};
 
 /** Was man einzeln ansehen kann, in der Reihenfolge der Zeichen über der Liste. */
-export type Filter = "now" | "favourites" | RecipeGroup;
+export type Filter = "now" | "favourites" | Group;
 const FILTERS: readonly Filter[] = ["now", "favourites", ...GROUPS];
 /** Bis hierher sieht man die ganze Liste auf einen Blick. */
 const FEW = 6;
@@ -79,12 +95,10 @@ export function sectionsOf(
 ): readonly Section[] {
   const entries = entriesOf(content, player, inHarbor, favourites, stations);
 
-  const words = wordsOf(query);
-  if (words.length > 0) {
-    const has = (text: string) => words.every((word) => text.includes(word));
-    const named = entries.filter(({ recipe }) => has(searchable(itemName(content, recipe.result.item))));
+  if (query.trim()) {
+    const named = entries.filter(({ recipe }) => finds(query, itemName(content, recipe.result.item)));
     const needing = entries.filter(
-      (entry) => !named.includes(entry) && has(searchable([entry.recipe.result, ...entry.recipe.cost].map(({ item }) => itemName(content, item)).join(" "))),
+      (entry) => !named.includes(entry) && finds(query, [entry.recipe.result, ...entry.recipe.cost].map(({ item }) => itemName(content, item)).join(" ")),
     );
     return [...section("named", named.toSorted(byRank)), ...section("needing", needing.toSorted(byRank))];
   }

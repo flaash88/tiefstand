@@ -1,11 +1,9 @@
 /** Was die Anzeige über Leben, Hände und Essen wissen muss. Ohne Browser, damit es sich testen lässt. */
 import type { FighterState, FoodDef, GadgetDef, GameCommand, GameContent, GameState, Hand, ItemId, PlayerState, WeaponDef } from "../contracts";
-import { countOf, hotbarView } from "./views";
+import { countOf } from "./views";
 
 /** Darunter wird die Kerze klein, siehe Ereignis `healthLow`. */
 export const LOW_HEALTH = 0.25;
-/** So viele Bauteile haben neben Werkzeug, Nahkampf und Fernwaffe noch eine Zahl. */
-const NUMBERED_PARTS = 6;
 
 export interface CandleView {
   readonly visible: boolean;
@@ -40,7 +38,7 @@ export const gadgetOf = (content: GameContent, id: ItemId | null): GadgetDef | n
 export const usesGadget = (fighter: FighterState | undefined) => fighter !== undefined && fighter.hand !== "tool" && fighter.equipment.gadget !== null;
 
 /** Das stärkste Werkzeug zum Abbauen. `null`: Man hat nur die Hände. */
-const miningTool = ({ items }: GameContent, { inventory }: PlayerState): ItemId | null =>
+export const miningTool = ({ items }: GameContent, { inventory }: PlayerState): ItemId | null =>
   items.reduce<{ readonly id: ItemId | null; readonly power: number }>(
     (best, item) => (item.kind === "tool" && countOf(inventory, item.id) > 0 && (item.miningPower ?? 0) > best.power ? { id: item.id, power: item.miningPower ?? 0 } : best),
     { id: null, power: 0 },
@@ -111,25 +109,22 @@ export function toHold({ fighter, selectedPlaceable }: PlayerState, { hand, plac
   ];
 }
 
-/** Das Mausrad geht der Reihe nach durch alles, was man hat. `null`: Es gibt nichts anderes. */
-export function nextGrip(content: GameContent, player: PlayerState, direction: 1 | -1): Grip | null {
-  const { fighter, selectedPlaceable } = player;
-  if (!fighter) return null;
+/**
+ * Das Mausrad geht der Reihe nach durch Werkzeug, getragene Waffen und die Bauteile auf der Leiste, soweit man sie hat.
+ * `null`: Es gibt nichts anderes. Weitere Waffen und Essen nimmt nur, wer ihre Zahl drückt.
+ */
+export function nextGrip({ items }: GameContent, { fighter, hotbar, inventory, selectedPlaceable }: PlayerState, direction: 1 | -1): Grip | null {
+  const isPart = (id: ItemId | null): id is ItemId => id !== null && items.some((item) => item.id === id && item.kind === "placeable") && countOf(inventory, id) > 0;
   const grips: readonly Grip[] = [
     { hand: "tool", placeable: null },
-    ...(["melee", "ranged"] as const).filter((slot) => fighter.equipment[slot] !== null).map((hand) => ({ hand, placeable: null })),
-    ...hotbarView(content, player).filter(({ count }) => count > 0).map(({ item }) => ({ hand: "tool" as const, placeable: item })),
+    ...(["melee", "ranged"] as const).filter((slot) => fighter && fighter.equipment[slot] !== null).map((hand) => ({ hand, placeable: null })),
+    ...(hotbar?.places ?? []).filter(isPart).map((placeable) => ({ hand: "tool" as const, placeable })),
   ];
   if (grips.length < 2) return null;
-  const now = grips.findIndex(({ hand, placeable }) => hand === fighter.hand && (hand !== "tool" || placeable === selectedPlaceable));
+  const held = fighter?.hand ?? "tool";
+  const now = grips.findIndex(({ hand, placeable }) => hand === held && (hand !== "tool" || placeable === selectedPlaceable));
   return grips[(Math.max(0, now) + direction + grips.length) % grips.length] ?? null;
 }
-
-/** Welches Bauteil hinter einer Zahl liegt: Mit Waffen beginnen sie bei 4, ohne bei 1. */
-export const numberOfPart = (index: number, hasFighter: boolean): number | null => {
-  if (!hasFighter) return index + 1;
-  return index < NUMBERED_PARTS ? index + 4 : null;
-};
 
 /** Warum gerade nichts gegessen wird. */
 export type FoodRefusal = "nothingToEat" | "stillChewing" | "notHungry";
@@ -147,6 +142,14 @@ export function foodFor(content: GameContent, { fighter, inventory }: PlayerStat
   const plain = owned.filter(({ boost }) => !boost);
   const choice = (fighter.boost && plain.length > 0 ? plain : owned).toSorted((a, b) => a.heals - b.heals);
   return (choice.find(({ heals }) => heals >= missing) ?? choice.at(-1))?.id ?? "nothingToEat";
+}
+/** Warum es sich nicht lohnt, gerade dieses Essen zu essen. `null`: Es lohnt sich. */
+export function whyNotEat({ items }: GameContent, { fighter, inventory }: PlayerState, id: ItemId): FoodRefusal | null {
+  const food = items.find((item): item is FoodDef => item.id === id && item.kind === "food");
+  if (!fighter || !food || countOf(inventory, id) === 0) return "nothingToEat";
+  if (fighter.eatCooldownSeconds > 0 || fighter.action?.kind === "eat") return "stillChewing";
+  const isHurt = fighter.maxHealth - fighter.health - (fighter.healing?.amount ?? 0) > 0;
+  return isHurt || (food.boost && !fighter.boost) ? null : "notHungry";
 }
 export const isRefusal = (answer: ItemId | FoodRefusal): answer is FoodRefusal => answer === "nothingToEat" || answer === "stillChewing" || answer === "notHungry";
 

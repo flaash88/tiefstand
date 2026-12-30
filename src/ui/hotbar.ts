@@ -1,25 +1,44 @@
-import type { EquipmentSlot, GameHandle, ItemId, PixelImage, PlayerState } from "../contracts";
+import type { EquipmentSlot, GameCommand, GameHandle, ItemId, PixelImage, PlayerState } from "../contracts";
 import { drawGlyph, drawItem } from "../art/icons";
 import texts from "../../content/texte/oberflaeche.json";
 import { button, el, onTap, pixelArt, replay, setText, setVar } from "./dom";
-import { foodFor, gadgetOf, isRefusal, leftView, nextGrip, numberOfPart, rightView, toHold, type Grip, type LeftView, type RightView } from "./fight";
+import { createDrags } from "./drag";
+import { foodFor, gadgetOf, isRefusal, leftView, nextGrip, rightView, type LeftView, type RightView } from "./fight";
+import type { Hands } from "./hands";
 import { drawMouse } from "./pixels";
+import { clear, FIXED, itemAt, placeOf, PLACES, put, settled, shift, takes } from "./places";
 import { drawPlace } from "./signs";
 import type { Tooltip } from "./tooltip";
-import { countOf, hotbarView, itemDef, itemName, nextPlaceable, ownPlayer } from "./views";
+import { countOf, itemDef, itemName, ownPlayer } from "./views";
 
 /** Womit jemand zielt. Danach zeigt die Leiste Maustasten oder J und K. */
 export type AimsWith = "mouse" | "keys";
 
 export interface Hotbar {
   readonly node: HTMLElement;
+  /** Was man gerade an der Maus hängen hat. */
+  readonly dragged: HTMLElement;
   /** `label`: Wie das Ding heißt, auf das die Maus zeigt, wenn ein Rechtsklick es benutzt. */
   update(player: PlayerState, aimsWith: AimsWith, label: string | null): void;
   /** Taste 1 bis 9. Dieselbe noch einmal legt weg, was in der Hand ist. */
-  pick(index: number): void;
+  pick(place: number): void;
   turn(direction: 1 | -1): void;
   /** Q. */
   eat(): void;
+  /** Von hier lässt sich ein Ding auf die Leiste ziehen. */
+  attachDrag(source: HTMLElement, item: () => ItemId | null): void;
+  /** Legt ein Ding auf einen Platz. Liefert `false`, wenn es dort nicht hingehört oder schon liegt. */
+  put(item: ItemId, place: number): boolean;
+  /** Nimmt ein Ding von der Leiste. Liefert `false`, wenn es dort nicht oder fest liegt. */
+  clear(item: ItemId): boolean;
+  /** Der Platz unter der Maus, ab 0. `null`: Sie ist nicht auf der Leiste. */
+  pointed(): number | null;
+  /** Legt, was auf einem Platz liegt, auf einen anderen. */
+  shift(from: number, to: number): boolean;
+  clearPlace(place: number): void;
+  /** Bricht das Ziehen ab. Liefert, ob gerade jemand zieht. */
+  cancelDrag(): boolean;
+  destroy(): void;
 }
 
 interface Slot {
@@ -27,7 +46,9 @@ interface Slot {
   readonly count: HTMLElement;
   readonly picture: HTMLElement;
 }
-const PLACES = ["melee", "ranged", "gadget"] as const;
+const WORN = ["melee", "ranged", "gadget"] as const;
+/** So viele Rechenschritte bekommt die Spiellogik, Neues einzuordnen, bevor die Leiste noch einmal fragt. */
+const PATIENCE = 30;
 
 /** Zeichnet nur neu, wenn sich das Bild ändert. */
 const show = (picture: HTMLElement, id: string, draw: () => PixelImage, scale = 3) => {
@@ -47,45 +68,31 @@ const createPlate = (side: "left" | "right", key: string) => {
 
 /**
  * Unten in der Mitte: was man in die Hand nehmen kann, und an beiden Enden, was die linke und die rechte Maustaste damit tun.
- * Die Plätze für Waffen gibt es, sobald man kämpfen kann.
+ * Platz 1 bis 3 sind fest, 4 bis 9 füllt jeder selbst. Das Hilfsmittel und Essen, das keinen Platz hat, stehen nur da, wenn es
+ * sie gibt.
  */
-export function createHotbar(game: GameHandle, tooltip: Tooltip, note: (text: string) => void): Hotbar {
+export function createHotbar(game: GameHandle, tooltip: Tooltip, hands: Hands, note: (text: string) => void): Hotbar {
   const { content } = game;
   const words = texts.hotbar;
   const noneOf = (item: ItemId) => (words.noneOf as Readonly<Partial<Record<ItemId, string>>>)[item] ?? words.none;
 
   /* ---- Auswählen ---- */
 
-  const grip = (next: Grip) => {
-    for (const command of toHold(ownPlayer(game), next)) game.dispatch(command);
+  const say = (refusal: string | null) => {
+    if (refusal !== null) note(refusal);
   };
-  const pickPart = (index: number) => {
-    const player = ownPlayer(game);
-    const slot = hotbarView(content, player)[index];
-    if (!slot) return;
-    const isInHand = slot.inHand && (player.fighter?.hand ?? "tool") === "tool";
-    if (slot.count === 0 && !isInHand) note(`${itemName(content, slot.item)}: ${noneOf(slot.item)}`);
-    else grip({ hand: "tool", placeable: isInHand ? null : slot.item });
+  const pickWorn = (slot: EquipmentSlot) => {
+    const item = ownPlayer(game).fighter?.equipment[slot] ?? null;
+    say(item === null ? words.places[slot].empty : hands.use(item));
   };
-  const pickTool = () => grip({ hand: "tool", placeable: null });
-  const pickPlace = (place: EquipmentSlot) => {
-    const { fighter } = ownPlayer(game);
-    if (!fighter) return;
-    if (fighter.equipment[place] === null) note(words.places[place].empty);
-    else if (place !== "gadget") grip({ hand: fighter.hand === place ? "tool" : place, placeable: ownPlayer(game).selectedPlaceable });
-    else if (fighter.hand === "tool") {
-      // Das Hilfsmittel wirkt nur neben einer Waffe. Also nimmt man eine dazu.
-      const weapon = (["melee", "ranged"] as const).find((slot) => fighter.equipment[slot] !== null);
-      if (weapon) grip({ hand: weapon, placeable: null });
-      else note(words.needsWeapon);
-    }
+  const pick = (place: number) => {
+    if (place === 0) return hands.grip({ hand: "tool", placeable: null });
+    if (place === 1) return pickWorn("melee");
+    if (place === 2) return pickWorn("ranged");
+    const item = itemAt(content, ownPlayer(game), place);
+    say(item === null ? words.free.how : hands.use(item));
   };
-  const eat = () => {
-    if (!ownPlayer(game).fighter) return;
-    const food = foodFor(content, ownPlayer(game));
-    if (isRefusal(food)) note(words.food[food]);
-    else game.dispatch({ type: "eat", item: food });
-  };
+  const eat = () => say(hands.eat());
 
   /* ---- Plätze ---- */
 
@@ -100,34 +107,88 @@ export function createHotbar(game: GameHandle, tooltip: Tooltip, note: (text: st
   const about = (item: ItemId, how: string) => [el("strong", "", itemName(content, item)), el("p", "", content.texts.items[item]?.description ?? ""), el("small", "", how)];
   const showItem = (picture: HTMLElement, item: ItemId, scale?: number) => show(picture, item, () => drawItem(itemDef(content, item)), scale);
 
-  const tool = createSlot(words.tool.name, "1", pickTool, () => {
-    const { item } = leftView(content, game.state, { ...ownPlayer(game), fighter: undefined });
+  const tool = createSlot(words.tool.name, "1", () => pick(0), () => {
+    const item = itemAt(content, ownPlayer(game), 0);
     return item ? about(item, words.tool.how) : [el("strong", "", words.tool.name), el("p", "", words.tool.bare)];
   });
-  const places = PLACES.map((place, index) => ({
+  const worn = WORN.map((place, index) => ({
     place,
-    ...createSlot(words.places[place].name, place === "gadget" ? "" : String(index + 2), () => pickPlace(place), () => {
+    ...createSlot(words.places[place].name, place === "gadget" ? "" : String(index + 2), () => pickWorn(place), () => {
       const item = ownPlayer(game).fighter?.equipment[place] ?? null;
       return item ? about(item, words.places[place].how) : [el("strong", "", words.places[place].name), el("p", "", words.places[place].empty)];
     }),
   }));
-  const gear = el("div", "gear hidden", tool.node, ...places.map(({ node }) => node));
+  const gear = el("div", "gear", tool.node, ...worn.map(({ node }) => node));
 
-  const parts = hotbarView(content, ownPlayer(game)).map(({ item }, index) => {
-    const slot = createSlot(itemName(content, item), String(index + 1), () => pickPart(index), () => about(item, countOf(ownPlayer(game).inventory, item) > 0 ? words.how : noneOf(item)));
-    showItem(slot.picture, item);
-    return slot;
+  /** Wirkt ein Gericht noch, steht es dabei. */
+  const boostLine = (item: ItemId | null) => {
+    const boost = ownPlayer(game).fighter?.boost;
+    if (!boost || (item !== null && item !== boost.food)) return [];
+    return [el("small", "", words.food.boost.replace("{food}", itemName(content, boost.food)).replace("{minutes}", String(Math.ceil(boost.secondsLeft / 60))))];
+  };
+  /** Wie man benutzt, was auf einem eigenen Platz liegt. */
+  const howTo = (item: ItemId, place: number) => {
+    if (countOf(ownPlayer(game).inventory, item) === 0) return noneOf(item);
+    const def = itemDef(content, item);
+    if (def.kind === "weapon") return words.places[def.slot].how;
+    if (def.kind === "gadget") return words.places.gadget.how;
+    return def.kind === "food" ? words.food.byNumber.replace("{number}", String(place + 1)) : words.how;
+  };
+  const own = Array.from({ length: PLACES - FIXED }, (_, index) => {
+    const place = index + FIXED;
+    const slot = createSlot(words.free.name, String(place + 1), () => pick(place), () => {
+      const item = itemAt(content, ownPlayer(game), place);
+      return item ? [...about(item, howTo(item, place)), ...boostLine(item)] : [el("strong", "", words.free.name), el("p", "", words.free.how)];
+    });
+    const quick = el("kbd", "quick", words.food.key);
+    return { ...slot, place, quick };
   });
   const food = createSlot(words.food.name, words.food.key, eat, () => {
     const player = ownPlayer(game);
     const next = foodFor(content, player);
-    const boost = player.fighter?.boost;
-    return [
-      ...(isRefusal(next) ? [el("strong", "", words.food.name), el("p", "", words.food[next])] : about(next, words.food.how)),
-      ...(boost ? [el("small", "", words.food.boost.replace("{food}", itemName(content, boost.food)).replace("{minutes}", String(Math.ceil(boost.secondsLeft / 60))))] : []),
-    ];
+    return [...(isRefusal(next) ? [el("strong", "", words.food.name), el("p", "", words.food[next])] : about(next, words.food.how)), ...boostLine(null)];
   });
   food.node.classList.add("food", "hidden");
+
+  /* ---- Ziehen ---- */
+
+  const numbered = [tool, ...worn.slice(0, 2), ...own];
+  const gadgetSlot = worn[2];
+  const placeUnder = (target: Element | null) => numbered.findIndex((slot) => slot.node.contains(target));
+  const order = (commands: readonly GameCommand[]) => {
+    for (const command of commands) game.dispatch(command);
+    return commands.length > 0;
+  };
+  const drags = createDrags({
+    draw: (item) => drawItem(itemDef(content, item)),
+    onMove(item, target) {
+      tooltip.hide();
+      const over = placeUnder(target);
+      numbered.forEach(({ node: slot }, place) => {
+        const isFitting = takes(content, ownPlayer(game), item, place);
+        slot.classList.toggle("takes", isFitting);
+        slot.classList.toggle("refuses", !isFitting);
+        slot.classList.toggle("over", isFitting && place === over);
+      });
+    },
+    onDrop(item, from, target) {
+      const to = placeUnder(target);
+      const player = ownPlayer(game);
+      if (to < 0) {
+        // Daneben auf der Leiste ist kein Wegwerfen, nur verfehlt.
+        if (from !== null && !node.contains(target)) order(clear(player, from));
+        return;
+      }
+      const slot = numbered[to]?.node;
+      if (order(from === null ? put(content, player, item, to) : shift(content, player, from, to)) && slot) replay(slot, "landed");
+    },
+    onEnd() {
+      for (const { node: slot } of numbered) slot.classList.remove("takes", "refuses", "over");
+    },
+  });
+  // Geordnet wird mit offenem Fenster. Im Kampf soll ein verrutschter Klick nichts umräumen.
+  const isOpen = () => node.parentElement?.classList.contains("desk-open") ?? false;
+  numbered.forEach((slot, place) => drags.attach(slot.node, () => (isOpen() && place > 0 ? itemAt(content, ownPlayer(game), place) : null), place));
 
   /* ---- Was die beiden Maustasten tun ---- */
 
@@ -153,78 +214,125 @@ export function createHotbar(game: GameHandle, tooltip: Tooltip, note: (text: st
     }
   };
 
-  const node = el("div", "hotbar", left.node, gear, el("div", "parts-in-reach", ...parts.map((part) => part.node)), food.node, right.node);
-  let hadFighter: boolean | null = null;
+  const node = el("div", "hotbar", left.node, gear, el("div", "parts-in-reach", ...own.map((slot) => slot.node)), food.node, right.node);
   let hadFood = "";
+  let askedAt = -Infinity;
+
+  /** Neues legt sich selbst dazu. Wer gerade nichts tun kann, bekommt es danach. */
+  const settle = (player: PlayerState) => {
+    if (player.blackout || player.presence !== "here" || game.state.tick - askedAt < PATIENCE) return;
+    const hotbar = settled(content, player);
+    if (!hotbar) return;
+    askedAt = game.state.tick;
+    game.dispatch({ type: "arrangeHotbar", hotbar });
+  };
+
+  const showWorn = (player: PlayerState) => {
+    const { fighter } = player;
+    const isTool = (fighter?.hand ?? "tool") === "tool";
+    const best = itemAt(content, player, 0);
+    if (best) showItem(tool.picture, best);
+    else show(tool.picture, "", () => drawGlyph("mine"));
+    tool.node.classList.toggle("in-hand", isTool && player.selectedPlaceable === null);
+    for (const { place, node: slot, picture, count } of worn) {
+      const item = fighter?.equipment[place] ?? null;
+      if (item) showItem(picture, item);
+      else show(picture, "", () => drawPlace(place));
+      slot.classList.toggle("none", item === null);
+      slot.classList.toggle("in-hand", item !== null && (place === "gadget" ? !isTool : fighter?.hand === place));
+      if (place === "gadget") setText(count, item && gadgetOf(content, item) ? String(fighter?.charges[item] ?? 0) : "");
+    }
+    gadgetSlot?.node.classList.toggle("hidden", !fighter?.equipment.gadget);
+  };
+
+  const showOwn = (player: PlayerState) => {
+    for (const { place, node: slot, picture, count } of own) {
+      const item = itemAt(content, player, place);
+      const owned = item === null ? 0 : countOf(player.inventory, item);
+      const kind = item === null ? null : itemDef(content, item).kind;
+      if (item) showItem(picture, item);
+      else if (picture.dataset.shown) {
+        delete picture.dataset.shown;
+        picture.replaceChildren();
+      }
+      const label = item === null ? words.free.name : itemName(content, item);
+      if (slot.getAttribute("aria-label") !== label) slot.setAttribute("aria-label", label);
+      setText(count, owned > 0 && kind !== "weapon" && kind !== "gadget" ? String(owned) : "");
+      slot.classList.toggle("none", owned === 0);
+      slot.classList.toggle("part", kind === "placeable");
+      slot.classList.toggle("in-hand", item !== null && kind !== "gadget" && hands.isUsed(item));
+    }
+  };
+
+  const showFood = (player: PlayerState) => {
+    const { fighter } = player;
+    const next = foodFor(content, player);
+    const shown = isRefusal(next) ? (content.items.find(({ id, kind }) => kind === "food" && countOf(player.inventory, id) > 0)?.id ?? null) : next;
+    const eating = fighter?.action?.kind === "eat" ? fighter.action.food : null;
+    const place = shown === null ? null : placeOf(content, player, shown);
+    const boosting = fighter?.boost?.food ?? null;
+    for (const { place: at, node: slot, quick } of own) {
+      slot.classList.toggle("boosted", boosting !== null && itemAt(content, player, at) === boosting);
+      const isNext = shown !== null && at === place;
+      if (isNext !== quick.isConnected) {
+        if (isNext) slot.append(quick);
+        else quick.remove();
+      }
+      if (eating && hadFood !== eating && itemAt(content, player, at) === eating) replay(slot, "eaten");
+    }
+    // Liegt es schon auf einem Platz, steht Q dort dabei. Ein zweites Bild davon braucht niemand.
+    const alone = shown !== null && place === null ? shown : boosting !== null && placeOf(content, player, boosting) === null ? boosting : null;
+    food.node.classList.toggle("hidden", alone === null);
+    food.node.classList.toggle("boosted", boosting !== null);
+    if (alone) showItem(food.picture, alone);
+    setText(food.count, shown ? String(countOf(player.inventory, shown)) : "");
+    food.node.classList.toggle("none", isRefusal(next));
+    if (eating && hadFood !== eating) replay(food.node, "eaten");
+    hadFood = eating ?? "";
+  };
 
   return {
     node,
+    dragged: drags.node,
     update(player, aimsWith, label) {
-      const { fighter } = player;
       node.dataset.aims = aimsWith;
-      const isTool = (fighter?.hand ?? "tool") === "tool";
-      if (hadFighter !== Boolean(fighter)) {
-        hadFighter = Boolean(fighter);
-        gear.classList.toggle("hidden", !fighter);
-        parts.forEach((part, index) => {
-          const number = numberOfPart(index, Boolean(fighter));
-          const key = part.node.querySelector("kbd");
-          if (key) setText(key, String(number ?? ""));
-          key?.classList.toggle("hidden", number === null);
-        });
-      }
-      hotbarView(content, player).forEach(({ count, inHand }, index) => {
-        const slot = parts[index];
-        if (!slot) return;
-        setText(slot.count, count > 0 ? String(count) : "");
-        slot.node.classList.toggle("none", count === 0);
-        slot.node.classList.toggle("in-hand", inHand && isTool);
-      });
-      if (fighter) {
-        const best = leftView(content, game.state, { ...player, fighter: undefined }).item;
-        if (best) showItem(tool.picture, best);
-        else show(tool.picture, "", () => drawGlyph("mine"));
-        tool.node.classList.toggle("in-hand", isTool && player.selectedPlaceable === null);
-        for (const { place, node: slot, picture, count } of places) {
-          const item = fighter.equipment[place];
-          if (item) showItem(picture, item);
-          else show(picture, "", () => drawPlace(place));
-          slot.classList.toggle("none", item === null);
-          slot.classList.toggle("in-hand", item !== null && (place === "gadget" ? !isTool : fighter.hand === place));
-          if (place === "gadget") setText(count, item && gadgetOf(content, item) ? String(fighter.charges[item] ?? 0) : "");
-        }
-        const next = foodFor(content, player);
-        const shown = isRefusal(next) ? (content.items.find(({ id, kind }) => kind === "food" && countOf(player.inventory, id) > 0)?.id ?? null) : next;
-        const eating = fighter.action?.kind === "eat" ? fighter.action : null;
-        food.node.classList.toggle("hidden", !shown && !fighter.boost && !eating);
-        const picture = eating?.food ?? shown ?? fighter.boost?.food;
-        if (picture) showItem(food.picture, picture);
-        setText(food.count, shown ? String(countOf(player.inventory, shown)) : "");
-        food.node.classList.toggle("none", isRefusal(next));
-        food.node.classList.toggle("boosted", fighter.boost !== null);
-        if (eating && hadFood !== eating.food) replay(food.node, "eaten");
-        hadFood = eating?.food ?? "";
-      } else food.node.classList.add("hidden");
+      settle(player);
+      showWorn(player);
+      showOwn(player);
+      showFood(player);
       showLeft(leftView(content, game.state, player));
       showRight(rightView(content, player, aimsWith === "mouse" && label !== null), label);
     },
-    pick(index) {
-      if (!ownPlayer(game).fighter) pickPart(index);
-      else if (index === 0) pickTool();
-      else if (index === 1) pickPlace("melee");
-      else if (index === 2) pickPlace("ranged");
-      else pickPart(index - 3);
-    },
+    pick,
     turn(direction) {
-      const player = ownPlayer(game);
-      if (player.fighter) {
-        const next = nextGrip(content, player, direction);
-        if (next) grip(next);
-        return;
-      }
-      const item = nextPlaceable(content, player, direction);
-      if (item !== null && item !== player.selectedPlaceable) game.dispatch({ type: "selectPlaceable", item });
+      const next = nextGrip(content, ownPlayer(game), direction);
+      if (next) hands.grip(next);
     },
     eat,
+    attachDrag: (source, item) => drags.attach(source, item),
+    put: (item, place) => {
+      const slot = numbered[place]?.node;
+      const isPut = order(put(content, ownPlayer(game), item, place));
+      if (isPut && slot) replay(slot, "landed");
+      return isPut;
+    },
+    clear(item) {
+      const player = ownPlayer(game);
+      // Eine Waffe, die man trägt, kann dazu noch auf einem eigenen Platz liegen. Nur der lässt sich leeren.
+      const place = own.find((slot) => itemAt(content, player, slot.place) === item)?.place;
+      return place !== undefined && order(clear(player, place));
+    },
+    pointed() {
+      const place = numbered.findIndex((slot) => slot.node.matches(":hover"));
+      return place < 0 ? null : place;
+    },
+    shift: (from, to) => order(shift(content, ownPlayer(game), from, to)),
+    clearPlace: (place) => void order(clear(ownPlayer(game), place)),
+    cancelDrag() {
+      const wasActive = drags.isActive();
+      drags.cancel();
+      return wasActive;
+    },
+    destroy: drags.destroy,
   };
 }
