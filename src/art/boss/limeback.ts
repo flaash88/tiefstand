@@ -5,17 +5,17 @@ import { type Canvas, hash, mix } from "../stilprobe/pixels";
 import { type Damage, onHull, paintBelow, paintHull, paintInside, paintWreck } from "./hull";
 import { clawTip, type LegShape, paintClaw, paintFace, paintLeg, type Skin } from "./limbs";
 import { BARE_CLAW, BARE_FRAMES, bareAt, type BarePose, bareShoulder, paintBare } from "./bare";
-import { FRAMES as HOUSED_FRAMES, type HousedPose, PEACEFUL, type Pose, poseOf } from "./poses";
-import { paintRolled, paintSpin, placeOf, ROLLED_FRAMES, rolledAt, type RolledPose } from "./rolled";
+import { FRAMES as HOUSED_FRAMES, type HousedPose, type After, type Pose, poseOf, tuckedAt } from "./poses";
+import { paintBelly, paintRolled, paintSpin, placeOf, ROLLED_FRAMES, rolledAt, type RolledPose, tuckShare } from "./rolled";
 
 /**
  * Der Kalkrücken, Blick nach rechts. Schläft er, ist er ein Hügel wie jeder andere. An der großen Schere liest man alles ab: Steht
  * sie über allem, kommt der Schlag von oben. Ist sie tief zurückgezogen, fegt er über den Boden. Liegt sie, ist er offen.
  */
 
-/** `burst`: Der Rumpf bricht auseinander, zwischen dem zweiten und dritten Abschnitt. */
-export type LimebackPose = HousedPose | RolledPose | "burst" | BarePose;
-export const FRAMES: Readonly<Record<LimebackPose, number>> = { ...HOUSED_FRAMES, ...ROLLED_FRAMES, burst: 14, ...BARE_FRAMES };
+/** `burst`: Der Rumpf bricht auseinander, zwischen dem zweiten und dritten Abschnitt. `wreck`: Nur die Stücke, so wie sie liegen bleiben. */
+export type LimebackPose = HousedPose | RolledPose | "burst" | "wreck" | BarePose;
+export const FRAMES: Readonly<Record<LimebackPose, number>> = { ...HOUSED_FRAMES, ...ROLLED_FRAMES, burst: 14, wreck: 1, ...BARE_FRAMES };
 
 export interface LimebackLook {
   readonly pose: LimebackPose;
@@ -28,6 +28,10 @@ export interface LimebackLook {
   readonly hurt: boolean;
   /** So oft ist er im zweiten Abschnitt schon aufgeprallt. Fehlt es: noch nie. */
   readonly damage?: Damage;
+  /** Für `recover` und `open`: Welcher Angriff war es? Für `curl`: `rest`, wenn er vorher lag. Fehlt es: `hammer`, und `curl` beginnt im Stehen. */
+  readonly after?: After;
+  /** Für `bump`: Auf diesem Bild von `roll` ist er aufgeprallt. */
+  readonly impactFrame?: number;
 }
 
 export interface LimebackPictures {
@@ -40,7 +44,7 @@ export interface LimebackPictures {
 export const LIMEBACK_WIDTH = 304;
 export const LIMEBACK_HEIGHT = 152;
 
-const LEG: LegShape = { thigh: 23, shin: 41, thick: 5.4 };
+const LEG: LegShape = { thigh: 23, shin: 36, thick: 5.4 };
 /** Hüften am Rumpf, passend zu den Füßen in `poses.ts`. */
 const LEGS = [
   { hip: -20, side: -1, far: true },
@@ -60,16 +64,16 @@ function paintLegs(canvas: Canvas, skin: Skin, { hull, feet }: Pose, far: boolea
   for (const [i, leg] of LEGS.entries()) {
     const foot = feet[i];
     if (!foot || leg.far !== far) continue;
-    paintLeg(canvas, skin, onHull(hull, leg.hip, 3), at(foot.x, foot.y - 1), leg.side, LEG, far ? 0.5 : 0, 970 + i * 5);
+    paintLeg(canvas, skin, onHull(hull, leg.hip, -4), at(foot.x, foot.y - 1), leg.side, LEG, far ? 0.5 : 0, 970 + i * 5);
   }
 }
 
-/** Er ist nie allein: Fünf kleine Fische ziehen ihre Runden über ihm. Halbe Achse, Höhe der Bahn und wie hoch sie liegt. */
-const FISH = [[62, 7, 60], [44, 5, 72], [78, 9, 46], [56, 6, 80], [70, 8, 66]] as const;
+/** Er ist nie allein: Fünf kleine Fische ziehen ihre Runden um ihn. Halbe Achse, Höhe der Bahn und wie hoch sie über dem Boden liegt. Sechs Felder Wasser reichen. */
+const FISH = [[62, 7, 58], [44, 5, 72], [78, 9, 44], [56, 6, 80], [70, 8, 64]] as const;
 function paintFish(canvas: Canvas, { hull }: Pose, t: number): void {
   for (const [i, [width, height, up]] of FISH.entries()) {
     const angle = (t + i * 0.31) * TURN;
-    const spot = at(hull.foot.x + Math.cos(angle) * width, hull.foot.y - up + Math.sin(angle) * height);
+    const spot = at(hull.foot.x + Math.cos(angle) * width, -up + Math.sin(angle) * height);
     const isRight = Math.sin(angle) < 0;
     const rows = Math.round(t * 48 + i) % 2 === 0 ? ["t..bbb.", "ttbbbbk", ".tddbb.", "...d..."] : ["...bbb.", ".tbbbbk", "ttddbb.", "...d..."];
     canvas.sprite(Math.round(spot.x) - 3, Math.round(spot.y), isRight ? rows : rows.map((row) => [...row].toReversed().join("")), { b: 0xe6f7e0, d: WATER[7] ?? 0, t: WATER[8] ?? 0, k: WATER[0] ?? 0 });
@@ -145,11 +149,10 @@ function struck(pose: Pose): Pose {
 
 const skinOf = ({ inSea, wet, hurt, crust }: LimebackLook): Skin => ({ crust: inSea ? "none" : crust, isWet: inSea || wet, isHurt: hurt });
 
-function drawHoused(beast: Beast, look: LimebackLook, name: HousedPose, t: number, index: number): void {
+function drawHoused(beast: Beast, look: LimebackLook, posed: Pose, t: number, index: number): void {
   const { canvas, danger: glow } = beast;
   const { inSea, hurt } = look;
   const skin = skinOf(look);
-  const posed = poseOf(name, t);
   const pose = hurt ? struck(posed) : posed;
   const { hull, claw, small, face, danger } = pose;
   const shoulder = onHull(hull, 29, 6);
@@ -161,6 +164,7 @@ function drawHoused(beast: Beast, look: LimebackLook, name: HousedPose, t: numbe
 
   paintLegs(canvas, skin, pose, true);
   if (pose.feet) paintBelow(canvas, hull);
+  if (pose.belly) paintBelly(canvas, skin, hull, pose.belly);
   paintInside(canvas, hull, dress);
   if (pose.isTucked) paintBigClaw();
   if (isPeeping) paintHead();
@@ -169,12 +173,16 @@ function drawHoused(beast: Beast, look: LimebackLook, name: HousedPose, t: numbe
   if (!pose.isTucked && !pose.isEating) paintSmallClaw();
   if (!isPeeping) paintHead();
   paintLegs(canvas, skin, pose, false);
-  if (!pose.isTucked) paintBigClaw();
+  if (!pose.isTucked) {
+    paintBigClaw();
+    // Hebt er sie über den Kopf, bleibt der wilde Blick davor.
+    if (claw.wrist.y < -14) paintHead();
+  }
   if (pose.isEating) paintSmallClaw();
   if (pose.morsel) paintMorsel(canvas, clawTip(onHull(hull, 36, 7), small, SMALL.size));
   if (look.wet && !inSea) beast.drip([at(-60, -20), at(-30, -19), at(8, -20), at(34, -26), at(56, -14)], t);
   // Der Hügel im Meer hat keine helle Kante. Sie wächst erst, wenn er herausschaut.
-  const seen = name === "asleep" ? 0 : name === "peek" ? face.out : 1;
+  const seen = inSea && !pose.feet ? face.out : 1;
   if (seen < 1) canvas.outline(mix(HIDDEN, RIM_WET, seen), false, 3);
   else rim(beast, look, danger);
   if (inSea) paintFish(canvas, pose, t);
@@ -192,9 +200,14 @@ function rim(beast: Beast, look: LimebackLook, danger: number): void {
   beast.outline({ phase: "idle", moving: false, clinging: false, rescued: false, crust, wet: isWet, hurt: isHurt }, BARE, danger);
 }
 
-function drawRolled(beast: Beast, look: LimebackLook, name: RolledPose, t: number): void {
+function drawRolled(beast: Beast, look: LimebackLook, name: RolledPose, t: number, index: number): void {
   const { canvas, danger: glow } = beast;
-  const state = rolledAt(name, t);
+  const tuck = tuckShare(name, index);
+  if (tuck !== undefined) {
+    drawHoused(beast, look, { ...tuckedAt(tuck, name === "curl" ? look.after : undefined), danger: name === "curl" ? 0.5 : 0 }, t, index);
+    return;
+  }
+  const state = rolledAt(name, t, look.impactFrame);
   const place = paintRolled(canvas, skinOf(look), state, { isWet: false, t, damage: look.damage ?? 0 }, t);
   rim(beast, look, state.danger);
   if (state.isSpinning) paintSpin(glow, state, place);
@@ -206,10 +219,11 @@ function drawRolled(beast: Beast, look: LimebackLook, name: RolledPose, t: numbe
 function drawBurst(beast: Beast, look: LimebackLook, t: number): void {
   const { canvas, danger: glow } = beast;
   const place = placeOf(rolledAt("dazed", 0.5));
-  const age = Math.max(0, (t - 0.22) / 0.78);
+  // Im letzten Bild liegen die Stücke genau wie in `wreck`.
+  const age = Math.max(0, (t - 0.22) / (1 - 1 / FRAMES.burst - 0.22));
   const dress = { isWet: false, t, damage: 3 } as const;
   if (age === 0) {
-    const shake = Math.round(t * 28) % 2 === 0 ? 1 : -1;
+    const shake = Math.round(t * FRAMES.burst) % 2 === 0 ? 1 : -1;
     paintRolled(canvas, skinOf(look), { ...rolledAt("dazed", 0.5), x: -14 + shake * 2 }, dress, t);
   } else {
     paintBare(canvas, glow, skinOf(look), bareAt("bare-cower", t), t);
@@ -217,6 +231,11 @@ function drawBurst(beast: Beast, look: LimebackLook, t: number): void {
   }
   rim(beast, look, 0);
   if (age > 0) paintImpact(canvas, 0, Math.min(1, age * 1.2));
+}
+
+function drawWreck(beast: Beast, look: LimebackLook): void {
+  paintWreck(beast.canvas, placeOf(rolledAt("dazed", 0.5)), { isWet: false, t: 0, damage: 3 }, 1);
+  rim(beast, look, 0);
 }
 
 function drawBare(beast: Beast, look: LimebackLook, name: BarePose, t: number): void {
@@ -234,24 +253,28 @@ function drawBare(beast: Beast, look: LimebackLook, name: BarePose, t: number): 
 
 const isOf = <T extends string>(names: Readonly<Record<T, number>>, pose: string): pose is T => pose in names;
 
-function drawFrame(look: LimebackLook, index: number, count: number): Beast {
-  const beast = new Beast(LIMEBACK_WIDTH, LIMEBACK_HEIGHT);
-  const { pose } = look;
-  const t = index / count;
-  if (isOf(HOUSED_FRAMES, pose)) drawHoused(beast, look, pose, t, index);
-  else if (isOf(ROLLED_FRAMES, pose)) drawRolled(beast, look, pose, t);
-  else if (isOf(BARE_FRAMES, pose)) drawBare(beast, look, pose, t);
-  else drawBurst(beast, look, t);
-  return beast;
-}
-
 const THREATS: ReadonlySet<LimebackPose> = new Set(["hammer-announce", "hammer", "sweep-announce", "sweep", "curl", "roll", "bare-announce", "bare-attack"]);
 
-export function drawLimeback(look: LimebackLook): LimebackPictures {
-  const count = FRAMES[look.pose];
-  const beasts = Array.from({ length: count }, (_, i) => drawFrame(look, i, count));
-  return { frames: beasts.map(({ canvas }) => canvas.toImage()), danger: THREATS.has(look.pose) ? beasts.map(({ danger }) => danger.toImage()) : [] };
+export interface LimebackFrame {
+  readonly image: PixelImage;
+  /** Fehlt es, droht hier nichts. */
+  readonly danger?: PixelImage;
 }
 
-/** Diese Haltungen zeigt er, solange das Meer da ist. */
-export const PEACEFUL_POSES: readonly LimebackPose[] = PEACEFUL;
+/** Ein einzelnes Bild. So lässt sich eine Haltung über mehrere Spielbilder verteilt vorbereiten. */
+export function drawLimebackFrame(look: LimebackLook, index: number): LimebackFrame {
+  const beast = new Beast(LIMEBACK_WIDTH, LIMEBACK_HEIGHT);
+  const { pose } = look;
+  const t = index / FRAMES[pose];
+  if (isOf(HOUSED_FRAMES, pose)) drawHoused(beast, look, poseOf(pose, t, look.after), t, index);
+  else if (isOf(ROLLED_FRAMES, pose)) drawRolled(beast, look, pose, t, index);
+  else if (isOf(BARE_FRAMES, pose)) drawBare(beast, look, pose, t);
+  else if (pose === "burst") drawBurst(beast, look, t);
+  else drawWreck(beast, look);
+  return { image: beast.canvas.toImage(), ...(THREATS.has(pose) && { danger: beast.danger.toImage() }) };
+}
+
+export function drawLimeback(look: LimebackLook): LimebackPictures {
+  const drawn = Array.from({ length: FRAMES[look.pose] }, (_, i) => drawLimebackFrame(look, i));
+  return { frames: drawn.map(({ image }) => image), danger: drawn.flatMap(({ danger }) => danger ?? []) };
+}

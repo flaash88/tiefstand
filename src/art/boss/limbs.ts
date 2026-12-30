@@ -1,5 +1,5 @@
 import type { StrandedLook, Vec2 } from "../../contracts";
-import { at, blendPoint, DANGER, GLOSS, HURT, point, SALT } from "../combat/beast";
+import { at, blendPoint, DANGER, GLOSS, HURT, lerp, point, SALT } from "../combat/beast";
 import { Body, type Spot } from "../combat/body";
 import { INK } from "../stilprobe/palette";
 import { type Canvas, clamp, hash, mix, noise, pick, type Ramp } from "../stilprobe/pixels";
@@ -30,6 +30,8 @@ export interface Claw {
   /** 0: zu, 1: weit offen. */
   readonly open: number;
 }
+
+export const blendClaw = (a: Claw, b: Claw, t: number): Claw => ({ elbow: blendPoint(a.elbow, b.elbow, t), wrist: blendPoint(a.wrist, b.wrist, t), angle: lerp(a.angle, b.angle, t), open: lerp(a.open, b.open, t) });
 
 const zigzag = (value: number, period: number, size: number) => Math.abs(((((value / period) % 1) + 1) % 1) - 0.5) * 2 * size;
 

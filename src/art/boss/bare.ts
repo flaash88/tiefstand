@@ -2,13 +2,13 @@ import type { Vec2 } from "../../contracts";
 import { at, blendPoint, lerp, TURN } from "../combat/beast";
 import { Body } from "../combat/body";
 import { type Canvas, smooth } from "../stilprobe/pixels";
-import { type Claw, colorOf, type Face, paintClaw, paintFace, paintLeg, type Skin } from "./limbs";
+import { blendClaw, type Claw, colorOf, type Face, paintClaw, paintFace, paintLeg, type Skin } from "./limbs";
 
 /** Der dritte Abschnitt: ohne Haus. Klein, weich und voller Angst. Alles an ihm schützt den Hinterleib. */
 
-export const THIRD_STAGE = ["bare", "bare-run", "bare-announce", "bare-attack", "bare-open", "bare-cower", "bare-calm"] as const;
+const THIRD_STAGE = ["bare", "bare-run", "bare-announce", "bare-attack", "bare-recover", "bare-open", "bare-cower", "bare-calm", "bare-wade"] as const;
 export type BarePose = (typeof THIRD_STAGE)[number];
-export const BARE_FRAMES: Readonly<Record<BarePose, number>> = { bare: 12, "bare-run": 10, "bare-announce": 10, "bare-attack": 5, "bare-open": 12, "bare-cower": 12, "bare-calm": 20 };
+export const BARE_FRAMES: Readonly<Record<BarePose, number>> = { bare: 12, "bare-run": 10, "bare-announce": 10, "bare-attack": 5, "bare-recover": 5, "bare-open": 12, "bare-cower": 12, "bare-calm": 20, "bare-wade": 16 };
 
 export interface BareState {
   readonly body: Vec2;
@@ -27,7 +27,7 @@ const FEET = [at(-4, 0), at(22, 0), at(-14, 0), at(12, 0)] as const;
 const FACE: Face = { out: 1, stalk: 10, lean: 0, gaze: at(0.4, 0), mood: "afraid", feelers: 0.3 };
 const BARE: BareState = {
   body: at(2, -19),
-  claw: { elbow: at(10, 2), wrist: at(14, 9), angle: 0.3, open: 0.2 },
+  claw: { elbow: at(10, 0), wrist: at(14, 6), angle: 0.16, open: 0.2 },
   small: { elbow: at(6, 3), wrist: at(10, 6), angle: 0.5, open: 0.3 },
   feet: FEET,
   face: FACE,
@@ -54,7 +54,7 @@ const SNAPPED: BareState = {
 };
 const PANTING: BareState = {
   body: at(4, -13),
-  claw: { elbow: at(12, 4), wrist: at(19, 7), angle: 0.1, open: 0.35 },
+  claw: { elbow: at(12, 0), wrist: at(19, 2), angle: 0.02, open: 0.3 },
   small: { elbow: at(6, 3), wrist: at(11, 5), angle: 0.7, open: 0.1 },
   feet: [at(-6, 0), at(24, 0), at(-18, 0), at(16, 0)],
   face: { ...FACE, stalk: 7, lean: 0.7, gaze: at(0, 0.7), mood: "tired", feelers: 0 },
@@ -62,7 +62,6 @@ const PANTING: BareState = {
   danger: 0,
 };
 
-const blendClaw = (a: Claw, b: Claw, t: number): Claw => ({ elbow: blendPoint(a.elbow, b.elbow, t), wrist: blendPoint(a.wrist, b.wrist, t), angle: lerp(a.angle, b.angle, t), open: lerp(a.open, b.open, t) });
 const blend = (a: BareState, b: BareState, t: number): BareState => ({
   body: blendPoint(a.body, b.body, t),
   claw: blendClaw(a.claw, b.claw, t),
@@ -72,6 +71,17 @@ const blend = (a: BareState, b: BareState, t: number): BareState => ({
   curl: lerp(a.curl, b.curl, t),
   danger: lerp(a.danger, b.danger, t),
 });
+
+const PHASES = [0.5, 0, 0.25, 0.75] as const;
+/** Ein Durchgang sind immer zwei Felder Weg. `grounded`: So lange bleibt ein Fuß stehen. */
+const stepping = (t: number, grounded: number, lift: number): readonly Vec2[] =>
+  FEET.map((foot, i) => {
+    const phase = (t + (PHASES[i] ?? 0)) % 1;
+    const half = 16 * grounded;
+    if (phase < grounded) return at(foot.x + lerp(half, -half, phase / grounded), 0);
+    const swing = (phase - grounded) / (1 - grounded);
+    return at(foot.x + lerp(-half, half, swing), -lift * Math.sin(swing * Math.PI));
+  });
 
 export function bareAt(pose: BarePose, t: number): BareState {
   const wave = Math.sin(t * TURN);
@@ -84,10 +94,7 @@ export function bareAt(pose: BarePose, t: number): BareState {
     }
     case "bare-run": {
       // Ein Durchgang sind zwei Felder Weg, die Beine wirbeln.
-      const feet = FEET.map((foot, i) => {
-        const phase = (t + (PHASES[i] ?? 0)) % 1;
-        return phase < 0.5 ? at(foot.x + lerp(8, -8, phase * 2), 0) : at(foot.x + lerp(-8, 8, phase * 2 - 1), -6 * Math.sin((phase - 0.5) * TURN));
-      });
+      const feet = stepping(t, 0.5, 6);
       return { ...BARE, body: at(4, -18 - Math.abs(Math.sin(t * TURN * 2)) * 2), feet, claw: { ...BARE.claw, wrist: at(15, 3 + wave * 2), angle: -0.1 }, curl: 0.35 + 0.15 * wave, face: { ...FACE, lean: 0.35, gaze: at(0.9, 0) } };
     }
     case "bare-announce": {
@@ -97,10 +104,12 @@ export function bareAt(pose: BarePose, t: number): BareState {
     }
     case "bare-attack":
       return t < 0.2 ? { ...blend(DRAWN, SNAPPED, 0.6), danger: 1, streaks: 16 } : t < 0.6 ? { ...SNAPPED, streaks: 34 } : { ...SNAPPED, danger: 0.5 };
+    case "bare-recover":
+      return { ...blend(SNAPPED, BARE, smooth(0, 1, t + 1 / BARE_FRAMES["bare-recover"])), face: FACE, danger: 0 };
     case "bare-open": {
       const pant = Math.sin(t * TURN * 4);
       const low = { ...PANTING, body: at(4, -13 + pant), curl: 0.1 + pant * 0.05 };
-      return t > 0.85 ? blend(low, BARE, smooth(0.85, 1.05, t)) : low;
+      return t > 0.7 ? blend(low, BARE, smooth(0.7, 1, t)) : { ...blend(SNAPPED, low, smooth(0, 0.3, t + 0.05)), danger: 0 };
     }
     case "bare-cower": {
       // Er macht sich ganz klein und hält die Schere vor sich.
@@ -115,15 +124,19 @@ export function bareAt(pose: BarePose, t: number): BareState {
         curl: 1,
       };
     }
+    case "bare-wade": {
+      // Im Wasser hat er es nicht mehr eilig.
+      const bob = Math.sin(t * TURN * 2);
+      return { ...BARE, body: at(3, -16 + bob * 0.8), feet: stepping(t, 0.68, 4), curl: 0.3 + 0.06 * wave, claw: { ...BARE.claw, wrist: at(15, 3 + bob * 0.8), angle: 0.04 }, face: { ...FACE, lean: 0.25, gaze: at(0.8, 0.1), mood: t > 0.5 && t < 0.62 ? "shut" : "calm", feelers: 0.7 } };
+    }
     case "bare-calm": {
       // Das Wasser tut ihm gut. Er atmet, blinzelt langsam und schaut einen an.
       const breath = 0.5 - 0.5 * Math.cos(t * TURN);
-      return { ...BARE, body: at(2, -14 - breath), curl: 0.3 + 0.1 * breath, claw: { elbow: at(12, 3), wrist: at(19, 8), angle: 0.12, open: 0.12 + 0.1 * breath }, face: { ...FACE, lean: 0.2, gaze: at(0.6, 0.1), mood: t > 0.78 && t < 0.9 ? "shut" : "calm", feelers: 0.6 + 0.3 * breath } };
+      return { ...BARE, body: at(2, -14 - breath), curl: 0.3 + 0.1 * breath, claw: { elbow: at(12, 0), wrist: at(19, 3 + breath), angle: 0.02, open: 0.12 + 0.1 * breath }, face: { ...FACE, lean: 0.2, gaze: at(0.6, 0.1), mood: t > 0.78 && t < 0.9 ? "shut" : "calm", feelers: 0.6 + 0.3 * breath } };
     }
   }
 }
 
-const PHASES = [0.5, 0, 0.25, 0.75] as const;
 const LEG = { thigh: 13, shin: 21, thick: 3.4 };
 const HIPS = [[-2, 1, -1, true], [9, 1, 1, true], [-5, 2, -1, false], [7, 2, 1, false]] as const;
 export const BARE_CLAW = { size: 2.05, arm: 3.9 };
@@ -151,7 +164,10 @@ export function paintBare(canvas: Canvas, glow: Canvas, skin: Skin, state: BareS
   tail.paint(canvas, (place) => colorOf(soft, { ...place, level: place.level * (((place.along % 5.2) + 5.2) % 5.2 < 1.1 ? 0.62 : 1) }, 993, true), 0.45);
   paintClaw(canvas, skin, at(body.x + 8, body.y), small, { size: 0.95, arm: 2.4 }, 990);
   new Body().dome(body, 12.5, 9, 0.1).paint(canvas, (place) => colorOf(skin, place, 994), 0.5);
-  paintFace(canvas, skin, at(body.x + 9, body.y - 6), face, t, danger > 0.4 ? glow : undefined);
+  const paintHead = () => paintFace(canvas, skin, at(body.x + 9, body.y - 6), face, t, danger > 0.4 ? glow : undefined);
+  paintHead();
   legs(false);
   paintClaw(canvas, skin, bareShoulder(state), claw, BARE_CLAW, 985, danger, glow);
+  // Hebt er sie über den Kopf, bleibt der Blick davor.
+  if (claw.wrist.y < -10) paintHead();
 }

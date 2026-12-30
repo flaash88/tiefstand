@@ -1,17 +1,21 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { TILE_SIZE, type PixelImage } from "../../contracts";
 import { DANGER } from "../combat/beast";
 import { Scene, share } from "../landscape/testScene";
-import { drawLimeback, FRAMES, LIMEBACK_HEIGHT, LIMEBACK_WIDTH, type LimebackLook, type LimebackPictures, type LimebackPose, PEACEFUL_POSES } from "./limeback";
-import { poseOf } from "./poses";
-import { ROLLED_FRAMES } from "./rolled";
+import { bareAt } from "./bare";
+import { drawLimeback, drawLimebackFrame, FRAMES, LIMEBACK_HEIGHT, LIMEBACK_WIDTH, type LimebackLook, type LimebackPictures, type LimebackPose } from "./limeback";
+import { PEACEFUL, poseOf } from "./poses";
+import { ROLLED_FRAMES, rolledAt } from "./rolled";
+
+// Das Riff für die Messung aufzubauen, dauert.
+vi.setConfig({ testTimeout: 30_000 });
 
 const POSES = Object.keys(FRAMES) as LimebackPose[];
 const THREATS: readonly LimebackPose[] = ["hammer-announce", "hammer", "sweep-announce", "sweep", "curl", "roll", "bare-announce", "bare-attack"];
 const known = new Map<string, LimebackPictures>();
 /** Jedes Bild kostet einige Millisekunden, darum nur einmal malen. */
 function draw(pose: LimebackPose, look: Partial<LimebackLook> = {}): LimebackPictures {
-  const whole: LimebackLook = { pose, inSea: PEACEFUL_POSES.includes(pose), crust: pose.startsWith("bare") ? "none" : "whole", wet: false, hurt: false, ...look };
+  const whole: LimebackLook = { pose, inSea: (PEACEFUL as readonly string[]).includes(pose), crust: pose.startsWith("bare") ? "none" : "whole", wet: false, hurt: false, ...look };
   const key = JSON.stringify(whole);
   const drawn = known.get(key) ?? drawLimeback(whole);
   known.set(key, drawn);
@@ -87,6 +91,85 @@ describe("Der Kalkrücken", () => {
     expect(new Set(frames.map((image) => String(image.data))).size).toBe(ROLLED_FRAMES.roll);
     const heights = frames.map(topOf);
     for (const [i, height] of heights.entries()) expect(Math.abs(height - (heights[(i + 1) % heights.length] ?? 0))).toBeLessThan(16);
+  });
+
+  it("jede Bewegung beginnt dort, wo die vorige aufhört", () => {
+    /** Anteil des Umrisses, der sich zwischen zwei Bildern ändert. */
+    const changeOf = (a: PixelImage, b: PixelImage) => {
+      let [either, one] = [0, 0];
+      for (let i = 3; i < a.data.length; i += 4) {
+        const [before, after] = [a.data[i] === 255, b.data[i] === 255];
+        if (before || after) either++;
+        if (before !== after) one++;
+      }
+      return one / either;
+    };
+    const chains: readonly (readonly [LimebackPose, LimebackPose, Partial<LimebackLook>?])[] = [
+      ["asleep", "peek"], ["peek", "asleep"], ["asleep", "rise"], ["rise", "wander"], ["rise", "graze"], ["wake", "stand"],
+      ["hammer", "recover"], ["sweep", "recover", { after: "sweep" }], ["recover", "stand"], ["sweep", "open", { after: "sweep" }], ["open", "stand"],
+      ["stand", "kneel"], ["kneel", "rest"], ["rest", "curl", { after: "rest" }], ["stand", "curl"], ["curl", "roll"], ["bump", "dazed"], ["dazed", "stand"], ["dazed", "curl"],
+      ["bare-attack", "bare-recover"], ["bare-attack", "bare-open"], ["bare-recover", "bare"], ["bare-open", "bare"],
+    ];
+    const jumps = chains.map(([from, to, look = {}]) => [`${from} zu ${to}`, changeOf(draw(from).frames.at(-1) as PixelImage, draw(to, look).frames[0] as PixelImage)] as const);
+    expect(jumps.filter(([, change]) => change > 0.28)).toEqual([]);
+    // Aufprallen kann er auf jedem Bild.
+    const rolling = draw("roll").frames;
+    const hits = rolling.map((image, impactFrame) => changeOf(image, drawLimebackFrame({ pose: "bump", inSea: false, crust: "whole", wet: false, hurt: false, impactFrame }, 0).image));
+    expect(Math.max(...hits)).toBeLessThan(0.28);
+  });
+
+  it("die Schere trifft, wo sie treffen soll: auf dem Boden und weit vor ihm", () => {
+    const reachOf = ({ width, data }: PixelImage) => Math.max(...Array.from({ length: data.length / 4 }, (_, i) => (data[i * 4 + 3] ? (i % width) - width / 2 : 0)));
+    const lowest = (image: PixelImage) => Math.max(...Array.from({ length: image.height }, (_, y) => (row(image, y).some((alpha) => alpha > 200) ? image.height - y : 999)).filter((up) => up < 999).slice(-1));
+    for (const image of draw("sweep").danger.slice(2, 4)) expect(reachOf(image) / TILE_SIZE).toBeGreaterThan(7.4);
+    for (const image of draw("hammer").danger.slice(2, 4)) expect(reachOf(image) / TILE_SIZE).toBeGreaterThan(6);
+    for (const pose of ["hammer", "sweep"] as const) for (const image of draw(pose).danger.slice(2, 4)) expect(lowest(image)).toBeLessThan(8);
+  });
+
+  it("holt er aus, sieht man ihm in die Augen", () => {
+    // Das Weiß der Augen, Salz und Gelenke sind dunkler oder liegen tiefer.
+    const eyesOf = (image: PixelImage) => countOf(image, (color) => color === 0xf8e6cc);
+    for (const [pose, least] of [["hammer-announce", 50], ["bare-announce", 50]] as const) expect(Math.min(...draw(pose).frames.slice(3).map(eyesOf))).toBeGreaterThan(least);
+  });
+
+  it("er rollt vorwärts, und das ruhige und das hastige Laufen rutschen nicht", () => {
+    expect(rolledAt("roll", 0.3).turn).toBeGreaterThan(rolledAt("roll", 0.2).turn);
+    for (const pose of ["bare-run", "bare-wade"] as const) {
+      const slips = Array.from({ length: 64 }, (_, i) => i).flatMap((i) => {
+        const [now, next] = [bareAt(pose, i / 64).feet, bareAt(pose, (i + 1) / 64).feet];
+        return now.flatMap((foot, leg) => (foot.y === 0 && next[leg]?.y === 0 ? [Math.abs(foot.x - next[leg].x - TILE_SIZE / 32)] : []));
+      });
+      expect(slips.length).toBeGreaterThan(64);
+      expect(Math.max(...slips)).toBeLessThan(1e-9);
+    }
+  });
+
+  it("knickt er ein, liegt er tiefer. Bevor er zerbricht, zittert er", () => {
+    expect(topOf(draw("kneel").frames.at(-1) as PixelImage)).toBeLessThan(topOf(draw("stand").frames[0] as PixelImage) - 12);
+    const leftOf = (image: PixelImage) => Array.from({ length: image.width }, (_, x) => x).find((x) => column(image, x).slice(-30).some((alpha) => alpha === 255));
+    const [first, second, third] = draw("burst").frames.map(leftOf);
+    expect(first).not.toBe(second);
+    expect(first).toBe(third);
+  });
+
+  it("die Fische bleiben in sechs Feldern Wasser", () => {
+    for (const pose of PEACEFUL) for (const image of draw(pose).frames) expect(topOf(image)).toBeLessThanOrEqual(6 * TILE_SIZE + 4);
+  });
+
+  it("Schaden und Treffer sieht man in jedem Abschnitt", () => {
+    for (const pose of ["walk", "roll", "dazed"] as const) expect(new Set(([0, 1, 2, 3] as const).map((damage) => String(draw(pose, { damage }).frames[9]?.data))).size).toBe(4);
+    for (const pose of ["stand", "hammer-announce", "dazed", "bare"] as const) {
+      const [calm, hurt] = [draw(pose).frames[8] as PixelImage, draw(pose, { hurt: true }).frames[8] as PixelImage];
+      let changed = 0;
+      for (let i = 0; i < calm.data.length; i += 4) if (colorAt(calm, i) !== colorAt(hurt, i)) changed++;
+      expect(changed).toBeGreaterThan(400);
+    }
+  });
+
+  it("ein einzelnes Bild ist dasselbe wie das aus der ganzen Reihe", () => {
+    const look: LimebackLook = { pose: "hammer-announce", inSea: false, crust: "whole", wet: false, hurt: false };
+    const { image, danger } = drawLimebackFrame(look, 9);
+    expect([String(image.data), String(danger?.data)]).toEqual([String(draw("hammer-announce").frames[9]?.data), String(draw("hammer-announce").danger[9]?.data)]);
   });
 
   it("Zustände unterscheiden sich, gleiche Eingabe gibt gleiche Pixel", () => {

@@ -48,7 +48,7 @@ export function onHull({ foot, tilt }: HullPlace, a: number, b: number): Vec2 {
 }
 
 /** Hinten läuft er spitz zu und hängt etwas durch, vorn ist er hoch und rund. */
-export function hullTop(a: number): number {
+function hullTop(a: number): number {
   const u = a < -4 ? (-4 - a) / (-4 - BACK) : (a + 4) / (FRONT + 4);
   if (u >= 1) return 0;
   return HEIGHT * (a < -4 ? (1 - u ** 2.1) ** 0.72 : (1 - u ** 3.2) ** 0.55);
@@ -202,10 +202,36 @@ function gridOf(isWet: boolean, damage: Damage): readonly (Cell | null)[] {
 /** In diese Stücke bricht er. Jede Stelle gehört zum nächsten. */
 const CHUNKS = [[-50, 12], [-34, 34], [-26, 8], [-10, 48], [-2, 20], [18, 46], [22, 14], [40, 28]] as const;
 const chunkAt = (a: number, b: number) => CHUNKS.reduce((best, [ca, cb], i) => (Math.hypot(a - ca, (b - cb) * 1.2) < Math.hypot(a - (CHUNKS[best]?.[0] ?? 0), (b - (CHUNKS[best]?.[1] ?? 0)) * 1.2) ? i : best), 0);
+/** Zu welchem Stück jede Stelle gehört, je Raster einmal ausgerechnet. 255: ein loser Krümel, der sonst neben seinem Stück schweben würde. */
+const pieces = new WeakMap<readonly (Cell | null)[], Uint8Array>();
+function piecesOf(grid: readonly (Cell | null)[]): Uint8Array {
+  const known = pieces.get(grid);
+  if (known) return known;
+  const isOutside = (i: number) => grid[i] !== null && grid[i]?.isInside !== true;
+  const made = Uint8Array.from(grid, (_, i) => (isOutside(i) ? chunkAt(GRID.a + (i % GRID.width), GRID.b + Math.floor(i / GRID.width)) : 255));
+  const seen = new Set<number>();
+  for (const start of made.keys()) {
+    if (made[start] === 255 || seen.has(start)) continue;
+    const together = [start];
+    seen.add(start);
+    for (const i of together) {
+      const column = i % GRID.width;
+      for (const next of [column > 0 ? i - 1 : -1, column < GRID.width - 1 ? i + 1 : -1, i - GRID.width, i + GRID.width]) {
+        if (made[next] !== made[start] || seen.has(next)) continue;
+        seen.add(next);
+        together.push(next);
+      }
+    }
+    if (together.length < 60) for (const i of together) made[i] = 255;
+  }
+  pieces.set(grid, made);
+  return made;
+}
 
 function paintCells(canvas: Canvas, place: HullPlace, { isWet, damage = 0 }: HullDress, isInside: boolean, chunk?: number): void {
   const [cos, sin] = [Math.cos(place.tilt), Math.sin(place.tilt)];
   const grid = gridOf(isWet, damage);
+  const parts = chunk === undefined ? undefined : piecesOf(grid);
   // Nur rund um den Rumpf oder das eine Stück, nicht über die ganze Fläche.
   const [middle, reach] = chunk === undefined ? [onHull(place, -8, 34), 82] : [onHull(place, CHUNKS[chunk]?.[0] ?? 0, CHUNKS[chunk]?.[1] ?? 0), 36];
   const paint = (x: number, y: number): void => {
@@ -214,7 +240,7 @@ function paintCells(canvas: Canvas, place: HullPlace, { isWet, damage = 0 }: Hul
     if (column < 0 || row < 0 || column >= GRID.width || row >= GRID.height) return;
     const cell = grid[row * GRID.width + column];
     if (!cell || (cell.isInside ?? false) !== isInside) return;
-    if (chunk !== undefined && chunkAt(column + GRID.a, row + GRID.b) !== chunk) return;
+    if (parts && parts[row * GRID.width + column] !== chunk) return;
     if (!cell.ramp) {
       canvas.set(x, y, cell.flat);
       return;

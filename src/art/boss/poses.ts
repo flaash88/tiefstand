@@ -2,18 +2,21 @@ import type { Vec2 } from "../../contracts";
 import { at, blendPoint, lerp, TURN } from "../combat/beast";
 import { smooth } from "../stilprobe/pixels";
 import type { HullPlace } from "./hull";
-import type { Claw, Face } from "./limbs";
+import { blendClaw, type Claw, type Face } from "./limbs";
 
 /** Wie er im Meer lebt. */
-export const PEACEFUL = ["asleep", "peek", "graze", "wander"] as const;
+export const PEACEFUL = ["asleep", "peek", "rise", "graze", "wander"] as const;
 /** Womit der Kampf beginnt. `hammer` ist der große Schlag von oben, `sweep` fegt flach über den Boden. */
-export const FIRST_STAGE = ["wake", "stand", "walk", "hammer-announce", "hammer", "sweep-announce", "sweep", "open", "kneel"] as const;
+const FIRST_STAGE = ["wake", "stand", "walk", "hammer-announce", "hammer", "sweep-announce", "sweep", "recover", "open", "kneel", "rest"] as const;
 export type HousedPose = (typeof PEACEFUL)[number] | (typeof FIRST_STAGE)[number];
 
-/** So viele Bilder hat jede Haltung. Kreisläufe: alle friedlichen, `stand` und `walk`. */
+/** Was davor war. Danach richtet sich, wo die nächste Bewegung beginnt. */
+export type After = "hammer" | "sweep" | "rest";
+
+/** So viele Bilder hat jede Haltung. Kreisläufe: `asleep`, `peek`, `graze`, `wander`, `stand`, `walk` und `rest`. */
 export const FRAMES: Readonly<Record<HousedPose, number>> = {
-  asleep: 16, peek: 28, graze: 16, wander: 16,
-  wake: 18, stand: 12, walk: 12, "hammer-announce": 14, hammer: 6, "sweep-announce": 12, sweep: 6, open: 16, kneel: 14,
+  asleep: 16, peek: 28, rise: 10, graze: 16, wander: 16,
+  wake: 18, stand: 12, walk: 16, "hammer-announce": 14, hammer: 6, "sweep-announce": 12, sweep: 6, recover: 6, open: 16, kneel: 14, rest: 16,
 };
 
 export interface Pose {
@@ -24,6 +27,8 @@ export interface Pose {
   readonly isTucked?: boolean;
   /** Er frisst: Die kleine Schere ist vorn, die große liegt daneben. */
   readonly isEating?: boolean;
+  /** Der Bauch schaut unter dem Rand hervor, weil er sich gerade einrollt, 0 bis 1. */
+  readonly belly?: number;
   /** Er trägt gerade ein Blatt zum Mund. */
   readonly morsel?: boolean;
   /** Wo die Füße stehen, zwei hinten im Schatten, dann drei vorn. Fehlt es: Er sitzt auf dem Boden und hat sie eingezogen. */
@@ -99,7 +104,7 @@ const LUNGED: Pose = {
 /** Ausgepumpt: Die Schere liegt schwer am Boden, die Augen hängen. */
 const SPENT: Pose = {
   hull: { foot: at(-10, -15), tilt: 0.1 },
-  claw: { elbow: at(20, 6), wrist: at(34, 12), angle: 0.14, open: 0.28 },
+  claw: { elbow: at(20, 2), wrist: at(34, 5), angle: 0.04, open: 0.28 },
   small: { elbow: at(7, 7), wrist: at(12, 9), angle: 1.1, open: 0.1 },
   feet: [at(-42, 0), at(2, 0), at(-74, 0), at(-26, 0), at(32, 0)],
   face: { ...FACE, stalk: 7, lean: 0.95, gaze: at(0.2, 0.8), mood: "tired", feelers: 0 },
@@ -108,15 +113,25 @@ const SPENT: Pose = {
 /** Die Beine geben nach, der Rumpf schlägt vorn auf. */
 const KNELT: Pose = {
   hull: { foot: at(-4, -6), tilt: 0.2 },
-  claw: { elbow: at(20, 0), wrist: at(37, 1), angle: 0.1, open: 0.7 },
+  claw: { elbow: at(20, -8), wrist: at(37, -8), angle: 0.02, open: 0.3 },
   small: { elbow: at(7, 4), wrist: at(14, 4), angle: 0.8, open: 0.5 },
   feet: [at(-60, 0), at(-14, 0), at(-92, 0), at(-46, 0), at(56, 0)],
   face: { ...FACE, out: 0.85, stalk: 6, lean: 1.1, gaze: at(0, 0.6), mood: "shut", feelers: 0 },
   danger: 0,
 };
 
-const blendClaw = (a: Claw, b: Claw, t: number): Claw => ({ elbow: blendPoint(a.elbow, b.elbow, t), wrist: blendPoint(a.wrist, b.wrist, t), angle: lerp(a.angle, b.angle, t), open: lerp(a.open, b.open, t) });
-export function blend(a: Pose, b: Pose, t: number): Pose {
+/** Eingerollt, aber noch aufrecht. Genau so liegt er am Anfang von `curl`, siehe `rolled.ts`. */
+const TUCKED: Pose = {
+  hull: { foot: at(-3, -24), tilt: 0 },
+  claw: { elbow: at(13, 11), wrist: at(5, 19), angle: 2.95, open: 0.05 },
+  small: { elbow: at(2, 6), wrist: at(-4, 10), angle: 2.6, open: 0 },
+  feet: [at(-30, -11), at(4, -11), at(-46, -12), at(-28, -8), at(-6, -8)],
+  face: { ...FACE, out: 0, stalk: 3, mood: "shut", feelers: 0 },
+  belly: 1,
+  danger: 0.5,
+};
+
+function blend(a: Pose, b: Pose, t: number): Pose {
   const feet = a.feet && b.feet ? a.feet.map((foot, i) => blendPoint(foot, b.feet?.[i] ?? foot, t)) : (a.feet ?? b.feet);
   return {
     hull: { foot: blendPoint(a.hull.foot, b.hull.foot, t), tilt: lerp(a.hull.tilt, b.hull.tilt, t) },
@@ -132,9 +147,13 @@ export function blend(a: Pose, b: Pose, t: number): Pose {
       mood: t < 0.5 ? a.face.mood : b.face.mood,
       feelers: lerp(a.face.feelers, b.face.feelers, t),
     },
+    ...((a.belly ?? b.belly) !== undefined && { belly: lerp(a.belly ?? 0, b.belly ?? 0, t) }),
     danger: lerp(a.danger, b.danger, t),
   };
 }
+
+/** Er zieht Beine, Schere und Kopf ein, `share` von 0 bis 1. Rückwärts kommt er wieder heraus. */
+export const tuckedAt = (share: number, after?: After): Pose => blend(after === "rest" ? KNELT : STAND, TUCKED, share);
 
 const moved = (pose: Pose, x: number, y: number, tilt = 0): Pose => ({ ...pose, hull: { foot: at(pose.hull.foot.x + x, pose.hull.foot.y + y), tilt: pose.hull.tilt + tilt } });
 
@@ -161,7 +180,8 @@ const between = (t: number, keys: readonly (readonly [at: number, value: number]
   return keys.at(-1)?.[1] ?? 0;
 };
 
-export function poseOf(pose: HousedPose, t: number): Pose {
+export function poseOf(pose: HousedPose, t: number, after: After = "hammer"): Pose {
+  const struckOut = after === "sweep" ? LUNGED : SLAMMED;
   const wave = Math.sin(t * TURN);
   switch (pose) {
     case "asleep":
@@ -173,9 +193,16 @@ export function poseOf(pose: HousedPose, t: number): Pose {
       const look = between(t, [[0.38, 0.6], [0.44, -1], [0.54, -1], [0.62, 1], [0.8, 1]]);
       return {
         ...HILL,
-        claw: { elbow: at(lerp(-18, 8, out), 4), wrist: at(lerp(-35, 14, out), lerp(5, 2, out)), angle: 0.12, open: 0.12 * out },
+        claw: { elbow: at(lerp(-18, 10, out), lerp(4, -7, out)), wrist: at(lerp(-35, 17, out), lerp(5, -11, out)), angle: 0.05, open: 0.2 * out },
         face: { out, stalk: 4 + out * 9, lean: 0.12 + look * 0.16, gaze: at(look, -0.3 * out), mood: isBlink ? "shut" : "calm", feelers: out },
       };
+    }
+    case "rise": {
+      // Im Meer steht er ohne Hast auf. Rückwärts legt er sich wieder hin.
+      const up = smooth(0, 0.95, t);
+      const { feet: _, ...hidden } = blend(HILL, STAND, up);
+      const out = smooth(0.1, 0.75, t);
+      return { ...(up > 0.3 ? blend(HILL, STAND, up) : hidden), isTucked: up < 0.5, face: { ...FACE, out, stalk: 4 + out * 6, mood: "calm" } };
     }
     case "graze": {
       // Er zupft vom Boden und schiebt es sich in den Mund, ganz ohne Eile.
@@ -194,7 +221,7 @@ export function poseOf(pose: HousedPose, t: number): Pose {
     }
     case "wander": {
       const bob = Math.sin(t * TURN * 2);
-      return { ...moved(STAND, 0, 2 + bob, 0.012 * wave), claw: { ...STAND.claw, wrist: at(25, 8 + bob) }, feet: stepping(t, 9), face: { ...FACE, gaze: at(0.9, -0.1), feelers: 0.7, mood: t > 0.45 && t < 0.52 ? "shut" : "calm" } };
+      return { ...moved(STAND, 0, 2 + bob, 0.012 * wave), claw: { ...STAND.claw, wrist: at(25, 8 + bob) }, feet: stepping(t, 6), face: { ...FACE, gaze: at(0.9, -0.1), feelers: 0.7, mood: t > 0.45 && t < 0.52 ? "shut" : "calm" } };
     }
     case "wake": {
       // Der Hügel zittert, dann stemmt er sich hoch. Zuletzt gehen die Augen auf.
@@ -203,7 +230,7 @@ export function poseOf(pose: HousedPose, t: number): Pose {
       const rising = moved(blend(HILL, STAND, up), shake, 0, t > 0.3 && t < 0.7 ? 0.04 * Math.sin(t * 20) : 0);
       const out = smooth(0.42, 0.7, t);
       const { feet: _, ...hidden } = rising;
-      return { ...(up > 0.08 ? rising : hidden), isTucked: up < 0.62 && t < 0.55, face: { ...FACE, out, stalk: 4 + out * 8, mood: t < 0.72 ? "shut" : t < 0.86 ? "tired" : "cross", gaze: at(0.9, 0.3) }, crumbs: Math.min(1, t * 6) * smooth(1, 0.7, t) };
+      return { ...(up > 0.3 ? rising : hidden), isTucked: up < 0.62 && t < 0.55, face: { ...FACE, out, stalk: 4 + out * 8, mood: t < 0.72 ? "shut" : t < 0.86 ? "tired" : "cross", gaze: at(0.9, 0.3) }, crumbs: Math.min(1, t * 6) * smooth(1, 0.7, t) };
     }
     case "stand": {
       const breath = 0.5 - 0.5 * Math.cos(t * TURN);
@@ -211,7 +238,7 @@ export function poseOf(pose: HousedPose, t: number): Pose {
     }
     case "walk": {
       const bob = Math.sin(t * TURN * 2) * 1.4;
-      return { ...moved(STAND, 0, bob, 0.02 * wave), claw: { ...STAND.claw, wrist: at(26, 5 + bob), angle: 0.2, open: 0.35 }, feet: stepping(t, 10), face: { ...FACE, lean: 0.4, gaze: at(0.9, 0.4), mood: "cross" } };
+      return { ...moved(STAND, 0, bob, 0.02 * wave), claw: { ...STAND.claw, wrist: at(26, 5 + bob), angle: 0.2, open: 0.35 }, feet: stepping(t, 6), face: { ...FACE, lean: 0.4, gaze: at(0.9, 0.4), mood: "cross" } };
     }
     case "hammer-announce": {
       // Kurz einknicken, dann in einem Zug nach oben. Dort steht die Schere und zittert, bis sie fällt.
@@ -239,9 +266,14 @@ export function poseOf(pose: HousedPose, t: number): Pose {
       if (t < 0.17) return { ...blend(COILED, LUNGED, 0.55), danger: 1, streaks: 34 };
       return t < 0.6 ? { ...LUNGED, streaks: 74 } : { ...moved(LUNGED, 0, 1), danger: 0.5 };
     }
+    case "recover": {
+      // Der Angriff ist vorbei, er holt die Schere zurück.
+      const back = blend(struckOut, STAND, smooth(0, 1, t + 1 / FRAMES.recover));
+      return { ...back, face: { ...back.face, mood: "cross" }, danger: 0 };
+    }
     case "open": {
       const pant = Math.sin(t * TURN * 4);
-      const slumped = { ...moved(blend(SLAMMED, SPENT, smooth(0, 0.12, t)), 0, pant * 1.2, pant * 0.008), danger: 0 };
+      const slumped = { ...moved(blend(struckOut, SPENT, smooth(0, after === "sweep" ? 0.24 : 0.12, t + 0.03)), 0, pant * 1.2, pant * 0.008), danger: 0 };
       return t > 0.86 ? blend(slumped, STAND, smooth(0.86, 1.04, t)) : slumped;
     }
     case "kneel": {
@@ -249,6 +281,11 @@ export function poseOf(pose: HousedPose, t: number): Pose {
       const sway = t < 0.3 ? Math.sin(t * 26) * 3 : 0;
       const fall = between(t, [[0.24, 0], [0.46, 1.08], [0.56, 0.9], [0.66, 1], [1, 1]]);
       return { ...moved(blend(STAND, KNELT, fall), sway, 0), face: { ...blend(STAND, KNELT, fall).face, mood: t < 0.3 ? "tired" : "shut" }, crumbs: smooth(0.4, 0.46, t) * smooth(1, 0.6, t) };
+    }
+    case "rest": {
+      // Er liegt da und atmet schwer, bis er weitermacht.
+      const breath = 0.5 - 0.5 * Math.cos(t * TURN * 2);
+      return { ...moved(KNELT, 0, -breath * 1.6, -0.006 * breath), claw: { ...KNELT.claw, wrist: at(37, -8 + breath * 1.6), open: 0.3 + 0.08 * breath } };
     }
   }
 }
