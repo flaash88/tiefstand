@@ -43,6 +43,7 @@ import { createReadback } from "./readback";
 import { createRotateHint } from "./rotate";
 import { createSavedSign } from "./savedsign";
 import { createSavePanel } from "./saves";
+import { createSizePanel } from "./size";
 import { createSluice } from "./sluice";
 import { createTooltip } from "./tooltip";
 import { createTrajectory } from "./trajectory";
@@ -147,7 +148,7 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
     tooltip.hide();
   });
   const volume = sound ? createVolumePanel(sound) : null;
-  const pause = createPauseMenu(game, quests.pauseNode, createReadback(game, memory, radio.unheard), savePanel, volume, () => {
+  const pause = createPauseMenu(game, quests.pauseNode, createReadback(game, memory, radio.unheard), savePanel, volume, createSizePanel(root, signal), () => {
     tooltip.hide();
     releaseAll();
   });

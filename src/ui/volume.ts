@@ -3,8 +3,8 @@ import texts from "../../content/texte/oberflaeche.json";
 import { el, setVar } from "./dom";
 
 const STEPS = 10;
-/** Tasten, die ein Regler selbst braucht. Alles andere gehört weiter dem Pausenmenü. */
-const OWN_KEYS = /^(?:Arrow\w+|Home|End|Page(?:Up|Down))$/;
+/** Tasten, die ein Regler selbst braucht. Alles andere gehört weiter dem Pausenmenü, auch hinauf und hinunter. */
+const OWN_KEYS = /^(?:Arrow(?:Left|Right)|Home|End|Page(?:Up|Down))$/;
 
 const ROWS: readonly SoundChannel[] = ["all", "world", "radio", "music"];
 
