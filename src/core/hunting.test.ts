@@ -53,6 +53,70 @@ describe("Salzkrabbe", () => {
     expect(way).toBeLessThan(1);
   });
 
+  describe("nach dem Guss", () => {
+    /** Kurz nach dem Guss. `x`: Dort steht sie, die Figur bei 10,5. */
+    const soaked = (x: number) => {
+      const g = hunt([floor(x)]);
+      g.patch({ water: { ...g.state().water, spills: [{ cells: [{ x: Math.floor(x) - 1, y: 3 }, { x: Math.floor(x), y: 3 }], secondsLeft: 0.1 }] } });
+      g.runUntil(() => (g.actor()?.coverSeconds ?? 0) > 0);
+      return g;
+    };
+
+    it("flieht sie eine Sekunde, stellt sich dann und kneift langsamer, aber voll", () => {
+      const g = soaked(14);
+      const from = g.actor()!.position.x;
+      g.run(0.9);
+      expect(g.actor()!.position.x).toBeGreaterThan(from + 1);
+      expect(g.heard("strandedAnnounced")).toEqual([]);
+      const far = g.actor()!.position.x;
+      g.run(0.5);
+      expect(g.actor()!.position.x).toBeLessThan(far);
+      g.runUntil(() => g.heard("strandedAnnounced").length > 0);
+      expect(g.heard("strandedAnnounced")).toMatchObject([{ seconds: 0.8 }]);
+      const steps = g.runUntil(() => g.heard("playerHurt").length > 0);
+      expect(steps * STEP_SECONDS).toBeGreaterThan(0.7);
+      expect(g.heard("playerHurt")).toMatchObject([{ damage: 12 }]);
+    });
+
+    it("schnappt sie nach dem, der ihr auf der Flucht nachrückt, und flieht danach nicht mehr", () => {
+      const g = soaked(12.6);
+      const chase = () => g.patchPlayer("a", { position: { x: g.actor()!.position.x - 2, y: 4 } });
+      let waited = 0;
+      while (g.heard("strandedAnnounced").length === 0 && waited < 60) {
+        chase();
+        g.step();
+        waited++;
+      }
+      // Erst flieht sie wirklich, dann hält sie an, bevor die Flucht vorbei wäre.
+      expect(waited * STEP_SECONDS).toBeGreaterThan(0.3);
+      expect(waited * STEP_SECONDS).toBeLessThan(0.6);
+      expect(g.actor()).toMatchObject({ facing: "left", coverSeconds: 0 });
+      g.runUntil(() => g.heard("playerHurt").length > 0);
+      expect(g.heard("strandedAnnounced")).toHaveLength(1);
+    });
+
+    it("schnappt sie nicht nach dem, der stehen bleibt", () => {
+      const g = soaked(12.9);
+      g.run(0.8);
+      expect(g.heard("strandedAnnounced")).toEqual([]);
+    });
+
+    it("trifft sie niemanden, der beim Ankündigen hinter sie kommt oder ausweicht", () => {
+      const g = soaked(12.2);
+      g.runUntil(() => g.actor()?.action.phase === "announce");
+      g.patchPlayer("a", { position: { x: g.actor()!.position.x + 1.5, y: 4 } });
+      g.runUntil(() => g.actor()?.action.phase === "open");
+      expect(g.heard("playerHurt")).toEqual([]);
+
+      const other = soaked(12.2);
+      other.runUntil(() => other.actor()?.action.phase === "announce");
+      other.run(0.7);
+      other.step({ a: { dodge: true, moveX: -1 } });
+      other.runUntil(() => other.actor()?.action.phase === "open");
+      expect(other.heard("playerHurt")).toEqual([]);
+    });
+  });
+
   it("nass flieht sie seitwärts und lässt die Figur dabei nicht aus den Augen", () => {
     for (const [x, facing, away] of [[14, "left", 1], [7, "right", -1]] as const) {
       const g = hunt([floor(x)]);
@@ -353,9 +417,87 @@ describe("Kalkigel", () => {
     g.step();
     g.step();
     expect(g.actor()?.action.phase).toBe("open");
-    g.run(8);
-    expect(g.heard("strandedAnnounced")).toHaveLength(1);
-    expect(g.heard("playerHurt")).toEqual([]);
+    const { x } = g.actor()!.position;
+    g.run(1);
+    expect(Math.abs(g.actor()!.position.x - x)).toBeLessThan(2);
+  });
+
+  describe("nass", () => {
+    const wet = (x: number, change = {}) => stranded("urchin", x, 4, { wetSeconds: 15, action: { phase: "idle", elapsedSeconds: 0, target: "a" }, ...change });
+
+    it("schiebt er sich langsam heran, kündigt sich länger an und sticht im Stehen zu", () => {
+      const g = hunt([wet(16)]);
+      g.run(0.5);
+      expect(16 - g.actor()!.position.x).toBeGreaterThan(0.5);
+      expect(16 - g.actor()!.position.x).toBeLessThan(1.2);
+      g.runUntil(() => g.heard("strandedAnnounced").length > 0);
+      expect(g.heard("strandedAnnounced")).toMatchObject([{ seconds: 0.9 }]);
+      const { position } = g.actor()!;
+      const steps = g.runUntil(() => g.heard("playerHurt").length > 0);
+      expect(steps * STEP_SECONDS).toBeGreaterThan(0.8);
+      expect(g.heard("playerHurt")).toMatchObject([{ by: "urchin", damage: 12 }]);
+      expect(g.actor()?.position).toEqual(position);
+    });
+
+    it("sticht er nach allen Seiten, hinter ihm ist man nicht sicher", () => {
+      const g = hunt([wet(12.2)]);
+      g.runUntil(() => g.actor()?.action.phase === "announce");
+      g.patchPlayer("a", { position: { x: 13.6, y: 4 } });
+      g.runUntil(() => g.actor()?.action.phase === "open");
+      expect(g.heard("playerHurt")).toHaveLength(1);
+    });
+
+    it("trifft er niemanden, der rechtzeitig Abstand nimmt, und liegt danach offen", () => {
+      const g = hunt([wet(12.2)]);
+      g.runUntil(() => g.actor()?.action.phase === "announce");
+      g.patchPlayer("a", { position: { x: 9, y: 4 } });
+      g.runUntil(() => g.actor()?.action.phase === "open");
+      expect(g.heard("playerHurt")).toEqual([]);
+      g.run(0.9);
+      expect(g.actor()?.action.phase).toBe("open");
+      g.run(0.2);
+      expect(g.actor()?.action.phase).toBe("idle");
+    });
+
+    it("prallt er beim Zustechen nicht ab, wenn ihn ein Haken gegen die Wand stößt", () => {
+      // Die Wand beginnt bei x = 29.
+      const g = hunt([wet(28.48)], PIT, { x: 26, y: 3 });
+      g.runUntil(() => g.actor()?.action.phase === "announce");
+      g.run(0.85);
+      g.step({ a: { mine: true, aim: { x: 28.5, y: 3.5 } } });
+      g.runUntil(() => g.heard("strandedHit").length > 0);
+      expect(g.heard("strandedHit")).toMatchObject([{ actor: "urchin-1", weapon: "hook" }]);
+      expect(g.actor()?.action).toMatchObject({ phase: "attack", wet: true });
+      const { x } = g.actor()!.position;
+      g.runUntil(() => g.actor()?.action.phase === "open");
+      // Der Stoß hat ihn wirklich bis an die Wand gebracht.
+      expect(x).toBeGreaterThan(28.45);
+      expect(g.actor()?.position.x).toBeCloseTo(28.5, 1);
+      expect(g.heard("strandedCrashed")).toEqual([]);
+      expect(g.actor()).toMatchObject({ facing: "left", action: { wet: true } });
+      g.run(1.05);
+      expect(g.actor()?.action.phase).toBe("idle");
+    });
+
+    it("wirft ihn ein neuer Guss beim Zustechen nicht um, auch wenn er gerade trocken war", () => {
+      const g = hunt([wet(12.2, { wetSeconds: 0.3 })]);
+      g.runUntil(() => g.actor()?.action.phase === "announce" && g.actor()?.wetSeconds === 0);
+      g.patch({ water: { ...g.state().water, spills: [{ cells: [{ x: 11, y: 3 }, { x: 12, y: 3 }], secondsLeft: 0.1 }] } });
+      g.step();
+      expect(g.actor()?.wetSeconds).toBe(15);
+      expect(g.actor()?.action).toMatchObject({ phase: "announce", wet: true });
+    });
+
+    it("rollt er auch dann nicht los, wenn er mitten im Zustechen trocknet", () => {
+      const g = hunt([wet(12.2, { wetSeconds: 0.3 })]);
+      g.runUntil(() => g.actor()?.action.phase === "attack");
+      expect(g.actor()?.wetSeconds).toBe(0);
+      const { x } = g.actor()!.position;
+      g.runUntil(() => g.actor()?.action.phase === "open");
+      expect(g.actor()?.position.x).toBe(x);
+      g.run(1.05);
+      expect(g.actor()?.action.phase).toBe("idle");
+    });
   });
 });
 

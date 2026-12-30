@@ -107,9 +107,9 @@ export interface SpeciesFile {
 
 /**
  * Wie sich eine Art bewegt, angreift und was Nässe mit ihr macht. Das steht im Code, die Zahlen in den Inhalten.
- * - `scuttle`: läuft seitlich an und kneift. Nass wird sie langsam und sucht Schutz.
+ * - `scuttle`: läuft seitlich an und kneift. Nass wird sie langsam und sucht kurz Schutz, siehe `wetFlight`.
  * - `cling`: klebt an der Decke und spuckt im Bogen. Nass rutscht er ab und fällt.
- * - `roll`: rollt bis zur Wand und liegt danach offen. Nass kann er nicht rollen.
+ * - `roll`: rollt bis zur Wand und liegt danach offen. Nass kann er nicht rollen. Hat er `wetAttack`, sticht er stattdessen ringsum zu.
  */
 export type SpeciesBehavior = "scuttle" | "cling" | "roll";
 
@@ -135,6 +135,14 @@ export interface SpeciesDef {
    */
   readonly weakness: "back" | "down";
   readonly attack: SpeciesAttack;
+  /** Was nass an `attack` anders ist. Fehlt es, greift er nass genauso an wie trocken, nur `roll` dann gar nicht. */
+  readonly wetAttack?: Partial<SpeciesAttack>;
+  /** So flieht `scuttle` nach dem ersten Guss. Fehlt es, flieht sie nicht. */
+  readonly wetFlight?: {
+    readonly seconds: number;
+    /** Ist nach dieser Zeit jemand dicht hinter ihr, hört sie auf zu fliehen und kneift. */
+    readonly snapAfterSeconds: number;
+  };
   /** Lässt er sicher zurück, je Spieler. Wer die Schwäche ausgenutzt hat, bekommt das Doppelte. Beim Retten gilt dasselbe. */
   readonly drops: readonly ItemStack[];
 }

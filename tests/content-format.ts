@@ -152,7 +152,14 @@ const species = shape({
     damage: positive, reach: zeroOrMore, announceSeconds: numberIn(0.4, Infinity),
     attackSeconds: positive, openSeconds: positive, pauseSeconds: positive, knockback: zeroOrMore,
   }, { speed: positive }),
-}, { crustHits: count, wetSpeedFactor: ratio });
+}, {
+  crustHits: count, wetSpeedFactor: ratio,
+  wetFlight: shape({ seconds: positive, snapAfterSeconds: zeroOrMore }),
+  wetAttack: shape({}, {
+    damage: positive, reach: zeroOrMore, announceSeconds: numberIn(0.4, Infinity),
+    attackSeconds: positive, openSeconds: positive, pauseSeconds: positive, knockback: zeroOrMore,
+  }),
+});
 const difficulty = shape({ damageFactor: positive, airFactor: positive, loses: oneOf("nothing", "gathered", "materials") });
 const combat = shape({
   health: count, harborHealPerSecond: positive, restHealPerSecond: positive, graceSeconds: positive,

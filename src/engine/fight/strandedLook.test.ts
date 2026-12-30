@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { SpeciesDef, StrandedState } from "../../contracts";
 import { stranded, testCombat, testSpecies } from "../../core/testCombat";
-import { frameAt, keyOf, likelyLooks, lookOf } from "./strandedLook";
+import { frameAt, keyOf, likelyLooks, lookOf, stingAt } from "./strandedLook";
 
 const calm = { isMoving: false, isClinging: false, sinceHit: Infinity, sinceBroken: Infinity };
 const crab = (change: Partial<StrandedState> = {}) => stranded("crab", 0, 0, change);
@@ -34,7 +34,7 @@ describe("Wie ein Gestrandeter aussieht", () => {
 
 describe("Welches Bild gerade dran ist", () => {
   const at = (phase: StrandedState["action"]["phase"], elapsedSeconds: number, way = 0, species = "crab") =>
-    frameAt(lookOf(stranded(species, 0, 0, { action: { phase, elapsedSeconds, target: null } }), { ...calm, isMoving: way > 0 }), defOf(species), { elapsedSeconds, way, seconds: 10 }, 8);
+    frameAt(lookOf(stranded(species, 0, 0, { action: { phase, elapsedSeconds, target: null } }), { ...calm, isMoving: way > 0 }), defOf(species), { action: { phase, elapsedSeconds, target: null }, way, seconds: 10 }, 8);
 
   it("Ankündigung, Angriff und Offenstehen laufen genau einmal durch", () => {
     expect(at("announce", 0)).toBe(0);
@@ -53,8 +53,42 @@ describe("Welches Bild gerade dran ist", () => {
 
   it("geht er rückwärts, laufen die Gehbilder rückwärts", () => {
     const look = lookOf(crab(), { ...calm, isMoving: true });
-    const frames = [0, -0.13, -0.26, -1].map((way) => frameAt(look, defOf("crab"), { elapsedSeconds: 0, way, seconds: 0 }, 8));
+    const frames = [0, -0.13, -0.26, -1].map((way) => frameAt(look, defOf("crab"), { action: { phase: "idle", elapsedSeconds: 0, target: null }, way, seconds: 0 }, 8));
     expect(frames).toEqual([0, 6, 5, 0]);
+  });
+});
+
+describe("Nass angegriffen", () => {
+  const wetAction = (phase: "announce" | "attack" | "open") => ({ phase, elapsedSeconds: 0, target: "a", wet: true }) as const;
+
+  it("läuft die Ankündigung der Krabbe über die ganze längere Zeit", () => {
+    const at = (elapsedSeconds: number) => {
+      const actor = crab({ wetSeconds: 9, action: { ...wetAction("announce"), elapsedSeconds } });
+      return frameAt(lookOf(actor, calm, "scuttle"), defOf("crab"), { action: actor.action, way: 0, seconds: 0 }, 8);
+    };
+    // Trocken wäre sie nach 0,5 Sekunden fertig, nass nach 0,8.
+    expect([at(0), at(0.4), at(0.5), at(0.79)]).toEqual([0, 4, 5, 7]);
+  });
+
+  it("dreht sich der Igel beim Zustechen nicht, er bleibt aufgestellt stehen", () => {
+    const actor = stranded("urchin", 0, 0, { wetSeconds: 9, action: wetAction("attack") });
+    const look = lookOf(actor, calm, "roll");
+    expect(look).toMatchObject({ phase: "announce", wet: true });
+    for (const elapsedSeconds of [0, 0.1, 0.24]) {
+      expect(frameAt(look, defOf("urchin"), { action: { ...actor.action, elapsedSeconds }, way: 0, seconds: 0 }, 8)).toBe(7);
+    }
+    expect(lookOf(stranded("urchin", 0, 0, { action: { ...wetAction("attack"), wet: false } }), calm, "roll").phase).toBe("attack");
+    expect(lookOf(crab({ action: wetAction("attack") }), calm, "scuttle").phase).toBe("attack");
+  });
+
+  it("schnellen die Stacheln beim Zustechen in alle Richtungen heraus und gehen wieder zurück", () => {
+    const at = (elapsedSeconds: number) => stingAt({ ...wetAction("attack"), elapsedSeconds }, defOf("urchin"));
+    expect(at(0)).toBe(0);
+    expect(at(0.1)).toBeGreaterThan(0.8);
+    expect(at(0.2)).toBeLessThan(0.5);
+    expect(stingAt(wetAction("announce"), defOf("urchin"))).toBeNull();
+    expect(stingAt({ ...wetAction("attack"), wet: false }, defOf("urchin"))).toBeNull();
+    expect(stingAt(wetAction("attack"), defOf("crab"))).toBeNull();
   });
 });
 
