@@ -23,6 +23,9 @@
   --rust: #ff7d5c;
   --sea: #4fb3c4;
   --px: 3px;
+  --plain: ui-rounded, "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+  /* Größe der Anzeige. Am Handy gibt es nur eine. */
+  --size: 1;
   --left: max(14px, env(safe-area-inset-left));
   --right: max(14px, env(safe-area-inset-right));
   --top: max(12px, env(safe-area-inset-top));
@@ -34,6 +37,20 @@
   -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
 }
+
+/* Bildschirm in der Größe, in der die Fenster darauf rechnen. */
+#ui { --vw: calc(100vw / var(--size)); --vh: calc(100vh / var(--size)); }
+/* Was mit der Größe der Anzeige wächst, siehe size.ts. Pixelschrift und Bilder rasten auf ganzen Bildpunkten ein. */
+#ui[data-controls="keys"] { --size: var(--zoom, 1); }
+#ui[data-controls="keys"] :is(.level, .quests, .compass, .materials, .bag-button, .menu-button, .save-warning, .saved-sign, .pinned, .hotbar, .radio, .desk, .sluice, .radio-log, .dialog-box, .menu) {
+  zoom: var(--size);
+  --t2: var(--zoomed-t2); --t3: var(--zoomed-t3); --t4: var(--zoomed-t4); --t5: var(--zoomed-t5);
+  --p1: var(--zoomed-p1); --p2: var(--zoomed-p2); --p3: var(--zoomed-p3); --p4: var(--zoomed-p4);
+  --p5: var(--zoomed-p5); --p6: var(--zoomed-p6); --p7: var(--zoomed-p7); --p8: var(--zoomed-p8);
+  --px: var(--p3);
+}
+/* Was an der Figur steht, setzt der Code auf den Bildpunkt genau. Hier wächst nur die Schrift. */
+#ui[data-controls="keys"] :is(.note, .loot, .prompt) { font-size: calc(1em * var(--size)); }
 
 #ui .hidden { display: none; }
 #ui .pixels { display: block; image-rendering: pixelated; }
@@ -69,14 +86,14 @@
   width: 18px;
   pointer-events: none;
   background:
-    repeating-linear-gradient(to bottom, var(--line) 0 3px, transparent 3px 60px) 0 0 / 18px 100% no-repeat,
-    repeating-linear-gradient(to bottom, var(--line-dim) 0 3px, transparent 3px 12px) 0 0 / 9px 100% no-repeat;
+    repeating-linear-gradient(to bottom, var(--line) 0 var(--px), transparent var(--px) calc(20 * var(--px))) 0 0 / calc(6 * var(--px)) 100% no-repeat,
+    repeating-linear-gradient(to bottom, var(--line-dim) 0 var(--px), transparent var(--px) calc(4 * var(--px))) 0 0 / calc(3 * var(--px)) 100% no-repeat;
 }
 .scale-line {
-  height: 9px;
+  height: calc(3 * var(--px));
   background:
-    repeating-linear-gradient(to right, var(--line) 0 3px, transparent 3px 60px) 0 100% / 100% 9px no-repeat,
-    repeating-linear-gradient(to right, var(--line-dim) 0 3px, transparent 3px 12px) 0 100% / 100% 3px no-repeat;
+    repeating-linear-gradient(to right, var(--line) 0 var(--px), transparent var(--px) calc(20 * var(--px))) 0 100% / 100% calc(3 * var(--px)) no-repeat,
+    repeating-linear-gradient(to right, var(--line-dim) 0 var(--px), transparent var(--px) calc(4 * var(--px))) 0 100% / 100% var(--px) no-repeat;
 }
 
 /* Überschriften, Namen und Zahlen. Lange Texte bleiben in der gewöhnlichen Schrift. */
@@ -164,7 +181,7 @@ kbd {
   position: relative;
   overflow: hidden;
   width: 14px;
-  height: min(42vh, 170px);
+  height: min(0.42 * var(--vh), 170px);
   margin: var(--px);
   background: repeating-linear-gradient(to bottom, var(--ink) 0 2px, transparent 2px 10%), var(--salt);
   box-shadow: 0 calc(-1 * var(--px)) 0 var(--ink), 0 var(--px) 0 var(--ink), calc(-1 * var(--px)) 0 0 var(--ink), var(--px) 0 0 var(--ink);
@@ -202,7 +219,7 @@ kbd {
   position: absolute;
   top: var(--top);
   right: calc(var(--right) + 66px);
-  max-width: calc(50vw - 178px - var(--right));
+  max-width: calc(var(--vw) / 2 - 178px - var(--right));
   min-width: 124px;
   grid-template-columns: minmax(0, 1fr);
   display: grid;
@@ -355,7 +372,7 @@ kbd {
 
 /* ---- Schleuse ---- */
 
-.sluice { bottom: auto; max-height: calc(100vh - var(--top) - var(--bottom) - 4px); }
+.sluice { bottom: auto; max-height: calc(var(--vh) - var(--top) - var(--bottom) - 4px); }
 .title { align-self: center; padding-left: 14px; }
 .sluice .page { padding: 4px 14px 14px; }
 .sluice .page::after { display: none; }
@@ -379,24 +396,24 @@ kbd {
 /* Die ganze Fläche nimmt den Tipp zum Weiterblättern an. */
 .dialog { position: absolute; inset: 0; pointer-events: auto; touch-action: none; }
 .dialog-box {
-  --face: 3;
+  --dot: var(--p3, 3px);
   position: absolute;
   left: 50%;
   bottom: calc(var(--bottom) + 3px);
   transform: translateX(-50%);
   box-sizing: border-box;
-  width: min(760px, calc(100vw - var(--left) - var(--right) - 6px));
-  max-height: calc(100vh - var(--top) - var(--bottom) - 6px);
+  width: min(760px, calc(var(--vw) - var(--left) - var(--right) - 6px));
+  max-height: calc(var(--vh) - var(--top) - var(--bottom) - 6px);
   overflow-y: auto;
   padding: 18px 22px;
   display: flex;
   gap: 24px;
 }
-.dialog-box.in-person { width: min(940px, calc(100vw - var(--left) - var(--right) - 6px)); padding: 18px 24px 18px 20px; }
-.on-top .dialog-box { top: calc(var(--top) + 3px); bottom: auto !important; max-width: calc(100vw - 420px); }
+.dialog-box.in-person { width: min(940px, calc(var(--vw) - var(--left) - var(--right) - 6px)); padding: 18px 24px 18px 20px; }
+.on-top .dialog-box { top: calc(var(--top) + 3px); bottom: auto !important; max-width: calc(var(--vw) - 420px); }
 #ui.dialog-on-top .materials { visibility: hidden; }
 .said { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.dialog-box .portrait { --frame: var(--line-dim); flex: none; align-self: flex-start; width: calc(56px * var(--face)); height: calc(56px * var(--face)); margin: 3px; overflow: hidden; box-shadow: var(--edge); }
+.dialog-box .portrait { --frame: var(--line-dim); flex: none; align-self: flex-start; width: calc(56 * var(--dot)); height: calc(56 * var(--dot)); margin: 3px; overflow: hidden; box-shadow: var(--edge); }
 /* Wer spricht, bewegt sich ein wenig. */
 .dialog-box .portrait canvas { width: 100% !important; height: 100% !important; animation: speak 0.36s steps(1) 4; }
 .dialog-box .speaker { display: block; margin-bottom: 10px; color: var(--brass); }
@@ -418,7 +435,7 @@ kbd {
 /* ---- Pause ---- */
 
 .pause { position: absolute; inset: 0; pointer-events: auto; touch-action: none; display: grid; place-items: center; background: rgb(6 18 27 / 0.62); }
-.menu { position: relative; box-sizing: border-box; display: flex; flex-direction: column; width: min(900px, calc(100vw - var(--left) - var(--right) - 6px)); height: min(684px, calc(100vh - 24px)); touch-action: pan-y; padding: 22px 26px 22px 40px; }
+.menu { position: relative; box-sizing: border-box; display: flex; flex-direction: column; width: min(900px, calc(var(--vw) - var(--left) - var(--right) - 6px)); height: min(712px, calc(var(--vh) - 24px)); touch-action: pan-y; padding: 22px 26px 22px 40px; }
 .menu > * { flex: none; }
 #ui .menu .title { align-self: auto; display: block; padding: 0; font-size: var(--t4); }
 .menu > p { margin: 6px 0 10px !important; font-size: 16px; color: var(--salt-dim); }
@@ -495,7 +512,7 @@ kbd {
 .rotate small { margin-top: 10px; font-size: 13px; color: var(--salt-dim); }
 .phone { width: 54px; height: 96px; border: 4px solid var(--salt); box-shadow: inset 0 -10px 0 var(--salt), inset 0 4px 0 var(--salt); background: linear-gradient(var(--ink) 55%, var(--sea) 55%); animation: turn 2.4s ease-in-out infinite; }
 
-@keyframes speak { 50% { translate: 0 calc(1px * var(--face)); } }
+@keyframes speak { 50% { translate: 0 var(--dot); } }
 @keyframes bob { to { transform: translateY(4px); } }
 @keyframes press { 0%, 45%, 100% { translate: 0 0; } 55%, 85% { translate: 0 4px; filter: brightness(0.86); } }
 @keyframes hold { 0%, 100% { translate: 0 0; } 12%, 84% { translate: 0 6px; } }

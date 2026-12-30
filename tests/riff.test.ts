@@ -696,6 +696,17 @@ describe("Bauen und den Rückweg freihalten", () => {
     expect(xOf(game)).toBeGreaterThan(54);
   });
 
+  it("reicht beim Bauen sechs Felder weit, nicht weiter", () => {
+    const game = testGame(reef);
+    game.give("a", { "plank-platform": 2 });
+    game.command("a", { type: "selectPlaceable", item: "plank-platform" });
+    game.patchPlayer("a", { position: { x: 51.5, y: 8 } });
+    game.step({ a: { aim: aimAt(58, 7) } });
+    expect(game.focus().buildPreview?.problem).toBe("tooFar");
+    game.step({ a: { build: true, aim: aimAt(57, 7) } });
+    expect(game.world().tileAt(57, 7)).toBe("planks");
+  });
+
   it("lässt das feste Hafendeck selbst mit der Spitzhacke stehen", () => {
     const game = testGame(reef);
     game.give("a", { pickaxe: 1 });

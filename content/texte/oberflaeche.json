@@ -201,7 +201,7 @@
     },
     "groups": "Nur eine Gruppe zeigen",
     "search": "Rezepte suchen",
-    "searchFor": "Suchen, auch Zutaten",
+    "searchFor": "Name, Zutat",
     "nothing": "Dazu fällt dir nichts ein. Dem Meer auch nicht.",
     "missing": "{count} fehlt",
     "missingMany": "{count} fehlen",
@@ -307,6 +307,14 @@
     "fullscreen": "Vollbild",
     "window": "Zurück ins Fenster",
     "sound": "Ton",
+    "size": {
+      "title": "Größe der Anzeige",
+      "levels": {
+        "small": "Klein",
+        "normal": "Normal",
+        "large": "Groß"
+      }
+    },
     "difficulty": {
       "title": "Schwierigkeit",
       "pending": "Gilt, sobald du weiterspielst.",

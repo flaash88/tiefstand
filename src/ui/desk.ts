@@ -1,10 +1,11 @@
 import type { CommandFailure, GameHandle, PlayerState, RecipeId } from "../contracts";
 import type { LocateWorld } from "../contracts/modules";
+import { drawGlyph } from "../art/icons";
 import texts from "../../content/texte/oberflaeche.json";
 import type { Bag } from "./bag";
 import { createBagPage } from "./bagPage";
 import { createCraftPage } from "./craftPage";
-import { button, dropFocus, el, keepConfirmKeys, onTap, sizedArt } from "./dom";
+import { button, dropFocus, el, keepConfirmKeys, onTap, pixelArt, sizedArt } from "./dom";
 import { createDot } from "./dot";
 import type { Hands } from "./hands";
 import type { Hotbar } from "./hotbar";
@@ -161,7 +162,7 @@ export function createDesk(game: GameHandle, { tooltip, hands, hotbar, memory, n
   }
 
   const stage = el("div", "stage");
-  const closeButton = button("square leave", texts.bag.close, el("kbd", "", texts.bag.keys.craft), texts.bag.close);
+  const closeButton = button("square leave", texts.bag.close, el("kbd", "", texts.bag.keys.craft), texts.bag.close, pixelArt(drawGlyph("close"), 2));
   onTap(closeButton, () => close());
   const node = el("section", "side desk framed ruled hidden", el("header", "", tabRow, finder, closeButton), el("div", "scale-line"), stage);
   node.setAttribute("aria-label", texts.hud.bag);
