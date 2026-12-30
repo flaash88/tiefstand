@@ -44,6 +44,8 @@ import { overlapsSolid } from "./movement";
 import { spawnPoint } from "./objects";
 import { createSimulation } from "./simulation";
 import { SOLO_PLAYER } from "./soloSession";
+import type { Step } from "./step";
+import { strand } from "./strandings";
 import type { World } from "./world";
 
 export type LoadResult = { readonly state: GameState; readonly savedAt: string } | { readonly problem: SaveProblem };
@@ -67,7 +69,9 @@ export function readSave(text: string, content: GameContent): LoadResult {
     if ((save.state.caveVersion ?? 1) > CAVE_VERSION) return { problem: "newer" };
 
     const simulation = createSimulation(content);
-    const state = fitToContent(save.state, content, simulation.worldOf);
+    const step: Step = { content, worldOf: simulation.worldOf, events: [], state: fitToContent(save.state, content, simulation.worldOf) };
+    strand(step, "loaded");
+    const { state } = step;
     // Was trotz allem nicht spielbar ist, soll hier auffallen und nicht mitten im Spiel.
     simulation.step(state, { inputs: [], commands: [] });
     simulation.focusOf(state, SOLO_PLAYER);
