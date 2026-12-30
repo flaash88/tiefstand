@@ -3,7 +3,7 @@ import { at, drawStanding, RIM, type Stance } from "../landscape/figure";
 import { ALGAE } from "../stilprobe/palette";
 import { type Canvas, hash, mix, smooth } from "../stilprobe/pixels";
 import { WATER } from "./beast";
-import { BUCKET, HAMMER_LENGTH, HARPOON, type Held, paintBowl, SALT_HAMMER } from "./gear";
+import { BUCKET, carried, HAMMER_LENGTH, HARPOON, type Held, paintBowl, SALT_HAMMER } from "./gear";
 
 /**
  * Hammer, Harpune, Eimer und Essen. Jedes Ausholen hat einen eigenen Umriss: der Haken liegt flach zurückgezogen, der Hammer steht
@@ -216,10 +216,16 @@ export function drawFilling(look: PlayerLook): readonly PixelImage[] {
   });
 }
 
+/** Auf der Leiter: Ein Knie ist angezogen, die hintere Hand hält sich am Holm fest. Der Oberkörper hängt ein wenig hinaus. */
+const ON_LADDER = { legs: [[at(3, 4.5), at(2, 9)], [at(4, 1.5), at(3, 5)]] as Legs, grip: [at(-6, -1), at(-6.5, -7)] as const };
+
 /** Zwei Löffel gibt es nicht: Sie hebt die Schale, trinkt sie aus und wischt sich den Mund. Dabei kann sie langsam gehen. */
 export function drawEating(look: PlayerLook, pose: PlayerPose): readonly PixelImage[] {
   const { holds: _held, ...bare } = look;
-  const isInAir = isAirborne(pose);
+  const isClimbing = pose === "climb";
+  const isInAir = isAirborne(pose) && !isClimbing;
+  // Was sie sonst trägt, steckt beim Klettern im Tornister und bleibt dort.
+  const stowed = isClimbing ? carried(look.holds, pose, 0)?.held : undefined;
   return frames(12, (t) => {
     const raised = smooth(0.08, 0.25, t) - smooth(0.76, 0.9, t);
     const gulp = raised > 0.9 ? Math.max(0, Math.sin(t * Math.PI * 9)) : 0;
@@ -234,7 +240,7 @@ export function drawEating(look: PlayerLook, pose: PlayerPose): readonly PixelIm
       return [at(forward * 1.8 + up, 4.4), at(forward * 3.6, -up * 2)] as const;
     }) : [[at(-2, 4), at(-3, 0)], [at(2, 4), at(2, 0)]];
     const free = blendPoint(at(4, 5), at(5, -4), Math.max(raised, wipe));
-    return drawStanding({ bob, lean, legs: grounded(isInAir ? IN_AIR : legs, bob), arms: [[elbow(bowl), bowl], [elbow(free), free]], scarf: look.backward && pose === "run" ? at(8, 10) : at(-7, 11), phase: t * 2 }, bare, RIM, {
+    return drawStanding({ bob, lean, legs: isClimbing ? ON_LADDER.legs : grounded(isInAir ? IN_AIR : legs, bob), arms: [isClimbing ? ON_LADDER.grip : [elbow(free), free], [elbow(bowl), bowl]], ...(stowed && { held: stowed }), scarf: look.backward && pose === "run" ? at(8, 10) : at(-7, 11), phase: t * 2 }, bare, RIM, {
       after: (canvas) => {
         const shoulder = shoulderOf({ lean, bob });
         const spot = at(shoulder.x + bowl.x + 2, shoulder.y + bowl.y - 1);

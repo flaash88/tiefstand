@@ -72,6 +72,8 @@ class Device {
     const own = from.kind === "gain" ? from.gain.value : 1;
     return from.targets.flatMap((target) => (target instanceof Node ? this.paths(target).map((gain) => gain * own) : []));
   }
+  /** Gibt es einen Weg zum Lautsprecher, auf dem nichts die Höhen verschluckt? */
+  isClear = (from: Node): boolean => from === this.destination || (!(from.kind === "filter" && from.type === "lowpass" && from.frequency.value < 1000) && from.targets.some((target) => target instanceof Node && this.isClear(target)));
   loudness = (from: Node) => Math.max(0, ...this.paths(from));
 }
 
@@ -125,6 +127,37 @@ describe("Bühne", () => {
     expect(shares[2]).toBeLessThan(shares[1] ?? 0);
     stage.giveWay(null);
     expect([heart, hit, drip].map(device.loudness)).toEqual(before);
+  });
+
+  it("kündigt sich ein Angriff an, tritt alles andere zurück, auch der eigene Schlag", () => {
+    const { device, stage, play } = setUp();
+    const nodes = (["warn-crab", "bite-hook", "scuttle", "drip"] as const).map((name) => play(name)[0]);
+    const loudness = () => nodes.map((node) => (node ? device.loudness(node) : NaN));
+    const before = loudness();
+    stage.giveWay("warning");
+    const [warning = 0, own = 1, foe = 1, ambience = 1] = loudness().map((value, index) => value / (before[index] ?? 0));
+    expect(warning).toBe(1);
+    expect(own).toBeLessThan(0.9);
+    expect(foe).toBeLessThan(own);
+    expect(ambience).toBeLessThan(foe);
+    stage.giveWay(null);
+    expect(loudness()).toEqual(before);
+  });
+
+  it("Warnungen gehen unter Wasser am dumpfen Filter vorbei, Treffer nicht", () => {
+    const { device, stage, play } = setUp();
+    stage.surround({ ...HARBOR, isSubmerged: true }, STILL);
+    expect(play("warn-star").every((node) => device.isClear(node))).toBe(true);
+    expect(play("blow-soft").some((node) => device.isClear(node))).toBe(false);
+  });
+
+  it("was nicht mehr kommt, lässt sich abbrechen", () => {
+    const { stage, played } = setUp();
+    const sounding = stage.play("warn-urchin");
+    const nodes = played();
+    expect(nodes.every(({ isStopped }) => !isStopped)).toBe(true);
+    sounding?.cut();
+    expect(nodes.every(({ isStopped }) => isStopped)).toBe(true);
   });
 
   it("nach dem Klick im Funk ist sofort Ruhe, nur der Klick selbst kommt durch", () => {

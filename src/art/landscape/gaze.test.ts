@@ -57,6 +57,15 @@ describe("Der Kopf schaut beim Schwimmen zur Maus", () => {
     }
   });
 
+  it("nach oben sieht man deutlich mehr Glas, und die drei Blicke nach oben liegen klar auseinander", () => {
+    for (const posture of ["level", "up", "upright"] as const) {
+      const [back, up, front, ahead] = (["back-up", "up", "front-up", "front"] as const).map((gaze) => glass(draw(gaze)[posture][0]!));
+      for (const view of [back, up, front]) expect(view!.found).toBeGreaterThan(ahead!.found);
+      expect(up!.x - back!.x).toBeGreaterThan(0.5);
+      expect(front!.x - up!.x).toBeGreaterThan(0.5);
+    }
+  });
+
   it("nur der Kopf dreht sich, Beine und Schal nicht. Auch ohne Luft ist die Maske zu sehen", () => {
     const rear = ({ width, height, data }: PixelImage) => Array.from({ length: height }, (_, y) => String(data.slice(y * width * 4, (y * width + 32) * 4)));
     const plain = draw(undefined).level.map(rear);
