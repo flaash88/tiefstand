@@ -90,6 +90,19 @@ export function pixelArt(image: PixelImage, scale: number, className = ""): HTML
   return canvas;
 }
 
+/** Wie `pixelArt`, aber wie groß ein Punkt ist, entscheidet das Stylesheet mit `--dot`. */
+export function sizedArt(image: PixelImage, className: string): HTMLCanvasElement {
+  const canvas = pixelArt(image, 1, className);
+  canvas.style.width = `calc(${image.width} * var(--dot))`;
+  canvas.style.height = `calc(${image.height} * var(--dot))`;
+  return canvas;
+}
+
+export const onRightClick = (node: HTMLElement, act: () => void) =>
+  node.addEventListener("pointerdown", (event) => {
+    if (event.button === 2) act();
+  });
+
 /** Schreibt nur, wenn sich etwas geändert hat. So darf die Anzeige jedes Bild nachsehen, ohne den Browser zu beschäftigen. */
 export function setText(node: HTMLElement, text: string): void {
   if (node.textContent !== text) node.textContent = text;

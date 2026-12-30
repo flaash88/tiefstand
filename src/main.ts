@@ -113,7 +113,7 @@ function play(saves: Saves): void {
   if (import.meta.env.DEV) Object.assign(window, { session, saves });
 
   if (practice) {
-    listenForPractice(window, practice);
+    listenForPractice(window, practice, () => root.classList.contains("desk-open"));
     showPracticePanel(root, session, practice);
   }
   engine = startEngine(stage, { session, input: ui.input, art, painter: painter ?? null, frameDrawn: display.frameDrawn, worldShown: markShown });
