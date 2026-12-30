@@ -3,7 +3,7 @@ import { createArrival, TEARS_AT, WHITE, whiteout, type Arrival } from "../../ar
 import { createClock, createReceiver } from "../../art/opening/closeups";
 import { createRoom } from "../../art/opening/room";
 import type { Scene, View } from "../../art/opening/scene";
-import { createVoyage } from "../../art/opening/voyage";
+import { createSea, createVoyage } from "../../art/opening/voyage";
 import { createSurface } from "./surface";
 
 /** Wo die Fläche liegt, in echten Bildschirmpunkten. */
@@ -47,8 +47,9 @@ export function createFilm(canvas: OffscreenCanvas, tell: (seconds: number) => v
   if (!context) throw new Error("Die Eröffnung braucht eine Zeichenfläche");
   const over = new OffscreenCanvas(1, 1);
   const overContext = over.getContext("2d");
-  const scenes: Readonly<Record<(typeof SHOTS)[number]["scene"], Scene>> = { room: createRoom(), clock: createClock(), receiver: createReceiver(), voyage: createVoyage() };
-  const arrival: Arrival = createArrival();
+  const sea = createSea();
+  const scenes: Readonly<Record<(typeof SHOTS)[number]["scene"], Scene>> = { room: createRoom(), clock: createClock(), receiver: createReceiver(), voyage: createVoyage(sea) };
+  const arrival: Arrival = createArrival(sea);
 
   let frame: Frame | null = null;
   let isRunning = false;
@@ -63,9 +64,9 @@ export function createFilm(canvas: OffscreenCanvas, tell: (seconds: number) => v
   function drawGrids(zoom: number): void {
     grids = Array.from({ length: 17 }, (_, level) => {
       const tile = new OffscreenCanvas(4 * zoom, 4 * zoom);
-      const paint = tile.getContext("2d");
-      if (!paint) return null;
-      for (const [i, rank] of ORDER.entries()) if (rank < level) paint.fillRect((i % 4) * zoom, Math.floor(i / 4) * zoom, zoom, zoom);
+      const pen = tile.getContext("2d");
+      if (!pen) return null;
+      for (const [i, rank] of ORDER.entries()) if (rank < level) pen.fillRect((i % 4) * zoom, Math.floor(i / 4) * zoom, zoom, zoom);
       return context?.createPattern(tile, "repeat") ?? null;
     });
   }

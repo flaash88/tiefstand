@@ -2,7 +2,7 @@ import type { PixelImage } from "../../contracts";
 import { FOAM, GLOW, LIGHT, WATER } from "../stilprobe/palette";
 import { Canvas, clamp, hash, mix, noise } from "../stilprobe/pixels";
 import { type Berth, HOOK, paintArm, paintGlow, paintHull, paintInside, paintLamp, paintRower, strokeAt } from "./boat";
-import type { Scene } from "./scene";
+import type { Scene, Surface } from "./scene";
 import { BOTTOM, crestAt, drawBank, drawGlints, drawGull, drawPinnacle, drawSky, drawSwell, HALF, type Pinnacle, type Swell } from "./sea";
 
 /** Sekunden, in denen das Ruderblatt einsticht. Darauf hört der Klang. */
@@ -12,7 +12,8 @@ const FRAMES = 28;
 const TURN = 2 * Math.PI;
 
 /** Ein wenig vor und nach der Einstellung, falls überblendet wird. */
-const [START, END] = [28.5, 39];
+export const START = 28.5;
+const END = 39;
 /** Fahrt durchs Wasser in Bildpunkten je Sekunde, dort, wo das Boot liegt. */
 const SPEED = 15;
 
@@ -179,18 +180,57 @@ const GLINTS = Array.from({ length: 46 }, (_, i) => ({
 /** So weit wandert eine Reihe höchstens nach links, um so viel länger muss ihr Bild sein. */
 const reachOf = (row: Row) => Math.ceil(Math.max(shiftOf(row, END), 0)) + 4;
 
-/** Boot im Nebel, 29,9 bis 37,8 Sekunden. */
-export function createVoyage(): Scene {
-  const sky = drawSky(8);
-  const needles = NEEDLES.map((needle) => ({ ...drawPinnacle(needle), pace: needle.pace }));
+/** Wo das Meer liegt: `middle` ist die Bildmitte, `drop` verschiebt den Bildaufbau nach unten. */
+interface Place {
+  readonly middle: number;
+  readonly drop: number;
+  /** Zeitpunkt der Fahrt. Er bestimmt, wie weit die Reihen schon vorbeigezogen sind. */
+  readonly at: number;
+  /** Zeit für das Heben und Senken. */
+  readonly seconds: number;
+}
+
+export interface Sea {
+  readonly rows: number;
+  /** Eine Reihe Dünung mit ihren Glanzlichtern, 0 ist die fernste. */
+  paintRow(surface: Surface, row: number, place: Place): void;
+}
+
+/** Überfahrt und Ankunft fahren über dasselbe Meer. */
+export function createSea(): Sea {
   const rows = ROWS.map((row) => {
     const back = Math.min(0, Math.floor(shiftOf(row, END)));
     return { row, art: drawSwell(row, back - HALF, 2 * HALF + reachOf(row) - back) };
   });
+  const glints = drawGlints();
+  return {
+    rows: rows.length,
+    paintRow(surface, i, { middle, drop, at, seconds }) {
+      const entry = rows[i];
+      if (!entry) return;
+      const { row, art } = entry;
+      surface.draw(art.image, middle + art.left - shiftOf(row, at), drop + art.top + heaveOf(row, seconds));
+      for (const glint of GLINTS) {
+        if (glint.row !== i) continue;
+        const life = wave(seconds, glint.period, glint.offset);
+        if (life < 0.15) continue;
+        const image = glints[Math.min(3, Math.floor((glint.size * 0.5 + (i / 8) * 0.5) * 4))];
+        const slide = glint.x - (shiftOf(row, at) + life * 3);
+        const wrapped = ((((slide + HALF) % (2 * HALF)) + 2 * HALF) % (2 * HALF)) - HALF;
+        const crest = crestAt(row, wrapped + shiftOf(row, at));
+        if (image) surface.draw(image, middle + wrapped, drop + row.y + crest + heaveOf(row, seconds) + glint.depth * (0.3 + i * 0.12), { alpha: life * (i > 7 ? 0.22 : 0.6) });
+      }
+    },
+  };
+}
+
+/** Boot im Nebel, 29,9 bis 37,8 Sekunden. */
+export function createVoyage(sea: Sea = createSea()): Scene {
+  const sky = drawSky(8);
+  const needles = NEEDLES.map((needle) => ({ ...drawPinnacle(needle), pace: needle.pace }));
   const pale = drawBank(620, 56, 0xd8dcc8, 1.35, 201);
   const dim = drawBank(560, 46, 0xb2c3b8, 0.95, 202);
   const wisp = drawBank(340, 26, 0xcfdac8, 0.72, 203);
-  const glints = drawGlints();
   const gull = drawGull();
   const insides = Array.from({ length: TILTS }, (_, i) => paintPiece(HULL, (i - 2) * TILT_STEP, paintInside));
   const hulls = Array.from({ length: TILTS }, (_, i) => paintPiece(HULL, (i - 2) * TILT_STEP, paintHull));
@@ -237,24 +277,14 @@ export function createVoyage(): Scene {
       const lampX = x + HOOK.x - HOOK.y * tilt;
       const lampY = y + HOOK.y + HOOK.x * tilt;
 
-      for (const [i, { row, art }] of rows.entries()) {
+      for (let i = 0; i < sea.rows; i++) {
         if (i === FLOAT_ROW) {
           surface.draw(halo, lampX - 66, lampY - 58, { alpha: 0.86 + 0.06 * wave(seconds, 1.7) + 0.04 * wave(seconds, 0.73) });
           piece(insides[still], HULL);
           piece(rowers[frame], BODY);
           piece(hulls[still], HULL);
         }
-        surface.draw(art.image, middle + art.left - shiftOf(row, seconds), drop + art.top + heaveOf(row, seconds));
-        for (const glint of GLINTS) {
-          if (glint.row !== i) continue;
-          const life = wave(seconds, glint.period, glint.offset);
-          if (life < 0.15) continue;
-          const image = glints[Math.min(3, Math.floor((glint.size * 0.5 + (i / 8) * 0.5) * 4))];
-          const slide = glint.x - (shiftOf(row, seconds) + life * 3);
-          const wrapped = ((((slide + HALF) % (2 * HALF)) + 2 * HALF) % (2 * HALF)) - HALF;
-          const crest = crestAt(row, wrapped + shiftOf(row, seconds));
-          if (image) surface.draw(image, middle + wrapped, drop + row.y + crest + heaveOf(row, seconds) + glint.depth * (0.3 + i * 0.12), { alpha: life * (i > 7 ? 0.22 : 0.6) });
-        }
+        sea.paintRow(surface, i, { middle, drop, at: seconds, seconds });
         if (i === 0) bank(pale, -330, 134, 4, 1);
         if (i === 1) bank(pale, 60, 138, 5, 1);
         if (i === 2) bank(pale, -640, 150, 6.5, 0.9);

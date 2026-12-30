@@ -24,6 +24,8 @@ export interface DrawOptions {
 export interface Surface {
   draw(image: PixelImage, x: number, y: number, options?: DrawOptions): void;
   rect(x: number, y: number, width: number, height: number, color: number, alpha?: number): void;
+  /** Nimmt allem bisher Gemalten Deckkraft: 0 lässt es, 1 löscht es. */
+  fade(amount: number): void;
 }
 
 /** Eine Einstellung der Eröffnung. Alle Bilder entstehen einmal beim Anlegen, danach werden sie nur noch verschoben. */

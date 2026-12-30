@@ -1,4 +1,5 @@
 import { TILE_SIZE, type Condition, type MapFile, type PixelImage, type SceneryDef } from "../../contracts";
+import { paintBoat } from "../opening/boat";
 import { driedJellyfishAt } from "../stilprobe/dry";
 import { jellyfishAt, JELLYFISH } from "../stilprobe/growth";
 import { paintFloat, paintGauge, paintHouse, paintLantern } from "../stilprobe/harbor";
@@ -7,7 +8,10 @@ import { RUNOFF } from "./draining";
 import { AFTERMATH } from "./drying";
 import { LIFE } from "./life";
 import { PLACES } from "./places";
-import { openAir, openWater, type Prop, SHORE, world } from "./props";
+import { BERTH, openAir, openWater, type Prop, SHORE, world } from "./props";
+
+/** Der Sims unter dem Boot. */
+const LEDGE = 16 * TILE_SIZE;
 
 const isOpened: Condition = { is: "sluiceOpened", sluice: "riffschleuse" };
 const house = (when: readonly Condition[], notch: number): Prop => ({
@@ -68,6 +72,30 @@ const PROPS: ReadonlyMap<string, Prop> = new Map<string, Prop>([
   ["laterne", { def: { place: "behindFigures" }, left: 744, right: 816, top: 60, bottom: 146, paint: (canvas) => paintLantern(canvas, world) }],
   ["pegellatte", gauge("wet", SHORE)],
   ["pegellatte-trocken", gauge("dry", 31 * TILE_SIZE)],
+  // Mit dem Boot ist man gekommen. Es liegt genau dort, wo die Eröffnung es zurücklässt. Sinkt das Meer, sinkt es mit, bis
+  // es auf dem Sims darunter aufsitzt, den Bug am Fels.
+  [
+    "boot",
+    {
+      def: { place: "behindTerrain", only: "wet", floats: true, sway: { x: 0, y: 0.05, seconds: 7 } },
+      left: BERTH.x - 56,
+      right: BERTH.x + 56,
+      top: SHORE - 54,
+      bottom: SHORE + 8,
+      paint: (canvas) => paintBoat(canvas, BERTH.x, SHORE, { rower: null, isLit: true }),
+    },
+  ],
+  [
+    "boot-trocken",
+    {
+      def: { place: "behindTerrain", only: "dry" },
+      left: 608,
+      right: 712,
+      top: LEDGE - 68,
+      bottom: LEDGE,
+      paint: (canvas) => paintBoat(canvas, 660, LEDGE - 9, { rower: null, isLit: false, tilt: -0.18 }),
+    },
+  ],
   // Bewusst ohne `floats`: Sinkt das Meer durch den Fels darunter, käme er sonst in der Höhle wieder zum Vorschein.
   [
     "schwimmer",
@@ -99,7 +127,8 @@ export function scenery(map: MapFile): readonly SceneryDef[] {
     ...def,
     id,
     x: (left + right) / 2 / TILE_SIZE,
-    y: bottom / TILE_SIZE,
+    // Was schwimmt, zählt ab dem Meer. Gemalt ist es dort, wo das Meer am Anfang steht.
+    y: (bottom - (def.floats ? SHORE : 0)) / TILE_SIZE,
   }));
 }
 

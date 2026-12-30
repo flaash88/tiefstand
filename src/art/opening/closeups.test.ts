@@ -23,6 +23,7 @@ function record(scene: Scene, seconds: number, view: View): { readonly draws: re
   const surface: Surface = {
     draw: (image, x, y, options) => void draws.push({ image, x, y, alpha: options?.alpha ?? 1 }),
     rect: (...args) => void rects.push(args.join(" ")),
+    fade: () => undefined,
   };
   scene.paint(surface, seconds, view);
   return { draws, rects };

@@ -33,6 +33,7 @@ function paint(seconds: number, view: View) {
       if (!part) calls.push({ image, x, y, alpha });
     },
     rect: () => void count++,
+    fade: () => undefined,
   };
   scene.paint(surface, seconds, view);
   return { calls, count };

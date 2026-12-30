@@ -284,6 +284,21 @@ function paintRunners(surface: Surface, runners: readonly Runner[], seconds: num
   }
 }
 
+/** Eine Lage Regen, die endlos hinter der Scheibe fällt. */
+const paintLayer = (surface: Surface, layer: RainLayer, seconds: number, left: number, top: number, alpha: number) => {
+  if (alpha <= 0.01) return;
+  const { image, speed, period } = layer;
+  const fallen = wrap(seconds * speed, period);
+  for (const start of [fallen - period, fallen]) {
+    // Nur der Streifen, der gerade hinter der Scheibe liegt.
+    const from = Math.max(0, -start);
+    const to = Math.min(period, RUN - start);
+    if (to <= from) continue;
+    const height = Math.min(period, Math.ceil(to)) - Math.floor(from);
+    surface.draw(image, PANE.left - 100 + start * SLANT - left, PANE.top + start + Math.floor(from) - top, { alpha, part: { x: 0, y: Math.floor(from), width: RAIN_WIDTH, height } });
+  }
+};
+
 /* ---------- Die Szene ---------- */
 
 export function createRoom(): Scene {
@@ -335,19 +350,6 @@ export function createRoom(): Scene {
   const runners = Array.from({ length: 9 }, (_, index) => paintRunner(index));
   const paneWidth = PANE.right - PANE.left;
 
-  const paintLayer = (surface: Surface, layer: RainLayer, seconds: number, left: number, top: number, alpha: number) => {
-    if (alpha <= 0.01) return;
-    const { image, speed, period } = layer;
-    const fallen = wrap(seconds * speed, period);
-    for (const start of [fallen - period, fallen]) {
-      // Nur der Streifen, der gerade hinter der Scheibe liegt.
-      const from = Math.max(0, -start);
-      const to = Math.min(period, RUN - start);
-      if (to <= from) continue;
-      const height = Math.min(period, Math.ceil(to)) - Math.floor(from);
-      surface.draw(image, PANE.left - 100 + start * SLANT - left, PANE.top + start + Math.floor(from) - top, { alpha, part: { x: 0, y: Math.floor(from), width: RAIN_WIDTH, height } });
-    }
-  };
   const paintMist = (surface: Surface, image: PixelImage, shift: number, y: number, left: number, top: number, alpha: number) => {
     const from = Math.floor(wrap(shift, FOG_TILE));
     const height = Math.min(image.height, Math.ceil(PANE.bottom - y));

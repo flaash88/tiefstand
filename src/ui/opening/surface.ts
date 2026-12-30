@@ -37,5 +37,12 @@ export function createSurface(context: Context, zoom: number, shift: Vec2 = { x:
       const [right, bottom] = at(x + width, y + height);
       context.fillRect(left, top, right - left, bottom - top);
     },
+    fade(amount) {
+      if (amount <= 0) return;
+      context.globalAlpha = Math.min(1, amount);
+      context.globalCompositeOperation = "destination-out";
+      context.fillStyle = "#000";
+      context.fillRect(0, 0, context.canvas.width, context.canvas.height);
+    },
   };
 }

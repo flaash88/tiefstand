@@ -5,6 +5,8 @@ import type { Ground, Site } from "../stilprobe/relief";
 /** Pegel vor und nach dem Öffnen der Riffschleuse, in Bildpunkten der Welt. */
 export const SHORE = 11 * TILE_SIZE;
 export const LOW_SHORE = 31 * TILE_SIZE;
+/** Mitte des Boots im Hafen, auf der Wasserlinie. Hier endet die Eröffnung. */
+export const BERTH = { x: 42.5 * TILE_SIZE, y: SHORE };
 export const openAir = () => false;
 
 /** Freies Feld vor dem Gelände, in Bildpunkten der Welt. */

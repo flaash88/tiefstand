@@ -194,7 +194,7 @@ html:has(> body > #ui.no-world) { cursor: var(--cursor-arrow); }
   background: linear-gradient(transparent, rgb(6 16 24 / 0.72));
 }
 #ui .intro-line.on-air { color: var(--brass); }
-#ui .intro .skip { position: absolute; top: clamp(12px, 2.4vh, 28px); right: clamp(12px, 1.6vw, 32px); min-height: 40px; padding: 0 14px; grid-auto-flow: column; gap: 8px; color: #b9d5d8; opacity: 0.75; }
+#ui .intro .skip { position: absolute; top: clamp(12px, 2.4vh, 28px); right: clamp(12px, 1.6vw, 32px); min-height: 40px; padding: 0 14px; grid-auto-flow: column; gap: 8px; color: var(--salt); background: rgb(6 16 24 / 0.6); opacity: 0.8; }
 #ui .intro .skip:is(:hover, :focus-visible) { opacity: 1; }
 
 @keyframes ascend { to { transform: translateY(-99px); } }

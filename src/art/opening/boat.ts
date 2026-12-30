@@ -404,13 +404,21 @@ export function paintBoat(canvas: Canvas, centerX: number, waterY: number, { row
 export const BOAT_FRAMES = 12;
 const FRAME = { width: 112, height: 66, waterline: 56 } as const;
 
-export function drawBoatFrames(): { readonly rowing: readonly PixelImage[]; readonly empty: PixelImage; readonly width: number; readonly height: number; readonly waterline: number } {
+export function drawBoatFrames(): {
+  readonly rowing: readonly PixelImage[];
+  readonly empty: PixelImage;
+  readonly width: number;
+  readonly height: number;
+  readonly waterline: number;
+  /** Mitte des Lichts, von der linken oberen Ecke aus. */
+  readonly lantern: Vec2;
+} {
   const draw = (rower: null | number) => {
     const canvas = new Canvas(FRAME.width, FRAME.height, -FRAME.width / 2, -FRAME.waterline);
     paintBoat(canvas, 0, 0, { rower, isLit: true });
     return canvas.toImage();
   };
-  return { rowing: Array.from({ length: BOAT_FRAMES }, (_, i) => draw(i / BOAT_FRAMES)), empty: draw(null), ...FRAME };
+  return { rowing: Array.from({ length: BOAT_FRAMES }, (_, i) => draw(i / BOAT_FRAMES)), empty: draw(null), lantern: at(FRAME.width / 2 + HOOK.x * SMALL, FRAME.waterline + HOOK.y * SMALL + 5), ...FRAME };
 }
 
 export function drawBeached(): PixelImage {

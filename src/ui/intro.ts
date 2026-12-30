@@ -37,6 +37,7 @@ export function createIntro({ game, root, onDone, sound, locate, worldShown }: I
   const { lines, skip } = texts.intro;
   const canvas = el("canvas", "intro-film");
   const line = el("p", "intro-line");
+  line.style.opacity = "0";
   const skipButton = button("skip", skip, skip, el("kbd", "", "Esc"));
   const node = el("div", "intro", canvas, line, skipButton);
   node.setAttribute("aria-label", lines.flatMap(({ parts }) => parts.map(({ text }) => text)).join(" "));
@@ -48,12 +49,12 @@ export function createIntro({ game, root, onDone, sound, locate, worldShown }: I
   let sent = "";
 
   const film = new Worker(new URL("./opening/film.worker.ts", import.meta.url), { type: "module", name: "opening" });
-  const order = (message: FilmOrder) => film.postMessage(message);
+  const order = (message: FilmOrder) => film.postMessage(message, {});
   // Lässt sich der Film nicht zeigen, soll niemand vor einem dunklen Bild sitzen.
   film.addEventListener("error", finish);
   film.addEventListener("message", ({ data }: MessageEvent<number>) => follow(data));
   const surface = canvas.transferControlToOffscreen();
-  film.postMessage({ kind: "canvas", canvas: surface }, [surface]);
+  film.postMessage({ kind: "canvas", canvas: surface }, { transfer: [surface] });
 
   let isPresent = watchPresence(window, (present) => {
     isPresent = present;

@@ -10,10 +10,12 @@ const END = 47.9;
 /** Ein Pult, das nur mitschreibt. `at`: die Zeit der Eröffnung, zu der ein Klang wirklich beginnt. */
 function listen() {
   const started: { readonly cue: OpeningCue; readonly at: number }[] = [];
-  let ordered: typeof started = [];
+  /** `starts`: wann es am Lautsprecher beginnt. Diese Uhr läuft weiter, auch wenn die Eröffnung steht. */
+  let ordered: { readonly cue: OpeningCue; readonly at: number; readonly starts: number }[] = [];
+  let clock = 0;
   const log = { seconds: 0, hushed: 0, mix: null as OpeningMix | null, position: null as number | null };
   const desk: OpeningDesk = {
-    play: (cue, delay) => void ordered.push({ cue, at: log.seconds + delay }),
+    play: (cue, delay) => void ordered.push({ cue, at: log.seconds + delay, starts: clock / 1000 + delay }),
     mix: (mix) => void (log.mix = mix),
     melody: (position) => void (log.position = position),
     hush() {
@@ -23,7 +25,6 @@ function listen() {
     },
   };
   const opening = createOpening();
-  let clock = 0;
   return {
     log,
     opening,
@@ -31,9 +32,8 @@ function listen() {
     /** Ein Bild: Vorher vergeht echte Zeit, in der Bestelltes beginnt. */
     frame(seconds: number, passed = 1 / 60, isAudible = true) {
       clock += passed * 1000;
-      const heard = log.seconds + passed;
-      started.push(...ordered.filter(({ at }) => at <= heard));
-      ordered = ordered.filter(({ at }) => at > heard);
+      started.push(...ordered.filter(({ starts }) => starts <= clock / 1000).map(({ cue, at }) => ({ cue, at })));
+      ordered = ordered.filter(({ starts }) => starts > clock / 1000);
       log.seconds = seconds;
       opening.follow(seconds, clock, isAudible ? desk : null);
     },
@@ -285,7 +285,7 @@ describe("Neue Klänge", () => {
   it("lassen die alten, wie sie waren", () => {
     expect(SOUND_NAMES.slice(0, APPROVED.length)).toEqual(APPROVED);
     for (const [name, energy] of Object.entries(ENERGIES)) {
-      expect(renderPart(name as SoundName, 0, 0, 12_000).reduce((sum, value) => sum + value * value, 0), name).toBeCloseTo(energy, 2);
+      expect(renderPart(name as SoundName, 0, 0, 12_000).reduce((sum, value) => sum + value * value, 0)).toBeCloseTo(energy, 2);
     }
   });
 });
