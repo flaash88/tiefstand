@@ -28,7 +28,7 @@ export interface BossArena {
   readonly outside: TilePos;
   /** Mitte jeder Säule, in Feldern von links. Man geht an ihnen vorbei, nur der Boss stößt dagegen. */
   readonly pillars?: readonly number[];
-  /** Restsee in der Arena. Bei jedem Neubeginn ist er wieder voll. */
+  /** Restsee in der Arena. Bei jedem Neubeginn ist er wieder voll. Liegt er höher als der Boden, läuft er beim Öffnen über ihn: so viele Felder weit, wie Wasser darin war. */
   readonly basin?: Area;
   /** Hier entsteht nach dem Kampf, was er für den Heimweg braucht. */
   readonly building: Area;

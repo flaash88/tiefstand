@@ -68,14 +68,14 @@ describe("Bauen in der Arena", () => {
   it("gibt beim Neubeginn alles zurück und stellt den losen Stein und das Wasser wieder her", () => {
     const f = bossFight();
     f.enter(1);
-    f.patch({ tileChanges: [...built, { x: 16, y: 9, tile: null, day: 1 }, { x: 5, y: 7, tile: "plank", day: 1 }] });
+    f.patch({ tileChanges: [...built, { x: 14, y: 9, tile: null, day: 1 }, { x: 5, y: 7, tile: "plank", day: 1 }] });
     f.stand(5);
     f.run(10.2);
     expect(f.state().tileChanges).toEqual([{ x: 5, y: 7, tile: "plank", day: 1 }]);
     expect(f.counts().plank).toBe(1);
     expect(f.heard("buildingsReturned")).toMatchObject([{ player: "a", items: [{ item: "plank", count: 1 }], cells: [{ x: 30, y: 7 }] }]);
-    expect(f.state().water.pools).toMatchObject([{ surfaceY: 9 }]);
-    expect(f.world().isWet(12, 10)).toBe(true);
+    expect(f.state().water.pools).toMatchObject([{ surfaceY: 8 }]);
+    expect([f.world().isWet(12, 9), f.world().isSolid(14, 9)]).toEqual([true, true]);
   });
 
   it("merkt sich nur dort, wer gebaut hat", () => {

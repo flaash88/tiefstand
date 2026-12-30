@@ -118,10 +118,13 @@ const effects = list(tagged("do", {
 }));
 const choices = list(shape({ id: checkId, text: checkText }, { when: conditions, effects, next: checkId }), 1);
 const nodes = list(shape({ id: checkId, speaker, lines }, { next: checkId, choices, needsAll: bool, mood: oneOf("laughing", "silent") }), 1);
+const area = shape({ x: whole, y: whole, width: count, height: count });
 const objects = list(tagged("kind", {
   spawn: {}, radio: {}, harbor: { width: count, height: count }, sluice: { repairCost: list(stack), lowersToY: whole },
-  voice: { voice: checkId }, stranded: { species: checkId }, pickup: { contents: stack }, prop: { look: checkId, usable: bool },
-}, { id: checkId, x: whole, y: whole }, { when: conditions, entrance: tilePosition }, { pickup: { forEach: bool } }), 1);
+  voice: { voice: checkId }, stranded: { species: checkId }, boss: {
+    boss: checkId, arena: area, floor: shape({ from: whole, to: whole }), outside: tilePosition, building: area, homeX: zeroOrMore,
+  }, pickup: { contents: stack }, prop: { look: checkId, usable: bool },
+}, { id: checkId, x: whole, y: whole }, { when: conditions, entrance: tilePosition }, { pickup: { forEach: bool }, boss: { pillars: list(zeroOrMore), basin: area, grazing: list(tilePosition, 1) } }), 1);
 
 const questTarget = tagged("to", {
   object: { object: checkId },
@@ -160,6 +163,21 @@ const species = shape({
     attackSeconds: positive, openSeconds: positive, pauseSeconds: positive, knockback: zeroOrMore,
   }),
 });
+const bossAttack = shape({
+  damage: positive, announceSeconds: numberIn(0.7, Infinity), attackSeconds: positive, recoverSeconds: positive, knockback: zeroOrMore,
+  from: numberIn(-Infinity, Infinity), to: positive, height: positive,
+}, { breaksGuard: bool, speed: positive, rocks: count });
+const bossSection = shape({
+  health: count, width: positive, height: positive, speed: positive, pattern: list(checkId, 1), pauseSeconds: positive,
+}, { wetSpeedFactor: ratio, crustHits: count, softHeight: positive, isClosed: bool, bumps: count, dazedSeconds: positive, shoves: bool });
+const boss = shape({
+  id: checkId, behavior: oneOf("limeback"), wakesWithin: positive, wakeSeconds: positive, openAfterAttacks: count, openSeconds: positive,
+  restSeconds: positive, sharedHealthFactor: positive, attacks: dictionary(bossAttack), sections: list(bossSection, 1),
+  fates: shape({
+    decision: checkId, slay: shape({ option: checkId, effects }),
+    release: shape({ option: checkId, effects, needs: shape({ tile: checkId, count }), walkSpeed: positive }),
+  }),
+}, { rocks: shape({ damage: positive, fallSeconds: positive, width: positive, spread: positive }) });
 const difficulty = shape({ damageFactor: positive, airFactor: positive, loses: oneOf("nothing", "gathered", "materials") });
 const combat = shape({
   health: count, harborHealPerSecond: positive, restHealPerSecond: positive, graceSeconds: positive,
@@ -199,6 +217,7 @@ export const formats: Readonly<Record<string, Check>> = {
     })),
   }, { stations: list(shape({ id: checkId, cost: list(stack, 1) })) }),
   "gegner.json": shape({ species: list(species) }),
+  "bosse.json": shape({ bosses: list(boss) }),
   "spielwerte.json": shape({
     player: shape({
       width: positive, height: positive, runSpeed: positive, climbSpeed: positive, swimSpeed: positive, jumpHeight: positive,

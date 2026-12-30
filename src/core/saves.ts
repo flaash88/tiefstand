@@ -43,9 +43,10 @@ import {
   type TalkState,
   type TilePos,
 } from "../contracts";
+import { fullHealth, homeOf, sectionOf, setupOf } from "./bossState";
 import { fitBundles } from "./bundles";
 import { fitFighter } from "./fighter";
-import { lastTile } from "./geometry";
+import { clamp, lastTile } from "./geometry";
 import { isStuckAt } from "./movement";
 import { spawnPoint } from "./objects";
 import { createSimulation } from "./simulation";

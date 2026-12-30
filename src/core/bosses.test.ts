@@ -183,7 +183,10 @@ describe("Angriffe", () => {
     const f = bossFight({ def: { ...only(0, "hammer"), sections: only(0, "hammer").sections.map((def) => ({ ...def, speed: 0.1 })) } });
     f.enter(0, { pauseSeconds: 0 });
     f.stand(18);
-    f.run(3);
+    f.shield();
+    f.run(3.5);
+    expect(f.heard("bossAnnounced")).toHaveLength(0);
+    f.run(0.8);
     expect(f.heard("bossAnnounced")).toHaveLength(1);
   });
 
@@ -208,7 +211,8 @@ describe("Steine", () => {
     f.enter(0, { pauseSeconds: 0 });
     f.stand(33);
     f.shield();
-    f.runUntil(() => f.heard("rockLoosened").length > 0);
+    // Der Schlag selbst soll hier nicht stören, nur die Steine.
+    f.runUntil(() => f.boss().action.phase === "recover");
     f.patchFighter({ graceSeconds: 0 });
     return f;
   };
@@ -217,7 +221,7 @@ describe("Steine", () => {
     const f = underHammer();
     expect(f.heard("rockLoosened")).toHaveLength(3);
     expect(f.heard("rockLoosened").some(({ at }) => Math.abs(at.x - 33) < 0.1)).toBe(true);
-    f.run(0.9);
+    f.run(0.7);
     expect(f.heard("playerHurt")).toHaveLength(0);
     f.run(0.2);
     expect(f.heard("rockLanded")).toHaveLength(3);
@@ -304,9 +308,9 @@ describe("Treffer", () => {
     f.enter(0);
     f.stand(34);
     f.shield();
-    f.command("a", { type: "takeInHand", hand: "melee" });
-    f.patchFighter({ charges: { bucket: 2 }, hand: "gadget" });
-    f.tap({ x: 38, y: 10 });
+    f.patchFighter({ charges: { bucket: 2 } });
+    f.press("a", { build: true, aim: { x: 38, y: 10 } });
+    f.run(0.5);
     expect(f.heard("bossSoaked")).toHaveLength(1);
     expect(f.heard("bossCrustChanged")).toMatchObject([{ change: "dissolved" }]);
     expect(f.boss().wetSeconds).toBeGreaterThan(14);
@@ -442,17 +446,15 @@ describe("Der dritte Abschnitt", () => {
     expect(f.boss().position.x).toBeLessThan(42);
   });
 
-  it("wird vom ausgelaufenen Becken nass", () => {
+  it("wird vom ausgelaufenen Becken nass, sobald jemand den Randstein löst", () => {
     const f = bossFight();
-    f.stand(18);
-    f.enter(2, { wreckX: 17, position: { x: 18, y: FLOOR } });
-    f.step();
-    f.patch({ water: { ...f.state().water, pools: [{ surfaceY: 9, cells: [11, 12, 13, 14, 15].flatMap((x) => [9, 10].map((y) => ({ x, y }))) }] } });
+    f.patch({ water: { ...f.state().water, pools: [{ surfaceY: 8, cells: [11, 12, 13].flatMap((x) => [8, 9].map((y) => ({ x, y }))) }] } });
+    f.enter(2, { wreckX: 17, position: { x: 17, y: FLOOR }, action: { phase: "open", elapsedSeconds: 0 } });
+    f.stand(15.5);
     f.shield();
     f.command("a", { type: "takeInHand", hand: "tool" });
-    f.stand(17.5);
-    f.runUntil(() => f.heard("tileMined").length > 0, { a: { mine: true, aim: { x: 16.5, y: 9.5 } } });
-    f.run(0.3);
+    f.runUntil(() => f.heard("tileMined").length > 0, { a: { mine: true, aim: { x: 14.5, y: 9.5 } } });
+    f.run(0.5);
     expect(f.heard("bossSoaked")).toHaveLength(1);
   });
 });

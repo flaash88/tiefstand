@@ -173,9 +173,11 @@ function loosenPillar(step: Step, setup: BossSetup, { id, position }: BossState)
 
 /** Wo er aufschlägt: auf dem Ersten, was darunter fest ist, also auch auf einem Steg über dem Kopf. Eine Säule steht immer am Boden. */
 function landingOf(step: Step, { object }: BossSetup, { x, pillar }: Pick<FallingRock, "x" | "pillar">): Vec2 {
+  const floor = object.y + 1;
+  if (pillar !== undefined) return { x, y: floor };
   const world = step.worldOf(step.state);
   let { y } = object.arena;
-  while (y <= object.y && (pillar !== undefined || !world.isSolid(Math.floor(x), y))) y++;
+  while (y < floor && !world.isSolid(Math.floor(x), y)) y++;
   return { x, y };
 }
 

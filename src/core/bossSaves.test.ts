@@ -32,7 +32,7 @@ const boss: BossState = {
 const reload = (change: Partial<BossState> | null, more: Partial<GameState> = {}) => {
   const g = testGame(content, ["solo"]);
   g.patch({ ...more, ...(change && { bosses: [{ ...boss, ...change }] }) });
-  return { before: g.state(), result: readSave(JSON.stringify(JSON.parse(writeSave(g.state(), new Date(0)))), content) };
+  return { before: g.state(), result: readSave(JSON.stringify(JSON.parse(writeSave(g.state(), "2026-12-30T12:00:00.000Z"))), content) };
 };
 
 describe("Ein Boss im Spielstand", () => {

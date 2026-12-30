@@ -52,6 +52,20 @@ describe("Karte aus Abschnitten", () => {
     expect([world.tileAt(-2, 2), world.tileAt(-1, 1), world.tileAt(0, 2)]).toEqual(["rock", null, "rock"]);
   });
 
+  it("verschiebt mit einem Boss auch seine ganze Arena", () => {
+    const area = { x: 0, y: 1, width: 2, height: 1 };
+    const boss: MapObject = {
+      id: "gross", kind: "boss", boss: "riese", x: 1, y: 2, arena: area, floor: { from: 0, to: 2 }, outside: { x: 0, y: 2 }, pillars: [0.5, 1],
+      basin: area, building: area, homeX: 1.5, grazing: [{ x: 1, y: 1 }],
+    };
+    const west = section("west", ["..", "..", "..", "##"], { x: -2, y: -1, startSurfaceY: 2, objects: [boss] });
+    const there = { ...area, x: -2, y: 0 };
+    expect(joinSections([middle, west], 5).objects.at(-1)).toEqual({
+      id: "gross", kind: "boss", boss: "riese", x: -1, y: 1, arena: there, floor: { from: -2, to: 0 }, outside: { x: -2, y: 1 }, pillars: [-1.5, -1],
+      basin: there, building: there, homeX: -0.5, grazing: [{ x: -1, y: 0 }],
+    });
+  });
+
   it("füllt unter einem kürzeren Abschnitt mit dessen unterster Reihe auf", () => {
     const deep = section("ost", ["..", "..", "##", "..", "#."], { x: 3 });
     const world = worldOf(joinSections([middle, deep], 0));

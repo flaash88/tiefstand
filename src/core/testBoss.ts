@@ -37,14 +37,15 @@ export const FLOOR = 11;
 const line = (inside: string) => inside.padEnd(WIDTH, ".");
 
 /**
- * Links ein Vorplatz mit dem Rückkehrpunkt, ab x = 10 die Arena. Darin links ein Becken hinter einem losen Stein, dann der ebene Boden von
+ * Links ein Vorplatz mit dem Rückkehrpunkt, ab x = 10 die Arena. Darin links über dem Boden ein Becken hinter losen Steinen, dann der ebene Boden von
  * 16 bis 60 mit fünf Säulen.
  */
 const ROWS = [
   "#".repeat(WIDTH),
-  ...Array.from({ length: 8 }, () => line("")),
+  ...Array.from({ length: 7 }, () => line("")),
   line("..........#...s"),
   line("..........#...s"),
+  line("..........#####"),
   "#".repeat(WIDTH),
 ];
 
@@ -58,7 +59,7 @@ export const bossSpot: BossObject = {
   floor: { from: 16, to: 60 },
   outside: { x: 7, y: FLOOR - 1 },
   pillars: [22, 27, 32, 48, 54],
-  basin: { x: 11, y: 9, width: 3, height: 2 },
+  basin: { x: 11, y: 8, width: 3, height: 2 },
   building: { x: 40, y: 5, width: 18, height: 6 },
   homeX: 58,
   grazing: [{ x: 20, y: FLOOR - 1 }, { x: 30, y: FLOOR - 1 }, { x: 45, y: FLOOR - 1 }],
