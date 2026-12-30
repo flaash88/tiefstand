@@ -266,7 +266,7 @@ describe("Leben", () => {
   const room = fightContent(["..............", "..............", "..............", "..............", "##############"], { x: 1, y: 3 }, [harbor]);
   const hit = (g: ReturnType<typeof fight>, damage: number, id = "a") => {
     const step: Step = { content: room, worldOf: () => g.world(), events: [], state: g.state() };
-    const hurt = hurtPlayer(step, id, { by: "crab", damage, from: { x: 5, y: 3 }, knockback: 0 });
+    const hurt = hurtPlayer(step, id, { by: "crab", attacker: "crab-1", damage, from: { x: 5, y: 3 }, knockback: 0 });
     g.patch(step.state);
     return { hurt, events: step.events };
   };
@@ -286,8 +286,8 @@ describe("Leben", () => {
   it("sinkt je nach Schwierigkeit, und danach ist man 0,6 Sekunden sicher", () => {
     const g = fight([], room);
     g.patchPlayer("a", { position: { x: 8, y: 4 } });
-    expect(hit(g, 12)).toMatchObject({ hurt: true, events: [{ name: "playerHurt", payload: { damage: 12, health: 88 } }] });
-    expect(hit(g, 12).hurt).toBe(false);
+    expect(hit(g, 12)).toMatchObject({ hurt: "hurt", events: [{ name: "playerHurt", payload: { damage: 12, health: 88 } }] });
+    expect(hit(g, 12).hurt).toBe("missed");
     g.run(0.62);
     g.command("a", { type: "setDifficulty", difficulty: "harsh" });
     hit(g, 12);
@@ -298,12 +298,12 @@ describe("Leben", () => {
     const g = fight([], room);
     g.step({ a: { dodge: true, moveX: 1 } });
     g.run(0.2);
-    expect(hit(g, 12).hurt).toBe(false);
+    expect(hit(g, 12).hurt).toBe("missed");
   });
 
   it("sinkt im Hafen nicht", () => {
     const g = fight([], room);
-    expect(hit(g, 12)).toEqual({ hurt: false, events: [] });
+    expect(hit(g, 12)).toEqual({ hurt: "missed", events: [] });
     expect(g.fighter().health).toBe(100);
   });
 

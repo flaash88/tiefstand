@@ -288,6 +288,7 @@ const isPlayer = shape<PlayerState>({
   talk: orMissing(orNull(shape<TalkState>({ with: isText, standX: isNumber }))),
   trail: orMissing((value) => listOf(isPoint)(value) && (value as readonly unknown[]).length <= TRAIL_LENGTH),
   unstickSeconds: orMissing(isPositiveOrZero),
+  finds: orMissing(listOf(isText)),
   selectedPlaceable: orNull(isText),
   hotbar: orMissing(shape<HotbarState>({ places: listOf(orNull(isText)), isArranged: isFlag })),
   control: shape<Control>({

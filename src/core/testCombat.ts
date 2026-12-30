@@ -47,6 +47,13 @@ export const fightingItems: readonly ItemDef[] = [
     light: { kind: "shot", windupSeconds: 0.2, damage: 18, reach: 10, knockback: 4, speed: 20, cycleSeconds: 1.4, close: { within: 2, factor: 0.5 } },
     heavy: { kind: "shot", windupSeconds: 0.5, damage: 18, reach: 10, knockback: 0, speed: 20, cycleSeconds: 1.8, close: { within: 2, factor: 0.5 }, leashSeconds: 2 },
   },
+  {
+    id: "oar",
+    kind: "weapon",
+    slot: "melee",
+    light: { kind: "strike", windupSeconds: 0.1, activeSeconds: 0.1, recoverSeconds: 0.3, damage: 10, reach: 2.5, knockback: 6, wide: true },
+    heavy: { kind: "strike", windupSeconds: 0.2, activeSeconds: 0.4, recoverSeconds: 0.2, damage: 18, reach: 2.5, knockback: 6, counters: { wetThrowFactor: 2 } },
+  },
   { id: "bucket", kind: "gadget", use: { kind: "pour", charges: 2, windupSeconds: 0.2, recoverSeconds: 0.2, fillSeconds: 0.5, reach: 3, width: 3 } },
   { id: "soup", kind: "food", heals: 30, eatSeconds: 1.2, boost: { seconds: 300, airBonusSeconds: 10, damageFactor: 2 } },
   { id: "claw", kind: "material" },
