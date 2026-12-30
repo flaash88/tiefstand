@@ -1,4 +1,5 @@
 import { art } from "./art";
+import { drawItem } from "./art/icons";
 import { mountAudio, mountTitleMusic } from "./audio";
 import type { MountedAudio, MountedStart, WorldShown } from "./contracts/modules";
 import { createSoloSession } from "./core/soloSession";
@@ -116,7 +117,7 @@ function play(saves: Saves): void {
     listenForPractice(window, practice, () => root.classList.contains("desk-open"));
     showPracticePanel(root, session, practice);
   }
-  engine = startEngine(stage, { session, input: ui.input, art, painter: painter ?? null, frameDrawn: display.frameDrawn, worldShown: markShown });
+  engine = startEngine(stage, { session, input: ui.input, art: { drawLoot: drawItem, ...art }, painter: painter ?? null, frameDrawn: display.frameDrawn, worldShown: markShown });
 
   let picturedAt = -Infinity;
   session.events.on("gameSaved", async () => {

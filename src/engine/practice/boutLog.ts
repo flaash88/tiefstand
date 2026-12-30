@@ -5,6 +5,13 @@ export interface BoutResult {
   readonly isWon: boolean;
   /** Vom ersten Angriff, egal von wem, bis zum Ende. */
   readonly seconds: number;
+  /** Eigene Treffer, auch wenn der Haken nur zieht, und Angriffe ins Leere. */
+  readonly landed: number;
+  readonly missed: number;
+  /** Schaden an den Gegnern, solange die Kruste schützte und ohne sie. */
+  readonly crustedDamage: number;
+  readonly bareDamage: number;
+  /** So oft und so stark wurde die Figur getroffen. */
   readonly hits: number;
   readonly damage: number;
   readonly rescued: number;
@@ -14,7 +21,7 @@ export interface BoutResult {
 }
 
 /** Diese Ereignisse muss er hören. */
-export const HEARD = ["attackSwung", "waterPoured", "foodEaten", "strandedAnnounced", "strandedHit", "playerHurt", "strandedSettled", "playerBlackedOut"] as const satisfies readonly GameEventName[];
+export const HEARD = ["attackSwung", "attackMissed", "waterPoured", "foodEaten", "strandedAnnounced", "strandedHit", "playerHurt", "strandedSettled", "playerBlackedOut"] as const satisfies readonly GameEventName[];
 type Heard = (typeof HEARD)[number];
 
 export interface BoutLog {
@@ -24,13 +31,15 @@ export interface BoutLog {
   readonly result: BoutResult | null;
 }
 
+const NOTHING = { landed: 0, missed: 0, crustedDamage: 0, bareDamage: 0, hits: 0, damage: 0, rescued: 0 };
+
 /** Misst einen Kampf im Übungsraum mit. */
 export function createBoutLog(): BoutLog {
   const best = new Map<string, number>();
   let bout = "";
   let left = 0;
   let startedAt: number | null = null;
-  let tally = { hits: 0, damage: 0, rescued: 0 };
+  let tally = NOTHING;
   let used = new Map<ItemId, { count: number; heavy: number }>();
   let result: BoutResult | null = null;
 
@@ -48,7 +57,13 @@ export function createBoutLog(): BoutLog {
     waterPoured: ({ gadget }) => use(gadget),
     foodEaten: ({ food }) => use(food),
     strandedAnnounced: () => {},
-    strandedHit: () => {},
+    attackMissed: () => {
+      tally = { ...tally, missed: tally.missed + 1 };
+    },
+    strandedHit({ damage: dealt, crusted }) {
+      const { crustedDamage, bareDamage } = tally;
+      tally = { ...tally, landed: tally.landed + 1, crustedDamage: crustedDamage + (crusted ? dealt : 0), bareDamage: bareDamage + (crusted ? 0 : dealt) };
+    },
     playerHurt: ({ damage }) => {
       tally = { ...tally, hits: tally.hits + 1, damage: tally.damage + damage };
     },
@@ -65,7 +80,7 @@ export function createBoutLog(): BoutLog {
       bout = next;
       left = actors;
       startedAt = null;
-      tally = { hits: 0, damage: 0, rescued: 0 };
+      tally = NOTHING;
       used = new Map();
       result = null;
     },
