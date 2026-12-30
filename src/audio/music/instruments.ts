@@ -187,6 +187,16 @@ export const wood: Instrument = (tape, tones) => {
   }
 };
 
+/** Ein leeres Fass, mit der flachen Hand geschlagen. Der tiefste Ton trägt nicht durch kleine Lautsprecher, die Oktave darüber schon. */
+export const barrel: Instrument = (tape, tones) => {
+  for (const { at, hertz, gain } of tones) {
+    ring(tape, { at, hertz, gain, decay: 0.62, rise: 0.004 });
+    ring(tape, { at, hertz: hertz * 1.98, gain: gain * 0.5, decay: 0.38, rise: 0.003 });
+    ring(tape, { at, hertz: hertz * 3.11, gain: gain * 0.22 * gain, decay: 0.2, rise: 0.002 });
+    tap(tape, at, 480, 0.05, gain * 0.28);
+  }
+};
+
 /** Kürzere Lücken (in Sekunden) überbrückt der Atem. */
 const SAME_BREATH = 0.012;
 /** So stark schwankt der Atem. */
