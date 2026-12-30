@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { FighterAction, PlayerState } from "../../contracts";
 import { fight, fightContent } from "../../core/testCombat";
-import { figureOf, frameOf, likelyGuises, watchHarpoon } from "./figureAction";
+import { figureOf, frameOf, guiseOf, likelyGuises, watchHarpoon } from "./figureAction";
 
 const content = fightContent(["....", "####"], { x: 1, y: 0 });
 const calm = { hurtSeconds: 0, sinceCatch: Infinity, isHarpoonOut: false };
@@ -43,6 +43,14 @@ describe("Was die Figur gerade tut", () => {
     expect(of({ kind: "fill", gadget: "bucket", elapsedSeconds: 0.25 }).act).toMatchObject({ look: { kind: "fill" }, share: 0.5 });
     expect(of({ kind: "eat", food: "soup", elapsedSeconds: 0.6 }).act).toMatchObject({ look: { kind: "eat" }, share: 0.5 });
     expect(of({ kind: "dodge", direction: "left", elapsedSeconds: 0.15 }).act).toMatchObject({ look: { kind: "dodge" }, share: 0.5 });
+  });
+
+  it("behält beim Essen auf der Leiter die Waffe auf dem Rücken, sonst steckt sie weg", () => {
+    const eating = of({ kind: "eat", food: "soup", elapsedSeconds: 0.6 }, {}, { pose: "climb" });
+    const plain = { breathless: false, backward: false };
+    expect(guiseOf(eating, { ...plain, pose: "climb" })).toEqual({ action: { kind: "eat", food: "soup" }, holds: "hook" });
+    expect(guiseOf(eating, { ...plain, pose: "idle" })).toEqual({ action: { kind: "eat", food: "soup" } });
+    expect(guiseOf({ act: eating.act }, { ...plain, pose: "climb" })).toEqual({ action: { kind: "eat", food: "soup" } });
   });
 
   it("zuckt bei einem Treffer, aber nicht mitten im eigenen Schlag", () => {

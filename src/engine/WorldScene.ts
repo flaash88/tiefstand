@@ -303,15 +303,15 @@ export class WorldScene extends Phaser.Scene {
       const swimming = { ...(breathless && { breathless }), ...(gaze && { gaze }) };
       if (posture.kind === "standing") {
         const { pose } = posture;
-        const guise = pose === "swim" ? swimming : guiseOf(now, { breathless, backward: isMovingBackward(player) });
+        const guise = pose === "swim" ? swimming : guiseOf(now, { breathless, backward: isMovingBackward(player), pose });
         const pictures = look.standing(pose, guise);
         sprite
           .setOrigin(0.5, 1)
-          .setPosition(this.snap(feet.x * TILE_SIZE + this.fight.recoilOf(player.id)), this.snap(feet.y * TILE_SIZE))
+          .setPosition(this.snap(feet.x * TILE_SIZE + this.fight.recoilOf(player.id) + this.fight.lungeOf(player)), this.snap(feet.y * TILE_SIZE))
           .setTexture(pictures.textureAt(pose !== "swim" && now.act ? frameOf(now.act.share, pictures.count) : animation));
       } else {
         const texture = posture.kind === "lying" ? look.lying(posture.heading, swimming)?.textureAt(animation) : look.turning(posture.heading, swimming, posture.progress);
-        sprite.setOrigin(0.5, 0.5).setPosition(middle.x, middle.y).setTexture(texture ?? "");
+        sprite.setOrigin(0.5, 0.5).setPosition(this.snap(middle.x + this.fight.lungeOf(player)), middle.y).setTexture(texture ?? "");
       }
       this.fight.follow(player, sprite, feet, seconds);
     }
