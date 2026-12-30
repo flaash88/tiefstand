@@ -24,6 +24,7 @@ import { createIntro } from "./intro";
 import { createKeyboard } from "./keyboard";
 import { mountLettering } from "./lettering";
 import { createLifebars } from "./lifebars";
+import { createLootSign } from "./loot";
 import { createLoading } from "./loading";
 import { createMemory } from "./memory";
 import { createMouse } from "./mouse";
@@ -80,7 +81,10 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
   const prompt = createPrompt(game, locate);
   const sideBox = () => sideWindows().find((window) => window.isOpen())?.node.getBoundingClientRect() ?? null;
   const radioBottom = () => (radio.node.classList.contains("hidden") ? 0 : radio.node.getBoundingClientRect().bottom);
-  const notes = createNote(game, () => [breath.box(), prompt.box(), ...hints.boxes()], sideBox, radioBottom, locate);
+  const overFigure = () => [breath.box(), prompt.box(), ...hints.boxes()];
+  const around = { side: sideBox, ceiling: radioBottom, locate };
+  const loot = createLootSign(game, { ...around, inTheWay: () => [...overFigure(), ...lifebars.boxes()] });
+  const notes = createNote(game, { ...around, inTheWay: () => [...overFigure(), loot.box()] });
   const { search } = window.location;
   const isTrial = isTestWorld(search) || isPracticeRoom(search);
   const memory = createMemory(game.state, saves?.slot, () => firstMemories(content, ownPlayer(game).inventory), () => (isTrial ? null : localStorage));
@@ -243,6 +247,7 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
     ...breath.nodes,
     ...prompt.nodes,
     hints.node,
+    loot.node,
     notes.node,
     // Reicht am PC unsichtbar bis über die Kerze. Darunter lässt er ihr die Maus.
     stick.node,
@@ -430,6 +435,7 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
     hotbar.update(player, mouse.isResting() ? "keys" : "mouse", usesObject(focus) ? labelOf(focus.aimedObject ?? focus.nearbyObject) : null);
     answerMining(player, focus);
     updateUse(player, focus);
+    loot.update(player);
     notes.update(player);
     updatePad(player, focus);
     updateCursor(player, focus);
@@ -469,6 +475,7 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
       hints.destroy();
       hud.destroy();
       pin.destroy();
+      loot.destroy();
       notes.destroy();
       lifebars.destroy();
       rotate.destroy();

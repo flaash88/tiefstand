@@ -58,5 +58,11 @@ export function liftOver(box: Box, obstacles: readonly (Box | null)[]): number {
   return lift;
 }
 
+/** Dasselbe nach unten: So weit muss `box` hinunter. */
+export function dropUnder(box: Box, obstacles: readonly (Box | null)[]): number {
+  const mirrored = ({ top, bottom, ...sides }: Box): Box => ({ ...sides, top: -bottom, bottom: -top });
+  return liftOver(mirrored(box), obstacles.map((obstacle) => obstacle && mirrored(obstacle)));
+}
+
 /** Auf ganze Bildpunkte des Geräts, sonst verschwimmen die Pixel. */
 export const snap = (value: number) => Math.round(value * window.devicePixelRatio) / window.devicePixelRatio;
