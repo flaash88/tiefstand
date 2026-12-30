@@ -81,6 +81,10 @@ export interface PlayerState {
   readonly restPlace?: PlacedId | null;
   /** Ruht sich gerade an diesem Rastplatz aus und heilt. Jede Bewegung und jeder Treffer beendet es. Fehlt oder `null`: nein. */
   readonly resting?: PlacedId | null;
+  /** Stationen ihres Wegs für „Ich stecke fest“, die jüngste zuletzt. Fehlt es, war sie noch nirgends. */
+  readonly trail?: readonly Vec2[];
+  /** So lange geht „Ich stecke fest“ noch nicht wieder. Fehlt es, geht es sofort. */
+  readonly unstickSeconds?: number;
   /** Fehlt oder `null`: Die Figur redet mit niemandem, der in der Welt steht. */
   readonly talk?: TalkState | null;
   /** Bauteil, das `InputFrame.build` als Nächstes setzt. */
@@ -99,8 +103,30 @@ export interface PlayerControl {
   /** Restzeit, in der ein zu früher Sprung bei der Landung noch zählt (ab F2). */
   readonly jumpBufferSeconds: number;
   readonly mining: { readonly tile: TilePos; readonly seconds: number } | null;
+  /** Zuletzt gesetztes Bauteil, solange die Taste gehalten wird. `seconds`: Zeit seither. Fehlt es, beginnt eine neue Reihe. */
+  readonly building?: { readonly at: TilePos; readonly seconds: number } | null;
   /** So lange schaut die Figur noch zur Maus. Fehlt es, schaut sie dorthin, wohin sie läuft. */
   readonly lookSeconds?: number;
+}
+
+/**
+ * Warum sich hier nichts bauen lässt:
+ * - `tooFar`: außerhalb der Reichweite
+ * - `blocked`: Fels oder Gebautes liegt dazwischen
+ * - `occupied`: Dort steht oder liegt schon etwas, etwa ein Funkgerät oder ein Bündel.
+ * - `someoneThere`: eine Figur, ein Tier oder der Platz, an dem man aufwacht
+ * - `enemyNear`: Gleich daneben greift jemand an.
+ * - `protected`: Hier wird nichts verändert, etwa am Hafen oder in der Salzschicht.
+ * - `wet`: Dieses Ding braucht trockene Füße.
+ * - `noSupport`: Hier hält nichts.
+ */
+export type BuildProblem = "tooFar" | "blocked" | "occupied" | "someoneThere" | "enemyNear" | "protected" | "wet" | "noSupport";
+
+export interface BuildPreview {
+  readonly at: TilePos;
+  readonly item: ItemId;
+  /** `null`: Es geht. */
+  readonly problem: BuildProblem | null;
 }
 
 /** Je Spieler aus dem Zustand abgeleitete Angaben für die Anzeige. Werden nicht gespeichert. */
@@ -112,6 +138,11 @@ export interface PlayerFocus {
   readonly targetTile: TilePos | null;
   /** Fortschritt des laufenden Abbaus, 0 bis 1. */
   readonly miningProgress: number;
+  /**
+   * Was `InputFrame.build` mit dem gewählten Bauteil gerade täte. `null`: Nichts gewählt, die Hände sind nicht frei, oder dort steht schon
+   * eine Kachel. Ohne freien Zielpunkt ist es das Feld, das die Figur von selbst wählt.
+   */
+  readonly buildPreview?: BuildPreview | null;
   /** Objekt in Reichweite, mit dem `interact` etwas auslöst. */
   readonly nearbyObject: ObjectId | null;
   /**

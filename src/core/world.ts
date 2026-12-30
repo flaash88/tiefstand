@@ -9,6 +9,8 @@ export interface World extends WorldView {
   readonly left: number;
   readonly top: number;
   isClimbable(x: number, y: number): boolean;
+  /** Trägt es die Figur nur von oben? Siehe `TileDef.oneWay`. */
+  isOneWay(x: number, y: number): boolean;
   /** Eigenschaften der Kachel, undefined für offenen Raum. */
   defAt(x: number, y: number): TileDef | undefined;
   /** Hält das Feld Wasser auf? Meist dasselbe wie `isSolid`, siehe `TileDef.holdsWater`. */
@@ -178,6 +180,7 @@ export function createWorld(
       isSolid,
       holdsWater,
       isClimbable: (x, y) => defAt(x, y)?.climbable === true,
+      isOneWay: (x, y) => defAt(x, y)?.oneWay === true,
       isWet,
       isUnderWater,
       isWetBehind,
