@@ -68,8 +68,14 @@ export type FigureAction =
 /** Grobe Richtung für die Haltung. Getroffen wird genau dort, wohin man zielt. */
 export type AimDirection = "up" | "level" | "down";
 
-/** Kurzer Effekt an einer Stelle. `chips`: Splitter. `splash`: Wasser trifft auf. `slime`: Spucke zerplatzt. `crumble`: Ein mürbes Feld zerbricht, mittig auf dem Feld. */
-export type EffectKind = "chips" | "dust" | "splash" | "slime" | "crumble";
+/**
+ * Kurzer Effekt an einer Stelle. `chips`: Splitter. `splash`: Wasser trifft auf. `slime`: Spucke zerplatzt. `crumble`: Ein mürbes
+ * Feld zerbricht, mittig auf dem Feld.
+ *
+ * Treffer auf Gestrandete: `crust` staubt nur, die Kruste hält. `shatter`: Sie bricht, mittig auf dem Tier. `flesh` trifft das
+ * weiche Tier. `heavy` kommt bei einem voll ausgeholten Schlag dazu und lässt in der Mitte Platz für die anderen.
+ */
+export type EffectKind = "chips" | "dust" | "splash" | "slime" | "crumble" | "crust" | "shatter" | "flesh" | "heavy";
 
 /** Zustand eines Gestrandeten, soweit er das Bild ändert. */
 export interface StrandedLook {

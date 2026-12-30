@@ -111,13 +111,17 @@ describe("Kampf hören", () => {
   });
 
   it.each([
-    [{}, ["bite-hook", "blow-shell"]],
+    [{}, ["bite-hook", "blow-shell", "blow-soft"]],
     [{ species: "spitting-star" }, ["bite-hook", "blow-soft"]],
-    [{ crusted: true, damage: 4 }, ["bite-hook", "blow-crust"]],
-    [{ weapon: "salt-hammer", weakSpot: true }, ["bite-hammer", "blow-shell", "weak"]],
-    [{ weapon: "harpoon", isLast: true }, ["bite-harpoon", "blow-shell", "last"]],
+    [{ crusted: true, damage: 4 }, ["bite-hook", "blow-crust", "salt-dust"]],
+    [{ weapon: "salt-hammer", weakSpot: true }, ["bite-hammer", "blow-shell", "blow-soft", "weak"]],
+    [{ weapon: "harpoon", isLast: true }, ["bite-harpoon", "blow-shell", "blow-soft", "last"]],
+    // Voll ausgeholt: ein eigener tiefer Schlag über allem.
+    [{ heavy: true }, ["bite-hook", "blow-shell", "blow-soft", "heavy-blow"]],
+    [{ heavy: true, crusted: true, damage: 4 }, ["bite-hook", "blow-crust", "salt-dust", "heavy-blow"]],
     // Ein Nasser wird nur mitgezogen.
     [{ damage: 0 }, ["bite-hook"]],
+    [{ damage: 0, heavy: true }, ["bite-hook"]],
   ] as const)("ein Treffer sagt, womit und worauf: %o", (difference, expected) => {
     const { emit, names } = setup();
     emit("strandedHit", { ...hit, ...difference });
@@ -130,14 +134,14 @@ describe("Kampf hören", () => {
       emit("strandedHit", { ...hit, crusted: isCrusted });
       return heard[0]?.gain ?? 0;
     });
-    expect(crusted).toBeLessThan((free ?? 0) * 0.8);
+    expect(crusted).toBeLessThan((free ?? 0) * 0.4);
   });
 
   it("den letzten Treffer hört man, auch wenn er schon nicht mehr da ist", () => {
     const { emit, names } = setup([]);
     emit("strandedHit", { ...hit, isLast: true });
     emit("strandedSettled", { ...named, outcome: "defeated" });
-    expect(names()).toEqual(["bite-hook", "blow-shell", "last", "defeated"]);
+    expect(names()).toEqual(["bite-hook", "blow-shell", "blow-soft", "last", "defeated"]);
   });
 
   it("Schlag in den Fels klingt nach Fels und nicht zusätzlich nach Fehlschlag", () => {
@@ -252,7 +256,7 @@ describe("Kampf hören", () => {
   it.each(["cracked", "broken", "dissolved", "returned"] as const)("Kruste: %s hat einen eigenen Ton", (change) => {
     const { emit, names } = setup();
     emit("crustChanged", { ...named, change });
-    expect(names()).toEqual([`crust-${change}`]);
+    expect(names()).toEqual([`crust-${change}`, ...(change === "broken" ? ["crust-burst"] : [])]);
   });
 
   it("ein schwerer Treffer ist lauter, eine Schale hat drei Schlucke", () => {
