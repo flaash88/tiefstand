@@ -77,7 +77,7 @@ interface Warning {
 }
 
 export function createFight(game: Game, ears: Ears): Fight {
-  const { content, events, world } = game;
+  const { content, events } = game;
   const warnings = new Map<ActorId, Warning>();
   /** Wo jemand zuletzt war. Das eigene Laufen steht nicht in `velocity`, dort stehen nur Stöße. */
   let lastSeen = new Map<ActorId, { readonly position: Vec2; readonly tick: number }>();
@@ -118,6 +118,8 @@ export function createFight(game: Game, ears: Ears): Fight {
   };
   /** Woraus ist, worin die Harpune steckt? Gemeldet wird nur der Ort ihrer Spitze, knapp davor. */
   const materialAt = ({ x, y }: Vec2) => {
+    // Jedes Mal neu lesen: Nach dem Abbauen oder Bauen gilt eine neue Ansicht der Welt.
+    const { world } = game;
     const spots = [[0, 0], [TIP, 0], [-TIP, 0], [0, TIP], [0, -TIP]].map(([dx = 0, dy = 0]) => [Math.floor(x + dx), Math.floor(y + dy)] as const);
     const [column, row] = spots.find((spot) => world.isSolid(...spot)) ?? spots[0]!;
     return materialOf(world.tileAt(column, row));

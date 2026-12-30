@@ -32,10 +32,15 @@ function setup(actors: readonly StrandedState[] = [crab], change: { readonly act
     players: session.state.players.map((player) => ({ ...player, position: { x: 30, y: 27 }, fighter: player.fighter && { ...player.fighter, action: change.action ?? null, health: change.health ?? player.fighter.health } })),
   };
   const handlers = new Map<string, (payload: never) => void>();
+  const worldOf = (wall: string) => ({ isSolid: (x: number) => x >= 40, tileAt: (x: number) => (x >= 40 ? wall : "ladder") });
+  let world = worldOf("coral");
   const game = {
     content,
     localPlayer: me,
-    world: { isSolid: (x: number) => x >= 40, tileAt: (x: number) => (x >= 40 ? "coral" : "ladder") },
+    /** Wie im Spiel: Nach jeder Änderung am Gelände ist es eine neue Ansicht. */
+    get world() {
+      return world;
+    },
     get state() {
       return state;
     },
@@ -66,7 +71,8 @@ function setup(actors: readonly StrandedState[] = [crab], change: { readonly act
     let elapsed = 0;
     return (current: GameState): GameState => ({ ...current, players: current.players.map((player) => ({ ...player, fighter: player.fighter && { ...player.fighter, action: next((elapsed += STEP_SECONDS)) } })) });
   };
-  return { fight, heard, emit, pass, names, doing, handlers };
+  const rebuild = (wall: string) => void (world = worldOf(wall));
+  return { fight, heard, emit, pass, names, doing, handlers, rebuild };
 }
 
 describe("Kampf hören", () => {
@@ -234,6 +240,13 @@ describe("Kampf hören", () => {
     expect(names()).toEqual(["bite-harpoon", "hit-coral"]);
     emit("projectileLanded", { projectile: "spit", at: { x: 39.9, y: 27 }, on: "player" });
     expect(names().at(-1)).toBe("spit");
+  });
+
+  it("die Harpune kennt auch, was erst später gebaut wurde", () => {
+    const { emit, names, rebuild } = setup([]);
+    rebuild("wood");
+    emit("projectileLanded", { projectile: "harpoon", at: { x: 39.9, y: 27 }, on: "ground" });
+    expect(names()).toEqual(["bite-harpoon", "hit-wood"]);
   });
 
   it.each(["cracked", "broken", "dissolved", "returned"] as const)("Kruste: %s hat einen eigenen Ton", (change) => {
