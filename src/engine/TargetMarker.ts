@@ -5,6 +5,9 @@ import { TILE_TEXTURE, tileFrame } from "./textures";
 /** Messing beim Abbauen, wie alles, was zum Spieler gehört. Beim Bauen hell wie die Schrift. */
 const MINING = 0xffb347;
 const BUILDING = 0xf3ead4;
+/** Rostrot durchgestrichen: Hier geht es nicht. */
+const REFUSED = 0xc4553a;
+const REFUSED_WOOD = 0xe8a898;
 /** So lang sind die Winkel in den Ecken, in Bildpunkten. */
 const CORNER = 4;
 
@@ -25,6 +28,7 @@ export class TargetMarker {
   private readonly ghost: Phaser.GameObjects.Image;
   private readonly mining: readonly Part[];
   private readonly building: readonly Part[];
+  private readonly refused: readonly Part[];
 
   constructor(scene: Phaser.Scene, depth: number) {
     const put = <T extends Shape>(shape: T): T => {
@@ -55,17 +59,27 @@ export class TargetMarker {
       bar(BUILDING, 0.7, 0, 1, 1, TILE_SIZE - 2),
       bar(BUILDING, 0.7, last, 1, 1, TILE_SIZE - 2),
     ];
+    this.refused = [
+      { shape: this.ghost, dx: 0, dy: 0 },
+      // Schräg von Ecke zu Ecke, aus kleinen Stücken, damit es im Raster der Pixel bleibt.
+      ...Array.from({ length: TILE_SIZE / 2 }, (_, i) => bar(REFUSED, 1, i * 2, TILE_SIZE - 2 - i * 2, 2, 2)),
+      bar(REFUSED, 0.9, 0, 0, TILE_SIZE, 1),
+      bar(REFUSED, 0.9, 0, last, TILE_SIZE, 1),
+      bar(REFUSED, 0.9, 0, 1, 1, TILE_SIZE - 2),
+      bar(REFUSED, 0.9, last, 1, 1, TILE_SIZE - 2),
+    ];
   }
 
   /** Bis zum nächsten `update`. */
   hide(): void {
-    for (const { shape } of [...this.mining, ...this.building]) shape.setVisible(false);
+    for (const { shape } of [...this.mining, ...this.building, ...this.refused]) shape.setVisible(false);
   }
 
   /** `building` ist die Kachel, die dort entstünde. `null`: Es wird abgebaut. */
-  update({ targetTile, miningProgress, aimedObject }: PlayerFocus, building: { readonly tile: TileId; readonly isWet: boolean } | null): void {
+  update({ targetTile, buildPreview, miningProgress, aimedObject }: PlayerFocus, building: { readonly tile: TileId; readonly isWet: boolean } | null): void {
+    const isRefused = building !== null && Boolean(buildPreview?.problem);
     // Trifft die Hand ein Objekt, benutzt ein Klick dieses und baut nichts.
-    const target = aimedObject ? null : targetTile;
+    const target = aimedObject ? null : building ? (buildPreview?.at ?? null) : targetTile;
     const show = (parts: readonly Part[], isShown: boolean) => {
       for (const { shape, dx, dy } of parts) {
         shape.setVisible(isShown);
@@ -73,8 +87,11 @@ export class TargetMarker {
       }
     };
     show(this.mining, target !== null && !building);
-    show(this.building, target !== null && building !== null);
-    if (building) this.ghost.setFrame(tileFrame(building.tile, building.isWet, 0));
+    // Das Bauteil gehört zu beiden, darum kommt der sichtbare Teil zuletzt.
+    const [hidden, shown] = isRefused ? [this.building, this.refused] : [this.refused, this.building];
+    show(hidden, false);
+    show(shown, target !== null && building !== null);
+    if (building) this.ghost.setFrame(tileFrame(building.tile, building.isWet, 0)).setTint(isRefused ? REFUSED_WOOD : 0xffffff);
     const filled = Math.round(TILE_SIZE * miningProgress);
     this.fill.setScale(1, filled / TILE_SIZE);
     this.fill.y += TILE_SIZE - filled;

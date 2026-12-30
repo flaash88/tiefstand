@@ -6,6 +6,7 @@ import { DEPTH } from "../depth";
 import type { Stage } from "../Stage";
 import { addTexture } from "../textures";
 import { recoilAt } from "./recoil";
+import { BRACE_SECONDS, braceAt, TUMBLE_SECONDS, tumbleAt, turnedAround } from "./tumble";
 import { frameAt, keyOf, likelyLooks, lookOf, stingAt } from "./strandedLook";
 import { drawOutline, drawSting, STING_FRAMES } from "./strandedPictures";
 
@@ -34,6 +35,10 @@ interface Shown {
   way: number;
   brokenAt: number;
   recoil: { readonly side: number; age: number };
+  /** Der Haken zerrt an ihm. `side`: Dort steht die Figur. `flips`: Er stand noch und überschlägt sich. */
+  tug: { readonly side: number; readonly kind: "pulled" | "braced"; flips: boolean; age: number };
+  /** Rechenschritt des letzten Treffers, der ihm nichts getan hat. Dann sieht er auch nicht getroffen aus. */
+  unhurtAt: number;
   /** Zuletzt gezeigte Mitte in Feldern, für Splitter. */
   middle: Vec2;
 }
@@ -61,12 +66,33 @@ export class StrandedLayer {
     private readonly session: GameSession,
     private readonly snap: (value: number) => number,
     private readonly art: Pick<ArtProvider, "drawStranded" | "drawDanger">,
+    /** Den hier schleift gerade der Haken über den Boden. `hasLanded`: In diesem Bild schlägt er auf. */
+    private readonly dragged: (actor: StrandedState, feet: Vec2, hasLanded: boolean) => void,
   ) {}
 
   /** Er zuckt noch im Bild des Treffers. */
   flinch(id: ActorId, side: number): void {
     const shown = this.shown.get(id);
     if (shown) shown.recoil = { side, age: 0 };
+  }
+
+  /** Der Haken hat ihn erwischt: Es zieht ihn zur Seite `side`, oder er stemmt sich dagegen. */
+  tug(id: ActorId, side: number, kind: "pulled" | "braced"): void {
+    const shown = this.shown.get(id);
+    if (shown) shown.tug = { side, kind, flips: false, age: 0 };
+  }
+
+  /** Er stand noch, als ihn der Haken umwarf. */
+  flip(id: ActorId): void {
+    const shown = this.shown.get(id);
+    if (shown?.tug.age === 0) shown.tug.flips = true;
+  }
+
+  /** Dieser Treffer hat ihm nichts getan. */
+  spare(id: ActorId): void {
+    const shown = this.shown.get(id);
+    const hitAtTick = strandedOf(this.session.state).find((actor) => actor.id === id)?.hitAtTick;
+    if (shown && hitAtTick !== undefined) shown.unhurtAt = hitAtTick;
   }
 
   /** Seine Kruste ist eben gebrochen. */
@@ -115,7 +141,11 @@ export class StrandedLayer {
         shown.now = actor.position;
       }
       shown.recoil.age += seconds;
+      const { tug } = shown;
+      const wasPulled = tug.kind === "pulled" && tug.age < TUMBLE_SECONDS;
+      tug.age += seconds;
       this.place(actor, def, shown, blend, isClinging(actor, def, world));
+      if (wasPulled && seconds > 0) this.dragged(actor, { x: shown.middle.x, y: shown.middle.y + def.height / 2 }, tug.age >= TUMBLE_SECONDS);
     }
     for (const [id, { sprite, danger, sting }] of this.shown) {
       if (actors.some((actor) => actor.id === id)) continue;
@@ -142,13 +172,19 @@ export class StrandedLayer {
     const at = { x: from.x + (to.x - from.x) * blend, y: from.y + (to.y - from.y) * blend };
     const isMoving = Math.abs(to.x - from.x) / STEP_SECONDS > STANDING;
     // Der Treffer selbst zählt schon als vergangen, sobald der Schritt fertig ist, darum ein Schritt weniger.
-    const look = lookOf(actor, { isMoving, isClinging: hangs, sinceHit: since(actor.hitAtTick) - STEP_SECONDS, sinceBroken: since(shown.brokenAt) - STEP_SECONDS }, def.behavior);
+    const look = lookOf(actor, { isMoving, isClinging: hangs, sinceHit: actor.hitAtTick === shown.unhurtAt ? Infinity : since(actor.hitAtTick) - STEP_SECONDS, sinceBroken: since(shown.brokenAt) - STEP_SECONDS }, def.behavior);
     const { frames, danger: glowing } = this.picturesOf(def, look);
     const frame = frameAt(look, def, { action: actor.action, way: shown.way, seconds: this.seconds }, frames.length);
 
-    const x = this.snap(at.x * TILE_SIZE + recoilAt(shown.recoil.age, shown.recoil.side));
-    const y = this.snap((hangs ? at.y - def.height : at.y) * TILE_SIZE);
-    for (const image of [sprite, danger]) image.setOrigin(0.5, hangs ? 0 : 1).setPosition(x, y).setFlipX(actor.facing === "left");
+    const { tug } = shown;
+    const isLying = look.phase === "down";
+    const { lift, turn } = tumbleAt(tug.kind === "pulled" && isLying ? tug.age : Infinity, tug.side);
+    const flipped = tug.flips ? turn : 0;
+    const shift = turnedAround(flipped, (def.height * TILE_SIZE) / 2);
+    const brace = braceAt(tug.kind === "braced" && !isLying ? tug.age : Infinity, tug.side);
+    const x = this.snap(at.x * TILE_SIZE + recoilAt(shown.recoil.age, shown.recoil.side) + brace.x + shift.x);
+    const y = this.snap((hangs ? at.y - def.height : at.y) * TILE_SIZE - lift + shift.y);
+    for (const image of [sprite, danger]) image.setOrigin(0.5, hangs ? 0 : 1).setPosition(x, y).setFlipX(actor.facing === "left").setRotation(flipped + brace.lean);
     sprite.setTexture(frames[frame] ?? "");
     const glow = glowing[frame];
     danger.setVisible(glow !== undefined);
@@ -170,7 +206,7 @@ export class StrandedLayer {
     const [first = ""] = [...this.pictures.values()][0]?.frames ?? [];
     const sprite = this.stage.put(this.scene.add.image(0, 0, first), DEPTH.figures - 0.1);
     const danger = this.stage.put(this.scene.add.image(0, 0, first), DEPTH.danger).setVisible(false);
-    const shown: Shown = { sprite, danger, before: position, now: position, way: 0, brokenAt: -Infinity, recoil: { side: 1, age: Infinity }, middle: position };
+    const shown: Shown = { sprite, danger, before: position, now: position, way: 0, brokenAt: -Infinity, recoil: { side: 1, age: Infinity }, tug: { side: 1, kind: "braced", flips: false, age: BRACE_SECONDS }, unhurtAt: -1, middle: position };
     this.shown.set(id, shown);
     return shown;
   }

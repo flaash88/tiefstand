@@ -43,12 +43,13 @@ import {
 import { fitBundles } from "./bundles";
 import { fitFighter } from "./fighter";
 import { lastTile } from "./geometry";
-import { overlapsSolid } from "./movement";
+import { isStuckAt } from "./movement";
 import { spawnPoint } from "./objects";
 import { createSimulation } from "./simulation";
 import { SOLO_PLAYER } from "./soloSession";
 import type { Step } from "./step";
 import { strand } from "./strandings";
+import { TRAIL_LENGTH } from "./unstick";
 import type { World } from "./world";
 
 export type LoadResult = { readonly state: GameState; readonly savedAt: string } | { readonly problem: SaveProblem };
@@ -105,13 +106,13 @@ function fitToContent(state: GameState, content: GameContent, worldOf: (state: G
       return id !== null && onHotbar.has(id) && places.indexOf(id) === index ? id : null;
     }),
   });
-  const isStuck = ({ position }: PlayerState) => overlapsSolid(position, world, content.tuning.player);
+  const isStuck = ({ position }: PlayerState) => isStuckAt(position, world, content.tuning.player);
   /** Wer versetzt wird, steht nicht mehr neben der Person. Das Gespräch mit ihr ist damit vorbei. */
   const leftTalking = new Set(state.players.filter((player) => player.talk && isStuck(player)).map(({ id }) => id));
   const fitPlayer = (player: PlayerState): PlayerState => {
     return {
       ...player,
-      ...(isStuck(player) && { position: spawnPoint(content.map), velocity: { x: 0, y: 0 }, talk: null }),
+      ...(isStuck(player) && { position: spawnPoint(content.map), velocity: { x: 0, y: 0 }, talk: null, trail: [] }),
       inventory: fitItems(player.inventory),
       ...(player.fighter && { fighter: fitFighter(content, player.fighter) }),
       ...(player.hotbar && { hotbar: fitHotbar(player.hotbar) }),
@@ -285,6 +286,8 @@ const isPlayer = shape<PlayerState>({
   restPlace: orMissing(orNull(isText)),
   resting: orMissing(orNull(isText)),
   talk: orMissing(orNull(shape<TalkState>({ with: isText, standX: isNumber }))),
+  trail: orMissing((value) => listOf(isPoint)(value) && (value as readonly unknown[]).length <= TRAIL_LENGTH),
+  unstickSeconds: orMissing(isPositiveOrZero),
   selectedPlaceable: orNull(isText),
   hotbar: orMissing(shape<HotbarState>({ places: listOf(orNull(isText)), isArranged: isFlag })),
   control: shape<Control>({
@@ -292,6 +295,7 @@ const isPlayer = shape<PlayerState>({
     airborneSeconds: isPositiveOrZero,
     jumpBufferSeconds: isPositiveOrZero,
     mining: orNull(shape<NonNullable<Control["mining"]>>({ tile: shape(tilePos), seconds: isPositiveOrZero })),
+    building: orMissing(orNull(shape<NonNullable<Control["building"]>>({ at: shape(tilePos), seconds: isPositiveOrZero }))),
     lookSeconds: orMissing(isPositiveOrZero),
   }),
 });
@@ -305,7 +309,7 @@ const isActor = kinds<ActorState>({
     health: isPositiveOrZero,
     wetSeconds: isPositiveOrZero,
     crust: orNull(shape<Crust>({ hits: isPositiveOrZero, brokenSeconds: isPositiveOrZero })),
-    action: shape<ActorAction>({ phase: oneOf("idle", "announce", "attack", "open", "down"), elapsedSeconds: isPositiveOrZero, target: orNull(isText), struck: orMissing(listOf(isText)), wet: orMissing(isFlag) }),
+    action: shape<ActorAction>({ phase: oneOf("idle", "announce", "attack", "open", "down"), elapsedSeconds: isPositiveOrZero, target: orNull(isText), struck: orMissing(listOf(isText)), wet: orMissing(isFlag), isExposed: orMissing(isFlag) }),
     spawn: orMissing(isText),
     steadySeconds: orMissing(isPositiveOrZero),
     isOutwitted: orMissing(isFlag),

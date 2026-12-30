@@ -27,6 +27,11 @@ export type GameCommand =
   /** Geht jederzeit. Das Nachschwingen des letzten Schlags bleibt. */
   | { readonly type: "takeInHand"; readonly hand: Hand }
   | { readonly type: "eat"; readonly item: ItemId }
+  /**
+   * „Ich stecke fest“: ein kurzes Stück den Weg zurück, den die Figur gekommen ist. Mehrmals gedrückt geht es weiter zurück, aber
+   * langsamer als zu Fuß. Material, Luft und Leben bleiben. `notReady`: gleich nach dem letzten Mal, im Gespräch oder solange `isThreatened` gilt.
+   */
+  | { readonly type: "unstick" }
   | { readonly type: "setDifficulty"; readonly difficulty: Difficulty }
   /** Werkplatz im Hafen aufbauen, einmal für alle. */
   | { readonly type: "buildStation"; readonly station: StationId }

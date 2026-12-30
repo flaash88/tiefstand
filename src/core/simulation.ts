@@ -14,7 +14,7 @@ import { advanceActors } from "./actors";
 import { advanceBundles } from "./bundles";
 import { advanceClock } from "./clock";
 import { runCommand } from "./commands";
-import { currentTarget, miningProgress } from "./digging";
+import { buildPreview, currentTarget, miningProgress } from "./digging";
 import { worksWithTool } from "./fighter";
 import { trajectoryOf } from "./fighting";
 import { aimedObject, isInHarbor, nearbyObject, spawnPoint } from "./objects";
@@ -73,6 +73,7 @@ export function createSimulation(content: GameContent): Simulation {
         // Wer redet, arbeitet nicht. Ohne Rahmen gehört das Bild den beiden.
         targetTile: worksWithTool(player) && !player.talk ? currentTarget(content, state, world, player) : null,
         miningProgress: miningProgress(world, player),
+        buildPreview: worksWithTool(player) && !player.talk && !player.control.lastInput.mine ? buildPreview(content, state, world, player) : null,
         nearbyObject: nearbyObject(content, state, world, player)?.id ?? null,
         aimedObject: aimedObject(content, state, world, player)?.id ?? null,
         inHarbor: isInHarbor(content, state, player),

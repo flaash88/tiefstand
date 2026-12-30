@@ -45,7 +45,7 @@ Diese Liste sorgt dafür, dass nichts Übliches vergessen wird. Sie stammt vom 2
 
 ## Bis zum Test des ganzen Riffs
 
-- [ ] Durch Stege fallen und von unten hindurchspringen (F15)
+- [x] Durch Stege fallen und von unten hindurchspringen (F15)
 - [ ] Bauvorschau mit Grund, Halten baut weiter (F15, M19)
 - [ ] Rezept anheften, Punkt an Neuem (M19)
 - [ ] Wirkung vom Essen mit Restzeit, Füllstand am Hilfsmittel (M19)

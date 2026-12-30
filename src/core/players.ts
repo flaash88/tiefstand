@@ -1,7 +1,7 @@
 import { IDLE_INPUT, STEP_SECONDS, type GameContent, type InputFrame, type PlayerId, type PlayerState } from "../contracts";
 import { blackOut, comeRound } from "./blackout";
 import { gather, secure } from "./bundles";
-import { build, mine } from "./digging";
+import { keepBuilding, mine } from "./digging";
 import { bestTool } from "./inventory";
 import { airFactorOf, boostOf, createFighter, worksWithTool } from "./fighter";
 import { act, paceOf, prepareFighter } from "./fighting";
@@ -11,6 +11,7 @@ import { isInHarbor, nearbyObject, spawnPoint } from "./objects";
 import { isThreatened } from "./stranded";
 import { keepResting, nearbyRestPlace, rest } from "./resting";
 import { emit, findPlayer, updatePlayer, updateProgress, type Step } from "./step";
+import { leaveTrail } from "./unstick";
 import { facePartner, startTalk, talkInput } from "./talks";
 
 export function createPlayer({ map, tuning }: GameContent, id: PlayerId): PlayerState {
@@ -27,6 +28,7 @@ export function createPlayer({ map, tuning }: GameContent, id: PlayerId): Player
     gathered: { counts: {} },
     blackout: null,
     ...(tuning.combat && { fighter: createFighter(tuning.combat) }),
+    trail: [spawnPoint(map)],
     selectedPlaceable: null,
     control: { lastInput: IDLE_INPUT, airborneSeconds: 0, jumpBufferSeconds: 0, mining: null },
   };
@@ -74,8 +76,8 @@ export function stepPlayer(step: Step, before: PlayerState, input: InputFrame): 
   // Wer kämpft oder ausweicht, hat die Hände nicht frei.
   const isFree = worksWithTool(swimsNow ?? before) && !swimsNow?.fighter?.action;
   mine(step, id, isFree ? input : { ...input, mine: false }, !lastInput.mine);
-  // Mit freiem Zielpunkt zieht man beim Halten ganze Reihen. Ohne ihn wüsste niemand, wo die nächste Planke landet.
-  if (isFree && input.build && (!lastInput.build || input.aim)) build(step, id);
+  keepBuilding(step, id, isFree ? input : { ...input, build: false }, !lastInput.build);
+  leaveTrail(step, id);
 }
 
 function breathe(step: Step, id: PlayerId): void {

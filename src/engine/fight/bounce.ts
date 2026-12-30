@@ -65,3 +65,21 @@ export function bounceAt(age: number, side: number, room: number): Bounce {
   const eased = 1 - (1 - share) ** 2;
   return { x: back * eased, y: -HIGH * 4 * share * (1 - share), turn: side * 2 * Math.PI * eased };
 }
+
+/** So fein wird gesucht: Drehung im Bogenmaß und Abstand am Schaft in Bildpunkten der Welt. */
+const NUDGE = 0.02;
+const ALONG = 2;
+
+/**
+ * Steckt sie in einem Tier, das hinfällt, dann schiebt der Boden ihr hinteres Ende hoch: So weit dreht sie sich um die Spitze `tip`,
+ * bis der Schaft nirgends mehr im Fels steckt. `length`: von der Spitze bis zum hinteren Ende. Ist nirgends Platz, bleibt sie, wie sie war.
+ */
+export function clearOf(heading: number, tip: Vec2, length: number, isFree: (at: Vec2) => boolean): number {
+  const side = Math.cos(heading) < 0 ? -1 : 1;
+  const fits = (angle: number) => {
+    for (let along = length; along > length / 4; along -= ALONG) if (!isFree({ x: tip.x - Math.cos(angle) * along, y: tip.y - Math.sin(angle) * along })) return false;
+    return true;
+  };
+  for (let turn = 0; turn < Math.PI; turn += NUDGE) if (fits(heading + side * turn)) return heading + side * turn;
+  return heading;
+}

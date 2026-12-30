@@ -34,6 +34,12 @@ export interface TileDef {
    * trotzdem dicht (`solid: false, holdsWater: true`), ein Gitter ist umgekehrt.
    */
   readonly holdsWater?: boolean;
+  /**
+   * Trägt die Figur nur von oben, etwa ein Steg: Von unten kommt sie hindurch, mit S und Springen fällt sie hinunter.
+   * Eine einzelne Lage hält sie auch seitlich nicht auf, zwei übereinander sind eine Wand.
+   * Für alles andere, auch für Tiere, Geschosse und Wasser, bleibt das Feld so fest, wie `solid` und `holdsWater` sagen.
+   */
+  readonly oneWay?: boolean;
   readonly climbable: boolean;
   /** Wächst auf dem Feld darunter: Baut es jemand ab, löst sich der Bewuchs mit, auch mehrere Felder hoch. */
   readonly growth?: boolean;

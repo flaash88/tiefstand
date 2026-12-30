@@ -53,6 +53,8 @@ export interface GameEventMap {
   itemCollected: ByPlayer & ItemStack & { source: "mined" | "pickup" | "gift" | "loot"; at?: Vec2 };
   itemCrafted: ByPlayer & { recipe: RecipeId; result: ItemStack };
   tileMined: ByPlayer & TilePos & { tile: TileId };
+  /** „Ich stecke fest“ hat die Figur versetzt. */
+  playerUnstuck: ByPlayer & { from: Vec2; to: Vec2 };
   tileBuilt: ByPlayer & TilePos & { tile: TileId };
 
   playerJumped: ByPlayer;
@@ -108,9 +110,12 @@ export interface GameEventMap {
   strandedAttacked: OfStranded;
   /** Im Rollen gegen etwas Festes geprallt. `side`: Dort steht es, -1 links, 1 rechts. Danach liegt er offen. */
   strandedCrashed: OfStranded & { side: -1 | 1 };
-  /** Ein Treffer eines Spielers. `isLast`: Das war der letzte, er wirkt doppelt so stark. */
+  /**
+   * Ein Treffer eines Spielers. `isLast`: Das war der letzte, er wirkt doppelt so stark. `tug` gibt es nur, wenn die Waffe zieht:
+   * `pulled` holt ihn heran und wirft ihn um. `braced`: Er lag eben erst, stemmt sich dagegen und bleibt stehen.
+   */
   strandedHit: OfStranded &
-    ByPlayer & { weapon: ItemId; heavy: boolean; damage: number; crusted: boolean; weakSpot: boolean; isLast: boolean };
+    ByPlayer & { weapon: ItemId; heavy: boolean; damage: number; crusted: boolean; weakSpot: boolean; isLast: boolean; tug?: "pulled" | "braced" };
   /** `cracked`: Ein schwerer Treffer mehr, sie hält noch. `broken`: aufgeschlagen. `dissolved`: vom Wasser gelöst. `returned`: wieder ganz. */
   crustChanged: OfStranded & { change: "cracked" | "broken" | "dissolved" | "returned" };
   /** War trocken und ist jetzt nass. Wie lange, steht in `StrandedState.wetSeconds`. */
