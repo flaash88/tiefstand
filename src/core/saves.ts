@@ -285,6 +285,7 @@ const isPlayer = shape<PlayerState>({
   restPlace: orMissing(orNull(isText)),
   resting: orMissing(orNull(isText)),
   talk: orMissing(orNull(shape<TalkState>({ with: isText, standX: isNumber }))),
+  finds: orMissing(listOf(isText)),
   selectedPlaceable: orNull(isText),
   hotbar: orMissing(shape<HotbarState>({ places: listOf(orNull(isText)), isArranged: isFlag })),
   control: shape<Control>({

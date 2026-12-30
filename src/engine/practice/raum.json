@@ -109,6 +109,22 @@
       }
     },
     {
+      "id": "oar-blade",
+      "kind": "weapon",
+      "slot": "melee",
+      "light": {"kind": "strike", "windupSeconds": 0.15, "activeSeconds": 0.1, "recoverSeconds": 0.3, "damage": 10, "reach": 2.5, "knockback": 6, "wide": true},
+      "heavy": {
+        "kind": "strike",
+        "windupSeconds": 0.3,
+        "activeSeconds": 0.35,
+        "recoverSeconds": 0.35,
+        "damage": 18,
+        "reach": 2.5,
+        "knockback": 8,
+        "counters": {"wetThrowFactor": 2}
+      }
+    },
+    {
       "id": "harpoon",
       "kind": "weapon",
       "slot": "ranged",
@@ -161,7 +177,7 @@
       "drops": [{"item": "shell-shard", "count": 1}]
     }
   ],
-  "names": {"boat-hook": "Bootshaken", "salt-hammer": "Salzhammer", "harpoon": "Harpune", "bucket": "Schöpfeimer", "algae-soup": "Algensuppe", "shell-shard": "Panzersplitter", "crab-claw": "Schere", "venom-sac": "Giftblase"},
+  "names": {"boat-hook": "Bootshaken", "salt-hammer": "Salzhammer", "harpoon": "Harpune", "oar-blade": "Ruderblatt", "bucket": "Schöpfeimer", "algae-soup": "Algensuppe", "shell-shard": "Panzersplitter", "crab-claw": "Schere", "venom-sac": "Giftblase"},
   "texts": {
     "title": "Übungsraum",
     "keys": [["Alt + 1–6", "Lage"], ["R", "noch einmal"], ["N", "Nacht oder Tag"]],

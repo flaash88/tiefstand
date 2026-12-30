@@ -88,6 +88,8 @@ export interface GameEventMap {
   playerDodged: ByPlayer;
   /** `by` hat getroffen. `from` ist die Stelle, von der der Stoß kommt. `health` ist, was bleibt. */
   playerHurt: ByPlayer & { by: SpeciesId; damage: number; health: number; from: Vec2 };
+  /** Einen Angriff von `by` abgefangen: kein Schaden, kein Stoß. `from` wie bei `playerHurt`. Trifft der Gegenschlag, folgt `strandedHit`. */
+  attackCaught: ByPlayer & { weapon: ItemId; by: SpeciesId; from: Vec2 };
   /** Das Leben ist unter ein Viertel gefallen. Kommt erst wieder, wenn es dazwischen darüber war. */
   healthLow: ByPlayer & { health: number };
   foodEaten: ByPlayer & { food: ItemId };
@@ -108,9 +110,12 @@ export interface GameEventMap {
   strandedAttacked: OfStranded;
   /** Im Rollen gegen etwas Festes geprallt. `side`: Dort steht es, -1 links, 1 rechts. Danach liegt er offen. */
   strandedCrashed: OfStranded & { side: -1 | 1 };
-  /** Ein Treffer eines Spielers. `isLast`: Das war der letzte, er wirkt doppelt so stark. */
+  /**
+   * Ein Treffer eines Spielers. `isLast`: Das war der letzte, er wirkt doppelt so stark. `isCounter`: der Gegenschlag nach dem
+   * Abfangen, im selben Augenblick wie `attackCaught`.
+   */
   strandedHit: OfStranded &
-    ByPlayer & { weapon: ItemId; heavy: boolean; damage: number; crusted: boolean; weakSpot: boolean; isLast: boolean };
+    ByPlayer & { weapon: ItemId; heavy: boolean; damage: number; crusted: boolean; weakSpot: boolean; isLast: boolean; isCounter?: boolean };
   /** `cracked`: Ein schwerer Treffer mehr, sie hält noch. `broken`: aufgeschlagen. `dissolved`: vom Wasser gelöst. `returned`: wieder ganz. */
   crustChanged: OfStranded & { change: "cracked" | "broken" | "dissolved" | "returned" };
   /** War trocken und ist jetzt nass. Wie lange, steht in `StrandedState.wetSeconds`. */

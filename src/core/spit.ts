@@ -33,7 +33,10 @@ export function advanceSpit(step: Step, shot: SpitState): SpitState | null {
   const target = step.state.players.find((player) => !isSafe(player) && touches(step.content, player, position));
   if (target) {
     const attack = step.content.species?.find(({ id }) => id === shot.species)?.attack;
-    if (attack) hurtPlayer(step, target.id, { by: shot.species, damage: attack.damage, from: shot.position, knockback: attack.knockback });
+    if (attack) {
+      const { damage, knockback, breaksGuard } = attack;
+      hurtPlayer(step, target.id, { by: shot.species, attacker: shot.actor, damage, from: shot.position, knockback, breaksGuard });
+    }
     return land("player");
   }
   if (isSolidAt(world, position)) return land("ground");

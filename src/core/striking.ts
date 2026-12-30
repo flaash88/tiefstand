@@ -22,6 +22,8 @@ import type { World } from "./world";
 
 /** So weit nach beiden Seiten des Ziels trifft ein Schlag, als Kosinus des Winkels: rund 60 Grad. */
 const SWEEP = 0.5;
+/** Beim breiten Schlag ist es alles vor der Figur. */
+const WIDE_SWEEP = 0;
 /** Wer so nah steht, wird auch schräg getroffen. */
 const TOUCH = 0.5;
 /** Auf diesen Abstand holt einen der Haken heran, von Mitte zu Mitte. */
@@ -104,7 +106,7 @@ export function sweep(step: Step, id: PlayerId, action: Extract<FighterAction, {
   for (const actor of strandedOf(step.state)) {
     if (struck.includes(actor.id) || !isReached(content, world, hand, actor, attack.reach)) continue;
     const way = directionTo(hand, boxOf(content, actor).middle);
-    const isAhead = !way || way.x * action.aim.x + way.y * action.aim.y >= SWEEP;
+    const isAhead = !way || way.x * action.aim.x + way.y * action.aim.y >= (attack.wide ? WIDE_SWEEP : SWEEP);
     if (!attack.around && !isAhead && gapToStranded(content, hand, actor) > TOUCH) continue;
     struck.push(actor.id);
     hitStranded(step, player, actor, attack, { weapon: action.weapon, heavy: action.heavy, factor: 1 });
@@ -117,10 +119,22 @@ interface Blow {
   readonly heavy: boolean;
   /** Zum Beispiel halber Schaden der Harpune aus der Nähe. */
   readonly factor: number;
+  readonly isCounter?: boolean;
+}
+
+/** Der Gegenschlag nach dem Abfangen trifft nur den Angreifer, und nur, wenn er nah genug ist. Meldet, ob er traf. */
+export function counter(step: Step, id: PlayerId, attacker: string, weapon: string, attack: StrikeDef): boolean {
+  const player = findPlayer(step.state, id);
+  const actor = findStranded(step.state, attacker);
+  if (!player || !actor || !isReached(step.content, step.worldOf(step.state), handOf(player, step.content), actor, attack.reach)) return false;
+  // Der Weg wächst mit dem Quadrat des Tempos, weil er gleichmäßig ausrutscht.
+  const throwFactor = actor.wetSeconds > 0 ? Math.sqrt(attack.counters?.wetThrowFactor ?? 1) : 1;
+  hitStranded(step, player, actor, { ...attack, knockback: attack.knockback * throwFactor }, { weapon, heavy: true, factor: 1, isCounter: true });
+  return true;
 }
 
 /** Ein Treffer: Grundschaden mal Essen, dann Schwachstelle, dann Kruste. Gerundet wird erst der Rest an Leben. */
-function hitStranded(step: Step, player: PlayerState, actor: StrandedState, attack: AttackDef, { weapon, heavy, factor }: Blow): void {
+function hitStranded(step: Step, player: PlayerState, actor: StrandedState, attack: AttackDef, { weapon, heavy, factor, isCounter }: Blow): void {
   const { combat } = step.content.tuning;
   const def = speciesOf(step.content, actor);
   if (!combat || !def) return;
@@ -137,7 +151,7 @@ function hitStranded(step: Step, player: PlayerState, actor: StrandedState, atta
   const health = Math.max(0, Math.round(actor.health - damage));
   const isLast = health === 0;
 
-  emit(step, "strandedHit", { ...nameOf(actor), player: player.id, weapon, heavy, damage: actor.health - health, crusted, weakSpot, isLast });
+  emit(step, "strandedHit", { ...nameOf(actor), player: player.id, weapon, heavy, damage: actor.health - health, crusted, weakSpot, isLast, ...(isCounter && { isCounter }) });
   updateStranded(step, actor.id, { health, isOutwitted: actor.isOutwitted || weakSpot, hitAtTick: step.state.tick });
   const hit = findStranded(step.state, actor.id);
   if (!hit) return;

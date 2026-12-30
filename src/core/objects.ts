@@ -15,14 +15,18 @@ export function spawnPoint(map: GameContent["map"]): PlayerState["position"] {
 
 /** Ist das Objekt gerade da? Aufgehobenes ist weg, alles andere richtet sich nach `when`. */
 export function isPresent(state: GameState, object: MapObject): boolean {
-  if (object.kind === "pickup" && state.progress.collectedPickups.includes(object.id)) return false;
+  if (object.kind === "pickup" && !object.forEach && state.progress.collectedPickups.includes(object.id)) return false;
   return allHold(state, object.when, null);
 }
+
+/** Ist es für diesen Spieler da? Einen Fund, den er schon hat, sieht nur er nicht mehr. */
+export const isPresentFor = (state: GameState, player: PlayerState | undefined, object: MapObject): boolean =>
+  isPresent(state, object) && !player?.finds?.includes(object.id);
 
 /** Steht als Ding auf einem Feld, das deshalb frei und dessen Boden stehen bleiben muss. Gilt auch, solange es noch nicht da ist. */
 export function occupiesTile(state: GameState, object: MapObject): boolean {
   if (object.kind === "spawn" || object.kind === "harbor" || object.kind === "stranded") return false;
-  return !(object.kind === "pickup" && state.progress.collectedPickups.includes(object.id));
+  return !(object.kind === "pickup" && !object.forEach && state.progress.collectedPickups.includes(object.id));
 }
 
 const isUsable = (object: MapObject) =>
@@ -40,7 +44,7 @@ export const isInReach = ({ tuning }: GameContent, world: World, player: PlayerS
   gapTo(player, object, tuning.player) <= tuning.player.reach && canReachTo(world, player, object, tuning.player);
 
 const canUse = (content: GameContent, state: GameState, world: World, player: PlayerState, object: MapObject) =>
-  isUsable(object) && isInReach(content, world, player, object) && isPresent(state, object);
+  isUsable(object) && isInReach(content, world, player, object) && isPresentFor(state, player, object);
 
 /** Das benutzbare Objekt unter dem freien Zielpunkt. */
 export function aimedObject(content: GameContent, state: GameState, world: World, player: PlayerState): MapObject | null {

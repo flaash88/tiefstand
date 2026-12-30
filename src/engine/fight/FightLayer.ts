@@ -229,6 +229,15 @@ export class FightLayer {
       particles.burst({ at, count: 12, colors: PAIN, velocity: { x: Math.sign(at.x - from.x) * 5, y: -2 }, spread: 4, seconds: 0.35 });
       this.rattle(2);
     });
+    events.on("attackCaught", ({ player, from }) => {
+      this.hold(HIT_STOP_SECONDS);
+      const feet = this.feetOf(player);
+      if (!feet) return;
+      const side = from.x < feet.x ? -1 : 1;
+      const at = { x: feet.x + side * 0.7, y: feet.y - this.content.tuning.player.height / 2 };
+      this.show("dust", side, { at, count: 12, colors: DUST, velocity: { x: side * 2, y: -2 }, spread: 5, seconds: 0.35 });
+      this.rattle(2);
+    });
     events.on("foodEaten", ({ player }) => {
       const feet = this.feetOf(player);
       if (feet) particles.burst({ at: { x: feet.x, y: feet.y - 1.3 }, count: 9, colors: SLIME, velocity: { x: 0, y: -1.4 }, spread: 1, seconds: 0.7, weight: 0 });

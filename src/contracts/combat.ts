@@ -46,6 +46,18 @@ export interface StrikeDef extends AttackBase {
   readonly breaksCrust?: boolean;
   /** Wirft um und unterbricht so auch einen Angriff. */
   readonly knocksDown?: boolean;
+  /** Breiter Schlag: trifft auch, wer schräg über oder unter dem Ziel ist. */
+  readonly wide?: boolean;
+  /**
+   * Schlägt nicht von selbst zu, sondern stellt sich quer: Den ersten Angriff von vorn in `activeSeconds` fängt er ab, und nur dessen
+   * Angreifer trifft er dann, wenn er in `reach` ist.
+   */
+  readonly counters?: CounterDef;
+}
+
+export interface CounterDef {
+  /** So viel weiter fliegt ein Nasser. Fehlt es, fliegt er so weit wie jeder andere. */
+  readonly wetThrowFactor?: number;
 }
 
 export interface ShotDef extends AttackBase {
@@ -161,6 +173,8 @@ export interface SpeciesAttack {
   /** Tempo beim Angriff: so schnell rollt der eine, so schnell fliegt die Spucke des anderen. */
   readonly speed?: number;
   readonly knockback: number;
+  /** Lässt sich mit nichts abfangen, etwa der große Schlag eines Bosses. */
+  readonly breaksGuard?: boolean;
 }
 
 // ---- Regeln für alle: `combat` in content/spielwerte.json ----
