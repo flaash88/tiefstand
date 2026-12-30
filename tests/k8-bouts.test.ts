@@ -8,7 +8,13 @@ import { createPractice, ROOM, withPracticeRoom } from "../src/engine/practice/p
 
 const content = withPracticeRoom(loadWorld(), "?kampf");
 
-function playBout(index: number) {
+/** So lange vor dem Zuschlagen weicht aus, wer aufpasst. */
+const LAST_MOMENT = 0.15;
+/** Wer aufpasst, holt nicht mehr aus, sobald ein Tier schon so lange ankündigt. */
+const WATCHFUL = 0.25;
+
+/** `dodges`: Sie weicht jedem angekündigten Angriff aus. Sonst haut sie nur drauf. */
+function playBout(index: number, dodges = false) {
   const bout = ROOM.bouts[index];
   if (!bout) throw new Error(`Lage ${index + 1} fehlt im Übungsraum`);
   const practice = createPractice(content);
@@ -55,11 +61,20 @@ function playBout(index: number) {
     if (!fighter.action && fighter.hand !== hand) session.dispatch({ type: "takeInHand", hand });
     const pour = isCrusted(enemy) && hasBucket && distance < 2.8 && !above;
     const moveX = distance > reach - 0.2 && !pour ? Math.sign(dx) : 0;
+    const { phase, elapsedSeconds, wet } = enemy.action;
+    const def = content.species?.find(({ id }) => id === enemy.species);
+    const announced = def && phase === "announce" ? (wet ? { ...def.attack, ...def.wetAttack } : def.attack).announceSeconds : null;
+    const isWary = dodges && announced !== null && elapsedSeconds > WATCHFUL;
+    // Dem rollenden Igel weicht man erst aus, wenn er da ist, und zwar an ihm vorbei.
+    const isRolling = def?.behavior === "roll" && !wet;
+    const isDue = isRolling ? phase === "attack" && distance < 2.5 : announced !== null && announced - elapsedSeconds <= LAST_MOMENT;
+    const evades = dodges && isDue;
     // Ein kurzer Klick lässt nach einem Schritt los. Halten zieht den Seestern herunter
     // oder bricht mit dem Hammer die Kruste.
-    const mine = !pour && (attack?.phase === "windup" ? heavy && !attack.isReleased : !fighter.action && distance <= reach);
+    const mine = !pour && (attack?.phase === "windup" ? heavy && !attack.isReleased : !fighter.action && distance <= reach && !isWary);
     session.step({
-      ...IDLE_INPUT, moveX, aim,
+      ...IDLE_INPUT, moveX: evades && isRolling ? Math.sign(dx) : moveX, aim,
+      dodge: evades,
       jump: above && !shoot && distance < 2 && tick % 40 < 2,
       build: !fighter.action && pour,
       mine,
@@ -107,6 +122,16 @@ describe("K8: Alle sechs Kämpfe im bestehenden Übungsraum", () => {
     expect(blows.length).toBeLessThanOrEqual(most);
   });
 
+  // Wasser ist der schnellste Weg, aber nicht gefahrlos.
+  it.each(["crab-bucket", "urchin"])("%s: Wer nur draufhaut, wird getroffen, wer ausweicht, nicht", (id) => {
+    const index = ROOM.bouts.findIndex((bout) => bout.id === id);
+    const [rash, careful] = [playBout(index), playBout(index, true)];
+    if (import.meta.env.VITE_TIEFSTAND_KAMPFPROBE === "1") console.warn(id, "ausgewichen", JSON.stringify(careful.result));
+    expect(rash.result.hits).toBeGreaterThanOrEqual(1);
+    expect(careful.result).toMatchObject({ isWon: true, hits: 0 });
+    expect(careful.result.seconds).toBeLessThanOrEqual(wetSeconds.max);
+  });
+
   it("lässt dem Seestern nach dem leichten Harpunentreffer genug Leben für den Haken", () => {
     const { hits } = playBout(ROOM.bouts.findIndex(({ id }) => id === "star"));
     const first = hits[0];
@@ -130,5 +155,8 @@ describe("K8: Alle sechs Kämpfe im bestehenden Übungsraum", () => {
     const dry = playBout(ROOM.bouts.findIndex(({ id }) => id === "crab-hammer")).result;
     expect(wet.isWon && dry.isWon).toBe(true);
     expect(wet.seconds).toBeLessThan(dry.seconds);
+    // Auch wer jedem Kneifen ausweicht, ist mit Wasser schneller.
+    const [wary, waryDry] = ["crab-bucket", "crab-hammer"].map((id) => playBout(ROOM.bouts.findIndex((bout) => bout.id === id), true).result.seconds);
+    expect(wary).toBeLessThan(waryDry ?? 0);
   });
 });

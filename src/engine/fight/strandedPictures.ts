@@ -63,6 +63,36 @@ export interface Outline {
   readonly danger: PixelImage | null;
 }
 
+/** So viele Spitzen stehen um den Igel. */
+const SPIKES = 17;
+const SPIKE_LENGTH = 11;
+/** Aufgestellt steht er auf den Spitzen. So hoch sitzt dann seine Mitte, als Anteil seiner Höhe. */
+const RAISED = 0.95;
+export const STING_FRAMES = 5;
+
+/** Die Spitzen beim Zustechen im Stehen, vom Körper bis dorthin, wo sie noch treffen. Der Boden ist die Unterkante. */
+export function drawSting({ width, height }: Pick<SpeciesDef, "width" | "height">, reach: number): readonly PixelImage[] {
+  const from = (width / 2) * TILE_SIZE;
+  const to = (width / 2 + reach) * TILE_SIZE;
+  const middle = Math.round(height * RAISED * TILE_SIZE);
+  return Array.from({ length: STING_FRAMES }, (_, i) => {
+    const sketch = new Sketch(Math.ceil(to) * 2 + 1, Math.ceil(to + middle));
+    const tip = from + ((to - from) * (i + 1)) / STING_FRAMES;
+    const root = Math.max(from - 2, tip - SPIKE_LENGTH);
+    for (let spike = 0; spike < SPIKES; spike++) {
+      // Vom Boden rechts über den Rücken bis zum Boden links.
+      const angle = Math.PI * (-0.14 + (1.28 * spike) / (SPIKES - 1));
+      const at = (distance: number) => [Math.ceil(to) + Math.cos(angle) * distance, sketch.height - 1 - middle - Math.sin(angle) * distance] as const;
+      sketch.line(...at(root), ...at(tip), DANGER);
+      // Am Ansatz dicker, vorn spitz.
+      const [x, y] = at(root);
+      const [bx, by] = at((root + tip) / 2);
+      sketch.line(x, y + 1, bx, by + 1, DANGER);
+    }
+    return sketch;
+  });
+}
+
 export function drawOutline({ behavior, width, height }: Pick<SpeciesDef, "behavior" | "width" | "height">, look: StrandedLook): readonly Outline[] {
   return Array.from({ length: FRAMES }, (_, i) => {
     const t = i / FRAMES;

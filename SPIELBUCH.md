@@ -592,9 +592,9 @@ Eimer, Schwamm und die vier neuen Hilfsmittel bleiben, wie sie sind.
 
 | Stufe | Wer | Leben | Schaden | Kruste | Verhalten | Schwäche | Nass |
 |---|---|---|---|---|---|---|---|
-| 1 | **Salzkrabbe** | 76 | 12 | klein, 2 schwere Treffer | läuft seitlich an, kneift | Rücken | wird langsam |
+| 1 | **Salzkrabbe** | 76 | 12 | klein, 2 schwere Treffer | läuft seitlich an, kneift | Rücken | wird langsam, flieht kurz und stellt sich dann |
 | 1 | **Spuckseestern** | 52 | 10 | – | klebt an Decken, spuckt im Bogen | Bootshaken holt ihn herunter | rutscht ab und fällt |
-| 1 | **Kalkigel** | 72 | 14 | klein, 2 schwere Treffer | rollt bergab | prallt von Wänden ab und liegt dann offen | kann nicht mehr rollen |
+| 1 | **Kalkigel** | 72 | 14 | klein, 2 schwere Treffer | rollt bergab | prallt von Wänden ab und liegt dann offen | kann nicht mehr rollen, sticht im Stehen ringsum zu |
 | 2 | **Moorhüpfer** | 28 | 10 | – | kommt zu dritt, springt | landet ungeschickt | **springt höher.** Besser trocken lassen. |
 | 2 | **Irrlichtqualle** | 20 | 12 | – | schwebt, lockt mit Licht in den Morast | jedes eigene Licht: Leuchtglas, Laterne, später die Leuchtpistole | folgt dem Wasser und lässt sich weglocken |
 | 2 | **Schlickaal** | 45 | 16 | groß | taucht im Morast auf und ab, verkrustet auf trockenem Boden | Blasen verraten ihn | wird weich, aber schnell |
@@ -605,22 +605,24 @@ Eimer, Schwamm und die vier neuen Hilfsmittel bleiben, wie sie sind.
 | 4 | **Schulschwarm** | 5 je Fisch | 6 | – | viele kleine, bilden eine Gestalt | Flächenangriffe | **formt sich schneller neu** |
 | 4 | **Türsteher** | 180 | 24 | groß | Hummer, der in einem Eingang wohnt | klopfen, dann kommt er heraus | öffnet die Scheren |
 
-**Abstimmung im Übungsraum:** Mit 66 Leben reichten in der Probe nass noch vier Hakentreffer. Mit 76 Leben für die Salzkrabbe und 72 für den Kalkigel sind es mit Rücken- oder Wandtreffer fünf bis sechs leichte Hakentreffer. Von vorn braucht die nasse Krabbe sieben, denn sie schaut die Figur auf der Flucht an. Der leichte Haken braucht 0,45 Sekunden je Schlag, der schwere Hammer 1,2 Sekunden. Die Kruste lässt die Hälfte des Schadens durch und braucht zwei schwere Schläge. Mitgebrachtes Wasser bleibt der schnellste Weg. Muss man Wasser erst holen, ist der Hammer schneller. Gegen die intakte Kruste kann eine Harpune allein länger brauchen. Der Spuckseestern hat nach einem leichten Harpunentreffer aus mindestens zwei Feldern Entfernung noch 33 von 52 Leben. Der schwere Schuss macht weiter 18 Schaden und hält das Tier an der Leine.
+**Abstimmung im Übungsraum:** Mit 66 Leben reichten in der Probe nass noch vier Hakentreffer. Mit 76 Leben für die Salzkrabbe und 72 für den Kalkigel sind es mit Rücken- oder Wandtreffer fünf bis sechs leichte Hakentreffer. Von vorn braucht die nasse Krabbe sieben, denn sie schaut die Figur dabei an. Der leichte Haken braucht 0,45 Sekunden je Schlag, der schwere Hammer 1,2 Sekunden. Die Kruste lässt die Hälfte des Schadens durch und braucht zwei schwere Schläge. Mitgebrachtes Wasser bleibt der schnellste Weg. Muss man Wasser erst holen, ist der Hammer schneller. Gegen die intakte Kruste kann eine Harpune allein länger brauchen. Der Spuckseestern hat nach einem leichten Harpunentreffer aus mindestens zwei Feldern Entfernung noch 33 von 52 Leben. Der schwere Schuss macht weiter 18 Schaden und hält das Tier an der Leine.
 
 Die Probe auf „Normal“ misst wie die Ergebnisanzeige ab der ersten Ankündigung oder dem ersten Treffer. Die Dreierlage zählt bis zum letzten Gegner und hat ein eigenes Zeitfenster von 8 bis 12 Sekunden.
 
 | Lage | Ausrüstung | Gemessen | Ziel |
 |---|---|---|---|
 | 1 | Krabbe, Haken | 6,12 s | 4–7 s |
-| 2 | Krabbe, Haken und Eimer | 3,48 s, 7 Hakentreffer von vorn | 2,5–7 s |
+| 2 | Krabbe, Haken und Eimer | 3,60 s, 7 Hakentreffer von vorn | 2,5–7 s |
 | 3 | Krabbe, Salzhammer | 4,80 s | 4–7 s |
 | 4 | Seestern, Harpune und Haken | 4,33 s | 4–7 s |
 | 5 | Igel, Wand, Haken und Eimer | 3,50 s, 5 Hakentreffer | 2,5–7 s |
-| 6 | Alle drei | 9,90 s | 8–12 s |
+| 6 | Alle drei | 10,50 s | 8–12 s |
+
+**Wasser ist der schnellste Weg, aber nicht gefahrlos.** Die Werte oben gelten für jemanden, der nur draufhaut. In Lage 2 und 5 wird er dabei mindestens einmal getroffen. Wer jedem Angriff ausweicht, gewinnt beide ohne Treffer, Lage 2 in 5,32 und Lage 5 in 6,20 Sekunden. Genauso vorsichtig gespielt braucht der Hammer in Lage 3 länger, 6,53 Sekunden.
 
 **Beute:** Jeder lässt sicher ein Stück zurück, nur die Möwenbande nicht. Wer seine Schwäche ausnutzt, bekommt zwei. Der Schulschwarm greift als ein Gegner an. Die Stücke sind sofort in der Tasche. Man sieht sie trotzdem: Sie springen aus dem Tier, liegen kurz am Boden und fliegen dann zur Figur.
 
-**Sie reagieren auf das, was geschieht:** Die Krabbe sucht nach dem ersten Guss Schutz. Sie flieht seitwärts und schaut die Figur dabei an. Ihr Rücken zählt nur, wenn man wirklich hinter sie kommt, also nicht auf der Flucht und nicht, solange man noch halb in ihr steht. Der Igel wechselt nach einem Aufprall die Richtung, der Rostkrebs holt sich seinen Schild zurück. Man sieht es immer kommen. Dazu verschiedene Lagen: Höhe, Enge, Regen, Wasser daneben, zwei Arten zusammen.
+**Sie reagieren auf das, was geschieht:** Die Krabbe flieht nach dem ersten Guss etwa eine Sekunde lang seitwärts und schaut die Figur dabei an. Dann stellt sie sich und kneift, langsamer angekündigt als trocken, aber mit vollem Schaden. Rückt man ihr auf der Flucht direkt nach, hält sie früher an und schnappt nach dem Verfolger, danach flieht sie nicht mehr. Wer hinter sie kommt oder rechtzeitig ausweicht, bleibt unverletzt. Ihr Rücken zählt nur, wenn man wirklich hinter sie kommt, also nicht auf der Flucht und nicht, solange man noch halb in ihr steht. Der nasse Igel schiebt sich langsam heran, stellt die Stacheln auf und sticht nach allen Seiten zu. Hinter ihm ist man also nicht sicher, nur auf Abstand oder mit einem Satz im richtigen Augenblick. Danach kippt er um und liegt offen. Trocken wechselt er nach einem Aufprall die Richtung, der Rostkrebs holt sich seinen Schild zurück. Man sieht es immer kommen. Dazu verschiedene Lagen: Höhe, Enge, Regen, Wasser daneben, zwei Arten zusammen.
 
 ### Die ersten drei, genau
 
@@ -629,8 +631,12 @@ Für den ersten Kampftest. Zeiten in Sekunden.
 | Wer | Tempo | Reichweite | Ankündigung | Angriff | danach offen | bis zum nächsten |
 |---|---|---|---|---|---|---|
 | Salzkrabbe | 4 | 1,5 | 0,5 | 0,2 | 0,7 | 1,2 |
+| Salzkrabbe, nass | 1,6 | 1,5 | 0,7 | 0,2 | 0,7 | 1,2 |
 | Spuckseestern | 1 | 8 | 0,6 | Spucke fliegt 9 Felder je s | 0,8 | 1,8 |
 | Kalkigel | rollt 9 | Berührung | 0,7 | bis zur Wand, höchstens 2 | 1,5 | 1,5 |
+| Kalkigel, nass | 1,6 | 1,2 nach allen Seiten | 0,9 | 0,25 | 1 | 1,5 |
+
+Der Schaden bleibt nass gleich. Die Flucht der Krabbe dauert 1 Sekunde, nach einem Verfolger schnappt sie frühestens nach 0,4.
 
 | Waffe | Ausholen | trifft | Nachschwingen |
 |---|---|---|---|

@@ -2,7 +2,7 @@ import type { StrandedState } from "../contracts";
 import { lastTile } from "./geometry";
 import { crash, decide, isForgotten, swim } from "./hunting";
 import type { Step } from "./step";
-import { findStranded, isCrusted, move, recover, settle, soak, speciesOf, strandedOf, updateStranded, weather } from "./stranded";
+import { findStranded, isCrusted, isRollingAttack, move, recover, settle, soak, speciesOf, strandedOf, updateStranded, weather } from "./stranded";
 import type { World } from "./world";
 
 /** Lässt alle Gestrandeten einen Schritt weitermachen. */
@@ -36,7 +36,7 @@ function advanceStranded(step: Step, before: StrandedState, world: World, splash
   const travel = decide(step, id, world);
   const next = findStranded(step.state, id);
   if (!next) return;
-  const isRolling = next.action.phase === "attack" && def.behavior === "roll";
+  const isRolling = next.action.phase === "attack" && isRollingAttack(def, next.action);
   const side = move(step, next, def, world, travel, !isRolling);
   const now = findStranded(step.state, id);
   if (isRolling && side !== 0 && now) crash(step, now, side);

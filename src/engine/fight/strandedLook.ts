@@ -1,5 +1,5 @@
-import type { SpeciesDef, StrandedLook, StrandedState } from "../../contracts";
-import { isCrusted } from "../../core/stranded";
+import type { ActorAction, SpeciesDef, StrandedLook, StrandedState } from "../../contracts";
+import { attackOf, isCrusted } from "../../core/stranded";
 
 /** So lange sieht er nach einem Treffer getroffen aus. */
 export const HURT_SECONDS = 0.18;
@@ -20,10 +20,22 @@ export interface Facts {
   readonly sinceBroken: number;
 }
 
-export function lookOf(actor: StrandedState, { isMoving, isClinging, sinceHit, sinceBroken }: Facts): StrandedLook {
+/** Der nasse Igel sticht im Stehen zu. Das Bild fürs Angreifen zeigt ihn rollend, darum bleibt er dabei aufgestellt wie beim Ankündigen. */
+const isStinging = ({ phase, wet }: ActorAction, behavior?: SpeciesDef["behavior"]) => phase === "attack" && wet === true && behavior === "roll";
+
+/** So weit sind seine Stacheln beim Zustechen gerade draußen, 0 bis 1. `null`: Er sticht nicht. */
+export function stingAt(action: ActorAction, def: Pick<SpeciesDef, "behavior" | "attack" | "wetAttack">): number | null {
+  if (!isStinging(action, def.behavior)) return null;
+  const share = Math.min(1, action.elapsedSeconds / attackOf(def, action).attackSeconds);
+  // Schnell heraus, langsamer zurück.
+  return Math.sin(Math.PI * share ** 0.6);
+}
+
+export function lookOf(actor: StrandedState, { isMoving, isClinging, sinceHit, sinceBroken }: Facts, behavior?: SpeciesDef["behavior"]): StrandedLook {
   if (actor.isRescued) return { phase: "idle", moving: true, crust: "none", wet: false, clinging: false, hurt: false, rescued: true };
   const isCracking = sinceBroken < CRACK_SECONDS;
-  const phase = isCracking ? "idle" : actor.action.phase;
+  const shown = isStinging(actor.action, behavior) ? "announce" : actor.action.phase;
+  const phase = isCracking ? "idle" : shown;
   return {
     phase,
     moving: phase === "idle" && isMoving && !isCracking,
@@ -48,15 +60,16 @@ export const keyOf = (species: string, { phase, moving, crust, wet, clinging, hu
 /** `way`: zurückgelegter Weg in Feldern, rückwärts zählt er herunter. `seconds`: irgendeine laufende Zeit. */
 export function frameAt(
   { phase, moving, rescued }: StrandedLook,
-  { behavior, attack }: Pick<SpeciesDef, "behavior" | "attack">,
-  { elapsedSeconds, way, seconds }: { readonly elapsedSeconds: number; readonly way: number; readonly seconds: number },
+  def: Pick<SpeciesDef, "behavior" | "attack" | "wetAttack">,
+  { action, way, seconds }: { readonly action: ActorAction; readonly way: number; readonly seconds: number },
   frames: number,
 ): number {
-  const once = (duration: number) => Math.min(frames - 1, Math.floor((elapsedSeconds / duration) * frames + 1e-6));
+  const attack = attackOf(def, action);
+  const once = (duration: number) => Math.min(frames - 1, Math.floor((action.elapsedSeconds / duration) * frames + 1e-6));
   const circle = (turns: number) => Math.floor((((turns % 1) + 1) % 1) * frames);
-  if (phase === "announce") return once(attack.announceSeconds);
+  if (phase === "announce") return action.phase === "attack" ? frames - 1 : once(attack.announceSeconds);
   if (phase === "open") return once(attack.openSeconds);
-  if (phase === "attack") return behavior === "roll" ? circle(way / ROLL_FIELDS) : once(attack.attackSeconds);
+  if (phase === "attack") return def.behavior === "roll" ? circle(way / ROLL_FIELDS) : once(attack.attackSeconds);
   return moving && !rescued ? circle(way) : Math.floor(seconds * CALM_FPS) % frames;
 }
 
