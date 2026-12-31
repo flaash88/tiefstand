@@ -515,17 +515,44 @@ const SWIM_SPEED = 0.8;
 /** So tief unter der Oberfläche schwimmt er am liebsten. */
 const SWIM_DEPTH = 0.25;
 
-/** Schwimmt gemächlich hin und her. Ist kein Wasser mehr da, liegt er ruhig, wo er ist. */
+/** So weit entfernt es sich von seiner Stelle. */
+const ROAM = 4;
+/** So nah kommt jemand, den es wiedererkennt. */
+const GREETS = 7;
+/** Näher muss es nicht heran. */
+const BESIDE = 1;
+
+/** Wer ihm gerade am nächsten ist und es sehen kann. Es weiß noch, wer ihm geholfen hat. */
+function friendOf({ state, content }: Step, actor: StrandedState, def: SpeciesDef, world: World): Vec2 | null {
+  const eye = middleOf(actor, def);
+  const chests = state.players
+    .filter(({ presence, blackout }) => presence === "here" && !blackout)
+    .map(({ position }) => ({ x: position.x, y: position.y - content.tuning.player.height / 2 }))
+    // Es reckt sich auch über den Rand, sonst verlöre es jeden aus den Augen, der einen Schritt zurücktritt.
+    .filter((chest) => Math.hypot(chest.x - eye.x, chest.y - eye.y) <= GREETS && [0, 1].some((up) => isLineOpen(world, { x: eye.x, y: eye.y - up }, chest)));
+  return chests.toSorted((a, b) => Math.abs(a.x - eye.x) - Math.abs(b.x - eye.x))[0] ?? null;
+}
+
+/** Schwimmt gemächlich hin und her und kommt herüber, wenn jemand da ist. Ist kein Wasser mehr da, liegt er ruhig, wo er ist. */
 export function swim(step: Step, actor: StrandedState, def: SpeciesDef, world: World): boolean {
   const { x, y } = actor.position;
   if (!world.isUnderWater(x, y - EPSILON * 10)) return false;
   const fits = (at: Vec2, side: number) =>
     !overlapsSolid(at, world, def) && world.isUnderWater(at.x + (side * def.width) / 2, at.y - def.height / 2);
-  let side = forward(actor);
+  const friend = friendOf(step, actor, def, world);
+  const away = x - actor.home.x;
+  let side = friend ? sideOf(x, friend.x) : forward(actor);
   const wayOf = (to: number) => ({ x: x + to * SWIM_SPEED * STEP_SECONDS, y });
-  // Beim Eintauchen passt noch keine Seite, dann bleibt er bei seiner.
-  if (!fits(wayOf(side), side) && fits(wayOf(-side), -side)) side = -side;
-  const next = fits(wayOf(side), side) ? wayOf(side) : { x, y };
+  const isBlocked = (to: number) => !fits(wayOf(to), to);
+  const isLeaving = Math.abs(away) > ROAM && Math.sign(away) === side;
+  if (!friend && (isLeaving || isBlocked(side))) {
+    // Liegt zwischen ihm und seiner Gegend eine Wand, ist die Gegend jetzt hier.
+    if (Math.abs(away) > ROAM && (isBlocked(side) || isBlocked(-side))) updateStranded(step, actor.id, { home: actor.position });
+    // Beim Eintauchen passt noch keine Seite, dann bleibt er bei seiner.
+    if (!isBlocked(-side)) side = -side;
+  }
+  const isWaiting = friend !== null && (isLeaving || Math.abs(friend.x - x) < BESIDE);
+  const next = !isWaiting && fits(wayOf(side), side) ? wayOf(side) : { x, y };
   // Er hält sich knapp unter der Oberfläche, solange der Grund es zulässt.
   const isTooHigh = !world.isUnderWater(x, y - def.height - SWIM_DEPTH);
   const deeper = { x: next.x, y: y + (isTooHigh ? 1 : -1) * SWIM_SPEED * 0.4 * STEP_SECONDS };

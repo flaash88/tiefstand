@@ -32,7 +32,8 @@ export function stingAt(action: ActorAction, def: Pick<SpeciesDef, "behavior" | 
 }
 
 export function lookOf(actor: StrandedState, { isMoving, isClinging, sinceHit, sinceBroken }: Facts, behavior?: SpeciesDef["behavior"]): StrandedLook {
-  if (actor.isRescued) return { phase: "idle", moving: true, crust: "none", wet: false, clinging: false, hurt: false, rescued: true };
+  const mark = actor.mark !== undefined && { mark: actor.mark };
+  if (actor.isRescued) return { phase: "idle", moving: true, crust: "none", wet: false, clinging: false, hurt: false, rescued: true, ...mark };
   const isCracking = sinceBroken < CRACK_SECONDS;
   const shown = isStinging(actor.action, behavior) ? "announce" : actor.action.phase;
   const phase = isCracking ? "idle" : shown;
@@ -44,6 +45,7 @@ export function lookOf(actor: StrandedState, { isMoving, isClinging, sinceHit, s
     clinging: isClinging,
     hurt: !isCracking && sinceHit < HURT_SECONDS,
     rescued: false,
+    ...mark,
   };
 }
 
@@ -54,8 +56,8 @@ function crustOf(actor: StrandedState): StrandedLook["crust"] {
   return Math.max(wetSeconds, crust.brokenSeconds) <= FADING_SECONDS ? "fading" : "none";
 }
 
-export const keyOf = (species: string, { phase, moving, crust, wet, clinging, hurt, rescued }: StrandedLook): string =>
-  ["stranded", species, phase, moving, crust, wet, clinging, hurt, rescued].join("-");
+export const keyOf = (species: string, { phase, moving, crust, wet, clinging, hurt, rescued, mark = "" }: StrandedLook): string =>
+  ["stranded", species, phase, moving, crust, wet, clinging, hurt, rescued, mark].join("-");
 
 /** `way`: zurückgelegter Weg in Feldern, rückwärts zählt er herunter. `seconds`: irgendeine laufende Zeit. */
 export function frameAt(
@@ -74,7 +76,7 @@ export function frameAt(
 }
 
 /** Alles, was in einem Kampf vorkommen kann, das Wichtigste zuerst. So ist es gemalt, bevor es jemand braucht. */
-export function likelyLooks({ behavior, crustHits }: Pick<SpeciesDef, "behavior" | "crustHits">): readonly StrandedLook[] {
+export function likelyLooks({ behavior, crustHits }: Pick<SpeciesDef, "behavior" | "crustHits">, mark?: string): readonly StrandedLook[] {
   const shells: readonly Pick<StrandedLook, "crust" | "wet">[] =
     crustHits === undefined
       ? [{ crust: "none", wet: false }, { crust: "none", wet: true }]
@@ -99,7 +101,7 @@ export function likelyLooks({ behavior, crustHits }: Pick<SpeciesDef, "behavior"
   return shells.flatMap((shell) =>
     [false, true].flatMap((hurt) =>
       places.flatMap((clinging) =>
-        poses.filter(({ phase }) => !clinging || (!shell.wet && phase !== "down")).map((pose) => ({ ...pose, ...shell, clinging, hurt, rescued: false })),
+        poses.filter(({ phase }) => !clinging || (!shell.wet && phase !== "down")).map((pose) => ({ ...pose, ...shell, clinging, hurt, rescued: false, ...(mark !== undefined && { mark }) })),
       ),
     ),
   );

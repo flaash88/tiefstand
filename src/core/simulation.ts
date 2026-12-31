@@ -31,6 +31,7 @@ import { isThreatened } from "./stranded";
 import { nearbyRestPlace } from "./resting";
 import { sleepsUntil } from "./sleeping";
 import { strand } from "./strandings";
+import { moveIn } from "./reunion";
 import { advanceProjectiles } from "./projectiles";
 import { advanceWater } from "./water";
 import { raiseWedges } from "./wedge";
@@ -159,6 +160,7 @@ export function createSimulation(content: GameContent): Simulation {
       advanceBundles(step);
       collectGifts(step);
       strand(step);
+      moveIn(step);
       raiseWedges(step);
       advanceActors(step);
       advanceBosses(step);

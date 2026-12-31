@@ -104,6 +104,8 @@ export interface StrandedLook {
   /** Kurz nach einem Treffer. */
   readonly hurt: boolean;
   readonly rescued: boolean;
+  /** Eines aus `SpeciesDef.marks`. Es muss auch unter der Kruste und im Wasser zu erkennen sein. */
+  readonly mark?: string;
 }
 
 /** Was Licht und Farben der Welt bestimmt. */
