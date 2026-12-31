@@ -217,6 +217,21 @@ export const formats: Readonly<Record<string, Check>> = {
     })),
   }, { stations: list(shape({ id: checkId, cost: list(stack, 1) })) }),
   "gegner.json": shape({ species: list(species) }),
+  "beute.json": shape({
+    materials: list(checkId, 1),
+    rules: shape({
+      bonusFor: list(oneOf("weakness", "rescue"), 1), bonusLimitPerEncounter: count, rememberBonusOnReload: bool,
+      freeLootForSecondFirstCraft: bool, maxEncountersPerItem: count,
+    }),
+    encounters: list(shape({
+      id: checkId, stage: count, drop: checkId, bonus: shape({ trigger: checkId, drop: checkId }),
+    }), 1),
+    returnsStolenOnly: list(checkId),
+    prices: list(shape({ id: checkId, availability: oneOf("f16", "after-playtest", "later"), cost: list(stack, 1) }, {
+      station: oneOf("harbor"), oncePerPlayer: bool,
+    }), 1),
+    firstUpgrade: shape({ regionalMaterialCount: count, lootCount: count, lootByEquipment: dictionary(checkId) }),
+  }),
   "bosse.json": shape({ bosses: list(boss) }),
   "spielwerte.json": shape({
     player: shape({
