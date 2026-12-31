@@ -39,6 +39,8 @@ export function drawBossbar({ sections, section, share, before, crust, secondsSi
     const isOver = index < section || (index === section && share === 0);
     canvas.rect(left, top - 1, SEGMENT, LIFE_ROWS + 2, INK);
     canvas.rect(left, top, SEGMENT, LIFE_ROWS, isOver ? HOLLOW : EMPTY);
+    // Auch leer hebt er sich vom Fels ab. So bleibt zu sehen, wie viel schon geschafft ist.
+    for (const row of [0, LIFE_ROWS - 1]) canvas.rect(left, top + row, SEGMENT, 1, BRASS_DARK);
     // Striche wie am Pegelmesser, je ein Viertel.
     for (const quarter of [1, 2, 3]) canvas.rect(left + Math.round((quarter * SEGMENT) / 4) - 1, top + LIFE_ROWS + 1, 1, quarter === 2 ? 3 : 2, isOver ? BRASS_DARK : BRASS);
 
