@@ -1,12 +1,12 @@
 import { LAST_NOTE } from "./conductor";
 import type { Hour } from "./dayPlan";
 
-/** Wann unterwegs im Riff ein ganzes Stück erklingt: am Tag ab und zu, etwa zweimal. Abends und nachts gehört es den Geräuschen. */
+/** Wann unterwegs im Riff ein ganzes Stück erklingt: am Tag zwei- bis dreimal. Abends und nachts gehört es den Geräuschen. */
 
 /** Wer aufbricht, hört erst einmal nur das Meer. In Sekunden, gezählt nur, solange man draußen ist. */
 const [FIRST_FROM, FIRST_TO] = [30, 60];
-/** Zwischen dem Anfang eines Stücks und dem des nächsten. */
-const [AGAIN_FROM, AGAIN_TO] = [140, 180];
+/** Zwischen dem Ende eines Stücks und dem Anfang des nächsten. */
+const [AGAIN_FROM, AGAIN_TO] = [60, 85];
 const DAWN = 5 * 60;
 const NEWS_MINUTE = 19 * 60;
 const MINUTES_PER_DAY = 24 * 60;
@@ -18,7 +18,7 @@ const MARGIN = 5;
 export interface ReefPlan {
   /** Es ist bald so weit, und bis 19 Uhr reicht die Zeit noch. */
   wants(hour: Hour): boolean;
-  /** Lässt draußen Zeit vergehen. `true`: Jetzt beginnt es. `silence`: So viele Sekunden Stille stehen mindestens noch aus. */
+  /** Lässt draußen Zeit vergehen, in der kein Stück klingt. `true`: Jetzt beginnt es. `silence`: So viele Sekunden Stille stehen mindestens noch aus. */
   advance(seconds: number, silence: number, hour: Hour, isReady: boolean): boolean;
 }
 

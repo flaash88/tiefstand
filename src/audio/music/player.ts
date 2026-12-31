@@ -66,7 +66,7 @@ export function createMusicPlayer(game: GameHandle, stage: Pick<Stage, "music" |
   let greetedSince = Infinity;
   /** `beat`: eine Eins des Stücks, nach der Uhr der Bühne. Nur an Land hat es einen Takt, zu dem der Rhythmus passt. */
   let current: { readonly place: MusicPlace; readonly playing: Playing; readonly beat: number | null } | null = null;
-  const wholes = createWholes(stage, map.objects.filter((object) => object.kind === "harbor"), random);
+  const wholes = createWholes(stage, map.objects.filter((object) => object.kind === "harbor"), map.startSurfaceY, random);
   const whereIs = ({ position }: PlayerState) => ({ position, hour: { ...game.state.clock, dayLengthSeconds: tuning.time.dayLengthSeconds } });
   let probe: Playing | null = null;
   let isResting = false;

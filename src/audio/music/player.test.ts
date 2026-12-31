@@ -7,7 +7,7 @@ import type { Stage } from "../stage";
 import type { Surroundings } from "../surroundings";
 import { createRandom } from "../synth";
 import { BAR_SECONDS, LAND, PIECE_NAMES, PLACES, type RenderedMusic } from "./fragments";
-import { PIECE_IDS } from "./pieces";
+import { PIECE_IDS, secondsOf } from "./pieces";
 import { createMusicPlayer, LEVELS } from "./player";
 import { LAYERS, PHRASES } from "./rhythm";
 import { WHOLE_LEVELS } from "./wholes";
@@ -259,7 +259,7 @@ describe("Das Stück zur Tageszeit", () => {
   function live(minuteOfDay: number, at = HARBOR) {
     const game = setup(at, { clock: { day: 2, minuteOfDay } });
     const daily = () => game.played.filter(({ music }) => "piece" in music && (PIECE_IDS as readonly string[]).includes(music.piece));
-    const lengths = { fragment: 8, daily: 62 };
+    const lengthOf = ({ music }: (typeof game.played)[number]) => secondsOf(PIECE_IDS.find((id) => id === (music.piece as string)) ?? "morning");
     let sounding: readonly (typeof game.played)[number][] = [];
     let [seconds, most, clock] = [0, 0, { day: 2, minuteOfDay }];
     const pass = (time: number, around = outside, isOnAir = false) => {
@@ -269,7 +269,7 @@ describe("Das Stück zur Tageszeit", () => {
         const before = game.played.length;
         game.pass(0.5, around, isOnAir);
         const all = [...sounding, ...game.played.slice(before)];
-        const isOver = (entry: (typeof all)[number]) => entry.stoppedIn !== null || game.now() - entry.at >= (daily().includes(entry) ? lengths.daily : lengths.fragment);
+        const isOver = (entry: (typeof all)[number]) => entry.stoppedIn !== null || game.now() - entry.at >= (daily().includes(entry) ? lengthOf(entry) : 8);
         sounding = all.filter((entry) => !isOver(entry));
         for (const entry of all) if (isOver(entry) && entry.stoppedIn === null) entry.options.ended?.();
         // Trocken und nass sind zwei Fassungen desselben Stücks.
@@ -291,6 +291,12 @@ describe("Das Stück zur Tageszeit", () => {
     const outsideOfIt = live(5.5 * 60, { x: 110, y: 8 });
     outsideOfIt.pass(160);
     expect(outsideOfIt.daily().map(({ music }) => music.piece)).not.toContain("morning");
+  });
+
+  it("am Steg kommt mittags „Lose Planke“", () => {
+    const game = live(9.5 * 60);
+    game.pass(100);
+    expect(game.daily().map(({ music }) => music.piece)).toEqual(["jetty"]);
   });
 
   it("tritt für ein Gespräch zurück und kommt wieder, dem Funk weicht es ganz", () => {
@@ -356,10 +362,10 @@ describe("Das Stück zur Tageszeit", () => {
     }
     expect(tooLate).toEqual([]);
     expect(game.most()).toBe(1);
-    expect(game.daily()).toHaveLength(2 * days);
+    expect(game.daily()).toHaveLength(3 * days);
     const share = game.seconds() / (days * DAY);
-    expect(share).toBeGreaterThan(0.17);
-    expect(share).toBeLessThan(0.36);
+    expect(share).toBeGreaterThan(0.22);
+    expect(share).toBeLessThan(0.4);
   });
 
   describe("im Riff", () => {
@@ -391,6 +397,17 @@ describe("Das Stück zur Tageszeit", () => {
       expect([dry?.stoppedIn, wet?.stoppedIn]).toEqual([null, null]);
     });
 
+    it("tief unten erklingt „Der Pegel sinkt“, nass wie trocken gleich", () => {
+      const game = live(8 * 60, { x: 87, y: 26 });
+      for (let time = 0; time < 200 && game.daily().length === 0; time++) game.pass(1, under);
+      expect(game.daily().map(({ music }) => music.piece)).toEqual(["deep"]);
+      const [deep] = game.daily();
+      expect(deep).toMatchObject({ gain: WHOLE_LEVELS.deep });
+      expect(deep?.options.muffled).toBe(false);
+      game.pass(1);
+      expect(deep).toMatchObject({ gain: WHOLE_LEVELS.deep, stoppedIn: null });
+    });
+
     it("beide enden zusammen, wenn der Funk kommt", () => {
       const game = begun();
       game.pass(1, outside, true);
@@ -406,7 +423,7 @@ describe("Das Stück zur Tageszeit", () => {
     });
   });
 
-  it("ein ganzer Tag unterwegs, morgens und abends daheim: nie zwei zugleich, still um 19 Uhr, rund ein Viertel Musik", () => {
+  it("ein ganzer Tag unterwegs, morgens und abends daheim: nie zwei zugleich, still um 19 Uhr, ungefähr ein Drittel Musik", () => {
     const game = live(0);
     const days = 4;
     const tooLate: number[] = [];
@@ -423,6 +440,22 @@ describe("Das Stück zur Tageszeit", () => {
     expect(game.most()).toBe(1);
     const share = game.seconds() / (days * DAY);
     expect(share).toBeGreaterThan(0.2);
-    expect(share).toBeLessThan(0.36);
+    expect(share).toBeLessThan(0.4);
+  });
+
+  it("ein gemischter Tag kommt auf ungefähr ein Drittel Musik", () => {
+    const game = live(0);
+    const days = 4;
+    const [reef, deep] = [{ x: 110, y: 8 }, { x: 87, y: 26 }];
+    for (let half = 0; half < days * DAY * 2; half++) {
+      const hour = game.clock().minuteOfDay / 60;
+      const [at, isWet] = hour >= 8 && hour < 12 ? [reef, half % 40 < 20] : hour >= 14.5 && hour < 18.5 ? [deep, false] : [HARBOR, false];
+      game.change({ players: playersAt(at) });
+      game.pass(0.5, { ...outside, isSubmerged: isWet }, hour >= 19 && hour < 20);
+    }
+    const share = game.seconds() / (days * DAY);
+    expect(game.most()).toBe(1);
+    expect(share).toBeGreaterThan(0.25);
+    expect(share).toBeLessThan(0.4);
   });
 });

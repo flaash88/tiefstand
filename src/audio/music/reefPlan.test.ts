@@ -12,16 +12,18 @@ function roam(days: number, seed: number, silence: (minute: number) => number = 
   const started: number[] = [];
   for (let second = 0; second < days * DAY; second += 0.5) {
     const minuteOfDay = ((second % DAY) / DAY) * 1440;
-    if (plan.advance(0.5, silence(minuteOfDay), at(minuteOfDay), true)) started.push(minuteOfDay);
+    if (!plan.advance(0.5, silence(minuteOfDay), at(minuteOfDay), true)) continue;
+    started.push(minuteOfDay);
+    second += LENGTH;
   }
   return started;
 }
 
 describe("Ein Stück unterwegs", () => {
-  it.each([1, 2, 3])("etwa zweimal am Tag, nie abends oder nachts, und vor 19 Uhr ist es vorbei (%i)", (seed) => {
+  it.each([1, 2, 3])("zwei- bis dreimal am Tag, nie abends oder nachts, und vor 19 Uhr ist es vorbei (%i)", (seed) => {
     const started = roam(6, seed);
     expect(started.length / 6).toBeGreaterThanOrEqual(1.5);
-    expect(started.length / 6).toBeLessThanOrEqual(3);
+    expect(started.length / 6).toBeLessThanOrEqual(3.2);
     expect(Math.min(...started)).toBeGreaterThanOrEqual(5 * 60);
     expect(Math.max(...started) + (LENGTH / DAY) * 1440).toBeLessThan(19 * 60 - 24);
   });

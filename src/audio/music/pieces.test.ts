@@ -7,7 +7,9 @@ import { hertzOf, readChords, readMelody } from "./score";
 
 const bars = (phrases: readonly string[]) => phrases.flatMap((phrase) => phrase.split(" | "));
 
-describe.each(PIECE_IDS)("Das Stück %s", (name) => {
+const OWN = Object.keys(SCORES) as readonly (keyof typeof SCORES)[];
+
+describe.each(OWN)("Das Stück %s", (name) => {
   const { melody, chords, beatsPerBar, tempo, shift, before } = SCORES[name];
   const steps = readMelody(bars(melody), beatsPerBar);
   const { channels } = renderPiece(name);
@@ -85,5 +87,18 @@ describe("Trocken und nass", () => {
       return (levels[40] ?? 0) / (levels[150] ?? 1);
     };
     expect(quietest(dry)).toBeLessThan(quietest(wet) * 0.6);
+  });
+});
+
+describe("Die beiden Stücke aus M7", () => {
+  it.each(["jetty", "deep"] as const)("%s ist so lang wie angekündigt und klingt ganz aus", (piece) => {
+    const { channels } = renderPiece(piece);
+    expect(channels[0].length / MUSIC_RATE).toBeCloseTo(secondsOf(piece), 1);
+    expect(secondsOf(piece)).toBeGreaterThan(40);
+    expect(Math.abs(channels[0].at(-1) ?? 1)).toBeLessThan(0.001);
+  });
+
+  it("kein Stück dauert länger als gut eine Minute", () => {
+    for (const piece of PIECE_IDS) expect(secondsOf(piece)).toBeLessThan(70);
   });
 });

@@ -1,4 +1,5 @@
 import { createRandom, type Samples } from "../synth";
+import { DRAFTS, renderDraft, secondsOfDraft, type Draft } from "./drafts";
 import { MUSIC_RATE } from "./fragments";
 import { glass, harmonium, piano, strings, wood, type Instrument, type Tone } from "./instruments";
 import { mixDown, type Part } from "./mix";
@@ -9,10 +10,12 @@ import { hertzOf, readChords, readMelody, voicing, type Chord, type Step } from 
  * haben sie nichts gemeinsam, damit sie besonders bleibt. Die Melodie im Riff gibt es zweimal, trocken und nass. Beide Fassungen
  * laufen Ton für Ton gleich, so wechselt sie beim Abtauchen nur das Kleid.
  */
-export const PIECES_OF_DAY = ["morning", "evening"] as const;
+export const PIECES_OF_DAY = ["morning", "jetty", "evening"] as const;
 export type DayPiece = (typeof PIECES_OF_DAY)[number];
 export const REEF_VERSIONS = ["reef-dry", "reef-wet"] as const;
-export const PIECE_IDS = [...PIECES_OF_DAY, ...REEF_VERSIONS] as const;
+/** Mittags am Steg erklingt „Lose Planke“, tief unten „Der Pegel sinkt“, beide aus M7. */
+const DRAFT_OF = { jetty: "steg", deep: "tiefe" } as const satisfies Readonly<Record<string, Draft["id"]>>;
+export const PIECE_IDS = [...PIECES_OF_DAY, ...REEF_VERSIONS, "deep"] as const;
 export type PieceId = (typeof PIECE_IDS)[number];
 
 export interface RenderedPiece {
@@ -253,7 +256,7 @@ const REEF = {
   ],
 } as const;
 
-export const SCORES: Readonly<Record<PieceId, Score>> = {
+export const SCORES: Readonly<Record<Exclude<PieceId, keyof typeof DRAFT_OF>, Score>> = {
   morning: {
     beatsPerBar: 4,
     tempo: 78,
@@ -302,11 +305,20 @@ export const SCORES: Readonly<Record<PieceId, Score>> = {
   "reef-wet": { ...REEF, echo: 2.8, play: playWet },
 };
 
+function draftOf(piece: keyof typeof DRAFT_OF): Draft {
+  const draft = DRAFTS.find(({ id }) => id === DRAFT_OF[piece]);
+  if (!draft) throw new Error(`Noten fehlen: ${piece}`);
+  return draft;
+}
+
 /** So lange klingt ein Stück samt Nachhall. */
-export const secondsOf = (piece: PieceId): number => new Desk(SCORES[piece], MUSIC_RATE, 1).seconds;
+export function secondsOf(piece: PieceId): number {
+  return piece === "jetty" || piece === "deep" ? secondsOfDraft(draftOf(piece)) : new Desk(SCORES[piece], MUSIC_RATE, 1).seconds;
+}
 
 /** Gleiche Stücke klingen immer gleich. */
 export function renderPiece(piece: PieceId): RenderedPiece {
+  if (piece === "jetty" || piece === "deep") return { piece, channels: renderDraft(draftOf(piece), MUSIC_RATE) };
   const score = SCORES[piece];
   const desk = new Desk(score, MUSIC_RATE, score.tempo);
   score.play(desk);

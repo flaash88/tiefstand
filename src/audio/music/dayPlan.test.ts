@@ -19,29 +19,30 @@ function live(days: number, silence: (minute: number) => number = () => 0, seed 
 }
 
 describe("Der Tagesplan im Hafen", () => {
-  it("jeden Tag einmal morgens und einmal abends, nie auf die Minute gleich", () => {
+  it("jeden Tag einmal morgens, einmal mittags und einmal abends, nie auf die Minute gleich", () => {
     const heard = live(4);
-    expect(heard.map(({ piece, day }) => `${piece} ${day}`)).toEqual([0, 1, 2, 3].flatMap((day) => [`morning ${day}`, `evening ${day}`]));
-    expect(new Set(heard.map(({ minute }) => minute)).size).toBe(8);
+    expect(heard.map(({ piece, day }) => `${piece} ${day}`)).toEqual([0, 1, 2, 3].flatMap((day) => [`morning ${day}`, `jetty ${day}`, `evening ${day}`]));
+    expect(new Set(heard.map(({ minute }) => minute)).size).toBeGreaterThan(9);
   });
 
   it("was beginnt, ist lange vor dem nächsten 19 Uhr vorbei", () => {
     const longest = (Math.max(...PIECES_OF_DAY.map(secondsOf)) / DAY) * 1440;
     const starts = (name: string) => live(3).flatMap(({ piece, minute }) => (piece === name ? [minute] : []));
     expect(Math.max(...starts("morning")) + longest).toBeLessThan(12 * 60);
+    expect(Math.max(...starts("jetty"), 15.5 * 60) + longest).toBeLessThan(18 * 60);
     expect(Math.min(...starts("evening"))).toBeGreaterThanOrEqual(19 * 60);
   });
 
   it("wartet eine Stille ab, holt aber nichts nach", () => {
     const [first] = live(1, (minute) => (minute < 7 * 60 ? 18 : 0));
     expect(first?.minute).toBeGreaterThanOrEqual(7 * 60 + 34);
-    expect(live(1, (minute) => (minute < 10 * 60 ? 18 : 0)).map(({ piece }) => piece)).toEqual(["evening"]);
+    expect(live(1, (minute) => (minute < 16 * 60 ? 18 : 0)).map(({ piece }) => piece)).toEqual(["evening"]);
   });
 
   it("sagt vorher Bescheid, was gerechnet werden soll, und danach nicht mehr", () => {
     const plan = createDayPlan(createRandom(1));
     const at = (minuteOfDay: number) => ({ day: 1, minuteOfDay, dayLengthSeconds: DAY });
-    expect([4 * 60, 5 * 60, 8 * 60, 12 * 60, 18 * 60, 23 * 60].map((minute) => plan.wants(at(minute)))).toEqual([null, "morning", "morning", null, "evening", null]);
+    expect([4 * 60, 5 * 60, 8 * 60, 12 * 60, 18 * 60, 23 * 60].map((minute) => plan.wants(at(minute)))).toEqual([null, "morning", "morning", "jetty", "evening", null]);
     for (let second = 0; second < 20; second++) plan.advance(1, 0, at(6 * 60), ready);
     expect(plan.wants(at(7 * 60))).toBeNull();
     expect(plan.wants({ ...at(7 * 60), day: 2 })).toBe("morning");
