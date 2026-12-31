@@ -43,7 +43,9 @@ function lineBetween({ id, lowersToY }: SluiceObject, before: World, after: Worl
   const seen = (x: number, y: number) => isSeenIn(chart?.seen ?? {}, x, y);
   const marks: Waterline["marks"][number][] = [];
   const mark = (y: number, columns: readonly number[]) => {
-    const visible = columns.filter((x) => seen(x, y));
+    // Steht das Wasser schon jetzt genau hier, gibt es nichts vorherzusagen.
+    const isSame = (x: number) => before.isWet(x, y) && !before.isWet(x, y - 1) && before.isInPool(x, y);
+    const visible = columns.filter((x) => seen(x, y) && !isSame(x));
     const starts = visible.filter((x, i) => visible[i - 1] !== x - 1);
     const ends = visible.filter((x, i) => visible[i + 1] !== x + 1);
     marks.push(...starts.map((left, i) => ({ left, right: (ends[i] ?? left) + 1, y })));

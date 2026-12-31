@@ -102,6 +102,15 @@ describe("Künftige Wasserlinie", () => {
     ]);
   });
 
+  it("bleibt weg, wo das Wasser schon jetzt genauso steht", () => {
+    const g = game();
+    g.touch();
+    g.see(ALL);
+    // Die Mulde rechts steht nach einem früheren Absenken schon für sich.
+    g.patch({ water: { ...g.state().water, surfaceY: 5, pools: [{ surfaceY: 3, cells: [{ x: 8, y: 3 }, { x: 8, y: 4 }] }] } });
+    expect(g.line()?.marks).toEqual([{ left: 0, right: 4, y: 6 }, { left: 10, right: 12, y: 6 }]);
+  });
+
   it("verrät nichts, was noch niemand gesehen hat", () => {
     const g = game();
     g.touch();
