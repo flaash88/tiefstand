@@ -44,7 +44,7 @@
 #ui { --vw: calc(100vw / var(--size)); --vh: calc(100vh / var(--size)); }
 /* Was mit der Größe der Anzeige wächst, siehe size.ts. Pixelschrift und Bilder rasten auf ganzen Bildpunkten ein. */
 #ui[data-controls="keys"] { --size: var(--zoom, 1); }
-#ui[data-controls="keys"] :is(.level, .quests, .compass, .materials, .bag-button, .menu-button, .save-warning, .saved-sign, .pinned, .hotbar, .radio, .desk, .sluice, .radio-log, .dialog-box, .menu) {
+#ui[data-controls="keys"] :is(.level, .quests, .compass, .materials, .bag-button, .menu-button, .save-warning, .saved-sign, .pinned, .hotbar, .radio, .desk, .sluice, .radio-log, .dialog-box, .menu, .chart-button, .chart-rail, .chart-foot, .chart-word, .chart-note) {
   zoom: var(--size);
   --t2: var(--zoomed-t2); --t3: var(--zoomed-t3); --t4: var(--zoomed-t4); --t5: var(--zoomed-t5);
   --p1: var(--zoomed-p1); --p2: var(--zoomed-p2); --p3: var(--zoomed-p3); --p4: var(--zoomed-p4);
