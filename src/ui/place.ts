@@ -24,7 +24,7 @@ export interface Box {
   readonly bottom: number;
 }
 
-const overlaps = (a: Box, b: Box) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+export const overlaps = (a: Box, b: Box) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
 
 /** So weit reicht das Dach über die Wohnräume hinaus, in Feldern. */
 const ROOF = 3;
