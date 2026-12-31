@@ -46,13 +46,13 @@ export interface MusicPlayer {
   update(seconds: number, around: Surroundings, lowering: LoweringTime, isOnAir: boolean, threat?: Threat): void;
   /** Hält still und wird leiser, solange das Spiel ruht. */
   rest(): void;
-  /** Der Ton schläft. Was gerade klang, ist danach vorbei. */
-  halt(): void;
+  /** Der Ton schläft, oder die Musik ist aus. Was gerade klang, ist danach vorbei, auf Wunsch in so vielen Sekunden. */
+  halt(seconds?: number): void;
   /** Am Regler: ein paar Töne, damit man hört, was man einstellt. */
   sample(): void;
 }
 
-export function createMusicPlayer(game: GameHandle, stage: Stage, random: () => number): MusicPlayer {
+export function createMusicPlayer(game: GameHandle, stage: Pick<Stage, "music" | "now">, random: () => number): MusicPlayer {
   const { tuning, map } = game.content;
   const pieces: RenderedMusic[] = [];
   const conductor = createConductor(random);
@@ -174,11 +174,11 @@ export function createMusicPlayer(game: GameHandle, stage: Stage, random: () => 
       const [gain, side] = heardAt;
       current?.playing.move(gain * PAUSED, side);
     },
-    halt() {
-      rhythm.stop(0);
-      boss.stop(0);
-      farewell(0);
-      for (const playing of [current?.playing, probe]) playing?.stop(0);
+    halt(seconds = 0) {
+      rhythm.stop(seconds);
+      boss.stop(seconds);
+      farewell(seconds);
+      for (const playing of [current?.playing, probe]) playing?.stop(seconds);
       [current, probe] = [null, null];
     },
     sample() {

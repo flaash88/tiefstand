@@ -58,17 +58,18 @@ export function paintDoor(open: number): Canvas {
   const canvas = new Canvas(WIDTH, HEIGHT);
   paintFrame(canvas);
   const angle = (open * Math.PI) / 2;
-  const width = open === 0 ? LEAF.width : Math.max(3, Math.round(LEAF.width * Math.cos(angle * 0.9)));
+  const width = open === 0 ? LEAF.width : Math.max(4, Math.round(LEAF.width * Math.cos(angle * 0.9)));
   // Was nach hinten schwingt, wird an der freien Kante kürzer.
   const depth = Math.sin(angle) * 3.4;
+  // Offen sieht man vor allem die Stirn der Planken. Blankes Holz, damit sie auch hinter einer Figur auffällt.
+  const edge = open > 0.5 ? 2 : Number(open > 0);
   for (let x = 0; x < width; x++) {
     const far = width === 1 ? 0 : x / (width - 1);
     const [top, foot] = [Math.round(depth * far), Math.round(depth * far * 0.45)];
     const height = LEAF.height - top - foot;
     for (let y = 0; y < height; y++) {
       const [u, v] = [Math.round(far * (LEAF.width - 1)), Math.round((y / (height - 1)) * (LEAF.height - 1))];
-      const isEdge = open > 0 && x === width - 1;
-      const color = isEdge ? pick(WOOD, 0.8, x, y, 0.2) : mix(leafAt(u, v), INK, 0.34 * Math.sin(angle) * (0.4 + 0.6 * far));
+      const color = x >= width - edge ? pick(WOOD, x === width - 1 ? 1 : 0.78, x, y, 0.2) : mix(leafAt(u, v), INK, 0.34 * Math.sin(angle) * (0.4 + 0.6 * far));
       canvas.set(LEAF.left + x, LEAF.top + top + y, color);
     }
   }

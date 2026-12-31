@@ -16,8 +16,8 @@ export interface Placement {
   readonly side?: number;
   /** In Sekunden ab jetzt. */
   readonly delay?: number;
-  /** Klingt direkt am Ohr: weder dumpf unter Wasser noch leise in der Pause. Es gilt nur der Regler dieses Kanals. */
-  readonly direct?: Exclude<Channel, "all">;
+  /** Klingt direkt am Ohr: weder dumpf unter Wasser noch leise in der Pause. Es gilt nur der Regler dieses Kanals. Nie der für Musik, sonst fehlte ein Hinweis, wenn sie aus ist. */
+  readonly direct?: Exclude<Channel, "all" | "music">;
   /** Kommt durchs Funkgerät: am Regler des Funks, ohne Höhen und Tiefen. Geht `direct` vor. */
   readonly onAir?: boolean;
 }
@@ -245,7 +245,7 @@ export function createStage(context: BaseAudioContext, loops: Loops, takes: Read
       const level = gain(loudness);
       place.connect(level);
       if (isOnAir) level.connect(receiver);
-      else if (direct) level.connect(direct === "radio" ? radio : direct === "music" ? score : channels[direct]);
+      else if (direct) level.connect(direct === "radio" ? radio : channels[direct]);
       else {
         level.connect(busOf[rankOf(name)]);
         level.connect(echoSend);

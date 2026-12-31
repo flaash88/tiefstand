@@ -10,7 +10,7 @@ Ziel: ein Riff, eine Schleuse, eine Stimme. Zuerst allein, dann zu zweit. Regeln
 4. **Daniel testet am PC** und gibt frei oder schickt Feedback
 5. **Nachbessern:** F8, M8, M9, K5. Dann gleichzeitig **Sehen und Hören:** M7 (vorgezogen), M10, M11, M12, K6 und **Fundament:** F9, F10. Danach **Kampf im Riff** mit der Karte, in zwei Hälften:
    - **5a Die drei kleinen Gegner:** F11, dann gleichzeitig F12, K7, M13, M14, danach K8 und M18, nebenbei M20 (die Eröffnung). **Daniel testet die sechs Lagen.** Der Boss beginnt erst, wenn sich der Kampf gut anfühlt.
-   - **5b Der Kalkrücken, die Karte und was noch fehlt:** F13, F14, F15, F16, F17, F18, M15, M16, M17, M19, M21, M22, M23, M24, K9, K10, K11, K12, K13. Daniel testet das ganze Riff.
+   - **5b Der Kalkrücken, die Karte und was noch fehlt:** F13, F14, F15, F16, F17, F18, F19, M15, M16, M17, M19, M21, M22, M23, M24, M25, K9, K10, K11, K12, K13, K14. Daniel testet das ganze Riff.
 6. **Koop:** F5, dann M6, M5 und K4
 7. **Daniel testet zu zweit** und gibt frei. Danach geht es nach `SPIELBUCH.md`, Abschnitt 22, weiter.
 
@@ -203,6 +203,15 @@ Voraussetzung: F17. Regeln in `SPIELBUCH.md`, Abschnitt 6 und 20. Von Daniel am 
 - **Wiedersehen am Tümpel:** Jedes gestrandete Tier bekommt aus dem Startwert der Welt ein festes Merkmal. Gerettet zieht es in das nächste passende Wasser und bleibt dort, auch nach dem Laden. Je Tümpel höchstens fünf.
 - Zu zweit sehen beide dasselbe Rad, dieselbe Linie und dieselben Tiere
 - Alte Spielstände laufen weiter
+
+### F19: Kleidung mit sechs Plätzen
+Voraussetzung: F18. Regeln in `SPIELBUCH.md`, Abschnitt 8 und 9.
+
+- Plätze für Kopf, Brust, Beine, Füße, Luft und Licht im Kern, je Spieler. Anziehen und Ablegen als Befehl.
+- Schutz je Teil und die eigenen Wirkungen des Segeltuchzeugs. Die Werte kommen aus `content/`.
+- Stiefel und Flossen wechseln an der Wasseroberfläche von selbst. Die Flossen selbst kommen erst mit Stufe 2.
+- Werte und Unterschied zum getragenen Teil sind so abrufbar wie bei Waffen (F17)
+- Alte Spielstände laufen weiter, die Lufttasche liegt dort gleich im Platz für Luft
 
 ### F5: Koop
 Voraussetzung: Daniels Freigabe des Prototyps
@@ -457,6 +466,13 @@ Voraussetzung: F18. Regeln in `SPIELBUCH.md`, Abschnitt 6 und 20.
 - **Fenster-Chat:** Künftige Wasserlinie auf der Karte und in der Welt, dazu ein Schalter
 - Bilder für den PR: dasselbe Becken voll und leer, dieselbe Stelle mit Linie und nach dem Absenken
 
+### M25: Kleidung, Bild und Tasche
+Voraussetzung: keine für die Bilder, F19 für den Einbau
+
+- **Grafik-Chat:** Mütze, Jacke, Hose und Stiefel aus Segeltuch an der Figur, einzeln und zusammen, in jeder Haltung, nass und trocken. Dazu groß für die Tasche und als Symbole. Jedes Teil muss man in Spielgröße erkennen. Umriss, Lichtkante und Schal bleiben.
+- **Fenster-Chat:** Sechs Plätze um die Figur, drei links, drei rechts. „Schultern“ heißt künftig „Brust“. Ein Klick auf einen Platz zeigt, was hineinpasst, auch was man noch craften könnte.
+- Namen und Beschreibungen im Ton aus `STORY.md`
+
 ## Kodo
 
 ### K1: Inhalte des Riffs
@@ -552,6 +568,13 @@ Voraussetzung: K9 in `main`, F18
 - Darin strandet ein kleines, harmloses Tier. Es ist noch kein Gegner. Den ersten Gegner trifft man weiter erst nach dem großen Absenken.
 - Im Riff mindestens drei Stellen, an denen Vorbereitung unter Wasser danach spürbar hilft: ein Steg, eine Leiter, eine Mulde. Wer nichts vorbereitet hat, kommt trotzdem überall hin, nur umständlicher.
 - **Frage an Daniels Test:** Dreht man anders am Rad, wenn man die Linie gesehen hat? Kann man danach zeigen, was die Vorbereitung gebracht hat?
+
+### K14: Kleidung in Zahlen
+Voraussetzung: keine für die Daten, F19 für die Prüfung im Spiel
+
+- Schutz, Wirkung und Preis für die vier Teile des Segeltuchzeugs, dazu die Stoffmengen im Riff nachrechnen, allein und zu zweit
+- Probe: Der Kampf im Riff bleibt mit vollem Segeltuchzeug spannend. Die Zeitfenster der Übungslagen gelten weiter ohne Kleidung.
+- Zu jedem Teil eine Stelle oder Lage im Riff, an der man seine Wirkung merkt. Findet sich keine, schlägt Kodo eine andere Wirkung vor.
 
 ### K4: Koop-Prüfung
 Voraussetzung: F5

@@ -3,6 +3,7 @@ import { EPSILON } from "./geometry";
 import { isInHarborAt, isPresent } from "./objects";
 import { overlapsSolid } from "./movement";
 import type { Step } from "./step";
+import { markFor } from "./reunion";
 import { strandedOf } from "./stranded";
 
 /** So viele Rechenschritte liegen zwischen zwei Blicken auf die Karte. */
@@ -47,6 +48,7 @@ function createStranded(step: Step, spot: StrandedObject, distanceFor: (def: Spe
   if (overlapsSolid(home, world, def)) return null;
   const distance = distanceFor(def);
   if (state.players.some(({ presence, position }) => presence !== "gone" && Math.hypot(position.x - home.x, position.y - home.y) < distance)) return null;
+  const mark = markFor(content, state, { spawn: spot.id, species: def.id });
   return {
     id: spot.id,
     kind: "stranded",
@@ -60,6 +62,7 @@ function createStranded(step: Step, spot: StrandedObject, distanceFor: (def: Spe
     wetSeconds: 0,
     crust: def.crustHits === undefined ? null : { hits: 0, brokenSeconds: 0 },
     action: { phase: "idle", elapsedSeconds: 0, target: null },
+    ...(mark !== undefined && { mark }),
   };
 }
 

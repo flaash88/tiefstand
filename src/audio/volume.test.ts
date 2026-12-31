@@ -35,4 +35,31 @@ describe("Lautstärken", () => {
     volumes.write("world", 0.3);
     expect(volumes.read("world")).toBe(0.3);
   });
+
+  it("Musik aus: Der Regler bleibt stehen, und das Gerät merkt es sich", () => {
+    const storage = memory(null);
+    const volumes = createVolumes(storage);
+    volumes.write("music", 0.5);
+    volumes.switchMusic(false);
+    for (const { read, isMusicOn, loudnessOf } of [volumes, createVolumes(storage)]) {
+      expect([read("music"), isMusicOn(), loudnessOf("music")]).toEqual([0.5, false, 0]);
+      expect(loudnessOf("world")).toBe(1);
+    }
+    volumes.switchMusic(true);
+    expect(createVolumes(storage).loudnessOf("music")).toBe(0.25);
+  });
+
+  it("wer am Regler der Musik dreht, will sie hören. Ganz nach links ist keine Antwort", () => {
+    const volumes = createVolumes(memory('{"music":0.5,"isMusicOn":false}'));
+    volumes.write("radio", 0.4);
+    volumes.write("music", 0);
+    expect(volumes.isMusicOn()).toBe(false);
+    volumes.write("music", 0.1);
+    expect(volumes.isMusicOn()).toBe(true);
+  });
+
+  it("alte Einträge ohne Schalter: Musik an", () => {
+    expect(createVolumes(memory('{"all":0.2}')).isMusicOn()).toBe(true);
+    expect(createVolumes(memory("null")).isMusicOn()).toBe(true);
+  });
 });
