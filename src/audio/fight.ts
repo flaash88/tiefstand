@@ -29,7 +29,7 @@ type Tool = "hook" | "hammer" | "harpoon" | "oar";
 
 const TOOLS: Readonly<Record<ItemId, Tool>> = { "boat-hook": "hook", "salt-hammer": "hammer", harpoon: "harpoon", "oar-blade": "oar" };
 /** Eine Waffe, die noch niemand kennt, klingt nach Haken. */
-const toolOf = (weapon: ItemId): Tool => TOOLS[weapon] ?? "hook";
+export const toolOf = (weapon: ItemId): Tool => TOOLS[weapon] ?? "hook";
 const WARNINGS: Readonly<Record<SpeciesBehavior, FightSound>> = { scuttle: "warn-crab", cling: "warn-star", roll: "warn-urchin" };
 
 /** Ein schwerer Schlag ist lauter und tiefer. */

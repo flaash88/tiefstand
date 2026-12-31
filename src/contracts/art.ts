@@ -152,6 +152,19 @@ export interface BossArt {
   draw(look: BossLook, index: number): { readonly image: PixelImage; readonly danger?: PixelImage };
   /** Was im Meer um ihn herumschwimmt, läuft im Kreis, etwa 16 Bilder je Sekunde. Mitte und Unterkante wie bei ihm, nie gespiegelt. */
   readonly company?: { readonly frames: number; draw(index: number): PixelImage };
+  /** Säulen und fallende Steine seiner Arena. Fehlt es, malt die Engine einfache. */
+  readonly stones?: BossStonesArt;
+}
+
+/** Je `seed` ein eigenes Stück. Alle stehen mittig auf ihrer Unterkante, nur der Stein dreht sich um seine Mitte. */
+export interface BossStonesArt {
+  /** Von der Decke bis zum Boden, `height` Bildpunkte. */
+  pillar(height: number, seed: number): PixelImage;
+  /** Was stehen bleibt, wenn sie bricht. So breit wie sie. */
+  stump(seed: number): PixelImage;
+  rock(seed: number): PixelImage;
+  /** Zeigt am Boden, wo gleich etwas aufschlägt, `width` Bildpunkte breit. */
+  warning(width: number): PixelImage;
 }
 
 /** Ausschnitt der Welt im Bild, in Feldern. */
