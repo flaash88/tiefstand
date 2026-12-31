@@ -107,20 +107,35 @@ describe("Klänge", () => {
 
     it("eine Warnung ist lauter als Beine, Stacheln und jedes Ausholen", () => {
       for (const [warning] of WARNINGS) {
-        for (const other of ["scuttle", "roll", "raise-hook", "raise-hammer", "raise-harpoon", "strain"] as const) {
+        for (const other of ["scuttle", "roll", "raise-hook", "raise-hammer", "raise-harpoon", "raise-oar", "guard-oar", "strain"] as const) {
           expect(together([warning, 1]), `${warning} gegen ${other}`).toBeGreaterThan(together([other, 1]));
         }
       }
     });
 
     it("auf der Kruste bleibt vom Treffer hörbar weniger, und er klingt nicht nach", () => {
-      for (const bite of ["bite-hook", "bite-hammer", "bite-harpoon"] as const) {
+      for (const bite of ["bite-hook", "bite-hammer", "bite-harpoon", "bite-oar"] as const) {
         expect(together([bite, 0.7], ["blow-crust", 1])).toBeLessThan(together([bite, 1], ["blow-shell", 1]) * 0.85);
       }
       // Anteil, der nach einer Zehntelsekunde noch kommt.
       const late = (name: SoundName) => energy(whole(name).subarray(0.1 * RATE)) / energy(whole(name));
       expect(late("blow-crust")).toBeLessThan(late("blow-shell"));
       expect(late("blow-crust")).toBeLessThan(late("blow-soft"));
+    });
+
+    it("Abfangen ist der kräftigste Klang, den eine Waffe macht, und singt länger nach als jeder Treffer", () => {
+      for (const bite of ["bite-hook", "bite-hammer", "bite-harpoon", "bite-oar"] as const) {
+        expect(together(["caught-oar", 1]), bite).toBeGreaterThan(together([bite, 1]) * 1.2);
+        expect(whole("caught-oar").length).toBeGreaterThan(whole(bite).length);
+      }
+      // Quer stellen und Abfangen verwechselt niemand: Das eine setzt nur auf.
+      expect(together(["caught-oar", 1])).toBeGreaterThan(together(["guard-oar", 1]) * 2);
+    });
+
+    it("das Ruderblatt ist Holz: tiefer als der Haken, heller als der Hammer", () => {
+      const low = (name: SoundName) => share(whole(name), 300) / share(whole(name), 2400);
+      expect(low("bite-oar")).toBeGreaterThan(low("bite-hook"));
+      expect(share(whole("bite-oar"), 1200)).toBeGreaterThan(share(whole("bite-hammer"), 1200));
     });
 
     describe("vier Treffer, die man blind auseinanderhält", () => {
@@ -170,7 +185,7 @@ describe("Klänge", () => {
     });
 
     it("der letzte Treffer wirkt doppelt so stark", () => {
-      for (const bite of ["bite-hook", "bite-hammer", "bite-harpoon"] as const) {
+      for (const bite of ["bite-hook", "bite-hammer", "bite-harpoon", "bite-oar"] as const) {
         for (const blow of ["blow-soft", "blow-shell"] as const) {
           const normal = together([bite, 1], [blow, 1]);
           expect(together([bite, 1], [blow, 1], ["last", 1]), `${bite} auf ${blow}`).toBeGreaterThan(normal * 1.5);

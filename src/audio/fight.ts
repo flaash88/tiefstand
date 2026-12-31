@@ -25,9 +25,9 @@ export interface Fight {
 }
 
 type Game = Pick<GameHandle, "content" | "events" | "localPlayer" | "state" | "world">;
-type Tool = "hook" | "hammer" | "harpoon";
+type Tool = "hook" | "hammer" | "harpoon" | "oar";
 
-const TOOLS: Readonly<Record<ItemId, Tool>> = { "boat-hook": "hook", "salt-hammer": "hammer", harpoon: "harpoon" };
+const TOOLS: Readonly<Record<ItemId, Tool>> = { "boat-hook": "hook", "salt-hammer": "hammer", harpoon: "harpoon", "oar-blade": "oar" };
 /** Eine Waffe, die noch niemand kennt, klingt nach Haken. */
 const toolOf = (weapon: ItemId): Tool => TOOLS[weapon] ?? "hook";
 const WARNINGS: Readonly<Record<SpeciesBehavior, FightSound>> = { scuttle: "warn-crab", cling: "warn-star", roll: "warn-urchin" };
@@ -46,7 +46,11 @@ const UNDER_SHELL = 0.75;
 const HEAVY_WITH_LAST = 0.6;
 /** So lange nach dem leichten Ausholen spannt es sich für den schweren. */
 const HOLDS = 0.06;
-const STRAIN_PITCH: Readonly<Record<Tool, number>> = { hook: 1.15, hammer: 0.72, harpoon: 1 };
+const STRAIN_PITCH: Readonly<Record<Tool, number>> = { hook: 1.15, hammer: 0.72, harpoon: 1, oar: 1 };
+/** Nach dem Abfangen: Ihr Holz zuerst, einen Wimpernschlag später der Gegenschlag. Zugleich wäre es nur ein lauter Brei. In Sekunden. */
+const COUNTERS_AFTER = 0.075;
+/** Ins Leere gehoben, statt getroffen zu haben. */
+const SPILLED = { gain: 0.7, pitch: 0.85 } as const;
 /** So weit von der Harpunenspitze liegt das Feld, in dem sie steckt. */
 const TIP = 0.25;
 /** So viele Rechenschritte hat ein Seestern, um sich von der Decke zu lösen. Sinkt er dann noch nicht, lag er schon. */
@@ -102,6 +106,12 @@ export function createFight(game: Game, ears: Ears): Fight {
   const playerOf = (id: PlayerId) => game.state.players.find((player) => player.id === id);
   const handOf = ({ position }: PlayerState): Vec2 => ({ x: position.x, y: position.y - content.tuning.player.height / 2 });
 
+  /** Fängt diese Waffe schwer ab, statt zuzuschlagen? */
+  const isGuard = (id: ItemId): boolean => {
+    const item = content.items.find((other) => other.id === id);
+    return item?.kind === "weapon" && item.heavy.kind === "strike" && item.heavy.counters !== undefined;
+  };
+
   const byPlayer = (id: PlayerId, name: SoundName, placement?: Placement): Sounding | null => {
     const player = playerOf(id);
     return player ? ears.at(name, handOf(player), placement) : null;
@@ -147,10 +157,19 @@ export function createFight(game: Game, ears: Ears): Fight {
     }),
     events.on("attackSwung", ({ player, weapon, heavy }) => {
       inRock.delete(player);
+      if (heavy && isGuard(weapon)) return void byPlayer(player, "guard-oar");
       byPlayer(player, `swing-${toolOf(weapon)}`, heavy ? HEAVY : LIGHT);
     }),
     events.on("attackMissed", ({ player, weapon, heavy }) => {
-      if (!inRock.has(player)) byPlayer(player, `miss-${toolOf(weapon)}`, heavy ? HEAVY : LIGHT);
+      if (heavy && isGuard(weapon)) {
+        byPlayer(player, "counter-oar", SPILLED);
+        byPlayer(player, "miss-oar", { ...HEAVY, delay: 0.14 });
+      } else if (!inRock.has(player)) byPlayer(player, `miss-${toolOf(weapon)}`, heavy ? HEAVY : LIGHT);
+    }),
+    // Der Klang der Belohnung. Auch wenn der Angreifer zu weit weg ist, hört man, dass es gehalten hat.
+    events.on("attackCaught", ({ player }) => {
+      byPlayer(player, "caught-oar");
+      byPlayer(player, "counter-oar", { delay: 0.02 });
     }),
     events.on("groundStruck", ({ player, weapon, heavy, at, tile }) => {
       inRock.add(player);
@@ -158,8 +177,9 @@ export function createFight(game: Game, ears: Ears): Fight {
       ears.at(`bite-${toolOf(weapon)}`, at, { gain: 0.8 * gain, pitch });
       ears.at(`hit-${materialOf(tile)}`, at, { gain: 0.7 * gain, pitch: 0.9 * pitch });
     }),
-    events.on("strandedHit", ({ at, species, weapon, heavy, damage, crusted, weakSpot, isLast }) => {
+    events.on("strandedHit", ({ at, species, weapon, heavy, damage, crusted, weakSpot, isLast, isCounter }) => {
       const { gain, pitch } = heavy ? HEAVY : LIGHT;
+      const after = isCounter ? { delay: COUNTERS_AFTER } : {};
       const bite = `bite-${toolOf(weapon)}` as const;
       // Der Haken zieht einen Nassen nur mit. Das tut ihm nichts, also klingt auch nichts nach Treffer.
       if (damage === 0 && !crusted) {
@@ -167,18 +187,18 @@ export function createFight(game: Game, ears: Ears): Fight {
         return;
       }
       if (crusted) {
-        ears.at(bite, at, { gain: gain * ON_CRUST.gain, pitch: pitch * ON_CRUST.pitch });
-        ears.at("blow-crust", at, { gain: gain * DULL.gain, pitch: pitch * DULL.pitch });
-        ears.at("salt-dust", at, { gain });
+        ears.at(bite, at, { ...after, gain: gain * ON_CRUST.gain, pitch: pitch * ON_CRUST.pitch });
+        ears.at("blow-crust", at, { ...after, gain: gain * DULL.gain, pitch: pitch * DULL.pitch });
+        ears.at("salt-dust", at, { ...after, gain });
       } else {
         const hide = speciesOf(species)?.hide ?? "shell";
-        ears.at(bite, at, { gain, pitch });
-        ears.at(`blow-${hide}`, at, { gain, pitch });
-        if (hide === "shell") ears.at("blow-soft", at, { gain: gain * UNDER_SHELL, pitch });
+        ears.at(bite, at, { ...after, gain, pitch });
+        ears.at(`blow-${hide}`, at, { ...after, gain, pitch });
+        if (hide === "shell") ears.at("blow-soft", at, { ...after, gain: gain * UNDER_SHELL, pitch });
       }
-      if (heavy) ears.at("heavy-blow", at, { gain: isLast ? HEAVY_WITH_LAST : 1 });
-      if (weakSpot && !crusted) ears.at("weak", at, { pitch });
-      if (isLast) ears.at("last", at, { gain });
+      if (heavy) ears.at("heavy-blow", at, { ...after, gain: isLast ? HEAVY_WITH_LAST : 1 });
+      if (weakSpot && !crusted) ears.at("weak", at, { ...after, pitch });
+      if (isLast) ears.at("last", at, { ...after, gain });
     }),
     events.on("crustChanged", ({ at, change }) => {
       ears.at(`crust-${change}`, at);
@@ -287,7 +307,8 @@ export function createFight(game: Game, ears: Ears): Fight {
   const efforts = (player: PlayerState) => {
     const { id, fighter } = player;
     const action = fighter?.action;
-    if (action?.kind === "attack" && action.phase === "windup" && !action.isReleased && !strained.has(id)) {
+    // Wer sich dahinterstellt, spannt nichts an: Dort sagt der Klang des Blatts, wann es hält.
+    if (action?.kind === "attack" && action.phase === "windup" && !action.isReleased && !strained.has(id) && !isGuard(action.weapon)) {
       const weapon = content.items.find((item) => item.id === action.weapon);
       if (weapon?.kind === "weapon" && action.elapsedSeconds > weapon.light.windupSeconds + HOLDS) {
         strained.add(id);

@@ -59,6 +59,8 @@ export type FigureAction =
       readonly heavy: boolean;
       readonly phase: AttackAction["phase"];
       readonly aim: AimDirection;
+      /** Für Waffen, die schwer abfangen statt zuzuschlagen: Sie hat gerade etwas abgefangen, `recover` ist der Gegenschlag. Fehlt es, ging er ins Leere. */
+      readonly caught?: boolean;
     }
   | { readonly kind: "pour"; readonly gadget: ItemId; readonly phase: "windup" | "recover"; readonly aim: AimDirection }
   | { readonly kind: "fill"; readonly gadget: ItemId }
@@ -75,8 +77,10 @@ export type AimDirection = "up" | "level" | "down";
  *
  * Treffer auf Gestrandete: `crust` staubt nur, die Kruste hält. `shatter`: Sie bricht, mittig auf dem Tier. `flesh` trifft das
  * weiche Tier. `heavy` kommt bei einem voll ausgeholten Schlag dazu und lässt in der Mitte Platz für die anderen.
+ *
+ * `caught`: Eine Waffe fängt einen Angriff ab, mittig auf der Stelle, an der er aufs Holz trifft. Rechts steht, wer angriff.
  */
-export type EffectKind = "chips" | "dust" | "splash" | "slime" | "crumble" | "crust" | "shatter" | "flesh" | "heavy";
+export type EffectKind = "chips" | "dust" | "splash" | "slime" | "crumble" | "crust" | "shatter" | "flesh" | "heavy" | "caught";
 
 /** Zustand eines Gestrandeten, soweit er das Bild ändert. */
 export interface StrandedLook {
