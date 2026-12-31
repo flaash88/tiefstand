@@ -144,7 +144,8 @@ const HIPS = [[-2, 1, -1, true], [9, 1, 1, true], [-5, 2, -1, false], [7, 2, 1, 
 export const BARE_CLAW = { size: 2.05, arm: 3.9 };
 export const bareShoulder = ({ body }: BareState): Vec2 => at(body.x + 9, body.y + 1);
 
-export function paintBare(canvas: Canvas, glow: Canvas, skin: Skin, state: BareState, t: number): void {
+/** `overTail`: Was er auf dem Hinterleib trägt, gehört hinter Kopf, Scheren und vordere Beine. */
+export function paintBare(canvas: Canvas, glow: Canvas, skin: Skin, state: BareState, t: number, overTail?: () => void): void {
   const { body, claw, small, feet, face, curl, danger } = state;
   const legs = (far: boolean) => {
     for (const [i, [x, y, side, isFar]] of HIPS.entries()) {
@@ -164,6 +165,7 @@ export function paintBare(canvas: Canvas, glow: Canvas, skin: Skin, state: BareS
   }
   const soft: Skin = { ...skin, crust: "none" };
   tail.paint(canvas, (place) => colorOf(soft, { ...place, level: place.level * (((place.along % 5.2) + 5.2) % 5.2 < 1.1 ? 0.62 : 1) }, 993, true), 0.45);
+  overTail?.();
   paintClaw(canvas, skin, at(body.x + 8, body.y), small, { size: 0.95, arm: 2.4 }, 990);
   new Body().dome(body, 12.5, 9, 0.1).paint(canvas, (place) => colorOf(skin, place, 994), 0.5);
   const paintHead = () => paintFace(canvas, skin, at(body.x + 9, body.y - 6), face, t, danger > 0.4 ? glow : undefined);
