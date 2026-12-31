@@ -44,8 +44,8 @@ export interface Outfit {
 /** Wofür es noch kein Bild gibt, sieht man nicht. */
 export function outfitOf({ wears, soaked: isSoaked }: PlayerLook, isInWater = false): Outfit {
   if (!wears) return {};
-  const of = (item: ItemId | undefined) => {
-    const garment = item === undefined ? undefined : WARDROBE[item];
+  const of = (item: ItemId | null | undefined) => {
+    const garment = item ? WARDROBE[item] : undefined;
     return garment && (isSoaked || isInWater) ? soaked(garment) : garment;
   };
   const [head, chest, legs, feet] = [of(wears.head), of(wears.chest), of(wears.legs), of(wears.feet)];

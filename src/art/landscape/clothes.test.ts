@@ -98,6 +98,7 @@ describe("Segeltuchzeug", () => {
   it("was noch kein Bild hat, sieht man nicht, und ohne Kleidung ändert Nässe nichts", () => {
     expect(everyPose({ wears: { chest: "gibt-es-nicht" } })).toEqual(bare);
     expect(everyPose({ wears: {}, soaked: true })).toEqual(bare);
+    expect(everyPose({ wears: { head: null, chest: null, legs: null, feet: null } })).toEqual(bare);
   });
 
   it("groß in der Tasche: jedes Teil einzeln, zusammen und nass verschieden, gleich groß, in jedem Atemzug", () => {

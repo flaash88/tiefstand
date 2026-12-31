@@ -47,7 +47,8 @@ export interface PlayerLook {
   readonly action?: FigureAction;
 }
 
-export type WornClothes = Readonly<Partial<Record<"head" | "chest" | "legs" | "feet", ItemId>>>;
+/** `null`: Der Platz ist leer. */
+export type WornClothes = Readonly<Partial<Record<"head" | "chest" | "legs" | "feet", ItemId | null>>>;
 
 /** Richtung im Bild, also bevor die Engine spiegelt: `front` ist rechts, `back` links, egal wohin der Körper schwimmt. */
 export type SwimGaze = "front" | "front-up" | "up" | "back-up" | "back" | "back-down" | "down" | "front-down";
