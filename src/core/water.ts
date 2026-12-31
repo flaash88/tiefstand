@@ -99,7 +99,7 @@ function startLowering(step: Step): void {
     if (sluice?.kind !== "sluice" || sluice.lowersToY <= fromY) continue;
     const durationSeconds = content.tuning.water.loweringSeconds;
     const toY = sluice.lowersToY;
-    step.state = { ...state, water: { ...state.water, lowering: { sluice: id, fromY, toY, elapsedSeconds: 0, durationSeconds } } };
+    step.state = { ...state, water: { ...state.water, former: [...(state.water.former ?? []), { surfaceY: fromY, day: state.clock.day }], lowering: { sluice: id, fromY, toY, elapsedSeconds: 0, durationSeconds } } };
     emit(step, "waterLoweringStarted", { sluice: id, fromY, toY, durationSeconds });
     return;
   }

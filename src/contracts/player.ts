@@ -5,7 +5,8 @@ import type { ItemDef } from "./content";
 import type { InputFrame } from "./input";
 import type { InventoryState } from "./inventory";
 import type { PlacedId } from "./placed";
-import type { ItemId, ObjectId, PlayerId, TilePos, Vec2 } from "./world";
+import type { SleepUntil } from "./time";
+import type { ItemId, ObjectId, PlayerId, TileId, TilePos, Vec2 } from "./world";
 
 /** Darauf ist der Code ausgelegt. Versprochen und getestet sind zwei. */
 export const MAX_PLAYERS = 4;
@@ -15,7 +16,7 @@ export type Facing = "left" | "right";
 /** So viele Plätze der Schnellleiste belegt man selbst, die Zahlen 4 bis 9. Davor liegen fest Werkzeug, Nahkampf und Fernwaffe. */
 export const HOTBAR_PLACES = 6;
 /** Was dort liegen darf: alles, was man in die Hand nehmen, bauen oder essen kann. */
-export const HOTBAR_KINDS: readonly ItemDef["kind"][] = ["placeable", "weapon", "gadget", "food"];
+export const HOTBAR_KINDS: readonly ItemDef["kind"][] = ["placeable", "fixture", "weapon", "gadget", "food"];
 
 /** Was auf den eigenen Plätzen der Schnellleiste liegt. Es sind nur Verweise, die Dinge selbst bleiben in `inventory`. */
 export interface HotbarState {
@@ -55,6 +56,17 @@ export interface TalkState {
   readonly standX: number;
 }
 
+/** Die Figur hat sich hingelegt. Liegen alle, die nicht ausgestiegen sind, lange genug, springt die Zeit. */
+export interface SleepState {
+  /** Bett der Karte oder Rastplatz. */
+  readonly in: ObjectId | PlacedId;
+  /** Ein Bett heilt ganz, am Rastplatz döst man nur, das heilt zur Hälfte. */
+  readonly isBed: boolean;
+  /** Fehlt es, zählt, was als Nächstes kommt, siehe `PlayerFocus.sleepsUntil`. */
+  readonly until?: SleepUntil;
+  readonly seconds: number;
+}
+
 /** Alles, was einem einzelnen Spieler gehört. */
 export interface PlayerState {
   readonly id: PlayerId;
@@ -83,6 +95,8 @@ export interface PlayerState {
   readonly restPlace?: PlacedId | null;
   /** Ruht sich gerade an diesem Rastplatz aus und heilt. Jede Bewegung und jeder Treffer beendet es. Fehlt oder `null`: nein. */
   readonly resting?: PlacedId | null;
+  /** Jede Bewegung, jeder Treffer und jeder Verfolger beendet es. Fehlt oder `null`: Die Figur ist auf. */
+  readonly sleep?: SleepState | null;
   /** Seilt sich gerade mit der Hangklemme ab. `at` ist die Kante, an der sie sitzt. Fehlt oder `null`: nein. */
   readonly rope?: Rope | null;
   /** Stationen ihres Wegs für „Ich stecke fest“, die jüngste zuletzt. Fehlt es, war sie noch nirgends. */
@@ -128,11 +142,17 @@ export interface PlayerControl {
  */
 export type BuildProblem = "tooFar" | "blocked" | "occupied" | "someoneThere" | "enemyNear" | "protected" | "wet" | "noSupport";
 
+export interface BuiltTile extends TilePos {
+  readonly tile: TileId;
+}
+
 export interface BuildPreview {
   readonly at: TilePos;
   readonly item: ItemId;
   /** `null`: Es geht. */
   readonly problem: BuildProblem | null;
+  /** Diese Kacheln entstünden, `at` zuerst. Bei einem Ding mit eigenem Zustand fehlt es. */
+  readonly tiles?: readonly BuiltTile[];
 }
 
 export interface Rope {
@@ -172,8 +192,23 @@ export interface PlayerFocus {
    * ob ein Klick benutzen oder bauen soll.
    */
   readonly aimedObject?: ObjectId | null;
+  /**
+   * Bauteil in Reichweite, das `interact` umstellt, siehe `TileDef.turnsTo`: die Tür, ein Wegzeichen. Dann ist `nearbyObject` immer
+   * `null`. Bei zwei Feldern Höhe ist es das untere. `isAimed`: Der Zielpunkt liegt darauf, ein Klick darf es also benutzen.
+   */
+  readonly nearbyTile?: (BuiltTile & { readonly isAimed: boolean }) | null;
+  /**
+   * Truhe in Reichweite, die `interact` öffnet. Dann sind `nearbyObject` und `nearbyTile` immer `null`. `isAimed`: Der Zielpunkt liegt
+   * darauf, ein Klick darf sie also öffnen.
+   */
+  readonly nearbyStorage?: { readonly id: PlacedId; readonly isAimed: boolean } | null;
   /** Rastplatz in Reichweite, an dem `interact` ausruhen lässt. Solange `isThreatened` gilt, ist es keiner. */
   readonly nearbyRestPlace?: PlacedId | null;
+  /**
+   * Bis wann `interact` hier schlafen lässt: am Bett sofort, am Rastplatz, sobald man dort schon ruht. `null`: Hier geht es nicht, oder
+   * es ist gerade Pegeldienst, dann legt man sich nur hin. Bis zu einer anderen Zeit geht es mit dem Befehl `sleep`.
+   */
+  readonly sleepsUntil?: SleepUntil | null;
   /** Ein Gestrandeter hat es auf die Figur abgesehen. Dann zeigt sich die Kerze, und Hinweise treten zurück. */
   readonly isThreatened?: boolean;
   /** Der Boss, in dessen Arena die Figur steht, bis sein Schicksal entschieden ist. Sonst `null`. */

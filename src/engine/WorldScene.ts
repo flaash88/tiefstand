@@ -10,17 +10,20 @@ import {
   type PlayerId,
   type PlayerState,
   type SwimGaze,
+  type TileDef,
   type Vec2,
 } from "../contracts";
-import type { LocateWorld } from "../contracts/modules";
+import type { LocateWorld, ScreenRect } from "../contracts/modules";
 import { isHeadUnderWater } from "../core/movement";
 import type { GameSession } from "../core/soloSession";
 import { drynessOf } from "../core/water";
 import { createWorld } from "../core/world";
 import { BundleLayer } from "./BundleLayer";
+import { LampLayer } from "./LampLayer";
 import { PlacedLayer } from "./PlacedLayer";
 import { createCaveCamera } from "./caveCamera";
 import { createJumpCamera, keepInView } from "./jumpCamera";
+import { drowsiness } from "../core/sleeping";
 import { createCurtain } from "./curtain";
 import { DEPTH } from "./depth";
 import { frameOf, guiseOf, likelyGuises } from "./fight/figureAction";
@@ -33,15 +36,19 @@ import { cutPicture, pictureArea } from "./harborPicture";
 import { createGazes, createPointerWatch, isMovingBackward } from "./looking";
 import { createLoweringCamera } from "./loweringCamera";
 import { ObjectLayer } from "./ObjectLayer";
+import { lyingAt } from "./sleeper";
+import { createSleepShade } from "./sleepShade";
 import { Stage } from "./Stage";
 import { createStepClock } from "./stepClock";
 import { TargetMarker } from "./TargetMarker";
 import { addTexture, addTileTexture } from "./textures";
 import { TileLayer, type TileArea } from "./TileLayer";
-import { aimAt, placeOf, type View } from "./view";
+import { aimAt, placeOf, tilesUnder, type View } from "./view";
 import { WaterLayer } from "./WaterLayer";
 
 const ANIMATION_FPS = 8;
+/** Geschlossene Augen, nachts wie am Tag. */
+const NIGHT = 0x050b12;
 /** Bewegt sich eine Figur in einem Schritt weiter, wurde sie versetzt und gleitet nicht dorthin. */
 const TELEPORT_DISTANCE = 2;
 
@@ -75,6 +82,7 @@ export class WorldScene extends Phaser.Scene {
   private objects!: ObjectLayer;
   private bundles!: BundleLayer;
   private placed!: PlacedLayer;
+  private lamps!: LampLayer;
   private water!: WaterLayer;
   private target!: TargetMarker;
   private fight!: FightLayer;
@@ -89,6 +97,9 @@ export class WorldScene extends Phaser.Scene {
   /** Verdeckt die Welt, bis gemalt ist, was man sieht. `null`: ganz offen. */
   private curtain: Phaser.GameObjects.Rectangle | null = null;
   private readonly opening = createCurtain();
+  /** Wird beim Schlafen dunkel. Es entsteht erst mit der ersten Nacht. */
+  private night: Phaser.GameObjects.Rectangle | null = null;
+  private readonly shade = createSleepShade();
   private isShown = false;
   /** Wartet auf ein Bild vom Hafen. */
   private wanted: ((picture: Blob | null) => void) | null = null;
@@ -96,6 +107,7 @@ export class WorldScene extends Phaser.Scene {
   constructor(
     private readonly session: GameSession,
     private readonly inputSource: InputSource,
+    private readonly covered: () => ScreenRect | null,
     private readonly art: ArtProvider,
     private readonly currentView: () => View,
     /** Fehlt, wenn die Grafik nur einzelne Kacheln kennt. */
@@ -110,22 +122,26 @@ export class WorldScene extends Phaser.Scene {
     const { content } = this.session;
     addTileTexture(this.textures, content.tiles, this.art);
     const { landscape } = this.art;
+    const isPiece = (tile: TileDef) => this.art.isPiece?.(tile) ?? false;
     this.stage = new Stage(this, this.painter && landscape ? farLayers(landscape) : [], landscape ? frontLayers(landscape) : []);
     if (landscape && this.painter) {
       const worldOf = createWorld(content.map, content.tiles);
-      this.landscape = new Landscape(this, this.stage, landscape, this.painter, content, worldOf, (value) => this.snap(value));
+      this.landscape = new Landscape(this, this.stage, landscape, this.painter, content, worldOf, (value) => this.snap(value), isPiece);
       this.curtain = this.add.rectangle(0, 0, 1, 1, this.game.config.backgroundColor.color).setOrigin(0, 0).setDepth(DEPTH.curtain);
       // Bis der Vorhang aufgeht, bleibt nur die Hintergrundfarbe. Die Welt dahinter zu zeichnen, nähme den Malern die Zeit.
       this.sys.setVisible(false);
     }
     this.tiles = new TileLayer(this, this.stage, this.landscape);
     this.objects = new ObjectLayer(this, this.stage, this.art, content.map.objects, (object) => this.landscape?.depthOf(object) ?? DEPTH.objects);
+    this.lamps = new LampLayer(this, this.stage, () => this.lessMotion.matches);
     this.placed = new PlacedLayer(this, this.stage, this.session);
     this.bundles = new BundleLayer(this, this.stage, this.session, this.art.drawBundle?.(), (value) => this.snap(value));
-    this.water = new WaterLayer(this, this.stage, (value) => this.snap(value));
+    this.water = new WaterLayer(this, this.stage, (value) => this.snap(value), isPiece);
     this.target = new TargetMarker(this, DEPTH.target);
     this.fight = new FightLayer(this, this.stage, this.session, (value) => this.snap(value), () => this.lessMotion.matches, this.art, (seconds) => this.clock.hold(seconds));
     this.createFigures();
+    const stopWaking = this.session.events.on("timeSlept", () => this.shade.wake());
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, stopWaking);
 
     this.cameras.main.setRoundPixels(true);
     this.fitCamera();
@@ -148,15 +164,18 @@ export class WorldScene extends Phaser.Scene {
     const layers = this.landscape?.update({ area, rect, seconds, world, state, moment, colors, mouths: this.mouths() });
     this.tiles.update(area, world, state);
     this.objects.update(area, state, state.players.find(({ id }) => id === this.session.localPlayer));
+    this.lamps.update(area, world, state, seconds, this.art.landscape?.layerAlpha("night", moment) ?? 0);
     this.placed.update(seconds);
     this.bundles.update(seconds, deltaMs / 1000);
     this.water.update(area, world, state, colors);
     if (!this.isWaiting) {
       const { ranSeconds, pendingSeconds } = this.clock;
       const { paused } = this.session;
-      this.fight.update(paused ? 0 : deltaMs / 1000, ranSeconds, pendingSeconds);
+      const view = { x: rect.x / TILE_SIZE, y: rect.y / TILE_SIZE, width: rect.width / TILE_SIZE, height: rect.height / TILE_SIZE };
+      this.fight.update(paused ? 0 : deltaMs / 1000, ranSeconds, pendingSeconds, view, this.coverOf);
     }
     this.moveCurtain(now, area);
+    this.darken(deltaMs / 1000, area);
     if (this.isWaiting) return;
     // Malt sofort. Was klein gezeichnet wird, muss darum schon am Platz sein, sonst hinkt es ein Bild hinterher.
     this.stage.draw(rect, this.cameras.main.zoom, this.snap(state.water.surfaceY * TILE_SIZE), layers ?? [], colors);
@@ -220,9 +239,26 @@ export class WorldScene extends Phaser.Scene {
     this.curtain = null;
   }
 
+  private darken(seconds: number, area: TileArea): void {
+    const { content, state, world, paused } = this.session;
+    if (!paused) this.shade.update(seconds, drowsiness(content, state), this.landscape?.isReady(area, world) ?? true);
+    const { alpha } = this.shade;
+    if (alpha === 0 && !this.night) return;
+    this.night ??= this.add.rectangle(0, 0, 1, 1, NIGHT).setOrigin(0, 0).setDepth(DEPTH.curtain);
+    const { x, y, width, height } = this.shownRect();
+    this.night.setPosition(x, y).setDisplaySize(width, height).setAlpha(alpha).setVisible(alpha > 0);
+  }
+
   /** Wo die Welt am Bildschirm liegt. `null`, solange noch nichts gezeichnet ist. */
   readonly locate: LocateWorld = () =>
     this.stage ? placeOf(this.game.canvas.getBoundingClientRect(), this.currentView(), this.corner) : null;
+
+  /** Die Felder unter einem offenen Fenster. */
+  private readonly coverOf = () => {
+    const covered = this.covered();
+    const place = covered && this.locate();
+    return place && tilesUnder(covered, place);
+  };
 
   /** Der Mauszeiger steht auf dem Bildschirm, gezielt wird in der Welt. Nur hier ist bekannt, was dazwischen liegt. */
   private readInput(): InputFrame {
@@ -306,7 +342,16 @@ export class WorldScene extends Phaser.Scene {
       this.prepare(figure, player);
       const gaze = this.gazeOf(player, middle);
       const swimming = { ...(breathless && { breathless }), ...(gaze && { gaze }) };
-      if (posture.kind === "standing") {
+      const bed = lyingAt(this.session.content.map.objects, player);
+      sprite.setAngle(bed ? -90 : 0).setCrop();
+      if (bed) {
+        // Auf dem Rücken: aufrecht gemalt, mit dem Gesicht nach oben hingelegt.
+        const pictures = look.standing("idle", {});
+        sprite.setFlipX(false).setOrigin(0.5, 1).setPosition(this.snap(bed.x * TILE_SIZE), this.snap(bed.y * TILE_SIZE)).setTexture(pictures.textureAt(0));
+        // Der Rücken ist links im Bild. Was dort über den Boden hinausginge, fällt weg.
+        const hidden = Math.max(0, sprite.width / 2 - Math.round((bed.floor - bed.y) * TILE_SIZE));
+        sprite.setCrop(hidden, 0, sprite.width - hidden, sprite.height);
+      } else if (posture.kind === "standing") {
         const { pose } = posture;
         const guise = pose === "swim" ? swimming : guiseOf(now, { breathless, backward: isMovingBackward(player), pose });
         const pictures = look.standing(pose, guise);
@@ -354,12 +399,13 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private showTarget(): void {
-    const { content, localPlayer, world } = this.session;
+    const { localPlayer, world } = this.session;
     const focus = this.session.focusOf(localPlayer);
     // Auf freiem Feld wird gebaut, sonst abgebaut.
     const preview = focus.buildPreview;
-    const item = content.items.find(({ id }) => id === preview?.item);
-    this.target.update(focus, preview && item?.kind === "placeable" ? { tile: item.places, isWet: world.isWet(preview.at.x, preview.at.y) } : null);
+    const { targetTile } = focus;
+    const isTall = targetTile !== null && world.defAt(targetTile.x, targetTile.y)?.carries !== undefined;
+    this.target.update(focus, preview?.tiles ? { tiles: preview.tiles, isWet: world.isWet(preview.at.x, preview.at.y) } : null, isTall);
   }
 
   /** Später dazukommende Mitspieler kommen mit F5. */

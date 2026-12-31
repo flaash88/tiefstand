@@ -54,6 +54,16 @@ Alle drei beginnen mit einem `Cue` und nutzen dieselben Bausteine aus `src/contr
 **Damit keine Quest hängt:** Ein verpasster Moment kommt nicht wieder. Kann etwas schon vorher passiert sein, etwa
 das Öffnen der Schleuse, dann `when` statt `on` verwenden. Kann es zu spät werden, braucht die Quest `missed`.
 
+**Was man baut**, besteht aus einer Kachel und einem Ding mit `kind: "placeable"`. Dafür gibt es in `kacheln.json`:
+
+- `stands`: braucht festen Boden und kommt mit ihm zurück in die Tasche.
+- `carries`: Das Ding ist zwei Felder hoch, diese Kachel steht darüber. Auch sie braucht `stands`.
+- `turnsTo`: Mit E wird daraus diese Kachel, etwa aus der Tür die offene Tür. Die Kette muss im Kreis führen.
+- `light`: leuchtet so viele Felder weit, höchstens 12.
+
+`mirrored` beim Ding ist die Kachel, wenn die Figur nach links schaut. Werkplätze stehen in `rezepte.json` unter `stations`, ihr Name in
+`texte/oberflaeche.json`. Mit der Bedingung `stationBuilt` erscheint ein Kartenobjekt, sobald der Werkplatz steht.
+
 **Folgen sichtbar machen:** Ein Objekt der Karte mit `when` ist nur da, solange die Bedingungen gelten.
 
 Jeder Questschritt nennt ein Ziel (`target`) oder einen Grund zu warten (`waitsFor`). Ein bekannter Ort
@@ -116,12 +126,14 @@ in `gegner.json` und die Rezepte in `rezepte.json`.
 
 ## Kampf und Materialkette im Riff
 
-- Das östliche Wrackblech reicht zusammen mit dem westlichen auch für die ersten Waffen und die Küche.
-  Salz hat einen Gegenstandseintrag. Eine Fundstelle braucht noch ihr eigenes Bild und gehört zu den
-  trockenen Riffinhalten. Algenfasern für die Suppe holt man aus lebenden Algen.
-- Küche und Rastplatz haben Kosten und Rezepte. Aufbau und Nutzung der Küche sowie Aufstellen und
-  Benutzen des Rastplatzes brauchen noch ihre Spielfunktionen. Der Materialtest bezahlt die Küche,
-  setzt ihren Zustand und gibt ein Salz für den anschließenden Test der Algensuppe.
+- Im Riff liegen 28 Stück Treibholz und 16 Stück Wrackblech. An den vorhandenen Stellen wachsen
+  14 Algenfelder. Im Materialtest lassen sich Schleuse, beide Werkplätze, persönliche Ausrüstung
+  und alle Bauteile aus diesen Funden bezahlen, auch mit einer zweiten Figur. Die zweite Figur
+  nutzt das gemeinsame Material aus einer Truhe im Hafen.
+- Das Treibholz für die Bauten liegt vor allem an der Ostkante. Das westliche Wrackblech und die
+  Kiste am Hafen behalten ihre bisherigen Mengen für den Weg zur Schleuse.
+- Salz hat einen Gegenstandseintrag. Eine Fundstelle braucht noch ihr eigenes Bild und gehört zu den
+  trockenen Riffinhalten. Im Materialtest kommt allein das Salz für die Algensuppe aus der Testvorgabe.
 - Gestrandete und Beute sind definiert. Aufstellung und spielbare Begegnungen folgen mit K8.
   Panzersplitter braucht man für Waffenverbesserungen und später die Panzerjacke. Scheren braucht
   man für Scharfen Krebs mit Moorkraut und zum Einrichten. Giftblasen werden Köder, sobald man angeln

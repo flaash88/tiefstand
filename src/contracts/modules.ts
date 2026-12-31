@@ -7,8 +7,18 @@ import type { InputSource } from "./input";
 import type { SaveProblem } from "./save";
 import type { RadioMessageId } from "./world";
 
+/** Ein Stück Bildschirm in CSS-Bildpunkten. Ein `DOMRect` passt. */
+export interface ScreenRect {
+  readonly left: number;
+  readonly top: number;
+  readonly width: number;
+  readonly height: number;
+}
+
 export interface MountedUi {
   readonly input: InputSource;
+  /** Was das offene Fenster an der Seite gerade verdeckt. Dahinter sieht man die Welt nicht. `null` oder weggelassen: nichts. */
+  covered?(): ScreenRect | null;
   destroy(): void;
 }
 

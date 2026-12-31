@@ -29,8 +29,9 @@ interface SoloOptions {
 /** Kennung des einzigen Spielers. Sie steht so auch in jedem Spielstand. */
 export const SOLO_PLAYER = "solo";
 
-/** Einstellungen gelten auch in der Pause sofort. Sonst wären sie verloren, wenn man von dort aus geht oder den Stand mitnimmt. */
-const isSetting = ({ command }: PlayerCommand) => command.type === "setDifficulty";
+/** Gelten auch in der Pause sofort. Sonst wären sie verloren, wenn man von dort aus geht, und auf der Karte sähe man sein Zeichen nicht. */
+const WHILE_PAUSED: ReadonlySet<PlayerCommand["command"]["type"]> = new Set(["setDifficulty", "setMapSign", "removeMapSign"]);
+const isSetting = ({ command }: PlayerCommand) => WHILE_PAUSED.has(command.type);
 const opensSluice = ({ command }: PlayerCommand) => command.type === "setSluiceConsent" && command.consent;
 
 /** Ein Spieler, alles im Browser, ohne Server. */

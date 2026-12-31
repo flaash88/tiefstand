@@ -53,6 +53,17 @@ export interface TileDef {
   readonly whenDry?: TileId;
   /** Wächst so viele Tage nach dem Abbauen wieder nach. Fehlt es, bleibt abgebaut, was abgebaut ist. */
   readonly regrowDays?: number;
+  /** Steht auf dem Feld darunter: Lässt sich nur auf festem Boden setzen, und baut jemand den Boden ab, kommt es mit zurück in die Tasche. */
+  readonly stands?: boolean;
+  /**
+   * Untere Hälfte von etwas, das zwei Felder hoch ist: Diese Kachel steht immer direkt darüber. Gesetzt, benutzt und abgebaut wird
+   * beides zusammen, `mining` zählt unten. Beide Hälften haben `stands`.
+   */
+  readonly carries?: TileId;
+  /** Mit `interact` wird daraus diese Kachel, etwa aus der geschlossenen Tür die offene. */
+  readonly turnsTo?: TileId;
+  /** Leuchtet warm, so viele Felder weit. Um Ecken reicht es weniger weit, durch Wände nicht. */
+  readonly light?: number;
 }
 
 export interface TileMining {
@@ -87,12 +98,16 @@ export interface ToolDef extends ItemBase {
 export interface PlaceableDef extends ItemBase {
   readonly kind: "placeable";
   readonly places: TileId;
+  /** Schaut die Figur beim Setzen nach links, wird es stattdessen diese Kachel. */
+  readonly mirrored?: TileId;
 }
 
 /** Ein Ding mit eigenem Zustand, das man wie ein Bauteil wählt und aufstellt, siehe `PlacedState`. */
 export interface FixtureDef extends ItemBase {
   readonly kind: "fixture";
   readonly sets: PlacedKind;
+  /** So lange dauert es, das Ding wieder abzubauen. Fehlt es, bleibt es stehen. Eine Truhe muss dafür leer sein. */
+  readonly takeSeconds?: number;
 }
 
 /** content/rezepte.json */
@@ -161,7 +176,20 @@ export interface TuningFile {
     readonly dayLengthSeconds: number;
     /** Uhrzeit am ersten Tag, Minuten seit Mitternacht. */
     readonly startMinuteOfDay: number;
+    /** Fehlt es, kann niemand schlafen. Uhrzeiten in Minuten seit Mitternacht. */
+    readonly sleep?: SleepTuning;
   };
+}
+
+export interface SleepTuning {
+  /** Bis dahin schläft man, wenn man bis zum Morgen schläft. */
+  readonly morning: number;
+  /** Kurz vor dem Pegeldienst. */
+  readonly evening: number;
+  /** Von `evening` bis dahin ist Pegeldienst. Wer sich dann hinlegt, ruht nur, bis er vorbei ist. */
+  readonly dutyEnds: number;
+  /** So lange liegt man, bevor die Zeit springt. */
+  readonly fallAsleepSeconds: number;
 }
 
 /**
@@ -280,6 +308,11 @@ export interface BossObject extends MapObjectBase, BossArena {
   readonly kind: "boss";
 }
 
+/** Hier kann man schlafen. Steht immer in einem geschlossenen Raum. */
+export interface BedObject extends MapObjectBase {
+  readonly kind: "bed";
+}
+
 /** Alles andere, was herumsteht: Schachbrett, Becken, Bank. Was beim Benutzen passiert, steht in Quests und Dialogen. */
 export interface PropObject extends MapObjectBase {
   readonly kind: "prop";
@@ -298,6 +331,7 @@ export type MapObject =
   | PickupObject
   | StrandedObject
   | BossObject
+  | BedObject
   | PropObject;
 export type MapObjectKind = MapObject["kind"];
 
