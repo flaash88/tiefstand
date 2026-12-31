@@ -1,18 +1,22 @@
 import { createRandom, type Samples } from "../synth";
 import { MUSIC_RATE } from "./fragments";
-import { glass, harmonium, piano, strings, type Instrument, type Tone } from "./instruments";
+import { glass, harmonium, piano, strings, wood, type Instrument, type Tone } from "./instruments";
 import { mixDown, type Part } from "./mix";
 import { hertzOf, readChords, readMelody, voicing, type Chord, type Step } from "./score";
 
 /**
  * Ganze Stücke, je rund eine Minute. Sie gehören zu einer Tageszeit und hören von selbst wieder auf. Mit der Titelmelodie
- * haben sie nichts gemeinsam, damit sie besonders bleibt.
+ * haben sie nichts gemeinsam, damit sie besonders bleibt. Die Melodie im Riff gibt es zweimal, trocken und nass. Beide Fassungen
+ * laufen Ton für Ton gleich, so wechselt sie beim Abtauchen nur das Kleid.
  */
 export const PIECES_OF_DAY = ["morning", "evening"] as const;
 export type DayPiece = (typeof PIECES_OF_DAY)[number];
+export const REEF_VERSIONS = ["reef-dry", "reef-wet"] as const;
+export const PIECE_IDS = [...PIECES_OF_DAY, ...REEF_VERSIONS] as const;
+export type PieceId = (typeof PIECE_IDS)[number];
 
 export interface RenderedPiece {
-  readonly piece: DayPiece;
+  readonly piece: PieceId;
   /** Links und rechts. */
   readonly channels: readonly [Samples, Samples];
 }
@@ -31,13 +35,13 @@ interface Score {
   readonly chords: readonly string[];
   /** Sekunden Nachhall. */
   readonly echo: number;
+  /** Zwischen zwei Phrasen holt man Luft, in Vierteln. */
+  readonly breath: number;
   readonly play: (desk: Desk) => void;
 }
 
 const LEAD_IN = 0.3;
-const TAIL = 3;
-/** Zwischen zwei Phrasen holt man Luft, in Vierteln. */
-const BREATH = 0.35;
+const TAIL = 3.4;
 /** Über so viele Viertel wird es am Schluss langsamer. */
 const SLOWS_OVER = 6;
 
@@ -69,7 +73,7 @@ class Desk {
   }
 
   time(beat: number): number {
-    const breaths = Math.max(0, Math.min(this.score.melody.length - 1, Math.floor(beat / this.phraseBeats + 1e-6))) * BREATH;
+    const breaths = Math.max(0, Math.min(this.score.melody.length - 1, Math.floor(beat / this.phraseBeats + 1e-6))) * this.score.breath;
     const slow = Math.max(0, beat - (this.beats - SLOWS_OVER));
     return LEAD_IN + ((beat + this.score.before * this.score.beatsPerBar + breaths + 0.03 * slow * slow) * 60) / this.score.tempo;
   }
@@ -176,7 +180,80 @@ function playEvening(desk: Desk): void {
   desk.play(glass, desk.melody.filter((step) => step.beats >= 3 && [1, 3].includes(desk.phraseOf(step))).map(({ at, pitch }) => desk.note(at + 2, 2, pitch + 12, 0.26)), { gain: 0.5, pan: 0.5, room: 0.6 });
 }
 
-export const SCORES: Readonly<Record<DayPiece, Score>> = {
+/**
+ * Trocken: gezupft und geklopft, jeder Ton gleich wieder weg. In den Pausen der Melodie antwortet nur ein Stück Holz.
+ */
+function playDry(desk: Desk): void {
+  desk.play(strings, desk.sing([0, 1, 2, 3, 4, 5], 0.78, { hold: 0.42 }), { gain: 1, pan: 0.12, room: 0.12 });
+  const bass: Tone[] = [];
+  const knocks: Tone[] = [];
+  const brushed: Tone[] = [];
+  for (const [bar, chord] of desk.chords.entries()) {
+    const phrase = desk.phraseOf(chord);
+    if (phrase > 0) bass.push(desk.note(chord.at, 0.6, bassOf(chord), 0.55));
+    // Der Dreier steht auf der Zwei und der Drei, ab der Mitte.
+    if (phrase >= 2 && phrase < 5) for (const beat of [1, 2]) for (const [string, pitch] of voicing(chord, 57).entries()) brushed.push(desk.note(chord.at + beat + string * 0.02, 0.18, pitch, beat === 1 ? 0.22 : 0.16));
+    if (bar % 2 === 1) knocks.push(desk.note(chord.at + 2, 0.3, bar % 4 === 1 ? 64 : 59, 0.62));
+    if (bar % 4 === 3 && phrase % 2 === 1 && phrase < 5) knocks.push(desk.note(chord.at + 2.5, 0.2, 67, 0.4));
+  }
+  for (const at of [-6, -4, -3, -1]) knocks.push(desk.note(at, 0.3, at % 3 === 0 ? 59 : 64, at % 3 === 0 ? 0.62 : 0.45));
+  // Am Ende bleibt das Holz übrig.
+  const last = desk.chords.at(-1);
+  if (last) knocks.push(desk.note(last.at + 3, 0.3, 59, 0.5));
+  desk.play(strings, bass, { gain: 0.9, pan: -0.14, room: 0.1 });
+  desk.play(strings, brushed, { gain: 0.6, pan: -0.42, room: 0.14 });
+  desk.play(wood, knocks, { gain: 0.6, pan: 0.42, room: 0.2 });
+}
+
+/**
+ * Nass: dieselben Töne aus Glas, eine Oktave höher, die ineinanderklingen. Darunter ein Balg, der kaum noch Luft holt, und was
+ * vom Bass übrig ist.
+ */
+function playWet(desk: Desk): void {
+  const { chords } = desk;
+  desk.play(glass, desk.sing([0, 1, 2, 3, 4, 5], 0.66, { octave: 1, hold: 2.2 }), { gain: 1, pan: 0.16, room: 0.5 });
+  // Ein Echo von der anderen Seite, nur auf den langen Tönen.
+  desk.play(glass, desk.melody.filter(({ beats }) => beats >= 2).map(({ at, pitch }) => desk.note(at + 1.5, 2, pitch + 24, 0.3)), { gain: 0.45, pan: -0.55, room: 0.7 });
+  const low: Tone[] = [desk.note(-6, 7, 50, 0.12)];
+  const steps: Tone[] = [];
+  for (const chord of chords) {
+    const phrase = desk.phraseOf(chord);
+    const [bass, ...upper] = [bassOf(chord), ...voicing(chord, 54)];
+    low.push(desk.note(chord.at, 3, bass, 0.12));
+    if (phrase >= 2) for (const pitch of upper) low.push(desk.note(chord.at, 3, pitch, 0.06));
+    if (phrase > 0 && Math.round(chord.at / 3) % 2 === 0) steps.push(desk.note(chord.at, 5.5, bass, 0.34));
+  }
+  desk.play(harmonium, low, { gain: 1, pan: -0.12, room: 0.5 });
+  desk.play(piano, steps, { gain: 0.5, pan: -0.2, room: 0.5 });
+}
+
+/** Ein Dreier in Schritten, der immer wieder beim selben Ton anfängt und jedes Mal anders heimkommt. */
+const REEF = {
+  beatsPerBar: 3,
+  tempo: 88,
+  shift: 0,
+  before: 2,
+  after: 1,
+  breath: 0,
+  melody: [
+    "D4:1 A4:1 G4:1 | A4:2 r:1 | C5:1 B4:1 G4:1 | A4:2 r:1",
+    "D4:1 A4:1 G4:1 | A4:2 r:1 | G4:1 F4:1 E4:1 | D4:2 r:1",
+    "r:1 D5:1 C5:1 | B4:2 G4:1 | r:1 C5:1 B4:1 | A4:2 r:1",
+    "r:1 D5:1 C5:1 | B4:1 C5:1 D5:1 | E5:2 D5:1 | A4:2 r:1",
+    "D4:1 A4:1 G4:1 | A4:2 r:1 | C5:1 B4:1 G4:1 | A4:2 r:1",
+    "D4:1 A4:1 G4:1 | F4:2 r:1 | E4:1 G4:1 E4:1 | D4:3",
+  ],
+  chords: [
+    "Dm:3 | F:3 | G:3 | Dm:3",
+    "Dm:3 | F:3 | C:3 | Dm:3",
+    "G:3 | G:3 | Am:3 | F:3",
+    "G:3 | G:3 | C:3 | Dm:3",
+    "Dm:3 | F:3 | G:3 | Dm:3",
+    "Dm:3 | Dm:3 | C:3 | Dm:3",
+  ],
+} as const;
+
+export const SCORES: Readonly<Record<PieceId, Score>> = {
   morning: {
     beatsPerBar: 4,
     tempo: 78,
@@ -196,6 +273,7 @@ export const SCORES: Readonly<Record<DayPiece, Score>> = {
       "F:4 | Dm7:4 | Gm7:2 C7:2 | F:4",
     ],
     echo: 1.5,
+    breath: 0.35,
     play: playMorning,
   },
   evening: {
@@ -217,15 +295,18 @@ export const SCORES: Readonly<Record<DayPiece, Score>> = {
       "C:4 | Am7:4 | Dm7:2 G7:2 | C:4",
     ],
     echo: 1.3,
+    breath: 0.35,
     play: playEvening,
   },
+  "reef-dry": { ...REEF, echo: 0.5, play: playDry },
+  "reef-wet": { ...REEF, echo: 2.8, play: playWet },
 };
 
 /** So lange klingt ein Stück samt Nachhall. */
-export const secondsOf = (piece: DayPiece): number => new Desk(SCORES[piece], MUSIC_RATE, 1).seconds;
+export const secondsOf = (piece: PieceId): number => new Desk(SCORES[piece], MUSIC_RATE, 1).seconds;
 
 /** Gleiche Stücke klingen immer gleich. */
-export function renderPiece(piece: DayPiece): RenderedPiece {
+export function renderPiece(piece: PieceId): RenderedPiece {
   const score = SCORES[piece];
   const desk = new Desk(score, MUSIC_RATE, score.tempo);
   score.play(desk);

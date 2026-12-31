@@ -14,7 +14,7 @@ import { createLootEars } from "./loot";
 import { createMotion, groundOf, hasWetFeet, type Motion } from "./motion";
 import type { RenderedMusic } from "./music/fragments";
 import type { RenderedBossMusic } from "./music/boss";
-import type { DayPiece } from "./music/pieces";
+import type { PieceId } from "./music/pieces";
 import { createMusicPlayer, type MusicPlayer } from "./music/player";
 import type { RenderedRhythm, Threat } from "./music/rhythm";
 import { isMourning } from "./mourning";
@@ -106,8 +106,8 @@ export const mountAudio: MountAudio = (game) => {
   const waitingBoss: RenderedBossMusic[] = [];
   /** Rechnet die Musik des Bosses, sobald man in seine Nähe kommt. */
   let bossRenderer: Worker | null = null;
-  /** Rechnet gerade das Stück einer Tageszeit. */
-  let dailyRenderer: { readonly piece: DayPiece; readonly worker: Worker } | null = null;
+  /** Rechnet gerade ein ganzes Stück. */
+  let pieceRenderer: { readonly piece: PieceId; readonly worker: Worker } | null = null;
   /** Bis dahin steht ein Angriff bevor, der einen selbst meint. */
   let radioNoise: number | null = null;
   let around: Surroundings | null = null;
@@ -214,16 +214,16 @@ export const mountAudio: MountAudio = (game) => {
     });
   };
 
-  const prepareDaily = () => {
+  const preparePiece = () => {
     const piece = music?.wants();
-    if (!piece || dailyRenderer?.piece === piece) return;
-    dailyRenderer?.worker.terminate();
+    if (!piece || pieceRenderer?.piece === piece) return;
+    pieceRenderer?.worker.terminate();
     const worker = new Worker(new URL("./render.worker.ts", import.meta.url), { type: "module", name: piece });
-    dailyRenderer = { piece, worker };
+    pieceRenderer = { piece, worker };
     worker.addEventListener("message", ({ data }: MessageEvent<Rendered>) => {
       if (data.kind !== "piece") return;
       music?.addPiece(data.piece);
-      dailyRenderer = null;
+      pieceRenderer = null;
     });
   };
 
@@ -523,7 +523,7 @@ export const mountAudio: MountAudio = (game) => {
     if (volumes.isMusicOn() && around && now - conductedAt > LISTEN_EVERY_MS) {
       music?.update((now - conductedAt) / 1000, around, loweringTime(), radioNoise !== null, threatOf(playerOf(game.localPlayer)));
       conductedAt = now;
-      prepareDaily();
+      preparePiece();
     }
     move();
     fight.update(around?.isSubmerged ?? false);
@@ -584,7 +584,7 @@ export const mountAudio: MountAudio = (game) => {
       renderer.terminate();
       melodist?.terminate();
       bossRenderer?.terminate();
-      dailyRenderer?.worker.terminate();
+      pieceRenderer?.worker.terminate();
       for (const stop of stopListening) stop();
       fight.stop();
       boss.stop();
