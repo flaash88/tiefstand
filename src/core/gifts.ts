@@ -56,11 +56,11 @@ function isAt({ tuning }: GameContent, { position }: PlayerState, { x, y }: Vec2
   return Math.abs(position.x - x) <= width / 2 + TOUCH && position.y > y - 1 && position.y - height < y;
 }
 
-function collect(step: Step, { spawn, item, count }: Gift): void {
+function collect(step: Step, { spawn, item, count, position: at }: Gift): void {
   for (const { id, presence } of step.state.players) {
     if (presence === "gone") continue;
     gather(step, id, { item, count });
-    emit(step, "itemCollected", { player: id, item, count, source: "gift" });
+    emit(step, "itemCollected", { player: id, item, count, source: "gift", at });
   }
   const { day } = step.state.clock;
   const encounters = (step.state.progress.encounters ?? []).map((encounter) =>

@@ -45,7 +45,7 @@ describe("Geschenk an geretteten Stellen", () => {
     g.goTo(40.2);
     g.step();
     expect(g.counts().claw).toBe(1);
-    expect(g.heard("itemCollected")).toEqual([{ player: "a", item: "claw", count: 1, source: "gift" }]);
+    expect(g.heard("itemCollected")).toEqual([{ player: "a", item: "claw", count: 1, source: "gift", at: { x: 40.5, y: 4 } }]);
     g.run(1);
     g.onDay(11);
     g.run(1);

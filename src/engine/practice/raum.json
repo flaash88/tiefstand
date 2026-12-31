@@ -155,6 +155,8 @@
       "kind": "gadget",
       "use": {"kind": "pour", "charges": 2, "windupSeconds": 0.25, "recoverSeconds": 0.25, "fillSeconds": 0.5, "reach": 3, "width": 3}
     },
+    {"id": "hang-clamp", "kind": "gadget", "use": {"kind": "clamp", "holdSeconds": 5, "ropeLength": 8, "descendSpeed": 4}},
+    {"id": "bounce-wedge", "kind": "gadget", "use": {"kind": "wedge", "reach": 3, "raiseSeconds": 0.5}},
     {"id": "algae-soup", "kind": "food", "heals": 25, "eatSeconds": 1.2, "boost": {"seconds": 300, "airBonusSeconds": 10}},
     {"id": "shell-shard", "kind": "material"},
     {"id": "crab-claw", "kind": "material"},
@@ -177,7 +179,7 @@
       "drops": [{"item": "shell-shard", "count": 1}]
     }
   ],
-  "names": {"boat-hook": "Bootshaken", "salt-hammer": "Salzhammer", "harpoon": "Harpune", "oar-blade": "Ruderblatt", "bucket": "Schöpfeimer", "algae-soup": "Algensuppe", "shell-shard": "Panzersplitter", "crab-claw": "Schere", "venom-sac": "Giftblase"},
+  "names": {"boat-hook": "Bootshaken", "salt-hammer": "Salzhammer", "harpoon": "Harpune", "oar-blade": "Ruderblatt", "bucket": "Schöpfeimer", "hang-clamp": "Hangklemme", "bounce-wedge": "Prallkeil", "algae-soup": "Algensuppe", "shell-shard": "Panzersplitter", "crab-claw": "Schere", "venom-sac": "Giftblase"},
   "texts": {
     "title": "Übungsraum",
     "keys": [["Alt + 1–6", "Lage"], ["R", "noch einmal"], ["N", "Nacht oder Tag"]],

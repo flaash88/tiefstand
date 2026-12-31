@@ -6,6 +6,8 @@ import type { GameSession } from "../../core/soloSession";
 import { DEPTH } from "../depth";
 import type { Stage } from "../Stage";
 import { addTexture } from "../textures";
+import { GadgetLayer } from "./GadgetLayer";
+import { GiftLayer } from "./GiftLayer";
 import { EffectLayer } from "./EffectLayer";
 import { bounceAt, bouncesOff, clearOf, headingOf, poseOf, type Pose } from "./bounce";
 import { LootLayer } from "./LootLayer";
@@ -84,6 +86,8 @@ export class FightLayer {
   private readonly effects: EffectLayer;
   private readonly stranded: StrandedLayer;
   private readonly loot: LootLayer;
+  private readonly gifts: GiftLayer;
+  private readonly gadgets: GadgetLayer;
   private shakeLeft = 0;
   private shakeStrength = 0;
   private readonly content: GameContent;
@@ -104,6 +108,8 @@ export class FightLayer {
     this.loot = new LootLayer(scene, stage, this.content, snap, art, (at) =>
       this.particles.burst({ at, count: 4, colors: GAIN, velocity: { x: 0, y: -1.2 }, spread: 1.6, seconds: 0.3, weight: 0 }),
     );
+    this.gifts = new GiftLayer(scene, stage, session, snap, art);
+    this.gadgets = new GadgetLayer(scene, stage, session, snap, (id) => this.stranded.middleOf(id));
     if (!this.content.tuning.combat) return;
     addTexture(scene.textures, GLOW, drawGlow());
     addTexture(scene.textures, PICKAXE, drawPickaxe());
@@ -140,6 +146,7 @@ export class FightLayer {
     const shown = this.figures.get(player.id) ?? this.add(player.id);
     this.showHurt(player, shown, sprite, seconds);
     this.showSwing(player, shown, sprite, feet);
+    this.gadgets.follow(player, feet);
     const harpoon = harpoonOf(this.session.state, player.id);
     const { sinceCatch, isHarpoonOut } = watchHarpoon(this.session.state, player.id, shown);
     shown.sinceCatch = sinceCatch + seconds;
@@ -170,6 +177,8 @@ export class FightLayer {
     this.effects.update(seconds);
     this.showLoot(seconds);
     this.stranded.update(seconds, pendingSeconds / STEP_SECONDS);
+    this.gadgets.update(seconds);
+    this.gifts.update(seconds);
     this.showShots(seconds, pendingSeconds);
     this.trackPour();
     this.showPuddles();
@@ -218,6 +227,7 @@ export class FightLayer {
       this.show(kind, 1, { at, count: projectile === "spit" ? 14 : 7, colors, velocity: { x: 0, y: -2 }, spread: 4, seconds: 0.4 });
     });
     this.listenToStranded();
+    this.listenToGadgets();
     events.on("playerHurt", ({ player, from }) => {
       this.hold(HIT_STOP_SECONDS);
       const shown = this.figures.get(player);
@@ -243,6 +253,24 @@ export class FightLayer {
     events.on("foodEaten", ({ player }) => {
       const feet = this.feetOf(player);
       if (feet) particles.burst({ at: { x: feet.x, y: feet.y - 1.3 }, count: 9, colors: SLIME, velocity: { x: 0, y: -1.4 }, spread: 1, seconds: 0.7, weight: 0 });
+    });
+  }
+
+  /** Beißt die Klemme zu, splittert der Stein. Klappt der Keil um, fliegt Kalk. */
+  private listenToGadgets(): void {
+    const { events } = this.session;
+    const chip = (at: Vec2, count: number) => this.particles.burst({ at, count, colors: STONE, velocity: { x: 0, y: -3 }, spread: 3, seconds: 0.35 });
+    const dust = (x: number, y: number, count: number) => this.particles.burst({ at: { x: x + 0.5, y: y + 0.9 }, count, colors: DUST, velocity: { x: 0, y: -0.8 }, spread: 2.6, seconds: 0.4, size: 2, weight: 0 });
+    events.on("clampSet", ({ at }) => chip(at, 9));
+    events.on("clampLoosened", ({ at }) => chip(at, 4));
+    events.on("wedgeSet", ({ x, y }) => dust(x, y, 8));
+    events.on("wedgeRaised", ({ placed }) => {
+      const wedge = this.session.state.placed?.find(({ id }) => id === placed);
+      if (wedge) dust(wedge.x, wedge.y, 6);
+    });
+    events.on("wedgeFolded", ({ at }) => {
+      dust(at.x - 0.5, at.y - 1, 16);
+      this.rattle(1.5);
     });
   }
 
@@ -286,7 +314,7 @@ export class FightLayer {
     });
     // Jeder sieht nur, was er selbst bekommt.
     events.on("itemCollected", ({ player, item, count, source, at }) => {
-      if (source === "loot" && at && player === this.session.localPlayer) this.loot.spill(item, count, at);
+      if ((source === "loot" || source === "gift") && at && player === this.session.localPlayer) this.loot.spill(item, count, at);
     });
     events.on("crustChanged", ({ actor, at, change }) => {
       const middle = middleOf(actor, at);
