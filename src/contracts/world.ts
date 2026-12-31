@@ -53,4 +53,6 @@ export interface WorldView {
   isSolid(x: number, y: number): boolean;
   /** Steht dieses Feld gerade unter Wasser? Berücksichtigt Meer und Restseen. */
   isWet(x: number, y: number): boolean;
+  /** War dieses Feld schon einmal zu sehen? Alles andere bleibt auf der Karte weißes Papier. Fehlt es, weiß es niemand. */
+  isSeen?(x: number, y: number): boolean;
 }

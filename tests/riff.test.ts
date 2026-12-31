@@ -667,7 +667,8 @@ describe("Bauen und den Rückweg freihalten", () => {
   const aimAt = (x: number, y: number) => ({ x: x + 0.5, y: y + 0.5 });
 
   it("holt aus der selbst gebauten Plankenwand je einen Steg zurück und macht den Ausgang frei", () => {
-    const game = testGame(reef);
+    // Wo die Wand steht, steht sonst das Bett.
+    const game = testGame({ ...reef, map: { ...reef.map, objects: reef.map.objects.filter(({ kind }) => kind !== "bed") } });
     use(game, "kiste");
     at(game, "start");
     for (let i = 0; i < 3; i++) game.command("a", { type: "craft", recipe: "plank-platform" });

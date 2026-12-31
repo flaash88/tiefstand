@@ -14,6 +14,7 @@ import { advanceActors } from "./actors";
 import { advanceBundles } from "./bundles";
 import { advanceBosses } from "./bosses";
 import { bossFocus } from "./bossFate";
+import { drawChart, NO_CHART } from "./chart";
 import { advanceClock } from "./clock";
 import { runCommand } from "./commands";
 import { buildPreview, currentTarget, miningProgress } from "./digging";
@@ -27,6 +28,7 @@ import { findPlayer, type Step } from "./step";
 import { advanceStory } from "./story";
 import { isThreatened } from "./stranded";
 import { nearbyRestPlace } from "./resting";
+import { sleepsUntil } from "./sleeping";
 import { strand } from "./strandings";
 import { advanceProjectiles } from "./projectiles";
 import { advanceWater } from "./water";
@@ -73,16 +75,20 @@ export function createSimulation(content: GameContent): Simulation {
     focusOf(state, id) {
       const player = findPlayer(state, id);
       if (!player || player.presence === "gone" || player.blackout) return NO_FOCUS;
+      // Mit geschlossenen Augen greift man nach nichts. Jede Taste lässt einen aufstehen.
+      if (player.sleep) return { ...NO_FOCUS, inHarbor: isInHarbor(content, state, player) };
       const world = worldOf(state);
+      const nearby = nearbyObject(content, state, world, player);
       return {
         // Wer redet, arbeitet nicht. Ohne Rahmen gehört das Bild den beiden.
         targetTile: worksWithTool(player) && !player.talk ? currentTarget(content, state, world, player) : null,
         miningProgress: miningProgress(world, player),
         buildPreview: worksWithTool(player) && !player.talk && !player.control.lastInput.mine ? buildPreview(content, state, world, player) : null,
-        nearbyObject: nearbyObject(content, state, world, player)?.id ?? null,
+        nearbyObject: nearby?.id ?? null,
         aimedObject: aimedObject(content, state, world, player)?.id ?? null,
         inHarbor: isInHarbor(content, state, player),
         nearbyRestPlace: nearbyRestPlace(content, state, world, player)?.id ?? null,
+        sleepsUntil: nearby && nearby.kind !== "bed" ? null : sleepsUntil(content, state, player, nearby !== null),
         isThreatened: isThreatened(state, id),
         boss: bossFocus({ content, worldOf, events: [] }, state, player),
         ...(player.fighter && { trajectory: trajectoryOf(content, state, world, player), gadgetPreview: gadgetPreview(content, state, world, player) }),
@@ -105,6 +111,7 @@ export function createSimulation(content: GameContent): Simulation {
         actors: [],
         placed: [],
         caveVersion: CAVE_VERSION,
+        chart: NO_CHART,
         dialogs: [],
         progress: {
           repairedSluices: [],
@@ -150,6 +157,7 @@ export function createSimulation(content: GameContent): Simulation {
       advanceActors(step);
       advanceBosses(step);
       advanceClock(step);
+      drawChart(step, before.players);
       advanceStory(step);
       return { state: { ...step.state, tick: step.state.tick + 1 }, events: step.events };
     },

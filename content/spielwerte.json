@@ -24,7 +24,13 @@
   },
   "time": {
     "dayLengthSeconds": 720,
-    "startMinuteOfDay": 990
+    "startMinuteOfDay": 990,
+    "sleep": {
+      "morning": 360,
+      "evening": 1110,
+      "dutyEnds": 1200,
+      "fallAsleepSeconds": 2
+    }
   },
   "combat": {
     "health": 100,

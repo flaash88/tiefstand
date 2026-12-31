@@ -170,6 +170,12 @@ const loaded = (state: unknown, into?: GameContent) => {
 };
 
 describe("Spielstand", () => {
+  it("weiß bei einem alten Stand, wo das Meer am ersten Tag stand", () => {
+    const before = { ...full, water: { ...full.water, surfaceY: content.map.startSurfaceY + 2, lowering: null } };
+    const old = readSave(writeSave(before, ""), content);
+    expect("state" in old && old.state.water.former).toEqual([{ surfaceY: content.map.startSurfaceY, day: 1 }]);
+  });
+
   it("kommt genauso zurück, wie er geschrieben wurde", () => {
     const text = writeSave(fullToday, SAVED_AT);
     expect(JSON.parse(text)).toMatchObject({ game: "tiefstand", version: SAVE_VERSION, savedAt: SAVED_AT });

@@ -1,6 +1,7 @@
 import type { ActorState } from "./actors";
 import type { BossState } from "./boss";
 import type { EncounterState, ProjectileState } from "./combat";
+import type { ChartState } from "./chart";
 import type { ItemStack } from "./inventory";
 import type { PlacedState } from "./placed";
 import type { PlayerState } from "./player";
@@ -120,6 +121,8 @@ export interface GameState {
    * einem Update plötzlich andere Gänge unter dem Hafen. Fehlt sie, gilt 1.
    */
   readonly caveVersion?: number;
+  /** Fehlt in Ständen aus der Zeit davor, dann ist die Karte noch leer. */
+  readonly chart?: ChartState;
   readonly dialogs: readonly DialogState[];
   readonly progress: ProgressState;
 }
