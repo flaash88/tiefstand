@@ -3,7 +3,7 @@ import texts from "../../content/texte/oberflaeche.json";
 import { createRegions, type Region } from "./bearing";
 import { INK_BLOCK, inkBlock, noiseAt } from "./chartInk";
 import { paintBoat, paintHouse, paintMark, paintPaper, paintSign, pictureOf, pictureSize } from "./chartPictures";
-import { drawnArea, FIRST_ZOOM, keepNear, levelLines, marksOf, nextZoom, onSheet, originOf, placeWords, signAt, startAt, tileAt, zoomAt, type Frame, type Wording } from "./chartView";
+import { drawnArea, FIRST_ZOOM, goalText, keepNear, levelLines, marksOf, nextZoom, onSheet, originOf, placeWords, signAt, startAt, startZoom, tileAt, zoomAt, type Frame, type Wording } from "./chartView";
 import type { Compass } from "./compass";
 import { button, dropFocus, el, keepConfirmKeys, keepFocusIn, onTap, setText } from "./dom";
 import { toggleFullscreen } from "./fullscreen";
@@ -163,6 +163,8 @@ export function createChart(game: GameHandle, compass: Compass, onToggle: (isOpe
   let noteUntil = 0;
   let last = 0;
 
+  /** Jemand hat selbst näher oder weiter gestellt. Dann bleibt es dabei. */
+  let isOwnZoom = false;
   let layer: Layer = { zoom: FIRST_ZOOM, blocks: new Map() };
   /** Das Bild im vorigen Maßstab, bis das neue fertig ist. */
   let stale: Layer | null = null;
@@ -229,7 +231,10 @@ export function createChart(game: GameHandle, compass: Compass, onToggle: (isOpe
     plannedFor = [];
     replan();
     measure();
-    frame = { ...frame, center: startAt(area, figure(), frame) };
+    const start = isOwnZoom ? frame.zoom : startZoom(area, frame);
+    if (start !== frame.zoom) layer = { zoom: start, blocks: new Map() };
+    const next = { ...frame, zoom: start };
+    frame = { ...next, center: startAt(area, figure(), next) };
     last = performance.now();
     hover = null;
   }
@@ -256,6 +261,7 @@ export function createChart(game: GameHandle, compass: Compass, onToggle: (isOpe
   const zoom = (direction: 1 | -1, at: Vec2 = { x: frame.width / 2, y: frame.height / 2 }) => {
     const next = nextZoom(frame.zoom, direction);
     if (next === frame.zoom) return;
+    isOwnZoom = true;
     if (layer.blocks.size > 0) stale = layer;
     layer = { zoom: next, blocks: new Map() };
     frame = zoomAt(frame, next, at);
@@ -580,7 +586,7 @@ export function createChart(game: GameHandle, compass: Compass, onToggle: (isOpe
     const wordings: (Wording & { readonly node: HTMLElement })[] = [];
     if (region) {
       const around = drawRegion(context, region);
-      wordings.push({ box: { ...around, bottom: around.bottom + 4 }, isBelow: true, ...wordFor("quest", content.texts.quests[chosen ?? ""]?.title ?? "", "of-quest") });
+      wordings.push({ box: { ...around, bottom: around.bottom + 4 }, isBelow: true, ...wordFor("quest", chosen === null ? "" : goalText(game, chosen), "of-quest") });
     }
 
     const pointed = !drag && !naming && hover && !byKeys ? signAt(signsNow(), frame, hover, SIGN_REACH) : null;
