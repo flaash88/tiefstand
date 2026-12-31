@@ -426,6 +426,12 @@
     "bundle": "Dein Bündel",
     "otherBundle": "Ein Bündel",
     "restPlace": "Rastplatz",
+    "goals": {
+      "riffschleuse-reparieren": { "funkgeraet": "Zum Funkgerät", "reparieren": "Zur Schleuse" },
+      "riffschleuse-absenken": { "absenken": "Zum Hebel", "veit-suchen": "Zu Veit" },
+      "herr-direktor": { "pegel-abwarten": "Zum Herrn Direktor", "bergen": "Zum Herrn Direktor", "umsetzen": "Zum leeren Becken" },
+      "ein-zug-pro-tag": { "ziehen": "Zu Eddas Brett" }
+    },
     "word": "Wie heißt der Platz?",
     "wordDone": "fertig",
     "full": "Mehr Zeichen passen nicht auf das Papier.",

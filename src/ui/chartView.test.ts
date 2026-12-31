@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { GameState, MapSign } from "../contracts";
 import { createSoloSession } from "../core/soloSession";
 import { loadContent } from "../engine/content";
-import { drawnArea, inWorld, keepNear, levelLines, marksOf, nextZoom, onSheet, placeWords, signAt, startAt, tileAt, zoomAt, type Frame } from "./chartView";
+import { drawnArea, goalText, inWorld, keepNear, levelLines, marksOf, nextZoom, onSheet, placeWords, signAt, startAt, startZoom, tileAt, zoomAt, type Frame } from "./chartView";
 import { overlaps } from "./place";
 
 const content = loadContent();
@@ -38,6 +38,14 @@ describe("Ausschnitt der Karte", () => {
     expect(startAt(null, { x: 45, y: 8 }, frame)).toEqual({ x: 45, y: 8 });
   });
 
+  it("beginnt näher, solange erst wenig gezeichnet ist", () => {
+    const area = { left: 40, top: 0, right: 76, bottom: 22 };
+    expect(startZoom(area, frame)).toBe(8);
+    expect(startZoom({ ...area, right: 110 }, frame)).toBe(6);
+    expect(startZoom({ ...area, bottom: 50 }, frame)).toBe(6);
+    expect(startZoom(null, frame)).toBe(6);
+  });
+
   it("lässt niemanden ins leere Papier hinausschieben", () => {
     const area = { left: 40, top: 0, right: 80, bottom: 30 };
     expect(keepNear({ x: 500, y: -90 }, area, { x: 50, y: 8 })).toEqual({ x: 80, y: 0 });
@@ -52,6 +60,17 @@ describe("Ausschnitt der Karte", () => {
 });
 
 describe("Was auf der Karte steht", () => {
+  it("nennt unter dem Kreis, wohin der Schritt führt, für jeden Schritt mit einem Ziel", () => {
+    const { progress } = session.state;
+    for (const { id: quest, steps } of content.quests) {
+      const title = content.texts.quests[quest]?.title;
+      const at = (step: string | null) => goalText({ content, state: { ...session.state, progress: { ...progress, quests: [{ quest, status: "active", step }] } } }, quest);
+      expect(at(null)).toBe(title);
+      const withGoal = steps.filter(({ target }) => target);
+      expect(withGoal.filter(({ id }) => at(id) === title)).toEqual([]);
+    }
+  });
+
   const withThings: GameState = {
     ...session.state,
     chart: { seen: {}, signs: [sign(50, 7, "Bett")] },
