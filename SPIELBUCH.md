@@ -212,7 +212,7 @@ Sieben je Stufe, davon höchstens drei für die Hauptgeschichte. Mindestens eine
 - **Raster:** ein Feld ist ein Meter. Abbaubar ist nur, was heller und körniger aussieht als fester Fels.
 - **Abbau:** Risse in drei Stufen, Splitter in der Farbe des Materials, ein eigener Ton je Material. Fundstücke fliegen von selbst zur Figur. Liegt hinter dem Gestein ein Hohlraum, klingt es hohl.
 - **Bauen** geht überall, wo Platz ist, auch unter Wasser. Alles Gebaute lässt sich mit der Hand wieder abbauen und kommt vollständig zurück. Reichweite 6 Felder. Bauteile brauchen eine Berührung mit Boden, Wand oder einem anderen Bauteil, Statik gibt es sonst keine.
-- **Vor dem Setzen sieht man, was entsteht:** Das Bauteil steht durchscheinend an seinem Platz. Geht es nicht, ist es rostrot durchgestrichen, und der Grund steht daneben: „Zu weit weg“, „Hier hält nichts“, „Da steht jemand“.
+- **Vor dem Setzen sieht man, was entsteht:** Das Bauteil steht durchscheinend an seinem Platz. Geht es nicht, ist es rostrot durchgestrichen, und der Grund steht daneben: „Zu weit weg“, „Hier hält nichts“, „Da steht jemand“. Der Satz steht auf der Seite, auf der die Figur nicht steht, und verdeckt weder sie noch ein Tier.
 - **Taste halten baut weiter:** eine Reihe Stege oder eine Leiter in einem Zug. Mit der Maus dorthin, wohin man zeigt, ohne sie in einer Linie vom letzten Stück weiter. Treppen, Dächer und Möbel lassen sich spiegeln.
 - **Stege** lassen einen von unten durch, und mit S und Leertaste fällt man hindurch, immer eine Lage auf einmal. Eine einzelne Lage hält auch seitlich nicht auf, sonst käme man unter einen Steg in Sprunghöhe gar nicht erst darunter. Übereinander gesetzt sind Stege eine Wand. Für Wasser und Tiere bleibt jeder Steg dicht und fest.
 - **Rückwände** liegen hinter der Figur und machen aus vier Wänden ein Zimmer. Es gibt sie aus jedem Wandstoff, sie sind nur fürs Auge und nie Pflicht.
@@ -432,8 +432,8 @@ Jedes gibt es je Figur einmal, es geht nie verloren und verbraucht sich nicht. *
 
 | Ding | Platz | Kosten | Wirkung |
 |---|---|---|---|
-| **Hangklemme** | Werkbank | 1 Schere, 1 Wrackblech, 1 Algenfaser | klemmt eine Leine an einer Kante fest. **Mit Tier:** Wer es am Haken hat, macht die Leine fest und hat 5 Sekunden die Hände frei, das Tier rutscht nicht zurück. Es darf weiter zum Wasser und auch angreifen. Zu zweit übernimmt der andere die Leine. **Ohne Tier:** Man seilt sich bis zu 8 Felder ab. Nur hinunter, hinauf braucht man weiter Leitern. Durch die Salzschicht geht es nicht. Unten holt ein Ruck die Klemme nach. |
-| **Prallkeil** | Werkbank | 1 Panzersplitter, 2 Kalk | aufstellen, wo man will. Für einen rollenden Igel zählt er einmal als Wand und klappt dann um. Zum Aufrichten geht man hin. Ein schwerer Schleuderschuss prallt daran ab. Andere Tiere hält er nicht auf. |
+| **Hangklemme** | Werkbank | 1 Schere, 1 Wrackblech, 1 Algenfaser | klemmt eine Leine an einer Kante fest. **Mit Tier:** Wer es am Haken hat, macht die Leine unter den eigenen Füßen fest und hat 5 Sekunden die Hände frei, das Tier rutscht nicht zurück. Es darf an der Klemme vorbei weiter zum Wasser und auch angreifen. Zu zweit übernimmt der andere mit seinem Haken die Leine, auch wenn das Tier sich gegen den ersten noch stemmt. Umgeworfen wird es dabei nicht noch einmal. **Ohne Tier:** Man seilt sich bis zu 8 Felder ab. Nur hinunter, hinauf braucht man weiter Leitern. Durch die Salzschicht geht es nicht. Mit W hält man an, mit Springen lässt man los. Unten holt ein Ruck die Klemme nach. Hing noch ein Tier an ihr, kommt es frei, sobald man sich abseilt: Jeder hat nur eine. |
+| **Prallkeil** | Werkbank | 1 Panzersplitter, 2 Kalk | aufstellen, wo man will. Für einen rollenden Igel zählt er einmal als Wand und klappt dann um. Zum Aufrichten geht man hin und bleibt eine halbe Sekunde daneben stehen, vorher lässt er sich nicht neu aufstellen. Liegt er weit weg außer Sicht, stellt man ihn einfach neu auf. Ein schwerer Schleuderschuss prallt daran ab. Andere Tiere hält er nicht auf. |
 | **Spuckbalg** | Werkbank | 1 Giftblase, 1 Segeltuch, 2 Algenfaser | einen Guss aus dem Eimer einfüllen und unter eine Decke hängen. Trifft ihn ein Schuss, fällt der Guss senkrecht herunter. |
 
 **Vorgemerkt, noch nicht beauftragt.** Jedes wird erst gebaut, wenn der Weg dort danach verlangt:
@@ -653,7 +653,7 @@ Der Schaden bleibt nass gleich. Die Flucht der Krabbe dauert 1 Sekunde, nach ein
 | Harpune | 0,2 | Flug 20 Felder je s | bis sie zurück ist |
 | Eimer | 0,25 | 3 Felder breit | 0,25, füllen 0,5 |
 
-**Zurückbringen statt besiegen:** Jeden kleinen Gestrandeten kann man auch retten. Nass machen, mit dem Bootshaken oder mit Licht zum nächsten Wasser bringen, fertig. Es dauert länger, **bringt dafür immer beide Stücke,** und an dieser Stelle bleibt es danach ruhig. Was man rettet, schwimmt dort weiter und legt nach drei Tagen ein Stück seiner Beute ab, das nächste erst, wenn man es geholt hat. Wer nur rettet, dem fehlt also nie ein Material. Wie man große Gestrandete heimbringt, wird vor dem Bau ihrer Stufe festgelegt. Es muss auch allein und ohne besonderen Fund gehen. So gilt im Kleinen, was bei den Bossen gilt.
+**Zurückbringen statt besiegen:** Jeden kleinen Gestrandeten kann man auch retten. Nass machen, mit dem Bootshaken oder mit Licht zum nächsten Wasser bringen, fertig. Es dauert länger, **bringt dafür immer beide Stücke,** und an dieser Stelle bleibt es danach ruhig. Was man rettet, schwimmt dort weiter und legt nach drei Tagen ein Stück seiner Beute ab, das nächste erst drei Tage, nachdem man es geholt hat. Es liegt dort, wo das Tier war, und reihum ist jedes seiner Stücke dabei. Zu zweit bekommen es beide. Wer nur rettet, dem fehlt also nie ein Material. Wie man große Gestrandete heimbringt, wird vor dem Bau ihrer Stufe festgelegt. Es muss auch allein und ohne besonderen Fund gehen. So gilt im Kleinen, was bei den Bossen gilt.
 
 Unter Wasser: Ohrenqualle, Strömungsloch, Muräne im Loch, Klappmuschel, Tintenwolke, Zitterrochen. Berührung kostet 4 bis 8 Sekunden Luft. Wie man sich wehrt, steht in Abschnitt 3.
 
@@ -847,7 +847,7 @@ Seltene Ereignisse (Abschnitt 23) bestaunt man. In Begebenheiten greift man ein.
 - **Drei Spielstände** am Startbildschirm, jeder mit Bild vom eigenen Hafen, „Schleusen offen: 2 von 5“ (nach dem Ende steht dort etwas anderes), Tag und Spielzeit. Anklicken, weiterspielen. Löschen fragt nach.
 - **Jeder Spielstand hat seine eigenen Sicherungen** „Bevor das Meer sank“.
 - **Umziehen:** Mit dem Koop-Server genügt ein kurzer Code, um am anderen Gerät weiterzuspielen. Die Datei bleibt als Notlösung, klein unter „Umziehen“.
-- **„Ich stecke fest“** im Pausenmenü bringt die Figur an die letzte sichere Stelle zurück. Material, Luft und Leben ändern sich dadurch nicht. Es geht höchstens alle 5 Sekunden ein kurzes Stück den eigenen Weg zurück, also nie schneller als zu Fuß, und nicht, während ein Tier angreift. Nach einer Ohnmacht führt es nicht an den Unglücksort.
+- **„Ich stecke fest“** im Pausenmenü bringt die Figur an die letzte sichere Stelle zurück. Material, Luft und Leben ändern sich dadurch nicht. Es geht höchstens alle 5 Sekunden ein kurzes Stück den eigenen Weg zurück, also nie schneller als zu Fuß, und nicht, während ein Tier angreift. Nach einer Ohnmacht führt es nicht an den Unglücksort. Der Knopf steht klein unter den Bereichen. Geht es gerade nicht, steht der Grund darunter.
 - **Nichts geht still verloren:** Das Spiel bittet den Browser, die Daten zu behalten. Klappt das Speichern nicht, steht das deutlich da. **Ohne gelungene Sicherung lässt sich keine Schleuse öffnen.**
 
 ### Nach dem Ende
@@ -1005,12 +1005,13 @@ Hunger und Durst, Haltbarkeit von Werkzeug, Taschenplatz-Rätsel, Zufallsbeute m
 4. **Leben im Hafen,** in drei Teilen. Jeder ist für sich spielbar, und nach jedem testet Daniel:
    - **4a Menschen:** Einzug, **das Haus unterwegs** mit Wänden, Tür, Dach, Bett und Lager (Abschnitt 7), Tagesablauf, Veit und die erste Funkwahl, Angeln, Tonband, Wetterglas, dazu das **Weltgedächtnis** (Abschnitt 23)
    - **4b Unter Wasser wohnen:** die **Unterwasserbasis** in der ersten Fassung (Raum, Luke, Pumpe, Fenster, Licht), Baupläne, Kommentare zu Bauten, Tiere mit Eigenleben, **wehren und jagen** mit der Harpune (Abschnitt 3)
-   - **4c Erinnern und feiern:** Erinnerungswand, Skizzenbuch mit Vorher und Nachher, Wasserstände auf der Karte, die **Hafenstube**, die ersten sechs **Begebenheiten**, der erste Kirtag, die ersten zwei seltenen Ereignisse und die volle Auswahl für die eigene Figur
+   - **4c Erinnern und feiern:** Erinnerungswand, Skizzenbuch mit Vorher und Nachher, Wasserstände auf der Karte, die **Hafenstube**, die ersten sechs **Begebenheiten**, der erste Kirtag, die ersten zwei seltenen Ereignisse, Statistik und kleine Erfolge (Abschnitt 24) und die volle Auswahl für die eigene Figur
 5. **Der rote Faden bis zum Ende:** Die Hauptgeschichte aller Stufen wird grob begehbar gebaut, mit beiden Enden, einfacher Grafik und ohne Nebenquests. Nur das Team spielt sie, automatisch und von Hand. So zeigt sich früh, ob Tempo und Logik halten. Sie ist nie auf der öffentlichen Seite zu sehen, und **Daniel spielt sie nicht.** Er erfährt nur das Ergebnis, ohne Spoiler. Eine unabhängige Prüfung der Geschichte gehört dazu.
 6. **Stufe 2, 3, 4, 5** nacheinander, in voller Qualität. Jede bringt ihre eigenen Nachwirkungen aus früheren Stufen, ihre Wiedersehen und je ein seltenes Ereignis mit, dazu ihr großes Tier, die Orte ohne Umkehr und Wände für tiefere Räume (Abschnitte 3 und 7). Nach jeder testet Daniel.
 7. **Nach dem Ende:** Weiterleben im Hafen. Damit ist das Spiel ganz durchspielbar.
 8. **Die zweite Welle:** alles, was unten steht, ein Teil nach dem anderen. Erst damit ist das Spiel fertig.
 9. **Feinschliff:** Balancing, Tempo, Texte, Zugänglichkeit
+10. **Englische Fassung:** erst wenn alle deutschen Texte fertig sind. Bis dahin genügt es, dass Texte als Daten in `content/` liegen.
 
 ### Die zweite Welle
 
@@ -1087,6 +1088,13 @@ Nach dem ersten Mal gibt es zu jedem Ereignis Gespräche, einen Ton und einen Pl
 - Alle Bänder bleiben, beschriftet mit Tag und Pegel.
 - Versteckte Sender nimmt es erst auf, wenn man sie einmal selbst gefunden hat.
 - Live klingt es besser: Beim Nachhören leiert das Band ein wenig.
+
+### Statistik und kleine Erfolge
+
+Eine Seite hinten im Skizzenbuch, nur im eigenen Spielstand. Sie zählt, woran man sich gern erinnert, zum Beispiel gerettete Tiere, den tiefsten Tauchgang und die Tage am Meer. Kleine Erfolge sind Randnotizen dazu.
+
+- Nichts davon bringt einen Vorteil, zeigt Prozente oder nennt etwas, das man noch nicht kennt.
+- Keine Meldung unterbricht das Spiel. Im Koop hat jeder seine eigene Seite.
 
 ## 25. Qualität vor Umfang
 

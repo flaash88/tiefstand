@@ -194,6 +194,7 @@ export function crash(step: Step, actor: StrandedState, side: -1 | 1): void {
     action: inPhase("open", actor.action.target),
     facing: facingOf(-side),
     velocity: { x: -side * BOUNCE, y: -BOUNCE },
+    isOutwitted: true,
   });
 }
 /** So schnell springt er zurück. */

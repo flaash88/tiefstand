@@ -19,6 +19,8 @@ import { runCommand } from "./commands";
 import { buildPreview, currentTarget, miningProgress } from "./digging";
 import { worksWithTool } from "./fighter";
 import { trajectoryOf } from "./fighting";
+import { gadgetPreview } from "./gadgets";
+import { collectGifts } from "./gifts";
 import { aimedObject, isInHarbor, nearbyObject, spawnPoint } from "./objects";
 import { createPlayer, stepPlayer } from "./players";
 import { findPlayer, type Step } from "./step";
@@ -28,6 +30,7 @@ import { nearbyRestPlace } from "./resting";
 import { strand } from "./strandings";
 import { advanceProjectiles } from "./projectiles";
 import { advanceWater } from "./water";
+import { raiseWedges } from "./wedge";
 import { createWorld, type World } from "./world";
 
 export interface StepRequest {
@@ -82,7 +85,7 @@ export function createSimulation(content: GameContent): Simulation {
         nearbyRestPlace: nearbyRestPlace(content, state, world, player)?.id ?? null,
         isThreatened: isThreatened(state, id),
         boss: bossFocus({ content, worldOf, events: [] }, state, player),
-        ...(player.fighter && { trajectory: trajectoryOf(content, state, world, player) }),
+        ...(player.fighter && { trajectory: trajectoryOf(content, state, world, player), gadgetPreview: gadgetPreview(content, state, world, player) }),
       };
     },
 
@@ -141,7 +144,9 @@ export function createSimulation(content: GameContent): Simulation {
       advanceProjectiles(step);
       advanceWater(step);
       advanceBundles(step);
+      collectGifts(step);
       strand(step);
+      raiseWedges(step);
       advanceActors(step);
       advanceBosses(step);
       advanceClock(step);

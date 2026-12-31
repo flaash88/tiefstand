@@ -67,7 +67,7 @@ function actOf({ items, tuning }: GameContent, action: NonNullable<NonNullable<P
     case "pour":
     case "fill": {
       const gadget = items.find(({ id }) => id === action.gadget);
-      if (gadget?.kind !== "gadget") return null;
+      if (gadget?.kind !== "gadget" || gadget.use.kind !== "pour") return null;
       const { windupSeconds, recoverSeconds, fillSeconds } = gadget.use;
       if (action.kind === "fill") return { look: { kind: "fill", gadget: gadget.id }, share: share(fillSeconds) };
       const { phase, aim } = action;

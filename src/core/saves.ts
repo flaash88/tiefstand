@@ -11,6 +11,7 @@ import {
   type BossAction,
   type BossState,
   type BundleState,
+  type CraftedState,
   type Crust,
   type DecisionMemory,
   type DodgeAction,
@@ -34,6 +35,7 @@ import {
   type PumpState,
   type ResidentState,
   type RestPlaceState,
+  type Rope,
   type SaveGame,
   type SaveProblem,
   type Spill,
@@ -42,6 +44,7 @@ import {
   type StrandedState,
   type TalkState,
   type TilePos,
+  type WedgeState,
 } from "../contracts";
 import { fullHealth, homeOf, sectionOf, setupOf } from "./bossState";
 import { fitBundles } from "./bundles";
@@ -153,7 +156,8 @@ function fitToContent(state: GameState, content: GameContent, worldOf: (state: G
     ...(state.projectiles && {
       projectiles: state.projectiles.filter((shot) => (shot.kind === "harpoon" ? items.has(shot.weapon) : isKnownSpecies(shot.species))),
     }),
-    ...(state.placed && { placed: state.placed.map(fitPlaced) }),
+    // Ein Prallkeil gehört in die Tasche. Gibt es ihn dort nicht mehr, steht er auch nicht mehr da.
+    ...(state.placed && { placed: state.placed.filter((thing) => thing.kind !== "wedge" || items.has(thing.item)).map(fitPlaced) }),
     players: state.players.map(fitPlayer),
     water: {
       ...state.water,
@@ -310,6 +314,7 @@ const isPlayer = shape<PlayerState>({
   fighter: orMissing(isFighter),
   restPlace: orMissing(orNull(isText)),
   resting: orMissing(orNull(isText)),
+  rope: orMissing(orNull(shape<Rope>({ gadget: isText, at: isPoint, to: isPoint }))),
   talk: orMissing(orNull(shape<TalkState>({ with: isText, standX: isNumber }))),
   trail: orMissing((value) => listOf(isPoint)(value) && (value as readonly unknown[]).length <= TRAIL_LENGTH),
   unstickSeconds: orMissing(isPositiveOrZero),
@@ -376,6 +381,10 @@ const isActor = kinds<ActorState>({
     unreachedSeconds: orMissing(isPositiveOrZero),
     unseenSeconds: orMissing(isPositiveOrZero),
     coverSeconds: orMissing(isPositiveOrZero),
+    hooked: orMissing(orNull(shape<NonNullable<StrandedState["hooked"]>>({ player: isText, secondsLeft: isPositiveOrZero }))),
+    leash: orMissing(
+      orNull(shape<NonNullable<StrandedState["leash"]>>({ player: isText, gadget: isText, at: isPoint, side: oneOf(-1, 1), length: isPositiveOrZero, secondsLeft: isPositiveOrZero })),
+    ),
     pull: orMissing(orNull(shape<NonNullable<StrandedState["pull"]>>({ waitSeconds: isPositiveOrZero, seconds: isPositiveOrZero, way: isNumber }))),
   }),
   resident: shape<ResidentState>({ ...actorFields, kind: isText, voice: isText }),
@@ -400,6 +409,7 @@ const isPlaced = kinds<PlacedState>({
   pump: shape<PumpState>({ ...placedFields, kind: isText, isRunning: isFlag }),
   storage: shape<StorageState>({ ...placedFields, kind: isText, inventory: isInventory }),
   restPlace: shape<RestPlaceState>({ ...placedFields, kind: isText, isUpgraded: isFlag }),
+  wedge: shape<WedgeState>({ ...placedFields, kind: isText, owner: isText, isFlat: isFlag, raisingSeconds: isPositiveOrZero }),
 });
 
 const cells = listOf(shape(tilePos));
@@ -436,7 +446,13 @@ const isProgress = shape<Progress>({
     listOf(shape<DecisionMemory>({ decision: isText, option: isText, day: isCount, surfaceY: isNumber, position: orNull(isPoint), players: texts })),
   ),
   stations: orMissing(texts),
-  encounters: orMissing(listOf(shape<EncounterState>({ spawn: isText, outcome: oneOf("defeated", "rescued"), day: isCount }))),
+  encounters: orMissing(listOf(shape<EncounterState>({
+        spawn: isText,
+        outcome: oneOf("defeated", "rescued"),
+        day: isCount,
+        gifts: orMissing(shape<NonNullable<EncounterState["gifts"]>>({ count: isCount, day: isCount })),
+      }))),
+  crafted: orMissing(listOf(shape<CraftedState>({ recipe: isText, players: texts }))),
 });
 
 const checkState = shape<GameState>({

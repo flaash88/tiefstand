@@ -46,13 +46,13 @@ Diese Liste sorgt dafür, dass nichts Übliches vergessen wird. Sie stammt vom 2
 ## Bis zum Test des ganzen Riffs
 
 - [x] Durch Stege fallen und von unten hindurchspringen (F15)
-- [ ] Bauvorschau mit Grund, Halten baut weiter (F15, M19)
-- [ ] Rezept anheften, Punkt an Neuem (M19)
-- [ ] Wirkung vom Essen mit Restzeit, Füllstand am Hilfsmittel (M19)
+- [x] Bauvorschau mit Grund, Halten baut weiter (F15, M19)
+- [x] Rezept anheften, Punkt an Neuem (M19)
+- [x] Wirkung vom Essen mit Restzeit, Füllstand am Hilfsmittel (M19)
 - [ ] Zeichen am Rand, bevor etwas von außen trifft (M19)
 - [ ] Großer Balken für den Boss (M16)
-- [ ] Gespräche und Funk nachlesen (M19)
-- [ ] „Ich stecke fest“ (F15, M19)
+- [x] Gespräche und Funk nachlesen (M19)
+- [x] „Ich stecke fest“ (F15, M19)
 - [ ] Karte mit Bündeln und eigenen Zeichen, Schlafen (F14, M15)
 - [ ] Erste gefundene Waffe: das Ruderblatt (F15, M19, K10)
 - [ ] „Musik aus“ neben dem Regler (M17)
@@ -79,6 +79,7 @@ Die Aufgaben dazu entstehen mit Schritt 4.
 - [ ] Zutat auf den Kompass legen
 - [ ] Skizzenbuch als Lexikon
 - [ ] „Was bisher geschah“ nach langer Pause
+- [ ] Statistik und kleine Erfolge im Skizzenbuch, nur im eigenen Spielstand (Teil 4c)
 
 ## Mit den Stufen 2 bis 4
 
@@ -97,10 +98,15 @@ Die Aufgaben dazu entstehen mit Schritt 4.
 - [ ] Große Tiere weniger unheimlich
 - [ ] Gamepad
 
-## Noch offen, Daniel entscheidet
+## Wenn das Spiel fertig ist
 
-- Englische Fassung: ja oder nein, und wann
-- Statistik und kleine Erfolge, nur im eigenen Spielstand: ja oder nein
+- [ ] Englische Fassung. Erst danach, sonst wird jeder geänderte Text doppelt übersetzt.
+
+## Von Daniel entschieden am 31.12.2026
+
+- Statistik und kleine Erfolge: ja, klein, mit dem Leben im Hafen.
+- Englische Fassung: ja, aber erst nach dem Feinschliff.
+- „Wackeln und Blitze aus“ und „Weiterschlagen durch Halten“ bleiben im Feinschliff und werden nicht vorgezogen.
 
 ## Mit Absicht nicht
 
