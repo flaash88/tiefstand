@@ -52,6 +52,14 @@ voll bis leer. Mit E läuft es leer und wieder voll.
 - **Was auf dem Grund liegt,** bekommt die Bedingung `{"is": "basin", "wheel": "…", "stands": "empty"}`. Dann ist es erst zu sehen, wenn das Becken leer ist.
 - **Ist das Meer gesunken,** kommt nichts mehr nach. Ein volles Becken bleibt ein Tümpel, ein leeres füllt sich nach zwei Tagen.
 
+## Merkmale der Tiere
+
+`marks` in `gegner.json` zählt auf, woran man einzelne Tiere einer Art wiedererkennt. Jedes bekommt eines, das der Startwert der Welt bestimmt.
+
+- **So viele Merkmale wie Plätze dieser Art,** besser eines mehr. Sonst sehen zwei Tiere gleich aus.
+- **Neue Plätze kommen in `riff.json` hinter die alten.** Dazwischen verschieben sie die Merkmale in neuen Welten, begonnene Welten behalten ihre.
+- **Wohnen können Gerettete** in jedem Wasser, das zwei Felder breit und ein Feld tief ist, höchstens fünf je Tümpel.
+
 ## Quests, Dialoge und Funksprüche
 
 Alle drei beginnen mit einem `Cue` und nutzen dieselben Bausteine aus `src/contracts/story.ts`:

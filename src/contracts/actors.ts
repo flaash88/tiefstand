@@ -20,7 +20,7 @@ interface ActorBase {
 export interface StrandedState extends ActorBase {
   readonly kind: "stranded";
   readonly species: SpeciesId;
-  /** Hierher kehrt es zurück, und hier kommt es wieder. */
+  /** Hierher kehrt es zurück, und hier kommt es wieder. Gerettet: Um diese Stelle schwimmt es. */
   readonly home: Vec2;
   readonly health: number;
   /** So lange ist es noch nass. 0: trocken. Jede Berührung mit Schwall, Becken oder Meer beginnt die Zeit von vorn. */
@@ -37,6 +37,8 @@ export interface StrandedState extends ActorBase {
    * Haken von der Decke geholt, den Igel gegen eine Wand rollen lassen.
    */
   readonly isOutwitted?: boolean;
+  /** Woran man es wiedererkennt, siehe `SpeciesDef.marks`. Steht vom ersten Augenblick an fest. Fehlt es, hat seine Art keine. */
+  readonly mark?: string;
   /** Es ist wieder im Wasser, bleibt friedlich und lässt sich nicht mehr treffen. */
   readonly isRescued?: boolean;
   /**
