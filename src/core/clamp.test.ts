@@ -184,6 +184,29 @@ describe("Abseilen", () => {
     expect(g.player().rope ?? null).toBeNull();
   });
 
+  it("hängt noch ein Tier an der Klemme, kommt es frei, sobald man sich damit abseilt", () => {
+    const g = cliff([crab(12.4)], contentOf(drop(6)));
+    g.hookAndClamp();
+    g.runUntil(() => g.player().position.x > 13.2, { a: { moveX: 1 } });
+    expect(g.actor()?.leash).toBeTruthy();
+    expect(g.focus().gadgetPreview).toMatchObject({ kind: "rope", at: { x: 14, y: 4 } });
+    g.press("a", { build: true });
+    expect(g.player().rope).toBeTruthy();
+    expect(g.actor()?.leash).toBeNull();
+    expect(g.heard("clampLoosened")).toMatchObject([{ player: "a", at: { x: 10.5, y: 4 } }]);
+    expect(g.heard("clampSet")).toHaveLength(2);
+  });
+
+  it("die Klemme des anderen bleibt dabei, wo sie ist", () => {
+    const g = cliff([crab(12.4)], contentOf(drop(6)), ["a", "b"]);
+    g.hookAndClamp();
+    g.patchPlayer("b", { position: { x: 13.3, y: 4 }, facing: "right" });
+    g.step();
+    g.press("b", { build: true });
+    expect(g.player("b").rope).toBeTruthy();
+    expect(g.actor()?.leash).toMatchObject({ player: "a" });
+  });
+
   it("geht langsam hinunter und unten kommt die Klemme nach", () => {
     const g = atEdge(6);
     g.press("a", { build: true });

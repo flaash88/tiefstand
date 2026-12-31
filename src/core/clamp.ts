@@ -46,6 +46,11 @@ function ropeFrom(world: World, { position, facing, control }: PlayerState, gadg
   return null;
 }
 
+/** Jeder hat nur eine Klemme. Setzt er sie neu an, kommt frei, was noch daran hängt. */
+function takeBack(step: Step, id: PlayerId): void {
+  for (const actor of strandedOf(step.state)) if (actor.leash?.player === id) letLoose(step, actor);
+}
+
 // ---- Mit Tier ----
 
 /** Klemmt die Leine des Tiers fest, das die Figur am Haken hat. Meldet, ob es eines gab. */
@@ -54,8 +59,7 @@ export function holdFast(step: Step, player: PlayerState): boolean {
   if (gadget?.use.kind !== "clamp" || !stands(step, step.worldOf(step.state), player)) return false;
   const caught = hookedBy(step.state, player.id);
   if (!caught) return false;
-  // Jeder hat nur eine Klemme.
-  for (const actor of strandedOf(step.state)) if (actor.leash?.player === player.id) letLoose(step, actor);
+  takeBack(step, player.id);
   const { position: at, id } = player;
   const length = Math.hypot(caught.position.x - at.x, caught.position.y - at.y);
   updateStranded(step, caught.id, { hooked: null, leash: { player: id, gadget: gadget.id, at, side: caught.position.x < at.x ? -1 : 1, length, secondsLeft: gadget.use.holdSeconds } });
@@ -83,6 +87,7 @@ export function ropeDown(step: Step, player: PlayerState, gadget: ItemId, use: C
   const world = step.worldOf(step.state);
   const rope = stands(step, world, player) ? ropeFrom(world, player, gadget, use) : null;
   if (!rope) return;
+  takeBack(step, player.id);
   updatePlayer(step, player.id, { rope });
   emit(step, "clampSet", { player: player.id, gadget, at: rope.at });
 }
