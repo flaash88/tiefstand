@@ -53,7 +53,7 @@ Diese Liste sorgt dafür, dass nichts Übliches vergessen wird. Sie stammt vom 2
 - [x] Großer Balken für den Boss (M16)
 - [x] Gespräche und Funk nachlesen (M19)
 - [x] „Ich stecke fest“ (F15, M19)
-- [ ] Karte mit Bündeln und eigenen Zeichen, Schlafen (F14, M15)
+- [x] Karte mit Bündeln und eigenen Zeichen, Schlafen (F14, M15)
 - [ ] Erste gefundene Waffe: das Ruderblatt (F15, M19, K10)
 - [ ] „Musik aus“ neben dem Regler (M17)
 

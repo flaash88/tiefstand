@@ -46,6 +46,21 @@ export interface Mouse {
   destroy(): void;
 }
 
+/** Macht aus Mausrad oder Touchpad einzelne Rasten. 0: noch keine ganze. */
+export function createWheel(now: () => number): (event: Pick<WheelEvent, "deltaY" | "deltaMode">) => -1 | 0 | 1 {
+  let wheel = 0;
+  let turnedAt = -Infinity;
+  return ({ deltaY, deltaMode }) => {
+    if (now() - turnedAt > WHEEL_IDLE_MS || Math.sign(deltaY) !== Math.sign(wheel)) wheel = 0;
+    turnedAt = now();
+    wheel += deltaY * (deltaMode === 0 ? 1 : WHEEL_LINE);
+    if (Math.abs(wheel) < WHEEL_STEP) return 0;
+    const direction = wheel > 0 ? 1 : -1;
+    wheel = 0;
+    return direction;
+  };
+}
+
 /** Links baut ab, rechts baut oder benutzt, das Rad wählt das Bauteil. */
 export function createMouse(target: Window, { now, presses, isWorld, tick, rightAction, turnWheel, onUse }: MouseOptions): Mouse {
   let at: Vec2 | null = null;
@@ -55,8 +70,7 @@ export function createMouse(target: Window, { now, presses, isWorld, tick, right
   /** Tasten, deren Druck in der Welt begann. */
   let working = 0;
   let click: RightClick | null = null;
-  let wheel = 0;
-  let turnedAt = -Infinity;
+  const wheel = createWheel(now);
 
   const follow = (event: PointerEvent) => {
     if (event.pointerType !== "mouse") return;
@@ -89,12 +103,8 @@ export function createMouse(target: Window, { now, presses, isWorld, tick, right
   };
   const turn = (event: WheelEvent) => {
     if (event.ctrlKey || !isWorld(event.target)) return;
-    if (now() - turnedAt > WHEEL_IDLE_MS || Math.sign(event.deltaY) !== Math.sign(wheel)) wheel = 0;
-    turnedAt = now();
-    wheel += event.deltaY * (event.deltaMode === 0 ? 1 : WHEEL_LINE);
-    if (Math.abs(wheel) < WHEEL_STEP) return;
-    turnWheel(wheel > 0 ? 1 : -1);
-    wheel = 0;
+    const direction = wheel(event);
+    if (direction !== 0) turnWheel(direction);
   };
 
   const moves = ["pointermove", "pointerdown", "pointerup"] as const;

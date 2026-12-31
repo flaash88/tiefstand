@@ -125,35 +125,79 @@ export function createFooting(): (player: PlayerState) => PlayerState {
   };
 }
 
-/** `null`: Zu diesem Schritt gibt es nichts zu zeigen. `from` ist, von wo aus gemessen wird, siehe `createFooting`. */
-export type BearingOf = (quest: QuestId, player: PlayerState, from?: PlayerState) => Bearing | null;
+/** Wohin ein Schritt gerade führt: bei Höhlen zuerst zum Zugang, erst drinnen zum Ziel selbst. */
+type Aim =
+  | { readonly kind: "waits"; readonly hour: number }
+  | { readonly kind: "entrance"; readonly at: TilePos; readonly step: string }
+  | { readonly kind: "place"; readonly place: Place; readonly step: string };
 
-export function createBearings(game: Game): BearingOf {
-  const roomOnce = remembered<boolean>();
+function createAims(game: Game): (quest: QuestId, player: PlayerState) => Aim | null {
   const insideOnce = remembered<ReadonlySet<number>>();
-  const { height } = game.content.tuning.player;
-
-  return (quest, player, from = player) => {
+  return (quest, player) => {
     const running = game.state.progress.quests.find((state) => state.quest === quest && state.status === "active");
     const step = game.content.quests.find(({ id }) => id === quest)?.steps.find(({ id }) => id === running?.step);
     if (!step) return null;
     if (step.waitsFor) return { kind: "waits", hour: step.waitsFor.hour };
     const place = step.target && placeOf(game, step.target);
     if (!place) return null;
-
-    const { tileChanges } = game.state;
-    const at = tileOf(player);
     const { entrance } = place;
-    if (entrance && !insideOnce([step, tileChanges], () => insideOf(game.world, place, entrance)).has(key(at))) {
-      return wayTo(from, { x: entrance.x + 0.5, y: entrance.y + 0.5 }, height);
+    if (entrance && !insideOnce([step, game.state.tileChanges], () => insideOf(game.world, place, entrance)).has(key(tileOf(player)))) {
+      return { kind: "entrance", at: entrance, step: step.id };
     }
+    return { kind: "place", place, step: step.id };
+  };
+}
+
+/** `null`: Zu diesem Schritt gibt es nichts zu zeigen. `from` ist, von wo aus gemessen wird, siehe `createFooting`. */
+export type BearingOf = (quest: QuestId, player: PlayerState, from?: PlayerState) => Bearing | null;
+
+export function createBearings(game: Game): BearingOf {
+  const roomOnce = remembered<boolean>();
+  const aimOf = createAims(game);
+  const { height } = game.content.tuning.player;
+
+  return (quest, player, from = player) => {
+    const aim = aimOf(quest, player);
+    if (!aim || aim.kind === "waits") return aim;
+    if (aim.kind === "entrance") return wayTo(from, { x: aim.at.x + 0.5, y: aim.at.y + 0.5 }, height);
+    const { place, step } = aim;
+    const at = tileOf(player);
     const way = wayTo(from, { x: place.x + place.width / 2, y: place.y + place.height / 2 }, height);
-    const isNear = isIn(place, at) || (way.steps <= NEAR && roomOnce([step, tileChanges, at.x, at.y], () => isSameRoom(game.world, at, place)));
+    const isNear = isIn(place, at) || (way.steps <= NEAR && roomOnce([quest, step, game.state.tileChanges, at.x, at.y], () => isSameRoom(game.world, at, place)));
     if (!isNear) return way;
     // Innerhalb einer Gegend weiß niemand, ob es höher oder tiefer liegt.
     const middle = from.position.y - height / 2;
     const isBeside = place.height > 1 && middle > place.y && middle < place.y + place.height;
     return { kind: "near", slope: isBeside ? "level" : way.slope };
+  };
+}
+
+/** Eine Gegend auf der Karte, als Ellipse in Feldern. */
+export interface Region {
+  readonly x: number;
+  readonly y: number;
+  readonly reachX: number;
+  readonly reachY: number;
+}
+/** So viel Platz lässt der Stift um eine Gegend. */
+const ROOM_AROUND = { x: 3, y: 2.5 } as const;
+/** So groß ist der Kreis um einen einzelnen Punkt, und so weit liegt der darin neben der Mitte. */
+const AROUND_POINT = { x: 7.5, y: 5 } as const;
+const ASIDE = 0.45;
+
+/** Dieselbe Gegend, zu der auch der Kompass führt. Den genauen Punkt verrät der Kreis nie: Er liegt nicht in der Mitte. */
+export function createRegions(game: Game): (quest: QuestId, player: PlayerState) => Region | null {
+  const aimOf = createAims(game);
+  return (quest, player) => {
+    const aim = aimOf(quest, player);
+    if (!aim || aim.kind === "waits") return null;
+    if (aim.kind === "place" && aim.place.width > 1) {
+      const { x, y, width, height } = aim.place;
+      return { x: x + width / 2, y: y + height / 2, reachX: width / 2 + ROOM_AROUND.x, reachY: height / 2 + ROOM_AROUND.y };
+    }
+    const { x, y } = aim.kind === "place" ? aim.place : aim.at;
+    const turn = [...`${quest} ${aim.step}`].reduce((sum, sign) => (sum * 31 + sign.charCodeAt(0)) % 6283, 7) / 1000;
+    return { x: x + 0.5 + Math.cos(turn) * AROUND_POINT.x * ASIDE, y: y + 0.5 + Math.sin(turn) * AROUND_POINT.y * ASIDE, reachX: AROUND_POINT.x, reachY: AROUND_POINT.y };
   };
 }
 
