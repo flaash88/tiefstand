@@ -23,6 +23,8 @@ const PROCESS = `
 export class Veil {
   private readonly layers;
   private readonly water;
+  /** Schneiden Löcher in alles, was sonst im Schleier liegt. */
+  private readonly lights;
   /** Vor Figuren, Tieren und Objekten: erst das Wasser, darüber die Ebenen. */
   private readonly front: Sheet;
   /** Vor der Wasserkante liegen nur die Ebenen. */
@@ -39,6 +41,7 @@ export class Veil {
     };
     this.layers = hidden();
     this.water = hidden();
+    this.lights = hidden();
     this.front = new Sheet(scene, "small-veil");
     this.frontOfSurface = new Sheet(scene, "small-veil-surface");
     const { renderNodes: manager } = renderer;
@@ -57,6 +60,10 @@ export class Veil {
     this.water.add(strip);
   }
 
+  addLight(light: Phaser.GameObjects.Image): void {
+    this.lights.add(light.setBlendMode(Phaser.BlendModes.ERASE));
+  }
+
   coverThing(image: Phaser.GameObjects.GameObject & Phaser.GameObjects.Components.RenderNodes): void {
     image.setRenderNodeRole("BatchHandler", this.things);
   }
@@ -73,10 +80,12 @@ export class Veil {
   draw(small: SmallPicture, screenHeight: number, zoom: number): Phaser.GameObjects.Image | null {
     const layers = this.layers.list.some(isVisible) ? [this.layers] : [];
     const water = this.water.list.some(isVisible) ? [this.water] : [];
+    const lights = this.lights.list.some(isVisible) ? [this.lights] : [];
     const edges = [...this.surfaces].filter(isVisible);
     const rows = { top: Math.min(...edges.map(({ y }) => y)), bottom: Math.max(...edges.map(({ y, height }) => y + height)) };
-    this.frontOfSurface.draw(edges.length > 0 ? layers : [], rowsOf(small, zoom, rows), screenHeight, zoom);
-    this.front.draw([...water, ...layers], small, screenHeight, zoom);
+    this.frontOfSurface.draw(edges.length > 0 && layers.length > 0 ? [...layers, ...lights] : [], rowsOf(small, zoom, rows), screenHeight, zoom);
+    const veils = [...water, ...layers];
+    this.front.draw(veils.length > 0 ? [...veils, ...lights] : [], small, screenHeight, zoom);
     return this.front.isEmpty ? null : this.front.picture;
   }
 }

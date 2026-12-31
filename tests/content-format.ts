@@ -101,7 +101,7 @@ function condition(value: unknown, path: string): void {
 const conditions = list(condition);
 const conditionCheck = tagged("is", {
   decided: { decision: checkId }, quest: { quest: checkId, status: oneOf("active", "done", "missed") }, sluiceRepaired: { sluice: checkId },
-  sluiceOpened: { sluice: checkId }, collected: { pickup: checkId }, voiceFound: { voice: checkId }, messageReceived: { message: checkId },
+  sluiceOpened: { sluice: checkId }, stationBuilt: { station: checkId }, collected: { pickup: checkId }, voiceFound: { voice: checkId }, messageReceived: { message: checkId },
   dialogEnded: { dialog: checkId }, hasItems: stackFields, playersAtLeast: { count }, not: { condition }, any: { conditions },
 }, {}, {}, { decided: { option: checkId } });
 
@@ -204,13 +204,14 @@ function uiText(value: unknown, path: string): void {
 export const formats: Readonly<Record<string, Check>> = {
   "kacheln.json": shape({ tiles: list(shape({ id: checkId, solid: bool, climbable: bool }, {
     mining: shape({ seconds: positive, power: zeroOrMore, drops: list(stack) }), whenDry: checkId, growth: bool, holdsWater: bool, oneWay: bool,
+    stands: bool, carries: checkId, turnsTo: checkId, light: positive,
   }), 1) }),
   "gegenstaende.json": shape({ items: list(tagged("kind", {
     material: {}, tool: {}, placeable: { places: checkId },
     fixture: { sets: oneOf("restPlace", "pump", "storage") },
     weapon: { slot: oneOf("melee", "ranged"), light: attack, heavy: attack },
     gadget: { use: pour }, food: { heals: positive, eatSeconds: positive },
-  }, { id: checkId }, {}, { tool: { miningPower: zeroOrMore, airBonusSeconds: zeroOrMore }, food: { boost: foodBoost } }), 1) }),
+  }, { id: checkId }, {}, { tool: { miningPower: zeroOrMore, airBonusSeconds: zeroOrMore }, placeable: { mirrored: checkId }, fixture: { takeSeconds: positive }, food: { boost: foodBoost } }), 1) }),
   "rezepte.json": shape({
     recipes: list(shape({ id: checkId, station: oneOf("anywhere", "harbor"), cost: list(stack), result: stack }, {
       needs: checkId, group: oneOf("tool", "diving", "weapon", "building", "furniture", "food", "clothing"),

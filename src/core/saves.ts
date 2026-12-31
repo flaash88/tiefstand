@@ -5,8 +5,10 @@ import {
   MAP_SIGN_KINDS,
   MAX_MAP_SIGN_TEXT,
   MAX_MAP_SIGNS,
+  MAX_STORAGE_NAME,
   MINUTES_PER_DAY,
   SAVE_VERSION,
+  STORAGE_COLORS,
   type ActorAction,
   type ActorState,
   type AttackAction,
@@ -418,7 +420,7 @@ const isProjectile = kinds<ProjectileState>({
 
 const isPlaced = kinds<PlacedState>({
   pump: shape<PumpState>({ ...placedFields, kind: isText, isRunning: isFlag }),
-  storage: shape<StorageState>({ ...placedFields, kind: isText, inventory: isInventory }),
+  storage: shape<StorageState>({ ...placedFields, kind: isText, inventory: isInventory, name: orMissing((value) => typeof value === "string" && value.length <= MAX_STORAGE_NAME), color: orMissing(oneOf(...STORAGE_COLORS)) }),
   restPlace: shape<RestPlaceState>({ ...placedFields, kind: isText, isUpgraded: isFlag }),
   wedge: shape<WedgeState>({ ...placedFields, kind: isText, owner: isText, isFlat: isFlag, raisingSeconds: isPositiveOrZero }),
 });

@@ -20,9 +20,10 @@ import { runCommand } from "./commands";
 import { buildPreview, currentTarget, miningProgress } from "./digging";
 import { worksWithTool } from "./fighter";
 import { trajectoryOf } from "./fighting";
+import { nearbyUsable } from "./fittings";
 import { gadgetPreview } from "./gadgets";
 import { collectGifts } from "./gifts";
-import { aimedObject, isInHarbor, nearbyObject, spawnPoint } from "./objects";
+import { aimedObject, isInHarbor, spawnPoint } from "./objects";
 import { createPlayer, stepPlayer } from "./players";
 import { findPlayer, type Step } from "./step";
 import { advanceStory } from "./story";
@@ -78,15 +79,17 @@ export function createSimulation(content: GameContent): Simulation {
       // Mit geschlossenen Augen greift man nach nichts. Jede Taste lässt einen aufstehen.
       if (player.sleep) return { ...NO_FOCUS, inHarbor: isInHarbor(content, state, player) };
       const world = worldOf(state);
-      const nearby = nearbyObject(content, state, world, player);
+      const { object: nearby, fitting, storage } = nearbyUsable(content, state, world, player);
       return {
         // Wer redet, arbeitet nicht. Ohne Rahmen gehört das Bild den beiden.
         targetTile: worksWithTool(player) && !player.talk ? currentTarget(content, state, world, player) : null,
-        miningProgress: miningProgress(world, player),
+        miningProgress: miningProgress(content, state, world, player),
         buildPreview: worksWithTool(player) && !player.talk && !player.control.lastInput.mine ? buildPreview(content, state, world, player) : null,
         nearbyObject: nearby?.id ?? null,
         aimedObject: aimedObject(content, state, world, player)?.id ?? null,
         inHarbor: isInHarbor(content, state, player),
+        nearbyTile: fitting && { ...fitting.tile, isAimed: fitting.isAimed },
+        nearbyStorage: storage && { id: storage.storage.id, isAimed: storage.isAimed },
         nearbyRestPlace: nearbyRestPlace(content, state, world, player)?.id ?? null,
         sleepsUntil: nearby && nearby.kind !== "bed" ? null : sleepsUntil(content, state, player, nearby !== null),
         isThreatened: isThreatened(state, id),

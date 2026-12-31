@@ -1,6 +1,7 @@
-import { BLOCK_BORDER, BLOCK_TILES, type TerrainPatch, type TileId, type WaterState } from "../../contracts";
+import { BLOCK_BORDER, BLOCK_TILES, type TerrainPatch, type TileDef, type TileId, type WaterState } from "../../contracts";
 import type { World } from "../../core/world";
 import type { TileArea } from "../TileLayer";
+import { lampsIn, spreadLamp } from "./lamps";
 import { lightIn } from "./light";
 
 /** Was die Grafik über jedes Feld in einem Ausschnitt der Karte wissen muss, zeilenweise. */
@@ -17,10 +18,15 @@ export interface Terrain {
 }
 
 const DRY = -1;
+/** So hell wird es gleich neben einer Laterne, gemessen am Tageslicht. */
+const LAMP_AMBIENT = 0.9;
 const SPAN = BLOCK_TILES + 2 * BLOCK_BORDER;
 
-/** Ohne `wanted` die ganze Karte. In einer großen Welt dauert das zu lange, dann genügt, was gleich gemalt wird. */
-export function readTerrain(world: World, water: Pick<WaterState, "surfaceY" | "pools">, startSurfaceY: number, wanted?: TileArea): Terrain {
+/**
+ * Ohne `wanted` die ganze Karte. In einer großen Welt dauert das zu lange, dann genügt, was gleich gemalt wird. Was `isPiece` nennt,
+ * steht als eigenes Bild davor: Sein Feld malt das Gelände wie ein leeres, Schatten wirft es trotzdem.
+ */
+export function readTerrain(world: World, water: Pick<WaterState, "surfaceY" | "pools">, startSurfaceY: number, wanted?: TileArea, isPiece: (tile: TileDef) => boolean = () => false): Terrain {
   const whole = { left: world.left, top: world.top, right: world.width - 1, bottom: world.height - 1 };
   const area = wanted ? intersect(whole, wanted) : whole;
   const width = area.right - area.left + 1;
@@ -32,7 +38,8 @@ export function readTerrain(world: World, water: Pick<WaterState, "surfaceY" | "
   const [sea, solids] = [world.sea(), world.solids()];
   for (let y = area.top; y <= area.bottom; y++) {
     for (let x = area.left; x <= area.right; x++) {
-      tiles.push(world.tileAt(x, y));
+      const def = world.defAt(x, y);
+      tiles.push(def && isPiece(def) ? null : world.tileAt(x, y));
       const index = world.indexOf(x, y);
       if (y >= water.surfaceY && (solids[index] === 1 || sea[index] === 1)) waterAbove[indexOf(x, y)] = y - water.surfaceY;
     }
@@ -48,7 +55,15 @@ export function readTerrain(world: World, water: Pick<WaterState, "surfaceY" | "
       }
     }
   }
-  return { startSurfaceY, area, top: world.top, tiles, waterAbove, ...lightIn(area, world) };
+  const { sun, ambient } = lightIn(area, world);
+  for (const lamp of lampsIn(world, area)) {
+    const { left, top, size, values } = spreadLamp(world, lamp);
+    values.forEach((value, i) => {
+      const [x, y] = [left + (i % size), top + Math.floor(i / size)];
+      if (value > 0 && isShown(x, y)) ambient[indexOf(x, y)] = Math.max(ambient[indexOf(x, y)] ?? 0, value * LAMP_AMBIENT);
+    });
+  }
+  return { startSurfaceY, area, top: world.top, tiles, waterAbove, sun, ambient };
 }
 
 const intersect = (a: TileArea, b: TileArea): TileArea => ({

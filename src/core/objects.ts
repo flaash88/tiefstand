@@ -1,4 +1,4 @@
-import type { GameContent, GameState, MapObject, PlayerState, TuningFile, Vec2 } from "../contracts";
+import type { GameContent, GameState, MapObject, PlayerState, TilePos, TuningFile, Vec2 } from "../contracts";
 import { allHold } from "./conditions";
 import { canReachTo } from "./sight";
 import type { World } from "./world";
@@ -32,12 +32,16 @@ export function occupiesTile(state: GameState, object: MapObject): boolean {
 const isUsable = (object: MapObject) =>
   object.kind !== "spawn" && object.kind !== "harbor" && object.kind !== "stranded" && object.kind !== "boss" && (object.kind !== "prop" || object.usable);
 
-/** Abstand zwischen Figur und Feld des Objekts, 0 bei Berührung. */
-function gapTo({ position: { x, y } }: PlayerState, object: MapObject, { width, height }: TuningFile["player"]): number {
+/** Abstand zwischen Figur und Feld, 0 bei Berührung. */
+export function gapTo({ position: { x, y } }: PlayerState, object: TilePos, { width, height }: TuningFile["player"]): number {
   const dx = Math.max(0, object.x - (x + width / 2), x - width / 2 - (object.x + 1));
   const dy = Math.max(0, object.y - y, y - height - (object.y + 1));
   return Math.hypot(dx, dy);
 }
+
+/** Abstand von der Mitte der Figur zur Mitte des Felds. Danach richtet sich, was näher ist. */
+export const middleDistance = ({ position }: PlayerState, at: TilePos, { height }: TuningFile["player"]): number =>
+  Math.hypot(at.x + 0.5 - position.x, at.y + 0.5 - (position.y - height / 2));
 
 /** Nah genug, und kein Fels dazwischen. */
 export const isInReach = ({ tuning }: GameContent, world: World, player: PlayerState, object: MapObject) =>
@@ -62,12 +66,11 @@ export function aimedObject(content: GameContent, state: GameState, world: World
 export function nearbyObject(content: GameContent, state: GameState, world: World, player: PlayerState): MapObject | null {
   const aimed = aimedObject(content, state, world, player);
   if (aimed) return aimed;
-  const middle = player.position.y - content.tuning.player.height / 2;
   let nearest: MapObject | null = null;
   let best = Infinity;
   for (const object of content.map.objects) {
     if (!canUse(content, state, world, player, object)) continue;
-    const distance = Math.hypot(object.x + 0.5 - player.position.x, object.y + 0.5 - middle);
+    const distance = middleDistance(player, object, content.tuning.player);
     if (distance < best) {
       best = distance;
       nearest = object;

@@ -86,9 +86,17 @@ describe("Inhaltsverweise", () => {
     for (const tile of content.tiles) {
       if (tile.whenDry !== undefined) ref(tileIds, tile.whenDry, tile.id);
       for (const { item } of tile.mining?.drops ?? []) ref(itemIds, item, tile.id);
+      if (tile.carries !== undefined) ref(tileIds, tile.carries, tile.id);
+      if (tile.turnsTo !== undefined) {
+        ref(tileIds, tile.turnsTo, tile.id);
+        // Nach ein paar Mal Benutzen steht wieder dasselbe da, sonst bliebe eine Tür für immer offen.
+        const turned = new Set([tile.id]);
+        for (let next = tile.turnsTo; !turned.has(next); next = tiles.get(next)?.turnsTo ?? next) turned.add(next);
+        requireContent([...turned].some((id) => tiles.get(id)?.turnsTo === tile.id), `${tile.id}: lässt sich nicht zurückstellen`);
+      }
     }
     for (const item of content.items) {
-      if (item.kind === "placeable") ref(tileIds, item.places, item.id);
+      if (item.kind === "placeable") for (const tile of [item.places, item.mirrored ?? item.places]) ref(tileIds, tile, item.id);
     }
     for (const recipe of content.recipes) {
       for (const { item } of [...recipe.cost, recipe.result]) ref(itemIds, item, recipe.id);

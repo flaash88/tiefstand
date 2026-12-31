@@ -6,11 +6,11 @@ import { patchAt, readTerrain, samePatch, type Terrain } from "./terrain";
 
 const SPAN = BLOCK_TILES + 2 * BLOCK_BORDER;
 
-function terrainOf(rows: readonly string[], water: Partial<GameState["water"]> = {}, place: Pick<MapFile, "x" | "y"> = {}, area?: Parameters<typeof readTerrain>[3]) {
-  const map: MapFile = { id: "t", name: "t", stage: 1, startSurfaceY: 0, legend: { "#": "rock", H: "ladder" }, rows, objects: [], ...place };
+function terrainOf(rows: readonly string[], water: Partial<GameState["water"]> = {}, place: Pick<MapFile, "x" | "y"> = {}, area?: Parameters<typeof readTerrain>[3], isPiece?: Parameters<typeof readTerrain>[4]) {
+  const map: MapFile = { id: "t", name: "t", stage: 1, startSurfaceY: 0, legend: { "#": "rock", H: "ladder", L: "lamp" }, rows, objects: [], ...place };
   const state = { tileChanges: [], water: { surfaceY: 99, lowering: null, pools: [], ...water } };
   const world = createWorld(map, testTiles)(state);
-  return readTerrain(world, state.water, 4, area ?? { left: world.left, top: world.top, right: world.width - 1, bottom: world.height - 1 });
+  return readTerrain(world, state.water, 4, area ?? { left: world.left, top: world.top, right: world.width - 1, bottom: world.height - 1 }, isPiece);
 }
 
 /** Alles, was die Grafik über dieses Feld weiß. */
@@ -58,6 +58,24 @@ describe("Gelände für die Grafik", () => {
     expect(at("sun", 1, 5)).toBe(1);
     expect(at("ambient", 9, 7)).toBeGreaterThan(at("ambient", 4, 7));
     expect(at("ambient", 0, 6)).toBeGreaterThan(at("ambient", 0, 8));
+  });
+});
+
+describe("Was einzeln im Gelände steht", () => {
+  it("malt das Gelände wie ein leeres Feld, wirft aber seinen Schatten", () => {
+    const rows = ["     ", " ### ", "     ", "     "];
+    const pieces = terrainOf(rows, {}, {}, undefined, ({ id }) => id === "rock");
+    expect(pieces.tiles.every((tile) => tile === null)).toBe(true);
+    expect(pieces.sun).toEqual(terrainOf(rows).sun);
+  });
+
+  it("eine Laterne erhellt die Höhle um sich, aber nichts hinter der Wand", () => {
+    const cave = (lamp: string) => terrainOf([...Array.from({ length: 3 }, () => "#".repeat(22)), `#          ${lamp}  ##     #`, ...Array.from({ length: 3 }, () => "#".repeat(22))]);
+    const [dark, lit] = [cave(" "), cave("L")];
+    const ambient = (terrain: Terrain, x: number) => Number(fieldAt(terrain, x, 3)[3]);
+    expect([11, 9, 7].map((x) => ambient(lit, x) - ambient(dark, x)).every((gain) => gain > 0.2)).toBe(true);
+    expect(ambient(lit, 9)).toBeGreaterThan(ambient(lit, 7));
+    expect(ambient(lit, 17)).toBe(ambient(dark, 17));
   });
 });
 

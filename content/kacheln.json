@@ -9,6 +9,18 @@
     {"id": "dry-algae", "solid": false, "climbable": false, "growth": true},
     {"id": "planks", "solid": true, "oneWay": true, "climbable": false, "mining": {"seconds": 0.5, "power": 0, "drops": [{"item": "plank-platform", "count": 1}]}},
     {"id": "harbor-deck", "solid": true, "climbable": false},
-    {"id": "ladder", "solid": false, "climbable": true, "mining": {"seconds": 0.3, "power": 0, "drops": [{"item": "ladder", "count": 1}]}}
+    {"id": "ladder", "solid": false, "climbable": true, "mining": {"seconds": 0.3, "power": 0, "drops": [{"item": "ladder", "count": 1}]}},
+    {"id": "limestone-wall", "solid": true, "climbable": false, "mining": {"seconds": 0.6, "power": 0, "drops": [{"item": "limestone-wall", "count": 1}]}},
+    {"id": "wood-wall", "solid": true, "climbable": false, "mining": {"seconds": 0.5, "power": 0, "drops": [{"item": "wood-wall", "count": 1}]}},
+    {"id": "door", "solid": true, "climbable": false, "stands": true, "carries": "door-top", "turnsTo": "door-open", "mining": {"seconds": 0.5, "power": 0, "drops": [{"item": "door", "count": 1}]}},
+    {"id": "door-top", "solid": true, "climbable": false, "stands": true, "turnsTo": "door-open-top"},
+    {"id": "door-open", "solid": false, "holdsWater": true, "climbable": false, "stands": true, "carries": "door-open-top", "turnsTo": "door", "mining": {"seconds": 0.5, "power": 0, "drops": [{"item": "door", "count": 1}]}},
+    {"id": "door-open-top", "solid": false, "holdsWater": true, "climbable": false, "stands": true, "turnsTo": "door-top"},
+    {"id": "railing", "solid": false, "climbable": false, "stands": true, "mining": {"seconds": 0.3, "power": 0, "drops": [{"item": "railing", "count": 1}]}},
+    {"id": "lantern", "solid": false, "climbable": false, "light": 8, "mining": {"seconds": 0.3, "power": 0, "drops": [{"item": "lantern", "count": 1}]}},
+    {"id": "waymark-right", "solid": false, "climbable": false, "turnsTo": "waymark-down", "mining": {"seconds": 0.3, "power": 0, "drops": [{"item": "waymark", "count": 1}]}},
+    {"id": "waymark-down", "solid": false, "climbable": false, "turnsTo": "waymark-left", "mining": {"seconds": 0.3, "power": 0, "drops": [{"item": "waymark", "count": 1}]}},
+    {"id": "waymark-left", "solid": false, "climbable": false, "turnsTo": "waymark-up", "mining": {"seconds": 0.3, "power": 0, "drops": [{"item": "waymark", "count": 1}]}},
+    {"id": "waymark-up", "solid": false, "climbable": false, "turnsTo": "waymark-right", "mining": {"seconds": 0.3, "power": 0, "drops": [{"item": "waymark", "count": 1}]}}
   ]
 }

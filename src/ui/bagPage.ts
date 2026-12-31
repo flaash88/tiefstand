@@ -28,7 +28,7 @@ const verbOf = (def: ItemDef): Verb | null => {
   if (def.kind === "food") return "eat";
   if (def.kind === "gadget") return "wear";
   if (def.kind === "tool") return def.miningPower === undefined ? null : "hold";
-  return def.kind === "placeable" || def.kind === "weapon" ? "hold" : null;
+  return def.kind === "placeable" || def.kind === "fixture" || def.kind === "weapon" ? "hold" : null;
 };
 
 /** Die Tasche: links alles, was man dabeihat, rechts das gewählte Ding und wofür man es braucht. */
@@ -63,7 +63,7 @@ export function createBagPage(game: GameHandle, { tooltip, hands, hotbar, memory
       onRightClick(node, () => {
         select(id, false);
         // Mit einem Bauteil in der Hand will man hinaus. Alles andere geht auch mit offener Tasche.
-        if (kind !== "placeable") return use();
+        if (kind !== "placeable" && kind !== "fixture") return use();
         if (!hands.isUsed(id)) hands.use(id);
         close();
       });
@@ -226,7 +226,7 @@ export function createBagPage(game: GameHandle, { tooltip, hands, hotbar, memory
       useButton.classList.toggle("ready", true);
     }
     const isAnswer = said?.item === id;
-    setText(hint, isAnswer ? (said?.text ?? "") : def.kind === "placeable" ? texts.carried.build : def.kind === "tool" && verb === null ? texts.desk.tool : "");
+    setText(hint, isAnswer ? (said?.text ?? "") : def.kind === "placeable" || def.kind === "fixture" ? texts.carried.build : def.kind === "tool" && verb === null ? texts.desk.tool : "");
     hint.classList.toggle("answer", isAnswer);
     hint.classList.toggle("hidden", !hint.textContent && def.kind === "tool");
 
