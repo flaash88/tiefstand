@@ -1,4 +1,4 @@
-import type { AimDirection, FigureAction, GameContent, GameState, ItemId, PlayerId, PlayerPose, PlayerState, Vec2, WeaponDef } from "../../contracts";
+import { STEP_SECONDS, type AimDirection, type FigureAction, type GameContent, type GameState, type ItemId, type PlayerId, type PlayerPose, type PlayerState, type Vec2, type WeaponDef, type WorldView } from "../../contracts";
 import { weaponInHand } from "../../core/fighter";
 import { harpoonOf } from "../../core/striking";
 import type { Guise } from "../figureLook";
@@ -9,6 +9,12 @@ export const HURT_SECONDS = 0.18;
 const THROW_SECONDS = 0.25;
 /** So lange fängt sie die Harpune auf. Nur Anschein: Wer gleich weitermacht, wartet nicht darauf. */
 const CATCH_SECONDS = 0.15;
+/** So lange kniet sie, wenn sie etwas hinstellt. Im Laufen kürzer. Nur Anschein, niemand wartet darauf. */
+const PLACE_SECONDS = 0.34;
+const PLACE_RUNNING = 0.16;
+/** So viele Felder sinkt sie an der Leine je Durchgang der Bilder, und so lange dauert einer, wenn sie hängt. */
+const ROPE_CYCLE = 2;
+const HANG_SECONDS = 2;
 /** Ab hier zielt sie nach oben oder unten statt geradeaus. */
 const STEEP = 0.35;
 
@@ -21,6 +27,12 @@ export interface Facts {
   readonly isHarpoonOut: boolean;
   /** Ihre schwere Haltung hat etwas abgefangen, gleich kommt der Gegenschlag. */
   readonly hasCaught?: boolean;
+  /** Was sie zuletzt hingestellt hat, und vor wie vielen Sekunden. */
+  readonly placed?: { readonly gadget: ItemId; readonly age: number } | null;
+  /** Sie richtet gerade einen Keil auf. `share`: So viel davon ist getan. */
+  readonly raising?: { readonly behind: boolean; readonly share: number } | null;
+  /** Sie hängt an der Hangklemme. */
+  readonly ropes?: { readonly moving: boolean; readonly wall: boolean; readonly share: number } | null;
 }
 
 export interface FigureNow {
@@ -35,8 +47,27 @@ export function watchHarpoon(state: GameState, id: PlayerId, before: Pick<Facts,
   return { isHarpoonOut, sinceCatch: before.isHarpoonOut && !isHarpoonOut ? 0 : before.sinceCatch };
 }
 
+/** Liegt neben ihr ein Keil, der sich gerade aufrichtet? */
+export function raisingBy({ items }: GameContent, { placed = [] }: GameState, { position, facing, pose }: PlayerState): NonNullable<Facts["raising"]> | null {
+  if (pose !== "idle") return null;
+  const near = placed.find((thing) => thing.kind === "wedge" && thing.raisingSeconds > 0 && Math.abs(thing.x + 0.5 - position.x) <= 1 && Math.abs(thing.y + 1 - position.y) < 0.5);
+  const item = items.find(({ id }) => id === near?.item);
+  if (near?.kind !== "wedge" || item?.kind !== "gadget" || item.use.kind !== "wedge") return null;
+  const ahead = (near.x + 0.5 - position.x) * (facing === "left" ? -1 : 1);
+  return { behind: ahead < -0.2, share: near.raisingSeconds / item.use.raiseSeconds };
+}
+
+/** Wie sie an der Leine hängt. Über die Kante läuft sie noch. */
+export function ropesOf({ tick }: Pick<GameState, "tick">, world: Pick<WorldView, "isSolid">, { rope, pose, position, velocity }: PlayerState): NonNullable<Facts["ropes"]> | null {
+  if (!rope || pose !== "climb") return null;
+  const moving = velocity.y > 0.1;
+  const column = rope.at.x < rope.to.x ? rope.at.x - 1 : rope.at.x;
+  const turns = moving ? position.y / ROPE_CYCLE : (tick * STEP_SECONDS) / HANG_SECONDS;
+  return { moving, wall: world.isSolid(column, Math.floor(position.y - 0.5)), share: turns - Math.floor(turns) };
+}
+
 /** Was hat die Figur in der Hand, und was tut sie damit? */
-export function figureOf(content: GameContent, player: PlayerState, { hurtSeconds, sinceCatch, isHarpoonOut, hasCaught = false }: Facts): FigureNow {
+export function figureOf(content: GameContent, player: PlayerState, { hurtSeconds, sinceCatch, isHarpoonOut, hasCaught = false, placed, raising, ropes }: Facts): FigureNow {
   const { fighter, pose, blackout } = player;
   const isFree = !blackout && pose !== "swim";
   const weapon = isFree ? weaponInHand(content, player) : null;
@@ -51,6 +82,11 @@ export function figureOf(content: GameContent, player: PlayerState, { hurtSecond
   // Im Stehen hält sie die Leine, unterwegs braucht sie ihre Beine.
   if (isWaiting && pose !== "idle") return { ...holds, act: null };
   if (action) return { ...holds, act: actOf(content, action, hasCaught) };
+  if (ropes && isFree) return { ...holds, act: { look: { kind: "rope", moving: ropes.moving, wall: ropes.wall }, share: ropes.share } };
+  if (placed && placed.age < (pose === "idle" ? PLACE_SECONDS : PLACE_RUNNING) && (pose === "idle" || pose === "run")) {
+    return { ...holds, act: { look: { kind: "place", gadget: placed.gadget }, share: placed.age / PLACE_SECONDS } };
+  }
+  if (raising && isFree) return { ...holds, act: { look: { kind: "raise", behind: raising.behind }, share: raising.share } };
   if (weapon && isShooter && sinceCatch < CATCH_SECONDS && pose !== "climb") {
     return { ...holds, act: { look: { kind: "attack", weapon: weapon.id, heavy: false, phase: "recover", aim: "level" }, share: sinceCatch / CATCH_SECONDS } };
   }
@@ -98,13 +134,16 @@ const directionOf = ({ y }: Vec2): AimDirection => (y < -STEEP ? "up" : y > STEE
 /** Einmal durch und am Ende stehen bleiben. */
 export const frameOf = (share: number, frames: number): number => Math.max(0, Math.min(frames - 1, Math.floor(share * frames + 1e-6)));
 
+/** Dabei bleibt die Waffe zu sehen, in der Hand oder auf dem Rücken. */
+const KEEPS: ReadonlySet<FigureAction["kind"]> = new Set<FigureAction["kind"]>(["dodge", "hurt", "rope"]);
+
 /** Nur was das Bild ändert, sonst entstünde dasselbe mehrmals. */
 export function guiseOf({ holds, act }: FigureNow, { breathless, backward, pose }: { readonly breathless: boolean; readonly backward: boolean; readonly pose: PlayerPose }): Guise {
   if (!act) return { ...(breathless && { breathless }), ...(backward && { backward }), ...(holds !== undefined && { holds }) };
   const { look: action } = act;
   // Auf der Leiter bleibt die Waffe auf dem Rücken, sonst legt sie sie zum Essen weg.
   if (action.kind === "eat") return { action, ...(backward && { backward }), ...(pose === "climb" && holds !== undefined && { holds }) };
-  return { action, ...((action.kind === "dodge" || action.kind === "hurt") && holds !== undefined && { holds }) };
+  return { action, ...(KEEPS.has(action.kind) && holds !== undefined && { holds }) };
 }
 
 /** Alles, was mit dieser Ausrüstung gleich vorkommen kann, das Wichtigste zuerst. So ist es gemalt, bevor es jemand braucht. */
@@ -130,8 +169,9 @@ export function likelyGuises({ items }: GameContent, { fighter }: PlayerState): 
         ] as const
       ).flatMap(([phase, heavy, caught]) => (["idle", "run"] as const).map((pose) => now(pose, { kind: "attack", weapon, heavy, phase, aim, ...caught }))),
     );
+  const use = items.flatMap((item) => (item.id === gadget && item.kind === "gadget" ? [item.use.kind] : []))[0];
   const pours = (aim: AimDirection) =>
-    gadget === null ? [] : (["windup", "recover"] as const).flatMap((phase) => (["idle", "run"] as const).map((pose) => now(pose, { kind: "pour", gadget, phase, aim })));
+    gadget === null || use !== "pour" ? [] : (["windup", "recover"] as const).flatMap((phase) => (["idle", "run"] as const).map((pose) => now(pose, { kind: "pour", gadget, phase, aim })));
   const hands = [undefined, ...defs.map(({ id }) => id)];
   return [
     ...hands.flatMap((holds) => [
@@ -141,7 +181,10 @@ export function likelyGuises({ items }: GameContent, { fighter }: PlayerState): 
     ]),
     ...attacks("level"),
     ...pours("level"),
-    ...(gadget === null ? [] : [now("idle", { kind: "fill", gadget })]),
+    ...(gadget === null || use !== "pour" ? [] : [now("idle", { kind: "fill", gadget })]),
+    ...(gadget === null || use === "pour" ? [] : (["idle", "run"] as const).map((pose) => now(pose, { kind: "place", gadget }))),
+    ...(use === "wedge" ? [false, true].map((behind) => now("idle", { kind: "raise", behind })) : []),
+    ...(use === "clamp" ? hands.flatMap((holds) => [true, false].flatMap((moving) => [true, false].map((wall) => now("climb", { kind: "rope", moving, wall }, holds)))) : []),
     ...(["up", "down"] as const).flatMap((aim) => [...attacks(aim), ...pours(aim)]),
   ];
 }
