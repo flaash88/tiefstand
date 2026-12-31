@@ -34,6 +34,7 @@ import { strand } from "./strandings";
 import { advanceProjectiles } from "./projectiles";
 import { advanceWater } from "./water";
 import { raiseWedges } from "./wedge";
+import { advanceWheels, fillNewBasins } from "./wheels";
 import { createWorld, type World } from "./world";
 
 export interface StepRequest {
@@ -131,6 +132,7 @@ export function createSimulation(content: GameContent): Simulation {
         },
       };
       const step: Step = { content, worldOf, events: [], state };
+      fillNewBasins(step);
       strand(step, "start");
       return step.state;
     },
@@ -152,6 +154,7 @@ export function createSimulation(content: GameContent): Simulation {
       }
 
       advanceProjectiles(step);
+      advanceWheels(step);
       advanceWater(step);
       advanceBundles(step);
       collectGifts(step);

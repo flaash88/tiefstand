@@ -51,10 +51,10 @@ export function fillWithRain(step: Step): void {
   refill(step, step.state.water.drained ?? []);
 }
 
-/** Füllt mit dem neuen Tag die Becken, die ein Kampf oder eine Quest braucht. */
+/** Füllt mit dem neuen Tag die Becken, die ein Kampf oder eine Quest braucht, und die mit einem Handrad. */
 export function refillBasins(step: Step): void {
   const { state, content } = step;
-  const basins = (content.map.zones ?? []).filter(({ kind }) => kind === "basin");
+  const basins = [...(content.map.zones ?? []).filter(({ kind }) => kind === "basin"), ...content.map.objects.flatMap((object) => (object.kind === "wheel" ? object.basin : []))];
   const due = (state.water.drained ?? []).filter(
     ({ day, cells }) => state.clock.day >= day + REFILL_DAYS && cells.some((cell) => basins.some((zone) => isInZone(zone, cell))),
   );
@@ -155,7 +155,7 @@ export function* lowerRowByRow(content: GameContent, worldOf: Step["worldOf"], s
   yield step.state;
 }
 
-function setWater(step: Step, change: Partial<GameState["water"]>): void {
+export function setWater(step: Step, change: Partial<GameState["water"]>): void {
   step.state = { ...step.state, water: { ...step.state.water, ...change } };
 }
 
@@ -212,7 +212,7 @@ function cutOff(before: World, after: World, level: number): number[] {
 }
 
 /** Alle Seen, die eines dieser Felder enthalten oder daran grenzen, und alle, in denen `isMeant` für ein Feld gilt. */
-function poolsAt(world: World, pools: readonly RemnantPool[], indices: readonly number[], isMeant: (at: TilePos) => boolean): ReadonlySet<RemnantPool> {
+export function poolsAt(world: World, pools: readonly RemnantPool[], indices: readonly number[], isMeant: (at: TilePos) => boolean): ReadonlySet<RemnantPool> {
   if (pools.length === 0) return new Set();
   const columns = world.width - world.left;
   const near = new Uint8Array(world.tight().length);
@@ -222,7 +222,7 @@ function poolsAt(world: World, pools: readonly RemnantPool[], indices: readonly 
 }
 
 /** Dieselben Seen, nur statt `old` das, was von diesen nassen Feldern stehen bleibt. */
-function replaced(world: World, pools: readonly RemnantPool[], old: ReadonlySet<RemnantPool>, wet: readonly number[]): readonly RemnantPool[] {
+export function replaced(world: World, pools: readonly RemnantPool[], old: ReadonlySet<RemnantPool>, wet: readonly number[]): readonly RemnantPool[] {
   const first = ({ cells: [cell] }: RemnantPool) => (cell ? world.indexOf(cell.x, cell.y) : 0);
   // Feste Reihenfolge, damit gleiche Welten gleiche Spielstände ergeben.
   return [...pools.filter((pool) => !old.has(pool)), ...settle(world, wet)].toSorted((a, b) => first(a) - first(b));
@@ -308,7 +308,7 @@ function pour(world: World, standing: Uint8Array, from: TilePos, count: number, 
   return covered;
 }
 
-function dryOut(step: Step, wasWet: readonly number[], driedRow: number | undefined): void {
+export function dryOut(step: Step, wasWet: readonly number[], driedRow: number | undefined): void {
   const world = step.worldOf(step.state);
   const { surfaceY } = step.state.water;
   const candidates = new Set<number>();

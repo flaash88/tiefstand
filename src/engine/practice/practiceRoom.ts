@@ -19,6 +19,7 @@ import { createSimulation } from "../../core/simulation";
 import { SOLO_PLAYER } from "../../core/soloSession";
 import { SKY_ROWS } from "../content";
 import { arenaRoom, wantsArena } from "./arena";
+import { basinRoom, wantsBasin } from "./basin";
 import file from "./raum.json";
 
 export interface Bout {
@@ -60,7 +61,10 @@ export interface RoomFile {
   };
 }
 const plainRoom = file as unknown as RoomFile;
-export const ROOM = import.meta.env.DEV && wantsArena(globalThis.location?.search ?? "") ? arenaRoom(plainRoom) : plainRoom;
+const address = globalThis.location?.search ?? "";
+/** Beide Proberäume gibt es nur beim Entwickeln. Die Abfrage steht hier, damit sie im veröffentlichten Spiel ganz wegfallen. */
+const chooseRoom = () => (wantsArena(address) ? arenaRoom(plainRoom) : wantsBasin(address) ? basinRoom(plainRoom) : plainRoom);
+export const ROOM = import.meta.env.DEV ? chooseRoom() : plainRoom;
 
 /** Zeigt diese Adresse den Übungsraum? Er fängt bei jedem Öffnen neu an und berührt keinen Spielstand. */
 export const isPracticeRoom = (search: string) => new URLSearchParams(search).has("kampf");
@@ -161,7 +165,7 @@ export function createPractice(content: GameContent): Practice {
     const state = {
       ...start,
       tick,
-      water: { ...start.water, pools: [ROOM.pool] },
+      water: { ...start.water, pools: [...start.water.pools, ROOM.pool] },
       actors: actorsOf(bout),
       players: start.players.map((player) => ({ ...player, inventory: { counts } })),
     };

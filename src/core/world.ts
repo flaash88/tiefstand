@@ -27,6 +27,8 @@ export interface World extends WorldView {
   isUnderWater(x: number, y: number): boolean;
   /** Wie `isUnderWater`, sieht aber durch alles hindurch, was jemand gebaut hat. Dort zählt das Wasser ringsum. */
   isWetBehind(x: number, y: number): boolean;
+  /** Oberkante des Wassers in diesem Feld eines Restsees. Läuft ein Becken gerade leer oder voll, liegt sie mitten im Feld. */
+  poolTop(x: number, y: number): number;
   /** Gehört das Feld zu einem Restsee oder, wenn es fest ist, zu dessen Ufer? */
   isInPool(x: number, y: number): boolean;
   /** Laufende Nummer eines Felds, zeilenweise ab der linken oberen Ecke. */
@@ -125,6 +127,7 @@ export function createWorld(
     return pooled;
   };
 
+  const basins = new Map(map.objects.flatMap((object) => (object.kind === "wheel" ? [[object.id, object.basin] as const] : [])));
   const isInside = (x: number, y: number) => x >= left && y >= top && x < width && y < height;
 
   return ({ water, tileChanges, progress, chart }) => {
@@ -143,6 +146,11 @@ export function createWorld(
     const sea = () => seaFrom(tileChanges, Math.max(top, Math.floor(water.surfaceY)));
     const pooled = poolCells(water.pools);
     const hasPool = (x: number, y: number) => isInside(x, y) && pooled[indexOf(x, y)] === 1;
+    const moving = (water.basins ?? []).flatMap(({ wheel, surfaceY }) => {
+      const area = basins.get(wheel);
+      return area && !Number.isInteger(surfaceY) ? { ...area, surfaceY } : [];
+    });
+    const poolTop = (x: number, y: number) => moving.find((basin) => Math.floor(basin.surfaceY) === y && x >= basin.x && x < basin.x + basin.width)?.surfaceY ?? y;
     const isWet = (x: number, y: number) =>
       hasPool(x, y) || (y >= water.surfaceY && isInside(x, y) && sea()[indexOf(x, y)] === 1);
     const isPassage = (x: number, y: number) => isInside(x, y) && holdsWater(x, y) && !isSolid(x, y);
@@ -152,7 +160,7 @@ export function createWorld(
       // Eine offene Tür hält das Wasser auf, füllt aber nur einen Spalt: Links in ihr zählt, was links davon ist, rechts, was rechts ist.
       const side = x - column < 0.5 ? -1 : 1;
       while (isPassage(column, row)) column += side;
-      return hasPool(column, row) || (y >= water.surfaceY && isInside(column, row) && sea()[indexOf(column, row)] === 1);
+      return (hasPool(column, row) && y >= poolTop(column, row)) || (y >= water.surfaceY && isInside(column, row) && sea()[indexOf(column, row)] === 1);
     };
     const isBuilt = (x: number, y: number) => isInside(x, y) && changed.has(indexOf(x, y)) && isSolid(x, y);
     const levelAt = (x: number, y: number) =>
@@ -191,6 +199,7 @@ export function createWorld(
       isWet,
       isUnderWater,
       isWetBehind,
+      poolTop,
       isInPool: (x, y) =>
         hasPool(x, y) || (isSolid(x, y) && (hasPool(x - 1, y) || hasPool(x + 1, y) || hasPool(x, y - 1) || hasPool(x, y + 1))),
       indexOf,
