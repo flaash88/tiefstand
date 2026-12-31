@@ -6,8 +6,14 @@ import { itemDef, itemName, recipeView, type CostView, type RecipeView } from ".
 export type Group = RecipeGroup | "material";
 export const GROUPS: readonly Group[] = ["tool", "diving", "weapon", "building", "furniture", "food", "clothing", "material"];
 
+/** Wo man etwas macht: in der Hand, an der Werkbank oder an einem Werkplatz, den man aufbaut. */
+export type PlaceId = "hand" | "bench" | (StationId & {});
+export const placeOfRecipe = ({ station, needs }: RecipeDef): PlaceId => needs ?? (station === "harbor" ? "bench" : "hand");
+/** Alles von einem Werkplatz. */
+export type AtPlace = `at:${string}`;
+
 /** `named` und `needing` gibt es nur beim Suchen: Treffer im Namen und Treffer in den Zutaten. */
-export type SectionId = "now" | "favourites" | Group | "named" | "needing";
+export type SectionId = "now" | "favourites" | Group | "named" | "needing" | AtPlace;
 
 export interface Section {
   readonly id: SectionId;
@@ -52,7 +58,7 @@ export const finds = (query: string, text: string) => {
 };
 
 /** Was man einzeln ansehen kann, in der Reihenfolge der Zeichen über der Liste. */
-export type Filter = "now" | "favourites" | Group;
+export type Filter = "now" | "favourites" | Group | AtPlace;
 const FILTERS: readonly Filter[] = ["now", "favourites", ...GROUPS];
 /** Bis hierher sieht man die ganze Liste auf einen Blick. */
 const FEW = 6;
@@ -71,7 +77,8 @@ type Entry = ReturnType<typeof entriesOf>[number];
 const byRank = (a: Entry, b: Entry) => (a.rank === b.rank ? a.index - b.index : a.rank - b.rank);
 const section = (id: SectionId, found: readonly Entry[]): readonly Section[] => (found.length === 0 ? [] : [{ id, recipes: found.map(({ recipe }) => recipe) }]);
 const likedFirst = (a: Entry, b: Entry) => Number(b.isFavourite) - Number(a.isFavourite) || a.index - b.index;
-const belongsTo = (filter: Filter, { isReady, isFavourite, group }: Entry) => (filter === "now" ? isReady : filter === "favourites" ? isFavourite : group === filter);
+const belongsTo = (filter: Filter, { isReady, isFavourite, group, recipe }: Entry) =>
+  filter === "now" ? isReady : filter === "favourites" ? isFavourite : filter.startsWith("at:") ? `at:${placeOfRecipe(recipe)}` === filter : group === filter;
 
 /** Welche Zeichen über der Liste stehen. Leere Gruppen fehlen, und bei wenigen Rezepten braucht es gar keine. */
 export function filtersOf(content: GameContent, player: PlayerState, inHarbor: boolean, favourites: ReadonlySet<RecipeId>, stations: readonly StationId[] = []): readonly Filter[] {
@@ -151,4 +158,39 @@ export function moved(sections: readonly Section[], selected: RecipeId | null, m
       return (start !== selected ? start : (sections[here - 1]?.recipes[0]?.id ?? start)) ?? null;
     }
   }
+}
+
+export type Amount = "one" | "five" | "most";
+export const FIVE = 5;
+/** Mehr auf einmal craftet niemand, und jedes Stück ist ein eigener Befehl. */
+const MOST = 99;
+
+/** Wie oft „×1“, „×5“ und „Max“ gerade craften. `possible`: so oft reicht das Material. */
+export const timesOf = (amount: Amount, possible: number) => (amount === "one" || possible <= 1 ? 1 : amount === "five" ? Math.min(FIVE, possible) : Math.min(MOST, possible));
+/** Was sich gerade wählen lässt. ×5 gibt es erst, wenn es für fünf reicht. */
+export const amountsFor = (possible: number): readonly Amount[] => (possible <= 1 ? ["one"] : possible < FIVE ? ["one", "most"] : ["one", "five", "most"]);
+
+/** Höchstens so viele Schattenrisse stehen in einer Gruppe. */
+const SHADES = 3;
+
+export interface ShadedSection extends Section {
+  /** Was hier noch im Dunkeln liegt. */
+  readonly shades: readonly RecipeDef[];
+}
+
+/**
+ * Setzt die Schattenrisse in ihre Gruppen, auch in solche, in denen man noch gar nichts kennt. In „Sofort craftbar“, bei den
+ * Lieblingen und beim Suchen verrät das Fenster davon nichts.
+ */
+export function withShades(content: GameContent, sections: readonly Section[], veiled: readonly RecipeDef[], query = "", only: Filter | null = null): readonly ShadedSection[] {
+  const shadesOf = (id: SectionId) => veiled.filter((recipe) => (id.startsWith("at:") ? `at:${placeOfRecipe(recipe)}` === id : groupOf(content, recipe) === id)).slice(0, SHADES);
+  if (query.trim() || veiled.length === 0) return sections.map((known) => ({ ...known, shades: [] }));
+  const isGroup = (id: SectionId): id is Group => (GROUPS as readonly SectionId[]).includes(id);
+  const listed = (id: SectionId): readonly ShadedSection[] => {
+    const recipes = sections.find((known) => known.id === id)?.recipes ?? [];
+    const shades = shadesOf(id);
+    return recipes.length + shades.length === 0 ? [] : [{ id, recipes, shades }];
+  };
+  if (only) return listed(only);
+  return [...sections.filter(({ id }) => !isGroup(id)).map((known) => ({ ...known, shades: [] })), ...GROUPS.flatMap(listed)];
 }

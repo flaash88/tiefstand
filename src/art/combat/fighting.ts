@@ -5,6 +5,7 @@ import { INK } from "../stilprobe/palette";
 import { Canvas, mix, smooth } from "../stilprobe/pixels";
 import { BOAT_HOOK, HOOK_LENGTH } from "./boatHook";
 import { BUCKET, carried, HARPOON, OAR_BLADE, paintHeld, SALT_HAMMER } from "./gear";
+import { drawPlacing, drawRaising, drawRoping } from "./gadgetMoves";
 import { drawEating, drawFilling, drawHammer, drawHarpoon, drawOar, drawPouring } from "./moves";
 
 /**
@@ -218,6 +219,12 @@ export function drawAction(pose: PlayerPose, look: PlayerLook): readonly PixelIm
       return drawFilling({ ...look, breathless: false });
     case "eat":
       return drawEating({ ...look, breathless: false }, pose);
+    case "place":
+      return drawPlacing(action, { ...look, breathless: false }, pose);
+    case "raise":
+      return drawRaising(action, { ...look, breathless: false });
+    case "rope":
+      return drawRoping(action, { ...look, breathless: false });
     case "dodge":
       return DASH.map((dash, i) => drawDash(look, dash, i / DASH.length));
     case "hurt":

@@ -5,6 +5,7 @@ import { type Canvas, hash, mix, smooth } from "../stilprobe/pixels";
 import { type Damage, onHull, paintBelow, paintHull, paintInside, paintWreck, prepareHull } from "./hull";
 import { clawTip, type LegShape, paintClaw, paintFace, paintLeg, type Skin } from "./limbs";
 import { BARE_CLAW, BARE_FRAMES, bareAt, type BarePose, bareShoulder, paintBare } from "./bare";
+import { ENDING_FRAMES, type EndingPose, goneAt, homeAt, paintHouse, paintSifting, turnToChalk } from "./ending";
 import { FRAMES as HOUSED_FRAMES, type HousedPose, type After, type Pose, poseOf, tuckedAt } from "./poses";
 import { paintBelly, paintRolled, paintSpin, placeOf, ROLLED_FRAMES, rolledAt, type RolledPose, tuckShare } from "./rolled";
 
@@ -14,8 +15,8 @@ import { paintBelly, paintRolled, paintSpin, placeOf, ROLLED_FRAMES, rolledAt, t
  */
 
 /** `burst`: Der Rumpf bricht auseinander, zwischen dem zweiten und dritten Abschnitt. `wreck`: Nur die Stücke, so wie sie liegen bleiben. */
-export type LimebackPose = HousedPose | RolledPose | "burst" | "wreck" | BarePose;
-export const FRAMES: Readonly<Record<LimebackPose, number>> = { ...HOUSED_FRAMES, ...ROLLED_FRAMES, burst: 14, wreck: 1, ...BARE_FRAMES };
+export type LimebackPose = HousedPose | RolledPose | "burst" | "wreck" | BarePose | EndingPose;
+export const FRAMES: Readonly<Record<LimebackPose, number>> = { ...HOUSED_FRAMES, ...ROLLED_FRAMES, burst: 14, wreck: 1, ...BARE_FRAMES, ...ENDING_FRAMES };
 
 export interface LimebackLook {
   readonly pose: LimebackPose;
@@ -82,6 +83,20 @@ function paintCrumbs(canvas: Canvas, { hull, crumbs = 0 }: Pose, frame: number):
     const color = hash(i, 4, 981) > 0.5 ? (SALT[3] ?? 0) : (DRY_LIME[5] ?? 0);
     canvas.set(root.x, y, color);
     if (hash(i, 5, 981) > 0.6) canvas.set(root.x + 1, y, color);
+  }
+}
+
+/** Unten dunkler, sonst ginge er am Tag im hellen Dunst unter. */
+const BREATH = { lit: 0xefe6da, shaded: 0x8f8a86 } as const;
+/** Warmer Atem an kalter Luft: Er quillt aus dem Mund, steigt und löst sich auf. */
+function paintPuff(canvas: Canvas, mouth: Vec2, age: number): void {
+  for (const [ahead, up, size] of [[5, 1, 4.5], [12, -3, 6.5], [19, -1, 5], [25, -5, 3.5]] as const) {
+    const center = at(mouth.x + ahead * (0.3 + age * 1.3), mouth.y + up * (0.4 + age) - age * 16);
+    const radius = size * (0.7 + age * 0.9);
+    for (let y = -radius; y <= radius; y++) for (let x = -radius; x <= radius; x++) {
+      const near = 1 - Math.hypot(x, y) / radius;
+      if (near > 0) canvas.wash(center.x + x, center.y + y, x * 0.4 + y > radius * 0.1 ? BREATH.shaded : BREATH.lit, near * 2.2 * (1 - age) ** 0.6, 4);
+    }
   }
 }
 
@@ -176,6 +191,7 @@ function drawHoused(beast: Beast, look: LimebackLook, posed: Pose, t: number, in
   if (seen < 1) canvas.outline(mix(HIDDEN, RIM_WET, seen), false, 3);
   else rim(beast, look, danger);
   if (pose.crumbs) paintCrumbs(canvas, pose, index);
+  if (pose.puff !== undefined) paintPuff(canvas, onHull(hull, 55, 20), pose.puff);
   const tip = clawTip(shoulder, claw, BIG.size);
   if (pose.impact !== undefined) paintImpact(canvas, tip.x - 12, pose.impact);
   if (danger <= 0.2) return;
@@ -242,6 +258,23 @@ function drawBare(beast: Beast, look: LimebackLook, name: BarePose, t: number): 
   if (shown.glint) beast.glint(tip, shown.glint * 1.2);
 }
 
+function drawEnding(beast: Beast, look: LimebackLook, name: EndingPose, t: number): void {
+  const { canvas, danger: glow } = beast;
+  const skin = skinOf(look);
+  if (name === "gone") {
+    paintBare(canvas, glow, skin, goneAt(t), Math.min(t, 0.25));
+    turnToChalk(canvas, t);
+    // Solange noch Farbe in ihm ist, gehört die Kante ihm. Danach ist sie Salz.
+    rim(beast, t < 0.42 ? look : { ...look, crust: "whole" }, 0);
+    paintSifting(canvas, t);
+    return;
+  }
+  const state = homeAt(name, t);
+  paintBare(canvas, glow, skin, state, t, () => paintHouse(canvas, state));
+  if (look.wet) beast.drip([at(-34, -10), at(-12, -10), at(16, -12)], t);
+  rim(beast, look, 0);
+}
+
 const isOf = <T extends string>(names: Readonly<Record<T, number>>, pose: string): pose is T => pose in names;
 
 const THREATS: ReadonlySet<LimebackPose> = new Set(["hammer-announce", "hammer", "sweep-announce", "sweep", "curl", "roll", "bare-announce", "bare-attack"]);
@@ -260,6 +293,7 @@ export function drawLimebackFrame(look: LimebackLook, index: number): LimebackFr
   if (isOf(HOUSED_FRAMES, pose)) drawHoused(beast, look, poseOf(pose, t, look.after), t, index);
   else if (isOf(ROLLED_FRAMES, pose)) drawRolled(beast, look, pose, t, index);
   else if (isOf(BARE_FRAMES, pose)) drawBare(beast, look, pose, t);
+  else if (isOf(ENDING_FRAMES, pose)) drawEnding(beast, look, pose, t);
   else if (pose === "burst") drawBurst(beast, look, t);
   else drawWreck(beast, look);
   return { image: beast.canvas.toImage(), ...(THREATS.has(pose) && { danger: beast.danger.toImage() }) };

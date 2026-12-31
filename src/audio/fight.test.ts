@@ -333,3 +333,50 @@ describe("Kampf hören", () => {
     expect(handlers.size).toBe(0);
   });
 });
+
+describe("Dinge aus Beute", () => {
+  const leash = { player: me, gadget: "ledge-clamp", at: { x: 30, y: 27 }, side: 1, length: 3, secondsLeft: 3 } as const;
+  const leashed = (secondsLeft: number) => (state: GameState): GameState => ({ ...state, actors: [{ ...crab, action: { phase: "idle", elapsedSeconds: 0, target: null }, leash: { ...leash, secondsLeft } }] });
+
+  it("zubeißen, hinstellen, aufrichten: Jedes hat seinen Ton", () => {
+    const { emit, names } = setup([]);
+    emit("clampSet", { player: me, gadget: "ledge-clamp", at: leash.at });
+    emit("clampLoosened", { player: me, gadget: "ledge-clamp", at: leash.at });
+    emit("wedgeSet", { player: me, gadget: "deflector-wedge", placed: "keil", x: 31, y: 26 });
+    emit("wedgeRaised", { player: me, placed: "keil" });
+    expect(names()).toEqual(["clamp-bite", "clamp-free", "wedge-set", "wedge-raise"]);
+  });
+
+  it("prallt ein Igel am Keil ab, hört man vor allem den Keil", () => {
+    const urchin = { ...named, species: "lime-urchin" };
+    const { emit, heard, pass } = setup([]);
+    emit("wedgeFolded", { ...urchin, placed: "keil" });
+    emit("strandedCrashed", { ...urchin, side: 1 });
+    expect(heard.map(({ name }) => name)).toEqual(["wedge-bounce", "crash"]);
+    expect(heard[1]?.gain).toBeLessThan(0.6);
+    pass(0.5);
+    emit("strandedCrashed", { ...urchin, side: 1 });
+    expect(heard[2]?.gain).toBe(1);
+  });
+
+  it("die Klemme ächzt einmal, bevor sie nachgibt, und schweigt, sobald sie frei ist", () => {
+    const { heard, pass } = setup([]);
+    pass(0.5, leashed(2));
+    expect(heard).toEqual([]);
+    pass(0.5, leashed(0.8));
+    expect(heard).toMatchObject([{ name: "clamp-slip", isCut: false }]);
+    pass(0.1, (state) => ({ ...state, actors: [] }));
+    expect(heard).toMatchObject([{ name: "clamp-slip", isCut: true }]);
+  });
+
+  it("beim Abseilen läuft die Leine durch die Hände, hängend ist es still", () => {
+    const roping = (y: number) => (state: GameState): GameState => ({ ...state, players: state.players.map((player) => ({ ...player, velocity: { x: 0, y }, rope: { gadget: "ledge-clamp", at: { x: 30, y: 27 }, to: { x: 29.5, y: 34 } } })) });
+    const { heard, pass } = setup([]);
+    pass(1, roping(4));
+    expect(heard.every(({ name }) => name === "rope-run")).toBe(true);
+    expect(heard.length).toBeGreaterThanOrEqual(4);
+    const before = heard.length;
+    pass(1, roping(0));
+    expect(heard).toHaveLength(before);
+  });
+});

@@ -27,16 +27,16 @@ function entry({ id, title, hint }: QuestView): HTMLElement {
   return item;
 }
 
-/** Laufende Quests mit dem Hinweis zum aktuellen Schritt. */
-export function createQuestList(game: GameHandle, compass: Pick<Compass, "isOn" | "toggle" | "chosen" | "choose">, locate?: LocateWorld): QuestList {
-  const node = el("div", "quests");
-  node.setAttribute("role", "status");
-  const pauseNode = el("div", "quests-paused");
-  const farewells = new Map<string, number>();
-  let seen: readonly unknown[] = [];
-  let newsUntil = 0;
-  let last = performance.now();
+export interface QuestChoice {
+  readonly node: HTMLElement;
+  /** Einmal pro Bild. Baut nur neu, wenn sich etwas geändert hat. */
+  update(): void;
+}
 
+/** Laufende Aufgaben als Knöpfe. Hier wählt man, wohin der Kompass zeigt: im Pausenmenü und auf der Karte. */
+export function createQuestChoice(game: GameHandle, compass: Pick<Compass, "isOn" | "toggle" | "chosen" | "choose">): QuestChoice {
+  const node = el("div", "quests-paused");
+  let seen: readonly unknown[] = [];
   /** Ein Druck führt den Kompass zu dieser Aufgabe. War er aus, geht er damit wieder an. */
   const choice = ({ id, title, hint }: QuestView) => {
     const isLed = compass.isOn() && compass.chosen() === id;
@@ -56,6 +56,31 @@ export function createQuestList(game: GameHandle, compass: Pick<Compass, "isOn" 
     onTap(link, compass.toggle);
     return link;
   };
+
+  return {
+    node,
+    update() {
+      const current = [game.state.progress.quests, compass.isOn(), compass.chosen()];
+      if (current.every((part, i) => part === seen[i])) return;
+      seen = current;
+      const active = questViews(game).filter(({ status }) => status === "active");
+      // Wer mit der Tastatur wählt, bleibt auf seinem Knopf.
+      const marked = document.activeElement instanceof HTMLElement && node.contains(document.activeElement) ? document.activeElement.dataset.quest : undefined;
+      node.replaceChildren(...(active.length > 0 ? active.map(choice) : [el("p", "", texts.quests.none)]), toggle());
+      if (marked !== undefined) node.querySelector<HTMLElement>(`[data-quest="${CSS.escape(marked)}"]`)?.focus();
+    },
+  };
+}
+
+/** Laufende Quests mit dem Hinweis zum aktuellen Schritt. */
+export function createQuestList(game: GameHandle, compass: Pick<Compass, "isOn" | "toggle" | "chosen" | "choose">, locate?: LocateWorld): QuestList {
+  const node = el("div", "quests");
+  node.setAttribute("role", "status");
+  const choice = createQuestChoice(game, compass);
+  const farewells = new Map<string, number>();
+  let seen: readonly unknown[] = [];
+  let newsUntil = 0;
+  let last = performance.now();
 
   const announce = (quest: string) => {
     newsUntil = performance.now() + NEWS_MS;
@@ -78,8 +103,9 @@ export function createQuestList(game: GameHandle, compass: Pick<Compass, "isOn" 
 
   return {
     node,
-    pauseNode,
+    pauseNode: choice.node,
     update(isHidden) {
+      choice.update();
       // Im Pausenmenü steht sie weiter.
       const isYielding = isInTheWay(node.getBoundingClientRect(), ownPlayer(game));
       const isCovered = isHidden || isYielding;
@@ -107,13 +133,6 @@ export function createQuestList(game: GameHandle, compass: Pick<Compass, "isOn" 
         item.classList.toggle("chosen", view.id === compass.chosen());
         return item;
       }));
-      // Wer mit der Tastatur wählt, bleibt auf seinem Knopf.
-      const marked = document.activeElement instanceof HTMLElement && pauseNode.contains(document.activeElement) ? document.activeElement.dataset.quest : undefined;
-      pauseNode.replaceChildren(
-        ...(active.length > 0 ? active.map(choice) : [el("p", "", texts.quests.none)]),
-        toggle(),
-      );
-      if (marked !== undefined) pauseNode.querySelector<HTMLElement>(`[data-quest="${CSS.escape(marked)}"]`)?.focus();
     },
     destroy() {
       for (const stop of stopListening) stop();

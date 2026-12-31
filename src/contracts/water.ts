@@ -20,6 +20,20 @@ export interface WaterState {
   readonly drained?: readonly DrainedPool[];
   /** Wo das Meer früher stand, ältester Stand zuerst. Fehlt es, ist es noch nie gesunken. */
   readonly former?: readonly FormerLevel[];
+  /** Becken mit Handrad, je Rad ein Eintrag. Das Wasser selbst steht in `pools`. */
+  readonly basins?: readonly BasinState[];
+}
+
+export type BasinLevel = "full" | "empty";
+
+export interface BasinState {
+  readonly wheel: ObjectId;
+  /** Wohin das Rad zuletzt gedreht wurde. */
+  readonly to: BasinLevel;
+  /** `null`: Es läuft gerade Wasser, oder das Becken ist weder ganz voll noch ganz leer. */
+  readonly stands: BasinLevel | null;
+  /** So hoch steht das Wasser, solange es steigt oder fällt, mit Nachkommastellen. */
+  readonly surfaceY: number;
 }
 
 export interface FormerLevel {

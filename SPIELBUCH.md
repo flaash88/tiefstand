@@ -40,9 +40,11 @@ Du lebst auf einer Felsnadel im Meer und senkst es Stufe für Stufe ab. Was eben
 | Essen | Q |
 | Tasche und Craften | C |
 | Karte | M |
+| Auf der Karte | Ziehen oder WASD verschiebt, Mausrad oder + und − ändert den Maßstab, Leertaste geht zur Figur. 1 bis 6 wählt ein Zeichen, Klick oder E setzt es, Rechtsklick oder Entf löscht es. P blendet frühere Wasserstände ein und aus, Tab geht durch die Knöpfe. |
+| Schlafen bis zur anderen Zeit | R am Bett |
 | Pause | Esc |
 | Tauchlicht an und aus | L |
-| Im Fenster | Tab wechselt zwischen Tasche und Craften, Pfeile wählen, E craftet oder nimmt in die Hand, 1 bis 9 legt auf die Schnellleiste, Entf nimmt herunter, G merkt einen Liebling, H heftet ein Rezept an, R sucht, N geht durch die Knöpfe. Die Figur läuft solange mit WASD. |
+| Im Fenster | Tab wechselt zwischen Tasche und Craften, Pfeile wählen, E craftet oder nimmt in die Hand, 1 bis 9 legt auf die Schnellleiste, Entf nimmt herunter, G merkt einen Liebling, H heftet ein Rezept an, X wählt beim Craften die Menge, O ordnet die Tasche, K legt einen Fundort auf den Kompass, R sucht, N geht durch die Knöpfe. Die Figur läuft solange mit WASD. |
 
 - **Strg und Alt bleiben frei.** Im Browser schließt Strg+W das Fenster, und W hält man ständig. Fünfmal Umschalt ruft unter Windows eine Rückfrage auf, darum geht Ausweichen auch ohne diese Taste, und jede Taste ist umlegbar.
 - **Leicht und schwer:** Beim Drücken holt die Figur aus. Früh loslassen schlägt leicht, halten schlägt schwer. So fühlt sich beides sofort an.
@@ -66,7 +68,7 @@ Du lebst auf einer Felsnadel im Meer und senkst es Stufe für Stufe ab. Was eben
 - **Luft unterwegs:** Luftglocken unter Felsen, aufsteigende Blasen aus Spalten, später ein eigenes Luftfass. Leuchtfische ziehen gern zu Luft. Wer das bemerkt, findet sie leichter.
 - **Notluft:** kleine Flaschen ab dem Algenwald, im Hafen gefüllt, höchstens zwei dabei. Jede gibt einmal 12 Sekunden. Im Riff gibt es sie mit Absicht nicht: Dort soll die Lufttasche der erste große Schritt sein.
 - **Bessere Ausrüstung kann mehr, nicht nur länger:** Mit der Tanglunge kommt ein kurzer Vorstoß dazu (kostet 3 Sekunden Luft), mit dem Kupferhelm Licht, mit dem Tiefenanzug hält man jeder Strömung stand. Was das Alte konnte, kann das Neue auch.
-- **Tauchzeug und Rüstung wechseln von selbst:** unter Wasser das eine, an Land das andere. Man muss nie umziehen.
+- **Umziehen muss man sich nie:** An den Füßen wechseln Stiefel und Flossen von selbst, sobald man ins Wasser geht oder herauskommt. Tauchzeug hat einen eigenen Platz und ist nur unter Wasser zu sehen, die Kleidung bleibt an.
 - **Strecken:** Der Hauptweg braucht hin, dort und zurück höchstens 60 % der Luft, die man in dem Gebiet üblicherweise hat. Seltenes braucht bis zu 90 %, **aber es bleiben immer mindestens 8 Sekunden übrig.** Bei 45 Sekunden Luft sind das also höchstens 37. Ein Test rechnet das für jeden Startwert nach, mit einfacher, üblicher und bester Ausrüstung samt Essen und Notluft, und mit einem Fehler unterwegs (8 Sekunden). Mit der besten soll es leichter werden, aber nicht egal.
 - **Gefahren unter Wasser kosten Luft, nicht Leben:** Quallen, Strömungen, Muränen in Löchern. Nach einer Berührung ist man 2 Sekunden sicher. Unter 8 Sekunden Restluft kostet sie höchstens 3.
 
@@ -128,7 +130,7 @@ Damit das Testen nichts anderes verschiebt, hängen Kampf, Luft und Essen an Min
 
 **Schlafen** geht in jedem Bett in einem geschlossenen Raum: im Hafen, im selbst gebauten Haus, in der Unterwasserbasis.
 
-- **Zwei Möglichkeiten:** bis zum Morgen oder bis kurz vor 19 Uhr. Den Pegeldienst verschläft man nie aus Versehen: **E am Bett** nimmt, was als Nächstes kommt, von 6 bis 18:30 Uhr den Abend, sonst den Morgen um 6. Von 18:30 bis 20 Uhr liegt man nur und ruht. Wer lieber bis zur anderen Zeit schläft, wählt es am Bett.
+- **Zwei Möglichkeiten:** bis zum Morgen oder bis kurz vor 19 Uhr. Den Pegeldienst verschläft man nie aus Versehen: **E am Bett** nimmt, was als Nächstes kommt, von 6 bis 18:30 Uhr den Abend, sonst den Morgen um 6. Von 18:30 bis 20 Uhr liegt man nur und ruht. Wer lieber bis zur anderen Zeit schläft, drückt **R**. Beides steht mit der Uhrzeit über dem Bett. Im Liegen wählt R um, solange die Zeit noch nicht springt.
 - **Das Bett** heilt ganz. **Am Rastplatz** kann man bis zum Morgen dösen, das heilt zur Hälfte: einmal E setzt sich, noch einmal E döst, von 20 bis 6 Uhr. So sitzt niemand eine Nacht fest, auch weit draußen.
 - **Nie Pflicht:** Es gibt keine Müdigkeit und keinen Nachteil, wenn man durchmacht.
 - **Nicht,** solange ein Gegner einen verfolgt, im Gespräch, an der Leine der Hangklemme, im Kampf gegen einen Boss oder während das Meer sinkt. Jede Bewegung und jeder Treffer lässt einen wieder aufstehen.
@@ -173,9 +175,25 @@ Wetter kündigt sich an: Möwen fliegen tiefer, Rosa holt die Wäsche herein, da
 - **Wartet eine Aufgabe auf etwas,** etwa auf 19 Uhr, steht das da statt einer Richtung.
 - **Abschaltbar,** ohne Kommentar des Spiels.
 
-**Die Karte** (Taste M) zeichnet sich beim Gehen. Sie zeigt eigene Zeichen, Bündel, Rastplätze und die Gegend der Aufgaben. Gezeichnet wird nur, was die Figur wirklich gesehen hat, rund 18 Felder zur Seite und 11 nach oben und unten. Was hinter Fels liegt, bleibt weiß, sonst verriete sie verborgene Kammern. Zu zweit zeichnen beide an derselben Karte.
+**Die Karte** (Taste M) zeichnet sich beim Gehen. Sie zeigt eigene Zeichen, Bündel, Rastplätze und die Gegend der gewählten Aufgabe, mit dem Stift umkreist. Der Kreis hat nie das Ziel in der Mitte. Darunter steht, wohin der nächste Schritt führt („Zum Funkgerät“), nicht der Name der ganzen Aufgabe. Solange erst wenig gezeichnet ist, beginnt die Karte eine Stufe näher. Liegt es in einer Höhle, umkreist er ihren Zugang. Ist der Kompass aus, fehlt er. Gezeichnet wird nur, was die Figur wirklich gesehen hat, rund 18 Felder zur Seite und 11 nach oben und unten. Was hinter Fels liegt, bleibt weiß, sonst verriete sie verborgene Kammern. Zu zweit zeichnen beide an derselben Karte. Allein steht das Spiel still, solange sie offen ist, zu zweit läuft es weiter.
 
-**Eigene Zeichen:** Kreuz, Fragezeichen, Stern, Anker, Luftblase, Achtung, dazu ein Wort mit höchstens 24 Zeichen. Je Feld eines, höchstens 99. Beide sehen und löschen alle, auch in der Pause.
+**Eigene Zeichen:** Kreuz, Fragezeichen, Stern, Anker, Luftblase, Achtung, dazu ein Wort mit höchstens 24 Zeichen. Je Feld eines, höchstens 99. Ein Klick setzt das Zeichen sofort, das Wort ist freiwillig. Beide sehen und löschen alle, auch in der Pause.
+
+### Vorbereiten lohnt sich: die künftige Wasserlinie
+
+**Was man vor dem Absenken tut, soll danach zählen.** Dafür muss man wissen, wie weit das Meer sinkt.
+
+- **Eddas Kreidestrich:** Wer eine Schleuse zum ersten Mal berührt hat, sieht am Fels einen feinen Strich, wo das Wasser danach steht. Auch auf der Karte lässt er sich einblenden, neben den früheren Wasserständen.
+- **Nur, wo man schon war.** Unentdecktes und Geheimes verrät der Strich nie. Bei der letzten Schleuse gibt es keinen.
+- **Man sieht den Strich, nicht die Folgen.** Was dort strandet oder verloren geht, sagt er nicht.
+- **Abschaltbar.** Wer sich überraschen lassen will, wischt ihn weg.
+
+### Tümpel, in denen jemand wohnt
+
+- **Jedes gestrandete Tier sieht ein wenig anders aus,** und zwar schon, bevor man sich entscheidet: eine Kerbe im Panzer, ein heller Arm, ein fehlender Stachel.
+- **Gerettete ziehen in das nächste passende Wasser.** Kommt man vorbei, erkennt man sie am Merkmal. Sie erkennen einen auch.
+- **Wer gekämpft hat, sieht es auch:** Das Merkmal bleibt am Stück, das man mitgenommen hat.
+- Höchstens fünf Tiere je Tümpel, damit es kein Gewimmel wird. Verschwinden tut keines: Ist einer voll, ziehen sie weiter.
 
 ### Die Stufen
 
@@ -328,7 +346,7 @@ Die Möwenbande lässt nichts zurück als das, was sie gestohlen hat. Beim Rette
 
 **Zu zweit** fällt die Tierbeute für den Zweiten weg: Hat einer etwas gebaut oder verbessert, zahlt der andere beim ersten Mal nur die gewöhnlichen Stoffe. Das gilt auch, wenn er später dazukommt.
 
-**Wofür etwas gut ist, erfährt man ohne Nachschlagen:** Die Tasche nennt es sofort. Im Skizzenbuch zeigt ein beobachtetes Tier seine Schwäche und seine Beute, von dort geht es mit einem Klick zum Rezept. Wer gleich kämpft oder rettet, bekommt denselben Eintrag beim Einsammeln. Zu zweit haben ihn beide. Es gibt keine Mindestzeit und keinen Bonus für Vollständigkeit.
+**Wofür etwas gut ist, erfährt man ohne Nachschlagen:** Die Tasche nennt es sofort. Neue Beute liegt beim Öffnen schon vorn, und zuerst steht, was man daraus gleich bauen kann, darunter, was noch fehlt. Im Skizzenbuch zeigt ein beobachtetes Tier seine Schwäche und seine Beute, von dort geht es mit einem Klick zum Rezept. Wer gleich kämpft oder rettet, bekommt denselben Eintrag beim Einsammeln. Zu zweit haben ihn beide. Es gibt keine Mindestzeit und keinen Bonus für Vollständigkeit.
 
 ### Der Faden: Fund, Bau, Weg
 
@@ -373,13 +391,15 @@ Das meiste baut man ab. Je Stufe verlangt mindestens ein Stoff einen eigenen Han
 
 - **C öffnet ein Fenster mit zwei Reitern:** Tasche und Craften. Die Tasche zeigt alles, was man dabei hat, in denselben Gruppen wie das Craften und dazu Material, mit Menge, Beschreibung und wofür man es braucht.
 - **Was nur in etwas anderem steckt, ist Material,** auch wenn man es craftet, etwa die Halterung für die Schleuse. Bauteile sind nur Dinge, die man hinstellt.
-- **Kopf und Schultern haben in der Tasche eigene Plätze,** von Anfang an sichtbar und leer. Dorthin kommen Helm und Jacke.
+- **Sechs Plätze um die Figur,** von Anfang an sichtbar und leer: Kopf, Brust, Beine und Füße, dazu Luft und Licht. Was wohin gehört, steht in Abschnitt 9 unter „Rüstung“.
 - **Die Schnellleiste füllt man selbst:** Ding aus Tasche oder Craften auf einen Platz ziehen, oder darüberfahren und die Zahl drücken. Zeigt die Maus auf nichts, gilt das gewählte Ding, so geht es auch nur mit Tastatur. Entf nimmt es wieder herunter. Plätze tauscht man durch Ziehen, hinausziehen leert den Platz, das Ding bleibt in der Tasche. Platz 1 bis 3 nehmen nur Werkzeug, Nahkampf und Fernwaffe, 4 bis 9 alles, was man in die Hand nehmen, bauen oder essen kann.
 - **Neues legt sich selbst in den ersten freien Platz,** bis man die Leiste einmal selbst geordnet hat.
 - **Ordnung ohne Arbeit:** Suchfeld in Tasche und Truhe. Zu zweit und an Truhen dazu: Umschalt-Klick verschiebt, Rechtsklick nimmt die Hälfte. Ein **Stern** schützt ein Ding davor, eingeräumt oder zugeworfen zu werden. Ab der dritten Truhe gibt es „In alle nahen Truhen einräumen“.
-- **Die Tasche zeigt, wer du bist:** deine Figur mit allem, was sie trägt, und Plätze für Kopf, Schultern, Luft und Licht.
-- **Zu jedem Ding stehen Werte, die man vergleichen kann:** Schaden, Tempo, Reichweite, Luft oder was es sonst tut, dazu der Unterschied zu dem, was man gerade trägt. Verglichen wird mit dem, was am selben Platz steckt, bei Werkzeug mit dem besten, das man hat. Bei Waffen und Werkzeug sieht man auch die Stufen der Verbesserung und was die nächste bringt.
+- **Die Tasche zeigt, wer du bist:** deine Figur mit allem, was sie trägt, drei Plätze links und drei rechts.
+- **Zu jedem Ding stehen Werte, die man vergleichen kann:** Schaden, Tempo, Reichweite, Luft oder was es sonst tut, dazu der Unterschied zu dem, was man gerade trägt, als Pfeil und Zahl. Beim Tempo steht ein Wort, „schneller“ oder „langsamer“. Verglichen wird mit dem, was am selben Platz steckt, bei Werkzeug mit dem besten, das man hat. Bei Waffen und Werkzeug sieht man auch die Stufen der Verbesserung und was die nächste bringt.
 - **„Gebraucht für“** nennt die Rezepte, in denen ein Ding steckt. Ein Klick führt dorthin.
+- **Fast beisammen:** Ist unter den Dingen noch Platz, stehen dort bis zu zwei Rezepte oder Werkplätze, für die am wenigsten fehlt.
+- **Rechts steht immer etwas, das beim Entscheiden hilft.** Wird es eng, fällt zuerst weg, was nur nett ist, bevor man rollen muss.
 - **Sortieren** nach Gruppe, Neu, Name oder Menge. Gewicht, Haltbarkeit und begrenzte Plätze gibt es nicht.
 - **Neues Rezept, neues Ding:** trägt einen kleinen Punkt, bis man es angesehen hat. Ein Ding ist neu, wenn es zum ersten Mal in der Tasche liegt. Ein Rezept steht von Anfang an da und ist neu, sobald man alles dafür schon einmal in der Hand hatte. Der Punkt steht auch am Reiter und an der Tasche oben rechts, solange dort etwas wartet.
 - **Truhe:** 4 Treibholz, überall aufstellbar, so viele man will. Man gibt ihr einen Namen und eine Farbe. „Gleiches einräumen“ legt alles hinein, was dort schon liegt. Sie ist nie nötig, denn die Tasche ist unbegrenzt. Sie ist für Ordnung, fürs eigene Zuhause und zum Teilen zu zweit. Im Hafen und an Stützpunkten zählt der Inhalt beim Craften mit. Gegner lassen sie in Ruhe, und volle Truhen kann man nicht abbauen.
@@ -406,11 +426,11 @@ Die Esse lohnt sich sofort: Dort verbessert man die ersten Waffen mit Beute aus 
 
 **Ein Rezept lässt sich anheften:** Es steht klein am Bildschirmrand, mit dem, was noch fehlt, und verschwindet, wenn es fertig ist. H heftet das gewählte an und nimmt es wieder ab. Es ist immer nur eines, das nächste ersetzt es.
 
-**Werkplätze sieht man im Fenster:** welche stehen, was der nächste kostet und welche Gruppen er öffnet. Ein Klick zeigt nur seine Rezepte.
+**Werkplätze sieht man im Fenster:** welche stehen, was der nächste kostet und welche Gruppen er öffnet. Ein Klick zeigt nur seine Rezepte. Steht er noch nicht, zeigt er rechts sich selbst, mit Preis und Knopf zum Aufbauen.
 
-**Man sieht, dass noch etwas kommt:** Je Gruppe stehen höchstens drei Rezepte als Schattenriss da, solange man einen Stoff dafür noch nicht kennt. Sie verraten weder Namen noch Zutaten und nie etwas aus der Geschichte. Baupläne aus der Welt füllen solche Plätze.
+**Man sieht, dass noch etwas kommt:** Je Gruppe stehen höchstens drei Rezepte als Schattenriss da, solange man einen Stoff dafür noch nie hatte und auf den offenen Stufen auch nicht finden kann. Beute kennt man erst, wenn man sie einmal hatte. Sie verraten weder Namen noch Zutaten und nie etwas aus der Geschichte. Baupläne aus der Welt füllen solche Plätze.
 
-**×1, ×5 und so viele wie möglich** sind sichtbare Knöpfe. Gecraftet wird sofort, ohne Wartezeit. Liegt ein Teil der Zutaten in Truhen, steht dabei, wie viel aus der Tasche und wie viel aus dem Lager kommt.
+**×1, ×5 und so viele wie möglich** sind sichtbare Knöpfe. Gecraftet wird sofort, ohne Wartezeit. Liegt ein Teil der Zutaten in Truhen, steht dabei, wie viel aus der Tasche und wie viel aus dem Lager kommt. Hat eine Truhe einen Namen, steht der da.
 
 **Zu jeder fehlenden Zutat steht da, wo man sie zuletzt gefunden hat.** Kennt man sie noch nicht, steht dort die Stufe.
 
@@ -498,13 +518,32 @@ Bett, Tisch, Stuhl, Bank, Regal, Teppich, Vorhang, Bild, Ofen, Kessel, Blumenkas
 
 ### Rüstung
 
-Drei Sätze zu je zwei Teilen, Jacke und Helm. Man sieht sie an der Figur, der Schal bleibt. Wer lieber die eigene Kleidung zeigt, stellt das am Spiegel ein (Abschnitt 26).
+**Vier Sätze zu je vier Teilen: Kopf, Brust, Beine und Füße.** So hat es Daniel am 31.12.2026 entschieden. Man sieht jedes Teil an der Figur, der Schal bleibt. Wer lieber die eigene Kleidung zeigt, stellt das am Spiegel ein (Abschnitt 26).
 
-| Satz | Kosten | Schutz | Dazu |
+| Satz | Ab | Woraus | Schutz mit allen vier Teilen |
 |---|---|---|---|
-| Ölzeug | 6 Segeltuch, 4 Harz | 15 % | Regen und Morast bremsen nicht |
-| Panzerjacke | 3 Panzersplitter, 4 Eisen | 30 % | Rückstoß halbiert |
-| Pegelwärter-Uniform | 6 Stoff, 4 Messing, 2 Perlmutt | 40 % | Bewohner reagieren darauf |
+| Segeltuchzeug | Riff, Nähtisch | Segeltuch, Algenfaser | 10 % |
+| Ölzeug | Algenwald | Segeltuch, Harz | 15 % |
+| Panzerzeug | Wrackfeld | Panzersplitter, Eisen, Tauwerk | 30 % |
+| Pegelwärter-Uniform | Versunkener Ort | Stoff, Messing, Perlmutt | 40 % |
+
+- **Die Brust schützt am meisten,** dann Beine, Kopf und Füße. Der ganze Satz schützt so viel, wie in der Tabelle steht, nie mehr.
+- **Jedes Teil kann etwas Eigenes,** das man beim Spielen merkt. Ein paar Prozent Schutz allein sind kein Grund, etwas zu craften.
+- **Mischen ist erlaubt und oft klug.** Einen Bonus für ganze Sätze gibt es nicht, sie sehen nur besser aus.
+- **Altes bleibt nützlich:** Ein neues Teil schützt mehr, kann aber etwas anderes. Findet sich für ein Teil nichts Eigenes, wird es geändert.
+- Handschuhe, Gürtel und Ringe gibt es nicht. In der Größe der Figur sähe man sie kaum.
+- **Beute:** Für den ganzen Satz gilt weiter, dass höchstens drei Begegnungen reichen.
+
+**Eigene Wirkungen der ersten beiden Sätze.** Es sind Startwerte, Kodo stimmt sie ab. Die beiden späteren Sätze bekommen ihre beim Bau der Stufe, fest sind nur: Die Panzerjacke halbiert den Rückstoß, und auf die Jacke der Uniform reagieren Bewohner.
+
+| | Segeltuchzeug | Ölzeug |
+|---|---|---|
+| Kopf | Mütze: im Salzsturm sieht man weiter | Südwester: im Regen und Nebel sieht man weiter |
+| Brust | Jacke: Quallen und Muränen kosten eine Sekunde weniger Luft | Jacke: Spucke schadet halb so viel |
+| Beine | Hose: klettert ein Viertel schneller | Hose: Morast bremst nicht |
+| Füße | Stiefel: Gegner hören einen später | Stiefel: Regen und nasser Boden bremsen nicht |
+
+**Flossen** gehören zu den Füßen und liegen neben den Stiefeln bereit. **Luft** nimmt Lufttasche, Tanglunge, Kupferhelm und Tiefenanzug auf, **Licht** das Leuchtglas.
 
 ## 10. Essen
 
@@ -651,7 +690,7 @@ Die Probe auf „Normal“ misst wie die Ergebnisanzeige ab der ersten Ankündig
 
 **Lage 3 vor und nach #127.** Auf `315ee4a` vor #127 und auf `444fd72` danach stimmen in 42 Paarläufen mit gleichen Eingaben auch die Treffer und Schadensereignisse überein. Wer sofort wieder schlägt, braucht auf beiden Ständen 4,80 s und kassiert zwei Treffer. Mit jeweils 25 zusätzlichen Rechenschritten (rund 0,42 s) vor dem nächsten Schlag sind es auf beiden Ständen 6,47 s und drei Treffer. Damit lässt sich Daniels Beobachtung von rund 6,4 s und drei Treffern auch auf dem Stand vor #127 nachstellen.
 
-**Beute:** Jeder lässt sicher ein Stück zurück, nur die Möwenbande nicht. Wer seine Schwäche ausnutzt, bekommt zwei. Der Schulschwarm greift als ein Gegner an. Die Stücke sind sofort in der Tasche. Man sieht sie trotzdem: Sie springen aus dem Tier, liegen kurz am Boden und fliegen dann zur Figur.
+**Beute:** Jeder lässt sicher ein Stück zurück, nur die Möwenbande nicht. Wer seine Schwäche ausnutzt, bekommt zwei. Der Schulschwarm greift als ein Gegner an. Die Stücke sind sofort in der Tasche. Man sieht sie trotzdem: Sie springen aus dem Tier, liegen kurz am Boden und fliegen dann zur Figur. Über der Figur steht für jedes mögliche Stück ein Platz. War mehr zu holen, bleibt einer leer, ohne zu verraten, was dort läge.
 
 **Sie reagieren auf das, was geschieht:** Die Krabbe flieht nach dem ersten Guss etwa eine Sekunde lang seitwärts und schaut die Figur dabei an. Dann stellt sie sich und kneift, langsamer angekündigt als trocken, aber mit vollem Schaden. Rückt man ihr auf der Flucht direkt nach, hält sie früher an und schnappt nach dem Verfolger, danach flieht sie nicht mehr. Wer hinter sie kommt oder rechtzeitig ausweicht, bleibt unverletzt. Ihr Rücken zählt nur, wenn man wirklich hinter sie kommt, also nicht auf der Flucht und nicht, solange man noch halb in ihr steht. Der nasse Igel schiebt sich langsam heran, stellt die Stacheln auf und sticht nach allen Seiten zu. Hinter ihm ist man also nicht sicher, nur auf Abstand oder mit einem Satz im richtigen Augenblick. Danach kippt er um und liegt offen. Trocken wechselt er nach einem Aufprall die Richtung, der Rostkrebs holt sich seinen Schild zurück. Man sieht es immer kommen. Dazu verschiedene Lagen: Höhe, Enge, Regen, Wasser daneben, zwei Arten zusammen.
 
@@ -698,7 +737,7 @@ Unter Wasser: Ohrenqualle, Strömungsloch, Muräne im Loch, Klappmuschel, Tinten
 - **Wer scheitert, beginnt beim zuletzt erreichten Abschnitt,** auf „Rau“ von vorn. Verlässt man die Arena, wartet der Boss. Nach 10 Sekunden legt er sich wieder hin, dann beginnt der Abschnitt von vorn. Als Niederlage zählt das nicht.
 - **Die Uhr steht still,** solange man allein gegen einen Boss kämpft. Im Koop läuft sie weiter, und das Tonband nimmt den Pegeldienst auf.
 - Bosse sind **nicht Pflicht für die nächste Schleuse**, stehen aber vor etwas, das man haben will.
-- **Großer Balken am unteren Rand,** mit dem Namen und den drei Abschnitten.
+- **Großer Balken am unteren Rand,** mit dem Namen und den drei Abschnitten. Er wird von rechts nach links leer, der laufende Abschnitt leuchtet heller. Kruste, Zucken und das verlorene Stück sehen aus wie beim Lebensbalken der Kleinen. Verlässt man die Arena, verblasst er.
 - **Am Ende steht eine Wahl:** erlegen oder heimbringen. Beides hat Folgen, keine ist die richtige. Heimgebrachte sieht man in späteren Stufen wieder.
 - **Beide Wege bringen gleich viel,** nur anderes: Das eine Stück bekommt man, das andere wird einem gelassen.
 - **Ein Bossstück wird nie verbraucht.** Es öffnet an der Werkbank eine eigene Seite mit drei Einträgen, die es sonst nirgends gibt: zwei, die davon abhängen, ob man erlegt oder heimgebracht hat, und einen für den Hafen. Gebaut wird aus gewöhnlichen Stoffen. **Sie eröffnen etwas Neues,** statt nur mehr Schaden zu machen, und kein Weg setzt sie voraus.
@@ -1013,9 +1052,11 @@ Die ersten zehn Minuten erklären alles, ohne etwas zu erklären:
 
 1. **Die Eröffnung, rund 48 Sekunden, bewegt und ohne Erzähler:** Regen am Fenster, die Kiste mit dem Nachlass, die Uhr springt auf 19 Uhr, das Funkgerät leuchtet auf und spricht. Beim Wort „Nebel“ zieht draußen Nebel auf. Dann das Boot, dann reißt der Nebel auf, und die Kamera steht genau in der Spielansicht. Entwurf und Zeiten in `docs/entwurf/eroeffnung/`. Jederzeit überspringbar, beim Laden eines Spielstands entfällt sie. Das Boot liegt danach leer im Hafen. Sinkt das Meer, bleibt es auf dem Sims darunter liegen. Danach das Spiegelbild im Wasser (ab Schritt 3), Ankunft, das Haus. Man bewegt sich, weil man sich umsehen will.
 2. Das Schachbrett lehrt Benutzen, die Kiste Einsammeln, die Leiter Craften.
-3. Der erste Tauchgang ist kurz, hell und ungefährlich. Man sieht die Schleuse von fern.
-4. Um 19 Uhr der Pegeldienst. Danach will man wissen, wer da spricht.
-5. Den ersten Gegner trifft man erst nach dem ersten Absenken.
+3. Der erste Tauchgang ist kurz, hell und ungefährlich: durch **Eddas Becken** am Hafen.
+4. **In Minute 5 bis 8 dreht man selbst am Handrad.** Das Becken läuft leer, und man geht zu Fuß, wo man eben geschwommen ist. Unten liegt etwas, das man vorher nicht gesehen hat, und ein kleines, harmloses Tier zappelt im Trockenen. Man kann das Becken wieder füllen, so oft man will. Klein und nah, ohne Kamerafahrt: Der große Ausblick gehört der ersten Schleuse. Die sieht man von hier aus in der Ferne.
+   Sinkt später das Meer, kommt kein Wasser mehr nach. War das Becken voll, bleibt es ein Tümpel, sonst füllt es der Regen.
+5. Um 19 Uhr der Pegeldienst. Danach will man wissen, wer da spricht.
+6. Den ersten Gegner trifft man erst nach dem ersten Absenken.
 
 ## 21. Was es bewusst nicht gibt
 
@@ -1025,14 +1066,14 @@ Hunger und Durst, Haltbarkeit von Werkzeug, Taschenplatz-Rätsel, Zufallsbeute m
 
 1. **Prototyp, von Daniel am 28.12.2026 freigegeben:** Riff im Stil, Luft und Bündel, Tag und Nacht, Klang, das große Absenken. Daniel testet.
    *Aus den Ergänzungen nur drei Kleinigkeiten:* zehn Blasen, die Sicherung vor der Schleuse und die einstellbare Tageslänge zum Testen.
-2. **Davor, als kleiner eigener Schritt:** die Nachbesserungen aus Daniels Test (12-Minuten-Tag, Spielstände, Kompass, der Grund fürs Absenken), dann Titelmelodie und Stimmprobe (Abschnitt 19), Lesbarkeit bei Nacht (Abschnitt 18), die zweite Fassung der Geräusche und die Oberfläche. **Ohne lesbare Nacht beginnt kein Kampftest.** Danach **Kampf im trockenen Riff:** Ausweichen, Bootshaken, Harpune, Salzhammer, drei Gegner, der Kalkrücken. Wasser gegen Hammer abstimmen. Dazu die **Karte** und mehr zum Craften schon im Riff: Nähtisch, Truhe, Wände, Tür, Geländer, Laterne und Wegzeichen. **Zuerst** kommen zwei Dinge ohne Grafik: der Test für die Materialkette (Abschnitt 8) und die Kampfzahlen aus Abschnitt 11 als Daten, mit einer Probe, die jede Waffe gegen jeden Gegner durchrechnet, auch voll verbessert und mit Essen. **Dann sechs Lagen spielen,** bevor der Boss dazukommt: Krabbe mit Haken, Krabbe mit Haken und Eimer, Krabbe mit schwerem Hammer, Seestern mit Harpune und Haken, Igel mit Wand und Wasser, alle drei zusammen. Beim Spielen misst das Spiel mit, wie lange ein Kampf dauert, was man benutzt und wie oft man isst. Daniel testet.
+2. **Davor, als kleiner eigener Schritt:** die Nachbesserungen aus Daniels Test (12-Minuten-Tag, Spielstände, Kompass, der Grund fürs Absenken), dann Titelmelodie und Stimmprobe (Abschnitt 19), Lesbarkeit bei Nacht (Abschnitt 18), die zweite Fassung der Geräusche und die Oberfläche. **Ohne lesbare Nacht beginnt kein Kampftest.** Danach **Kampf im trockenen Riff:** Ausweichen, Bootshaken, Harpune, Salzhammer, drei Gegner, der Kalkrücken. Wasser gegen Hammer abstimmen. Dazu die **Karte** und mehr zum Craften schon im Riff: Nähtisch, Truhe, Wände, Tür, Geländer, Laterne und Wegzeichen, sowie Eddas Becken, die künftige Wasserlinie und die Tümpel (Abschnitte 6 und 20) und das Segeltuchzeug mit allen vier Teilen (Abschnitt 9). **Zuerst** kommen zwei Dinge ohne Grafik: der Test für die Materialkette (Abschnitt 8) und die Kampfzahlen aus Abschnitt 11 als Daten, mit einer Probe, die jede Waffe gegen jeden Gegner durchrechnet, auch voll verbessert und mit Essen. **Dann sechs Lagen spielen,** bevor der Boss dazukommt: Krabbe mit Haken, Krabbe mit Haken und Eimer, Krabbe mit schwerem Hammer, Seestern mit Harpune und Haken, Igel mit Wand und Wasser, alle drei zusammen. Beim Spielen misst das Spiel mit, wie lange ein Kampf dauert, was man benutzt und wie oft man isst. Daniel testet.
 3. **Koop im selben Riff:** alles aus Abschnitt 16, außer Klavier und Porträt. Dazu die eigene Figur in der ersten Fassung (Abschnitt 26). Daniel testet zu zweit.
 4. **Leben im Hafen,** in drei Teilen. Jeder ist für sich spielbar, und nach jedem testet Daniel:
-   - **4a Menschen:** Einzug, **das Haus unterwegs** mit Wänden, Tür, Dach, Bett und Lager (Abschnitt 7), Tagesablauf, Veit und die erste Funkwahl, Angeln, Tonband, Wetterglas, dazu das **Weltgedächtnis** (Abschnitt 23)
+   - **4a Menschen:** Einzug, **das Haus unterwegs** mit Wänden, Tür, Dach, Bett und Lager (Abschnitt 7), Tagesablauf, Veit und die erste Funkwahl, Angeln, Tonband, Wetterglas, dazu das **Weltgedächtnis** (Abschnitt 23). **Einziehen ist ein Ereignis:** Wer kommt, geht mit seiner Kiste über den Steg, sobald man wieder im Hafen ist, und am Abend brennt sein Licht. Womit man das Zimmer einrichtet, ändert, was die Person tut, etwa ein Lieblingsplatz am Fenster. **Werkplätze wachsen** am selben Platz und sehen danach anders aus. An besonderen Orten sagt die eigene Figur einen Satz, nach dem Absenken einen anderen.
    - **4b Unter Wasser wohnen:** die **Unterwasserbasis** in der ersten Fassung (Raum, Luke, Pumpe, Fenster, Licht), Baupläne, Kommentare zu Bauten, Tiere mit Eigenleben, **wehren und jagen** mit der Harpune (Abschnitt 3)
-   - **4c Erinnern und feiern:** Erinnerungswand, Skizzenbuch mit Vorher und Nachher, Wasserstände auf der Karte, die **Hafenstube**, die ersten sechs **Begebenheiten**, der erste Kirtag, die ersten zwei seltenen Ereignisse, Statistik und kleine Erfolge (Abschnitt 24) und die volle Auswahl für die eigene Figur
+   - **4c Erinnern und feiern:** Erinnerungswand, Skizzenbuch mit Vorher und Nachher, Wasserstände auf der Karte, die **Hafenstube**, die ersten sechs **Begebenheiten**, der erste Kirtag, die ersten zwei seltenen Ereignisse, Statistik und kleine Erfolge (Abschnitt 24), nach besonderen Tagen beim Schlafen eine Zeichnung im Skizzenbuch, nie jeden Abend, und die volle Auswahl für die eigene Figur
 5. **Der rote Faden bis zum Ende:** Die Hauptgeschichte aller Stufen wird grob begehbar gebaut, mit beiden Enden, einfacher Grafik und ohne Nebenquests. Nur das Team spielt sie, automatisch und von Hand. So zeigt sich früh, ob Tempo und Logik halten. Sie ist nie auf der öffentlichen Seite zu sehen, und **Daniel spielt sie nicht.** Er erfährt nur das Ergebnis, ohne Spoiler. Eine unabhängige Prüfung der Geschichte gehört dazu.
-6. **Stufe 2, 3, 4, 5** nacheinander, in voller Qualität. Jede bringt ihre eigenen Nachwirkungen aus früheren Stufen, ihre Wiedersehen und je ein seltenes Ereignis mit, dazu ihr großes Tier, die Orte ohne Umkehr und Wände für tiefere Räume (Abschnitte 3 und 7). Nach jeder testet Daniel.
+6. **Stufe 2, 3, 4, 5** nacheinander, in voller Qualität. Jede bringt ihre eigenen Nachwirkungen aus früheren Stufen, ihre Wiedersehen und je ein seltenes Ereignis mit, dazu ihr großes Tier, die Orte ohne Umkehr und Wände für tiefere Räume (Abschnitte 3 und 7). Ab Stufe 2 kommen dazu: **der Steg als Leiter** (an beiden Enden befestigt bleibt er nach dem Absenken als Brücke hängen, an einem Ende klappt er als Leiter hinunter) und **Senken mit zwei Wasserständen,** die man an festen Toren flutet und leert, immer von beiden Seiten erreichbar. Neue Gegner nur, wenn man sie anders bekämpfen muss als die vorigen. Nach jeder testet Daniel.
 7. **Nach dem Ende:** Weiterleben im Hafen. Damit ist das Spiel ganz durchspielbar.
 8. **Die zweite Welle:** alles, was unten steht, ein Teil nach dem anderen. Erst damit ist das Spiel fertig.
 9. **Feinschliff:** Balancing, Tempo, Texte, Zugänglichkeit

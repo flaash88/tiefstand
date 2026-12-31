@@ -15,6 +15,8 @@ export interface Memories {
   readonly recipes: readonly RecipeId[];
   readonly pinned: RecipeId | null;
   readonly talks: Readonly<Record<DialogId, readonly Heard[]>>;
+  /** Wo man etwas zuletzt gefunden hat. */
+  readonly found: Readonly<Record<ItemId, readonly [x: number, y: number]>>;
 }
 
 export interface Memory {
@@ -28,6 +30,10 @@ const isTexts = (value: unknown): value is readonly string[] => Array.isArray(va
 const isHeard = (value: unknown): value is Heard => Array.isArray(value) && typeof value[0] === "number" && isTexts(value.slice(1)) && (value.length === 2 || value.length === 3);
 const isTalks = (value: unknown): value is Memories["talks"] =>
   typeof value === "object" && value !== null && !Array.isArray(value) && Object.values(value).every((steps) => Array.isArray(steps) && steps.every(isHeard));
+
+/** Fehlt es oder ist etwas darin kaputt, zählt nur, was stimmt. Vor M22 gab es das noch nicht. */
+const spotsIn = (value: unknown): Memories["found"] =>
+  Object.fromEntries(Object.entries(typeof value === "object" && value !== null ? value : {}).filter((entry): entry is [ItemId, [number, number]] => Array.isArray(entry[1]) && entry[1].length === 2 && entry[1].every(Number.isFinite)));
 
 /** Was gespeichert liegt: das Gedächtnis und wohin es gehört. */
 interface Stored extends Memories {
@@ -43,9 +49,9 @@ export function readMemories(text: string | null, { seed, tick }: Pick<GameState
   try {
     const saved: unknown = JSON.parse(text ?? "null");
     if (typeof saved !== "object" || saved === null) return null;
-    const { seed: from, at, sure, owned, items, recipes, pinned, talks } = saved as Partial<Record<keyof Stored, unknown>>;
+    const { seed: from, at, sure, owned, items, recipes, pinned, talks, found } = saved as Partial<Record<keyof Stored, unknown>>;
     if (from !== seed || typeof at !== "number" || !isTexts(owned) || !isTexts(items) || !isTexts(recipes) || !isTalks(talks)) return null;
-    const known = { seed, at: tick, owned, items, recipes, pinned: typeof pinned === "string" ? pinned : null };
+    const known = { seed, at: tick, owned, items, recipes, pinned: typeof pinned === "string" ? pinned : null, found: spotsIn(found) };
     const steps = Object.values(talks).flat();
     // Was nach dem letzten Speichern gesagt wurde, gibt es in diesem Stand nicht, auch wenn sonst alles zusammenpasst.
     const isSameRun = at === tick && steps.every(([when]) => when <= tick);

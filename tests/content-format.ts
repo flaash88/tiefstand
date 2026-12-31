@@ -101,7 +101,7 @@ function condition(value: unknown, path: string): void {
 const conditions = list(condition);
 const conditionCheck = tagged("is", {
   decided: { decision: checkId }, quest: { quest: checkId, status: oneOf("active", "done", "missed") }, sluiceRepaired: { sluice: checkId },
-  sluiceOpened: { sluice: checkId }, stationBuilt: { station: checkId }, collected: { pickup: checkId }, voiceFound: { voice: checkId }, messageReceived: { message: checkId },
+  sluiceOpened: { sluice: checkId }, stationBuilt: { station: checkId }, basin: { wheel: checkId, stands: oneOf("full", "empty") }, collected: { pickup: checkId }, voiceFound: { voice: checkId }, messageReceived: { message: checkId },
   dialogEnded: { dialog: checkId }, hasItems: stackFields, playersAtLeast: { count }, not: { condition }, any: { conditions },
 }, {}, {}, { decided: { option: checkId } });
 
@@ -123,8 +123,8 @@ const objects = list(tagged("kind", {
   spawn: {}, radio: {}, harbor: { width: count, height: count }, sluice: { repairCost: list(stack), lowersToY: whole },
   voice: { voice: checkId }, stranded: { species: checkId }, boss: {
     boss: checkId, arena: area, floor: shape({ from: whole, to: whole }), outside: tilePosition, building: area, homeX: zeroOrMore,
-  }, pickup: { contents: stack }, prop: { look: checkId, usable: bool }, bed: {},
-}, { id: checkId, x: whole, y: whole }, { when: conditions, entrance: tilePosition }, { pickup: { forEach: bool }, boss: { pillars: list(zeroOrMore), basin: area, grazing: list(tilePosition, 1) } }), 1);
+  }, pickup: { contents: stack }, prop: { look: checkId, usable: bool }, bed: {}, wheel: { basin: area, seconds: positive },
+}, { id: checkId, x: whole, y: whole }, { when: conditions, entrance: tilePosition }, { pickup: { forEach: bool }, sluice: { isLast: bool }, boss: { pillars: list(zeroOrMore), basin: area, grazing: list(tilePosition, 1) } }), 1);
 
 const questTarget = tagged("to", {
   object: { object: checkId },

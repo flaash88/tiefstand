@@ -1,6 +1,6 @@
-import type { MapFile, MapZone, TileId, TilePos } from "../contracts";
+import type { Area, MapFile, TileId, TilePos } from "../contracts";
 
-export const isInZone = ({ x, y, width, height }: MapZone, at: TilePos) => at.x >= x && at.y >= y && at.x < x + width && at.y < y + height;
+export const isInZone = ({ x, y, width, height }: Area, at: TilePos) => at.x >= x && at.y >= y && at.x < x + width && at.y < y + height;
 
 /** Darf hier jemand diese Kachel bauen oder abbauen? Fester Kern nie, auf der Arbeitsfläche nur, was die Aufgabe braucht. */
 export const mayChange = ({ zones = [] }: MapFile, at: TilePos, tile: TileId): boolean =>
