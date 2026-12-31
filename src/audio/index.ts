@@ -1,7 +1,9 @@
 import { TICKS_PER_SECOND, type PlayerId, type PlayerState, type RadioMessageId } from "../contracts";
 import type { MountAudio, SoundControls } from "../contracts/modules";
+import { bossObjects, findBoss } from "../core/bossState";
 import { watchPresence } from "../engine/presence";
 import { createAmbience, type Spot } from "./ambience";
+import { createBossEars } from "./bossFight";
 import { BRITTLE, crumbleAfter } from "./crumble";
 import { createFight, weaknessOf } from "./fight";
 import { beatsAt, dangerOf } from "./heartbeat";
@@ -10,8 +12,10 @@ import { backgroundOf, cuesBetween, isDay, mixAt, type LoweringTime } from "./lo
 import { createLootEars } from "./loot";
 import { createMotion, groundOf, hasWetFeet, type Motion } from "./motion";
 import type { RenderedMusic } from "./music/fragments";
+import type { RenderedBossMusic } from "./music/boss";
 import { createMusicPlayer, type MusicPlayer } from "./music/player";
 import type { RenderedRhythm, Threat } from "./music/rhythm";
+import { isMourning } from "./mourning";
 import { createOpening, createOpeningDesk, MELODY, type Opening, type OpeningPlayer } from "./opening";
 import { OPENING_RECIPES, type OpeningSound } from "./openingSounds";
 import { materialOf, type SoundName } from "./sounds";
@@ -61,6 +65,8 @@ const MELODY_LEAD = 22;
 const BREATHS = [2.6, 4.4] as const;
 /** So nah am Steg hört man den Hafen, in Feldern. */
 const HARBOR_NEARBY = 14;
+/** So nah an seinem Platz wird die Musik eines Bosses gerechnet, in Feldern. Bis man bei ihm ist, liegt sie bereit. */
+const BOSS_PREPARED_WITHIN = 90;
 /** So viele Felder rechts vom linken Rand des Hafens steht der Mast. */
 const MAST = 1.5;
 /** Nach einer Ohnmacht ist es erst kurz still. */
@@ -93,6 +99,9 @@ export const mountAudio: MountAudio = (game) => {
   /** Fertige Musik, solange der Browser noch keinen Ton erlaubt. */
   const waitingMusic: RenderedMusic[] = [];
   const waitingRhythm: RenderedRhythm[] = [];
+  const waitingBoss: RenderedBossMusic[] = [];
+  /** Rechnet die Musik des Bosses, sobald man in seine Nähe kommt. */
+  let bossRenderer: Worker | null = null;
   /** Bis dahin steht ein Angriff bevor, der einen selbst meint. */
   let radioNoise: number | null = null;
   let around: Surroundings | null = null;
@@ -161,6 +170,7 @@ export const mountAudio: MountAudio = (game) => {
     music = createMusicPlayer(game, stage, random);
     for (const piece of waitingMusic.splice(0)) music.add(piece);
     for (const rhythm of waitingRhythm.splice(0)) music.addRhythm(rhythm);
+    for (const piece of waitingBoss.splice(0)) music.addBoss(piece);
     wake();
   }
   const renderer = new Worker(new URL("./render.worker.ts", import.meta.url), { type: "module" });
@@ -181,9 +191,22 @@ export const mountAudio: MountAudio = (game) => {
       else waitingRhythm.push(data.rhythm);
       return;
     }
+    if (data.kind === "boss") return;
     ({ loops } = data);
     build();
   });
+  const prepareBoss = () => {
+    const own = playerOf(game.localPlayer);
+    if (bossRenderer || !own || !loops) return;
+    const isNear = bossObjects(game.content).some(({ id, x, y }) => findBoss(game.state, id)?.mode !== "settled" && Math.hypot(x - own.position.x, y - own.position.y) < BOSS_PREPARED_WITHIN);
+    if (!isNear) return;
+    bossRenderer = new Worker(new URL("./render.worker.ts", import.meta.url), { type: "module", name: "boss" });
+    bossRenderer.addEventListener("message", ({ data }: MessageEvent<Rendered>) => {
+      if (data.kind !== "boss") return;
+      if (music) music.addBoss(data.boss);
+      else waitingBoss.push(data.boss);
+    });
+  };
 
   /** Ton gibt es nur, solange jemand am Spiel sitzt und ihn hören will. Er klingt kurz aus, statt abzureißen. */
   function wake(): void {
@@ -287,6 +310,7 @@ export const mountAudio: MountAudio = (game) => {
   ];
 
   const fight = createFight(game, { at: playAt, own: play });
+  const boss = createBossEars(game, { at: playAt, own: play });
   const loot = createLootEars(game, play);
   /** Wie ernst es gerade ist. Danach richtet sich der Rhythmus. */
   const threatOf = (own: PlayerState | undefined): Threat => {
@@ -334,7 +358,7 @@ export const mountAudio: MountAudio = (game) => {
     const isAtHarbor = harbors.some(
       ({ x, y, width, height }) => Math.hypot(position.x - Math.max(x, Math.min(x + width, position.x)), position.y - Math.max(y, Math.min(y + height, position.y))) < HARBOR_NEARBY,
     );
-    return { isSubmerged, isAtHarbor, isDriedUp, isDay: isDay(clock.minuteOfDay), waves, wind, enclosed, calm, dripping, since: time.since };
+    return { isSubmerged, isAtHarbor, isDriedUp, isDay: isDay(clock.minuteOfDay), waves, wind, enclosed, calm, dripping, since: time.since, isMourning: isMourning(game.content, game.state) };
   };
 
   /** Was der Ort von selbst tut, und der eigene Atem unter Wasser. */
@@ -456,11 +480,12 @@ export const mountAudio: MountAudio = (game) => {
     if (now - listenedAt > LISTEN_EVERY_MS) {
       listenedAt = now;
       const own = playerOf(game.localPlayer);
+      prepareBoss();
       if (own) around = listen(game.world, earOf(own), game.state.water.surfaceY);
       if (around) stage.surround(around, mixAt(loweringTime()));
       stage.hush(opening ? Number(opening.mix.world > 0) : isResting ? PAUSED : own?.blackout ? FAINT : 1);
     }
-    stage.giveWay(!isResting && fight.isWarned() ? "warning" : isShortOfAir() ? "life" : radioNoise === null ? null : "voice");
+    stage.giveWay(!isResting && (fight.isWarned() || boss.isWarned()) ? "warning" : isShortOfAir() ? "life" : radioNoise === null ? null : "voice");
     if (!opening) stage.radio(radioNoise === null || isResting ? 0 : 0.3 + 0.7 * radioNoise);
     if (game.paused || opening) {
       music?.rest();
@@ -473,6 +498,7 @@ export const mountAudio: MountAudio = (game) => {
     }
     move();
     fight.update(around?.isSubmerged ?? false);
+    boss.update();
     loot.update();
     murmur(now, Math.min(1, (now - heardAt) / 1000));
     heardAt = now;
@@ -519,8 +545,10 @@ export const mountAudio: MountAudio = (game) => {
       listeners.abort();
       renderer.terminate();
       melodist?.terminate();
+      bossRenderer?.terminate();
       for (const stop of stopListening) stop();
       fight.stop();
+      boss.stop();
       void context?.close().catch(() => {});
       context = null;
       stage = null;
