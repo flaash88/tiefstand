@@ -40,6 +40,8 @@ Du lebst auf einer Felsnadel im Meer und senkst es Stufe für Stufe ab. Was eben
 | Essen | Q |
 | Tasche und Craften | C |
 | Karte | M |
+| Auf der Karte | Ziehen oder WASD verschiebt, Mausrad oder + und − ändert den Maßstab, Leertaste geht zur Figur. 1 bis 6 wählt ein Zeichen, Klick oder E setzt es, Rechtsklick oder Entf löscht es. P blendet frühere Wasserstände ein und aus, Tab geht durch die Knöpfe. |
+| Schlafen bis zur anderen Zeit | R am Bett |
 | Pause | Esc |
 | Tauchlicht an und aus | L |
 | Im Fenster | Tab wechselt zwischen Tasche und Craften, Pfeile wählen, E craftet oder nimmt in die Hand, 1 bis 9 legt auf die Schnellleiste, Entf nimmt herunter, G merkt einen Liebling, H heftet ein Rezept an, R sucht, N geht durch die Knöpfe. Die Figur läuft solange mit WASD. |
@@ -128,7 +130,7 @@ Damit das Testen nichts anderes verschiebt, hängen Kampf, Luft und Essen an Min
 
 **Schlafen** geht in jedem Bett in einem geschlossenen Raum: im Hafen, im selbst gebauten Haus, in der Unterwasserbasis.
 
-- **Zwei Möglichkeiten:** bis zum Morgen oder bis kurz vor 19 Uhr. Den Pegeldienst verschläft man nie aus Versehen: **E am Bett** nimmt, was als Nächstes kommt, von 6 bis 18:30 Uhr den Abend, sonst den Morgen um 6. Von 18:30 bis 20 Uhr liegt man nur und ruht. Wer lieber bis zur anderen Zeit schläft, wählt es am Bett.
+- **Zwei Möglichkeiten:** bis zum Morgen oder bis kurz vor 19 Uhr. Den Pegeldienst verschläft man nie aus Versehen: **E am Bett** nimmt, was als Nächstes kommt, von 6 bis 18:30 Uhr den Abend, sonst den Morgen um 6. Von 18:30 bis 20 Uhr liegt man nur und ruht. Wer lieber bis zur anderen Zeit schläft, drückt **R**. Beides steht mit der Uhrzeit über dem Bett. Im Liegen wählt R um, solange die Zeit noch nicht springt.
 - **Das Bett** heilt ganz. **Am Rastplatz** kann man bis zum Morgen dösen, das heilt zur Hälfte: einmal E setzt sich, noch einmal E döst, von 20 bis 6 Uhr. So sitzt niemand eine Nacht fest, auch weit draußen.
 - **Nie Pflicht:** Es gibt keine Müdigkeit und keinen Nachteil, wenn man durchmacht.
 - **Nicht,** solange ein Gegner einen verfolgt, im Gespräch, an der Leine der Hangklemme, im Kampf gegen einen Boss oder während das Meer sinkt. Jede Bewegung und jeder Treffer lässt einen wieder aufstehen.
@@ -173,9 +175,9 @@ Wetter kündigt sich an: Möwen fliegen tiefer, Rosa holt die Wäsche herein, da
 - **Wartet eine Aufgabe auf etwas,** etwa auf 19 Uhr, steht das da statt einer Richtung.
 - **Abschaltbar,** ohne Kommentar des Spiels.
 
-**Die Karte** (Taste M) zeichnet sich beim Gehen. Sie zeigt eigene Zeichen, Bündel, Rastplätze und die Gegend der Aufgaben. Gezeichnet wird nur, was die Figur wirklich gesehen hat, rund 18 Felder zur Seite und 11 nach oben und unten. Was hinter Fels liegt, bleibt weiß, sonst verriete sie verborgene Kammern. Zu zweit zeichnen beide an derselben Karte.
+**Die Karte** (Taste M) zeichnet sich beim Gehen. Sie zeigt eigene Zeichen, Bündel, Rastplätze und die Gegend der gewählten Aufgabe, mit dem Stift umkreist. Der Kreis hat nie das Ziel in der Mitte. Liegt es in einer Höhle, umkreist er ihren Zugang. Ist der Kompass aus, fehlt er. Gezeichnet wird nur, was die Figur wirklich gesehen hat, rund 18 Felder zur Seite und 11 nach oben und unten. Was hinter Fels liegt, bleibt weiß, sonst verriete sie verborgene Kammern. Zu zweit zeichnen beide an derselben Karte. Allein steht das Spiel still, solange sie offen ist, zu zweit läuft es weiter.
 
-**Eigene Zeichen:** Kreuz, Fragezeichen, Stern, Anker, Luftblase, Achtung, dazu ein Wort mit höchstens 24 Zeichen. Je Feld eines, höchstens 99. Beide sehen und löschen alle, auch in der Pause.
+**Eigene Zeichen:** Kreuz, Fragezeichen, Stern, Anker, Luftblase, Achtung, dazu ein Wort mit höchstens 24 Zeichen. Je Feld eines, höchstens 99. Ein Klick setzt das Zeichen sofort, das Wort ist freiwillig. Beide sehen und löschen alle, auch in der Pause.
 
 ### Vorbereiten lohnt sich: die künftige Wasserlinie
 
@@ -344,7 +346,7 @@ Die Möwenbande lässt nichts zurück als das, was sie gestohlen hat. Beim Rette
 
 **Zu zweit** fällt die Tierbeute für den Zweiten weg: Hat einer etwas gebaut oder verbessert, zahlt der andere beim ersten Mal nur die gewöhnlichen Stoffe. Das gilt auch, wenn er später dazukommt.
 
-**Wofür etwas gut ist, erfährt man ohne Nachschlagen:** Die Tasche nennt es sofort. Im Skizzenbuch zeigt ein beobachtetes Tier seine Schwäche und seine Beute, von dort geht es mit einem Klick zum Rezept. Wer gleich kämpft oder rettet, bekommt denselben Eintrag beim Einsammeln. Zu zweit haben ihn beide. Es gibt keine Mindestzeit und keinen Bonus für Vollständigkeit.
+**Wofür etwas gut ist, erfährt man ohne Nachschlagen:** Die Tasche nennt es sofort. Neue Beute liegt beim Öffnen schon vorn, und zuerst steht, was man daraus gleich bauen kann, darunter, was noch fehlt. Im Skizzenbuch zeigt ein beobachtetes Tier seine Schwäche und seine Beute, von dort geht es mit einem Klick zum Rezept. Wer gleich kämpft oder rettet, bekommt denselben Eintrag beim Einsammeln. Zu zweit haben ihn beide. Es gibt keine Mindestzeit und keinen Bonus für Vollständigkeit.
 
 ### Der Faden: Fund, Bau, Weg
 
@@ -667,7 +669,7 @@ Die Probe auf „Normal“ misst wie die Ergebnisanzeige ab der ersten Ankündig
 
 **Lage 3 vor und nach #127.** Auf `315ee4a` vor #127 und auf `444fd72` danach stimmen in 42 Paarläufen mit gleichen Eingaben auch die Treffer und Schadensereignisse überein. Wer sofort wieder schlägt, braucht auf beiden Ständen 4,80 s und kassiert zwei Treffer. Mit jeweils 25 zusätzlichen Rechenschritten (rund 0,42 s) vor dem nächsten Schlag sind es auf beiden Ständen 6,47 s und drei Treffer. Damit lässt sich Daniels Beobachtung von rund 6,4 s und drei Treffern auch auf dem Stand vor #127 nachstellen.
 
-**Beute:** Jeder lässt sicher ein Stück zurück, nur die Möwenbande nicht. Wer seine Schwäche ausnutzt, bekommt zwei. Der Schulschwarm greift als ein Gegner an. Die Stücke sind sofort in der Tasche. Man sieht sie trotzdem: Sie springen aus dem Tier, liegen kurz am Boden und fliegen dann zur Figur.
+**Beute:** Jeder lässt sicher ein Stück zurück, nur die Möwenbande nicht. Wer seine Schwäche ausnutzt, bekommt zwei. Der Schulschwarm greift als ein Gegner an. Die Stücke sind sofort in der Tasche. Man sieht sie trotzdem: Sie springen aus dem Tier, liegen kurz am Boden und fliegen dann zur Figur. Über der Figur steht für jedes mögliche Stück ein Platz. War mehr zu holen, bleibt einer leer, ohne zu verraten, was dort läge.
 
 **Sie reagieren auf das, was geschieht:** Die Krabbe flieht nach dem ersten Guss etwa eine Sekunde lang seitwärts und schaut die Figur dabei an. Dann stellt sie sich und kneift, langsamer angekündigt als trocken, aber mit vollem Schaden. Rückt man ihr auf der Flucht direkt nach, hält sie früher an und schnappt nach dem Verfolger, danach flieht sie nicht mehr. Wer hinter sie kommt oder rechtzeitig ausweicht, bleibt unverletzt. Ihr Rücken zählt nur, wenn man wirklich hinter sie kommt, also nicht auf der Flucht und nicht, solange man noch halb in ihr steht. Der nasse Igel schiebt sich langsam heran, stellt die Stacheln auf und sticht nach allen Seiten zu. Hinter ihm ist man also nicht sicher, nur auf Abstand oder mit einem Satz im richtigen Augenblick. Danach kippt er um und liegt offen. Trocken wechselt er nach einem Aufprall die Richtung, der Rostkrebs holt sich seinen Schild zurück. Man sieht es immer kommen. Dazu verschiedene Lagen: Höhe, Enge, Regen, Wasser daneben, zwei Arten zusammen.
 
@@ -714,7 +716,7 @@ Unter Wasser: Ohrenqualle, Strömungsloch, Muräne im Loch, Klappmuschel, Tinten
 - **Wer scheitert, beginnt beim zuletzt erreichten Abschnitt,** auf „Rau“ von vorn. Verlässt man die Arena, wartet der Boss. Nach 10 Sekunden legt er sich wieder hin, dann beginnt der Abschnitt von vorn. Als Niederlage zählt das nicht.
 - **Die Uhr steht still,** solange man allein gegen einen Boss kämpft. Im Koop läuft sie weiter, und das Tonband nimmt den Pegeldienst auf.
 - Bosse sind **nicht Pflicht für die nächste Schleuse**, stehen aber vor etwas, das man haben will.
-- **Großer Balken am unteren Rand,** mit dem Namen und den drei Abschnitten.
+- **Großer Balken am unteren Rand,** mit dem Namen und den drei Abschnitten. Er wird von rechts nach links leer, der laufende Abschnitt leuchtet heller. Kruste, Zucken und das verlorene Stück sehen aus wie beim Lebensbalken der Kleinen. Verlässt man die Arena, verblasst er.
 - **Am Ende steht eine Wahl:** erlegen oder heimbringen. Beides hat Folgen, keine ist die richtige. Heimgebrachte sieht man in späteren Stufen wieder.
 - **Beide Wege bringen gleich viel,** nur anderes: Das eine Stück bekommt man, das andere wird einem gelassen.
 - **Ein Bossstück wird nie verbraucht.** Es öffnet an der Werkbank eine eigene Seite mit drei Einträgen, die es sonst nirgends gibt: zwei, die davon abhängen, ob man erlegt oder heimgebracht hat, und einen für den Hafen. Gebaut wird aus gewöhnlichen Stoffen. **Sie eröffnen etwas Neues,** statt nur mehr Schaden zu machen, und kein Weg setzt sie voraus.
