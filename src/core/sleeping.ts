@@ -13,7 +13,7 @@ const DOZE_SHARE = 0.5;
 
 /** Schläft jetzt niemand ein, weil die Welt gerade etwas vorhat? */
 const isBusy = (state: GameState, id: PlayerId) =>
-  isThreatened(state, id) || state.water.lowering !== null || isClockHeld(state) || state.dialogs.some(({ startedBy }) => startedBy === id);
+  isThreatened(state, id) || state.water.lowering !== null || isClockHeld(state) || state.dialogs.some(({ startedBy }) => startedBy === id) || Boolean(state.players.find((player) => player.id === id)?.rope);
 
 /**
  * Was ohne eigene Wahl als Nächstes kommt. Während des Pegeldienstes nichts: Den verschläft man nie aus Versehen. Am Rastplatz geht es

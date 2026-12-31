@@ -18,6 +18,7 @@ import { useUp } from "./bundles";
 import { removeMapSign, setMapSign } from "./chart";
 import { handleDialogCommand, withdrawVotes } from "./dialogs";
 import { eat, equip, fillEmptySlot, setDifficulty, takeInHand } from "./fighting";
+import { costFor, noteCrafted } from "./crafting";
 import { addItems, hasItems } from "./inventory";
 import { isInHarbor, isInReach, isPresent } from "./objects";
 import { chooseSleep } from "./sleeping";
@@ -87,8 +88,9 @@ function craft(step: Step, player: PlayerState, id: RecipeId): CommandFailure | 
   const isGear = made?.kind === "weapon" || made?.kind === "gadget";
   // Ein zweites gleiches Werkzeug bringt nichts und könnte Material kosten, das man noch braucht.
   if ((isGear || made?.kind === "tool") && hasItems(player.inventory, { item: recipe.result.item, count: 1 })) return "alreadyDone";
-  const paid = useUp(player, recipe.cost);
+  const paid = useUp(player, costFor(step.content, step.state, player.id, recipe));
   if (!paid) return "missingItems";
+  noteCrafted(step, player.id, recipe);
   updatePlayer(step, player.id, { ...paid, inventory: addItems(paid.inventory, recipe.result) });
   emit(step, "itemCrafted", { player: player.id, recipe: id, result: recipe.result });
   if (isGear) fillEmptySlot(step, player.id, made);

@@ -119,6 +119,13 @@ describe("Schlafen im Bett", () => {
     expect(g.rejections()).toEqual(["notReady"]);
   });
 
+  it("geht nicht, solange man an der Hangklemme hängt", () => {
+    const g = night(1300);
+    g.patchPlayer("a", { rope: { gadget: "clamp", at: { x: 10, y: 4 }, to: { x: 10.5, y: 8 } } });
+    g.command("a", { type: "sleep", until: "morning" });
+    expect(g.rejections()).toEqual(["notReady"]);
+  });
+
   it("braucht ein Bett in der Nähe", () => {
     const g = night(1300);
     g.patchPlayer("a", { position: { x: 20.5, y: 4 } });
