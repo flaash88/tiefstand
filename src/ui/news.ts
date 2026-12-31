@@ -16,7 +16,7 @@ const carried = ({ counts }: InventoryState) => Object.keys(counts).filter((item
 /** Womit ein Spiel ohne Gedächtnis beginnt. Was man schon dabeihat, ist nicht neu, sonst trüge in alten Ständen alles einen Punkt. */
 export function firstMemories(content: Pick<GameContent, "recipes">, inventory: InventoryState): Memories {
   const owned = carried(inventory);
-  return { owned, items: owned, recipes: understood(content, owned), pinned: null, talks: {} };
+  return { owned, items: owned, recipes: understood(content, owned), pinned: null, talks: {}, found: {} };
 }
 
 /** Was in der Tasche zum ersten Mal liegt. Leer: nichts. */

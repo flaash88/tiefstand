@@ -1,0 +1,116 @@
+/** Was ein Ding kann, in Worten und Balken, und wie es sich zu dem verhält, was man trägt. Ohne Browser, damit es sich testen lässt. */
+import type { AttackDef, GameContent, ItemId, ItemValue, ItemValueKind, PlayerState } from "../contracts";
+import texts from "../../content/texte/oberflaeche.json";
+import { valuesOf } from "../core/values";
+import { itemDef, itemName } from "./views";
+
+export interface Fact {
+  readonly kind: ItemValueKind;
+  readonly label: string;
+  readonly text: string;
+  /** Wie voll der Balken ist, 0 bis 1. */
+  readonly part: number;
+  /** Wo der Strich für das Getragene steht. */
+  readonly worn: number | null;
+  /** „▲ 10“, beim Tempo ein Wort. */
+  readonly difference: { readonly text: string; readonly isBetter: boolean } | null;
+}
+
+export interface Facts {
+  readonly rows: readonly Fact[];
+  /** Womit verglichen wird, etwa „gegen Bootshaken“. */
+  readonly against: string;
+  /** Was keine Zahl hat, etwa „Bricht Krusten, wirft um“. */
+  readonly traits: string;
+}
+
+/** Bei so viel ist der Balken voll. Nur fürs Auge, damit sich Dinge derselben Art gut vergleichen lassen. */
+const FULL: Readonly<Record<ItemValueKind, number>> = {
+  damage: 40, heavyDamage: 40, pace: 2.6, reach: 12, miningPower: 3, airSeconds: 120, heals: 100, damageFactor: 2,
+  boostSeconds: 600, charges: 4, holdSeconds: 10, ropeLength: 12, light: 12,
+};
+
+const NUMBERS = new Intl.NumberFormat("de-AT", { maximumFractionDigits: 1 });
+const TWO = new Intl.NumberFormat("de-AT", { maximumFractionDigits: 2 });
+const { labels, units, traits: words } = texts.facts;
+
+/** Tempo steht als Zeit je Schlag da, das versteht man sofort. */
+function textOf(kind: ItemValueKind, value: number): string {
+  if (kind === "pace") return units.seconds.replace("{count}", NUMBERS.format(1 / value));
+  if (kind === "boostSeconds" && value >= 60) return units.minutes.replace("{count}", NUMBERS.format(value / 60));
+  if (kind === "airSeconds" || kind === "boostSeconds" || kind === "holdSeconds") return units.seconds.replace("{count}", NUMBERS.format(value));
+  if (kind === "reach" || kind === "ropeLength" || kind === "light") return (value === 1 ? units.tile : units.tiles).replace("{count}", NUMBERS.format(value));
+  return kind === "damageFactor" ? `×${TWO.format(value)}` : NUMBERS.format(value);
+}
+
+/** Bei Tempo sagt ein Wort mehr als eine Zahl. */
+function differenceOf({ kind, difference }: ItemValue): Fact["difference"] {
+  if (difference === null || difference === 0) return null;
+  const isBetter = difference > 0;
+  if (kind === "pace") return { text: texts.facts[isBetter ? "faster" : "slower"], isBetter };
+  const size = Math.abs(difference);
+  // „1 Feld“ neben „2 Felder“ wäre doppelt. Nur bei Zeiten steht die Einheit noch einmal dabei.
+  const isTime = kind === "airSeconds" || kind === "boostSeconds" || kind === "holdSeconds";
+  return { text: `${isBetter ? "▲" : "▼"} ${isTime ? textOf(kind, size) : TWO.format(size)}`, isBetter };
+}
+
+/** Werkzeug für mehr Luft zeigt den ganzen Vorrat, denn danach taucht man. */
+function withBase(content: GameContent, id: ItemId, value: ItemValue, isWorn: boolean): ItemValue {
+  if (value.kind !== "airSeconds" || itemDef(content, id).kind !== "tool") return value;
+  const { baseSeconds } = content.tuning.air;
+  const worn = isWorn ? null : baseSeconds + (value.worn ?? 0);
+  return { ...value, value: baseSeconds + value.value, worn, difference: worn === null ? null : baseSeconds + value.value - worn };
+}
+
+function flagsOf(attack: AttackDef): readonly (keyof typeof words)[] {
+  if (attack.kind === "shot") return [...(attack.leashSeconds ? ["leash" as const] : []), ...(attack.close ? ["close" as const] : [])];
+  return [
+    ...(attack.pulls ? ["pulls" as const] : []),
+    ...(attack.breaksCrust ? ["breaksCrust" as const] : []),
+    ...(attack.knocksDown ? ["knocksDown" as const] : []),
+    ...(attack.around ? ["around" as const] : []),
+    ...(attack.wide ? ["wide" as const] : []),
+    ...(attack.counters ? ["counters" as const] : []),
+  ];
+}
+
+export function traitsOf(content: GameContent, id: ItemId): string {
+  const def = itemDef(content, id);
+  if (def.kind !== "weapon") return "";
+  const all = [...new Set([...flagsOf(def.light), ...flagsOf(def.heavy)])].map((flag) => words[flag]).join(", ");
+  return all.charAt(0).toUpperCase() + all.slice(1);
+}
+
+export function factsOf(content: GameContent, player: PlayerState, id: ItemId): Facts {
+  const { values, against, isWorn } = valuesOf(content, player, id);
+  const rows = values.map((plain): Fact => {
+    const value = withBase(content, id, plain, isWorn);
+    const partOf = (amount: number) => Math.min(1, Math.max(0, amount / FULL[value.kind]));
+    return {
+      kind: value.kind,
+      label: labels[value.kind],
+      text: textOf(value.kind, value.value),
+      part: partOf(value.value),
+      worn: value.worn === null ? null : partOf(value.worn),
+      difference: differenceOf(value),
+    };
+  });
+  return { rows, against: against === null ? "" : texts.facts.against.replace("{item}", itemName(content, against)), traits: traitsOf(content, id) };
+}
+
+export interface Hardness {
+  /** Stoffe, die dieses Werkzeug aus dem Fels holt. */
+  readonly manages: readonly ItemId[];
+  readonly tooHard: readonly ItemId[];
+}
+
+/** Was ein Werkzeug schafft. Bauteile zählen nicht, die nimmt man auch mit der Hand wieder mit. */
+export function hardnessOf({ items, tiles }: GameContent, miningPower: number): Hardness {
+  const materials = new Set(items.filter(({ kind }) => kind === "material").map(({ id }) => id));
+  const needs = new Map<ItemId, number>();
+  for (const { mining } of tiles) {
+    for (const { item } of mining?.drops ?? []) if (materials.has(item)) needs.set(item, Math.min(needs.get(item) ?? Infinity, mining?.power ?? 0));
+  }
+  const all = [...needs];
+  return { manages: all.filter(([, power]) => power <= miningPower).map(([item]) => item), tooHard: all.filter(([, power]) => power > miningPower).map(([item]) => item) };
+}
