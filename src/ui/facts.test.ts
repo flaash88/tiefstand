@@ -39,6 +39,13 @@ describe("Werte und Vergleich", () => {
     expect(row?.difference?.isBetter).toBe(true);
   });
 
+  it("nennt bei Kleidung Schutz und Wirkung mit Einheit", () => {
+    const shown = (id: string) => factsOf(content, start, id).rows.map(({ kind, text }) => [kind, text]);
+    expect(shown("sailcloth-cap")).toEqual([["protection", "2 %"], ["stormSightTiles", "3 Felder"]]);
+    expect(shown("sailcloth-trousers")).toEqual([["protection", "3 %"], ["climbFactor", "×1,25"]]);
+    expect(shown("sailcloth-boots")).toEqual([["protection", "1 %"], ["stealth", "25 %"]]);
+  });
+
   it("hält jeden Balken und jeden Strich im Rahmen und lässt keinen Text leer", () => {
     for (const { id } of content.items) {
       for (const { label, text, part, worn } of factsOf(content, armed, id).rows) {

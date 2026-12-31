@@ -95,6 +95,7 @@ describe.each(players)("Materialkette im Riff, $mode", ({ ids }) => {
     for (const id of beforeCombat) craft(id);
     for (const id of fittings) craft(id);
     for (const id of clothes) craft(id);
+    expect(game.focus().outfit).toMatchObject({ head: "sailcloth-cap", chest: "sailcloth-jacket", legs: "sailcloth-trousers", feet: "sailcloth-boots" });
     const beforeMealAir = game.player().airSeconds;
     game.command("a", { type: "eat", item: "algae-soup" });
     game.run(1.3 + reef.tuning.air.refillSeconds);

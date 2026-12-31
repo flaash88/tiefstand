@@ -105,7 +105,8 @@ function breathe(step: Step, id: PlayerId): void {
 
   const airSeconds = player.airSeconds - STEP_SECONDS;
   if (airSeconds > 0) {
-    updatePlayer(step, id, { maxAirSeconds, airSeconds });
+    // Was man unter Wasser ablegt oder was dort nachlässt, reicht noch bis zum Auftauchen.
+    updatePlayer(step, id, { maxAirSeconds: Math.max(player.maxAirSeconds, maxAirSeconds), airSeconds });
     if (player.airSeconds >= air.warningSeconds && airSeconds < air.warningSeconds) emit(step, "airLow", { player: id, airSeconds });
     return;
   }

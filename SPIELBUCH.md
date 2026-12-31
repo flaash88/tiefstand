@@ -555,7 +555,7 @@ Bett, Tisch, Stuhl, Bank, Regal, Teppich, Vorhang, Bild, Ofen, Kessel, Blumenkas
 **Anziehen und Ablegen,** seit F19:
 
 - **Neues zieht sich von selbst an,** wenn sein Platz leer ist. Was man schon trägt, bleibt an, nur besseres Tauchzeug löst das alte ab. Was man ablegt, bleibt abgelegt. Es liegt weiter in der Tasche. In Truhen kommt Kleidung so wenig wie Waffen.
-- **Luft gibt es nur am Platz für Luft.** Wer die Lufttasche ablegt, taucht mit der eigenen Lunge.
+- **Luft gibt es nur am Platz für Luft.** Wer die Lufttasche ablegt, taucht mit der eigenen Lunge. Legt man sie unter Wasser ab, reicht ihre Luft noch bis zum Auftauchen.
 - **Schutz wird nicht gerundet,** sonst merkte man ein einzelnes Teil bei kleinen Treffern gar nicht.
 - **Stiefel helfen beim Anschleichen:** Schaut ein Gegner her, sieht er einen so weit wie immer. Kehrt er einem den Rücken, hört er einen in Stiefeln erst auf drei Viertel der Strecke. Wer einen schon bemerkt hat, vergisst einen nicht.
 

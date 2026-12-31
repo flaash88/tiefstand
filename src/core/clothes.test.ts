@@ -53,6 +53,13 @@ describe("Die sechs Plätze", () => {
     expect(g.rejections()).toEqual([]);
   });
 
+  it("merken sich jedes Ablegen für sich", () => {
+    const g = start({ cap: 1, jacket: 1 });
+    g.command("a", { type: "takeOff", slot: "chest" });
+    g.command("a", { type: "takeOff", slot: "head" });
+    expect(g.focus().outfit).toEqual(NOTHING);
+  });
+
   it("nehmen nichts, was man nicht hat oder nicht anziehen kann", () => {
     const g = start({ chalk: 1 });
     g.command("a", { type: "wear", item: "jacket" });
@@ -96,6 +103,14 @@ describe("Frisch Gecraftetes", () => {
     expect(g.rejections()).toEqual(["alreadyDone"]);
   });
 
+  it("lässt bei der Luft das Bessere an", () => {
+    const g = start({ tank: 1, chalk: 1 });
+    g.command("a", { type: "wear", item: "tank" });
+    g.command("a", { type: "craft", recipe: "bottle" });
+    g.step();
+    expect(g.player().maxAirSeconds).toBe(55);
+  });
+
   it("ersetzt bei der Luft das Schlechtere", () => {
     const g = start({ bottle: 1, chalk: 1 });
     g.command("a", { type: "wear", item: "bottle" });
@@ -113,6 +128,20 @@ describe("Luft", () => {
     g.step();
     expect(g.player().maxAirSeconds).toBe(40);
     g.command("a", { type: "takeOff", slot: "air" });
+    g.step();
+    expect(g.player()).toMatchObject({ maxAirSeconds: 30, airSeconds: 30 });
+  });
+
+  it("reicht nach dem Ablegen unter Wasser noch bis zum Auftauchen", () => {
+    const g = start({ tank: 1 }, undefined, ["......", "......", "##....", "##....", "##....", "######"], 2);
+    const shore = g.player().position;
+    g.patchPlayer("a", { position: { x: 4, y: 5 }, airSeconds: 55 });
+    g.command("a", { type: "takeOff", slot: "air" });
+    g.step();
+    expect(g.player().maxAirSeconds).toBe(55);
+    expect(g.player().airSeconds).toBeGreaterThan(50);
+    expect(g.player().airSeconds).toBeLessThan(55);
+    g.patchPlayer("a", { position: shore, velocity: { x: 0, y: 0 } });
     g.step();
     expect(g.player()).toMatchObject({ maxAirSeconds: 30, airSeconds: 30 });
   });
