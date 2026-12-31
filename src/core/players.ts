@@ -121,7 +121,8 @@ function interact(step: Step, id: PlayerId): void {
 
   const { collectedPickups, foundVoices } = step.state.progress;
   if (object.kind === "pickup") {
-    updateProgress(step, { collectedPickups: [...collectedPickups, object.id] });
+    if (!collectedPickups.includes(object.id)) updateProgress(step, { collectedPickups: [...collectedPickups, object.id] });
+    if (object.forEach) updatePlayer(step, id, { finds: [...(player.finds ?? []), object.id] });
     gather(step, id, object.contents);
     emit(step, "itemCollected", { player: id, ...object.contents, source: "pickup" });
   }

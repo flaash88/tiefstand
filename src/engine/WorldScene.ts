@@ -147,7 +147,7 @@ export class WorldScene extends Phaser.Scene {
     const rect = this.shownRect();
     const layers = this.landscape?.update({ area, rect, seconds, world, state, moment, colors, mouths: this.mouths() });
     this.tiles.update(area, world, state);
-    this.objects.update(area, state);
+    this.objects.update(area, state, state.players.find(({ id }) => id === this.session.localPlayer));
     this.placed.update(seconds);
     this.bundles.update(seconds, deltaMs / 1000);
     this.water.update(area, world, state, colors);

@@ -168,9 +168,15 @@ function strike(step: Step, actor: StrandedState, def: SpeciesDef, isOver: boole
           : reaches(step.content, actor.position, side, def, player.position, attack.reach) &&
             isLineOpen(step.worldOf(step.state), middleOf(actor, def), { x: player.position.x, y: player.position.y - step.content.tuning.player.height / 2 });
       if (!isHit) continue;
-      const hasHit = hurtPlayer(step, player.id, { by: def.id, damage: attack.damage, from: actor.position, knockback: attack.knockback });
+      const { damage, knockback, breaksGuard } = attack;
+      const outcome = hurtPlayer(step, player.id, { by: def.id, attacker: actor.id, damage, from: actor.position, knockback, breaksGuard });
       const { action } = findStranded(step.state, actor.id) ?? actor;
-      if (hasHit) updateStranded(step, actor.id, { action: { ...action, struck: [...(action.struck ?? []), player.id] } });
+      if (outcome === "caught") {
+        // Der Angriff ist vorbei, auch für alle anderen, die er noch getroffen hätte.
+        updateStranded(step, actor.id, { action: goOn("open", action) });
+        return STILL;
+      }
+      if (outcome === "hurt") updateStranded(step, actor.id, { action: { ...action, struck: [...(action.struck ?? []), player.id] } });
     }
   }
   const { action } = findStranded(step.state, actor.id) ?? actor;

@@ -121,7 +121,7 @@ const nodes = list(shape({ id: checkId, speaker, lines }, { next: checkId, choic
 const objects = list(tagged("kind", {
   spawn: {}, radio: {}, harbor: { width: count, height: count }, sluice: { repairCost: list(stack), lowersToY: whole },
   voice: { voice: checkId }, stranded: { species: checkId }, pickup: { contents: stack }, prop: { look: checkId, usable: bool },
-}, { id: checkId, x: whole, y: whole }, { when: conditions, entrance: tilePosition }), 1);
+}, { id: checkId, x: whole, y: whole }, { when: conditions, entrance: tilePosition }, { pickup: { forEach: bool } }), 1);
 
 const questTarget = tagged("to", {
   object: { object: checkId },
@@ -137,7 +137,7 @@ const attack = tagged("kind", {
   strike: { activeSeconds: positive, recoverSeconds: zeroOrMore },
   shot: { speed: positive, cycleSeconds: positive },
 }, { windupSeconds: positive, damage: positive, reach: positive, knockback: zeroOrMore }, {}, {
-  strike: { around: bool, pulls: bool, breaksCrust: bool, knocksDown: bool },
+  strike: { around: bool, pulls: bool, breaksCrust: bool, knocksDown: bool, wide: bool, counters: shape({}, { wetThrowFactor: positive }) },
   shot: { close: shape({ within: positive, factor: ratio }), leashSeconds: positive },
 });
 const pour = shape({
@@ -151,7 +151,7 @@ const species = shape({
   attack: shape({
     damage: positive, reach: zeroOrMore, announceSeconds: numberIn(0.4, Infinity),
     attackSeconds: positive, openSeconds: positive, pauseSeconds: positive, knockback: zeroOrMore,
-  }, { speed: positive }),
+  }, { speed: positive, breaksGuard: bool }),
 }, {
   crustHits: count, wetSpeedFactor: ratio,
   wetFlight: shape({ seconds: positive, snapAfterSeconds: zeroOrMore }),
@@ -204,7 +204,7 @@ export const formats: Readonly<Record<string, Check>> = {
       width: positive, height: positive, runSpeed: positive, climbSpeed: positive, swimSpeed: positive, jumpHeight: positive,
       jumpGraceSeconds: zeroOrMore, jumpBufferSeconds: zeroOrMore, gravity: positive, maxFallSpeed: positive,
       waterGravityFactor: ratio, reach: positive,
-    }),
+    }, { buildReach: positive }),
     air: shape({ baseSeconds: positive, warningSeconds: zeroOrMore, refillSeconds: positive }),
     water: shape({ loweringSeconds: positive }),
     time: shape({ dayLengthSeconds: positive, startMinuteOfDay: zeroOrMore }),

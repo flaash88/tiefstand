@@ -1,6 +1,6 @@
 import type * as Phaser from "phaser";
-import { TILE_SIZE, type ArtProvider, type GameState, type MapObject, type ObjectCondition } from "../contracts";
-import { isPresent } from "../core/objects";
+import { TILE_SIZE, type ArtProvider, type GameState, type MapObject, type ObjectCondition, type PlayerState } from "../contracts";
+import { isPresentFor } from "../core/objects";
 import type { Stage } from "./Stage";
 import { addTexture } from "./textures";
 import type { TileArea } from "./TileLayer";
@@ -21,9 +21,9 @@ export class ObjectLayer {
     private readonly depthOf: (object: MapObject) => number,
   ) {}
 
-  update(area: TileArea, state: GameState): void {
+  update(area: TileArea, state: GameState, viewer?: PlayerState): void {
     for (const object of this.objects) {
-      if (!isNear(area, object) || !isPresent(state, object)) {
+      if (!isNear(area, object) || !isPresentFor(state, viewer, object)) {
         this.images.get(object)?.setVisible(false);
         continue;
       }

@@ -85,6 +85,8 @@ export interface PlayerState {
   readonly trail?: readonly Vec2[];
   /** So lange geht „Ich stecke fest“ noch nicht wieder. Fehlt es, geht es sofort. */
   readonly unstickSeconds?: number;
+  /** Funde, die dieser Spieler schon hat, siehe `PickupObject.forEach`. Fehlt es, hat er noch keinen. */
+  readonly finds?: readonly ObjectId[];
   /** Fehlt oder `null`: Die Figur redet mit niemandem, der in der Welt steht. */
   readonly talk?: TalkState | null;
   /** Bauteil, das `InputFrame.build` als Nächstes setzt. */

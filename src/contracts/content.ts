@@ -263,6 +263,8 @@ export interface VoiceObject extends MapObjectBase {
 /** Einmalig aufzuheben, im Koop von einem der Spieler. */
 export interface PickupObject extends MapObjectBase {
   readonly kind: "pickup";
+  /** Ein Fund: Jeder Spieler bekommt ihn einmal, auch wer erst später dazukommt. Danach ist er nur für diesen Spieler weg. */
+  readonly forEach?: boolean;
   readonly contents: ItemStack;
 }
 

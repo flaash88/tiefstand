@@ -1,5 +1,6 @@
 import {
   STEP_SECONDS,
+  type ActorId,
   type AttackAction,
   type CommandFailure,
   type Difficulty,
@@ -14,6 +15,7 @@ import {
   type PlayerId,
   type PlayerState,
   type SpeciesId,
+  type StrikeDef,
   type Vec2,
   type WeaponDef,
 } from "../contracts";
@@ -26,7 +28,7 @@ import { isSwimming, type Drive } from "./movement";
 import { isInHarbor } from "./objects";
 import { aimsAtWater, hasWaterNear, pour, pourPath } from "./pouring";
 import { emit, findPlayer, updatePlayer, type Step } from "./step";
-import { aimOfFighter, harpoonOf, shoot, shotPath, strikeGround, sweep } from "./striking";
+import { aimOfFighter, counter, harpoonOf, shoot, shotPath, strikeGround, sweep } from "./striking";
 import type { World } from "./world";
 
 /** So lange merkt sich die Figur einen etwas zu frühen Druck. */
@@ -265,6 +267,9 @@ function attack(step: Step, id: PlayerId, before: AttackAction): void {
     if (isDue(action.elapsedSeconds, def.activeSeconds)) {
       if (action.struck.length === 0) emit(step, "attackMissed", { player: id, weapon: weapon.id, heavy: action.heavy });
       action = { ...action, phase: "recover", elapsedSeconds: 0 };
+    } else if (def.counters) {
+      // Wer sich quer stellt, wartet auf den Angriff. Was dann geschieht, steht bei `hurtPlayer`.
+      return updateFighter(step, id, { action });
     } else {
       const struck = sweep(step, id, action, def);
       // Nur im ersten Augenblick, sonst hagelt es Funken.
@@ -321,18 +326,47 @@ export function trajectoryOf(content: GameContent, state: GameState, world: Worl
 
 export interface Injury {
   readonly by: SpeciesId;
+  /** Wer angreift. Er kann schon fort sein, wenn sein Geschoss ankommt. */
+  readonly attacker: ActorId;
   readonly damage: number;
   /** Von hier kommt der Stoß. */
   readonly from: Vec2;
   readonly knockback: number;
+  readonly breaksGuard?: boolean;
 }
 
-/** Trifft eine Figur, wenn sie gerade zu treffen ist. Meldet, ob es gesessen hat. */
-export function hurtPlayer(step: Step, id: PlayerId, { by, damage: strength, from, knockback }: Injury): boolean {
+/** Hält die Figur gerade etwas quer, das diesen Angriff abfängt? Von hinten hilft es nicht. */
+function guardAgainst(content: GameContent, { position, facing, fighter }: PlayerState, { from, breaksGuard }: Injury): { weapon: ItemId; strike: StrikeDef } | null {
+  const action = fighter?.action;
+  if (breaksGuard || action?.kind !== "attack" || action.phase !== "strike") return null;
+  const weapon = content.items.find(({ id }) => id === action.weapon);
+  const strike = weapon?.kind === "weapon" ? weapon[action.heavy ? "heavy" : "light"] : undefined;
+  if (strike?.kind !== "strike" || !strike.counters) return null;
+  const ahead = (from.x - position.x) * (facing === "right" ? 1 : -1);
+  return ahead >= -content.tuning.player.width / 2 ? { weapon: action.weapon, strike } : null;
+}
+
+/** Fängt den Angriff ab und schlägt zurück. Danach schwingt die Figur nach und ist wieder zu treffen. */
+function catchAttack(step: Step, id: PlayerId, { by, attacker, from }: Injury, { weapon, strike }: { weapon: ItemId; strike: StrikeDef }): void {
+  const action = findPlayer(step.state, id)?.fighter?.action;
+  if (action?.kind !== "attack") return;
+  emit(step, "attackCaught", { player: id, weapon, by, from });
+  const isStruck = counter(step, id, attacker, weapon, strike);
+  updateFighter(step, id, { action: { ...action, phase: "recover", elapsedSeconds: 0, struck: isStruck ? [attacker] : [] } });
+}
+
+/** Trifft eine Figur, wenn sie gerade zu treffen ist. `caught`: Sie hat den Angriff abgefangen. */
+export function hurtPlayer(step: Step, id: PlayerId, injury: Injury): "hurt" | "caught" | "missed" {
+  const { by, damage: strength, from, knockback } = injury;
   const player = findPlayer(step.state, id);
   const { combat } = step.content.tuning;
   // Im Hafen ist man sicher, auch vor einem Angriff, der draußen begonnen hat.
-  if (!player?.fighter || !combat || isSafe(player) || isInHarbor(step.content, step.state, player)) return false;
+  if (!player?.fighter || !combat || isSafe(player) || isInHarbor(step.content, step.state, player)) return "missed";
+  const guard = guardAgainst(step.content, player, injury);
+  if (guard) {
+    catchAttack(step, id, injury, guard);
+    return "caught";
+  }
   const { health: before, maxHealth } = player.fighter;
   const health = Math.max(0, Math.round(before - strength * hurtFactorOf(step.content, player)));
   const side = player.position.x < from.x ? -1 : 1;
@@ -345,7 +379,7 @@ export function hurtPlayer(step: Step, id: PlayerId, { by, damage: strength, fro
   const low = maxHealth * LOW_HEALTH;
   if (before >= low && health < low && health > 0) emit(step, "healthLow", { player: id, health });
   if (health === 0) blackOut(step, id, "health");
-  return true;
+  return "hurt";
 }
 
 // ---- Befehle ----
