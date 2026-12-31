@@ -25,7 +25,7 @@ describe("Woher ein Stoff kommt", () => {
 
   it("sagt nichts zu Beute und Selbstgemachtem", () => {
     expect(origins.get("crab-claw")).toBeUndefined();
-    expect(origins.get("pickaxe")).toBeUndefined();
+    expect(origins.get("air-pouch")).toBeUndefined();
   });
 
   it("nimmt die früheste Stufe", () => {
