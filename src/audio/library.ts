@@ -1,6 +1,6 @@
 import { renderBossMusic, type RenderedBossMusic } from "./music/boss";
 import { renderFragments, type RenderedMusic } from "./music/fragments";
-import { renderPiece, type DayPiece, type RenderedPiece } from "./music/pieces";
+import { renderPiece, type PieceId, type RenderedPiece } from "./music/pieces";
 import { renderRhythms, type RenderedRhythm } from "./music/rhythm";
 import { partsOf, renderPart, SOUND_NAMES, TAKES, takesOf, type SoundName } from "./sounds";
 import { caveEcho, noiseLoop, staticLoop, type Samples } from "./synth";
@@ -58,6 +58,6 @@ export function* renderBoss(): Generator<Rendered> {
 }
 
 /** Ein ganzes Stück ist eine Minute lang und belegt zwölf Megabyte. Gerechnet wird es erst kurz bevor es erklingt. */
-export function* renderDaily(piece: DayPiece): Generator<Rendered> {
+export function* renderWhole(piece: PieceId): Generator<Rendered> {
   yield { kind: "piece", piece: renderPiece(piece) };
 }
