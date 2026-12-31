@@ -12,7 +12,7 @@ import type { Page, PageTools } from "./page";
 import { fits, placeOf, PLACES } from "./places";
 import type { Group } from "./recipes";
 import { drawPlace, drawSign } from "./signs";
-import { countOf, isSingle, itemDef, itemName, ownPlayer, pricedFor } from "./views";
+import { countOf, crafterOf, isSingle, itemDef, itemName, ownPlayer, pricedFor } from "./views";
 
 const DULL = [203, 178, 135] as const;
 /** Der zweite Klick auf dasselbe Ding nimmt es in die Hand, wenn er so schnell kommt. */
@@ -28,7 +28,7 @@ const verbOf = (def: ItemDef): Verb | null => {
   if (def.kind === "food") return "eat";
   if (def.kind === "gadget") return "wear";
   if (def.kind === "tool") return def.miningPower === undefined ? null : "hold";
-  return def.kind === "placeable" || def.kind === "weapon" ? "hold" : null;
+  return def.kind === "placeable" || def.kind === "fixture" || def.kind === "weapon" ? "hold" : null;
 };
 
 /** Die Tasche: links alles, was man dabeihat, rechts das gewählte Ding und wofür man es braucht. */
@@ -64,7 +64,7 @@ export function createBagPage(game: GameHandle, { tooltip, hands, hotbar, memory
       onRightClick(node, () => {
         select(id, false);
         // Mit einem Bauteil in der Hand will man hinaus. Alles andere geht auch mit offener Tasche.
-        if (kind !== "placeable") return use();
+        if (kind !== "placeable" && kind !== "fixture") return use();
         if (!hands.isUsed(id)) hands.use(id);
         close();
       });
@@ -230,7 +230,7 @@ export function createBagPage(game: GameHandle, { tooltip, hands, hotbar, memory
       useButton.classList.toggle("ready", true);
     }
     const isAnswer = said?.item === id;
-    setText(hint, isAnswer ? (said?.text ?? "") : def.kind === "placeable" ? texts.carried.build : def.kind === "tool" && verb === null ? texts.desk.tool : "");
+    setText(hint, isAnswer ? (said?.text ?? "") : def.kind === "placeable" || def.kind === "fixture" ? texts.carried.build : def.kind === "tool" && verb === null ? texts.desk.tool : "");
     hint.classList.toggle("answer", isAnswer);
     hint.classList.toggle("hidden", !hint.textContent && def.kind === "tool");
 
@@ -244,7 +244,7 @@ export function createBagPage(game: GameHandle, { tooltip, hands, hotbar, memory
     }
     off.classList.toggle("hidden", !(player.hotbar?.places.includes(id) ?? false));
 
-    const found = usesOf(pricedFor(game), id, player, inHarbor, game.state.progress.stations);
+    const found = usesOf(pricedFor(game), id, crafterOf(game), inHarbor, game.state.progress.stations);
     const sluices = sluicesFor(id);
     usedFor.classList.toggle("hidden", found.length + sluices.length === 0);
     const wanted = JSON.stringify([id, sluices, found]);
@@ -342,11 +342,14 @@ export function createBagPage(game: GameHandle, { tooltip, hands, hotbar, memory
     update(player: PlayerState, isInHarbor: boolean) {
       inHarbor = isInHarbor;
       // Frische Beute liegt beim Öffnen schon vorn, samt dem, was man daraus gleich bauen kann.
-      if (seen.length === 0) selected = lootToShow(pricedFor(game), news().items, player, inHarbor, game.state.progress.stations) ?? selected;
+      if (seen.length === 0) {
+        const fresh = new Set([...news().items].filter((id) => countOf(player.inventory, id) > 0));
+        selected = lootToShow(pricedFor(game), fresh, crafterOf(game), inHarbor, game.state.progress.stations) ?? selected;
+      }
       noteSeen();
       markNew();
       const { progress } = game.state;
-      const now = [player.inventory, inHarbor, progress.stations, progress.crafted, player.selectedPlaceable, player.hotbar, player.fighter?.equipment, player.fighter?.hand, player.fighter?.charges, progress.repairedSluices, progress.openedSluices];
+      const now = [player.inventory, crafterOf(game).inventory, inHarbor, progress.stations, progress.crafted, player.selectedPlaceable, player.hotbar, player.fighter?.equipment, player.fighter?.hand, player.fighter?.charges, progress.repairedSluices, progress.openedSluices];
       if (now.every((value, index) => value === seen[index])) return;
       const isFirst = seen.length === 0;
       seen = now;

@@ -72,6 +72,10 @@ export interface GameEventMap {
   /** „Ich stecke fest“ hat die Figur versetzt. */
   playerUnstuck: ByPlayer & { from: Vec2; to: Vec2 };
   tileBuilt: ByPlayer & TilePos & { tile: TileId };
+  /** Tür geöffnet oder geschlossen, Wegzeichen gedreht. Bei zwei Feldern Höhe zählt das untere. */
+  tileTurned: ByPlayer & TilePos & { from: TileId; to: TileId };
+  /** Die Tür geht nicht zu, weil jemand oder etwas darin steht. */
+  tileTurnBlocked: ByPlayer & TilePos & { tile: TileId };
 
   playerJumped: ByPlayer;
   /** `speed` in Feldern pro Sekunde beim Aufkommen. */
@@ -129,6 +133,12 @@ export interface GameEventMap {
   difficultyChanged: ByPlayer & { difficulty: Difficulty };
   /** Etwas mit eigenem Zustand steht jetzt da, siehe `PlacedState`. */
   fixtureBuilt: ByPlayer & TilePos & { placed: PlacedId; item: ItemId };
+  /** Wieder abgebaut, das Ding liegt in der Tasche. */
+  fixtureTaken: ByPlayer & TilePos & { placed: PlacedId; item: ItemId };
+  /** Jemand hat eine Truhe geöffnet. */
+  storageOpened: ByPlayer & { storage: PlacedId };
+  itemsStored: ByPlayer & { storage: PlacedId; items: readonly ItemStack[] };
+  itemsTaken: ByPlayer & { storage: PlacedId; items: readonly ItemStack[] };
   /** Die Figur ruht sich aus und wacht künftig hier auf. */
   restPlaceUsed: ByPlayer & { restPlace: PlacedId };
   stationBuilt: ByPlayer & { station: StationId };

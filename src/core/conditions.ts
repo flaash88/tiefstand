@@ -17,6 +17,8 @@ export function conditionHolds(state: GameState, condition: Condition, actor: Pl
       return progress.openedSluices.includes(condition.sluice);
     case "collected":
       return progress.collectedPickups.includes(condition.pickup);
+    case "stationBuilt":
+      return progress.stations?.includes(condition.station) ?? false;
     case "voiceFound":
       return progress.foundVoices.includes(condition.voice);
     case "messageReceived":

@@ -11,6 +11,7 @@ import {
   type Moment,
   type SceneryDef,
   type SurfaceArt,
+  type TileDef,
   type Vec2,
 } from "../../contracts";
 import { allHold } from "../../core/conditions";
@@ -103,6 +104,8 @@ export class Landscape {
     private readonly content: GameContent,
     private readonly worldOf: (ground: Pick<GameState, "water" | "tileChanges">) => World,
     private readonly snap: (value: number) => number,
+    /** Steht vor dem Gelände statt darin. */
+    private readonly isPiece: (tile: TileDef) => boolean = () => false,
   ) {
     this.far = stage.blendsLayers ? farLayers(art) : [];
     this.startSurfaceY = content.map.startSurfaceY;
@@ -146,6 +149,8 @@ export class Landscape {
 
   /** Hat dieses Feld ganz gewachsenes Gelände? Sonst müssen es einzelne Kacheln tun. Gilt ab dem letzten `update`. */
   covers(x: number, y: number, world: World): boolean {
+    const def = world.defAt(x, y);
+    if (def && this.isPiece(def)) return false;
     return coversRow(this.versionsOf(blockIndex(blockOf(x), blockOf(y), world)), y, this.dryY);
   }
 
@@ -216,7 +221,7 @@ export class Landscape {
     const range = `${first?.index}-${last?.index}`;
     if ((known?.from ?? null) === ground && (!known || known.range === range)) return false;
     this.terrains[phase] =
-      ground && first && last ? { from: ground, range, terrain: readTerrain(this.worldOf(ground), ground.water, this.startSurfaceY, areaOfBlocks(first, last)) } : null;
+      ground && first && last ? { from: ground, range, terrain: readTerrain(this.worldOf(ground), ground.water, this.startSurfaceY, areaOfBlocks(first, last), this.isPiece) } : null;
     return true;
   }
 

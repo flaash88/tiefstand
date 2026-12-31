@@ -264,6 +264,7 @@ export const mountAudio: MountAudio = (game) => {
     // Alles auf einmal wieder da, das klingt wie ein Geschenk.
     events.on("bundleCollected", ({ player }) => player === game.localPlayer && collected("gift")),
     events.on("itemCrafted", ({ player }) => player === game.localPlayer && play("craft")),
+    events.on("stationBuilt", ({ player }) => player === game.localPlayer && play("craft")),
     events.on("waterLoweringStarted", ({ sluice }) => {
       const gate = game.content.map.objects.find(({ id }) => id === sluice);
       if (gate) playAt("gate", { x: gate.x + 0.5, y: gate.y });

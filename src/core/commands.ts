@@ -11,6 +11,7 @@ import {
   type PlayerState,
   type RecipeId,
   type SluiceObject,
+  type StationId,
   type TuneRadioCommand,
 } from "../contracts";
 import { chooseFate, withdrawFates } from "./bossFate";
@@ -23,6 +24,7 @@ import { addItems, hasItems } from "./inventory";
 import { isInHarbor, isInReach, isPresent } from "./objects";
 import { chooseSleep } from "./sleeping";
 import { emit, findPlayer, updatePlayer, updateProgress, type Step } from "./step";
+import { labelStorage, pay, storeItem, storeMatching, takeItem } from "./storage";
 import { unstick } from "./unstick";
 
 /** Führt einen Befehl aus. Befehle von Unbekannten und Ausgestiegenen bleiben ohne Wirkung. */
@@ -74,8 +76,16 @@ function execute(step: Step, player: PlayerState, command: GameCommand): Command
       return setMapSign(step, player, command);
     case "removeMapSign":
       return removeMapSign(step, command.at);
+    case "storeItem":
+      return storeItem(step, player, command);
+    case "takeItem":
+      return takeItem(step, player, command);
+    case "storeMatching":
+      return storeMatching(step, player, command.storage);
+    case "labelStorage":
+      return labelStorage(step, player, command);
     case "buildStation":
-      return "notImplemented";
+      return buildStation(step, player, command.station);
   }
 }
 
@@ -88,12 +98,25 @@ function craft(step: Step, player: PlayerState, id: RecipeId): CommandFailure | 
   const isGear = made?.kind === "weapon" || made?.kind === "gadget";
   // Ein zweites gleiches Werkzeug bringt nichts und könnte Material kosten, das man noch braucht.
   if ((isGear || made?.kind === "tool") && hasItems(player.inventory, { item: recipe.result.item, count: 1 })) return "alreadyDone";
-  const paid = useUp(player, costFor(step.content, step.state, player.id, recipe));
-  if (!paid) return "missingItems";
+  if (!pay(step, player.id, costFor(step.content, step.state, player.id, recipe))) return "missingItems";
   noteCrafted(step, player.id, recipe);
-  updatePlayer(step, player.id, { ...paid, inventory: addItems(paid.inventory, recipe.result) });
+  const { inventory } = findPlayer(step.state, player.id) ?? player;
+  updatePlayer(step, player.id, { inventory: addItems(inventory, recipe.result) });
   emit(step, "itemCrafted", { player: player.id, recipe: id, result: recipe.result });
   if (isGear) fillEmptySlot(step, player.id, made);
+  return null;
+}
+
+/** Einmal für alle, und wer es bezahlt, ist egal. */
+function buildStation(step: Step, player: PlayerState, id: StationId): CommandFailure | null {
+  const station = step.content.stations?.find((candidate) => candidate.id === id);
+  if (!station) return "unknownId";
+  const { stations = [] } = step.state.progress;
+  if (stations.includes(id)) return "alreadyDone";
+  if (!isInHarbor(step.content, step.state, player)) return "wrongPlace";
+  if (!pay(step, player.id, station.cost)) return "missingItems";
+  updateProgress(step, { stations: [...stations, id] });
+  emit(step, "stationBuilt", { player: player.id, station: id });
   return null;
 }
 

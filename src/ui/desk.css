@@ -197,6 +197,28 @@
 /* Daraus wird gleich etwas. */
 .use.at-hand small { color: var(--brass); }
 
+/* ---- Truhe ---- */
+
+#ui .chest-name { all: unset; flex: 1; min-width: 0; height: 28px; padding: 0 4px; font: 400 var(--t2)/1 var(--pixel); color: var(--salt); border-bottom: 2px solid var(--line-dim); cursor: text; pointer-events: auto; user-select: text; -webkit-user-select: text; }
+#ui .chest-name:focus { border-color: var(--salt); }
+#ui .chest-name::placeholder { color: var(--salt); opacity: 1; }
+.swatches { flex: none; display: flex; gap: 9px; }
+#ui .swatch { --frame: var(--line-dim); width: 18px; height: 18px; min-height: 0; background: var(--paint); box-shadow: var(--edge); }
+#ui .swatch[aria-pressed="true"] { --frame: var(--salt); }
+.chest .workspace { --gap: 20px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.chest-side { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+#ui .chest-side h2 { display: flex; align-items: center; gap: 8px; min-height: 18px; margin: 0 0 4px 4px; }
+.chest-side kbd { position: static; }
+.chest-side kbd.hidden { display: none; }
+.chest .cells { min-height: calc(2 * var(--cell) + var(--cell-gap)); align-content: flex-start; }
+.chest .cells:has(+ .nothing:not(.hidden)) { display: none; }
+#ui .chest .nothing { min-height: calc(2 * var(--cell) + var(--cell-gap)); padding: 8px 4px; box-sizing: border-box; }
+#ui .chest .nothing.hidden { display: none; }
+.chest .act { position: static; margin-top: 10px; }
+#ui .chest .hint { min-height: 1.4em; padding: 10px 0 2px; text-align: center; color: var(--salt-dim); }
+#ui .chest .hint.nod { color: var(--salt); animation: nod 0.24s steps(4); }
+.costs .split { display: block; margin-top: 3px; font-size: var(--small); line-height: 1.2; color: var(--salt-dim); }
+
 /* ---- Ziehen ---- */
 
 /* Sonst fiele, was in einer Lücke landet, durch die Leiste in die Welt. */

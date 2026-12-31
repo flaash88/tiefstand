@@ -1,4 +1,5 @@
 import type { ItemDef, PixelImage } from "../contracts";
+import { drawPieceIcon } from "./pieces";
 
 /** Kleine Bilder für die Oberfläche: Gegenstände, Tastensymbole und die runden Knöpfe. Alle aus Code, wie der Rest. */
 
@@ -365,6 +366,23 @@ const ITEMS: Readonly<Record<string, readonly [readonly string[], Palette]>> = {
     ],
     CAMP,
   ],
+  chest: [
+    [
+      "............",
+      "..oooooooo..",
+      ".ollslllsmo.",
+      "ollmsmmmsmdo",
+      "olmmsmmmsmdo",
+      "oooooswooooo",
+      "olmmoswosmdo",
+      "ommmsoommmdo",
+      "odddsdddsddo",
+      "olmmsmmmsmdo",
+      "odddsdddsddo",
+      "oooooooooooo",
+    ],
+    { ...WOOD, s: 0x5b6b78, w: 0xc0ccd3 },
+  ],
   salt: [
     [
       "......kk....",
@@ -530,6 +548,8 @@ export function drawGlyph(name: GlyphName): PixelImage {
 export function drawItem(item: ItemDef): PixelImage {
   const own = ITEMS[item.id];
   if (own) return fromRows(...own);
+  const piece = drawPieceIcon(item.id);
+  if (piece) return piece;
   return fromRows(item.kind === "material" ? LUMP : CRATE, tinted(item.id));
 }
 
