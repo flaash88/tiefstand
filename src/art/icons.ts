@@ -24,6 +24,8 @@ const SOUP: Palette = { k: 0x2a1c1a, g: 0x4fa36a, m: 0x2f7a58, l: 0xa9dc8f, b: 0
 const CAMP: Palette = { k: 0x2a211f, c: 0xece0c4, s: 0xccba98, d: 0x806e5c, L: 0xffce70, R: 0xc4683e, r: 0xe08a56, b: 0x7c4a38, o: 0x9a6f47 };
 const SALTS: Palette = { k: 0x4b4242, w: 0xfcf6e2, l: 0xf0e4c8, c: 0xdccfb0, s: 0xb0a080 };
 const SHELL: Palette = { k: 0x3a1a1c, l: 0xf0a878, m: 0xd0664a, h: 0xf7d0a6, d: 0x94402f };
+/** Aus Beute gebaut: dieselbe Schale, dazu Wrackblech oder Kalk. */
+const BEAST_GEAR: Palette = { ...SHELL, s: 0xd5e2da, i: 0x8fa3a5, g: 0x56666f, r: 0x58b27c, c: 0xf0e4c8, b: 0xb7a585 };
 const VENOM: Palette = { k: 0x1f3328, l: 0xcee896, w: 0xf4ffd8, m: 0x8ebe78, g: 0xb6dc88, d: 0x548058, o: 0xb98a7c, e: 0xdcb9a6 };
 const SALT: Palette = { x: 0xf3ead4, o: 0x24404d };
 
@@ -313,6 +315,40 @@ const ITEMS: Readonly<Record<string, readonly [readonly string[], Palette]>> = {
       "..kkkkkkkk..",
     ],
     GEAR,
+  ],
+  "ledge-clamp": [
+    [
+      "....kkkk..rr",
+      "...ksiigkrr.",
+      "...kikkgrr..",
+      ".kkkiiggkkk.",
+      "ksiiiiiiiggk",
+      "khlmkkkkmmdk",
+      "khlk....kmdk",
+      "khlk....kmdk",
+      "khlmk..kmmdk",
+      ".khlk..kmdk.",
+      ".kkhk..kdkk.",
+      "...kk..kk...",
+    ],
+    BEAST_GEAR,
+  ],
+  "deflector-wedge": [
+    [
+      "....kkkk....",
+      "....khmk....",
+      "....klmk....",
+      "....klmk....",
+      "...khlmdk...",
+      "...klmmdk...",
+      "...hlkkmd...",
+      "..khlccmdk..",
+      "..klkcbkdk..",
+      ".khlkcbkmdk.",
+      "khlkccbbkmdk",
+      "kkkkkkkkkkkk",
+    ],
+    BEAST_GEAR,
   ],
   "oar-blade": [
     [

@@ -2,6 +2,7 @@ import { TILE_SIZE, type ArtProvider, type MapObjectKind, type PixelImage } from
 import { drawBundle } from "./bundle";
 import { drawEffect, drawEffectLight } from "./combat/effects";
 import { drawAction } from "./combat/fighting";
+import { gadgets } from "./combat/gadgets";
 import { drawLoot } from "./combat/loot";
 import { drawProjectile } from "./combat/projectiles";
 import { drawDanger, drawStranded } from "./combat/stranded";
@@ -68,6 +69,7 @@ function deckAt(x: number, y: number, variant: number): number {
 
 export const art: ArtProvider = {
   incoming,
+  gadgets,
   drawTile(tile, wet, variant) {
     if (tile.id === "harbor-deck") return image(TILE_SIZE, TILE_SIZE, (x, y) => shade(deckAt(x, y, variant), wet ? 0.75 : 1));
     if (isBuilt(tile.id)) return drawBuilt(tile.id, wet, variant);
