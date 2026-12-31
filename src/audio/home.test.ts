@@ -1,0 +1,62 @@
+import { describe, expect, it } from "vitest";
+import type { GameEvent, GameEventMap, GameState } from "../contracts";
+import { createEventBus } from "../core/eventBus";
+import { createHomeEars, setSound, turnSound } from "./home";
+import { HOME_SOUNDS } from "./homeSounds";
+import { SOUND_NAMES } from "./sounds";
+
+function house() {
+  const events = createEventBus();
+  const place = { x: 3.5, y: 4 };
+  let state = { players: [{ id: "a", position: place }], placed: [{ id: "t", kind: "storage", item: "chest", x: 3, y: 3 }] } as unknown as GameState;
+  const heard: [string, number, number][] = [];
+  const ears = createHomeEars({ events, get state() { return state; } }, (name, { x, y }) => heard.push([name, x, y]));
+  const emit = <K extends keyof GameEventMap>(name: K, payload: unknown) => events.emit({ name, payload } as unknown as GameEvent);
+  return { heard, ears, emit, move: (x: number) => (state = { ...state, players: [{ id: "a", position: { x, y: 4 } }] } as unknown as GameState) };
+}
+
+describe("Was man selbst gebaut hat, klingt", () => {
+  it("die Tür klingt auf und zu verschieden und stößt an, wenn jemand darin steht", () => {
+    const h = house();
+    h.emit("tileTurned", { player: "a", x: 5, y: 3, from: "door", to: "door-open" });
+    h.emit("tileTurned", { player: "a", x: 5, y: 3, from: "door-open", to: "door" });
+    h.emit("tileTurnBlocked", { player: "a", x: 5, y: 3, tile: "door-open" });
+    expect(h.heard).toEqual([["door-open", 5.5, 3.5], ["door-shut", 5.5, 3.5], ["door-stuck", 5.5, 3.5]]);
+  });
+
+  it("die Truhe geht einmal auf und fällt zu, sobald man weggeht", () => {
+    const h = house();
+    for (let i = 0; i < 2; i++) h.emit("storageOpened", { player: "a", storage: "t" });
+    h.emit("itemsStored", { player: "a", storage: "t", items: [] });
+    h.ears.update();
+    expect(h.heard.map(([name]) => name)).toEqual(["chest-open", "chest-store"]);
+    h.move(6);
+    h.ears.update();
+    h.ears.update();
+    expect(h.heard.map(([name]) => name)).toEqual(["chest-open", "chest-store", "chest-shut"]);
+  });
+
+  it("Aufstellen und Abbauen hört man, aber nur bei Truhe und Rastplatz", () => {
+    const h = house();
+    h.emit("fixtureBuilt", { player: "a", x: 1, y: 1, placed: "t", item: "chest" });
+    h.emit("fixtureTaken", { player: "a", x: 1, y: 1, placed: "t", item: "rest-place" });
+    h.emit("fixtureBuilt", { player: "a", x: 1, y: 1, placed: "k", item: "deflector-wedge" });
+    expect(h.heard.map(([name]) => name)).toEqual(["chest-shut", "home-pack"]);
+  });
+
+  it("nach dem Ende ist Ruhe", () => {
+    const h = house();
+    h.ears.destroy();
+    h.emit("tileTurned", { player: "a", x: 5, y: 3, from: "door", to: "door-open" });
+    expect(h.heard).toEqual([]);
+  });
+
+  it("Laterne und Wegzeichen haben ihren eigenen Ton beim Hinstellen, eine Wand nicht", () => {
+    expect([setSound("lantern"), setSound("waymark-right"), setSound("wood-wall")]).toEqual(["lantern-set", "waymark-turn", null]);
+    expect([turnSound("waymark-up", "waymark-right"), turnSound("rock", "coral")]).toEqual(["waymark-turn", null]);
+  });
+
+  it("jeder dieser Klänge ist im Spiel", () => {
+    for (const name of Object.keys(HOME_SOUNDS)) expect(SOUND_NAMES).toContain(name);
+  });
+});

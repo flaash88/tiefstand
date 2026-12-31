@@ -1,6 +1,6 @@
 import type { GameHandle } from "../contracts";
 import texts from "../../content/texte/oberflaeche.json";
-import { button, dropFocus, el, keepConfirmKeys, onTap } from "./dom";
+import { button, dropFocus, el, keepConfirmKeys, keepFocusIn, onTap } from "./dom";
 import { createDifficultyPanel } from "./difficulty";
 import { createFullscreenButton, toggleFullscreen } from "./fullscreen";
 import type { Readback } from "./readback";
@@ -32,7 +32,7 @@ const keysOf = ({ title, keys: rows }: { readonly title: string; readonly keys: 
   el("div", "", el("h2", "", title), el("dl", "", ...rows.flatMap(({ key, does }) => [el("dt", "", key), el("dd", "", does)])));
 
 /**
- * Pausenmenü: links die Bereiche, rechts der gewählte. Es steht da, solange das Spiel pausiert, egal wer es angehalten hat.
+ * Pausenmenü: links die Bereiche, rechts der gewählte. Es steht da, solange das Spiel pausiert, egal wer es angehalten hat. Nur die Karte zeigt sich selbst.
  * Im Koop läuft die Welt dahinter weiter.
  */
 export function createPauseMenu(
@@ -44,6 +44,8 @@ export function createPauseMenu(
   /** Fehlt, wenn das Spiel keinen Klang hat. */
   volume: HTMLElement | null,
   size: HTMLElement,
+  /** Hält gerade etwas anderes das Spiel an, etwa die Karte? Dann bleibt das Menü zu. */
+  isHeld: () => boolean,
   onToggle: (isOpen: boolean) => void,
 ): PauseMenu {
   /** Im Koop gibt es keine Pause, dort weiß nur das Menü selbst, ob es offen ist. */
@@ -154,18 +156,8 @@ export function createPauseMenu(
     }
   }
 
-  /** Tab geht im Menü im Kreis, nie in ein Fenster dahinter. Liefert, ob der Schritt damit schon getan ist. */
-  function keepInside(isBack: boolean): boolean {
-    const stops = [...box.querySelectorAll<HTMLElement>("button:enabled, input:enabled")].filter((part) => part.offsetParent !== null && part.tabIndex >= 0);
-    const { activeElement } = document;
-    const [first, last] = isBack ? [stops.at(-1), stops[0]] : [stops[0], stops.at(-1)];
-    if (box.contains(activeElement) && activeElement !== last) return false;
-    first?.focus();
-    return true;
-  }
-
   const check = () => {
-    const isOpen = isWanted || game.paused;
+    const isOpen = isWanted || (game.paused && !isHeld());
     if (isOpen === isShown) return;
     isShown = isOpen;
     if (isOpen) {
@@ -211,7 +203,7 @@ export function createPauseMenu(
         if (!repeat) toggleFullscreen();
         return true;
       }
-      if (code === "Tab") return keepInside(shiftKey);
+      if (code === "Tab") return keepFocusIn(box, shiftKey);
       if (code.startsWith("Arrow")) steer(code);
       return RESTING.test(code);
     },

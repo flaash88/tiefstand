@@ -18,6 +18,14 @@ describe("Wie ein Gestrandeter aussieht", () => {
     expect(lookOf(stranded("star", 0, 0), calm).crust).toBe("none");
   });
 
+  it("trägt sein Merkmal in jedem Zustand, auch gerettet, und jedes Merkmal hat eigene Bilder", () => {
+    for (const change of [{}, { wetSeconds: 9 }, { isRescued: true }]) expect(lookOf(crab({ mark: "kerbe", ...change }), calm).mark).toBe("kerbe");
+    expect(lookOf(crab(), calm)).not.toHaveProperty("mark");
+    const [marked, plain] = [likelyLooks(defOf("crab"), "kerbe"), likelyLooks(defOf("crab"))].map((looks) => looks.map((look) => keyOf("crab", look)));
+    expect(new Set([...(marked ?? []), ...(plain ?? [])]).size).toBe(2 * (plain ?? []).length);
+    expect(marked).toContain(keyOf("crab", lookOf(crab({ mark: "kerbe" }), calm)));
+  });
+
   it("beim Brechen sieht man erst die Risse im Stehen, dann fällt er", () => {
     const broken = crab({ crust: { hits: 1, brokenSeconds: 8 }, action: { phase: "down", elapsedSeconds: 0, target: null } });
     expect(lookOf(broken, { ...calm, sinceHit: 0, sinceBroken: 0 })).toMatchObject({ phase: "idle", crust: "cracked", hurt: false });

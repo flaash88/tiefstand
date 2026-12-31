@@ -4,6 +4,7 @@ import { driedJellyfishAt } from "../stilprobe/dry";
 import { jellyfishAt, JELLYFISH } from "../stilprobe/growth";
 import { paintFloat, paintGauge, paintHouse, paintLantern } from "../stilprobe/harbor";
 import { Canvas } from "../stilprobe/pixels";
+import { paintSewingTable } from "../things/sewingTable";
 import { RUNOFF } from "./draining";
 import { AFTERMATH } from "./drying";
 import { LIFE } from "./life";
@@ -71,6 +72,18 @@ const PROPS: ReadonlyMap<string, Prop> = new Map<string, Prop>([
   ["pegelhaus", house([{ is: "not", condition: isOpened }], 0)],
   // Nach dem Öffnen steht der Hebel eine Kerbe tiefer.
   ["pegelhaus-danach", house([isOpened], 1)],
+  // Zwischen Hebel und Funkgerät, sobald ihn jemand aufgebaut hat.
+  [
+    "naehtisch",
+    {
+      def: { place: "behindTerrain", when: [{ is: "stationBuilt", station: "sewing-table" }] },
+      left: 908,
+      right: 926,
+      top: 106,
+      bottom: 128,
+      paint: (canvas) => paintSewingTable(canvas, { x: 911, y: 128 }),
+    },
+  ],
   ["laterne", { def: { place: "behindFigures" }, left: 744, right: 816, top: 60, bottom: 146, paint: (canvas) => paintLantern(canvas, world) }],
   ["pegellatte", gauge("wet", SHORE)],
   ["pegellatte-trocken", gauge("dry", 31 * TILE_SIZE)],

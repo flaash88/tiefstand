@@ -1,0 +1,249 @@
+import type { ItemId, PixelImage, PlayerLook, Vec2 } from "../contracts";
+import { BUCKET, HARPOON, type Held, OAR_BLADE, paintHeld, SALT_HAMMER } from "./combat/gear";
+import { BOAT_HOOK } from "./combat/boatHook";
+import { RIM, scarfOf } from "./landscape/figure";
+import { Silhouette } from "./stilprobe/life";
+import { INK, IRON, WOOD } from "./stilprobe/palette";
+import { Canvas, mix } from "./stilprobe/pixels";
+
+/**
+ * Die eigene Figur für die Tasche, doppelt so fein wie in der Welt. Dort ist sie Umriss, Lichtkante und Schal. Hier sieht man
+ * aus der Nähe, woraus sie gemacht ist, und alles, was sie trägt.
+ */
+export interface Worn {
+  /** In der Hand. */
+  readonly hand?: ItemId | null;
+  /** Steckt auf dem Rücken, das Vorderste zuerst. Was in der Hand ist, gehört nicht dazu. */
+  readonly back?: readonly ItemId[];
+  /** Der Eimer hängt am Gürtel. Klemme und Keil sind klein genug für den Tornister. */
+  readonly belt?: ItemId | null;
+  /** Mit der Lufttasche trägt sie einen Beutel an der Hüfte, und ein Schlauch führt zur Maske. */
+  readonly pouch?: boolean;
+}
+
+/** Größe des Bilds. Die Füße stehen mittig auf der Unterkante. */
+export const SELF_SIZE = { width: 80, height: 96 } as const;
+export const SELF_FRAMES = 12;
+
+const TURN = 2 * Math.PI;
+const at = (x: number, y: number): Vec2 => ({ x, y });
+/** Stoff im Schatten, im Halblicht und dort, wo das Licht ihn streift. */
+const SUIT = { deep: INK, main: 0x101f2a, soft: 0x1d303b, light: IRON[2] ?? 0 };
+const LEATHER = { light: WOOD[4] ?? 0, main: WOOD[3] ?? 0, dark: WOOD[2] ?? 0 };
+const STEEL = { light: 0xd5e2da, middle: IRON[4] ?? 0 };
+
+/** Verdoppelt Pixelbilder, ohne neue Farben zu mischen: Schräge Kanten werden dabei glatt statt grob. */
+function doubled({ width, height, data }: PixelImage, onto: Canvas, left: number, top: number): void {
+  const colorAt = (x: number, y: number) => {
+    const i = (y * width + x) * 4;
+    return x < 0 || y < 0 || x >= width || y >= height || !data[i + 3] ? -1 : ((data[i] ?? 0) << 16) | ((data[i + 1] ?? 0) << 8) | (data[i + 2] ?? 0);
+  };
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const own = colorAt(x, y);
+      const [up, right, down, side] = [colorAt(x, y - 1), colorAt(x + 1, y), colorAt(x, y + 1), colorAt(x - 1, y)];
+      const parts = [
+        side === up && side !== down && up !== right ? up : own,
+        up === right && up !== side && right !== down ? right : own,
+        down === side && down !== right && side !== up ? side : own,
+        right === down && right !== up && down !== side ? down : own,
+      ];
+      parts.forEach((color, i) => color >= 0 && onto.set(left + x * 2 + (i % 2), top + y * 2 + (i >> 1), color));
+    }
+  }
+}
+
+/** Ein Ding aus der Welt, so groß wie die Figur hier. `grip`: Hier hält es die Hand. */
+function paintLarge(canvas: Canvas, held: Held, grip: Vec2): void {
+  const reach = 50;
+  const small = new Canvas(2 * reach, 2 * reach, -reach, -reach);
+  paintHeld(small, held, at(0, 0));
+  doubled(small.toImage(), canvas, Math.round(grip.x) - 2 * reach, Math.round(grip.y) - 2 * reach);
+}
+
+/** Ein Körperteil: dunkler Stoff mit Lichtkante. Weiter hinten ist das Licht schwächer. */
+function part(canvas: Canvas, light: number, build: (shape: Silhouette) => void, body = SUIT.deep): void {
+  const shape = new Silhouette();
+  build(shape);
+  shape.drawRimmed(canvas, body, mix(SUIT.deep, RIM, light));
+}
+
+const HEAD = [
+  ".....iiiiii.....",
+  "...iiiiiiiiii...",
+  "..iiiiiiiiiiii..",
+  ".iiiiiiiiiiiiii.",
+  ".iiiiiiiiiiiiii.",
+  "iiiiiiiiiiiiiiii",
+  "iiiiiiiiiiiiiiii",
+  "iiiiiiiiiiiiiiii",
+  "iiiiiiiiiiiiiiii",
+  "iiiiiiiiiiiiiiii",
+  "iiiiiiiiiiiiiii.",
+  ".iiiiiiiiiiiiii.",
+  ".iiiiiiiiiiiii..",
+  "..iiiiiiiiiii...",
+  "....iiiiiii.....",
+];
+/** Taucherbrille: ein Glas, in dem sich der Himmel spiegelt, darunter das Mundstück. */
+const MASK = [
+  ".ssssssss..",
+  "smmmmmmmms.",
+  "sghhgggggms",
+  "sghggggddms",
+  "sgggggdddms",
+  "smggdddddms",
+  ".smmmmmmms.",
+  "..ssssssmm.",
+  ".....smms..",
+];
+const GLASS = { s: IRON[1] ?? 0, m: STEEL.middle, g: 0x82c9b5, h: 0xf0fbe6, d: 0x43827f };
+
+/** Hinter dem Rücken. Lange Stangen stehen schräg über die Schulter, der Eimer hängt tief. */
+const STOWED = [{ angle: -2.05, behind: 21 }, { angle: -1.2, behind: 22 }] as const;
+
+const [UP, DOWN] = [-Math.PI / 2, Math.PI / 2];
+/**
+ * So steht sie da, wenn niemand zusieht: Stangen aufrecht am Boden, der Hammer auf seinem Kopf. Das Gesicht bleibt immer frei.
+ * `x` zählt ab der Mitte, die Hand liegt auf Höhe des Gürtels.
+ */
+const HOLDS: Readonly<Record<ItemId, { readonly angle: number; readonly behind: number; readonly x: number }>> = {
+  [BOAT_HOOK]: { angle: UP, behind: 15, x: 16 },
+  [HARPOON]: { angle: UP, behind: 15, x: 16 },
+  [OAR_BLADE]: { angle: UP, behind: 14, x: 20 },
+  [SALT_HAMMER]: { angle: DOWN, behind: 18, x: 19 },
+  [BUCKET]: { angle: 0.05, behind: 3, x: 16 },
+};
+
+/** Der Schal, zwei Enden aus gewebtem Stoff. Er gehört zu dem Wenigen, das leuchtet. */
+function paintScarfTail(canvas: Canvas, look: PlayerLook, neck: Vec2, reach: Vec2, width: number, phase: number, isBehind: boolean): void {
+  const { light, main, dark } = scarfOf(look);
+  const length = Math.hypot(reach.x, reach.y);
+  for (let i = 0; i <= length * 2; i++) {
+    const along = i / (length * 2);
+    const wave = Math.sin(along * 5.5 - phase * TURN) * 3 * along;
+    const [x, y] = [neck.x + reach.x * along + wave, neck.y + reach.y * along + Math.cos(along * 4 - phase * TURN) * along];
+    // Falten laufen mit der Welle, ein dunkler Streif sitzt kurz vor den Fransen.
+    const fold = Math.sin(along * 5.5 - phase * TURN + 0.6);
+    const isStripe = along > 0.8 && along < 0.87;
+    const isFringe = along > 0.93;
+    for (let w = 0; w < width; w++) {
+      if (isFringe && w % 2 === 1) continue;
+      const edge = w === 0 ? light : w >= width - 1 ? dark : fold > 0.5 && w < width / 2 ? light : fold < -0.55 ? dark : main;
+      canvas.set(x + w - width / 2, y, isBehind ? mix(edge, dark, 0.65) : isStripe ? dark : edge);
+    }
+  }
+}
+
+function paintSelf(look: PlayerLook, { hand, back = [], belt, pouch = false }: Worn, phase: number): PixelImage {
+  const { width, height } = SELF_SIZE;
+  const canvas = new Canvas(width, height, -width / 2, -height);
+  // Ein Atemzug hebt nur Brust und Kopf. Hände und Dinge gehen mit, die Füße stehen.
+  const breath = Math.sin(phase * TURN) > 0.25 ? 1 : 0;
+  const top = -60 + (1 - breath);
+  const [hip, shoulder] = [at(-1, -23), at(0, top + 21)];
+
+  back.slice(0, STOWED.length).forEach((item, i) => {
+    const way = STOWED[i];
+    if (way) paintLarge(canvas, { item, angle: way.angle, behind: way.behind }, at(-3, top + 30));
+  });
+  paintScarfTail(canvas, look, at(-7, top + 17), at(-13, 27), 5, phase * 2 + 0.35, true);
+
+  // Der Eimer hängt hinten am Gürtel und verschwindet halb hinter ihr.
+  if (belt === BUCKET) paintLarge(canvas, { item: BUCKET, angle: 0.12, behind: 2 }, at(-10, hip.y - 1));
+
+  // Der hintere Arm und das hintere Bein.
+  part(canvas, 0.5, (shape) => {
+    shape.limb(at(-7, shoulder.y + 1), at(-10, shoulder.y + 10), 3.1, 2.6);
+    shape.limb(at(-10, shoulder.y + 10), at(-8, shoulder.y + 18), 2.5, 2.1);
+  });
+  part(canvas, 0.62, (shape) => {
+    shape.limb(at(hip.x - 2, hip.y), at(-5, -12), 4.4, 3.5);
+    shape.limb(at(-5, -12), at(-6, -4), 3.3, 2.7);
+  });
+  part(canvas, 0.62, (shape) => {
+    shape.limb(at(-6.5, -3.2), at(-6.5, -2), 3.2, 3.2);
+    shape.limb(at(-6, -1.6), at(-2.6, -1.4), 1.9, 1.6);
+  }, SUIT.main);
+
+  // Der Tornister hinter der Schulter.
+  part(canvas, 0.55, (shape) => {
+    shape.limb(at(-9, top + 22), at(-9, top + 31), 4.4, 4);
+  }, LEATHER.dark);
+
+  // Das vordere Bein mit Stiefel und Knieschutz.
+  part(canvas, 1, (shape) => {
+    shape.limb(at(hip.x + 3, hip.y), at(4, -12), 4.6, 3.6);
+    shape.limb(at(4, -12), at(4, -4), 3.5, 2.8);
+  });
+  canvas.sprite(3, -14, ["lmm", "mmd", "mmd", ".d."], { l: LEATHER.light, m: LEATHER.main, d: LEATHER.dark });
+  part(canvas, 1, (shape) => {
+    shape.limb(at(4, -4), at(4, -2), 3.4, 3.2);
+    shape.limb(at(4.5, -1.6), at(8.4, -1.4), 1.9, 1.7);
+  }, SUIT.main);
+  canvas.rect(1, -7, 7, 1, LEATHER.main);
+  canvas.rect(1, -6, 7, 1, LEATHER.dark);
+
+  // Rumpf: breite Schultern, schmale Taille.
+  part(canvas, 1, (shape) => {
+    shape.limb(at(-4.5, shoulder.y + 1), at(5, shoulder.y + 1), 4.6, 4.2);
+    shape.limb(at(0, shoulder.y + 3), at(-0.5, hip.y - 2), 7.4, 5.4);
+    shape.limb(at(-2, hip.y), at(1.5, hip.y), 5, 4.8);
+  });
+  // Nähte im Anzug, gerade hell genug, dass man Stoff sieht.
+  for (let y = shoulder.y + 2; y < hip.y - 3; y++) canvas.set(2 + (y > shoulder.y + 9 ? -1 : 0), y, SUIT.soft);
+  for (const [x, y] of [[-3, 6], [-4, 7], [-5, 8], [5, 7], [4, 8], [3, 9]] as const) canvas.set(x, shoulder.y + y, SUIT.light);
+  // Der Riemen läuft quer über die Brust zum Tornister.
+  canvas.line(-6, shoulder.y - 1, 5, hip.y - 3, LEATHER.dark, 3);
+  canvas.line(-6, shoulder.y - 1, 5, hip.y - 3, LEATHER.main, 2);
+  canvas.sprite(-1, shoulder.y + 5, ["ss", "sk"], { s: STEEL.light, k: INK });
+  // Gürtel mit Schnalle.
+  canvas.rect(-7, hip.y - 2, 13, 3, LEATHER.main);
+  canvas.rect(-7, hip.y - 2, 13, 1, LEATHER.light);
+  canvas.rect(-7, hip.y + 1, 13, 1, INK);
+  canvas.sprite(1, hip.y - 3, ["ssss", "skks", "skks", "ssss"], { s: STEEL.light, k: INK });
+
+  if (pouch) {
+    // Der Luftbeutel an der Hüfte. Er atmet mit, und der Schlauch führt hinauf zur Maske.
+    canvas.line(-9, hip.y - 1, -11, shoulder.y + 8, INK, 3);
+    canvas.line(-11, shoulder.y + 8, -5, shoulder.y - 3, INK, 3);
+    canvas.line(-9, hip.y - 1, -11, shoulder.y + 8, 0x3f7f8c, 1);
+    canvas.line(-11, shoulder.y + 8, -5, shoulder.y - 3, 0x62aab5, 1);
+    const full = breath ? "kmlllmmdk" : "kmllmmmdk";
+    canvas.sprite(-14, hip.y - 1, ["...kkk...", "..kssk...", ".kmmmmdk.", "kmwlmmmdk", full, full, "kmmmmmddk", ".kmmdddk.", "..kkkkk.."], { k: 0x12262f, s: LEATHER.light, d: 0x3f7f8c, m: 0x62aab5, l: 0xb7e3e6, w: 0xf3ffff });
+  }
+
+  // Kopf: Haube, Riemen der Brille, die Brille selbst.
+  part(canvas, 1, (shape) => shape.stamp(-8, top + 1, HEAD));
+  canvas.rect(-7, top + 6, 11, 2, SUIT.light);
+  canvas.rect(-7, top + 8, 11, 1, SUIT.soft);
+  canvas.sprite(-1, top + 3, MASK, GLASS);
+  canvas.set(-4, top + 3, SUIT.light);
+  canvas.rect(-5, top + 4, 1, 2, SUIT.soft);
+
+  // Der Schal um den Hals. Das vordere Ende liegt über dem Riemen.
+  const { light, main, dark } = scarfOf(look);
+  paintScarfTail(canvas, look, at(-6, top + 18), at(-6, 22), 6, phase * 2, false);
+  canvas.sprite(
+    -9,
+    top + 15,
+    ["..lllllllllll...", ".lllmmmmmmmmmll.", "lmmmmmmmmmmddmml", "mmddddmmmmmmmmmm", ".dmmmmmddddmmmd.", "..ddddddddddddd."],
+    { l: light, m: main, d: dark },
+  );
+
+  // Der vordere Arm und was er hält.
+  const hold = hand ? HOLDS[hand] : undefined;
+  const wrist = hold ? at(hold.x, shoulder.y + 8) : at(8, shoulder.y + 17);
+  const elbow = hold ? at(hold.x / 2 + 2, shoulder.y + 9) : at(8.5, shoulder.y + 9);
+  if (hand && hold) paintLarge(canvas, { item: hand, angle: hold.angle, behind: hold.behind }, wrist);
+  part(canvas, 0.85, (shape) => {
+    shape.limb(at(6, shoulder.y + 1), elbow, 3.2, 2.7);
+    shape.limb(elbow, wrist, 2.6, 2.1);
+  });
+  // Handschuh.
+  part(canvas, 0.9, (shape) => shape.limb(wrist, at(wrist.x + 0.6, wrist.y + 0.8), 2.6, 2.4), LEATHER.dark);
+  return canvas.toImage();
+}
+
+/** Ein Atemzug in zwölf Bildern, im Kreis. Rund drei Sekunden lang wirkt er ruhig. */
+export const drawSelf = (look: PlayerLook, worn: Worn = {}): readonly PixelImage[] => Array.from({ length: SELF_FRAMES }, (_, i) => paintSelf(look, worn, i / SELF_FRAMES));
