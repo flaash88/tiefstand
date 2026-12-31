@@ -1,5 +1,6 @@
 /** Eddas Kreidestrich: wo das Wasser nach der nächsten Schleuse steht, siehe SPIELBUCH.md, Abschnitt 6. */
-import { TILE_SIZE, type GameHandle } from "../contracts";
+import { art } from "../art";
+import { TILE_SIZE, type GameHandle, type SluiceObject } from "../contracts";
 import type { LocateWorld } from "../contracts/modules";
 import { createWaterline, type Waterline } from "../core/waterline";
 import { hashAt, noiseAt } from "./chartInk";
@@ -43,6 +44,10 @@ export function createChalk(game: Pick<GameHandle, "content" | "state">, storage
   };
 }
 
+/** Steht im Fenster dieser Schleuse etwas über den Strich? Er gehört zur nächsten, und bei der letzten gibt es keinen. */
+export const hasChalk = ({ id, isLast }: Pick<SluiceObject, "id" | "isLast">, drawn: Pick<Waterline, "sluice"> | null, isAsking: boolean): boolean =>
+  !isAsking && isLast !== true && (drawn === null || drawn.sluice === id);
+
 /** Ein Stück des Strichs, in Feldern. Am Fels ist die Kreide dicht, über dem offenen Wasser nur angedeutet. */
 export interface Stroke {
   readonly left: number;
@@ -56,13 +61,32 @@ const LONGEST = 24;
 /** So weit reicht die Kreide auf den Fels. */
 const ON_ROCK = 0.75;
 
-/** `isRock`: Steht hier Fels, den schon jemand gesehen hat? Endet der Strich, weil dahinter alles unbekannt ist, bleibt er dort offen. */
+/** Fels, den schon jemand gesehen hat. Alles andere bliebe sonst nicht geheim. */
+export const seenRock = (world: Pick<GameHandle["world"], "isSolid" | "isSeen">) => (x: number, y: number): boolean => world.isSolid(x, y) && (world.isSeen?.(x, y) ?? false);
+
+/** Endet der Strich, weil dahinter alles unbekannt ist, bleibt er dort offen. Geteilt wird an festen Stellen der Welt, so ändert sich beim Wachsen nur das letzte Stück. */
 export function strokesOf(marks: Waterline["marks"], isRock: (x: number, y: number) => boolean): readonly Stroke[] {
-  return marks.flatMap(({ left, right, y }) => [
-    ...(isRock(left - 1, y) ? [{ left: left - ON_ROCK, right: left, y, on: "rock" } as const] : []),
-    ...Array.from({ length: Math.ceil((right - left) / LONGEST) }, (_, i): Stroke => ({ left: left + i * LONGEST, right: Math.min(right, left + (i + 1) * LONGEST), y, on: "water" })),
-    ...(isRock(right, y) ? [{ left: right, right: right + ON_ROCK, y, on: "rock" } as const] : []),
-  ]);
+  return marks.flatMap(({ left, right, y }) => {
+    const strokes: Stroke[] = [];
+    if (isRock(left - 1, y)) strokes.push({ left: left - ON_ROCK, right: left, y, on: "rock" });
+    for (let from = left; from < right; ) {
+      const to = Math.min(right, (Math.floor(from / LONGEST) + 1) * LONGEST);
+      strokes.push({ left: from, right: to, y, on: "water" });
+      from = to;
+    }
+    if (isRock(right, y)) strokes.push({ left: right, right: right + ON_ROCK, y, on: "rock" });
+    return strokes;
+  });
+}
+
+/** Seit wann die Kreide hier schon steht. `null`: Sie ist neu. Wächst ein Strich beim Erkunden, soll er nicht jedes Mal neu erscheinen. */
+export function chalkedSince({ left, right, y }: Stroke, before: Iterable<{ readonly stroke: Stroke; readonly since: number }>): number | null {
+  let since: number | null = null;
+  for (const old of before) {
+    if (old.stroke.y !== y || old.stroke.left > right || old.stroke.right < left) continue;
+    since = Math.min(since ?? Infinity, old.since);
+  }
+  return since;
 }
 
 /** Über und unter der Linie, in Bildpunkten der Welt: Platz für die unruhige Hand und den Schatten. */
@@ -98,56 +122,65 @@ function paint(canvas: HTMLCanvasElement, { left, right, y, on }: Stroke): void 
 
 export interface ChalkLine {
   readonly node: HTMLElement;
-  update(): void;
+  /** `isDark`: Man schläft. Der Strich liegt über dem Spielbild und bliebe sonst im Schwarz stehen. */
+  update(isDark: boolean): void;
 }
 
 /** Der Strich in der Welt. Jedes Stück ist ein kleines Bild, das mit der Welt nur noch verschoben wird. */
-export function createChalkLine(chalk: Chalk, game: Pick<GameHandle, "world">, locate: LocateWorld | undefined): ChalkLine {
+export function createChalkLine(chalk: Chalk, game: Pick<GameHandle, "state" | "world">, locate: LocateWorld | undefined): ChalkLine {
   const node = el("div", "chalk wiped");
   node.setAttribute("aria-hidden", "true");
   let shown: Waterline | null = null;
-  let strokes: readonly { readonly key: string; readonly stroke: Stroke }[] = [];
-  const pieces = new Map<string, HTMLCanvasElement>();
+  let strokes: readonly { readonly key: string; readonly stroke: Stroke; readonly since: number | null }[] = [];
+  let night = 0;
+  const pieces = new Map<string, { readonly canvas: HTMLCanvasElement; readonly stroke: Stroke; readonly since: number }>();
 
   const redraw = (line: Waterline) => {
     shown = line;
-    const { world } = game;
-    strokes = strokesOf(line.marks, (x, y) => world.isSolid(x, y) && (world.isSeen?.(x, y) ?? false)).map((stroke) => ({ key: `${stroke.left} ${stroke.right} ${stroke.y} ${stroke.on}`, stroke }));
+    strokes = strokesOf(line.marks, seenRock(game.world)).map((stroke) => ({ key: `${stroke.left} ${stroke.right} ${stroke.y} ${stroke.on}`, stroke, since: chalkedSince(stroke, pieces.values()) }));
     const keys = new Set(strokes.map(({ key }) => key));
     for (const [key, piece] of pieces) {
       if (keys.has(key)) continue;
-      piece.remove();
+      piece.canvas.remove();
       pieces.delete(key);
     }
   };
 
   return {
     node,
-    update() {
+    update(isDark) {
       const line = chalk.line();
       if (line && line !== shown) redraw(line);
-      if (node.classList.contains("wiped") !== (line === null)) node.classList.toggle("wiped", line === null);
+      const isGone = isDark || line === null;
+      if (node.classList.contains("wiped") !== isGone) node.classList.toggle("wiped", isGone);
       const place = strokes.length > 0 ? locate?.() : null;
       if (!place) return;
+      const { clock } = game.state;
+      // Kreide leuchtet nicht. In Zehnteln, damit sich nicht jedes Bild etwas ändert.
+      const now = Math.round(10 * (art.landscape?.layerAlpha("night", { dryness: 0, minuteOfDay: clock.minuteOfDay }) ?? 0)) / 10;
+      if (now !== night) node.style.setProperty("--night", String((night = now)));
       const dot = place.tile / TILE_SIZE;
-      for (const { key, stroke } of strokes) {
+      for (const { key, stroke, since } of strokes) {
         const [left, top] = [place.left + stroke.left * place.tile, place.top + stroke.y * place.tile - ROOM * dot];
         const width = (stroke.right - stroke.left) * place.tile;
         const isNear = left < window.innerWidth && left + width > 0 && top < window.innerHeight && top + place.tile > 0;
-        let piece = pieces.get(key);
-        if (!piece) {
+        let canvas = pieces.get(key)?.canvas;
+        if (!canvas) {
           // Gemalt wird erst, was ins Bild kommt.
           if (!isNear || !line) continue;
-          piece = el("canvas");
-          paint(piece, stroke);
-          pieces.set(key, piece);
-          node.append(piece);
+          const time = performance.now();
+          canvas = el("canvas");
+          paint(canvas, stroke);
+          // Das Einblenden geht dort weiter, wo das Stück davor gerade war.
+          if (since !== null) canvas.style.animationDelay = `${Math.round(since - time)}ms`;
+          pieces.set(key, { canvas, stroke, since: since ?? time });
+          node.append(canvas);
         }
-        piece.style.display = isNear ? "" : "none";
+        canvas.style.display = isNear ? "" : "none";
         if (!isNear) continue;
-        piece.style.width = `${piece.width * dot}px`;
-        piece.style.height = `${piece.height * dot}px`;
-        piece.style.transform = `translate(${snap(left)}px, ${snap(top)}px)`;
+        canvas.style.width = `${canvas.width * dot}px`;
+        canvas.style.height = `${canvas.height * dot}px`;
+        canvas.style.transform = `translate(${snap(left)}px, ${snap(top)}px)`;
       }
     },
   };

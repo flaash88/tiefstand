@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { GameState, MapObject } from "../contracts";
 import { testContent, testMap } from "../core/testContent";
 import { testGame } from "../core/testGame";
-import { chalkAt, createChalk, strokesOf } from "./chalk";
+import { chalkAt, chalkedSince, createChalk, hasChalk, seenRock, strokesOf, type Stroke } from "./chalk";
 
 const shelf = (saved: string | null = null) => {
   let value = saved;
@@ -56,6 +56,17 @@ describe("Eddas Strich", () => {
   });
 });
 
+describe("Das Fenster der Schleuse", () => {
+  it("spricht nur vom Strich, wenn er zu ihr gehört, und nie bei der letzten", () => {
+    expect(hasChalk({ id: "tor" }, { sluice: "tor" }, false)).toBe(true);
+    // Einen Augenblick lang rechnet der Kern noch.
+    expect(hasChalk({ id: "tor" }, null, false)).toBe(true);
+    expect(hasChalk({ id: "tor" }, { sluice: "andere" }, false)).toBe(false);
+    expect(hasChalk({ id: "tor", isLast: true }, null, false)).toBe(false);
+    expect(hasChalk({ id: "tor" }, { sluice: "tor" }, true)).toBe(false);
+  });
+});
+
 describe("Kreide in der Welt", () => {
   it("greift an beiden Enden auf den Fels über", () => {
     const strokes = strokesOf([{ left: 3, right: 6, y: 9 }], () => true);
@@ -70,9 +81,24 @@ describe("Kreide in der Welt", () => {
     expect(strokesOf([{ left: 3, right: 6, y: 9 }], (x) => x < 3).map(({ on }) => on)).toEqual(["rock", "water"]);
   });
 
-  it("teilt lange Striche ohne Lücke", () => {
-    const strokes = strokesOf([{ left: 0, right: 60, y: 9 }], () => false);
-    expect(strokes.map(({ left, right }) => [left, right])).toEqual([[0, 24], [24, 48], [48, 60]]);
+  it("teilt lange Striche an festen Stellen der Welt, so bleibt beim Wachsen alles bis auf den Rand", () => {
+    const spans = (left: number, right: number) => strokesOf([{ left, right, y: 9 }], () => false).map((stroke) => [stroke.left, stroke.right]);
+    expect(spans(-3, 60)).toEqual([[-3, 0], [0, 24], [24, 48], [48, 60]]);
+    expect(spans(-9, 61).slice(1, 3)).toEqual(spans(-3, 60).slice(1, 3));
+  });
+
+  it("erscheint nur einmal: Wächst sie, geht sie weiter, wo sie war", () => {
+    const water = (left: number, right: number, y = 9): Stroke => ({ left, right, y, on: "water" });
+    const before = [{ stroke: water(10, 14), since: 500 }, { stroke: water(14, 14.75), since: 700 }];
+    expect(chalkedSince(water(9, 14), before)).toBe(500);
+    expect(chalkedSince(water(14, 16), before)).toBe(500);
+    expect(chalkedSince(water(20, 22), before)).toBeNull();
+    expect(chalkedSince(water(10, 14, 8), before)).toBeNull();
+  });
+
+  it("verrät keinen Fels, den niemand gesehen hat", () => {
+    const world = { isSolid: (x: number) => x > 2, isSeen: (x: number) => x < 5 };
+    expect([1, 3, 6].map((x) => seenRock(world)(x, 0))).toEqual([false, true, false]);
   });
 
   it("ist am Fels immer zu sehen, über dem Wasser mit Lücken", () => {

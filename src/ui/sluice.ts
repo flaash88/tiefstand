@@ -1,7 +1,7 @@
 import type { GameHandle, PlayerState, SluiceObject } from "../contracts";
 import { drawGlyph, drawItem } from "../art/icons";
 import texts from "../../content/texte/oberflaeche.json";
-import type { Chalk } from "./chalk";
+import { hasChalk, type Chalk } from "./chalk";
 import { button, dropFocus, el, keepConfirmKeys, onTap, pixelArt, replay, setText } from "./dom";
 import type { Hud } from "./hud";
 import { isBeside, itemDef, itemName, loweringChanges, metersText, sluiceView, type LoweringChange, type SluicePartView, type SluiceView } from "./views";
@@ -57,12 +57,13 @@ export function createSluice(game: GameHandle, hud: Pick<Hud, "previewLevel">, c
     onToggle(false);
   }
 
-  /** Der Strich gehört zur nächsten Schleuse, und bei der letzten gibt es keinen. */
   const updateChalk = (sluice: SluiceObject) => {
-    const next = chalk.drawn()?.sluice ?? sluice.id;
-    chalkRow.classList.toggle("hidden", isAsking || sluice.isLast === true || next !== sluice.id);
+    chalkRow.classList.toggle("hidden", !hasChalk(sluice, chalk.drawn(), isAsking));
+    const does = chalk.isWiped() ? texts.chalk.draw : texts.chalk.wipe;
     setText(chalkText, chalk.isWiped() ? texts.chalk.wiped : texts.chalk.found);
-    setText(chalkDoes, chalk.isWiped() ? texts.chalk.draw : texts.chalk.wipe);
+    if (chalkDoes.textContent === does) return;
+    chalkDoes.textContent = does;
+    chalkSwitch.setAttribute("aria-label", `${texts.chalk.name}: ${does}`);
   };
 
   function ask(next: boolean): void {

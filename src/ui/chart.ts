@@ -502,24 +502,44 @@ export function createChart(game: GameHandle, compass: Compass, chalk: Chalk, on
     return place;
   }
 
-  let dryFor: unknown = null;
-  let dry: readonly Run[] = [];
+  /** Je Block einmal gemalt: Punkt für Punkt in jedem Bild wäre auf großen Bildschirmen zu teuer. */
+  const hatched = { line: null as Waterline | null, dry: new Map() as ReturnType<typeof dryRows>, blocks: new Map<string, { readonly open: Uint8Array; readonly canvas: HTMLCanvasElement }>() };
+  function hatchOf(key: string, runs: readonly Run[], rooms: Uint8Array): HTMLCanvasElement {
+    const ready = hatched.blocks.get(key);
+    if (ready?.open === rooms) return ready.canvas;
+    const { zoom: scale } = frame;
+    const size = INK_BLOCK * scale;
+    const [column = 0, row = 0] = key.split(",").map(Number);
+    const picture = el("canvas");
+    picture.width = picture.height = size;
+    const pen = picture.getContext("2d");
+    if (pen) pen.fillStyle = "rgb(246 240 220 / 0.5)";
+    for (const { left, right, y } of runs) {
+      const [start, end, top] = [(left - column * INK_BLOCK) * scale, (right - column * INK_BLOCK) * scale, (y - row * INK_BLOCK) * scale];
+      for (let py = top; py < top + scale; py++) {
+        for (let px = start; px < end; px++) {
+          // Schräg wie die Schraffur im Fels, nur in die andere Richtung, und über die Blöcke hinweg durchgehend.
+          const slant = (column - row) * size + px - py;
+          if (slant % HATCH === 0 && rooms[py * size + px] === 1) pen?.fillRect(px, py, 1, 1);
+        }
+      }
+    }
+    hatched.blocks.set(key, { open: rooms, canvas: picture });
+    return picture;
+  }
   /** Eddas Strich: Was danach trocken liegt, ist hell gestrichelt, die Linie selbst ist Kreide. Liefert, wo ein Wort darüber Platz hat. */
   function drawChalk(target: CanvasRenderingContext2D, line: Waterline): Vec2 | null {
-    if (line !== dryFor) {
-      dryFor = line;
-      dry = dryRows(game.state.chart?.seen ?? {}, line.dries);
+    if (line !== hatched.line) {
+      hatched.line = line;
+      hatched.dry = dryRows(game.state.chart?.seen ?? {}, line.dries);
+      hatched.blocks.clear();
     }
     const from = origin();
     const { zoom: scale } = frame;
-    target.fillStyle = "rgb(246 240 220 / 0.5)";
-    for (const { left, right, y } of dry) {
-      const [start, end] = [Math.max(left * scale, -from.x), Math.min(right * scale, frame.width - from.x)];
-      for (let py = y * scale; py < (y + 1) * scale; py++) {
-        if (from.y + py < 0 || from.y + py >= frame.height) continue;
-        // Schräg wie die Schraffur im Fels, nur in die andere Richtung.
-        for (let px = start + ((((py - start) % HATCH) + HATCH) % HATCH); px < end; px += HATCH) if (isOpenAt(px, py)) target.fillRect(from.x + px, from.y + py, 1, 1);
-      }
+    for (const plan of plans) {
+      const runs = hatched.dry.get(plan.key);
+      const block = layer.blocks.get(plan.key);
+      if (runs && block && isVisible(plan)) target.drawImage(hatchOf(plan.key, runs, block.open), from.x + plan.column * INK_BLOCK * scale, from.y + plan.row * INK_BLOCK * scale);
     }
     let place: Vec2 | null = null;
     let longest = 0;

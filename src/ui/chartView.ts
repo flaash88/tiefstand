@@ -131,10 +131,11 @@ export interface Run {
   readonly right: number;
   readonly y: number;
 }
-/** Alles Gesehene, das nach dem Absenken trocken liegt, Reihe für Reihe zusammengefasst. */
-export function dryRows(seen: ChartState["seen"], dries: (x: number, y: number) => boolean): readonly Run[] {
-  const runs: Run[] = [];
+/** Alles Gesehene, das nach dem Absenken trocken liegt, Reihe für Reihe zusammengefasst, je Block der Karte. */
+export function dryRows(seen: ChartState["seen"], dries: (x: number, y: number) => boolean): ReadonlyMap<string, readonly Run[]> {
+  const blocks = new Map<string, readonly Run[]>();
   for (const key of Object.keys(seen)) {
+    const runs: Run[] = [];
     const [column = 0, row = 0] = key.split(",").map(Number);
     const [from, to] = [column * INK_BLOCK, (column + 1) * INK_BLOCK];
     for (let y = row * INK_BLOCK; y < (row + 1) * INK_BLOCK; y++) {
@@ -148,8 +149,9 @@ export function dryRows(seen: ChartState["seen"], dries: (x: number, y: number) 
         }
       }
     }
+    if (runs.length > 0) blocks.set(key, runs);
   }
-  return runs;
+  return blocks;
 }
 
 export interface LevelLine {

@@ -529,7 +529,7 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
     takeNote(player);
     pin.update(crafterOf(game), focus.inHarbor);
     chalk.update();
-    chalkLine.update();
+    chalkLine.update((player.sleep?.seconds ?? 0) > 0 || performance.now() - wokeAt < WAKING_MS);
     lifebars.update();
     bossbar.update(focus);
     trajectory.update(focus);
