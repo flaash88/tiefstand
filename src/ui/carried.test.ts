@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
+import loot from "../../content/beute.json";
+import type { GameContent, RecipeDef } from "../contracts";
 import { loadWorld } from "../engine/content";
 import { createSoloSession } from "../core/soloSession";
-import { carriedGroups, stepped, usesOf } from "./carried";
-import { ownPlayer } from "./views";
+import { carriedGroups, lootToShow, stepped, usesOf } from "./carried";
+import { ownPlayer, pricedFor } from "./views";
 
 const content = loadWorld();
 const start = ownPlayer(createSoloSession(content, { seed: 1 }));
@@ -26,8 +28,64 @@ describe("Tasche", () => {
     expect(carriedGroups(content, all, "wolke")).toEqual([]);
   });
   it("weiß, wofür man etwas braucht", () => {
-    expect(usesOf(content, "driftwood")).toContainEqual({ recipe: content.recipes.find(({ id }) => id === "ladder"), need: 1 });
-    expect(usesOf(content, "ladder")).toEqual([]);
+    expect(usesOf(content, "driftwood", all, true)).toContainEqual({ recipe: content.recipes.find(({ id }) => id === "ladder"), need: 1, status: "ready", missing: [] });
+    expect(usesOf(content, "ladder", all, true)).toEqual([]);
+  });
+});
+
+/** Die Preise aus dem Spielbuch, Abschnitt 9, als Rezepte. */
+const withLoot: GameContent = {
+  ...content,
+  items: [...content.items, ...["ledge-clamp", "deflector-wedge"].map((id): GameContent["items"][number] => ({ id, kind: "gadget", use: { kind: "wedge", reach: 2, raiseSeconds: 0.5 } }))],
+  recipes: [
+    ...content.recipes,
+    ...loot.prices.filter(({ id }) => ["ledge-clamp", "deflector-wedge"].includes(id)).map(({ id, cost }): RecipeDef => ({ id, station: "harbor", cost, result: { item: id, count: 1 } })),
+    { id: "jacke", station: "harbor", cost: [{ item: "shell-shard", count: 3 }], result: { item: "bucket", count: 1 } },
+  ],
+};
+
+describe("Neue Beute", () => {
+  const ids = (counts: Record<string, number>, inHarbor = true) => usesOf(withLoot, "shell-shard", carrying(counts), inHarbor).map(({ recipe, status }) => [recipe.id, status]);
+
+  it("nennt zuerst, was gleich geht, auch wenn man dafür noch ins Haus muss", () => {
+    expect(ids({ "shell-shard": 1, limestone: 2 })).toEqual([["deflector-wedge", "ready"], ["jacke", "missingItems"]]);
+    expect(ids({ "shell-shard": 1, limestone: 2 }, false)[0]).toEqual(["deflector-wedge", "harborOnly"]);
+    expect(ids({ "shell-shard": 3 })).toEqual([["jacke", "ready"], ["deflector-wedge", "missingItems"]]);
+  });
+
+  it("stellt nach unten, was man schon hat", () => {
+    expect(ids({ "shell-shard": 1, limestone: 2, "deflector-wedge": 1 })).toEqual([["jacke", "missingItems"], ["deflector-wedge", "owned"]]);
+  });
+
+  it("sagt, was noch fehlt", () => {
+    expect(usesOf(withLoot, "crab-claw", carrying({ "crab-claw": 1, "scrap-metal": 1 }), true)[0]?.missing).toEqual([{ item: "algae-fiber", need: 1, have: 0 }]);
+  });
+
+  it("legt die Beute vor, aus der gleich etwas wird", () => {
+    const player = carrying({ "crab-claw": 1, "shell-shard": 1, limestone: 2, salt: 3 });
+    expect(lootToShow(withLoot, new Set(["crab-claw", "shell-shard", "salt"]), player, false)).toBe("shell-shard");
+    expect(lootToShow(withLoot, new Set(["crab-claw", "salt"]), player, false)).toBe("crab-claw");
+    expect(lootToShow(withLoot, new Set(["salt"]), player, false)).toBeNull();
+    // Schon wieder ausgegeben.
+    expect(lootToShow(withLoot, new Set(["venom-sac"]), player, false)).toBeNull();
+  });
+});
+
+describe("Preis zu zweit", () => {
+  const session = createSoloSession(withLoot, { seed: 1 });
+  const priceFor = (players: readonly string[], id = "ledge-clamp") => {
+    const state = { ...session.state, progress: { ...session.state.progress, crafted: [{ recipe: "ledge-clamp", players }] } };
+    return pricedFor({ content: withLoot, state, localPlayer: start.id }).recipes.find((recipe) => recipe.id === id)?.cost.map(({ item }) => item);
+  };
+
+  it("lässt die Tierbeute weg, wenn der andere es schon gebaut hat", () => {
+    expect(priceFor(["zweiter"])).toEqual(["scrap-metal", "algae-fiber"]);
+    expect(priceFor(["zweiter"], "deflector-wedge")).toEqual(["shell-shard", "limestone"]);
+  });
+
+  it("verlangt sonst den vollen Preis", () => {
+    expect(priceFor(["zweiter", start.id])).toEqual(["crab-claw", "scrap-metal", "algae-fiber"]);
+    expect(pricedFor({ content: withLoot, state: session.state, localPlayer: start.id })).toBe(withLoot);
   });
 });
 
