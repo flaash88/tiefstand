@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createMemory, readMemories, type Memories } from "./memory";
 
-const EMPTY: Memories = { owned: [], items: [], recipes: [], pinned: null, talks: {} };
+const EMPTY: Memories = { owned: [], items: [], recipes: [], pinned: null, talks: {}, found: {} };
 
 describe("Gedächtnis der Oberfläche", () => {
   const stored = new Map<string, string>();
@@ -14,6 +14,13 @@ describe("Gedächtnis der Oberfläche", () => {
   it("weiß nach dem Neuladen noch alles", () => {
     createMemory({ mapId: "riff", seed: 7, tick: 9 }, 2, () => EMPTY).change({ pinned: "leiter", talks: { veit: [[3, "hallo"], [5, "frage", "lange"]] } });
     expect(createMemory({ mapId: "riff", seed: 7, tick: 9 }, 2, () => EMPTY).now()).toMatchObject({ ...EMPTY, pinned: "leiter", talks: { veit: [[3, "hallo"], [5, "frage", "lange"]] } });
+  });
+
+  it("merkt sich, wo man etwas gefunden hat, und liest auch Stände von früher", () => {
+    createMemory({ mapId: "riff", seed: 7, tick: 9 }, 1, () => EMPTY).change({ found: { kalk: [12.5, 30] } });
+    expect(createMemory({ mapId: "riff", seed: 7, tick: 9 }, 1, () => EMPTY).now().found).toEqual({ kalk: [12.5, 30] });
+    const { found: _, ...before } = EMPTY;
+    expect(readMemories(JSON.stringify({ seed: 7, at: 0, ...before }), { seed: 7, tick: 9 })?.found).toEqual({});
   });
 
   it("beginnt in einem neuen Spiel auf demselben Platz von vorn", () => {

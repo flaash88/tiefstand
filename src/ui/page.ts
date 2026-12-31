@@ -1,4 +1,5 @@
 import type { ItemId, PlayerState } from "../contracts";
+import type { Guide } from "./guide";
 import type { Hands } from "./hands";
 import type { Hotbar } from "./hotbar";
 import type { Memory } from "./memory";
@@ -11,6 +12,7 @@ export interface PageTools {
   readonly hands: Hands;
   readonly hotbar: Hotbar;
   readonly memory: Memory;
+  readonly guide: Guide;
   /** Was noch einen Punkt trägt. Jedes Mal dasselbe, solange sich nichts daran ändert. */
   news(): News;
   /** Ein Feld für beide Reiter. Wer wechselt, sucht drüben weiter. */

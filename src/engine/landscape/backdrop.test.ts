@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import type { LayerDef } from "../../contracts";
+import type { LayerDef, WaterState } from "../../contracts";
 import { type LayerPlace, placeLayer, sizeOnScreen, surfaceRuns } from "./backdrop";
 import { createWorld } from "../../core/world";
-import { testTiles } from "../../core/testContent";
+import { testMap, testTiles } from "../../core/testContent";
 
 const layer = (change: Partial<LayerDef> = {}): LayerDef => ({
   id: "l",
@@ -90,6 +90,13 @@ describe("Wasserkante", () => {
   it("gibt auch Restseen eine", () => {
     const pools = [{ surfaceY: 1, cells: [{ x: 1, y: 1 }, { x: 2, y: 1 }, { x: 1, y: 2 }] }];
     expect(runs(["    ", "#  #", "# ##", "####"], 9, pools)).toEqual([{ left: 1, right: 3, y: 1 }]);
+  });
+
+  it("wandert mit, wenn ein Becken am Handrad leerläuft", () => {
+    const map = testMap(["....", "#..#", "#..#", "####"], { x: 0, y: 0 }, 9, [{ id: "rad", kind: "wheel", x: 0, y: 0, basin: { x: 1, y: 1, width: 2, height: 2 }, seconds: 2 }]);
+    const cells = [1, 2].flatMap((y) => [1, 2].map((x) => ({ x, y })));
+    const water: WaterState = { surfaceY: 9, lowering: null, pools: [{ surfaceY: 1, cells }], basins: [{ wheel: "rad", to: "empty", stands: null, surfaceY: 1.4 }] };
+    expect(surfaceRuns({ left: 0, top: 0, right: 3, bottom: 3 }, createWorld(map, testTiles)({ water, tileChanges: [] }), water)).toEqual([{ left: 1, right: 3, y: 1.4 }]);
   });
 });
 

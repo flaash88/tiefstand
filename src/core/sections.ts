@@ -115,6 +115,7 @@ const shift = ({ x = 0, y = 0 }: MapFile, at: TilePos): TilePos => ({ x: at.x + 
 function moved(map: MapFile, object: MapObject): MapObject {
   const at = { ...shift(map, object), ...(object.entrance && { entrance: shift(map, object.entrance) }) };
   if (object.kind === "boss") return { ...object, ...at, ...movedArena(map, object) };
+  if (object.kind === "wheel") return { ...object, ...at, basin: { ...object.basin, ...shift(map, object.basin) } };
   if (object.kind !== "sluice") return { ...object, ...at };
   const { y = 0 } = map;
   return { ...object, ...at, lowersToY: object.lowersToY + y, ...(object.saltY !== undefined && { saltY: object.saltY + y }) };
