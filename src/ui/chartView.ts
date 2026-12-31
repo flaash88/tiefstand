@@ -1,5 +1,5 @@
 /** Welcher Ausschnitt der Karte zu sehen ist, was darauf steht und wo die Wörter Platz finden. Ohne Browser. */
-import type { ChartState, GameHandle, MapSign, MapSignKind, TilePos, Vec2 } from "../contracts";
+import type { ChartState, GameHandle, MapSign, MapSignKind, QuestId, TilePos, Vec2 } from "../contracts";
 import texts from "../../content/texte/oberflaeche.json";
 import { INK_BLOCK } from "./chartInk";
 import { overlaps, type Box } from "./place";
@@ -9,6 +9,8 @@ import { metersText } from "./views";
 export const ZOOMS = [3, 4, 6, 8, 12] as const;
 export type Zoom = (typeof ZOOMS)[number];
 export const FIRST_ZOOM: Zoom = 6;
+/** Solange erst wenig gezeichnet ist, beginnt sie näher. Sonst wäre fast alles leeres Papier. */
+const CLOSER_ZOOM: Zoom = 8;
 
 export const nextZoom = (zoom: Zoom, direction: 1 | -1): Zoom => ZOOMS[ZOOMS.indexOf(zoom) + direction] ?? zoom;
 
@@ -62,10 +64,16 @@ export function drawnArea({ seen }: Pick<ChartState, "seen">, isSeen: (x: number
 /** So viel vom Blatt bleibt am Rand frei, als Anteil: links steht der Pegel, oben der Name. */
 const FREE = 0.86;
 
+const fits = (from: number, to: number, zoom: Zoom, room: number) => (to - from) * zoom <= room * FREE;
+
+/** Wie nah die Karte beginnt, solange niemand das selbst gewählt hat. */
+export const startZoom = (area: Box | null, { width, height }: Pick<Frame, "width" | "height">): Zoom =>
+  area && fits(area.left, area.right, CLOSER_ZOOM, width) && fits(area.top, area.bottom, CLOSER_ZOOM, height) ? CLOSER_ZOOM : FIRST_ZOOM;
+
 /** Passt alles Gezeichnete aufs Blatt, liegt es in der Mitte. Sonst die Figur. */
 export function startAt(area: Box | null, figure: Vec2, { zoom, width, height }: Omit<Frame, "center">): Vec2 {
   if (!area) return figure;
-  const middle = (from: number, to: number, own: number, room: number) => ((to - from) * zoom <= room * FREE ? (from + to) / 2 : own);
+  const middle = (from: number, to: number, own: number, room: number) => (fits(from, to, zoom, room) ? (from + to) / 2 : own);
   return { x: middle(area.left, area.right, figure.x, width), y: middle(area.top, area.bottom, figure.y, height) };
 }
 
@@ -94,6 +102,13 @@ export interface Mark {
   /** Mitte des Bilds, in Feldern. */
   readonly at: Vec2;
   readonly text: string;
+}
+
+const GOALS: Readonly<Record<string, Readonly<Record<string, string>>>> = texts.chart.goals;
+/** Was unter dem Kreis steht: wohin der Schritt führt. Der Name der ganzen Aufgabe passt oft nicht zu dem Ort. */
+export function goalText({ state, content }: Pick<GameHandle, "state" | "content">, quest: QuestId): string {
+  const step = state.progress.quests.find((entry) => entry.quest === quest)?.step ?? null;
+  return (step === null ? undefined : GOALS[quest]?.[step]) ?? content.texts.quests[quest]?.title ?? "";
 }
 
 const middle = ({ x, y }: TilePos): Vec2 => ({ x: x + 0.5, y: y + 0.5 });
