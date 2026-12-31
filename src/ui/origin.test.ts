@@ -19,13 +19,14 @@ describe("Woher ein Stoff kommt", () => {
   const origins = originsOf(content, surfaceY);
 
   it("kennt die Stoffe aus dem Riff mit ihrer Stufe", () => {
+    expect(origins.get("pickaxe")?.stage).toBe(1);
     expect(origins.get("limestone")).toEqual({ stage: 1, when: "always" });
     expect(origins.get("algae-fiber")).toEqual({ stage: 1, when: "wet" });
   });
 
   it("sagt nichts zu Beute und Selbstgemachtem", () => {
     expect(origins.get("crab-claw")).toBeUndefined();
-    expect(origins.get("pickaxe")).toBeUndefined();
+    expect(origins.get("air-pouch")).toBeUndefined();
   });
 
   it("nimmt die früheste Stufe", () => {
