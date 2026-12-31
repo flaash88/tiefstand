@@ -453,6 +453,8 @@ Jedes gibt es je Figur einmal, es geht nie verloren und verbraucht sich nicht. *
 | **Prallkeil** | Werkbank | 1 Panzersplitter, 2 Kalk | aufstellen, wo man will. Für einen rollenden Igel zählt er einmal als Wand und klappt dann um. Zum Aufrichten geht man hin und bleibt eine halbe Sekunde daneben stehen, vorher lässt er sich nicht neu aufstellen. Liegt er weit weg außer Sicht, stellt man ihn einfach neu auf. Ein schwerer Schleuderschuss prallt daran ab. Andere Tiere hält er nicht auf. |
 | **Spuckbalg** | Werkbank | 1 Giftblase, 1 Segeltuch, 2 Algenfaser | einen Guss aus dem Eimer einfüllen und unter eine Decke hängen. Trifft ihn ein Schuss, fällt der Guss senkrecht herunter. |
 
+**Übungsraum, Lage 7 (`Alt + 7`):** Mit der Hangklemme kann man die Krabbe am Westhang festmachen. Rechts ist freier Boden für den Prallkeil gegen den Igel. Beide Hilfsmittel sind dabei.
+
 **Vorgemerkt, noch nicht beauftragt.** Jedes wird erst gebaut, wenn der Weg dort danach verlangt:
 
 - **Schere:** Tangschere, die den Stiel unten festhält oder aufsteigen lässt (Stufe 2)

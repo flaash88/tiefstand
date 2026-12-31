@@ -55,6 +55,7 @@ Diese Liste sorgt dafür, dass nichts Übliches vergessen wird. Sie stammt vom 2
 - [x] „Ich stecke fest“ (F15, M19)
 - [ ] Karte mit Bündeln und eigenen Zeichen, Schlafen (F14, M15)
 - [ ] Erste gefundene Waffe: das Ruderblatt (F15, M19, K10)
+- [x] Hangklemme und Prallkeil in Lage 7 benutzt, Beuterezepte mit leerem Lager geprüft (K11)
 - [ ] „Musik aus“ neben dem Regler (M17)
 
 ### Tasche und Craften, von Daniel am 31.12.2026 gewünscht

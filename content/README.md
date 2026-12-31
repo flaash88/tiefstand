@@ -21,7 +21,7 @@ Kodo pflegt die Inhaltsdaten, Mira die angezeigten Namen, Beschreibungen und Dia
 | `texte/dialoge.json` | `DialogFile` | Gespräche mit Auswahl | Mira |
 | `texte/funk.json` | `RadioFile` | Funksprüche | Mira |
 
-Die Engine lädt diese Inhaltsdateien. `beute.json` ist bis F16 eine geprüfte Datengrundlage.
+Die Engine lädt diese Inhaltsdateien. `beute.json` beschreibt die Beuteplanung und wird in den Inhaltstests mit dem Spiel abgeglichen.
 Wer spielbare Inhalte ändert, überschreibt die jeweiligen Daten.
 
 ## Regeln
@@ -121,8 +121,8 @@ großen Fischköder. `availability` hält fest, was F16 zuerst umsetzt und was e
 wählt die Umsetzung aus dem passenden Gebiet. Der zweite Spieler zahlt bei der ersten eigenen
 Herstellung keine Tierbeute, wenn der andere das Rezept bereits einmal gebaut hat.
 
-F16 bindet die Daten an den Kern an. Bis dahin gelten im laufenden Spiel die bisherigen Beutelisten
-in `gegner.json` und die Rezepte in `rezepte.json`.
+Im Spiel gelten die Beutelisten aus `gegner.json` und die Kosten aus `rezepte.json`. Die Tests prüfen,
+dass sie für jede bereits spielbare Art und die ersten beiden Beuterezepte der Tabelle entsprechen.
 
 ## Kampf und Materialkette im Riff
 
