@@ -1,9 +1,10 @@
 import { MAP_SIGN_KINDS, MAX_MAP_SIGN_TEXT, type GameHandle, type MapSign, type MapSignKind, type TilePos, type Vec2 } from "../contracts";
 import texts from "../../content/texte/oberflaeche.json";
+import type { Chalk } from "./chalk";
 import { createRegions, type Region } from "./bearing";
 import { INK_BLOCK, inkBlock, noiseAt } from "./chartInk";
 import { paintBoat, paintHouse, paintMark, paintPaper, paintSign, pictureOf, pictureSize } from "./chartPictures";
-import { drawnArea, FIRST_ZOOM, goalText, keepNear, levelLines, marksOf, nextZoom, onSheet, originOf, placeWords, signAt, startAt, startZoom, tileAt, zoomAt, type Frame, type Wording } from "./chartView";
+import { dryRows, drawnArea, FIRST_ZOOM, goalText, keepNear, levelLines, marksOf, nextZoom, onSheet, originOf, placeWords, signAt, startAt, startZoom, tileAt, zoomAt, type Frame, type Run, type Wording } from "./chartView";
 import type { Compass } from "./compass";
 import { button, dropFocus, el, keepConfirmKeys, keepFocusIn, onTap, setText } from "./dom";
 import { toggleFullscreen } from "./fullscreen";
@@ -11,7 +12,8 @@ import { wholePixels } from "./lettering";
 import { createWheel } from "./mouse";
 import type { Box } from "./place";
 import { createQuestChoice } from "./quests";
-import { clockText, ownPlayer } from "./views";
+import type { Waterline } from "../core/waterline";
+import { clockText, metersText, ownPlayer } from "./views";
 
 const LEVELS_KEY = "tiefstand.karte.pegel";
 /** So groß ist ein Bildpunkt der Karte, in CSS-Bildpunkten. Er rastet auf ganze Bildpunkte des Geräts ein. */
@@ -34,8 +36,12 @@ const BOAT_AT = 8;
 /** So weit reicht der Name der Karte herunter, in Bildpunkten der Karte. */
 const TITLE_BOTTOM = 48;
 
+/** Abstand der hellen Striche, wo das Meer weichen wird, in Bildpunkten der Karte. */
+const HATCH = 6;
+
 const SEA_LINE = "#1e5c66";
 const PEN = "#c9700f";
+const CHALK = "#fffaf0";
 
 const WAYS: Readonly<Record<string, Vec2>> = {
   ArrowLeft: { x: -1, y: 0 }, KeyA: { x: -1, y: 0 },
@@ -86,7 +92,7 @@ interface Plan {
  * Die Karte füllt den Bildschirm. Allein steht das Spiel solange still, im Koop läuft es weiter.
  * Gezeichnet ist nur, was jemand gesehen hat, und benannt nur, was man selbst weiß.
  */
-export function createChart(game: GameHandle, compass: Compass, onToggle: (isOpen: boolean) => void): ChartWindow {
+export function createChart(game: GameHandle, compass: Compass, chalk: Chalk, onToggle: (isOpen: boolean) => void): ChartWindow {
   const { content, localPlayer } = game;
   const home = content.map.objects.find((object) => object.kind === "harbor");
   const regionOf = createRegions(game);
@@ -126,6 +132,10 @@ export function createChart(game: GameHandle, compass: Compass, onToggle: (isOpe
   const levels = el("div", "chart-levels");
   const levelSwitch = button("levels-switch", texts.chart.levels, texts.chart.levels, el("kbd", "", texts.chart.levelsKey));
   onTap(levelSwitch, () => showLevels(!areLevelsShown));
+  const chalkSwitch = button("levels-switch", texts.chalk.name, texts.chalk.name, el("kbd", "", texts.chalk.key));
+  onTap(chalkSwitch, wipe);
+  const chalkLevel = el("div", "chart-levels");
+  const chalkPart = el("div", "chart-chalk", chalkSwitch, chalkLevel);
   const rail = el(
     "aside",
     "chart-rail framed",
@@ -135,6 +145,7 @@ export function createChart(game: GameHandle, compass: Compass, onToggle: (isOpe
     el("div", "sign-choices", ...signs.map(({ node }) => node)),
     levelSwitch,
     levels,
+    chalkPart,
   );
   const closeButton = button("chart-close", texts.chart.keys.close, el("kbd", "", texts.chart.key), texts.chart.keys.close);
   onTap(closeButton, close);
@@ -183,6 +194,10 @@ export function createChart(game: GameHandle, compass: Compass, onToggle: (isOpe
     try {
       localStorage.setItem(LEVELS_KEY, next ? "an" : "aus");
     } catch {}
+    isDirty = true;
+  }
+  function wipe(): void {
+    chalk.toggle();
     isDirty = true;
   }
   function choose(id: MapSignKind): void {
@@ -487,6 +502,47 @@ export function createChart(game: GameHandle, compass: Compass, onToggle: (isOpe
     return place;
   }
 
+  let dryFor: unknown = null;
+  let dry: readonly Run[] = [];
+  /** Eddas Strich: Was danach trocken liegt, ist hell gestrichelt, die Linie selbst ist Kreide. Liefert, wo ein Wort darüber Platz hat. */
+  function drawChalk(target: CanvasRenderingContext2D, line: Waterline): Vec2 | null {
+    if (line !== dryFor) {
+      dryFor = line;
+      dry = dryRows(game.state.chart?.seen ?? {}, line.dries);
+    }
+    const from = origin();
+    const { zoom: scale } = frame;
+    target.fillStyle = "rgb(246 240 220 / 0.5)";
+    for (const { left, right, y } of dry) {
+      const [start, end] = [Math.max(left * scale, -from.x), Math.min(right * scale, frame.width - from.x)];
+      for (let py = y * scale; py < (y + 1) * scale; py++) {
+        if (from.y + py < 0 || from.y + py >= frame.height) continue;
+        // Schräg wie die Schraffur im Fels, nur in die andere Richtung.
+        for (let px = start + ((((py - start) % HATCH) + HATCH) % HATCH); px < end; px += HATCH) if (isOpenAt(px, py)) target.fillRect(from.x + px, from.y + py, 1, 1);
+      }
+    }
+    let place: Vec2 | null = null;
+    let longest = 0;
+    for (const { left, right, y } of line.marks) {
+      const top = from.y + y * scale;
+      const [start, end] = [Math.max(left * scale, -from.x), Math.min(right * scale, frame.width - from.x)];
+      if (top < 0 || top >= frame.height || end <= start) continue;
+      if (end - start > longest) {
+        longest = end - start;
+        place = { x: from.x + start, y: top };
+      }
+      for (let px = start; px < end; px++) {
+        if (((px % 12) + 12) % 12 > 8) continue;
+        const row = top + Math.round((noiseAt(px, y * 7, 14) - 0.5) * 2);
+        target.fillStyle = "rgb(31 45 54 / 0.7)";
+        target.fillRect(from.x + px, row + 2, 1, 1);
+        target.fillStyle = CHALK;
+        target.fillRect(from.x + px, row, 1, 2);
+      }
+    }
+    return place;
+  }
+
   /** Mit dem Stift umkreist, anderthalbmal herum. */
   function drawRegion(target: CanvasRenderingContext2D, { x, y, reachX, reachY }: Region): Box {
     const middle = onSheet(frame, { x, y });
@@ -510,6 +566,8 @@ export function createChart(game: GameHandle, compass: Compass, onToggle: (isOpe
     const sea = onSheet(frame, { x: 0, y: surfaceY }).y;
     const found: { text: string; y: number; isSea: boolean }[] = [];
     target.fillStyle = "rgb(70 128 134 / 0.75)";
+    const after = chalk.line();
+    const isNearChalk = (y: number) => after !== null && Math.abs(y - onSheet(frame, { x: 0, y: after.surfaceY }).y) <= 9;
     const floor = Math.min(bottom, onSheet(frame, { x: 0, y: world.height }).y);
     if (floor > Math.max(top, sea)) target.fillRect(4, Math.max(top, sea), 5, floor - Math.max(top, sea));
     for (let meters = 0; meters <= world.height - (world.top ?? 0); meters++) {
@@ -519,12 +577,20 @@ export function createChart(game: GameHandle, compass: Compass, onToggle: (isOpe
       if (frame.zoom < 4 && meters % 5 !== 0) continue;
       target.fillStyle = isTen ? "rgb(31 45 54 / 0.9)" : "rgb(31 45 54 / 0.45)";
       target.fillRect(10, y, isTen ? 12 : meters % 5 === 0 ? 8 : 5, 1);
-      if (isTen && Math.abs(y - sea) > 9) found.push({ text: texts.chart.meters.replace("{meters}", String(meters)), y, isSea: false });
+      if (isTen && Math.abs(y - sea) > 9 && !isNearChalk(y)) found.push({ text: texts.chart.meters.replace("{meters}", String(meters)), y, isSea: false });
     }
     if (sea >= top && sea <= bottom) {
       target.fillStyle = SEA_LINE;
       target.fillRect(3, Math.round(sea), 26, 2);
       found.push({ text: texts.chart.sea, y: Math.round(sea) + 1, isSea: true });
+    }
+    const later = after && Math.round(onSheet(frame, { x: 0, y: after.surfaceY }).y);
+    if (later !== null && later >= top && later <= bottom && later - sea > 9) {
+      target.fillStyle = SEA_LINE;
+      target.fillRect(3, later, 26, 3);
+      target.fillStyle = CHALK;
+      target.fillRect(4, later + 1, 24, 1);
+      found.push({ text: texts.chalk.after, y: later + 2, isSea: true });
     }
     return found;
   }
@@ -573,6 +639,14 @@ export function createChart(game: GameHandle, compass: Compass, onToggle: (isOpe
       if (!at || isNow) continue;
       const { node: target, width, height } = wordFor(`level ${surfaceY}`, name, "of-sea");
       const place = { x: Math.max(46, at.x), y: at.y - height - 2 };
+      putWord(target, place);
+      taken.push({ left: place.x, top: place.y, right: place.x + width, bottom: place.y + height });
+    }
+    const line = chalk.line();
+    const chalked = line && drawChalk(context, line);
+    if (chalked) {
+      const { node: target, width, height } = wordFor("chalk", texts.chalk.name, "of-chalk");
+      const place = { x: Math.max(46, chalked.x + 4), y: chalked.y - height - 2 };
       putWord(target, place);
       taken.push({ left: place.x, top: place.y, right: place.x + width, bottom: place.y + height });
     }
@@ -652,12 +726,19 @@ export function createChart(game: GameHandle, compass: Compass, onToggle: (isOpe
     choice.update();
     const { water, clock } = game.state;
     setText(when, texts.chart.when.replace("{day}", String(clock.day)).replace("{time}", clockText(clock.minuteOfDay)));
-    const now = [water.former, Math.round(water.surfaceY * 10), areLevelsShown];
+    const drawn = chalk.drawn();
+    const now = [water.former, Math.round(water.surfaceY * 10), areLevelsShown, drawn?.surfaceY, chalk.isWiped()];
     if (now.every((part, i) => part === railFor[i]) && railFor.length > 0) return;
     railFor = now;
     levelSwitch.setAttribute("aria-pressed", String(areLevelsShown));
     levels.classList.toggle("off", !areLevelsShown);
     const lines = levelLines(game);
+    chalkPart.classList.toggle("hidden", drawn === null);
+    chalkSwitch.setAttribute("aria-pressed", String(!chalk.isWiped()));
+    if (drawn) {
+      const below = el("p", "is-chalk", el("i"), el("span", "", texts.chalk.after), el("b", "", metersText(game.world.height - drawn.surfaceY)));
+      chalkLevel.replaceChildren(chalk.isWiped() ? el("small", "", texts.chalk.wiped) : below);
+    }
     levels.replaceChildren(
       ...lines.map(({ name, level, isNow }) => el("p", isNow ? "now" : "", el("i"), el("span", "", name), el("b", "", level))),
       ...(lines.length === 1 ? [el("small", "", texts.chart.noLevels)] : []),
@@ -699,7 +780,7 @@ export function createChart(game: GameHandle, compass: Compass, onToggle: (isOpe
       }
       replan();
       ink(now);
-      const shown = [game.state, compass.isOn(), compass.chosen()];
+      const shown = [game.state, compass.isOn(), compass.chosen(), chalk.line()];
       if (isDirty || shown.some((part, i) => part !== drawnFor[i])) {
         drawnFor = shown;
         updateRail();
@@ -729,6 +810,7 @@ export function createChart(game: GameHandle, compass: Compass, onToggle: (isOpe
       if (repeat) return RESTING.test(code) || code === "Enter";
       if (picked) choose(picked);
       else if (code === "KeyP") showLevels(!areLevelsShown);
+      else if (code === "KeyX" && chalk.drawn()) wipe();
       else if (code === "KeyF") toggleFullscreen();
       else if (code === "Space") goTo(figure());
       else if (code === "KeyE" || code === "Enter") {

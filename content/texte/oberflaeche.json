@@ -158,6 +158,16 @@
     "harbor": "Benutzen",
     "spawn": "Benutzen"
   },
+  "wheel": { "drain": "Ablassen", "fill": "Einlassen", "stuck": "Das Rad dreht leer. Es kommt nichts mehr nach." },
+  "chalk": {
+    "name": "Eddas Strich",
+    "key": "X",
+    "found": "Kreide am Fels, Eddas Hand. Bis dorthin fällt das Wasser.",
+    "wiped": "Weggewischt. Lass dich überraschen.",
+    "wipe": "Wegwischen",
+    "draw": "Nachziehen",
+    "after": "Danach"
+  },
   "fittings": { "open": "Öffnen", "close": "Schließen", "turn": "Drehen", "chest": "Truhe", "blocked": "Da steht noch jemand in der Tür." },
   "chest": {
     "title": "Truhe",

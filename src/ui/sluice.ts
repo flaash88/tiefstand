@@ -1,7 +1,8 @@
 import type { GameHandle, PlayerState, SluiceObject } from "../contracts";
 import { drawGlyph, drawItem } from "../art/icons";
 import texts from "../../content/texte/oberflaeche.json";
-import { button, dropFocus, el, keepConfirmKeys, onTap, pixelArt, replay } from "./dom";
+import type { Chalk } from "./chalk";
+import { button, dropFocus, el, keepConfirmKeys, onTap, pixelArt, replay, setText } from "./dom";
 import type { Hud } from "./hud";
 import { isBeside, itemDef, itemName, loweringChanges, metersText, sluiceView, type LoweringChange, type SluicePartView, type SluiceView } from "./views";
 
@@ -23,7 +24,7 @@ export interface SluiceWindow {
  * Fenster an der Schleuse: was fehlt, reparieren, öffnen. Es hält das Spiel nicht an und lässt die Figur steuern,
  * weil die Schleuse unter Wasser stehen kann und die Luft weiterläuft.
  */
-export function createSluice(game: GameHandle, hud: Pick<Hud, "previewLevel">, note: (text: string) => void, onToggle: (isOpen: boolean) => void): SluiceWindow {
+export function createSluice(game: GameHandle, hud: Pick<Hud, "previewLevel">, chalk: Chalk, note: (text: string) => void, onToggle: (isOpen: boolean) => void): SluiceWindow {
   const { content, localPlayer } = game;
   let shown: SluiceObject | null = null;
   /** Unumkehrbares fragt nach. */
@@ -36,7 +37,11 @@ export function createSluice(game: GameHandle, hud: Pick<Hud, "previewLevel">, n
   const closeButton = button("square", texts.bag.close, pixelArt(drawGlyph("close"), 2));
   onTap(closeButton, close);
   const page = el("div", "page");
-  const node = el("section", "side sluice framed hidden", el("header", "", el("strong", "title", texts.sluice.title), closeButton), page);
+  const [chalkText, chalkSwitch, chalkDoes] = [el("p"), button("link", texts.chalk.name, el("kbd", "", texts.chalk.key)), el("span")];
+  chalkSwitch.append(chalkDoes);
+  onTap(chalkSwitch, chalk.toggle);
+  const chalkRow = el("div", "chalk-row", chalkText, chalkSwitch);
+  const node = el("section", "side sluice framed hidden", el("header", "", el("strong", "title", texts.sluice.title), closeButton), page, chalkRow);
   node.setAttribute("aria-label", texts.sluice.title);
   keepConfirmKeys(node);
 
@@ -51,6 +56,14 @@ export function createSluice(game: GameHandle, hud: Pick<Hud, "previewLevel">, n
     dropFocus();
     onToggle(false);
   }
+
+  /** Der Strich gehört zur nächsten Schleuse, und bei der letzten gibt es keinen. */
+  const updateChalk = (sluice: SluiceObject) => {
+    const next = chalk.drawn()?.sluice ?? sluice.id;
+    chalkRow.classList.toggle("hidden", isAsking || sluice.isLast === true || next !== sluice.id);
+    setText(chalkText, chalk.isWiped() ? texts.chalk.wiped : texts.chalk.found);
+    setText(chalkDoes, chalk.isWiped() ? texts.chalk.draw : texts.chalk.wipe);
+  };
 
   function ask(next: boolean): void {
     isAsking = next;
@@ -162,6 +175,7 @@ export function createSluice(game: GameHandle, hud: Pick<Hud, "previewLevel">, n
       }
       const view = sluiceView(game, shown);
       if (view.status !== "repaired") isAsking = false;
+      updateChalk(shown);
       // Das Fenster hält niemanden auf: Wer daneben noch eine Alge holt, soll es hier sehen.
       const changes = isAsking ? loweringChanges(game, shown) : [];
       const now = JSON.stringify([shown.id, view, isAsking, changes]);
@@ -176,6 +190,10 @@ export function createSluice(game: GameHandle, hud: Pick<Hud, "previewLevel">, n
       if (!shown) return false;
       if (code === "Escape" && isAsking) {
         ask(false);
+        return true;
+      }
+      if (code === "KeyX" && !chalkRow.classList.contains("hidden")) {
+        if (!repeat) chalk.toggle();
         return true;
       }
       const target = shortcuts.get(code.replace("Numpad", "Digit"));

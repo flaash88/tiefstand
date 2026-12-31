@@ -10,6 +10,7 @@ import { isPracticeRoom } from "../engine/practice/practiceRoom";
 import { isTestWorld } from "../engine/testWorld";
 import { createBossbar } from "./bossbar";
 import { createBreath } from "./breath";
+import { createChalk, createChalkLine } from "./chalk";
 import { createChart } from "./chart";
 import { createChest } from "./chest";
 import { createCompass } from "./compass";
@@ -61,6 +62,7 @@ import { withHeard } from "./talks";
 import storyStyles from "./story.css?inline";
 import styles from "./ui.css?inline";
 import { createVolumePanel } from "./volume";
+import { wheelLabel } from "./wheel";
 import { countOf, crafterOf, dialogView, itemDef, miningRefusal, miningView, ownPlayer } from "./views";
 
 /** Alles, was einen Klick selbst nimmt. Stick und Knopffläche sind am PC unsichtbar, dort geht die Maus in die Welt. */
@@ -116,6 +118,8 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
   const hotbar = createHotbar(game, tooltip, hands, notes.show);
   const trajectory = createTrajectory(locate);
   const lifebars = createLifebars(game, locate);
+  const chalk = createChalk(game);
+  const chalkLine = createChalkLine(chalk, game, locate);
   const bossbar = createBossbar(game);
 
   const useTouch = (next: boolean) => {
@@ -137,7 +141,7 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
   const bag = createBag(game, (isOpen) => sideToggled(isOpen ? bag : null));
   const desk = createDesk(game, { tooltip, hands, hotbar, memory, guide: createGuide(game, memory, () => compass), news, onToggle: (isOpen) => sideToggled(isOpen ? desk : null), release: releaseAll, locate });
   const chest = createChest(game, { tooltip, onToggle: (isOpen) => sideToggled(isOpen ? chest : null), release: releaseAll, locate });
-  const sluice = createSluice(game, hud, notes.show, (isOpen) => sideToggled(isOpen ? sluice : null));
+  const sluice = createSluice(game, hud, chalk, notes.show, (isOpen) => sideToggled(isOpen ? sluice : null));
   const radio = createRadio(game, sound);
   const breath = createBreath(game, isTouch, radio.node, locate);
   const radioWindow = createRadioWindow(game, radio, notes.show, (isOpen) => sideToggled(isOpen ? radioWindow : null));
@@ -156,7 +160,7 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
   }, (id, ...heard) => memory.change({ talks: withHeard(memory.now().talks, id, [game.state.tick, ...heard]) }), locate);
   const compass = createCompass(game, saves?.slot);
   const quests = createQuestList(game, compass, locate);
-  const chart = createChart(game, compass, (isOpen) => {
+  const chart = createChart(game, compass, chalk, (isOpen) => {
     root.classList.toggle("chart-open", isOpen);
     if (isOpen) closeSide();
     tooltip.hide();
@@ -274,6 +278,7 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
   mountLettering(root, signal);
   root.append(
     el("style", "", styles, pcStyles, deskStyles, storyStyles, chartStyles),
+    chalkLine.node,
     lifebars.node,
     trajectory.node,
     ...breath.nodes,
@@ -393,6 +398,9 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
     game.events.on("playerUnstuck", ({ player }) => {
       if (player === game.localPlayer) notes.show(texts.stuck.done);
     }),
+    game.events.on("wheelStuck", ({ player }) => {
+      if (player === game.localPlayer) notes.show(texts.wheel.stuck);
+    }),
     game.events.on("tileTurnBlocked", ({ player }) => {
       if (player === game.localPlayer) notes.show(texts.fittings.blocked);
     }),
@@ -414,7 +422,10 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
   const objectLabels: Readonly<Partial<Record<MapObjectKind, string>>> = texts.objects;
   let shownPlaceable: string | null = null;
 
-  const labelOf = (id: string | null | undefined) => objectLabels[objects.get(id ?? "")?.kind ?? "spawn"] ?? null;
+  const labelOf = (id: string) => {
+    const kind = objects.get(id)?.kind ?? "spawn";
+    return kind === "wheel" ? wheelLabel(content, game.state, id) : (objectLabels[kind] ?? null);
+  };
   const storageOf = (id: string) => game.state.placed?.find((thing): thing is StorageState => thing.id === id && thing.kind === "storage");
   /** Was mit dem geschieht, was gerade in Reichweite ist. */
   const labelNear = ({ nearbyTile, nearbyStorage, aimedObject, nearbyObject }: PlayerFocus) => {
@@ -517,6 +528,8 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
     hud.update(player, isFighting);
     takeNote(player);
     pin.update(crafterOf(game), focus.inHarbor);
+    chalk.update();
+    chalkLine.update();
     lifebars.update();
     bossbar.update(focus);
     trajectory.update(focus);

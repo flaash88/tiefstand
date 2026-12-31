@@ -215,6 +215,13 @@ html[data-cursor="none"] { cursor: none; }
 .trajectory path { fill: #f4fbff; }
 .trajectory .edge { fill: none; stroke: var(--ink); stroke-width: 4px; opacity: 0.75; }
 
+/* ---- Eddas Kreidestrich ---- */
+
+.chalk { position: absolute; inset: 0; overflow: hidden; pointer-events: none; transition: opacity 0.45s; }
+.chalk canvas { position: absolute; left: 0; top: 0; image-rendering: pixelated; animation: appear 0.9s ease-out; }
+.chalk.wiped { opacity: 0; }
+.fighting .chalk:not(.wiped) { opacity: 0.35; }
+
 /* ---- Lebensbalken ---- */
 
 .lifebars canvas { position: absolute; left: 0; top: 0; image-rendering: pixelated; }
