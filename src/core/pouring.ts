@@ -1,4 +1,6 @@
 import type { GameContent, PlayerState, PourDef, TilePos, Vec2 } from "../contracts";
+import { bossesOf, boxesOf, boxOfTile, gapToBox, overlaps, setupOf } from "./bossState";
+import { soakBoss } from "./bossWater";
 import { handOf } from "./fighter";
 import { clamp, firstTile, lastTile } from "./geometry";
 import { canReachTo, isLineOpen } from "./sight";
@@ -78,6 +80,12 @@ export function pour(step: Step, player: PlayerState, gadget: string, { reach, w
   for (const actor of strandedOf(step.state)) {
     const passes = path.some((point) => Math.abs(point.x - player.position.x) <= reach && gapToStranded(step.content, point, actor) <= SPLASH);
     if (!actor.isRescued && (passes || isIn(actor.position))) soak(step, actor);
+  }
+  for (const boss of bossesOf(step.state)) {
+    const setup = setupOf(step.content, boss.id);
+    if (!setup) continue;
+    const { body } = boxesOf(setup.def, boss);
+    if (cells.some((cell) => overlaps(boxOfTile(cell), body)) || path.some((point) => Math.abs(point.x - player.position.x) <= reach && gapToBox(body, point) <= SPLASH)) soakBoss(step, boss.id);
   }
   const dry = cells.filter(({ x, y }) => !world.isWet(x, y));
   const { water } = step.state;

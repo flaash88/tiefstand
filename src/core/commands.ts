@@ -13,6 +13,7 @@ import {
   type SluiceObject,
   type TuneRadioCommand,
 } from "../contracts";
+import { chooseFate, withdrawFates } from "./bossFate";
 import { useUp } from "./bundles";
 import { handleDialogCommand, withdrawVotes } from "./dialogs";
 import { eat, equip, fillEmptySlot, setDifficulty, takeInHand } from "./fighting";
@@ -49,6 +50,8 @@ function execute(step: Step, player: PlayerState, command: GameCommand): Command
       return repairSluice(step, player, command.sluice);
     case "setSluiceConsent":
       return changeConsent(step, player, command.sluice, command.consent);
+    case "chooseFate":
+      return chooseFate(step, player, command);
     case "advanceDialog":
     case "chooseInDialog":
       return handleDialogCommand(step, player.id, command);
@@ -142,6 +145,7 @@ function setPresence(step: Step, player: PlayerState, presence: "here" | "away")
   if (presence === "here") return;
   // Niemand soll verpassen, dem er vor dem Weggehen zugestimmt hat.
   for (const { sluice } of step.state.progress.sluiceConsents) setConsent(step, sluice, player.id, false);
+  withdrawFates(step, player.id);
   withdrawVotes(step, player.id);
 }
 

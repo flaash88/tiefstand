@@ -10,6 +10,7 @@ import {
   type TilePos,
   type Vec2,
 } from "../contracts";
+import { bossesOf } from "./bossState";
 import { gather } from "./bundles";
 import { approach, EPSILON, firstTile, lastTile } from "./geometry";
 import { overlapsSolid } from "./movement";
@@ -47,7 +48,8 @@ export function updateStranded(step: Step, id: ActorId, change: Partial<Stranded
 }
 
 /** Hat es gerade jemand auf diese Figur abgesehen? Dann ist es hier nicht sicher. */
-export const isThreatened = (state: GameState, id: string): boolean => strandedOf(state).some(({ action, isRescued }) => !isRescued && action.target === id);
+export const isThreatened = (state: GameState, id: string): boolean => 
+  strandedOf(state).some(({ action, isRescued }) => !isRescued && action.target === id) || bossesOf(state).some(({ mode, hunts }) => mode === "fighting" && hunts.includes(id));
 
 /** Kann hier gerade nichts gebaut werden, weil jemand angreift? */
 export const isContested = (state: GameState, { x, y }: Vec2, radius: number): boolean =>

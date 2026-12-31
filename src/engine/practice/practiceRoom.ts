@@ -18,6 +18,7 @@ import { joinSections } from "../../core/sections";
 import { createSimulation } from "../../core/simulation";
 import { SOLO_PLAYER } from "../../core/soloSession";
 import { SKY_ROWS } from "../content";
+import { arenaRoom, wantsArena } from "./arena";
 import file from "./raum.json";
 
 export interface Bout {
@@ -28,7 +29,7 @@ export interface Bout {
   readonly actors: readonly (Vec2 & { readonly species: SpeciesId })[];
 }
 
-interface RoomFile {
+export interface RoomFile {
   readonly map: MapFile;
   readonly pool: RemnantPool;
   readonly bouts: readonly Bout[];
@@ -58,7 +59,8 @@ interface RoomFile {
     readonly nothing: string;
   };
 }
-export const ROOM = file as unknown as RoomFile;
+const plainRoom = file as unknown as RoomFile;
+export const ROOM = import.meta.env.DEV && wantsArena(globalThis.location?.search ?? "") ? arenaRoom(plainRoom) : plainRoom;
 
 /** Zeigt diese Adresse den Übungsraum? Er fängt bei jedem Öffnen neu an und berührt keinen Spielstand. */
 export const isPracticeRoom = (search: string) => new URLSearchParams(search).has("kampf");

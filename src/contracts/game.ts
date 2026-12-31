@@ -1,3 +1,4 @@
+import type { BossFate } from "./boss";
 import type { Difficulty, Hand } from "./combat";
 import type { GameContent } from "./content";
 import type { GameEvents } from "./events";
@@ -41,6 +42,11 @@ export type GameCommand =
    * die nicht ausgestiegen sind. Allein reicht also die eigene. Unumkehrbar, die UI fragt vorher nach.
    */
   | { readonly type: "setSluiceConsent"; readonly sluice: ObjectId; readonly consent: boolean }
+  /**
+   * Seine Hand auf eine der beiden Antworten legen, `null` nimmt sie zurück. Entschieden ist, sobald alle Spieler dasselbe wollen, die
+   * nicht ausgestiegen sind. Heim geht es erst, wenn `BossFocus.house` fertig ist. Unumkehrbar, die UI fragt vorher nach.
+   */
+  | { readonly type: "chooseFate"; readonly boss: ObjectId; readonly fate: BossFate | null }
   /** Weiterblättern. `node` ist der gerade gezeigte Knoten, damit ein doppelter Tipp nichts überspringt. */
   | { readonly type: "advanceDialog"; readonly dialog: DialogId; readonly node: DialogNodeId }
   | {

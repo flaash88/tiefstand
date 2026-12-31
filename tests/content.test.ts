@@ -104,6 +104,27 @@ describe("Inhaltsverweise", () => {
     expect(time.startMinuteOfDay).toBeLessThan(MINUTES_PER_DAY);
   });
 
+  it("verbindet Bosse mit ihren Angriffen, ihrer Entscheidung und dem, was sie zum Heimweg brauchen", () => {
+    const bosses = content.bosses ?? [];
+    expect(ids(bosses, "Bosse").size).toBeGreaterThan(0);
+    for (const { id, attacks, sections, rocks, fates } of bosses) {
+      for (const { pattern, crustHits, isClosed, bumps, dazedSeconds } of sections) {
+        for (const name of pattern) requireContent(Object.hasOwn(attacks, name), `${id}: unbekannter Angriff „${name}“`);
+        requireContent(crustHits === undefined || crustHits === 3, `${id}: Bosskrusten brechen nach drei schweren Treffern`);
+        requireContent((bumps === undefined) === (dazedSeconds === undefined), `${id}: bumps und dazedSeconds gehören zusammen`);
+        requireContent(!isClosed || bumps !== undefined, `${id}: Ein geschlossener Abschnitt braucht einen Weg, ihn zu öffnen`);
+      }
+      for (const attack of Object.values(attacks)) requireContent(attack.from < attack.to && (attack.rocks === undefined || rocks !== undefined), `${id}: Angriff ohne Reichweite oder Steine`);
+      ref(decisionIds, fates.decision, id);
+      for (const fate of [fates.slay, fates.release]) {
+        requireContent(decisionOptions.get(fates.decision)?.has(fate.option) === true, `${id}: unbekannte Auswahl „${fate.option}“`);
+        checkStoryLinks(fate.effects, id);
+      }
+      ref(tileIds, fates.release.needs.tile, id);
+    }
+    for (const object of allObjects) if (object.kind === "boss") ref(new Set(bosses.map(({ id }) => id)), object.boss, object.id);
+  });
+
   it("verbindet Waffen und Gestrandete mit ihren Kampfwerten und Beutestücken", () => {
     const species = content.species ?? [];
     expect(species.length).toBeGreaterThan(0);

@@ -218,7 +218,7 @@ Sieben je Stufe, davon höchstens drei für die Hauptgeschichte. Mindestens eine
 - **Rückwände** liegen hinter der Figur und machen aus vier Wänden ein Zimmer. Es gibt sie aus jedem Wandstoff, sie sind nur fürs Auge und nie Pflicht.
 - **Vorausbauen lohnt sich:** Leitern, Seile und Stege, die man unter Wasser setzt, sind nach dem Absenken der Weg durchs Gebirge. **Wegzeichen** leuchten im Dunkeln, zeigen in eine Richtung und bleiben auch trocken stehen.
 - **Wasser vorbereiten:** Ein Becken über einer Stelle, an der man kämpfen will, und ein Schleusentor daran. Aufgemacht, steht unten alles kurz unter Wasser.
-- **Bauen und Kämpfen:** Näher als 3 Felder an einem angreifenden Gegner kann man nichts setzen. Kommt ein Gegner 5 Sekunden lang nicht an dich heran, zieht er sich in Deckung zurück und erholt sich. Eingemauerte graben sich durch den Boden heraus und kommen daneben wieder hoch, denn Gegner zerstören nie, was du gebaut hast. In Boss-Arenen gehen nur Steg und Leiter, und ein Licht lässt sich ablegen. Danach kommt alles zurück in die Tasche, außer man lässt es mit Absicht dort. Was man nach dem Kampf für die Wahl braucht, darf man auf der markierten Fläche bauen und graben.
+- **Bauen und Kämpfen:** Näher als 3 Felder an einem angreifenden Gegner kann man nichts setzen. Kommt ein Gegner 5 Sekunden lang nicht an dich heran, zieht er sich in Deckung zurück und erholt sich. Eingemauerte graben sich durch den Boden heraus und kommen daneben wieder hoch, denn Gegner zerstören nie, was du gebaut hast. In Boss-Arenen gehen nur Steg und Leiter, und ein Licht lässt sich ablegen. Stößt ein Boss gegen etwas Gebautes, löst es sich und liegt wieder in der Tasche, kaputt geht es nie. Danach kommt alles zurück in die Tasche, außer man lässt es mit Absicht dort. Was man nach dem Kampf für die Wahl braucht, darf man auf der markierten Fläche bauen und graben.
 - **Bauten erinnern sich:** Was unter Wasser stand, hat trocken einen Salzrand und Muscheln.
 - **Becken bauen:** Wer vor dem Absenken eine dichte Mulde baut, behält dort Wasser. Darin überleben Algen, Fische und manches Quest-Ergebnis.
 
@@ -670,7 +670,7 @@ Unter Wasser: Ohrenqualle, Strömungsloch, Muräne im Loch, Klappmuschel, Tinten
 | 5 | geheim | |
 
 - Der erste rund 5 Minuten, die späteren bis 8. Drei Abschnitte, und jeder verlangt etwas anderes als der vorige, nicht nur mehr Tempo. Der Kampfplatz ändert sich.
-- **Wer scheitert, beginnt beim zuletzt erreichten Abschnitt,** auf „Rau“ von vorn. Verlässt man die Arena, wartet der Boss.
+- **Wer scheitert, beginnt beim zuletzt erreichten Abschnitt,** auf „Rau“ von vorn. Verlässt man die Arena, wartet der Boss. Nach 10 Sekunden legt er sich wieder hin, dann beginnt der Abschnitt von vorn. Als Niederlage zählt das nicht.
 - **Die Uhr steht still,** solange man allein gegen einen Boss kämpft. Im Koop läuft sie weiter, und das Tonband nimmt den Pegeldienst auf.
 - Bosse sind **nicht Pflicht für die nächste Schleuse**, stehen aber vor etwas, das man haben will.
 - **Großer Balken am unteren Rand,** mit dem Namen und den drei Abschnitten.

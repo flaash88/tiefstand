@@ -12,6 +12,8 @@ import {
 } from "../contracts";
 import { advanceActors } from "./actors";
 import { advanceBundles } from "./bundles";
+import { advanceBosses } from "./bosses";
+import { bossFocus } from "./bossFate";
 import { advanceClock } from "./clock";
 import { runCommand } from "./commands";
 import { buildPreview, currentTarget, miningProgress } from "./digging";
@@ -79,6 +81,7 @@ export function createSimulation(content: GameContent): Simulation {
         inHarbor: isInHarbor(content, state, player),
         nearbyRestPlace: nearbyRestPlace(content, state, world, player)?.id ?? null,
         isThreatened: isThreatened(state, id),
+        boss: bossFocus({ content, worldOf, events: [] }, state, player),
         ...(player.fighter && { trajectory: trajectoryOf(content, state, world, player) }),
       };
     },
@@ -140,6 +143,7 @@ export function createSimulation(content: GameContent): Simulation {
       advanceBundles(step);
       strand(step);
       advanceActors(step);
+      advanceBosses(step);
       advanceClock(step);
       advanceStory(step);
       return { state: { ...step.state, tick: step.state.tick + 1 }, events: step.events };

@@ -16,7 +16,7 @@ const STYLE = `
 .practice .result { margin: 6px 0 0; padding: 6px 6px 2px; border-top: 1px solid #4a4436; }
 .practice .result strong { display: block; color: #ffb347; font-size: 16px; }
 .practice .result p { margin: 2px 0 0; }
-.practice .result:empty { display: none; }
+.practice .result:empty, .desk-open .practice { display: none; }
 `;
 
 function make<K extends keyof HTMLElementTagNameMap>(tag: K, text = "", ...children: Node[]): HTMLElementTagNameMap[K] {

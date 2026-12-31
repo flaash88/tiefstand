@@ -1,5 +1,6 @@
 export type * from "./actors";
 export * from "./art";
+export type * from "./boss";
 export type * from "./combat";
 export type * from "./content";
 export type * from "./events";
