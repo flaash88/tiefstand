@@ -34,8 +34,8 @@
 /* ---- Das Meer sinkt ---- */
 
 /* Nur blasser, nie weg: Wer etwas braucht, sieht es noch. Unter der Maus und mit Tab ist es gleich wieder da. */
-#ui :is(.hotbar, .materials, .quests, .compass, .bag-button, .menu-button) { transition: opacity 1.4s ease-out; }
-#ui.sea-sinks:not(.side-open) :is(.hotbar, .bag-button, .menu-button):not(:hover, :focus-visible, :focus-within) { opacity: 0.28; }
+#ui :is(.hotbar, .materials, .quests, .compass, .bag-button, .chart-button, .menu-button) { transition: opacity 1.4s ease-out; }
+#ui.sea-sinks:not(.side-open) :is(.hotbar, .bag-button, .chart-button, .menu-button):not(:hover, :focus-visible, :focus-within) { opacity: 0.28; }
 /* Wer schon kämpft, während es sinkt, soll seine Beute sehen. */
 #ui.sea-sinks:not(.side-open, .fighting) .materials:not(:hover, :focus-within) { opacity: 0.28; }
 #ui.sea-sinks :is(.hotbar, .materials, .bag-button, .menu-button):is(:hover, :focus-visible, :focus-within) { transition-duration: 0.15s; }

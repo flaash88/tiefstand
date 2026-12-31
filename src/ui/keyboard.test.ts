@@ -12,6 +12,7 @@ function setup() {
     presses,
     talk: ({ code }) => talking && heard.push(`gespräch ${code}`) > 0,
     toggleBag: (tab) => heard.push(`tasche ${tab}`),
+    toggleChart: () => heard.push("karte"),
     close: () => heard.push("zu"),
     pickSlot: (index) => heard.push(`platz ${index}`),
     toggleFullscreen: () => heard.push("vollbild"),
@@ -47,7 +48,9 @@ describe("Tastatur", () => {
     expect(presses.isDown("jump")).toBe(true);
     send("keydown", "KeyC");
     send("keydown", "KeyC", { repeat: true });
-    expect(heard).toEqual(["jump", "tasche craft"]);
+    send("keydown", "KeyM");
+    send("keydown", "KeyM", { repeat: true });
+    expect(heard).toEqual(["jump", "tasche craft", "karte"]);
   });
 
   it("lässt nach dem App-Wechsel los und läuft nicht durch Wiederholungen weiter", () => {

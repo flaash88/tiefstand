@@ -1,9 +1,14 @@
 import type { GameHandle } from "../../contracts";
 import { allHold } from "../../core/conditions";
+import { isClockHeld } from "../../core/bossFate";
+import { peacefulBosses } from "../../core/peaceful";
+import type { World } from "../../core/world";
 import { dangerOf } from "../heartbeat";
 import type { LoweringTime } from "../lowering";
+import { isMourning } from "../mourning";
 import type { Playing, Stage } from "../stage";
 import type { Surroundings } from "../surroundings";
+import { BOSS_LEVELS, BOSS_PHRASE_SECONDS, createBossMusic, cueOf, PHRASES, type RenderedBossMusic } from "./boss";
 import { createConductor, isSilent, LAST_NOTE, placesFor, silenceFrom, type Moment } from "./conductor";
 import { LAND, type MusicPlace, type RenderedMusic } from "./fragments";
 import { createRhythm, type RenderedRhythm, type Threat } from "./rhythm";
@@ -27,11 +32,17 @@ const WHISTLER = "veit";
 const BREATH = 10;
 /** Kam der Rechner ins Stocken, zählt höchstens so viel Zeit. */
 const LONGEST_STEP = 1;
+/** So nah muss man einem Boss im Meer kommen, damit man seine Töne hört, in Feldern. Und so lange bleibt es danach still um ihn, in Sekunden. */
+const GREETS_WITHIN = 16;
+const GREETS_AGAIN = 300;
+/** Weit weg von der Stunde, die dem Funk gehört. */
+const NOON = 12 * 60;
 const NO_THREAT: Threat = { isThreatened: false, isUrgent: false };
 
 export interface MusicPlayer {
   add(piece: RenderedMusic): void;
   addRhythm(rhythm: RenderedRhythm): void;
+  addBoss(piece: RenderedBossMusic): void;
   update(seconds: number, around: Surroundings, lowering: LoweringTime, isOnAir: boolean, threat?: Threat): void;
   /** Hält still und wird leiser, solange das Spiel ruht. */
   rest(): void;
@@ -46,11 +57,22 @@ export function createMusicPlayer(game: GameHandle, stage: Stage, random: () => 
   const pieces: RenderedMusic[] = [];
   const conductor = createConductor(random);
   const rhythm = createRhythm(stage);
+  const boss = createBossMusic(stage);
+  /** Die Begrüßung im Meer: wie lange sie noch klingt und seit wann sie her ist. */
+  let greeting: { readonly playing: Playing; left: number } | null = null;
+  let greetedSince = Infinity;
   /** `beat`: eine Eins des Stücks, nach der Uhr der Bühne. Nur an Land hat es einen Takt, zu dem der Rhythmus passt. */
   let current: { readonly place: MusicPlace; readonly playing: Playing; readonly beat: number | null } | null = null;
   let probe: Playing | null = null;
   let isResting = false;
   let heardAt: readonly [gain: number, side: number] = [0, 0];
+
+  const farewell = (seconds: number) => {
+    greeting?.playing.stop(seconds);
+    greeting = null;
+  };
+  const isNearPeacefulBoss = ({ x, y }: { readonly x: number; readonly y: number }) =>
+    peacefulBosses(game.content, game.state, game.world as World).some(({ position }) => Math.hypot(position.x - x, position.y - y) < GREETS_WITHIN);
 
   const radios = map.objects.filter(({ kind }) => kind === "radio");
   const homes = map.objects.filter((object) => object.kind === "voice" && object.voice === WHISTLER);
@@ -74,6 +96,7 @@ export function createMusicPlayer(game: GameHandle, stage: Stage, random: () => 
   return {
     add: (piece) => void pieces.push(piece),
     addRhythm: rhythm.add,
+    addBoss: boss.add,
     update(seconds, around, lowering, isOnAir, threat = NO_THREAT) {
       isResting = false;
       // Wer weiterspielt, hat genug gehört.
@@ -91,9 +114,16 @@ export function createMusicPlayer(game: GameHandle, stage: Stage, random: () => 
         isInDanger: Boolean(own.blackout) || dangerOf(own.airSeconds, tuning.air.warningSeconds) > 0,
         isTalking: state.dialogs.some(({ startedBy }) => startedBy === localPlayer),
       };
-      rhythm.update(Math.min(seconds, LONGEST_STEP), threat, !isSilent(moment, LAST_NOTE), current?.beat ?? null);
+      const cue = cueOf(game.content, state, localPlayer);
+      // Wer allein kämpft, dem steht die Uhr still. Stünde sie auf kurz vor 19 Uhr, bliebe sonst der ganze Kampf stumm.
+      const mayPlay = !isSilent(isClockHeld(state) ? { ...moment, minuteOfDay: NOON } : moment, LAST_NOTE);
+      boss.update(cue, mayPlay);
+      rhythm.update(Math.min(seconds, LONGEST_STEP), cue.isHere ? NO_THREAT : threat, !cue.isHere && mayPlay, current?.beat ?? null);
+      greetedSince += seconds;
+      if (greeting && (greeting.left -= seconds) <= 0) greeting = null;
+      if (greeting && (!mayPlay || !around.isSubmerged || threat.isThreatened)) farewell(GIVE_WAY);
       // Zum Rhythmus passt nur, was denselben Takt hat. Alles andere macht ihm Platz.
-      if (current && (isSilent(moment, LAST_NOTE) || (rhythm.isPlaying && current.beat === null))) {
+      if (current && (isSilent(moment, LAST_NOTE) || cue.isHere || (rhythm.isPlaying && current.beat === null))) {
         current.playing.stop(GIVE_WAY);
         current = null;
       }
@@ -104,8 +134,16 @@ export function createMusicPlayer(game: GameHandle, stage: Stage, random: () => 
       // Veit pfeift erst, wenn man ihn kennt. Sonst fiele er sich beim ersten Treffen selbst ins Wort.
       const toVeit = state.progress.foundVoices.includes(WHISTLER) ? hear(homes).distance : Infinity;
       const hasBreath = own.airSeconds >= tuning.air.warningSeconds + BREATH;
+      if (!greeting && !current && hasBreath && around.isSubmerged && !isSilent(moment) && !threat.isThreatened && greetedSince > GREETS_AGAIN && isNearPeacefulBoss(own.position)) {
+        const playing = boss.greet(BOSS_LEVELS.water);
+        if (playing) {
+          greeting = { playing, left: PHRASES.water.length * BOSS_PHRASE_SECONDS };
+          greetedSince = 0;
+        }
+      }
+      const isTaken = cue.isHere || greeting !== null || isMourning(game.content, state);
       const places = !hasBreath ? [] : placesFor({ isSubmerged: around.isSubmerged, wind: around.wind, toRadio: hear(radios).distance, toVeit });
-      const next = conductor.advance(Math.min(seconds, LONGEST_STEP), Math.max(silenceFrom(moment), threat.isThreatened || rhythm.isPlaying ? AFTER_FIGHT : 0), places, (place) =>
+      const next = conductor.advance(Math.min(seconds, LONGEST_STEP), Math.max(silenceFrom(moment), isTaken || threat.isThreatened || rhythm.isPlaying ? AFTER_FIGHT : 0), places, (place) =>
         pieces.flatMap(({ place: at, piece }) => (at === place && piece !== "title" ? [piece] : [])),
       );
       const music = next && pieces.find(({ place, piece }) => place === next.place && piece === next.piece);
@@ -131,11 +169,15 @@ export function createMusicPlayer(game: GameHandle, stage: Stage, random: () => 
       if (isResting) return;
       isResting = true;
       rhythm.stop(PAUSE_FADE);
+      boss.stop(PAUSE_FADE);
+      farewell(PAUSE_FADE);
       const [gain, side] = heardAt;
       current?.playing.move(gain * PAUSED, side);
     },
     halt() {
       rhythm.stop(0);
+      boss.stop(0);
+      farewell(0);
       for (const playing of [current?.playing, probe]) playing?.stop(0);
       [current, probe] = [null, null];
     },
