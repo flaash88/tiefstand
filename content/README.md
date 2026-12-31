@@ -58,7 +58,8 @@ voll bis leer. Mit E läuft es leer und wieder voll.
 
 - **So viele Merkmale wie Plätze dieser Art,** besser eines mehr. Sonst sehen zwei Tiere gleich aus.
 - **Neue Plätze kommen in `riff.json` hinter die alten.** Dazwischen verschieben sie die Merkmale in neuen Welten, begonnene Welten behalten ihre.
-- **Wohnen können Gerettete** in jedem Wasser, das zwei Felder breit und ein Feld tief ist, höchstens fünf je Tümpel.
+- **Wohnen können Gerettete,** wo sie ganz im Wasser sind und einen Schritt zur Seite können: die Krabbe ab vier Feldern Breite, Seestern und Igel
+  ab zwei. Der Igel braucht dazu zwei Felder Tiefe. Je Tümpel wohnen höchstens fünf, im Meer beliebig viele.
 
 ## Quests, Dialoge und Funksprüche
 
