@@ -14,7 +14,7 @@ const DEPTH = 2;
 
 /** Ein Block mit allen Sorten, jede frei in Luft oder Wasser. So kostet alles zusammen nur zwei Blöcke. */
 function patch(isWet: boolean): TerrainPatch {
-  const tiles = new Array<TileId | null>(SPAN * SPAN).fill(null);
+  const tiles = Array.from({ length: SPAN * SPAN }, (): TileId | null => null);
   for (const [kind, tile] of BUILT.entries()) {
     for (let variant = 0; variant < TILE_VARIANTS; variant++) tiles[(rowOf(kind) + BLOCK_BORDER) * SPAN + columnOf(variant) + BLOCK_BORDER] = tile;
   }

@@ -52,7 +52,7 @@ describe("Zeichen am Rand", () => {
     for (const { width, height, data } of pictures) {
       expect([width, height]).toEqual([pictures[0]?.width, pictures[0]?.height]);
       const edge = ((height - 1) / 2) * width * 4;
-      expect([...data.slice(edge, edge + 4)]).toEqual([DANGER >> 16, (DANGER >> 8) & 255, DANGER & 255, 255]);
+      expect(Array.from(data.subarray(edge, edge + 4))).toEqual([DANGER >> 16, (DANGER >> 8) & 255, DANGER & 255, 255]);
       // Nach innen läuft es aus, sonst sähe man die Kante des Bilds.
       for (let y = 0; y < height; y++) expect(data[(y * width + width - 1) * 4 + 3]).toBeLessThan(60);
     }

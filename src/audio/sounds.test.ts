@@ -125,7 +125,7 @@ describe("Klänge", () => {
 
     it("Abfangen ist der kräftigste Klang, den eine Waffe macht, und singt länger nach als jeder Treffer", () => {
       for (const bite of ["bite-hook", "bite-hammer", "bite-harpoon", "bite-oar"] as const) {
-        expect(together(["caught-oar", 1]), bite).toBeGreaterThan(together([bite, 1]) * 1.2);
+        expect(together(["caught-oar", 1])).toBeGreaterThan(together([bite, 1]) * 1.2);
         expect(whole("caught-oar").length).toBeGreaterThan(whole(bite).length);
       }
       // Quer stellen und Abfangen verwechselt niemand: Das eine setzt nur auf.

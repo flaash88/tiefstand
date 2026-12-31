@@ -32,7 +32,7 @@ describe("Kacheln", () => {
       const lit = new Float32Array(span * span).fill(1);
       return landscape.drawBlock({ column: 0, row: 0, tiles, startSurfaceY: -8, waterAbove: new Float32Array(span * span).fill(-1), sun: lit, ambient: lit })!.front!;
     };
-    const tiles = new Array<string | null>(span * span).fill(null);
+    const tiles = Array.from({ length: span * span }, (): string | null => null);
     // Dasselbe Feld wie in der Vorlage, aber allein: Seine Nachbarn dort dürfen nichts daran ändern.
     const row = ["planks", "ladder", "dead-coral"].indexOf(id) * 3;
     tiles[(row + BLOCK_BORDER) * span + 2 + BLOCK_BORDER] = id;
