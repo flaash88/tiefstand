@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { TILE_VARIANTS } from "../contracts";
+import { BLOCK_BORDER, BLOCK_TILES, TILE_SIZE, TILE_VARIANTS } from "../contracts";
 import { loadContent } from "../engine/content";
 import { drawBundle } from "./bundle";
 import { art } from "./index";
+import { landscape } from "./landscape";
 
 const DECK = { id: "harbor-deck", solid: true, climbable: false };
 const ids = new Map([DECK, ...loadContent().tiles].map((tile) => [tile.id, tile]));
@@ -22,6 +23,30 @@ describe("Kacheln", () => {
 
   it("erkennt eine Kachel ohne Farbe", () => {
     expect(hasUnpainted(art.drawTile({ ...DECK, id: "gibt-es-nicht" }, true, 0))).toBe(true);
+  });
+
+  it.each(["planks", "ladder", "dead-coral"])("%s zeigt in der Bauvorschau das echte Stück, so wie es das Gelände malt", (id) => {
+    const tile = ids.get(id)!;
+    const span = BLOCK_TILES + 2 * BLOCK_BORDER;
+    const place = (tiles: readonly (string | null)[]) => {
+      const lit = new Float32Array(span * span).fill(1);
+      return landscape.drawBlock({ column: 0, row: 0, tiles, startSurfaceY: -8, waterAbove: new Float32Array(span * span).fill(-1), sun: lit, ambient: lit })!.front!;
+    };
+    const tiles = new Array<string | null>(span * span).fill(null);
+    // Dasselbe Feld wie in der Vorlage, aber allein: Seine Nachbarn dort dürfen nichts daran ändern.
+    const row = ["planks", "ladder", "dead-coral"].indexOf(id) * 3;
+    tiles[(row + BLOCK_BORDER) * span + 2 + BLOCK_BORDER] = id;
+    const alone = place(tiles);
+    const shown = art.drawTile(tile, false, 1);
+    const same = Array.from({ length: TILE_SIZE * TILE_SIZE }, (_, i) => {
+      const from = ((row * TILE_SIZE + Math.floor(i / TILE_SIZE)) * alone.width + 2 * TILE_SIZE + (i % TILE_SIZE)) * 4;
+      return [0, 1, 2, 3].every((k) => alone.data[from + k] === shown.data[i * 4 + k]);
+    });
+    expect(same.filter(Boolean).length / same.length).toBeGreaterThan(0.95);
+    const drawn = shown.data.filter((alpha, i) => i % 4 === 3 && alpha === 255).length;
+    expect(drawn).toBeGreaterThan(60);
+    // Keine einfarbige Fläche: Man erkennt es an Kanten und Licht.
+    expect(new Set(Array.from({ length: TILE_SIZE * TILE_SIZE }, (_, i) => shown.data.slice(i * 4, i * 4 + 4).join())).size).toBeGreaterThan(4);
   });
 
   it("das Hafendeck ist rundum Holz und wechselt mit der Variante", () => {
