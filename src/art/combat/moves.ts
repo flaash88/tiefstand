@@ -14,7 +14,7 @@ const lerp = (from: number, to: number, t: number) => from + (to - from) * t;
 const blendPoint = (a: Vec2, b: Vec2, t: number) => at(lerp(a.x, b.x, t), lerp(a.y, b.y, t));
 type Legs = readonly (readonly [Vec2, Vec2])[];
 
-interface Key {
+export interface Key {
   readonly bob: number;
   readonly lean: number;
   /** Vordere und hintere Hand, von der Schulter aus. */
@@ -25,7 +25,7 @@ interface Key {
   readonly legs: Legs;
   readonly scarf: Vec2;
 }
-const blend = (a: Key, b: Key, t: number): Key => ({
+export const blend = (a: Key, b: Key, t: number): Key => ({
   bob: Math.round(lerp(a.bob, b.bob, t)),
   lean: lerp(a.lean, b.lean, t),
   hands: [blendPoint(a.hands[0], b.hands[0], t), blendPoint(a.hands[1], b.hands[1], t)],
@@ -36,15 +36,15 @@ const blend = (a: Key, b: Key, t: number): Key => ({
 });
 
 const IN_AIR: Legs = [[at(-2, 4), at(-6, -2)], [at(4, 2), at(3, -3)]];
-const STAND: Legs = [[at(-3, 4), at(-4, 0)], [at(3, 4), at(3, 0)]];
+export const STAND: Legs = [[at(-3, 4), at(-4, 0)], [at(3, 4), at(3, 0)]];
 const WIDE: Legs = [[at(-4, 4), at(-7, 0)], [at(5, 3), at(7, 0)]];
-const STEP: Legs = [[at(-6, 4), at(-12, 0)], [at(6, 2), at(9, 0)]];
+export const STEP: Legs = [[at(-6, 4), at(-12, 0)], [at(6, 2), at(9, 0)]];
 const RAISED: Legs = [[at(-4, 3), at(-5, 0)], [at(6, 1), at(7, -4)]];
 
-const isAirborne = (pose: PlayerPose) => pose !== "idle" && pose !== "run";
-const frames = (count: number, paint: (t: number, index: number) => PixelImage) => Array.from({ length: count }, (_, i) => paint(i / count, i));
+export const isAirborne = (pose: PlayerPose) => pose !== "idle" && pose !== "run";
+export const frames = (count: number, paint: (t: number, index: number) => PixelImage) => Array.from({ length: count }, (_, i) => paint(i / count, i));
 const elbow = (hand: Vec2) => at(hand.x * 0.5 - 0.5, hand.y * 0.5 + 2.4);
-const shoulderOf = ({ lean, bob }: Pick<Key, "lean" | "bob">) => at(lean, -17 + bob);
+export const shoulderOf = ({ lean, bob }: Pick<Key, "lean" | "bob">) => at(lean, -17 + bob);
 
 /** Die Füße bleiben auf ihrer Höhe, auch wenn der Körper tief geht. */
 const grounded = (legs: Legs, bob: number): Legs => legs.map(([knee, foot]) => [at(knee.x, knee.y - bob * 0.4), at(foot.x, 9 - bob + foot.y)] as const);
@@ -55,7 +55,7 @@ interface Extras {
   readonly isFull?: boolean;
   readonly gleam?: number;
 }
-function drawKey({ bob, lean, hands, angle, behind, legs, scarf }: Key, item: Held["item"] | null, look: PlayerLook, isInAir: boolean, phase: number, { isFull, gleam, ...paint }: Extras = {}): PixelImage {
+export function drawKey({ bob, lean, hands, angle, behind, legs, scarf }: Key, item: Held["item"] | null, look: PlayerLook, isInAir: boolean, phase: number, { isFull, gleam, ...paint }: Extras = {}): PixelImage {
   const stance: Stance = {
     bob,
     lean,

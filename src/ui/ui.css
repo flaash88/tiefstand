@@ -248,6 +248,12 @@ kbd {
 .talking .beside { display: none; }
 .loot { display: grid; justify-items: center; gap: 3px; }
 #ui .loot p { display: flex; align-items: center; gap: 7px; width: max-content; padding: 3px 10px 3px 5px; font-size: 1.1em; font-weight: 700; color: var(--salt); background: rgb(11 30 42 / 0.92); }
+.loot .places { display: flex; gap: 4px; }
+.loot .places i { display: grid; place-items: center; min-width: 30px; min-height: 30px; }
+/* Hier wäre noch ein Stück gewesen. */
+.loot .places .missed { box-sizing: border-box; border: 2px dashed rgb(203 178 135 / 0.55); }
+.loot .names { display: grid; line-height: 1.2; }
+#ui .loot p.whole { box-shadow: inset 3px 0 0 var(--brass), inset -3px 0 0 var(--brass); padding-left: 9px; padding-right: 12px; }
 
 /* ---- Hinweis am Ding ---- */
 

@@ -21,6 +21,7 @@ Diese Liste sorgt dafür, dass nichts Übliches vergessen wird. Sie stammt vom 2
 - [x] Lebensbalken nach dem ersten Treffer, mit Kruste (F12, M18)
 - [x] Kleine Gestrandete lassen sich ohne Schaden retten (F12)
 - [x] Beute springt sichtbar heraus und fliegt zur Figur (F12)
+- [x] Man sieht, ob es ein Stück war oder beide, und was sich daraus gleich bauen lässt (M21, Fenster-Teil)
 - [x] Tasche als Fenster, Schnellleiste durch Ziehen und mit Zahlen (M18)
 
 ### Prüfstand K10
