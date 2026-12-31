@@ -46,8 +46,8 @@ describe.each(["chips", "dust", "splash", "slime", "crust", "flesh"] as const sa
   });
 });
 
-describe("vier Treffer, die man auseinanderhält", () => {
-  const KINDS = ["crust", "shatter", "flesh", "heavy"] as const;
+describe("Treffer, die man auseinanderhält", () => {
+  const KINDS = ["crust", "shatter", "flesh", "heavy", "caught"] as const;
   const framesOf = (kind: EffectKind) => art.drawEffect?.(kind) ?? [];
   /** Durchschnittliche Farbe des ersten Bilds, ohne die dunkle Kontur. */
   const colorOf = ({ data }: PixelImage) => {
@@ -114,6 +114,17 @@ describe("vier Treffer, die man auseinanderhält", () => {
       expect(high).toBeLessThanOrEqual(2);
       expect(spread(image).right).toBeGreaterThan(28);
     }
+  });
+
+  it("abgefangen springt alles nach vorn weg, bei der Figur dahinter bleibt es ruhig, und so hell ist sonst kein Treffer", () => {
+    const frames = framesOf("caught");
+    for (const image of frames.slice(0, 4)) {
+      const { left, right } = spread(image);
+      expect(right).toBeGreaterThan(24);
+      expect(left).toBeLessThan(8);
+    }
+    const glow = (kind: EffectKind) => visible(art.drawEffectLight?.(kind)[0] ?? frames[0]!);
+    for (const kind of ["crust", "flesh", "heavy"] as const) expect(glow("caught")).toBeGreaterThan(glow(kind) * 1.2);
   });
 
   it.each(KINDS)("%s leuchtet auch nachts, genau dort, wo es am Tag zu sehen ist", (kind) => {

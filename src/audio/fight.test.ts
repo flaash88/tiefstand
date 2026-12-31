@@ -2,10 +2,13 @@ import { describe, expect, it } from "vitest";
 import { STEP_SECONDS, type FighterAction, type GameEventMap, type GameEventName, type GameHandle, type GameState, type StrandedState } from "../contracts";
 import { createSoloSession } from "../core/soloSession";
 import { loadContent } from "../engine/content";
+import { ROOM } from "../engine/practice/practiceRoom";
 import { createFight, weaknessOf } from "./fight";
 import type { SoundName } from "./sounds";
 
-const content = loadContent();
+const real = loadContent();
+/** Das Ruderblatt gibt es bis zu seinem Fundort nur im Übungsraum. */
+const content = { ...real, items: [...real.items, ...ROOM.items.filter(({ id }) => id === "oar-blade" && !real.items.some((item) => item.id === id))] };
 const session = createSoloSession(content, { seed: 1 });
 const me = session.localPlayer;
 
@@ -51,10 +54,10 @@ function setup(actors: readonly StrandedState[] = [crab], change: { readonly act
       },
     },
   } as unknown as GameHandle;
-  const heard: { readonly name: SoundName; readonly gain: number; readonly atLeast: number; readonly tick: number; isCut: boolean }[] = [];
-  const say = (name: SoundName, { gain = 1, atLeast = 0 }: { readonly gain?: number; readonly atLeast?: number } = {}) => {
+  const heard: { readonly name: SoundName; readonly gain: number; readonly atLeast: number; readonly delay: number; readonly tick: number; isCut: boolean }[] = [];
+  const say = (name: SoundName, { gain = 1, atLeast = 0, delay = 0 }: { readonly gain?: number; readonly atLeast?: number; readonly delay?: number } = {}) => {
     if (change.refuses?.(name, heard.filter((other) => other.name === name).length)) return null;
-    const entry = { name, gain, atLeast, tick: state.tick, isCut: false };
+    const entry = { name, gain, atLeast, delay, tick: state.tick, isCut: false };
     heard.push(entry);
     return { cut: () => void (entry.isCut = true) };
   };
@@ -153,6 +156,36 @@ describe("Kampf hören", () => {
     emit("attackSwung", swing);
     emit("attackMissed", swing);
     expect(names()).toEqual(["swing-hammer", "bite-hammer", "hit-coral", "swing-hammer", "miss-hammer"]);
+  });
+
+  it("das Ruderblatt klingt nach Holz: leicht schwingt es, schwer stellt es sich quer, und ins Leere hebt es sie aus", () => {
+    const { emit, names } = setup();
+    const oar = { player: me, weapon: "oar-blade" };
+    emit("attackWoundUp", oar);
+    emit("attackSwung", { ...oar, heavy: false });
+    emit("attackMissed", { ...oar, heavy: false });
+    expect(names()).toEqual(["raise-oar", "swing-oar", "miss-oar"]);
+    emit("attackSwung", { ...oar, heavy: true });
+    emit("attackMissed", { ...oar, heavy: true });
+    expect(names().slice(3)).toEqual(["guard-oar", "counter-oar", "miss-oar"]);
+  });
+
+  it("abgefangen kommt zuerst das Holz, einen Wimpernschlag später der Gegenschlag", () => {
+    const { emit, heard, names } = setup();
+    emit("attackCaught", { player: me, weapon: "oar-blade", by: crab.species, from: crab.position });
+    emit("strandedHit", { ...hit, weapon: "oar-blade", heavy: true, damage: 18, isCounter: true });
+    expect(names()).toEqual(["caught-oar", "counter-oar", "bite-oar", "blow-shell", "blow-soft", "heavy-blow"]);
+    expect(heard[0]?.delay).toBe(0);
+    for (const { delay } of heard.slice(2)) {
+      expect(delay).toBeGreaterThan(0.05);
+      expect(delay).toBeLessThan(0.1);
+    }
+  });
+
+  it("wer sich hinter das Blatt stellt, spannt nichts an, es knarrt nur bei echten Schlägen", () => {
+    const { pass, doing, names } = setup([]);
+    pass(0.28, doing((elapsedSeconds) => ({ kind: "attack", weapon: "oar-blade", phase: "windup", heavy: false, isReleased: false, elapsedSeconds, aim: { x: 1, y: 0 }, struck: [] })));
+    expect(names()).toEqual([]);
   });
 
   it("wer weiter hält, hört es einmal knarren, wer gleich loslässt, nicht", () => {
