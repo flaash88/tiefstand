@@ -4,6 +4,7 @@ import { BOSS_SOUNDS, type BossSound } from "./bossSounds";
 import { FIGHT_SOUNDS, type FightSound } from "./fightSounds";
 import { LOOT_SOUNDS, type LootSound } from "./lootSounds";
 import { bubble, chime, clink, debris, groanWood, shimmer, type Part, type Recipe } from "./matter";
+import { HOME_SOUNDS, type HomeSound } from "./homeSounds";
 import { OAR_SOUNDS, type OarSound } from "./oarSounds";
 import { OPENING_RECIPES, type OpeningSound } from "./openingSounds";
 import { render, type Samples } from "./synth";
@@ -68,7 +69,8 @@ export type SoundName =
   | BlowSound
   | LootSound
   | OarSound
-  | BossSound;
+  | BossSound
+  | HomeSound;
 
 const RECIPES: Readonly<Record<SoundName, Recipe>> = {
   // Schritte: Ferse, Ballen, und was darunter nachgibt. Weich angesetzt, nie wie ein Schlag.
@@ -852,6 +854,7 @@ const RECIPES: Readonly<Record<SoundName, Recipe>> = {
   ...LOOT_SOUNDS,
   ...OAR_SOUNDS,
   ...BOSS_SOUNDS,
+  ...HOME_SOUNDS,
 };
 
 export const SOUND_NAMES = Object.keys(RECIPES) as SoundName[];
