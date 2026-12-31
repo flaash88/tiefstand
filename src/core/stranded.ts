@@ -4,6 +4,7 @@ import {
   type ActorId,
   type GameContent,
   type GameState,
+  type ItemStack,
   type SpeciesAttack,
   type SpeciesDef,
   type StrandedState,
@@ -110,13 +111,11 @@ export function knockDown(step: Step, actor: StrandedState): boolean {
 /** Besiegt oder gerettet: Er ist weg oder friedlich, und jeder bekommt seine Beute. */
 export function settle(step: Step, actor: StrandedState, outcome: "defeated" | "rescued"): void {
   emit(step, "strandedSettled", { ...nameOf(actor), outcome });
-  const pieces = actor.isOutwitted ? 2 : 1;
   const def = speciesOf(step.content, actor);
   const at = { x: actor.position.x, y: actor.position.y - (def?.height ?? 0) / 2 };
   for (const { id, presence } of step.state.players) {
     if (presence === "gone") continue;
-    for (const { item, count } of def?.drops ?? []) {
-      const stack = { item, count: count * pieces };
+    for (const stack of def ? lootOf(def, actor.isOutwitted === true || outcome === "rescued") : []) {
       gather(step, id, stack);
       emit(step, "itemCollected", { player: id, ...stack, source: "loot", at });
     }
@@ -128,6 +127,13 @@ export function settle(step: Step, actor: StrandedState, outcome: "defeated" | "
   }
   if (outcome === "rescued") updateStranded(step, actor.id, { isRescued: true, action: { phase: "idle", elapsedSeconds: 0, target: null } });
   else step.state = { ...step.state, actors: (step.state.actors ?? []).filter(({ id }) => id !== actor.id) };
+}
+
+/** Was er zurücklässt, jede Sorte einmal. Das zweite Stück gibt es für die Schwäche oder fürs Retten, nie für beides. */
+function lootOf({ drops, bonus = drops }: SpeciesDef, hasBonus: boolean): ItemStack[] {
+  const counts = new Map<string, number>();
+  for (const { item, count } of hasBonus ? [...drops, ...bonus] : drops) counts.set(item, (counts.get(item) ?? 0) + count);
+  return [...counts].map(([item, count]) => ({ item, count }));
 }
 
 export const countDown = (seconds: number) => (seconds <= STEP_SECONDS + EPSILON ? 0 : seconds - STEP_SECONDS);

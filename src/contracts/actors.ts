@@ -32,7 +32,10 @@ export interface StrandedState extends ActorBase {
   readonly spawn?: ObjectId;
   /** So lange lässt es sich nicht mehr umwerfen, holen oder halten. Fehlt es: 0. */
   readonly steadySeconds?: number;
-  /** Jemand hat seine Schwäche ausgenutzt. Dann gibt es doppelte Beute. */
+  /**
+   * Jemand hat seine Schwäche ausgenutzt, dann gibt es auch `SpeciesDef.bonus`: die Krabbe im Rücken getroffen, den Seestern mit dem
+   * Haken von der Decke geholt, den Igel gegen eine Wand rollen lassen.
+   */
   readonly isOutwitted?: boolean;
   /** Es ist wieder im Wasser, bleibt friedlich und lässt sich nicht mehr treffen. */
   readonly isRescued?: boolean;

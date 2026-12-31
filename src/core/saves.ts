@@ -9,6 +9,7 @@ import {
   type AttackAction,
   type Blackout,
   type BundleState,
+  type CraftedState,
   type Crust,
   type DecisionMemory,
   type DodgeAction,
@@ -383,6 +384,7 @@ const isProgress = shape<Progress>({
   ),
   stations: orMissing(texts),
   encounters: orMissing(listOf(shape<EncounterState>({ spawn: isText, outcome: oneOf("defeated", "rescued"), day: isCount }))),
+  crafted: orMissing(listOf(shape<CraftedState>({ recipe: isText, players: texts }))),
 });
 
 const checkState = shape<GameState>({

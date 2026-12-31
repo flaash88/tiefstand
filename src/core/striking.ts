@@ -17,7 +17,7 @@ import { boostOf, handOf, updateFighter } from "./fighter";
 import { clamp, stickDirection } from "./geometry";
 import { isLineOpen } from "./sight";
 import { emit, findPlayer, type Step } from "./step";
-import { findStranded, isCrusted, knockDown, nameOf, settle, speciesOf, strandedOf, updateStranded, getUp, isSteady } from "./stranded";
+import { findStranded, isClinging, isCrusted, knockDown, nameOf, settle, speciesOf, strandedOf, updateStranded, getUp, isSteady } from "./stranded";
 import type { World } from "./world";
 
 /** So weit nach beiden Seiten des Ziels trifft ein Schlag, als Kosinus des Winkels: rund 60 Grad. */
@@ -142,12 +142,13 @@ function hitStranded(step: Step, player: PlayerState, actor: StrandedState, atta
   // Wer noch halb in ihm steht, ist nicht hinter ihm.
   const isBehind = (actor.position.x - player.position.x) * (actor.facing === "right" ? 1 : -1) >= def.width / 2;
   const isLying = actor.action.phase === "down" || (def.behavior === "roll" && actor.action.phase === "open");
-  const isOutwitted = def.weakness === "back" ? isBehind : isLying;
-  // Vom schweren Haken umgeworfen liegt jeder offen da. Doppelte Beute bringt trotzdem nur die eigene Schwäche.
-  const weakSpot = isOutwitted || actor.action.isExposed === true;
+  // Vom schweren Haken umgeworfen liegt jeder offen da.
+  const weakSpot = (def.weakness === "back" ? isBehind : isLying) || actor.action.isExposed === true;
   const crusted = isCrusted(actor);
   const strength = attack.damage * factor * (boostOf(step.content, player)?.damageFactor ?? 1);
   const pulls = attack.kind === "strike" && attack.pulls === true;
+  // Das zweite Stück bringt nur die eigene Schwäche. Beim Igel ist es die Wand, siehe `crash`.
+  const isOutwitted = def.behavior === "scuttle" ? isBehind : def.behavior === "cling" && pulls && !isSteady(actor) && isClinging(actor, def, step.worldOf(step.state));
   // Nasse zieht der Haken nur. So bringt man sie lebend zum Wasser.
   const isCarried = pulls && actor.wetSeconds > 0;
   const damage = isCarried ? 0 : strength * (weakSpot ? combat.weakSpotFactor : 1) * (crusted ? combat.crust.damageFactor : 1);

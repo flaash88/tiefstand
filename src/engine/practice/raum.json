@@ -164,7 +164,7 @@
     {
       "id": "salt-crab", "behavior": "scuttle", "width": 1.5, "height": 0.8, "health": 24, "speed": 4, "wetSpeedFactor": 0.4, "sight": 8, "crustHits": 1, "hide": "shell", "weakness": "back",
       "attack": {"damage": 12, "reach": 1.5, "announceSeconds": 0.5, "attackSeconds": 0.2, "openSeconds": 0.7, "pauseSeconds": 1.2, "knockback": 5},
-      "drops": [{"item": "shell-shard", "count": 1}, {"item": "crab-claw", "count": 1}]
+      "drops": [{"item": "crab-claw", "count": 1}], "bonus": [{"item": "shell-shard", "count": 1}]
     },
     {
       "id": "spitting-star", "behavior": "cling", "width": 1, "height": 0.7, "health": 18, "speed": 1, "sight": 10, "hide": "soft", "weakness": "down",

@@ -110,7 +110,7 @@ describe("Inhaltsverweise", () => {
     ids(species, "Gestrandete");
     const materials = ids(content.items.filter(({ kind }) => kind === "material"), "Material");
     for (const enemy of species) {
-      for (const { item } of enemy.drops) ref(materials, item, enemy.id);
+      for (const { item } of [...enemy.drops, ...(enemy.bonus ?? [])]) ref(materials, item, enemy.id);
       requireContent(enemy.behavior === "scuttle" || (enemy.attack.speed ?? 0) > 0, `${enemy.id}: Angriffstempo fehlt`);
     }
     for (const item of content.items) {

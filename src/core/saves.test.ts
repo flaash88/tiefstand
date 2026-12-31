@@ -157,7 +157,7 @@ const fullToday = {
     { ...flying, id: "harpune-1", kind: "harpoon", player: "solo", weapon: "harpoon", heavy: false, isReturning: true, caught: "krabbe-1", outSeconds: 0.7, hasHit: true },
     { ...flying, id: "spucke-1", kind: "spit", actor: "stern-1", species: "spuckseestern" },
   ],
-  progress: { ...fullFour.progress, stations: ["kitchen"], encounters: [{ spawn: "bucht", outcome: "defeated", day: 1 }] },
+  progress: { ...fullFour.progress, stations: ["kitchen"], crafted: [{ recipe: "steg", players: ["a"] }], encounters: [{ spawn: "bucht", outcome: "defeated", day: 1 }] },
 } satisfies GameState;
 
 const SAVED_AT = "2026-12-25T13:00:00.000Z";

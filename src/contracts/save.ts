@@ -14,6 +14,7 @@ import type {
   ObjectId,
   PlayerId,
   RadioMessageId,
+  RecipeId,
   StationId,
   TileId,
   TilePos,
@@ -76,6 +77,14 @@ export interface ProgressState {
   readonly stations?: readonly StationId[];
   /** Besiegte und gerettete Gestrandete, je Kartenobjekt höchstens ein Eintrag. Fehlt in Ständen aus der Zeit davor. */
   readonly encounters?: readonly EncounterState[];
+  /** Wer was schon gebaut hat, je Rezept, das Tierbeute kostet. Fehlt es, noch niemand. */
+  readonly crafted?: readonly CraftedState[];
+}
+
+/** Hat es einer gebaut, zahlt jeder andere beim ersten Mal keine Tierbeute. */
+export interface CraftedState {
+  readonly recipe: RecipeId;
+  readonly players: readonly PlayerId[];
 }
 
 /**

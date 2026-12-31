@@ -155,8 +155,13 @@ export interface SpeciesDef {
     /** Ist nach dieser Zeit jemand dicht hinter ihr, hört sie auf zu fliehen und kneift. */
     readonly snapAfterSeconds: number;
   };
-  /** Lässt er sicher zurück, je Spieler. Wer die Schwäche ausgenutzt hat, bekommt das Doppelte. Beim Retten gilt dasselbe. */
+  /** Lässt er sicher zurück, je Spieler. */
   readonly drops: readonly ItemStack[];
+  /**
+   * Gibt es dazu, wenn jemand seine Schwäche ausgenutzt oder ihn gerettet hat, siehe `StrandedState.isOutwitted`. Fehlt es, ist es
+   * noch einmal dasselbe wie `drops`.
+   */
+  readonly bonus?: readonly ItemStack[];
 }
 
 export interface SpeciesAttack {

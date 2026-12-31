@@ -612,12 +612,12 @@ describe("Retten", () => {
   const POOL = [".".repeat(30), ".".repeat(30), ".".repeat(30), ".".repeat(30), "############....##############", "############....##############", "#".repeat(30)];
   const pool = { surfaceY: 4, cells: [12, 13, 14, 15].flatMap((x) => [{ x, y: 4 }, { x, y: 5 }]) };
 
-  it("wer wieder im Wasser ist, ist gerettet, bringt dieselbe Beute und schwimmt dort friedlich weiter", () => {
+  it("wer wieder im Wasser ist, ist gerettet, bringt beide Stücke und schwimmt dort friedlich weiter", () => {
     const g = hunt([stranded("crab", 14, 5, { spawn: "bucht" })], POOL, { x: 8, y: 3 });
     g.patch({ water: { ...g.state().water, pools: [pool] } });
     g.step();
     expect(g.heard("strandedSettled")).toMatchObject([{ actor: "crab-1", outcome: "rescued" }]);
-    expect(g.counts().claw).toBe(1);
+    expect(g.counts().claw).toBe(2);
     expect(g.state().progress.encounters).toMatchObject([{ spawn: "bucht", outcome: "rescued" }]);
     const seen = new Set<number>();
     for (let i = 0; i < 300; i++) {
