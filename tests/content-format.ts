@@ -222,6 +222,15 @@ export const formats: Readonly<Record<string, Check>> = {
     })),
   }, { stations: list(shape({ id: checkId, cost: list(stack, 1) })) }),
   "gegner.json": shape({ species: list(species) }),
+  "kleidung.json": shape({
+    station: oneOf("sewing-table"),
+    pieces: list(tagged("slot", {
+      head: { effect: shape({ saltStormSightTiles: count }) },
+      chest: { effect: shape({ jellyfishAndMorayAirSavedSeconds: positive }) },
+      legs: { effect: shape({ climbSpeedFactor: positive }) },
+      feet: { effect: shape({ hearingRangeFactor: numberIn(0, 1) }) },
+    }, { id: checkId, protectionPercent: numberIn(1, 10, true), cost: list(stack, 1) }), 4),
+  }),
   "beute.json": shape({
     materials: list(checkId, 1),
     rules: shape({

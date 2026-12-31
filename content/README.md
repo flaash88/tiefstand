@@ -149,8 +149,8 @@ in `gegner.json` und die Rezepte in `rezepte.json`.
 
 ## Kampf und Materialkette im Riff
 
-- Im Riff liegen 28 Stück Treibholz und 16 Stück Wrackblech. An den vorhandenen Stellen wachsen
-  14 Algenfelder. Im Materialtest lassen sich Schleuse, beide Werkplätze, persönliche Ausrüstung
+- Im Riff liegen 28 Stück Treibholz, 16 Stück Wrackblech und 20 Stück Segeltuch. Es wachsen
+  14 Algenfelder mit je zwei Fasern. Im Materialtest lassen sich Schleuse, beide Werkplätze, persönliche Ausrüstung
   und alle Bauteile aus diesen Funden bezahlen, auch mit einer zweiten Figur. Die zweite Figur
   nutzt das gemeinsame Material aus einer Truhe im Hafen.
 - Das Treibholz für die Bauten liegt vor allem an der Ostkante. Das westliche Wrackblech und die
@@ -163,3 +163,10 @@ in `gegner.json` und die Rezepte in `rezepte.json`.
   kann, und dienen später als Material für Waffenverbesserungen. Sehnen für die Harpune kommen im Moor.
 - Die Zahlenprobe in `tests/combat-balance.test.ts` rechnet die Ausrüstung anhand fester Situationen
   durch. Die zweite Verbesserung und Scharfer Krebs sind dort Vergleichswerte für spätere Spielstufen.
+
+## Kleidung (K14)
+
+`kleidung.json` enthält die vier Preise am Nähtisch und die Wirkungen für F19.
+Der Schutz wird in Prozentpunkten addiert. Ein Satz kostet sechs Segeltuch und vier Algenfasern.
+Die Rechnung für zwei enthält auch zwei Suppen und zwei Hangklemmen. Die Mütze und die Jacke
+brauchen für die Probe im Spiel noch Salzsturm und Unterwassergefahren.
