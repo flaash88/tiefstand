@@ -48,6 +48,11 @@ describe("Dösen am Rastplatz", () => {
     expect(at(1300, { ...outside, resting: "rast" }, { placed })).toMatchObject({ label: "Bis 6:00 dösen", other: null });
   });
 
+  it("tritt zurück, wenn E gerade eine Truhe oder eine Tür öffnet", () => {
+    expect(at(1300, outside, { placed }, { nearbyStorage: { id: "truhe", isAimed: false } })).toBeNull();
+    expect(at(1300, outside, { placed }, { nearbyTile: { x: 68, y: 7, tile: "door", isAimed: false } })).toBeNull();
+  });
+
   it("sagt am Tag im Sitzen nichts, da geht es nicht", () => {
     expect(at(600, { ...outside, resting: "rast" }, { placed })).toBeNull();
   });

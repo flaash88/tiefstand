@@ -42,7 +42,8 @@ export function restView({ content, state }: Game, player: PlayerState, focus: P
     return { at: bed, label: texts.objects.bed, other: canRest ? other("morning") : null };
   }
 
-  if (focus.nearbyObject !== null) return null;
+  // E öffnet zuerst die Truhe oder die Tür, wenn sie näher ist.
+  if (focus.nearbyObject !== null || focus.nearbyTile || focus.nearbyStorage) return null;
   const place = state.placed?.find(({ id }) => id === focus.nearbyRestPlace);
   if (!place) return null;
   if (player.resting !== place.id) return { at: place, label: texts.sleep.rest, other: null };

@@ -18,6 +18,7 @@ const LIFT_MS = 55;
 type Thing = TilePos & { readonly id: string };
 
 interface Use {
+  /** Ein Ding der Karte oder etwas Gebautes, das sich umstellen lässt. */
   readonly object: Thing;
   /** Über Köpfen hängt kein Pfeil, siehe Spielbuch, Abschnitt 13. Wer dort steht, ist nicht zu verwechseln. */
   readonly isPerson?: boolean;

@@ -8,8 +8,8 @@ import { requireContent } from "./content-format";
 const reef = loadContent();
 const gate = reef.map.objects.find(({ id }) => id === "riffschleuse");
 if (gate?.kind !== "sluice") throw new Error("Die erste Schleuse fehlt");
-const kitchen = reef.stations?.find(({ id }) => id === "kitchen");
-if (!kitchen) throw new Error("Die Küche fehlt");
+/** Alles, was F17 zum Bauen dazubringt. */
+const fittings = ["limestone-wall", "wood-wall", "door", "railing", "lantern", "waymark", "chest"];
 
 // Ein Durchgang mit leerer Tasche, ohne nachwachsende oder mehrfach gezählte Funde.
 const beforeSluice = ["ladder", "pickaxe", "air-pouch", "plank-platform", "sluice-bracket"];
@@ -24,7 +24,7 @@ describe("Materialkette im Riff", () => {
   it("bezahlt jedes Rezept und die Schleuse aus den Funden des richtigen Abschnitts", () => {
     const game = testGame(reef);
     expect(game.counts()).toEqual({});
-    expect(reef.recipes.map(({ id }) => id).toSorted()).toEqual([...beforeSluice, ...beforeCombat].toSorted());
+    expect(reef.recipes.map(({ id }) => id).toSorted()).toEqual([...beforeSluice, ...beforeCombat, ...fittings].toSorted());
 
     const gathered = new Set<string>();
     const tiles = new Map(reef.tiles.map((tile) => [tile.id, tile]));
@@ -58,9 +58,15 @@ describe("Materialkette im Riff", () => {
         `${id} geht mit den Funden dieses Abschnitts nicht: ${game.rejections().at(-1)}`);
     }
 
+    function setUp(id: string) {
+      game.command("a", { type: "buildStation", station: id });
+      requireContent(game.state().progress.stations?.includes(id) === true, `${id} geht mit den Funden dieses Abschnitts nicht: ${game.rejections().at(-1)}`);
+    }
+
     collect(0);
     expect(game.counts().salt).toBeUndefined();
     for (const id of beforeSluice) {
+      if (id === "air-pouch") setUp("sewing-table");
       craft(id);
       if (id === "pickaxe") collect(1);
     }
@@ -77,18 +83,16 @@ describe("Materialkette im Riff", () => {
     collect(1);
     expect(game.counts().salt).toBeUndefined();
 
-    // F12 prüft den Werkplatz beim Craften. Die Spielfunktion zum Aufbauen der Küche kommt separat.
     game.command("a", { type: "craft", recipe: "algae-soup" });
     expect(game.rejections().at(-1)).toBe("wrongPlace");
-    const stock = { ...game.counts() };
-    for (const { item, count } of kitchen.cost) {
-      requireContent((stock[item] ?? 0) >= count, `Küche braucht ${count} × ${item}`);
-      stock[item] = (stock[item] ?? 0) - count;
-    }
+    setUp("kitchen");
     // Eine Salz-Fundstelle braucht ein eigenes Bild. Nur diese Zutat kommt aus der Testvorgabe.
-    game.give("a", { ...stock, salt: 1 });
-    game.patch({ progress: { ...game.state().progress, stations: [kitchen.id] } });
+    game.give("a", { ...game.counts(), salt: 1 });
     for (const id of beforeCombat) craft(id);
+    // Wände, Türen und Licht kommen nach Hauptweg und Waffen. Wie viel davon das Riff hergibt, stimmt K12 ab.
+    const wanted = fittings.flatMap((id) => reef.recipes.find((recipe) => recipe.id === id)?.cost ?? []);
+    for (const { item, count } of wanted) game.give("a", { ...game.counts(), [item]: (game.counts()[item] ?? 0) + count });
+    for (const id of fittings) craft(id);
     const beforeMealAir = game.player().airSeconds;
     game.command("a", { type: "eat", item: "algae-soup" });
     game.run(1.3 + reef.tuning.air.refillSeconds);

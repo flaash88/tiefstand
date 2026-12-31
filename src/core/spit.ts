@@ -6,7 +6,7 @@ import { emit, type Step } from "./step";
 import type { World } from "./world";
 
 /** Spucke ist leicht: So stark zieht es sie hinunter, in Feldern pro Sekunde im Quadrat. */
-const GRAVITY = 8;
+export const SPIT_GRAVITY = 8;
 /** Halbe Größe des Tropfens. */
 const RADIUS = 0.2;
 
@@ -15,8 +15,8 @@ export function spitAt(from: Vec2, to: Vec2, speed: number): Vec2 {
   const side = to.x < from.x ? -1 : 1;
   const dx = Math.max(0.01, Math.abs(to.x - from.x));
   const up = from.y - to.y;
-  const root = speed ** 4 - GRAVITY * (GRAVITY * dx * dx + 2 * up * speed * speed);
-  const slope = root < 0 ? 1 : (speed * speed - Math.sqrt(root)) / (GRAVITY * dx);
+  const root = speed ** 4 - SPIT_GRAVITY * (SPIT_GRAVITY * dx * dx + 2 * up * speed * speed);
+  const slope = root < 0 ? 1 : (speed * speed - Math.sqrt(root)) / (SPIT_GRAVITY * dx);
   const length = Math.hypot(1, slope);
   return { x: (side * speed) / length, y: (-slope * speed) / length };
 }
@@ -24,7 +24,7 @@ export function spitAt(from: Vec2, to: Vec2, speed: number): Vec2 {
 /** Lässt sie einen Schritt fliegen. `null`: Sie ist zerplatzt. */
 export function advanceSpit(step: Step, shot: SpitState): SpitState | null {
   const world = step.worldOf(step.state);
-  const velocity = { x: shot.velocity.x, y: shot.velocity.y + GRAVITY * STEP_SECONDS };
+  const velocity = { x: shot.velocity.x, y: shot.velocity.y + SPIT_GRAVITY * STEP_SECONDS };
   const position = { x: shot.position.x + velocity.x * STEP_SECONDS, y: shot.position.y + velocity.y * STEP_SECONDS };
   const land = (on: "ground" | "water" | "player") => {
     emit(step, "projectileLanded", { projectile: "spit", at: position, on });

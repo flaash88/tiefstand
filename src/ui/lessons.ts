@@ -85,7 +85,7 @@ export function situations({ content, world }: Omit<Game, "state">, player: Play
   const holds = player.selectedPlaceable;
   if (holds !== null && countOf(player.inventory, holds) > 0) {
     if (targetTile && target === null) found.push(at("build", [], targetTile));
-  } else if (content.items.some(({ id, kind }) => kind === "placeable" && countOf(player.inventory, id) > 0)) {
+  } else if (content.items.some(({ id, kind }) => (kind === "placeable" || kind === "fixture") && countOf(player.inventory, id) > 0)) {
     found.push(at("build"));
   }
   if (content.recipes.some((recipe) => recipeView(content, recipe, player, focus.inHarbor).status === "ready")) found.push(at("craft"));

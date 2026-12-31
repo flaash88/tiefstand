@@ -145,9 +145,13 @@ export function createWorld(
     const hasPool = (x: number, y: number) => isInside(x, y) && pooled[indexOf(x, y)] === 1;
     const isWet = (x: number, y: number) =>
       hasPool(x, y) || (y >= water.surfaceY && isInside(x, y) && sea()[indexOf(x, y)] === 1);
+    const isPassage = (x: number, y: number) => isInside(x, y) && holdsWater(x, y) && !isSolid(x, y);
     const isUnderWater = (x: number, y: number) => {
-      const column = Math.floor(x);
+      let column = Math.floor(x);
       const row = Math.floor(y);
+      // Eine offene Tür hält das Wasser auf, füllt aber nur einen Spalt: Links in ihr zählt, was links davon ist, rechts, was rechts ist.
+      const side = x - column < 0.5 ? -1 : 1;
+      while (isPassage(column, row)) column += side;
       return hasPool(column, row) || (y >= water.surfaceY && isInside(column, row) && sea()[indexOf(column, row)] === 1);
     };
     const isBuilt = (x: number, y: number) => isInside(x, y) && changed.has(indexOf(x, y)) && isSolid(x, y);
