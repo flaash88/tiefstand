@@ -12,7 +12,9 @@ import type {
   Mood,
   ObjectId,
   PlayerFocus,
+  PlayerId,
   PlayerState,
+  ProgressState,
   QuestId,
   QuestStatus,
   TileId,
@@ -24,6 +26,7 @@ import type {
   VoiceId,
   WorldView,
 } from "../contracts";
+import { costFor } from "../core/crafting";
 import { dangerOf } from "../audio/heartbeat";
 import { visibleChoices } from "../core/dialogs";
 import { bestTool } from "../core/inventory";
@@ -183,6 +186,20 @@ export function recipeView(content: GameContent, recipe: RecipeDef, player: Play
   else if (recipe.needs !== undefined && !stations.includes(recipe.needs)) status = "stationMissing";
   if (isSingle(content, recipe.result.item) && countOf(player.inventory, recipe.result.item) > 0) status = "owned";
   return { cost, status };
+}
+
+let priced: { readonly content: GameContent; readonly crafted: ProgressState["crafted"]; readonly player: PlayerId; readonly result: GameContent } | null = null;
+
+/** Die Inhalte mit den Preisen, die für einen selbst gelten. Hat ein anderer etwas schon gebaut, fehlt darin beim ersten Mal die Tierbeute. */
+export function pricedFor({ content, state, localPlayer: player }: Pick<GameHandle, "content" | "state" | "localPlayer">): GameContent {
+  const { crafted } = state.progress;
+  if (priced?.content === content && priced.crafted === crafted && priced.player === player) return priced.result;
+  const recipes = content.recipes.map((recipe) => {
+    const cost = costFor(content, state, player, recipe);
+    return cost.length === recipe.cost.length ? recipe : { ...recipe, cost };
+  });
+  priced = { content, crafted, player, result: recipes.every((recipe, i) => recipe === content.recipes[i]) ? content : { ...content, recipes } };
+  return priced.result;
 }
 
 /** Davon braucht man nur eines: Werkzeug, Waffen und Hilfsmittel. Ein zweites gleiches lehnt die Spiellogik ab. */

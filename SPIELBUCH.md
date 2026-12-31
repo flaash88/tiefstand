@@ -328,7 +328,7 @@ Die Möwenbande lässt nichts zurück als das, was sie gestohlen hat. Beim Rette
 
 **Zu zweit** fällt die Tierbeute für den Zweiten weg: Hat einer etwas gebaut oder verbessert, zahlt der andere beim ersten Mal nur die gewöhnlichen Stoffe. Das gilt auch, wenn er später dazukommt.
 
-**Wofür etwas gut ist, erfährt man ohne Nachschlagen:** Die Tasche nennt es sofort. Im Skizzenbuch zeigt ein beobachtetes Tier seine Schwäche und seine Beute, von dort geht es mit einem Klick zum Rezept. Wer gleich kämpft oder rettet, bekommt denselben Eintrag beim Einsammeln. Zu zweit haben ihn beide. Es gibt keine Mindestzeit und keinen Bonus für Vollständigkeit.
+**Wofür etwas gut ist, erfährt man ohne Nachschlagen:** Die Tasche nennt es sofort. Neue Beute liegt beim Öffnen schon vorn, und zuerst steht, was man daraus gleich bauen kann, darunter, was noch fehlt. Im Skizzenbuch zeigt ein beobachtetes Tier seine Schwäche und seine Beute, von dort geht es mit einem Klick zum Rezept. Wer gleich kämpft oder rettet, bekommt denselben Eintrag beim Einsammeln. Zu zweit haben ihn beide. Es gibt keine Mindestzeit und keinen Bonus für Vollständigkeit.
 
 ### Der Faden: Fund, Bau, Weg
 
@@ -629,7 +629,7 @@ Die Probe auf „Normal“ misst wie die Ergebnisanzeige ab der ersten Ankündig
 
 **Lage 3 vor und nach #127.** Auf `315ee4a` vor #127 und auf `444fd72` danach stimmen in 42 Paarläufen mit gleichen Eingaben auch die Treffer und Schadensereignisse überein. Wer sofort wieder schlägt, braucht auf beiden Ständen 4,80 s und kassiert zwei Treffer. Mit jeweils 25 zusätzlichen Rechenschritten (rund 0,42 s) vor dem nächsten Schlag sind es auf beiden Ständen 6,47 s und drei Treffer. Damit lässt sich Daniels Beobachtung von rund 6,4 s und drei Treffern auch auf dem Stand vor #127 nachstellen.
 
-**Beute:** Jeder lässt sicher ein Stück zurück, nur die Möwenbande nicht. Wer seine Schwäche ausnutzt, bekommt zwei. Der Schulschwarm greift als ein Gegner an. Die Stücke sind sofort in der Tasche. Man sieht sie trotzdem: Sie springen aus dem Tier, liegen kurz am Boden und fliegen dann zur Figur.
+**Beute:** Jeder lässt sicher ein Stück zurück, nur die Möwenbande nicht. Wer seine Schwäche ausnutzt, bekommt zwei. Der Schulschwarm greift als ein Gegner an. Die Stücke sind sofort in der Tasche. Man sieht sie trotzdem: Sie springen aus dem Tier, liegen kurz am Boden und fliegen dann zur Figur. Über der Figur steht für jedes mögliche Stück ein Platz. War mehr zu holen, bleibt einer leer, ohne zu verraten, was dort läge.
 
 **Sie reagieren auf das, was geschieht:** Die Krabbe flieht nach dem ersten Guss etwa eine Sekunde lang seitwärts und schaut die Figur dabei an. Dann stellt sie sich und kneift, langsamer angekündigt als trocken, aber mit vollem Schaden. Rückt man ihr auf der Flucht direkt nach, hält sie früher an und schnappt nach dem Verfolger, danach flieht sie nicht mehr. Wer hinter sie kommt oder rechtzeitig ausweicht, bleibt unverletzt. Ihr Rücken zählt nur, wenn man wirklich hinter sie kommt, also nicht auf der Flucht und nicht, solange man noch halb in ihr steht. Der nasse Igel schiebt sich langsam heran, stellt die Stacheln auf und sticht nach allen Seiten zu. Hinter ihm ist man also nicht sicher, nur auf Abstand oder mit einem Satz im richtigen Augenblick. Danach kippt er um und liegt offen. Trocken wechselt er nach einem Aufprall die Richtung, der Rostkrebs holt sich seinen Schild zurück. Man sieht es immer kommen. Dazu verschiedene Lagen: Höhe, Enge, Regen, Wasser daneben, zwei Arten zusammen.
 

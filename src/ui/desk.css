@@ -192,6 +192,10 @@
 #ui .use { box-sizing: border-box; justify-items: start; width: 100%; min-height: 34px; display: grid; grid-template-columns: var(--icon-width) minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 2px 6px 2px 0; text-align: left; --dot: var(--icon); }
 #ui button.use:hover { background: var(--ink-soft); }
 .use strong, .use b { font-size: var(--name); font-weight: 600; line-height: 1.15; color: var(--salt); overflow-wrap: anywhere; hyphens: auto; }
+.use span { display: grid; }
+.use small { font-size: calc(var(--name) * 0.84); line-height: 1.25; color: var(--salt-dim); overflow-wrap: anywhere; }
+/* Daraus wird gleich etwas. */
+.use.at-hand small { color: var(--brass); }
 
 /* ---- Ziehen ---- */
 

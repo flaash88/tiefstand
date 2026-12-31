@@ -231,6 +231,13 @@
     "takeOff": "nimmt es von der Leiste",
     "takeOffKey": "Entf",
     "usedFor": "Brauchst du für",
+    "uses": {
+      "ready": "Alles beisammen",
+      "harborOnly": "Alles beisammen, geht nur im Haus",
+      "stationMissing": "Alles beisammen, der Werkplatz fehlt",
+      "owned": "Hast du schon",
+      "missing": "Es fehlt: {list}"
+    },
     "sluice": "Schleuse",
     "wear": {
       "helmet": { "name": "Kopf", "empty": "Nur Haare. Bisher hat das gereicht." },

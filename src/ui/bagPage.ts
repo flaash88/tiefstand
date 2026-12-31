@@ -2,7 +2,7 @@ import type { GameHandle, ItemDef, ItemId, PlayerState, RecipeId } from "../cont
 import { drawItem } from "../art/icons";
 import texts from "../../content/texte/oberflaeche.json";
 import { isPresent } from "../core/objects";
-import { carriedGroups, stepped, usesOf, type Step } from "./carried";
+import { carriedGroups, isAtHand, lootToShow, stepped, usesOf, type Step, type Use } from "./carried";
 import { button, el, onRightClick, onTap, replay, setText, sizedArt } from "./dom";
 import { createDot } from "./dot";
 import { gadgetView } from "./fight";
@@ -12,7 +12,7 @@ import type { Page, PageTools } from "./page";
 import { fits, placeOf, PLACES } from "./places";
 import type { Group } from "./recipes";
 import { drawPlace, drawSign } from "./signs";
-import { countOf, isSingle, itemDef, itemName, ownPlayer } from "./views";
+import { countOf, isSingle, itemDef, itemName, ownPlayer, pricedFor } from "./views";
 
 const DULL = [203, 178, 135] as const;
 /** Der zweite Klick auf dasselbe Ding nimmt es in die Hand, wenn er so schnell kommt. */
@@ -38,6 +38,7 @@ export function createBagPage(game: GameHandle, { tooltip, hands, hotbar, memory
   let shown: readonly ItemId[] = [];
   let seen: readonly unknown[] = [];
   let arranged = "";
+  let inHarbor = false;
   let lastTap: { readonly item: ItemId; readonly at: number } | null = null;
 
   const icon = (id: ItemId) => sizedArt(drawItem(itemDef(content, id)), "picture");
@@ -178,8 +179,11 @@ export function createBagPage(game: GameHandle, { tooltip, hands, hotbar, memory
     }, NOTE_MS);
   }
 
-  const useRow = (picture: ItemId, name: string, need: number, open?: () => void) => {
-    const parts = [icon(picture), el("strong", "", name), el("b", "", `×${need}`)];
+  /** Was unter dem Namen steht: ob es gleich geht oder was noch fehlt. */
+  const standOf = ({ status, missing }: Use) =>
+    status !== "missingItems" ? texts.carried.uses[status] : texts.carried.uses.missing.replace("{list}", missing.map(({ item, need, have }) => `${need - have} ${itemName(content, item)}`).join(", "));
+  const useRow = (picture: ItemId, name: string, need: number, open?: () => void, stand = "") => {
+    const parts = [icon(picture), el("span", "", el("strong", "", name), ...(stand ? [el("small", "", stand)] : [])), el("b", "", `×${need}`)];
     if (!open) return el("div", "use", ...parts);
     const node = button("use", name, ...parts);
     node.tabIndex = -1;
@@ -240,17 +244,22 @@ export function createBagPage(game: GameHandle, { tooltip, hands, hotbar, memory
     }
     off.classList.toggle("hidden", !(player.hotbar?.places.includes(id) ?? false));
 
-    const found = usesOf(content, id);
+    const found = usesOf(pricedFor(game), id, player, inHarbor, game.state.progress.stations);
     const sluices = sluicesFor(id);
     usedFor.classList.toggle("hidden", found.length + sluices.length === 0);
-    const wanted = JSON.stringify([id, sluices]);
+    const wanted = JSON.stringify([id, sluices, found]);
     if (uses.dataset.shown === wanted) return;
     uses.dataset.shown = wanted;
     // Zur Schleuse führt kein Rezept, dort gibt es nichts zu drücken.
     nextKey.classList.toggle("hidden", found.length === 0);
     uses.replaceChildren(
       ...sluices.map((need) => useRow(id, texts.carried.sluice, need)),
-      ...found.map(({ recipe, need }) => useRow(recipe.result.item, itemName(content, recipe.result.item), need, () => showRecipe(recipe.id))),
+      ...found.map((entry) => {
+        const { recipe, need } = entry;
+        const row = useRow(recipe.result.item, itemName(content, recipe.result.item), need, () => showRecipe(recipe.id), standOf(entry));
+        row.classList.toggle("at-hand", isAtHand(entry));
+        return row;
+      }),
     );
   }
 
@@ -330,11 +339,14 @@ export function createBagPage(game: GameHandle, { tooltip, hands, hotbar, memory
       }
       return false;
     },
-    update(player: PlayerState) {
+    update(player: PlayerState, isInHarbor: boolean) {
+      inHarbor = isInHarbor;
+      // Frische Beute liegt beim Öffnen schon vorn, samt dem, was man daraus gleich bauen kann.
+      if (seen.length === 0) selected = lootToShow(pricedFor(game), news().items, player, inHarbor, game.state.progress.stations) ?? selected;
       noteSeen();
       markNew();
       const { progress } = game.state;
-      const now = [player.inventory, player.selectedPlaceable, player.hotbar, player.fighter?.equipment, player.fighter?.hand, player.fighter?.charges, progress.repairedSluices, progress.openedSluices];
+      const now = [player.inventory, inHarbor, progress.stations, progress.crafted, player.selectedPlaceable, player.hotbar, player.fighter?.equipment, player.fighter?.hand, player.fighter?.charges, progress.repairedSluices, progress.openedSluices];
       if (now.every((value, index) => value === seen[index])) return;
       const isFirst = seen.length === 0;
       seen = now;
