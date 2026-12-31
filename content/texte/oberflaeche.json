@@ -456,6 +456,9 @@
     "nothingThere": "Hier ist nichts abzubauen.",
     "usedUp": "Aufgebraucht."
   },
+  "bosses": {
+    "limeback": "Der Kalkrücken"
+  },
   "obstacles": {
     "tooFar": "Zu weit weg",
     "blocked": "Da ist etwas dazwischen",

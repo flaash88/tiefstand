@@ -673,7 +673,7 @@ Unter Wasser: Ohrenqualle, Strömungsloch, Muräne im Loch, Klappmuschel, Tinten
 - **Wer scheitert, beginnt beim zuletzt erreichten Abschnitt,** auf „Rau“ von vorn. Verlässt man die Arena, wartet der Boss. Nach 10 Sekunden legt er sich wieder hin, dann beginnt der Abschnitt von vorn. Als Niederlage zählt das nicht.
 - **Die Uhr steht still,** solange man allein gegen einen Boss kämpft. Im Koop läuft sie weiter, und das Tonband nimmt den Pegeldienst auf.
 - Bosse sind **nicht Pflicht für die nächste Schleuse**, stehen aber vor etwas, das man haben will.
-- **Großer Balken am unteren Rand,** mit dem Namen und den drei Abschnitten.
+- **Großer Balken am unteren Rand,** mit dem Namen und den drei Abschnitten. Er wird von rechts nach links leer, der laufende Abschnitt leuchtet heller. Kruste, Zucken und das verlorene Stück sehen aus wie beim Lebensbalken der Kleinen. Verlässt man die Arena, verblasst er.
 - **Am Ende steht eine Wahl:** erlegen oder heimbringen. Beides hat Folgen, keine ist die richtige. Heimgebrachte sieht man in späteren Stufen wieder.
 - **Beide Wege bringen gleich viel,** nur anderes: Das eine Stück bekommt man, das andere wird einem gelassen.
 - **Ein Bossstück wird nie verbraucht.** Es öffnet an der Werkbank eine eigene Seite mit drei Einträgen, die es sonst nirgends gibt: zwei, die davon abhängen, ob man erlegt oder heimgebracht hat, und einen für den Hafen. Gebaut wird aus gewöhnlichen Stoffen. **Sie eröffnen etwas Neues,** statt nur mehr Schaden zu machen, und kein Weg setzt sie voraus.

@@ -212,6 +212,23 @@ html[data-cursor="none"] { cursor: none; }
 .lifebars canvas { position: absolute; left: 0; top: 0; image-rendering: pixelated; }
 .talking .lifebars { display: none; }
 
+/* ---- Großer Balken für den Boss ---- */
+
+/* Auf ganze Bildpunkte gerückt, sonst verschwimmen die Pixel. */
+.bossbar { --wide: calc(var(--dots, 0) * var(--px)); position: absolute; left: round(down, calc((var(--vw) - var(--wide)) / 2), 1px); bottom: calc(var(--bottom) + 52px); width: var(--wide); display: grid; justify-items: center; pointer-events: none; animation: boss-comes 0.5s ease-out; transition: opacity 1.2s ease-in; }
+.bossbar.leaving { opacity: 0; }
+.bossbar canvas { width: var(--wide); height: auto; }
+#ui .boss-name { color: var(--salt); font: 400 var(--t3)/1 var(--pixel); text-shadow: 0 var(--px) 0 var(--ink), 0 0 6px var(--ink), 0 0 14px var(--ink); }
+.talking .bossbar { display: none; }
+/* Im engen Fenster rückt er an die Schnellleiste und macht dem offenen Rucksack Platz. */
+#ui[data-tight] .bossbar { bottom: calc(var(--bottom) + 38px); }
+#ui[data-tight] .boss-name { font-size: var(--t2); }
+#ui[data-tight].side-open .bossbar { --px: var(--p2); bottom: calc(var(--bottom) + 52px); left: round(down, calc((var(--vw) - var(--side-width) - var(--right) - var(--wide)) / 2), 1px); }
+@media (min-width: 1600px) and (min-height: 900px) {
+  #ui[data-controls="keys"][data-size] .bossbar { --px: var(--p4); }
+}
+@keyframes boss-comes { from { opacity: 0; } }
+
 /* ---- Im Kampf ---- */
 
 /* Das Material oben rechts bleibt stehen: Dort zählt die Beute hoch. */
