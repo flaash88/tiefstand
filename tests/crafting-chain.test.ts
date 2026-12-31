@@ -82,9 +82,16 @@ describe.each(players)("Materialkette im Riff, $mode", ({ ids }) => {
     for (const id of ids) game.patchPlayer(id, { position: harbor });
     game.run(reef.tuning.water.loweringSeconds + 8);
     expect(game.heard("waterLoweringFinished").at(-1)?.sluice).toBe(gate.id);
+    const salt = reef.map.objects.find(o => o.id === "salz-bei-veit");
+    if (salt?.kind !== "pickup") throw new Error("Salzfund fehlt");
+    expect(game.world().isWet(salt.x, salt.y)).toBe(false);
+    game.patchPlayer("a", { position: { x: salt.x + 0.5, y: salt.y + 1 } });
+    game.press("a", { interact: true, aim: { x: salt.x + 0.5, y: salt.y + 0.5 } });
+    expect(game.counts().salt).toBe(2);
+    expect(isPresent(game.state(), salt)).toBe(false);
+    game.patchPlayer("a", { position: harbor });
     collect(1);
     expect(game.counts().salt).toBe(2);
-    expect(game.counts().salt).toBeGreaterThanOrEqual(ids.length);
 
     game.command("a", { type: "craft", recipe: "algae-soup" });
     expect(game.rejections().at(-1)).toBe("wrongPlace");
