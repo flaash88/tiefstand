@@ -93,7 +93,7 @@ function heal(step: Step, id: PlayerId): void {
   const { health, maxHealth, healing } = player.fighter;
   const share = healing ? Math.min(1, STEP_SECONDS / healing.secondsLeft) : 0;
   const eaten = healing ? healing.amount * share : 0;
-  const pace = player.resting ? combat.restHealPerSecond : isInHarbor(step.content, step.state, player) ? combat.harborHealPerSecond : 0;
+  const pace = player.resting || player.sleep ? combat.restHealPerSecond : isInHarbor(step.content, step.state, player) ? combat.harborHealPerSecond : 0;
   const resting = pace * STEP_SECONDS;
   if (eaten + resting === 0) return;
   const rest = healing && { amount: healing.amount - eaten, secondsLeft: healing.secondsLeft - STEP_SECONDS };

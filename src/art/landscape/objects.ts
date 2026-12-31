@@ -1,7 +1,7 @@
 import type { MapObject, PixelImage } from "../../contracts";
 import { OAR_BLADE, paintHeld } from "../combat/gear";
 import { paintBearingNeedle, paintChess, paintCloth, paintCrate, paintRadio, paintSheet } from "../stilprobe/harbor";
-import { AMBER, FOAM, GOLDFISH, INK, IRON, RUST, WATER, WOOD } from "../stilprobe/palette";
+import { AMBER, FOAM, GOLDFISH, INK, IRON, RUST, STRAW, WATER, WOOD } from "../stilprobe/palette";
 import { Canvas, type Color, hash, pick } from "../stilprobe/pixels";
 
 /** Linke Kante und Boden des Felds, auf dem das Objekt steht. */
@@ -40,6 +40,8 @@ const PROPS: Readonly<Record<string, Picture>> = {
   "kitchen-stool": picture(16, 12, (canvas) => paintStool(canvas)),
   "sounding-niche": picture(32, 34, (canvas) => paintSoundingNiche(canvas)),
 };
+/** Reicht vom Fenster bis zum Schachbrett. */
+const BED = picture(48, 18, (canvas) => paintBed(canvas));
 const RADIO = picture(48, 32, (canvas) => paintRadio(canvas, FIELD));
 
 /** Diese Objekte bewegen sich oder sehen nass und trocken verschieden aus. Darum malt sie `places.ts` als Kulisse, den Hebel das Haus. */
@@ -48,7 +50,7 @@ export const isScenic = (object: MapObject) => object.kind === "sluice" || objec
 
 /** `null`: Dafür gibt es noch kein eigenes Bild. */
 export function drawMapObject(object: MapObject): PixelImage | null {
-  const found = object.kind === "radio" ? RADIO : object.kind === "pickup" ? PICKUPS[object.contents.item] : object.kind === "prop" ? PROPS[object.look] : undefined;
+  const found = object.kind === "radio" ? RADIO : object.kind === "bed" ? BED : object.kind === "pickup" ? PICKUPS[object.contents.item] : object.kind === "prop" ? PROPS[object.look] : undefined;
   if (!found) return null;
   const { width, height, paint } = found;
   const canvas = new Canvas(width, height, 8 - width / 2, 16 - height);
@@ -100,6 +102,28 @@ function paintStool(canvas: Canvas): void {
   canvas.line(12, 9, 13, 14, WOOD[3] ?? 0, 2);
   canvas.rect(5, 12, 7, 1, WOOD[2] ?? 0);
   canvas.rect(11, 15, 4, 1, FOAM);
+}
+
+/** Eine Koje aus Treibholz. Die Decke ist aus Segeltuch, das Kissen hat schon jemand flach gelegen. */
+function paintBed(canvas: Canvas): void {
+  for (const x of [0, 25]) {
+    canvas.rect(x, x === 0 ? 1 : 6, 2, x === 0 ? 15 : 10, WOOD[3] ?? 0);
+    canvas.rect(x, x === 0 ? 1 : 6, 1, x === 0 ? 15 : 10, WOOD[4] ?? 0);
+  }
+  canvas.rect(2, 11, 23, 2, WOOD[3] ?? 0);
+  canvas.rect(2, 11, 23, 1, WOOD[4] ?? 0);
+  canvas.rect(2, 13, 23, 1, WOOD[1] ?? 0);
+  canvas.rect(2, 8, 23, 3, STRAW[4] ?? 0);
+  canvas.rect(2, 10, 23, 1, STRAW[2] ?? 0);
+  canvas.rect(3, 6, 6, 2, FOAM);
+  canvas.rect(3, 7, 7, 1, STRAW[5] ?? 0);
+  for (let x = 9; x < 25; x++) {
+    const top = 7 - (hash(x >> 2, 0, 531) > 0.55 ? 1 : 0);
+    for (let y = top; y < 12 - (x % 5 === 0 ? 1 : 0); y++) canvas.set(x, y, pick(WATER, 0.74 - (y - top) * 0.07 - (x % 6 === 4 ? 0.12 : 0), x, y, 0.3));
+  }
+  // Umgeschlagen, wie man es zurücklässt, wenn man gleich wiederkommt.
+  canvas.rect(9, 6, 2, 5, FOAM);
+  canvas.rect(11, 7, 1, 4, WATER[4] ?? 0);
 }
 
 /** Eine Handleine mit Knoten und Bändern, unten das Blei. Daneben Kerben in der Wand. */
