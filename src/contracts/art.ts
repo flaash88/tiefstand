@@ -4,7 +4,7 @@ import type { AttackAction, ProjectileKind, SpeciesDef } from "./combat";
 import type { ItemDef, MapObject, TileDef } from "./content";
 import type { LandscapeArt } from "./landscape";
 import type { PlayerPose } from "./player";
-import type { ItemId } from "./world";
+import type { ItemId, Vec2 } from "./world";
 
 /**
  * Grafik ist reine Pixelberechnung: Die Funktionen liefern Bilddaten, die Engine macht Texturen daraus.
@@ -145,7 +145,43 @@ export interface BossArt {
   readonly company?: { readonly frames: number; draw(index: number): PixelImage };
 }
 
+/** Ausschnitt der Welt im Bild, in Feldern. */
+export interface ViewRect {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+/** Was gleich ins Bild fliegt, in Feldern und Sekunden. Holt der Schütze draußen erst aus, zählt die Richtung, in die er zielt. */
+export interface IncomingFlight {
+  readonly at: Vec2;
+  readonly velocity: Vec2;
+  /** So stark zieht es das Geschoss hinunter. Fehlt es, fliegt es geradeaus. */
+  readonly gravity?: number;
+}
+
+export interface IncomingPlace {
+  /** Punkt auf der Bildkante, in Feldern der Welt. */
+  readonly x: number;
+  readonly y: number;
+  /** So viele Vierteldrehungen im Uhrzeigersinn: 0 linke Kante, 1 obere, 2 rechte, 3 untere. */
+  readonly quarter: 0 | 1 | 2 | 3;
+  /** Welches Bild aus `draw`. */
+  readonly image: number;
+}
+
+/** Zeichen am Bildrand für Geschosse, die noch draußen sind. Es leuchtet wie alles, was Gefahr anzeigt. */
+export interface IncomingArt {
+  /** Von schwach zu stark. Alle gleich groß, für die linke Kante gemalt: Der Punkt aus `place` liegt links in der Mitte. */
+  draw(): readonly PixelImage[];
+  /** `null`: Es ist schon im Bild oder kommt in der nächsten Sekunde nicht herein. */
+  place(flight: IncomingFlight, view: ViewRect): IncomingPlace | null;
+}
+
 export interface ArtProvider {
+  /** Fehlt es, bleibt der Rand dunkel. */
+  readonly incoming?: IncomingArt;
   /** Je Verhalten aus content/bosse.json. Fehlt es, bleibt der Boss unsichtbar. */
   readonly bosses?: Readonly<Partial<Record<BossDef["behavior"], BossArt>>>;
   /**

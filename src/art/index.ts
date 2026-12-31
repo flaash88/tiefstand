@@ -7,6 +7,7 @@ import { drawProjectile } from "./combat/projectiles";
 import { drawDanger, drawStranded } from "./combat/stranded";
 import { drawItem } from "./icons";
 import { landscape } from "./landscape";
+import { incoming } from "./combat/incoming";
 import { drawBuilt, isBuilt } from "./landscape/built";
 import { daylightAt } from "./landscape/daylight";
 import { drawFigure } from "./landscape/figure";
@@ -66,6 +67,7 @@ function deckAt(x: number, y: number, variant: number): number {
 }
 
 export const art: ArtProvider = {
+  incoming,
   drawTile(tile, wet, variant) {
     if (tile.id === "harbor-deck") return image(TILE_SIZE, TILE_SIZE, (x, y) => shade(deckAt(x, y, variant), wet ? 0.75 : 1));
     if (isBuilt(tile.id)) return drawBuilt(tile.id, wet, variant);
