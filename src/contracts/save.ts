@@ -64,6 +64,8 @@ export interface SluiceConsent {
 /** Was in der Welt erreicht ist. Gehört allen Spielern gemeinsam. */
 export interface ProgressState {
   readonly repairedSluices: readonly ObjectId[];
+  /** Schleusen, die schon jemand berührt hat. Seither sieht man die künftige Wasserlinie. Fehlt in Ständen aus der Zeit davor. */
+  readonly knownSluices?: readonly ObjectId[];
   /** Offene Zustimmungen. Ist die Schleuse geöffnet, entfällt ihr Eintrag. */
   readonly sluiceConsents: readonly SluiceConsent[];
   readonly openedSluices: readonly ObjectId[];

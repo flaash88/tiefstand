@@ -42,6 +42,16 @@ nass oder nur trocken gibt:
 - **Nur nass:** abbaubar, `whenDry` zeigt auf eine Kachel ohne `mining` oder mit anderem Fund.
 - **Nur trocken:** nicht abbaubar, `whenDry` zeigt auf eine Kachel mit `mining`. Beispiel: `coral` wird zu `dead-coral`.
 
+## Becken mit Handrad
+
+Ein Objekt mit `kind: "wheel"` steht neben dem Becken. `basin` ist das Rechteck, in dem alles Offene dazugehört, `seconds` die Zeit von
+voll bis leer. Mit E läuft es leer und wieder voll.
+
+- **Rundum dicht,** auch zum Meer: Seine oberste Reihe ist der Rand, bis zu dem es voll steht. Eine Zone `core` mit `keepsWater` schützt die Wände.
+- **Ein Weg hinaus:** Vom Grund führt immer eine Leiter oder Treppe bis über den Rand. Schwimmend kommt man ohnehin hinauf.
+- **Was auf dem Grund liegt,** bekommt die Bedingung `{"is": "basin", "wheel": "…", "stands": "empty"}`. Dann ist es erst zu sehen, wenn das Becken leer ist.
+- **Ist das Meer gesunken,** kommt nichts mehr nach. Ein volles Becken bleibt ein Tümpel, ein leeres füllt sich nach zwei Tagen.
+
 ## Quests, Dialoge und Funksprüche
 
 Alle drei beginnen mit einem `Cue` und nutzen dieselben Bausteine aus `src/contracts/story.ts`:

@@ -8,6 +8,7 @@ import type { PlacedId } from "./placed";
 import type { BundleId } from "./save";
 import type { QuestStatus } from "./story";
 import type { ClockState } from "./time";
+import type { BasinLevel } from "./water";
 import type {
   DecisionId,
   DecisionOptionId,
@@ -54,6 +55,12 @@ export interface GameEventMap {
   waterLoweringFinished: { sluice: ObjectId; surfaceY: number };
   /** Aus einem geöffneten Becken fällt Wasser. `at` ist die Öffnung, `cells` so viele Felder sind herausgelaufen. */
   waterSpilled: { at: TilePos; cells: number };
+  /** Jemand hat am Handrad gedreht, und das Becken läuft leer oder voll, auch mittendrin andersherum. */
+  wheelTurned: ByPlayer & { wheel: ObjectId; to: BasinLevel };
+  /** Das Rad dreht leer: Es kommt kein Wasser mehr nach. */
+  wheelStuck: ByPlayer & { wheel: ObjectId };
+  /** Das Becken ist ganz voll oder ganz leer. */
+  basinSettled: { wheel: ObjectId; to: BasinLevel };
 
   /**
    * Alle haben geschlafen, und die Zeit ist gesprungen. Verschlafene Stunden schlagen nicht. Wer genau zur vollen Stunde aufwacht, hört
