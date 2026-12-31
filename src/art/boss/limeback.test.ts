@@ -3,6 +3,7 @@ import { TILE_SIZE, type PixelImage } from "../../contracts";
 import { DANGER } from "../combat/beast";
 import { Scene, share } from "../landscape/testScene";
 import { bareAt } from "./bare";
+import { ENDING_FRAMES, homeAt } from "./ending";
 import { onHull } from "./hull";
 import { clawTip } from "./limbs";
 import { drawLimeback, drawLimebackFish, drawLimebackFrame, FISH_FRAMES, FISH_HEIGHT, FRAMES, LIMEBACK_HEIGHT, LIMEBACK_WIDTH, type LimebackLook, type LimebackPictures, type LimebackPose, prepareLimeback } from "./limeback";
@@ -17,7 +18,7 @@ const THREATS: readonly LimebackPose[] = ["hammer-announce", "hammer", "sweep-an
 const known = new Map<string, LimebackPictures>();
 /** Jedes Bild kostet einige Millisekunden, darum nur einmal malen. */
 function draw(pose: LimebackPose, look: Partial<LimebackLook> = {}): LimebackPictures {
-  const whole: LimebackLook = { pose, inSea: (PEACEFUL as readonly string[]).includes(pose), crust: pose.startsWith("bare") ? "none" : "whole", wet: false, hurt: false, ...look };
+  const whole: LimebackLook = { pose, inSea: (PEACEFUL as readonly string[]).includes(pose), crust: pose.startsWith("bare") || pose in ENDING_FRAMES ? "none" : "whole", wet: false, hurt: false, ...look };
   const key = JSON.stringify(whole);
   const drawn = known.get(key) ?? drawLimeback(whole);
   known.set(key, drawn);
@@ -111,6 +112,7 @@ describe("Der Kalkrücken", () => {
       ["hammer", "recover"], ["sweep", "recover", { after: "sweep" }], ["recover", "stand"], ["sweep", "open", { after: "sweep" }], ["open", "stand"],
       ["stand", "kneel"], ["kneel", "rest"], ["rest", "curl", { after: "rest" }], ["stand", "curl"], ["curl", "roll"], ["bump", "dazed"], ["dazed", "stand"], ["dazed", "curl"],
       ["bare-attack", "bare-recover"], ["bare-attack", "bare-open"], ["bare-recover", "bare"], ["bare-open", "bare"], ["bare-cower", "bare-recover", { after: "rest" }],
+      ["bare-cower", "gone"], ["house", "home"], ["home-walk", "home"],
     ];
     const jumps = chains.map(([from, to, look = {}]) => [`${from} zu ${to}`, changeOf(draw(from).frames.at(-1) as PixelImage, draw(to, look).frames[0] as PixelImage)] as const);
     expect(jumps.filter(([, change]) => change > 0.28)).toEqual([]);
@@ -152,6 +154,50 @@ describe("Der Kalkrücken", () => {
     const [first, second, third] = draw("burst").frames.map(leftOf);
     expect(first).not.toBe(second);
     expect(first).toBe(third);
+  });
+
+  it("verschnauft er, geht der ganze Rumpf auf und ab, und er liegt dabei deutlich tiefer als im Stehen", () => {
+    const heights = draw("open").frames.slice(4, 20).map(topOf);
+    expect(Math.max(...heights) - Math.min(...heights)).toBeGreaterThanOrEqual(4);
+    expect(Math.max(...heights)).toBeLessThan(topOf(draw("stand").frames[0] as PixelImage) - 4);
+    // Dreimal hinauf: So oft holt er Luft.
+    const middle = (Math.max(...heights) + Math.min(...heights)) / 2;
+    expect(heights.filter((height, i) => i > 0 && height > middle && (heights[i - 1] ?? 0) <= middle).length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("schläft er ein, bleibt ein flaches Häufchen, und keine Farbe von ihm", () => {
+    const { frames } = draw("gone");
+    const isPink = (color: number) => (color >> 16) > ((color >> 8) & 255) + 45;
+    expect(countOf(frames[0] as PixelImage, isPink)).toBeGreaterThan(400);
+    const last = frames.at(-1) as PixelImage;
+    expect(countOf(last, isPink)).toBe(0);
+    expect(topOf(last)).toBeLessThan(14);
+    // Er wird nur noch kleiner, nichts springt wieder hoch.
+    const sizes = frames.map((image) => countOf(image, () => true));
+    expect(sizes.slice(25).filter((size, i) => size > (sizes[i + 24] ?? 0) + 40)).toEqual([]);
+  });
+
+  it("das neue Haus wächst Steg für Steg und bleibt dann auf ihm", () => {
+    const wood = (image: PixelImage) => countOf(image, (color) => {
+      const [red, green, blue] = [color >> 16, (color >> 8) & 255, color & 255];
+      return red > green + 12 && green > blue + 12 && red < 0xb0;
+    });
+    const built = draw("house").frames.map(wood);
+    const [early, middle, done] = [built[1] ?? 0, built[6] ?? 0, built.at(-1) ?? 0];
+    expect(middle).toBeGreaterThan(early * 1.8);
+    expect(done).toBeGreaterThan(middle * 1.15);
+    for (const pose of ["home", "home-walk"] as const) for (const image of draw(pose).frames) expect(wood(image)).toBeGreaterThan(done * 0.85);
+  });
+
+  it("mit dem Haus rutscht beim Gehen kein Fuß, und beim Auflegen auch nicht", () => {
+    for (const [pose, turns] of [["home-walk", 1], ["house", 1.3]] as const) {
+      const slips = Array.from({ length: 48 }, (_, i) => i).flatMap((i) => {
+        const [now, next] = [homeAt(pose, (0.3 + i / 96)).feet, homeAt(pose, 0.3 + (i + 1) / 96).feet];
+        return now.flatMap((foot, leg) => (foot.y === 0 && next[leg]?.y === 0 ? [Math.abs(foot.x - next[leg].x - (2 * TILE_SIZE * turns) / 96)] : []));
+      });
+      expect(slips.length).toBeGreaterThan(48);
+      expect(Math.max(...slips)).toBeLessThan(1e-9);
+    }
   });
 
   it("die Fische bleiben in sechs Feldern Wasser", () => {

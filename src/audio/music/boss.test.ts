@@ -64,7 +64,8 @@ describe("Die Musik des Bosses", () => {
   });
 
   it("jeder Satz füllt seine vier Takte, und der Schlag fällt auf die Eins", () => {
-    for (const [set, phrase] of phrases) for (const { notes } of PHRASES[set][phrase] ?? []) if (notes) expect(notes).toHaveLength(4);
+    const lengths = phrases.flatMap(([set, phrase]) => (PHRASES[set][phrase] ?? []).flatMap(({ notes }) => (notes ? [notes.length] : [])));
+    expect(new Set(lengths)).toEqual(new Set([4]));
     const [left = new Float32Array()] = renderBossPhrase("one", 0).channels;
     expect(rms(left, 0, 0.15 * MUSIC_RATE)).toBeGreaterThan(rms(left, 0.35 * MUSIC_RATE, 0.5 * MUSIC_RATE));
   });

@@ -16,7 +16,7 @@ export type After = "hammer" | "sweep" | "rest";
 /** So viele Bilder hat jede Haltung. Kreisläufe: `asleep`, `peek`, `graze`, `wander`, `stand`, `walk` und `rest`. */
 export const FRAMES: Readonly<Record<HousedPose, number>> = {
   asleep: 16, peek: 28, rise: 10, graze: 16, wander: 16,
-  wake: 18, stand: 12, walk: 16, "hammer-announce": 14, hammer: 6, "sweep-announce": 12, sweep: 6, recover: 6, open: 16, kneel: 14, rest: 16,
+  wake: 18, stand: 12, walk: 16, "hammer-announce": 14, hammer: 6, "sweep-announce": 12, sweep: 6, recover: 6, open: 24, kneel: 14, rest: 16,
 };
 
 export interface Pose {
@@ -47,6 +47,8 @@ export interface Pose {
   readonly impact?: number;
   /** Sand und Kalk, die beim Aufstehen und Hinfallen vom Rand rieseln, 0 bis 1. */
   readonly crumbs?: number;
+  /** Er keucht: So weit ist die Wolke vor seinem Mund, 0 bis 1. */
+  readonly puff?: number;
 }
 
 const FEET = [at(-36, 0), at(6, 0), at(-66, 0), at(-22, 0), at(26, 0)] as const;
@@ -105,9 +107,9 @@ const LUNGED: Pose = {
 };
 /** Ausgepumpt: Die Schere liegt schwer am Boden, die Augen hängen. */
 const SPENT: Pose = {
-  hull: { foot: at(-10, -15), tilt: 0.1 },
-  claw: { elbow: at(20, 2), wrist: at(34, 5), angle: 0.04, open: 0.28 },
-  small: { elbow: at(7, 7), wrist: at(12, 9), angle: 1.1, open: 0.1 },
+  hull: { foot: at(-10, -11), tilt: 0.13 },
+  claw: { elbow: at(20, -1), wrist: at(34, 0), angle: 0.04, open: 0.28 },
+  small: { elbow: at(7, 5), wrist: at(12, 6), angle: 1.1, open: 0.1 },
   feet: [at(-42, 0), at(2, 0), at(-74, 0), at(-26, 0), at(32, 0)],
   face: { ...FACE, stalk: 7, lean: 0.95, gaze: at(0.2, 0.8), mood: "tired", feelers: 0 },
   danger: 0,
@@ -282,8 +284,13 @@ export function poseOf(pose: HousedPose, t: number, after: After = "hammer"): Po
       return { ...back, face: { ...back.face, mood: "cross" }, danger: 0 };
     }
     case "open": {
-      const pant = Math.sin(t * TURN * 4);
-      const slumped = { ...moved(blend(struckOut, SPENT, smooth(0, after === "sweep" ? 0.24 : 0.12, t + 0.03)), 0, pant * 1.2, pant * 0.008), danger: 0 };
+      // Drei tiefe Atemzüge lang ist er wehrlos. Der ganze Rumpf hebt und senkt sich damit, und vor dem Mund steht jedes Mal eine Wolke.
+      const breath = t * 3.2;
+      const pant = Math.sin(breath * TURN);
+      const down = smooth(0, after === "sweep" ? 0.24 : 0.12, t + 0.03);
+      const spent = moved(blend(struckOut, SPENT, down), 0, pant * 2.4 * down, pant * 0.016 * down);
+      const out = (breath % 1) * 1.6 - 0.2;
+      const slumped = { ...spent, claw: { ...spent.claw, open: spent.claw.open + 0.1 * pant * down }, danger: 0, ...(down === 1 && out > 0 && out < 1 && t < 0.86 && { puff: out }) };
       return t > 0.86 ? blend(slumped, STAND, smooth(0.86, 1.04, t)) : slumped;
     }
     case "kneel": {

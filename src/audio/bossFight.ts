@@ -55,6 +55,11 @@ const WARNINGS: Readonly<Record<string, BossSound>> = { hammer: "warn-hammer", s
 
 const ticks = (seconds: number) => Math.round(seconds / STEP_SECONDS);
 
+/** Er ist groß. Der Klang kommt aus seiner Mitte, nicht von den Füßen. */
+const middle = ({ x, y }: Vec2, up = 2): Vec2 => ({ x, y: y - up });
+const ahead = ({ position, facing }: BossState, fields: number): Vec2 => ({ x: position.x + (facing === "left" ? -fields : fields), y: position.y });
+const isAnnouncing = ({ mode, action }: BossState) => mode === "fighting" && action.phase === "announce";
+
 interface Warning {
   readonly sounding: Sounding;
   /** Nach einer Pause neu begonnen und darum zu lang für den Rest der Ankündigung. */
@@ -72,9 +77,6 @@ export function createBossEars(game: Game, ears: Ears): BossEars {
   const bosses = (): readonly BossState[] => game.state.bosses ?? [];
   const find = (id: ObjectId) => bosses().find((boss) => boss.id === id);
   const own = () => game.state.players.find(({ id }) => id === game.localPlayer);
-  /** Er ist groß. Der Klang kommt aus seiner Mitte, nicht von den Füßen. */
-  const middle = ({ x, y }: Vec2, up = 2): Vec2 => ({ x, y: y - up });
-  const ahead = ({ position, facing }: BossState, fields: number): Vec2 => ({ x: position.x + (facing === "left" ? -fields : fields), y: position.y });
 
   const isDue = (key: string, seconds: number): boolean => {
     const { tick } = game.state;
@@ -202,7 +204,6 @@ export function createBossEars(game: Game, ears: Ears): BossEars {
       for (const boss of bosses()) if (isAnnouncing(boss)) announce(boss, true);
     }),
   ];
-  const isAnnouncing = ({ mode, action }: BossState) => mode === "fighting" && action.phase === "announce";
 
   /** Von weitem wird der Atem gleichmäßig leiser, statt nach dem ersten Bild zu verschwinden. */
   const fromAfar = (place: Vec2): number => {
