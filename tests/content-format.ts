@@ -132,9 +132,13 @@ const questTarget = tagged("to", {
 }, {}, {}, { area: { entrance: tilePosition } });
 const questWait = shape({ on: oneOf("hour"), hour });
 
+const zones = list(tagged("kind", {
+  core: {}, work: { tiles: list(checkId, 1) }, basin: {},
+}, { id: checkId, x: whole, y: whole, width: count, height: count }, {}, { core: { keepsWater: bool } }));
+
 export const mapFormat = shape({
   id: checkId, name: checkText, stage: count, startSurfaceY: whole, legend: dictionary(checkId), rows: list(row, 1), objects,
-});
+}, { zones });
 
 const attack = tagged("kind", {
   strike: { activeSeconds: positive, recoverSeconds: zeroOrMore },
@@ -218,6 +222,15 @@ export const formats: Readonly<Record<string, Check>> = {
   }, { stations: list(shape({ id: checkId, cost: list(stack, 1) })) }),
   "gegner.json": shape({ species: list(species) }),
   "bosse.json": shape({ bosses: list(boss) }),
+  "kalkruecken-belohnungen.json": shape({
+    boss: checkId, upgrades: list(checkId, 1),
+    outcomes: list(shape({
+      option: checkId, piece: stack, effect: checkId,
+      device: shape({ id: checkId, station: oneOf("harbor"), cost: list(stack, 1) }),
+    }), 2),
+    memento: shape({ id: checkId, station: oneOf("harbor"), cost: list(stack, 1) }),
+    laterTrade: shape({ afterNextSluice: bool, anyLoot: count }),
+  }),
   "spielwerte.json": shape({
     player: shape({
       width: positive, height: positive, runSpeed: positive, climbSpeed: positive, swimSpeed: positive, jumpHeight: positive,

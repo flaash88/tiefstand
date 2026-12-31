@@ -391,6 +391,23 @@ describe("Wege und Luft im Riff", () => {
   });
 });
 
+it("erreicht den Vorplatz der Arena trocken vom Hafen und kommt zurück", () => {
+  const boss = object("kalkruecken");
+  if (boss.kind !== "boss") throw new Error("Boss-Arena fehlt");
+  const camp = object("kalkruecken-rastpaket");
+  const game = testGame(reef);
+  openEarly(game);
+  finishLowering(game);
+  enterEastGrotto(game);
+  follow(game, "Leiter aus der Grotte", { moveY: -1 }, () => yOf(game) <= 23);
+  climbSteps(game, camp.x + 0.5);
+  expect(isReachable(game, reef, camp)).toBe(true);
+  expect(game.world().isWet(camp.x, camp.y)).toBe(false);
+  expect(game.state().bosses?.find(({ id }) => id === boss.id)?.mode).toBe("waiting");
+  climbSteps(game, 97.5);
+  expect(game.heard("airDepleted")).toEqual([]);
+});
+
 const caches = ["wrackblech-west", "wrackblech-ost"] as const;
 
 function mineLimestone(game: ReefGame, target: number, cache: PickupObject): void {
