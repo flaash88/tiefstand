@@ -4,7 +4,7 @@ import { createSoloSession } from "../core/soloSession";
 import { testContent, testMap } from "../core/testContent";
 import { loadContent } from "../engine/content";
 import texts from "../../content/texte/oberflaeche.json";
-import { chosenQuest, createBearings, createFooting, deflection, waysToBundles } from "./bearing";
+import { chosenQuest, createBearings, createFooting, createRegions, deflection, waysToBundles } from "./bearing";
 import { bearingText } from "./compass";
 import { ownPlayer } from "./views";
 
@@ -18,7 +18,8 @@ function compassIn(content: GameContent, progress: Partial<GameState["progress"]
   const game = { content, state, world: session.world };
   const bearings = createBearings(game);
   const standing = (x: number, y: number): PlayerState => ({ ...ownPlayer(session), position: { x: x + 0.5, y: y + 1 } });
-  return { at: (x: number, y: number, quest = "suche") => bearings(quest, standing(x, y)), standing, state };
+  const regions = createRegions(game);
+  return { at: (x: number, y: number, quest = "suche") => bearings(quest, standing(x, y)), regionAt: (x: number, y: number) => regions("suche", standing(x, y)), standing, state };
 }
 
 const DING: MapObject = { id: "ding", kind: "prop", x: 35, y: 2, look: "chessboard", usable: true };
@@ -167,5 +168,37 @@ describe("Anzeige", () => {
     const quest = chosenQuest(session.state, null);
     expect(quest).toBe("riffschleuse-reparieren");
     expect(createBearings(session)(quest ?? "", ownPlayer(session))).toMatchObject({ kind: "near", slope: "level" });
+  });
+});
+
+describe("Gegend auf der Karte", () => {
+  const open = [".".repeat(40), ".".repeat(40), ".".repeat(40), "#".repeat(40)];
+  const isInside = ({ x, y, reachX, reachY }: { x: number; y: number; reachX: number; reachY: number }, at: { x: number; y: number }) => ((at.x - x) / reachX) ** 2 + ((at.y - y) / reachY) ** 2 < 1;
+
+  it("umkreist ein Ding, ohne es in die Mitte zu setzen", () => {
+    const region = compassIn(hall(open, { target: { to: "object", object: "ding" } })).regionAt(5, 2);
+    if (!region) throw new Error("Gegend fehlt");
+    expect(isInside(region, { x: 35.5, y: 2.5 })).toBe(true);
+    expect(Math.hypot(region.x - 35.5, region.y - 2.5)).toBeGreaterThan(1.5);
+  });
+
+  it("umschließt eine genannte Gegend ganz", () => {
+    const region = compassIn(hall(open, { target: { to: "area", x: 20, y: 0, width: 10, height: 3 } })).regionAt(5, 2);
+    expect(region).toMatchObject({ x: 25, y: 1.5 });
+    expect(region?.reachX).toBeGreaterThan(5);
+  });
+
+  it("umkreist vor einer Höhle nur den Zugang, wie der Kompass", () => {
+    const cave = [".".repeat(40), ".".repeat(40), `...${"#".repeat(37)}`, `${".".repeat(39)}#`, `${".".repeat(39)}#`, "#".repeat(40)];
+    const compass = compassIn(hall(cave, { target: { to: "object", object: "ding" } }, { ...DING, y: 4, entrance: { x: 3, y: 4 } }));
+    const [outside, inside] = [compass.regionAt(34, 1), compass.regionAt(6, 4)];
+    if (!outside || !inside) throw new Error("Gegend fehlt");
+    expect(isInside(outside, { x: 3.5, y: 4.5 })).toBe(true);
+    expect(isInside(outside, { x: 35.5, y: 4.5 })).toBe(false);
+    expect(isInside(inside, { x: 35.5, y: 4.5 })).toBe(true);
+  });
+
+  it("zeigt nichts, solange die Aufgabe auf eine Uhrzeit wartet", () => {
+    expect(compassIn(hall(open, { waitsFor: { on: "hour", hour: 19 } })).regionAt(5, 2)).toBeNull();
   });
 });

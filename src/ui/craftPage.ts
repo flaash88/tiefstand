@@ -11,7 +11,7 @@ import type { Page, PageTools } from "./page";
 import { filtersOf, moved, sectionsOf, type Filter, type Move, type Section, type SectionId } from "./recipes";
 import { drawSign } from "./signs";
 import { isHolding } from "./fight";
-import { costView, countOf, isPayable, isSingle, itemDef, itemName, crafterOf, ownPlayer, recipeView, timesCraftable } from "./views";
+import { costView, countOf, crafterOf, isPayable, isSingle, itemDef, itemName, ownPlayer, pricedFor, recipeView, timesCraftable } from "./views";
 
 /** So viele macht ein Rechtsklick höchstens. */
 const MANY = 5;
@@ -161,7 +161,7 @@ export function createCraftPage(game: GameHandle, { tooltip, search, hands, hotb
   const craft = (recipe: RecipeDef) => game.dispatch({ type: "craft", recipe: recipe.id });
   const craftMany = (recipe: RecipeDef) => {
     // Auch wenn etwas fehlt: Die Spiellogik lehnt ab, und der Hinweis sagt, warum.
-    for (let times = isSingle(content, recipe.result.item) ? 1 : Math.max(1, Math.min(MANY, timesCraftable(recipe, crafterOf(game)))); times > 0; times--) craft(recipe);
+    for (let times = Math.max(1, Math.min(MANY, timesFor(recipe, crafterOf(game)))); times > 0; times--) craft(recipe);
   };
   /** Der Werkplatz, der hier im Haus für dieses Rezept noch fehlt. */
   const missingStation = ({ needs }: RecipeDef) => (inHarbor && needs !== undefined && !stations().includes(needs) ? content.stations?.find(({ id }) => id === needs) : undefined);
@@ -231,7 +231,11 @@ export function createCraftPage(game: GameHandle, { tooltip, search, hands, hotb
   };
 
   const stations = () => game.state.progress.stations ?? [];
-  const viewOf = (recipe: RecipeDef, player: PlayerState) => recipeView(content, recipe, player, inHarbor, stations());
+  /** Was dieses Rezept einen selbst kostet, siehe `pricedFor`. */
+  const pricedOf = (recipe: RecipeDef) => pricedFor(game).recipes.find(({ id }) => id === recipe.id) ?? recipe;
+  const viewOf = (recipe: RecipeDef, player: PlayerState) => recipeView(content, pricedOf(recipe), player, inHarbor, stations());
+  /** So oft geht es auf einmal. Ein geschenkter Preis gilt nur für das erste. */
+  const timesFor = (recipe: RecipeDef, player: PlayerState) => (isSingle(content, recipe.result.item) || pricedOf(recipe) !== recipe ? 1 : timesCraftable(recipe, player));
   /** Woran es liegt, wenn man am falschen Ort steht oder dort noch etwas fehlt. */
   const wrongPlaceOf = ({ station, needs }: RecipeDef) => {
     if (station === "harbor" && !inHarbor) return texts.desk.harborOnly;
@@ -290,7 +294,7 @@ export function createCraftPage(game: GameHandle, { tooltip, search, hands, hotb
     make.classList.toggle("ready", isReady);
     make.setAttribute("aria-disabled", String(!isReady));
     const place = isOwned ? null : wrongPlaceOf(recipe);
-    const canMakeMany = status === "ready" && !isSingle(content, recipe.result.item) && timesCraftable(recipe, player) > 1;
+    const canMakeMany = status === "ready" && timesFor(recipe, player) > 1;
     if (said && said.stand !== standOf(recipe)) said = null;
     setText(hint, said?.text ?? place ?? (canMakeMany ? texts.desk.many : ""));
     hint.classList.toggle("answer", said !== null || place !== null);
@@ -356,14 +360,14 @@ export function createCraftPage(game: GameHandle, { tooltip, search, hands, hotb
     mark();
     const player = crafterOf(game);
     const liked = favourites.all();
-    const shown = filtersOf(content, player, inHarbor, liked, stations());
+    const shown = filtersOf(pricedFor(game), player, inHarbor, liked, stations());
     // Ist die gezeigte Gruppe leer geworden, steht wieder alles da.
     if (only && !shown.includes(only)) only = null;
     strip.classList.toggle("hidden", shown.length === 0);
     const nodes: readonly Element[] = [...shown.map(filterOf), nextKey];
     if (nodes.length !== strip.childElementCount || nodes.some((node, index) => strip.children[index] !== node)) strip.replaceChildren(...nodes);
     for (const [id, node] of filters) node.setAttribute("aria-pressed", String(only === id));
-    sections = sectionsOf(content, player, inHarbor, liked, search.value, only, stations());
+    sections = sectionsOf(pricedFor(game), player, inHarbor, liked, search.value, only, stations());
     const order = JSON.stringify(sections.map(({ id, recipes }) => [id, recipes.map((recipe) => recipe.id)]));
     if (order === arranged) return false;
     arranged = order;
