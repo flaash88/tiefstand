@@ -544,6 +544,15 @@ Bett, Tisch, Stuhl, Bank, Regal, Teppich, Vorhang, Bild, Ofen, Kessel, Blumenkas
 | Beine | Hose: klettert ein Viertel schneller | Hose: Morast bremst nicht |
 | Füße | Stiefel: Gegner hören einen später | Stiefel: Regen und nasser Boden bremsen nicht |
 
+**Am Nähtisch im Riff** braucht jedes Teil eine Algenfaser. Dazu kommt Segeltuch. Der Schutz zählt je Teil, auch wenn man nur eines trägt.
+
+| Teil | Segeltuch | Schutz | Wo man den Unterschied merkt |
+|---|---:|---:|---|
+| Mütze | 1 | 2 % | Vom Salzfenster aus im Salzsturm drei Felder weiter sehen |
+| Jacke | 2 | 4 % | Auf dem Tauchweg zur Lotnische bei Qualle oder Muräne eine Sekunde Luft sparen |
+| Hose | 2 | 3 % | An der langen Leiter im Hafenschacht 25 % schneller klettern |
+| Stiefel | 1 | 1 % | Die Krabbe am Restsee hört Schritte auf sechs statt acht Feldern. Die Hörweite sinkt um ein Viertel, die Sicht bleibt gleich. |
+
 **Flossen** gehören zu den Füßen und liegen neben den Stiefeln bereit. **Luft** nimmt Lufttasche, Tanglunge, Kupferhelm und Tiefenanzug auf, **Licht** das Leuchtglas.
 
 ## 10. Essen

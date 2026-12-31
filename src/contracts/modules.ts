@@ -114,6 +114,12 @@ export interface SoundControls {
   /** Merkt sich das Gerät. Dazu erklingt eine kurze Probe. */
   setVolume(channel: SoundChannel, volume: number): void;
   /**
+   * Der Schalter neben dem Regler der Musik. Merkt sich das Gerät. Der Regler behält seine Stellung. Wer ihn über 0 bewegt,
+   * schaltet die Musik wieder ein, danach also neu fragen. Beim Einschalten erklingt eine kurze Probe.
+   */
+  isMusicOn?(): boolean;
+  switchMusic?(isOn: boolean): void;
+  /**
    * Es kommt gerade ein Funkspruch an, `noise` wie bei `RadioMessage`. `null`: Der Kanal ist wieder still. Darf jedes Bild
    * kommen. Nur die Oberfläche weiß, wann welche Zeile läuft, darum sagt sie es dem Klang.
    * `message`: welcher Spruch es ist. Fehlt es, rauscht nur der Kanal, etwa beim Drehen an der Frequenz.
