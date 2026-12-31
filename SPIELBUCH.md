@@ -552,6 +552,13 @@ Bett, Tisch, Stuhl, Bank, Regal, Teppich, Vorhang, Bild, Ofen, Kessel, Blumenkas
 | Hose | 2 | 3 % | An der langen Leiter im Hafenschacht 25 % schneller klettern |
 | Stiefel | 1 | 1 % | Die Krabbe am Restsee hört Schritte auf sechs statt acht Feldern. Die Hörweite sinkt um ein Viertel, die Sicht bleibt gleich. |
 
+**Anziehen und Ablegen,** seit F19:
+
+- **Neues zieht sich von selbst an,** wenn sein Platz leer ist. Was man schon trägt, bleibt an, nur besseres Tauchzeug löst das alte ab. Was man ablegt, bleibt abgelegt. Es liegt weiter in der Tasche. In Truhen kommt Kleidung so wenig wie Waffen.
+- **Luft gibt es nur am Platz für Luft.** Wer die Lufttasche ablegt, taucht mit der eigenen Lunge.
+- **Schutz wird nicht gerundet,** sonst merkte man ein einzelnes Teil bei kleinen Treffern gar nicht.
+- **Stiefel helfen beim Anschleichen:** Schaut ein Gegner her, sieht er einen so weit wie immer. Kehrt er einem den Rücken, hört er einen in Stiefeln erst auf drei Viertel der Strecke. Wer einen schon bemerkt hat, vergisst einen nicht.
+
 **Flossen** gehören zu den Füßen und liegen neben den Stiefeln bereit. **Luft** nimmt Lufttasche, Tanglunge, Kupferhelm und Tiefenanzug auf, **Licht** das Leuchtglas.
 
 ## 10. Essen

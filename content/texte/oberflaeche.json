@@ -310,7 +310,7 @@
     "labels": {
       "damage": "Schaden", "heavyDamage": "Schwer", "pace": "Tempo", "reach": "Reichweite", "miningPower": "Härte", "airSeconds": "Luft", "heals": "Leben",
       "damageFactor": "Schaden", "boostSeconds": "Wirkt", "charges": "Güsse", "holdSeconds": "Hält", "ropeLength": "Leine", "light": "Licht",
-      "protection": "Schutz", "climbFactor": "Klettern", "swimFactor": "Schwimmen", "stealth": "Leise", "stormSightTiles": "Sicht im Sturm", "hazardAirSeconds": "Weniger Luftverlust"
+      "protection": "Schutz", "climbFactor": "Klettern", "swimFactor": "Schwimmen", "stealth": "Leise", "stormSightTiles": "Sicht im Sturm", "hazardAirSeconds": "Spart Luft"
     },
     "units": { "seconds": "{count} s", "minutes": "{count} Min.", "tile": "{count} Feld", "tiles": "{count} Felder", "percent": "{count} %" },
     "traits": {
