@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import loot from "../../content/beute.json";
-import type { GameContent, RecipeDef } from "../contracts";
+import type { GameContent, RecipeDef, StorageState } from "../contracts";
 import { loadWorld } from "../engine/content";
 import { createSoloSession } from "../core/soloSession";
-import { carriedGroups, lootToShow, stepped, usesOf } from "./carried";
+import { almostReady, carriedGroups, lootToShow, sorted, storedText, stepped, usesOf } from "./carried";
 import { ownPlayer, pricedFor } from "./views";
 
 const content = loadWorld();
@@ -99,5 +99,59 @@ describe("Mit den Pfeiltasten durch die Felder", () => {
   it("bleibt an den Enden stehen und beginnt vorn", () => {
     expect([stepped(spots, 0, "left"), stepped(spots, 0, "up"), stepped(spots, 6, "right"), stepped(spots, 6, "down")]).toEqual([0, 0, 6, 6]);
     expect([stepped(spots, -1, "down"), stepped(spots, 3, "first"), stepped(spots, 3, "last")]).toEqual([0, 0, 6]);
+  });
+});
+
+describe("Sortieren", () => {
+  const all = carrying({ driftwood: 6, ladder: 3, pickaxe: 1, limestone: 9 });
+  it("nach Name, Menge und Neuem", () => {
+    expect(sorted(content, all, "name", [])).toEqual(["limestone", "ladder", "pickaxe", "driftwood"]);
+    expect(sorted(content, all, "amount", [])).toEqual(["limestone", "driftwood", "ladder", "pickaxe"]);
+    expect(sorted(content, all, "new", ["pickaxe", "limestone", "ladder", "driftwood"])).toEqual(["driftwood", "ladder", "limestone", "pickaxe"]);
+  });
+  it("lässt nichts weg und findet auch hier", () => {
+    for (const by of ["name", "amount", "new"] as const) expect(sorted(content, all, by, []).toSorted()).toEqual(["driftwood", "ladder", "limestone", "pickaxe"]);
+    expect(sorted(content, all, "amount", [], "holz")).toEqual(["driftwood"]);
+  });
+});
+
+describe("Fast beisammen", () => {
+  const small = { ...content, recipes: content.recipes.filter(({ id }) => ["ladder", "boat-hook", "air-pouch"].includes(id)), stations: [] };
+  it("nennt, wofür am wenigsten fehlt, zuerst", () => {
+    const near = almostReady(small, carrying({ driftwood: 2, sailcloth: 1, "scrap-metal": 1 }));
+    expect(near.map(({ id }) => id)).toEqual(["boat-hook", "air-pouch"]);
+    expect(near[0]).toMatchObject({ kind: "recipe", need: 4, have: 3, missing: [{ item: "scrap-metal" }] });
+  });
+  it("schweigt zu Fertigem, zu Vorhandenem und zu dem, wofür man noch gar nichts hat", () => {
+    expect(almostReady(small, carrying({ driftwood: 1 })).map(({ id }) => id)).toEqual(["boat-hook"]);
+    expect(almostReady(small, carrying({ driftwood: 1, "boat-hook": 1 }))).toEqual([]);
+    expect(almostReady(small, carrying({}))).toEqual([]);
+  });
+  it("nennt auch Werkplätze, solange sie nicht stehen", () => {
+    const only = { ...content, recipes: [] };
+    const near = (stations: readonly string[]) => almostReady(only, carrying({ driftwood: 4 }), stations).map(({ kind, id }) => [kind, id]);
+    expect(near([])).toContainEqual(["station", "sewing-table"]);
+    expect(near(["sewing-table"])).not.toContainEqual(["station", "sewing-table"]);
+  });
+});
+
+describe("Woher eine Zutat käme", () => {
+  const session = createSoloSession(content, { seed: 1 });
+  const { x, y } = start.position;
+  const chest = (id: string, count: number, name?: string) =>
+    ({ id, kind: "storage", item: "chest", x: Math.floor(x), y: Math.floor(y) - 1, inventory: { counts: { limestone: count } }, ...(name === undefined ? {} : { name }) }) as unknown as StorageState;
+  const said = (counts: Record<string, number>, ...placed: readonly StorageState[]) => storedText({ content, state: { ...session.state, placed } }, carrying(counts), "limestone");
+
+  it("braucht keinen Hinweis, solange alles in der Tasche liegt", () => {
+    expect(said({ limestone: 3 })).toBe("");
+    expect(said({ limestone: 3 }, chest("a", 0, "Steine"))).toBe("");
+  });
+  it("nennt die Truhe beim Namen, sonst das Lager", () => {
+    expect(said({ limestone: 7 }, chest("a", 4))).toBe("Tasche 7, Lager 4");
+    expect(said({ limestone: 7 }, chest("a", 4, "Steine"))).toBe("Tasche 7, Steine 4");
+    expect(said({}, chest("a", 4, "Steine"), chest("b", 9, "Keller"))).toBe("Keller 9, Steine 4");
+  });
+  it("fasst ab der dritten Truhe zusammen, ohne ein Stück zu verlieren", () => {
+    expect(said({}, chest("a", 1, "Rest"), chest("b", 9, "Keller"), chest("c", 5, "Steine"), chest("d", 2))).toBe("Keller 9, Steine 5, Lager 3");
   });
 });
