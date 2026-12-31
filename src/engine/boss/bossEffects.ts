@@ -16,7 +16,6 @@ export interface BossSprites {
   flinch(id: ObjectId, side: number, isHurt: boolean): void;
   /** Sein Umriss, wie er gerade zu sehen ist. */
   boxOf(id: ObjectId): Box | undefined;
-  vanish(id: ObjectId): void;
 }
 
 interface Show {
@@ -110,8 +109,6 @@ export function listenToBosses({ content, events, playerAt }: Game, bosses: Boss
   });
   events.on("bossSettled", ({ boss, at, fate }) => {
     const middle = middleOf(boss, at);
-    bosses.vanish(boss);
     if (fate === "release") show("splash", 1, { at: { x: middle.x, y: at.y - 0.3 }, count: 40, colors: WATER, velocity: { x: 0, y: -7 }, spread: 5, seconds: 0.8 });
-    else burst({ at: middle, count: 24, colors: DUST, spread: 3, seconds: 0.9, ...FLOATING });
   });
 }

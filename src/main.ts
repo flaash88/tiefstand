@@ -1,3 +1,4 @@
+import { BOSS_STONES } from "./art/boss/stones";
 import { art } from "./art";
 import { drawLimebackFish, drawLimebackFrame, FISH_FRAMES, FRAMES as LIMEBACK_FRAMES, prepareLimeback } from "./art/boss/limeback";
 import { drawItem } from "./art/icons";
@@ -43,7 +44,7 @@ const painter =
   );
 
 const bosses: ArtProvider["bosses"] = {
-  limeback: { frames: LIMEBACK_FRAMES, prepare: prepareLimeback, draw: drawLimebackFrame, company: { frames: FISH_FRAMES, draw: drawLimebackFish } },
+  limeback: { frames: LIMEBACK_FRAMES, prepare: prepareLimeback, draw: drawLimebackFrame, company: { frames: FISH_FRAMES, draw: drawLimebackFish }, stones: BOSS_STONES },
 };
 
 let markShown = () => {};

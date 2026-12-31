@@ -22,7 +22,7 @@ const GRAZES = [
 
 const isWithin = (minute: number, { from, to }: { readonly from: number; readonly to: number }) => minute >= from && minute < to;
 
-export function peacefulBosses(content: GameContent, state: GameState, world: World): readonly PeacefulBoss[] {
+export function peacefulBosses(content: GameContent, state: GameState, world: Pick<World, "isWet">): readonly PeacefulBoss[] {
   const { day, minuteOfDay } = state.clock;
   return bossObjects(content).flatMap((object) => {
     if (findBoss(state, object.id) || !world.isWet(object.x, object.y)) return [];
