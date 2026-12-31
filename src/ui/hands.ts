@@ -68,12 +68,13 @@ export function createHands(game: GameHandle): Hands {
       const def = itemDef(content, item);
       const isHeld = isUsed(item);
       // Weglegen geht auch, wenn das letzte Stück schon verbaut ist.
-      if (countOf(player.inventory, item) === 0 && !(def.kind === "placeable" && isHeld)) return `${itemName(content, item)}: ${noneOf(item)}`;
+      if (countOf(player.inventory, item) === 0 && !((def.kind === "placeable" || def.kind === "fixture") && isHeld)) return `${itemName(content, item)}: ${noneOf(item)}`;
       switch (def.kind) {
         case "tool":
           if (def.miningPower !== undefined) grip({ hand: "tool", placeable: null });
           return null;
         case "placeable":
+        case "fixture":
           grip({ hand: "tool", placeable: isHeld ? null : item });
           return null;
         case "weapon":
@@ -87,7 +88,6 @@ export function createHands(game: GameHandle): Hands {
           return null;
         }
         case "material":
-        case "fixture":
           return null;
       }
     },

@@ -366,6 +366,23 @@ const ITEMS: Readonly<Record<string, readonly [readonly string[], Palette]>> = {
     ],
     CAMP,
   ],
+  chest: [
+    [
+      "............",
+      "..oooooooo..",
+      ".ollslllsmo.",
+      "ollmsmmmsmdo",
+      "olmmsmmmsmdo",
+      "oooooswooooo",
+      "olmmoswosmdo",
+      "ommmsoommmdo",
+      "odddsdddsddo",
+      "olmmsmmmsmdo",
+      "odddsdddsddo",
+      "oooooooooooo",
+    ],
+    { ...WOOD, s: 0x5b6b78, w: 0xc0ccd3 },
+  ],
   salt: [
     [
       "......kk....",

@@ -1,4 +1,14 @@
-import type { GameState, TilePos } from "../contracts";
+import type { GameContent, GameState, PlacedState, TilePos } from "../contracts";
+
+export const placedAt = ({ placed = [] }: GameState, { x, y }: TilePos): PlacedState | undefined => placed.find((thing) => thing.x === x && thing.y === y);
 
 /** Steht hier etwas Aufgestelltes? Dann ist das Feld besetzt, und der Boden darunter bleibt. */
-export const holdsPlaced = ({ placed = [] }: GameState, { x, y }: TilePos): boolean => placed.some((thing) => thing.x === x && thing.y === y);
+export const holdsPlaced = (state: GameState, at: TilePos): boolean => placedAt(state, at) !== undefined;
+
+/** So lange dauert es, abzubauen, was hier steht. `null`: Hier steht nichts, es bleibt, oder es ist noch etwas darin. */
+export function takingSeconds({ items }: GameContent, state: GameState, at: TilePos): number | null {
+  const thing = placedAt(state, at);
+  if (!thing || (thing.kind === "storage" && Object.values(thing.inventory.counts).some((count) => count > 0))) return null;
+  const def = items.find(({ id }) => id === thing.item);
+  return def?.kind === "fixture" ? (def.takeSeconds ?? null) : null;
+}

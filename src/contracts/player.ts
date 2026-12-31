@@ -16,7 +16,7 @@ export type Facing = "left" | "right";
 /** So viele Plätze der Schnellleiste belegt man selbst, die Zahlen 4 bis 9. Davor liegen fest Werkzeug, Nahkampf und Fernwaffe. */
 export const HOTBAR_PLACES = 6;
 /** Was dort liegen darf: alles, was man in die Hand nehmen, bauen oder essen kann. */
-export const HOTBAR_KINDS: readonly ItemDef["kind"][] = ["placeable", "weapon", "gadget", "food"];
+export const HOTBAR_KINDS: readonly ItemDef["kind"][] = ["placeable", "fixture", "weapon", "gadget", "food"];
 
 /** Was auf den eigenen Plätzen der Schnellleiste liegt. Es sind nur Verweise, die Dinge selbst bleiben in `inventory`. */
 export interface HotbarState {
@@ -197,6 +197,11 @@ export interface PlayerFocus {
    * `null`. Bei zwei Feldern Höhe ist es das untere. `isAimed`: Der Zielpunkt liegt darauf, ein Klick darf es also benutzen.
    */
   readonly nearbyTile?: (BuiltTile & { readonly isAimed: boolean }) | null;
+  /**
+   * Truhe in Reichweite, die `interact` öffnet. Dann sind `nearbyObject` und `nearbyTile` immer `null`. `isAimed`: Der Zielpunkt liegt
+   * darauf, ein Klick darf sie also öffnen.
+   */
+  readonly nearbyStorage?: { readonly id: PlacedId; readonly isAimed: boolean } | null;
   /** Rastplatz in Reichweite, an dem `interact` ausruhen lässt. Solange `isThreatened` gilt, ist es keiner. */
   readonly nearbyRestPlace?: PlacedId | null;
   /**

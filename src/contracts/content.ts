@@ -106,6 +106,8 @@ export interface PlaceableDef extends ItemBase {
 export interface FixtureDef extends ItemBase {
   readonly kind: "fixture";
   readonly sets: PlacedKind;
+  /** So lange dauert es, das Ding wieder abzubauen. Fehlt es, bleibt es stehen. Eine Truhe muss dafür leer sein. */
+  readonly takeSeconds?: number;
 }
 
 /** content/rezepte.json */

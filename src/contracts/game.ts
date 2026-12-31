@@ -2,6 +2,7 @@ import type { BossFate } from "./boss";
 import type { Difficulty, Hand } from "./combat";
 import type { GameContent } from "./content";
 import type { GameEvents } from "./events";
+import type { PlacedId, StorageColor } from "./placed";
 import type { HotbarState, PlayerFocus } from "./player";
 import type { MapSignKind } from "./chart";
 import type { GameState } from "./save";
@@ -48,6 +49,17 @@ export type GameCommand =
   | { readonly type: "setDifficulty"; readonly difficulty: Difficulty }
   /** Werkplatz im Hafen aufbauen, einmal für alle. */
   | { readonly type: "buildStation"; readonly station: StationId }
+  /**
+   * Etwas aus der Tasche in eine Truhe in Reichweite legen. Ist weniger da als `count`, zählt, was da ist. Werkzeug, Waffen und
+   * Hilfsmittel bleiben in der Tasche (`notReady`).
+   */
+  | { readonly type: "storeItem"; readonly storage: PlacedId; readonly item: ItemId; readonly count: number }
+  /** Aus einer Truhe in Reichweite nehmen. Ist weniger da als `count`, zählt, was da ist. */
+  | { readonly type: "takeItem"; readonly storage: PlacedId; readonly item: ItemId; readonly count: number }
+  /** „Gleiches einräumen“: alles aus der Tasche, wovon in der Truhe schon etwas liegt. */
+  | { readonly type: "storeMatching"; readonly storage: PlacedId }
+  /** Name und Farbe einer Truhe in Reichweite. Ein leerer Name nimmt ihr den alten. */
+  | { readonly type: "labelStorage"; readonly storage: PlacedId; readonly name: string; readonly color: StorageColor }
   | { readonly type: "repairSluice"; readonly sluice: ObjectId }
   /**
    * Dem Öffnen zustimmen oder die Zustimmung zurücknehmen. Die Schleuse öffnet, sobald alle Spieler zustimmen,

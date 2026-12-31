@@ -39,6 +39,7 @@
     {"id": "shell-shard", "kind": "material"},
     {"id": "crab-claw", "kind": "material"},
     {"id": "venom-sac", "kind": "material"},
-    {"id": "rest-place", "kind": "fixture", "sets": "restPlace"}
+    {"id": "rest-place", "kind": "fixture", "sets": "restPlace"},
+    {"id": "chest", "kind": "fixture", "sets": "storage", "takeSeconds": 0.6}
   ]
 }

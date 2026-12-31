@@ -211,7 +211,7 @@ export const formats: Readonly<Record<string, Check>> = {
     fixture: { sets: oneOf("restPlace", "pump", "storage") },
     weapon: { slot: oneOf("melee", "ranged"), light: attack, heavy: attack },
     gadget: { use: pour }, food: { heals: positive, eatSeconds: positive },
-  }, { id: checkId }, {}, { tool: { miningPower: zeroOrMore, airBonusSeconds: zeroOrMore }, placeable: { mirrored: checkId }, food: { boost: foodBoost } }), 1) }),
+  }, { id: checkId }, {}, { tool: { miningPower: zeroOrMore, airBonusSeconds: zeroOrMore }, placeable: { mirrored: checkId }, fixture: { takeSeconds: positive }, food: { boost: foodBoost } }), 1) }),
   "rezepte.json": shape({
     recipes: list(shape({ id: checkId, station: oneOf("anywhere", "harbor"), cost: list(stack), result: stack }, {
       needs: checkId, group: oneOf("tool", "diving", "weapon", "building", "furniture", "food", "clothing"),

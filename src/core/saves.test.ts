@@ -124,7 +124,7 @@ const fullFour = {
   actors: [crab, resident],
   placed: [
     { id: "pumpe-1", kind: "pump", item: "bottle", x: 0, y: 3, isRunning: true },
-    { id: "lager-1", kind: "storage", item: "bottle", x: 1, y: 3, inventory: { counts: { ore: 5 } } },
+    { id: "lager-1", kind: "storage", item: "bottle", x: 1, y: 3, inventory: { counts: { ore: 5 } }, name: "Erz", color: "rust" },
     { id: "rast-1", kind: "restPlace", item: "bottle", x: 2, y: 3, isUpgraded: false },
   ],
   progress: { ...full.progress, memories: [{ decision: "weg", option: "links", day: 1, surfaceY: 2, position: { x: 1.5, y: 4 }, players: ["solo"] }] },
