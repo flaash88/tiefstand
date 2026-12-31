@@ -1,10 +1,53 @@
-import { TILE_SIZE, type PixelImage, type TileId } from "../contracts";
+import { TILE_SIZE, TILE_VARIANTS, type PixelImage, type TileId } from "../contracts";
 import { AMBER, GLOW, HOT, INK } from "./stilprobe/palette";
+import { Canvas } from "./stilprobe/pixels";
+import { halfOf, paintDoor, swingDoor } from "./things/door";
+import { paintLantern } from "./things/lantern";
+import { paintLimestoneWall, paintRailing, paintWoodWall } from "./things/walls";
+import { paintWaymark } from "./things/waymark";
+import { drown } from "./things/wet";
 
-/**
- * Bauteile, die als einzelnes Bild dastehen und nicht ins gewachsene Gelände gehören. Schlichte Fassung, damit sich F17 spielen lässt.
- * Die richtigen Bilder kommen mit M23.
- */
+/** Bauteile, die als einzelnes Bild dastehen und nicht ins gewachsene Gelände gehören. */
+type Paint = (canvas: Canvas, variant: number) => void;
+const SINGLE: Readonly<Record<TileId, Paint>> = {
+  "limestone-wall": paintLimestoneWall,
+  "wood-wall": paintWoodWall,
+  railing: paintRailing,
+  lantern: paintLantern,
+  "waymark-right": (canvas) => paintWaymark(canvas, "right"),
+  "waymark-down": (canvas) => paintWaymark(canvas, "down"),
+  "waymark-left": (canvas) => paintWaymark(canvas, "left"),
+  "waymark-up": (canvas) => paintWaymark(canvas, "up"),
+};
+/** Die Tür ist zwei Felder hoch und jede Hälfte eine Kachel. */
+const DOORS: Readonly<Record<TileId, { readonly open: number; readonly isUpper: boolean }>> = {
+  door: { open: 0, isUpper: false },
+  "door-top": { open: 0, isUpper: true },
+  "door-open": { open: 1, isUpper: false },
+  "door-open-top": { open: 1, isUpper: true },
+};
+
+export const isPiece = (tile: TileId): boolean => Object.hasOwn(SINGLE, tile) || Object.hasOwn(DOORS, tile);
+
+/** Leuchtendes bleibt auch nass hell. */
+const SHINES: ReadonlySet<number> = new Set([GLOW, HOT, AMBER, 0xffe3a0]);
+
+export function drawPiece(tile: TileId, isWet: boolean, variant = 0): PixelImage {
+  const door = DOORS[tile];
+  if (door) return halfOf(isWet ? drown(paintDoor(door.open)) : paintDoor(door.open).toImage(), door.isUpper);
+  const canvas = new Canvas(TILE_SIZE, TILE_SIZE);
+  SINGLE[tile]?.(canvas, variant % TILE_VARIANTS);
+  return isWet ? drown(canvas, SHINES) : canvas.toImage();
+}
+
+/** Bewegung, während sich eine Kachel in eine andere verwandelt. Gezeigt wird sie statt beider Hälften der Tür. */
+export function drawPieceTurn(from: TileId, to: TileId, isWet: boolean): readonly PixelImage[] {
+  const [before, after] = [DOORS[from], DOORS[to]];
+  if (!before || !after || before.isUpper || after.isUpper || before.open === after.open) return [];
+  return swingDoor(after.open > 0).map((canvas) => (isWet ? drown(canvas) : canvas.toImage()));
+}
+
+/** Farben der Symbole. */
 const COLORS: Readonly<Record<string, number>> = {
   i: INK,
   // Treibholz von hell nach dunkel.
@@ -22,225 +65,37 @@ const COLORS: Readonly<Record<string, number>> = {
   g: GLOW,
   o: HOT,
   a: AMBER,
-  r: 0xb5533a,
+  r: 0xd96a4a,
+  // Lack, Eisen und Glas der Tür.
+  t: 0x43787a,
+  T: 0x2f5a5a,
+  S: 0xc8d6d0,
+  p: 0x7fc0b4,
+  P: 0x3b7f82,
 };
 
-const LIMESTONE_WALL = [
-  "hhhhhhhshhhhhhhh",
-  "hcccccksccccccck",
-  "hccccckscccccckk",
-  "hcckcckscccckcck",
-  "kkkkkkksckkkkkkk",
-  "ssssssssssssssss",
-  "hhhshhhhhhhhshhh",
-  "ccksccccccckscch",
-  "ccksccckccckscck",
-  "cckscccccckkscck",
-  "kkkskkkkkkkkskkk",
-  "ssssssssssssssss",
-  "hhhhhhhshhhhhhhh",
-  "hcccccksccckccck",
-  "hkkkkkkskkkkkkkk",
-  "ssssssssssssssss",
-];
-const WOOD_WALL = [
-  "llllillllillllil",
-  "wwwdiwwwdiwwwdiw",
-  "wmwdiwwwdiwmwdiw",
-  "wmwdiwwwdiwmwdiw",
-  "wwwdiwmwdiwwwdiw",
-  "wwwdiwmwdiwwwdiw",
-  "wwwdiwwwdiwwwdiw",
-  "wimdiwimdiwimdiw",
-  "mmmdimmmdimmmdim",
-  "wwwdiwwwdiwwwdiw",
-  "wwwdiwwwdiwmwdiw",
-  "wmwdiwwwdiwmwdiw",
-  "wmwdiwwwdiwwwdiw",
-  "wwwdiwmwdiwwwdiw",
-  "wwwdiwmwdiwwwdiw",
-  "ddddiddddiddddid",
-];
-const DOOR_TOP = [
-  "iiiiiiiiiiiiiiii",
-  "illllllllllllldi",
-  "iwddddddddddddmi",
-  "iwdllwdllwdllwdi",
-  "iwdwwmdwwmdwwmdi",
-  "iwdwwmdwwmdwwmdi",
-  "iwdbbbbbbbbbbbdi",
-  "iwdiiiiiiiiiiidi",
-  "iwdwwmdwwmdwwmdi",
-  "iwdwwmdwwmdwwmdi",
-  "iwdwmmdwwmdwwmdi",
-  "iwdwwmdwwmdwmmdi",
-  "iwdwwmdwwmdwwmdi",
-  "iwdwwmdwwmdwwmdi",
-  "iwdwwmdwwmdwwmdi",
-  "iwdwwmdwwmdwaadi",
-];
-const DOOR = [
-  "iwdwwmdwwmdwaidi",
-  "iwdwwmdwwmdwaadi",
-  "iwdwwmdwwmdwwmdi",
-  "iwdwmmdwwmdwwmdi",
-  "iwdwwmdwwmdwwmdi",
-  "iwdwwmdwmmdwwmdi",
-  "iwdwwmdwwmdwwmdi",
-  "iwdbbbbbbbbbbbdi",
-  "iwdiiiiiiiiiiidi",
-  "iwdwwmdwwmdwwmdi",
-  "iwdwwmdwwmdwmmdi",
-  "iwdwwmdwwmdwwmdi",
-  "iwdwwmdwwmdwwmdi",
-  "iwdmmmdmmmdmmmdi",
-  "iwddddddddddddmi",
-  "iiiiiiiiiiiiiiii",
-];
-const DOOR_OPEN_TOP = [
-  "iiiiiiiiiiiiiiii",
-  "illllllllllllldi",
-  "iwddddddddddddmi",
-  "iwdlwi........di",
-  "iwdwmi........di",
-  "iwdwmi........di",
-  "iwdbbi........di",
-  "iwdiii........di",
-  "iwdwmi........di",
-  "iwdwmi........di",
-  "iwdwmi........di",
-  "iwdwmi........di",
-  "iwdwmi........di",
-  "iwdwmi........di",
-  "iwdwai........di",
-  "iwdwai........di",
-];
-const DOOR_OPEN = [
-  "iwdwai........di",
-  "iwdwmi........di",
-  "iwdwmi........di",
-  "iwdwmi........di",
-  "iwdwmi........di",
-  "iwdwmi........di",
-  "iwdwmi........di",
-  "iwdbbi........di",
-  "iwdiii........di",
-  "iwdwmi........di",
-  "iwdwmi........di",
-  "iwdwmi........di",
-  "iwdwmi........di",
-  "iwdmmi........di",
-  "iwdddi........di",
-  "iiiiiiiiiiiiiiii",
-];
-const RAILING = [
-  "................",
-  "................",
-  "................",
-  "................",
-  "llllllllllllllll",
-  "wwwwmwwwwwwwmwww",
-  "iiiiiiiiiiiiiiii",
-  "..lmi......lmi..",
-  "..wmi......wmi..",
-  "..wmi......wmi..",
-  "llllllllllllllll",
-  "mmmmmmdmmmmmmmdm",
-  "..wmi......wmi..",
-  "..wmi......wmi..",
-  "..wmi......wmi..",
-  "..mdi......mdi..",
-];
-const LANTERN = [
-  "......iiii......",
-  ".....i....i.....",
-  ".....i....i.....",
-  ".....ibbbbi.....",
-  "....ibbbbbdi....",
-  "...iiiiiiiiii...",
-  "...ibgggggggi...",
-  "...ibggoogggi...",
-  "...ibgooooggi...",
-  "...ibgooooggi...",
-  "...ibaooooagi...",
-  "...ibaaooaagi...",
-  "...iiiiiiiiii...",
-  "...ibbbbbbbdi...",
-  "..ibbbbbbbbddi..",
-  "..iiiiiiiiiiii..",
-];
-const WAYMARK = [
-  "................",
-  "................",
-  "..iiiiiiiiii....",
-  ".ihhhhhhhhchi...",
-  ".ihccccccrcchi..",
-  ".ihcccccccrcchi.",
-  ".ihcrrrrrrrrcchi",
-  ".ihcrrrrrrrrccki",
-  ".ihcccccccrccki.",
-  ".ihccccccrccki..",
-  ".ikkkkkkkkkki...",
-  "..iiiiiiiiii....",
-  "................",
-  "................",
-  "................",
-  "................",
-];
-
-/** Dreht um ein Viertel im Uhrzeigersinn: aus rechts wird unten. */
-const turned = (rows: readonly string[]) => rows.map((_, y) => rows.map((__, x) => rows[rows.length - 1 - x]?.[y] ?? ".").join(""));
-const DOWN = turned(WAYMARK);
-/** Gespiegelt statt gedreht, damit das Licht weiter von oben kommt. */
-const LEFT = WAYMARK.map((row) => [...row].toReversed().join(""));
-const UP = DOWN.toReversed();
-
-const PIECES: Readonly<Record<TileId, readonly string[]>> = {
-  "limestone-wall": LIMESTONE_WALL,
-  "wood-wall": WOOD_WALL,
-  door: DOOR,
-  "door-top": DOOR_TOP,
-  "door-open": DOOR_OPEN,
-  "door-open-top": DOOR_OPEN_TOP,
-  railing: RAILING,
-  lantern: LANTERN,
-  "waymark-right": WAYMARK,
-  "waymark-down": DOWN,
-  "waymark-left": LEFT,
-  "waymark-up": UP,
-};
-
-export const isPiece = (tile: TileId): boolean => Object.hasOwn(PIECES, tile);
-
-/** Leuchtendes bleibt auch nass hell. */
-const SHINES = new Set(["g", "o"]);
-
-function draw(rows: readonly string[], isWet: boolean, size = TILE_SIZE): PixelImage {
+function draw(rows: readonly string[], size: number): PixelImage {
   const data = new Uint8ClampedArray(size * size * 4);
   rows.forEach((row, y) => {
     [...row].forEach((char, x) => {
       const color = COLORS[char];
-      if (color === undefined) return;
-      const light = isWet && !SHINES.has(char) ? 0.78 : 1;
-      data.set([(color >> 16) * light, ((color >> 8) & 255) * light, (color & 255) * light, 255], (y * size + x) * 4);
+      if (color !== undefined) data.set([color >> 16, (color >> 8) & 255, color & 255, 255], (y * size + x) * 4);
     });
   });
   return { width: size, height: size, data };
 }
 
-export const drawPiece = (tile: TileId, isWet: boolean): PixelImage => draw(PIECES[tile] ?? [], isWet);
-
 /** Für die Tasche, 12 × 12. */
 const ICONS: Readonly<Record<string, readonly string[]>> = {
   "limestone-wall": [".iiiiiiiiii.", "ihhhhshhhhhi", "ihcckshcccki", "ikkkkskkkkki", "issssssssssi", "ihhshhhhhshi", "icksccccksci", "ikkskkkkkski", "issssssssssi", "ihhhhshhhhhi", "ikkkkskkkkki", ".iiiiiiiiii."],
   "wood-wall": ["iiiiiiiiiiii", "illdilldilli", "iwmdiwwdiwwi", "iwmdiwwdiwmi", "iwwdiwmdiwmi", "iwwdiwmdiwwi", "iwwdiwwdiwwi", "iwwdiwwdiwwi", "iwmdiwwdiwwi", "iwwdiwwdiwmi", "iddiiddiiddi", ".i..i..i..i."],
-  door: ["..iiiiiiii..", "..illllldi..", "..iwwdwwdi..", "..ibbbbbdi..", "..iwwdwwdi..", "..iwwdwwdi..", "..iwwdwadi..", "..iwwdwwdi..", "..ibbbbbdi..", "..iwwdwwdi..", "..immdmmdi..", "..iiiiiiii.."],
-  railing: ["............", "............", "iiiiiiiiiiii", "llllllllllll", "wwwwmwwwwwmw", "iiiiiiiiiiii", ".ilmi..ilmi.", "lllllllllllw", "mmmmdmmmmmdm", ".iwmi..iwmi.", ".imdi..imdi.", ".iiii..iiii."],
-  lantern: ["....iiii....", "...i....i...", "...ibbbbi...", "..iiiiiiii..", "..iggggggi..", "..iggooggi..", "..igooooai..", "..igooooai..", "..iagooaai..", "..iiiiiiii..", ".ibbbbbbddi.", ".iiiiiiiiii."],
-  waymark: ["............", ".iiiiiii....", "ihhhhhhhi...", "ihcccrcchi..", "ihccccrcchi.", "ihcrrrrrcchi", "ihcccrrcccki", "ihcccrccccki", "ihcccccccki.", "ikkkkkkkki..", ".iiiiiiii...", "............"],
+  door: ["..iiiiiiii..", "..iwwwwwwi..", "..iwTttTmi..", "..iwtSStmi..", "..iwSppSmi..", "..iwSpPSmi..", "..iwtSSTmi..", "..iwtTtsmi..", "..iwtTtsmi..", "..iwSSStmi..", "..iwtTttmi..", "..iiiiiiii.."],
+  railing: ["............", "............", "iiiiiiiiiiii", "llhlllllhlll", "wmwwwwmwwwwm", "iiiiiiiiiiii", "..iwmi.iwmi.", "hhhkhhhhkhhh", "iiiwmiiiwmii", "..iwmi.iwmi.", "..iwmi.iwmi.", "..iiii.iiii."],
+  lantern: ["....iiii....", "...i....i...", "....illi....", "...ilbbbi...", "..iiiiiiii..", "..iggggggi..", "..igooooai..", "..igooooai..", "..igaooaai..", "..iiiiiiii..", ".ilbbbbbddi.", ".iiiiiiiiii."],
+  waymark: ["............", "............", ".iiiiiiii...", "ihhhhrhhhi..", "ihhhhrrhhhi.", "ihrrrrrrhhhi", "ihrrrrrrhhci", "ihhhhrrhhci.", "iccccrccci..", ".iiiiiiii...", "............", "............"],
 };
 const ICON_WIDTH = 12;
 export function drawPieceIcon(item: string): PixelImage | null {
   const rows = Object.hasOwn(ICONS, item) ? ICONS[item] : undefined;
-  return rows ? draw(rows, false, ICON_WIDTH) : null;
+  return rows ? draw(rows, ICON_WIDTH) : null;
 }
