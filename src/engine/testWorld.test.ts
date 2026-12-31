@@ -44,14 +44,16 @@ describe("Große Testkarte über die Adresse", () => {
     expect(columns.filter((x) => !world.isSolid(x, map.startSurfaceY) && !world.isWet(x, map.startSurfaceY))).toEqual([]);
   });
 
+  // Verglichen wird mit dem Riff allein, nicht mit der echten Welt: Dort halten die Nachbarn das Meer an anderen Stellen ab.
   it("lässt das Riff beim Absenken genauso trocken fallen, wie wenn es allein wäre", () => {
+    const reef = loadContent();
     const after = (all: GameContent) => {
       const { step, start, worldOf } = createSimulation(all);
       const fresh = start({ seed: 1, players: ["a"] });
       const opened = { ...fresh, progress: { ...fresh.progress, openedSluices: ["riffschleuse"] } };
       const world = worldOf(afterLowering(all, worldOf, step(opened, { inputs: [], commands: [] }).state));
-      return Array.from({ length: 39 }, (_, y) => Array.from({ length: 104 }, (__, x) => `${world.tileAt(x, y)} ${world.isWet(x, y)}`));
+      return reef.map.rows.map((row, y) => Array.from(row, (_, x) => `${world.tileAt(x, y)} ${world.isWet(x, y)}`));
     };
-    expect(after(big)).toEqual(after(content));
+    expect(after(big)).toEqual(after(reef));
   });
 });
