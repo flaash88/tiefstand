@@ -1,4 +1,5 @@
 import type { ActorState } from "./actors";
+import type { BossState } from "./boss";
 import type { EncounterState, ProjectileState } from "./combat";
 import type { ItemStack } from "./inventory";
 import type { PlacedState } from "./placed";
@@ -37,6 +38,8 @@ export interface TileChange extends TilePos {
   readonly tile: TileId | null;
   /** Tag, an dem jemand es abgebaut oder gebaut hat. Fehlt, wenn sich das Feld von selbst verändert hat, und in alten Ständen. */
   readonly day?: number;
+  /** Wer es gebaut hat. Steht nur in Boss-Arenen dabei, denn dort bekommt er es zurück. */
+  readonly by?: PlayerId;
 }
 
 export type BundleId = string;
@@ -106,6 +109,8 @@ export interface GameState {
   readonly bundles?: readonly BundleState[];
   /** Gegner und Bewohner. Fehlt in Ständen aus der Zeit davor. */
   readonly actors?: readonly ActorState[];
+  /** Gestrandete Bosse. Fehlt in Ständen aus der Zeit davor. */
+  readonly bosses?: readonly BossState[];
   /** Was gerade fliegt. Fehlt in Ständen aus der Zeit davor. */
   readonly projectiles?: readonly ProjectileState[];
   /** Pumpen, Lager, Rastplätze. Fehlt in Ständen aus der Zeit davor. */

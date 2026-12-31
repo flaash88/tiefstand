@@ -1,4 +1,5 @@
 import type { ActorId, SpeciesId } from "./actors";
+import type { BossAttackId, BossFate, BossId } from "./boss";
 import type { Difficulty, EncounterState, ProjectileKind } from "./combat";
 import type { CommandFailure, GameCommand } from "./game";
 import type { ItemStack } from "./inventory";
@@ -33,6 +34,13 @@ interface ByPlayer {
 interface OfStranded {
   actor: ActorId;
   species: SpeciesId;
+  at: Vec2;
+}
+
+/** Ereignis eines Bosses. `at` ist die Mitte seiner Unterkante. */
+interface OfBoss {
+  boss: ObjectId;
+  kind: BossId;
   at: Vec2;
 }
 
@@ -138,8 +146,42 @@ export interface GameEventMap {
   strandedDowned: OfStranded;
   /** Besiegt oder gerettet. Die Beute kommt je Spieler als `itemCollected` mit `source: "loot"`. */
   strandedSettled: OfStranded & Pick<EncounterState, "outcome">;
+  /** Das Meer ist fort, und er liegt da. */
+  bossStranded: OfBoss;
+  /** Der Kampf beginnt, zum ersten Mal oder wieder. Nach `seconds` steht er. */
+  bossWoke: OfBoss & { section: number; seconds: number };
+  /** Ein Angriff kündigt sich an. Er kommt nach `seconds`. */
+  bossAnnounced: OfBoss & { attack: BossAttackId; seconds: number };
+  bossAttacked: OfBoss & { attack: BossAttackId };
+  /** Nach dem Angriff: Er liegt so lange offen. */
+  bossOpened: OfBoss & { seconds: number };
+  /** Im Lauf gegen etwas geprallt. Eine Säule bricht dabei, `pillar` ist ihr Platz. `counts`: Dieser Aufprall hat ihm geschadet. */
+  bossBumped: OfBoss & { side: -1 | 1; on: "pillar" | "wall"; pillar?: number; counts: boolean };
+  /** Ein Stein oder eine neue Säule löst sich. `at` ist die Stelle, an der das nach `seconds` aufschlägt. */
+  rockLoosened: { at: Vec2; seconds: number; pillar?: number };
+  rockLanded: { at: Vec2; pillar?: number };
+  /** Ein Treffer eines Spielers. `glanced`: Dort ist er gerade nicht zu verletzen, es prallt ab. `isLast`: Der Abschnitt ist damit vorbei. */
+  bossHit: OfBoss & ByPlayer & { weapon: ItemId; heavy: boolean; damage: number; crusted: boolean; weakSpot: boolean; glanced: boolean; isLast: boolean };
+  bossCrustChanged: OfBoss & { change: "cracked" | "broken" | "dissolved" | "returned" };
+  bossSoaked: OfBoss;
+  bossDried: OfBoss;
+  /** `section` ist geschafft, `seconds` lang ist Ruhe. */
+  bossSectionEnded: OfBoss & { section: number; seconds: number };
+  bossSectionStarted: OfBoss & { section: number };
+  /** Niemand ist mehr da. Er wartet und beginnt beim nächsten Mal bei `section`. `isLoss`: Alle sind gefallen, zum `losses`-ten Mal. */
+  bossWaits: OfBoss & { section: number; isLoss: boolean; losses: number };
+  /** Der Kampf ist vorbei, die Wahl beginnt. */
+  bossYielded: OfBoss;
+  /** Eine Hand auf eine Antwort gelegt oder zurückgezogen. */
+  bossVoteChanged: OfBoss & ByPlayer & { fate: BossFate | null };
+  /** Alle wollen dasselbe. Ab hier gibt es kein Zurück. */
+  bossFateChosen: OfBoss & { fate: BossFate };
+  /** Erlegt oder daheim angekommen. */
+  bossSettled: OfBoss & { fate: BossFate };
+  /** Was jemand in der Arena gebaut hat, ist wieder in der Tasche. `cells` sind die Felder, an denen es stand. */
+  buildingsReturned: ByPlayer & { items: readonly ItemStack[]; cells: readonly TilePos[] };
   /** Ein Geschoss hat etwas Festes, das Wasser oder jemanden getroffen. Was es war, steht in `on`. */
-  projectileLanded: { projectile: ProjectileKind; at: Vec2; on?: "ground" | "water" | "stranded" | "player" };
+  projectileLanded: { projectile: ProjectileKind; at: Vec2; on?: "ground" | "water" | "stranded" | "boss" | "player" };
 
   /** `interact` an einem Objekt. Die UI des eigenen Spielers öffnet daraufhin das passende Fenster. */
   objectUsed: ByPlayer & { object: ObjectId };

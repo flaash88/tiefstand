@@ -1,4 +1,5 @@
 import type { ActorAction } from "./actors";
+import type { BossDef } from "./boss";
 import type { AttackAction, ProjectileKind, SpeciesDef } from "./combat";
 import type { ItemDef, MapObject, TileDef } from "./content";
 import type { LandscapeArt } from "./landscape";
@@ -108,7 +109,41 @@ export interface Atmosphere {
   readonly waterAlpha: number;
 }
 
+/** Aussehen eines Bosses. Welche Haltungen er hat, steht in `BossArt.frames`. */
+export interface BossLook {
+  readonly pose: string;
+  /** Das Meer ist noch da. */
+  readonly inSea: boolean;
+  readonly crust: StrandedLook["crust"];
+  readonly wet: boolean;
+  /** Kurz nach einem Treffer. */
+  readonly hurt: boolean;
+  /** So oft ist er schon aufgeprallt, höchstens dreimal. */
+  readonly damage?: 0 | 1 | 2 | 3;
+  /** Womit die Haltung davor aufhörte, wo es dafür mehrere Möglichkeiten gibt. */
+  readonly after?: "hammer" | "sweep" | "rest";
+  /** Für den Aufprall: Auf diesem Bild des Rollens geschah er. */
+  readonly impactFrame?: number;
+}
+
+/**
+ * Bilder eines Bosses, alle gleich groß, Blick nach rechts, Füße mittig auf der Unterkante. Er ist groß, darum entsteht jedes Bild
+ * einzeln: Die Engine malt je Spielbild höchstens eines und hebt nur auf, was sie bald braucht.
+ */
+export interface BossArt {
+  /** Wie viele Bilder jede Haltung hat. */
+  readonly frames: Readonly<Record<string, number>>;
+  /** Vor dem ersten Bild einmal durchlaufen, ein Schritt je Spielbild. */
+  prepare(): Iterator<unknown, unknown>;
+  /** `danger`: Leuchtbild genau darüber, wie bei `drawDanger`. */
+  draw(look: BossLook, index: number): { readonly image: PixelImage; readonly danger?: PixelImage };
+  /** Was im Meer um ihn herumschwimmt, läuft im Kreis, etwa 16 Bilder je Sekunde. Mitte und Unterkante wie bei ihm, nie gespiegelt. */
+  readonly company?: { readonly frames: number; draw(index: number): PixelImage };
+}
+
 export interface ArtProvider {
+  /** Je Verhalten aus content/bosse.json. Fehlt es, bleibt der Boss unsichtbar. */
+  readonly bosses?: Readonly<Partial<Record<BossDef["behavior"], BossArt>>>;
   /**
    * TILE_SIZE x TILE_SIZE Pixel. `wet`: Das Feld liegt unter dem Meeresspiegel, auch bei festen Feldern.
    * `variant` läuft von 0 bis TILE_VARIANTS - 1.

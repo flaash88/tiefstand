@@ -11,6 +11,8 @@ import {
   type TileDef,
   type TilePos,
 } from "../contracts";
+import { builderOf } from "./bossArena";
+import { isBossContested } from "./bossState";
 import { gather, holdsBundle } from "./bundles";
 import { EPSILON, firstTile, lastTile, stickDirection } from "./geometry";
 import { bestTool, payItems } from "./inventory";
@@ -180,7 +182,7 @@ function problemsOf(content: GameContent, state: GameState, world: World, player
     if (holdsPlaced(state, at) || content.map.objects.some((object) => object.x === at.x && object.y === at.y && occupiesTile(state, object))) return "occupied";
     if (isSolid && holdsBundle(state, at)) return "occupied";
     if (isSolid && (isKeptFree(at) || holdsStranded(content, state, at))) return "someoneThere";
-    if (isContested(state, at, CONTESTED)) return "enemyNear";
+    if (isContested(state, at, CONTESTED) || isBossContested(content, state, at, CONTESTED)) return "enemyNear";
     if (at.y >= world.saltY || (tile ? !mayChange(content.map, at, tile.id) : isReserved(content.map, at))) return "protected";
     // Ein Ding mit eigenem Zustand braucht festen Boden und trockene Füße. Eine Kachel braucht nur einen Nachbarn.
     if (!tile && world.isWet(at.x, at.y)) return "wet";
@@ -303,7 +305,7 @@ function build(step: Step, id: PlayerId): TilePos | null {
   const inventory = payItems(player.inventory, [{ item, count: 1 }]);
   if (!target || !tile || !inventory) return null;
 
-  changeTiles(step, [{ ...target, tile: tile.id, day: step.state.clock.day }]);
+  changeTiles(step, [{ ...target, tile: tile.id, day: step.state.clock.day, ...builderOf(step, target, id) }]);
   updatePlayer(step, id, { inventory, selectedPlaceable: inventory.counts[item] === undefined ? null : item });
   emit(step, "tileBuilt", { player: id, ...target, tile: tile.id });
   return target;

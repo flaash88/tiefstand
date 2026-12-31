@@ -1,4 +1,4 @@
-import type { MapFile, MapObject, MapZone, TileId, TilePos } from "../contracts";
+import type { Area, BossArena, MapFile, MapObject, MapZone, TileId, TilePos } from "../contracts";
 
 const OPEN = ".";
 /** Ab hier vergibt Unicode nichts, dort ist Platz für Zeichen, die sich zwei Abschnitte streitig machen. */
@@ -114,9 +114,25 @@ const shift = ({ x = 0, y = 0 }: MapFile, at: TilePos): TilePos => ({ x: at.x + 
 
 function moved(map: MapFile, object: MapObject): MapObject {
   const at = { ...shift(map, object), ...(object.entrance && { entrance: shift(map, object.entrance) }) };
+  if (object.kind === "boss") return { ...object, ...at, ...movedArena(map, object) };
   if (object.kind !== "sluice") return { ...object, ...at };
   const { y = 0 } = map;
   return { ...object, ...at, lowersToY: object.lowersToY + y, ...(object.saltY !== undefined && { saltY: object.saltY + y }) };
+}
+
+function movedArena(map: MapFile, { arena, floor, outside, pillars, basin, building, homeX, grazing }: BossArena): Omit<BossArena, "boss"> {
+  const { x = 0 } = map;
+  const area = (field: Area): Area => ({ ...field, ...shift(map, field) });
+  return {
+    arena: area(arena),
+    floor: { from: floor.from + x, to: floor.to + x },
+    outside: shift(map, outside),
+    building: area(building),
+    homeX: homeX + x,
+    ...(pillars && { pillars: pillars.map((pillar) => pillar + x) }),
+    ...(basin && { basin: area(basin) }),
+    ...(grazing && { grazing: grazing.map((at) => shift(map, at)) }),
+  };
 }
 
 function onlyOnce(objects: readonly MapObject[]): readonly MapObject[] {

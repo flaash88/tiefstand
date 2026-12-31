@@ -13,6 +13,8 @@ import {
   type Vec2,
   type WeaponDef,
 } from "../contracts";
+import { aimPoint, bossTargets, hitBoss } from "./bossHits";
+import { findBoss } from "./bossState";
 import { boostOf, handOf, updateFighter } from "./fighter";
 import { clamp, stickDirection } from "./geometry";
 import { isLineOpen } from "./sight";
@@ -78,6 +80,8 @@ export function aimOfFighter(content: GameContent, state: GameState, world: Worl
     .toSorted((a, b) => gapToStranded(content, hand, a) - gapToStranded(content, hand, b));
   const vertical = stickDirection(moveY);
   if (nearest) return directionTo(hand, boxOf(content, nearest).middle) ?? { x: forward, y: 0 };
+  const [boss] = bossTargets(content, state, hand, reach).map((target) => aimPoint(target, hand)).filter((at) => (at.x - hand.x) * forward > 0);
+  if (boss && vertical === 0) return directionTo(hand, boss) ?? { x: forward, y: 0 };
   return vertical === 0 ? { x: forward, y: 0 } : { x: 0, y: vertical };
 }
 
@@ -111,8 +115,20 @@ export function sweep(step: Step, id: PlayerId, action: Extract<FighterAction, {
     struck.push(actor.id);
     hitStranded(step, player, actor, attack, { weapon: action.weapon, heavy: action.heavy, factor: 1 });
   }
+  for (const target of bossTargets(content, step.state, hand, attack.reach)) {
+    if (struck.includes(target.id)) continue;
+    // Er ist so groß, dass man auf die nächste Stelle an ihm zeigt, nicht auf seine Mitte.
+    const at = aimPoint(target, hand);
+    const way = directionTo(hand, at);
+    if (way && !attack.around && way.x * action.aim.x + way.y * action.aim.y < SWEEP && lengthOf({ x: at.x - hand.x, y: at.y - hand.y }) > TOUCH) continue;
+    if (!isLineOpen(world, hand, at)) continue;
+    struck.push(target.id);
+    hitBoss(step, id, target.id, attack, { weapon: action.weapon, heavy: action.heavy, strength: strengthOf(content, player, attack, 1), isHard: target.isHard });
+  }
   return struck;
 }
+
+const strengthOf = (content: GameContent, player: PlayerState, { damage }: AttackDef, factor: number) => damage * factor * (boostOf(content, player)?.damageFactor ?? 1);
 
 interface Blow {
   readonly weapon: string;
@@ -126,10 +142,18 @@ interface Blow {
 export function counter(step: Step, id: PlayerId, attacker: string, weapon: string, attack: StrikeDef): boolean {
   const player = findPlayer(step.state, id);
   const actor = findStranded(step.state, attacker);
+  if (player && findBoss(step.state, attacker)) return counterBoss(step, player, attacker, weapon, attack);
   if (!player || !actor || !isReached(step.content, step.worldOf(step.state), handOf(player, step.content), actor, attack.reach)) return false;
   // Der Weg wächst mit dem Quadrat des Tempos, weil er gleichmäßig ausrutscht.
   const throwFactor = actor.wetSeconds > 0 ? Math.sqrt(attack.counters?.wetThrowFactor ?? 1) : 1;
   hitStranded(step, player, actor, { ...attack, knockback: attack.knockback * throwFactor }, { weapon, heavy: true, factor: 1, isCounter: true });
+  return true;
+}
+
+function counterBoss(step: Step, player: PlayerState, attacker: string, weapon: string, attack: StrikeDef): boolean {
+  const target = bossTargets(step.content, step.state, handOf(player, step.content), attack.reach).find(({ id }) => id === attacker);
+  if (!target) return false;
+  hitBoss(step, player.id, attacker, attack, { weapon, heavy: true, strength: strengthOf(step.content, player, attack, 1), isHard: target.isHard });
   return true;
 }
 
@@ -145,7 +169,7 @@ function hitStranded(step: Step, player: PlayerState, actor: StrandedState, atta
   // Vom schweren Haken umgeworfen liegt jeder offen da.
   const weakSpot = (def.weakness === "back" ? isBehind : isLying) || actor.action.isExposed === true;
   const crusted = isCrusted(actor);
-  const strength = attack.damage * factor * (boostOf(step.content, player)?.damageFactor ?? 1);
+  const strength = strengthOf(step.content, player, attack, factor);
   const pulls = attack.kind === "strike" && attack.pulls === true;
   // Das zweite Stück bringt nur die eigene Schwäche. Beim Igel ist es die Wand, siehe `crash`.
   const isOutwitted = def.behavior === "scuttle" ? isBehind : def.behavior === "cling" && pulls && !isSteady(actor) && isClinging(actor, def, step.worldOf(step.state));
@@ -261,17 +285,28 @@ function fly(step: Step, shot: HarpoonState, attack: ShotDef, player: PlayerStat
       updateShot(step, shot.id, { position, hasHit: true });
       return strikeWithShot(step, shot, attack, player, target, position);
     }
+    const [boss] = bossTargets(step.content, step.state, position, SHOT_RADIUS);
+    if (boss) {
+      updateShot(step, shot.id, { position, hasHit: true });
+      emit(step, "projectileLanded", { projectile: "harpoon", at: position, on: "boss" });
+      hitBoss(step, player.id, boss.id, attack, { weapon: shot.weapon, heavy: shot.heavy, strength: strengthOf(step.content, player, attack, closeFactor(step, attack, player, position)), isHard: boss.isHard });
+      return turnBack(step, shot, attack);
+    }
   }
   const flown = shot.flown + way;
   updateShot(step, shot.id, { position, flown });
   if (flown >= attack.reach - 0.001) turnBack(step, shot, attack);
 }
 
+/** Aus der Nähe richtet sie weniger aus. */
+function closeFactor({ content }: Step, { close }: ShotDef, player: PlayerState, at: Vec2): number {
+  const hand = handOf(player, content);
+  return close !== undefined && lengthOf({ x: at.x - hand.x, y: at.y - hand.y }) < close.within ? close.factor : 1;
+}
+
 function strikeWithShot(step: Step, shot: HarpoonState, attack: ShotDef, player: PlayerState, target: StrandedState, at: Vec2): void {
   emit(step, "projectileLanded", { projectile: "harpoon", at, on: "stranded" });
-  const hand = handOf(player, step.content);
-  const isClose = attack.close !== undefined && lengthOf({ x: at.x - hand.x, y: at.y - hand.y }) < attack.close.within;
-  const factor = isClose ? (attack.close?.factor ?? 1) : 1;
+  const factor = closeFactor(step, attack, player, at);
   hitStranded(step, player, target, attack, { weapon: shot.weapon, heavy: shot.heavy, factor });
   const hit = findStranded(step.state, target.id);
   if (attack.leashSeconds === undefined || !hit || !knockDown(step, hit)) return turnBack(step, shot, attack);

@@ -2,6 +2,7 @@ import items from "../../content/gegenstaende.json";
 import tiles from "../../content/kacheln.json";
 import map from "../../content/karten/riff.json";
 import decisions from "../../content/entscheidungen.json";
+import bosses from "../../content/bosse.json";
 import species from "../../content/gegner.json";
 import quests from "../../content/quests.json";
 import recipes from "../../content/rezepte.json";
@@ -12,6 +13,7 @@ import itemTexts from "../../content/texte/gegenstaende.json";
 import questTexts from "../../content/texte/quests.json";
 import voices from "../../content/texte/stimmen.json";
 import type {
+  BossFile,
   DialogFile,
   GameContent,
   ItemFile,
@@ -48,6 +50,7 @@ export function loadContent(): GameContent {
     items: (items as ItemFile).items,
     ...(recipes as RecipeFile),
     ...(species as SpeciesFile),
+    ...(bosses as unknown as BossFile),
     tuning: tuning as TuningFile,
     map: map as unknown as MapFile,
     quests: (quests as unknown as QuestFile).quests,

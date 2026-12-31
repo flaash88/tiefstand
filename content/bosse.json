@@ -1,0 +1,24 @@
+{
+  "bosses": [
+    {
+      "id": "limeback", "behavior": "limeback", "wakesWithin": 10, "wakeSeconds": 1.8, "openAfterAttacks": 3, "openSeconds": 3, "restSeconds": 5, "sharedHealthFactor": 1.6,
+      "attacks": {
+        "sweep": {"damage": 18, "announceSeconds": 0.8, "attackSeconds": 0.3, "recoverSeconds": 0.7, "knockback": 7, "from": 0, "to": 7.8, "height": 1.6},
+        "hammer": {"damage": 35, "announceSeconds": 1.1, "attackSeconds": 0.25, "recoverSeconds": 0.9, "knockback": 9, "breaksGuard": true, "from": 2.5, "to": 6.5, "height": 6, "rocks": 3},
+        "roll": {"damage": 18, "announceSeconds": 1, "attackSeconds": 6, "recoverSeconds": 0.8, "knockback": 10, "from": -2.5, "to": 3, "height": 4.5, "speed": 10},
+        "pinch": {"damage": 18, "announceSeconds": 0.7, "attackSeconds": 0.25, "recoverSeconds": 0.6, "knockback": 5, "from": 0, "to": 4.8, "height": 1.5}
+      },
+      "sections": [
+        {"health": 120, "width": 8, "height": 5.5, "speed": 2.5, "crustHits": 3, "softHeight": 2.5, "shoves": true, "pattern": ["sweep", "hammer", "sweep"], "pauseSeconds": 0.8},
+        {"health": 140, "width": 7, "height": 5, "speed": 3, "crustHits": 3, "isClosed": true, "bumps": 3, "dazedSeconds": 3.5, "shoves": true, "pattern": ["roll"], "pauseSeconds": 0.8},
+        {"health": 140, "width": 3, "height": 2, "speed": 6, "wetSpeedFactor": 0.25, "pattern": ["pinch"], "pauseSeconds": 1}
+      ],
+      "rocks": {"damage": 18, "fallSeconds": 1, "width": 1.2, "spread": 4},
+      "fates": {
+        "decision": "limeback",
+        "slay": {"option": "slain", "effects": []},
+        "release": {"option": "released", "effects": [], "needs": {"tile": "planks", "count": 6}, "walkSpeed": 2}
+      }
+    }
+  ]
+}
