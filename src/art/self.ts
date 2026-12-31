@@ -2,7 +2,8 @@ import type { ItemId, PixelImage, PlayerLook, Vec2 } from "../contracts";
 import { BUCKET, HARPOON, type Held, OAR_BLADE, paintHeld, SALT_HAMMER } from "./combat/gear";
 import { BOAT_HOOK } from "./combat/boatHook";
 import { RIM, scarfOf } from "./landscape/figure";
-import { Silhouette } from "./stilprobe/life";
+import { type Garment, outfitOf, paintDrips, shaded } from "./landscape/clothes";
+import { type Fabric, Silhouette } from "./stilprobe/life";
 import { INK, IRON, WOOD } from "./stilprobe/palette";
 import { Canvas, mix } from "./stilprobe/pixels";
 
@@ -115,6 +116,64 @@ const HOLDS: Readonly<Record<ItemId, { readonly angle: number; readonly behind: 
   [BUCKET]: { angle: 0.05, behind: 3, x: 16 },
 };
 
+/** Stoff liegt lockerer als der Anzug darunter. */
+const wide = (fabric: Fabric | undefined, by = 0.7) => (fabric ? by : 0);
+
+/** Schmale Naht aus einzelnen Stichen. */
+function stitch(canvas: Canvas, from: Vec2, to: Vec2, color: number): void {
+  const steps = Math.round(Math.max(Math.abs(to.x - from.x), Math.abs(to.y - from.y)));
+  for (let i = 0; i <= steps; i += 2) canvas.set(from.x + ((to.x - from.x) * i) / Math.max(1, steps), from.y + ((to.y - from.y) * i) / Math.max(1, steps), color);
+}
+
+/** Die Jacke aus der Nähe: Kragen, Knopfleiste, aufgesetzte Tasche, Falten und ein Saum unter dem Gürtel. */
+function paintJacket(canvas: Canvas, { light, main, dark, trim }: Garment, shoulder: Vec2, hip: Vec2): void {
+  for (const [x, y, length] of [[-6, 8, 6], [-4, 11, 4], [5, 3, 5]] as const) canvas.line(x, shoulder.y + y, x + 1, shoulder.y + y + length, dark);
+  canvas.line(-2, shoulder.y + 9, -3, shoulder.y + 14, light);
+  canvas.line(3, shoulder.y - 2, 2, hip.y + 3, dark);
+  canvas.line(4, shoulder.y - 2, 3, hip.y + 3, light);
+  for (const y of [1, 5, 9]) canvas.sprite(3, shoulder.y + y, ["tt", "td"], { t: trim, d: dark });
+  canvas.sprite(-5, shoulder.y + 3, ["ttttt", "mmmmm", "mmmmm", ".mmm."], { t: trim, m: mix(main, light, 0.45) });
+  stitch(canvas, at(-7, hip.y + 4), at(6, hip.y + 4), trim);
+}
+
+/** Zwei Flicken und eine Seitennaht. */
+function paintTrousers(canvas: Canvas, { light, dark, trim }: Garment, hip: Vec2): void {
+  canvas.line(hip.x + 6, hip.y + 5, 6, -9, dark);
+  canvas.line(hip.x + 2, hip.y + 5, 3, -13, light);
+  canvas.sprite(2, -15, ["ttttt", "tmmmt", "tmmmt", "tmmmt", "ttttt"], { t: trim, m: mix(trim, dark, 0.35) });
+}
+
+/** Geteerter Schaft mit Umschlag, Schnürung und heller Sohle. */
+function paintBoot(canvas: Canvas, { light, dark, trim }: Garment, x: number, isNear: boolean): void {
+  canvas.rect(x - 4, -10, 8, 1, trim);
+  canvas.rect(x - 4, -9, 8, 1, mix(trim, dark, 0.45));
+  if (isNear) for (const y of [-7, -5]) canvas.sprite(x + 1, y, ["tdt"], { t: trim, d: dark });
+  canvas.line(x - 2, -7, x - 2, -4, light);
+  canvas.rect(x - 3, -1, 9, 1, mix(trim, dark, 0.3));
+}
+
+/** Weicher Deckel aus vier Bahnen, ein Band und ein Schirm, der die Brille beschattet. */
+function paintLargeCap(canvas: Canvas, { light, main, dark, trim }: Garment, top: number, rim: number): void {
+  const colors = { r: rim, l: light, m: main, d: dark, t: trim, b: mix(dark, INK, 0.3) };
+  canvas.sprite(
+    -10,
+    top - 4,
+    [
+      "......rrrrrrr.......",
+      "...rrrlllllmmrr.....",
+      "..rlllllmmmtmmmrr...",
+      ".rlllmmmmmmtmmmmdr..",
+      ".rlmmmmmmmtmmmmmddr.",
+      "rlmmmmmmmmtmmmmdddr.",
+      "rmmmmmmmmtmmmddddd..",
+      "rbtbtbtbtbtbtbtbtb..",
+      ".bbbbbbbbbbbbbbbbb..",
+    ],
+    colors,
+  );
+  canvas.sprite(3, top + 3, ["rrrrrrrrrr..", "llmmmmmmmmrr", ".bbddddddddr", "....bbbbbb.."], colors);
+}
+
 /** Der Schal, zwei Enden aus gewebtem Stoff. Er gehört zu dem Wenigen, das leuchtet. */
 function paintScarfTail(canvas: Canvas, look: PlayerLook, neck: Vec2, reach: Vec2, width: number, phase: number, isBehind: boolean): void {
   const { light, main, dark } = scarfOf(look);
@@ -142,6 +201,8 @@ function paintSelf(look: PlayerLook, { hand, back = [], belt, pouch = false }: W
   const breath = Math.sin(phase * TURN) > 0.25 ? 1 : 0;
   const top = -60 + (1 - breath);
   const [hip, shoulder] = [at(-1, -23), at(0, top + 21)];
+  const { head: cap, chest: jacket, legs: trousers, feet: boots } = outfitOf(look);
+  const [farJacket, farTrousers, farBoots]: readonly (Garment | undefined)[] = [shaded(jacket), shaded(trousers), shaded(boots)];
 
   back.slice(0, STOWED.length).forEach((item, i) => {
     const way = STOWED[i];
@@ -154,17 +215,20 @@ function paintSelf(look: PlayerLook, { hand, back = [], belt, pouch = false }: W
 
   // Der hintere Arm und das hintere Bein.
   part(canvas, 0.5, (shape) => {
-    shape.limb(at(-7, shoulder.y + 1), at(-10, shoulder.y + 10), 3.1, 2.6);
+    shape.limb(at(-7, shoulder.y + 1), at(-10, shoulder.y + 10), 3.1 + wide(jacket), 2.6 + wide(jacket), farJacket);
     shape.limb(at(-10, shoulder.y + 10), at(-8, shoulder.y + 18), 2.5, 2.1);
+    if (farJacket) shape.limb(at(-10, shoulder.y + 10), at(-8.6, shoulder.y + 15.5), 3.2, 2.9, farJacket);
   });
   part(canvas, 0.62, (shape) => {
-    shape.limb(at(hip.x - 2, hip.y), at(-5, -12), 4.4, 3.5);
-    shape.limb(at(-5, -12), at(-6, -4), 3.3, 2.7);
+    shape.limb(at(hip.x - 2, hip.y), at(-5, -12), 4.4 + wide(trousers), 3.5 + wide(trousers), farTrousers);
+    shape.limb(at(-5, -12), at(-6, -4), 3.3 + wide(trousers), 2.7 + wide(trousers), farTrousers);
   });
   part(canvas, 0.62, (shape) => {
-    shape.limb(at(-6.5, -3.2), at(-6.5, -2), 3.2, 3.2);
-    shape.limb(at(-6, -1.6), at(-2.6, -1.4), 1.9, 1.6);
+    if (farBoots) shape.limb(at(-6, -9), at(-6.5, -3), 3.7, 3.5, farBoots);
+    shape.limb(at(-6.5, -3.2), at(-6.5, -2), 3.2 + wide(boots, 0.3), 3.2 + wide(boots, 0.3), farBoots);
+    shape.limb(at(-6, -1.6), at(-2.6, -1.4), 1.9 + wide(boots), 1.6 + wide(boots), farBoots);
   }, SUIT.main);
+  if (farBoots) paintBoot(canvas, farBoots, -6, false);
 
   // Der Tornister hinter der Schulter.
   part(canvas, 0.55, (shape) => {
@@ -173,26 +237,35 @@ function paintSelf(look: PlayerLook, { hand, back = [], belt, pouch = false }: W
 
   // Das vordere Bein mit Stiefel und Knieschutz.
   part(canvas, 1, (shape) => {
-    shape.limb(at(hip.x + 3, hip.y), at(4, -12), 4.6, 3.6);
-    shape.limb(at(4, -12), at(4, -4), 3.5, 2.8);
+    shape.limb(at(hip.x + 3, hip.y), at(4, -12), 4.6 + wide(trousers), 3.6 + wide(trousers), trousers);
+    shape.limb(at(4, -12), at(4, -4), 3.5 + wide(trousers), 2.8 + wide(trousers), trousers);
   });
-  canvas.sprite(3, -14, ["lmm", "mmd", "mmd", ".d."], { l: LEATHER.light, m: LEATHER.main, d: LEATHER.dark });
+  if (trousers) paintTrousers(canvas, trousers, hip);
+  else canvas.sprite(3, -14, ["lmm", "mmd", "mmd", ".d."], { l: LEATHER.light, m: LEATHER.main, d: LEATHER.dark });
   part(canvas, 1, (shape) => {
-    shape.limb(at(4, -4), at(4, -2), 3.4, 3.2);
-    shape.limb(at(4.5, -1.6), at(8.4, -1.4), 1.9, 1.7);
+    if (boots) shape.limb(at(4, -9), at(4, -3), 3.9, 3.6, boots);
+    shape.limb(at(4, -4), at(4, -2), 3.4 + wide(boots, 0.3), 3.2 + wide(boots, 0.3), boots);
+    shape.limb(at(4.5, -1.6), at(8.4, -1.4), 1.9 + wide(boots), 1.7 + wide(boots), boots);
   }, SUIT.main);
-  canvas.rect(1, -7, 7, 1, LEATHER.main);
-  canvas.rect(1, -6, 7, 1, LEATHER.dark);
+  if (boots) paintBoot(canvas, boots, 4, true);
+  else {
+    canvas.rect(1, -7, 7, 1, LEATHER.main);
+    canvas.rect(1, -6, 7, 1, LEATHER.dark);
+  }
 
   // Rumpf: breite Schultern, schmale Taille.
   part(canvas, 1, (shape) => {
-    shape.limb(at(-4.5, shoulder.y + 1), at(5, shoulder.y + 1), 4.6, 4.2);
-    shape.limb(at(0, shoulder.y + 3), at(-0.5, hip.y - 2), 7.4, 5.4);
-    shape.limb(at(-2, hip.y), at(1.5, hip.y), 5, 4.8);
+    if (!jacket) shape.limb(at(-2, hip.y), at(1.5, hip.y), 5, 4.8, trousers);
+    shape.limb(at(-4.5, shoulder.y + 1), at(5, shoulder.y + 1), 4.6 + wide(jacket, 0.4), 4.2 + wide(jacket, 0.4), jacket);
+    shape.limb(at(0, shoulder.y + 3), at(-0.5, hip.y - 2), 7.4 + wide(jacket, 0.4), 5.4 + wide(jacket), jacket);
+    if (jacket) shape.limb(at(-2.5, hip.y), at(2, hip.y + 1), 5.6, 5.4, jacket);
+    // Von der Hose sieht man ohne Jacke den Bund.
+    else if (trousers) shape.limb(at(-2, hip.y + 1), at(1.5, hip.y + 1), 4.8, 4.8, trousers);
   });
   // Nähte im Anzug, gerade hell genug, dass man Stoff sieht.
-  for (let y = shoulder.y + 2; y < hip.y - 3; y++) canvas.set(2 + (y > shoulder.y + 9 ? -1 : 0), y, SUIT.soft);
-  for (const [x, y] of [[-3, 6], [-4, 7], [-5, 8], [5, 7], [4, 8], [3, 9]] as const) canvas.set(x, shoulder.y + y, SUIT.light);
+  if (jacket) paintJacket(canvas, jacket, shoulder, hip);
+  else for (let y = shoulder.y + 2; y < hip.y - 3; y++) canvas.set(2 + (y > shoulder.y + 9 ? -1 : 0), y, SUIT.soft);
+  if (!jacket) for (const [x, y] of [[-3, 6], [-4, 7], [-5, 8], [5, 7], [4, 8], [3, 9]] as const) canvas.set(x, shoulder.y + y, SUIT.light);
   // Der Riemen läuft quer über die Brust zum Tornister.
   canvas.line(-6, shoulder.y - 1, 5, hip.y - 3, LEATHER.dark, 3);
   canvas.line(-6, shoulder.y - 1, 5, hip.y - 3, LEATHER.main, 2);
@@ -220,6 +293,7 @@ function paintSelf(look: PlayerLook, { hand, back = [], belt, pouch = false }: W
   canvas.sprite(-1, top + 3, MASK, GLASS);
   canvas.set(-4, top + 3, SUIT.light);
   canvas.rect(-5, top + 4, 1, 2, SUIT.soft);
+  if (cap) paintLargeCap(canvas, cap, top, mix(cap.light, RIM, 0.75));
 
   // Der Schal um den Hals. Das vordere Ende liegt über dem Riemen.
   const { light, main, dark } = scarfOf(look);
@@ -237,11 +311,19 @@ function paintSelf(look: PlayerLook, { hand, back = [], belt, pouch = false }: W
   const elbow = hold ? at(hold.x / 2 + 2, shoulder.y + 9) : at(8.5, shoulder.y + 9);
   if (hand && hold) paintLarge(canvas, { item: hand, angle: hold.angle, behind: hold.behind }, wrist);
   part(canvas, 0.85, (shape) => {
-    shape.limb(at(6, shoulder.y + 1), elbow, 3.2, 2.7);
-    shape.limb(elbow, wrist, 2.6, 2.1);
+    shape.limb(at(6, shoulder.y + 1), elbow, 3.2 + wide(jacket), 2.7 + wide(jacket), jacket);
+    shape.limb(elbow, wrist, 2.6 + wide(jacket), 2.1 + wide(jacket), jacket);
   });
+  if (jacket) {
+    // Umgeschlagener Ärmel.
+    const [dx, dy] = [wrist.x - elbow.x, wrist.y - elbow.y];
+    const length = Math.hypot(dx, dy) || 1;
+    const cuff = at(wrist.x - (dx / length) * 2.6, wrist.y - (dy / length) * 2.6);
+    canvas.line(cuff.x - (dy / length) * 2.4, cuff.y + (dx / length) * 2.4, cuff.x + (dy / length) * 2.4, cuff.y - (dx / length) * 2.4, jacket.trim);
+  }
   // Handschuh.
   part(canvas, 0.9, (shape) => shape.limb(wrist, at(wrist.x + 0.6, wrist.y + 0.8), 2.6, 2.4), LEATHER.dark);
+  paintDrips(canvas, look, [at(-7, hip.y + 6), at(elbow.x, elbow.y + 4), at(5, hip.y + 6), at(-10, shoulder.y + 14)], phase * 2);
   return canvas.toImage();
 }
 
