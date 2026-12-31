@@ -57,6 +57,13 @@ Diese Liste sorgt dafür, dass nichts Übliches vergessen wird. Sie stammt vom 2
 - [ ] Erste gefundene Waffe: das Ruderblatt (F15, M19, K10)
 - [ ] „Musik aus“ neben dem Regler (M17)
 
+### Tasche und Craften, von Daniel am 31.12.2026 gewünscht
+
+- [ ] Werte und Vergleich mit dem, was man trägt (F17, M22)
+- [ ] Figur und Ausrüstung in der Tasche, „Gebraucht für“, Sortieren (M22, M23)
+- [ ] Werkplätze im Fenster, Schattenrisse für Unbekanntes, ×1, ×5 und Max als Knöpfe (M22)
+- [ ] Rund 21 Rezepte im Riff, mit Nähtisch und Truhe (F17, M23, K12)
+
 ## Bis zum Test zu zweit
 
 - [ ] Raumcode, jederzeit beitreten, trennen und wiederkommen ohne Verlust (F5, K4)

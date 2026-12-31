@@ -10,7 +10,7 @@ Ziel: ein Riff, eine Schleuse, eine Stimme. Zuerst allein, dann zu zweit. Regeln
 4. **Daniel testet am PC** und gibt frei oder schickt Feedback
 5. **Nachbessern:** F8, M8, M9, K5. Dann gleichzeitig **Sehen und Hören:** M7 (vorgezogen), M10, M11, M12, K6 und **Fundament:** F9, F10. Danach **Kampf im Riff** mit der Karte, in zwei Hälften:
    - **5a Die drei kleinen Gegner:** F11, dann gleichzeitig F12, K7, M13, M14, danach K8 und M18, nebenbei M20 (die Eröffnung). **Daniel testet die sechs Lagen.** Der Boss beginnt erst, wenn sich der Kampf gut anfühlt.
-   - **5b Der Kalkrücken, die Karte und was noch fehlt:** F13, F14, F15, F16, M15, M16, M17, M19, M21, K9, K10, K11. Daniel testet das ganze Riff.
+   - **5b Der Kalkrücken, die Karte und was noch fehlt:** F13, F14, F15, F16, F17, M15, M16, M17, M19, M21, M22, M23, K9, K10, K11, K12. Daniel testet das ganze Riff.
 6. **Koop:** F5, dann M6, M5 und K4
 7. **Daniel testet zu zweit** und gibt frei. Danach geht es nach `SPIELBUCH.md`, Abschnitt 22, weiter.
 
@@ -185,6 +185,15 @@ Voraussetzung: **Daniels Freigabe der sechs Lagen.** Regeln in `SPIELBUCH.md`, A
 - Hangklemme und Prallkeil im Kern, mit Vorschau. Der Spuckbalg kommt erst nach Daniels Test.
 - Zu zweit: Wer ein Rezept als Zweiter zum ersten Mal baut, zahlt keine Tierbeute.
 - Geschenk an geretteten Stellen: nach drei Tagen ein Stück, das nächste erst nach dem Abholen
+
+### F17: Mehr zum Bauen im Riff
+Voraussetzung: F16. Regeln in `SPIELBUCH.md`, Abschnitt 7, 8 und 9. **Vorgezogen aus Schritt 4, weil Daniel Craften und Tasche zu wenig boten (31.12.2026).**
+
+- **Nähtisch** als zweiter Werkplatz, der sich wie die Küche im Hafen aufbauen lässt. Die Lufttasche wandert dorthin. Wer sie schon hat, behält sie.
+- **Neue Bauteile im Kern:** Kalkwand, Holzwand, Tür, Geländer, Laterne mit echtem Licht, Wegzeichen. Eine Tür lässt sich öffnen und hält Gegner draußen.
+- **Truhe, erste Fassung für einen allein:** hineinlegen, herausnehmen, „Gleiches einräumen“, Name und Farbe. Im Hafen zählt der Inhalt beim Craften mit. Schützen, Zuwerfen und gleichzeitiges Greifen bleiben bei F5.
+- Für Miras Fenster (M22): Werte jedes Dings und der Unterschied zum getragenen an einer Stelle abrufbar, ohne dass die Oberfläche rechnet
+- **Noch nicht dabei:** Haus erkennen, Zimmer, Einzug, Rückwände. Das bleibt in Schritt 4.
 
 ### F5: Koop
 Voraussetzung: Daniels Freigabe des Prototyps
@@ -415,6 +424,22 @@ Voraussetzung: F16
 - **Grafik-Chat:** Hangklemme und Prallkeil in der Welt und in der Hand, Abseilen, das Umklappen beim Aufprall, eigene Töne. Man soll ohne Text verstehen, was sie tun.
 - **Fenster-Chat:** Am Zeichen der Beute sieht man, ob es ein Stück war oder beide. Die Tasche nennt bei neuer Beute zuerst das Ding, das man daraus gleich bauen kann.
 
+### M22: Tasche und Craften mit mehr Tiefe
+Voraussetzung: keine für die Bilder, F17 für den Einbau. Fenster-Chat. Regeln in `SPIELBUCH.md`, Abschnitt 8 und 9.
+
+- **Zuerst nur Bilder, als PR mit „Daniel entscheidet:“.** Tasche und Craften, je einmal am ersten Tag und einmal weit im Spiel, in 1920 × 1080 und 1366 × 768. Das Bild vom späten Spiel zeigt nur Dinge aus dem Riff und Platzhalter ohne Namen, denn Daniel will nicht gespoilert werden.
+- Nach Daniels Ja einbauen, dazu Namen und Beschreibungen der neuen Dinge
+- **Keine leere Fläche:** Rechts steht immer etwas, das bei einer Entscheidung hilft. Das Fenster wird dafür nicht wieder größer als nötig, Daniel war es schon einmal zu groß.
+- Stil bleibt: Pixelschrift, Pegellatte, Bernstein nur für Wichtiges
+- Alles geht auch nur mit Tastatur
+
+### M23: Bilder für die neuen Dinge
+Voraussetzung: F17. Grafik-Chat.
+
+- Nähtisch, Wände, Tür (offen und zu), Geländer, Laterne, Wegzeichen und Truhe, nass und trocken, bei Tag und Nacht. Dazu Symbole für die Tasche.
+- Die Laterne wirft warmes Licht, die Tür hat Gewicht und einen eigenen Ton, die Truhe zeigt ihre Farbe.
+- Die eigene Figur groß für die Tasche, mit allem, was sie trägt
+
 ## Kodo
 
 ### K1: Inhalte des Riffs
@@ -493,6 +518,14 @@ Voraussetzung: F16 für die Dinge, die Daten sofort nach Daniels Freigabe der se
 - Beute, Bonus und Preise nach `SPIELBUCH.md`, Abschnitt 8 und 9, als Daten
 - Tests, je einmal allein und zu zweit, mit leerem Lager: Nach der ersten Begegnung lässt sich etwas Neues bauen. Kein Gegenstand verlangt mehr als drei Begegnungen. Wer nur rettet, bekommt alles, was man durch Kämpfen bekommt.
 - Eine siebte Lage im Übungsraum: Krabbe mit Hangklemme am Hang, Igel mit Prallkeil auf offenem Boden
+
+### K12: Mehr Rezepte im Riff
+Voraussetzung: keine für die Daten, F17 für die Prüfung im Spiel. Regeln in `SPIELBUCH.md`, Abschnitt 8 und 9.
+
+- Rezepte für die Dinge aus F17 und den Nähtisch, Preise nach dem Spielbuch. Rund 21 Rezepte sind dann im Riff craftbar.
+- **Jedes neue Ding braucht einen Grund im Riff:** eine Stelle, an der es hilft, und wer es baut, soll das merken. Was keinen hat, meldet Kodo im PR, statt es trotzdem einzubauen.
+- Mengen im Riff nachrechnen, damit der Hauptweg zur Schleuse nicht knapper wird. Allein und zu zweit.
+- Der Test für die Materialkette gilt auch für die neuen Rezepte
 
 ### K4: Koop-Prüfung
 Voraussetzung: F5
