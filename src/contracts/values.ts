@@ -15,6 +15,11 @@ import type { ItemId } from "./world";
  * - `holdSeconds`: so lange hält eine Hangklemme ein Tier
  * - `ropeLength`: so tief geht es an ihr hinunter
  * - `light`: so weit leuchtet es
+ * - `protection`: so viele Prozent des Schadens kommen nicht an
+ * - `climbFactor`, `swimFactor`: klettert, schwimmt mal so schnell
+ * - `stealth`: um so viele Prozent näher kommt man von hinten heran
+ * - `stormSightTiles`: so viel weiter sieht man im Salzsturm
+ * - `hazardAirSeconds`: so viel Luft weniger kosten Quallen und Muränen
  */
 export type ItemValueKind =
   | "damage"
@@ -29,7 +34,13 @@ export type ItemValueKind =
   | "charges"
   | "holdSeconds"
   | "ropeLength"
-  | "light";
+  | "light"
+  | "protection"
+  | "climbFactor"
+  | "swimFactor"
+  | "stealth"
+  | "stormSightTiles"
+  | "hazardAirSeconds";
 
 /** Bei allen Werten ist mehr besser. */
 export interface ItemValue {

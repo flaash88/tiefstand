@@ -64,6 +64,10 @@
     "crab-claw": {"name": "Schere", "description": "Hält noch immer nichts von dir."},
     "venom-sac": {"name": "Giftblase", "description": "Hinten im Beutel tragen. Ganz hinten."},
     "rest-place": {"name": "Rastplatz", "description": "Eine Matte, ein Feuer, ein guter Grund, sich hinzusetzen."},
-    "chest": {"name": "Truhe", "description": "Vier Bretter und ein Deckel. Was darin liegt, trägst du nicht."}
+    "chest": {"name": "Truhe", "description": "Vier Bretter und ein Deckel. Was darin liegt, trägst du nicht."},
+    "sailcloth-cap": {"name": "Segeltuchmütze", "description": "Hält das Salz aus den Augen. Die Haare gibt sie auf."},
+    "sailcloth-jacket": {"name": "Segeltuchjacke", "description": "War ein Vorsegel. Wind mag sie noch immer."},
+    "sailcloth-trousers": {"name": "Segeltuchhose", "description": "Steif wie ein Brett. Auf Leitern hilft das."},
+    "sailcloth-boots": {"name": "Segeltuchstiefel", "description": "Machen kaum ein Geräusch. Riechen umso lauter."}
   }
 }

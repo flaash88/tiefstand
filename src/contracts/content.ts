@@ -2,6 +2,7 @@
 
 import type { SpeciesId } from "./actors";
 import type { Area, BossArena, BossDef } from "./boss";
+import type { ClothingDef } from "./clothing";
 import type { CombatTuning, FoodDef, GadgetDef, SpeciesDef, WeaponDef } from "./combat";
 import type { ItemStack } from "./inventory";
 import type { PlacedKind } from "./placed";
@@ -78,7 +79,7 @@ export interface ItemFile {
   readonly items: readonly ItemDef[];
 }
 
-export type ItemDef = MaterialDef | ToolDef | PlaceableDef | FixtureDef | WeaponDef | GadgetDef | FoodDef;
+export type ItemDef = MaterialDef | ToolDef | PlaceableDef | FixtureDef | WeaponDef | GadgetDef | FoodDef | ClothingDef;
 
 interface ItemBase {
   readonly id: ItemId;
@@ -88,7 +89,9 @@ export interface MaterialDef extends ItemBase {
   readonly kind: "material";
 }
 
-/** Wirkt, sobald man es besitzt. Es zählt jeweils der beste Wert, nicht die Summe. */
+/**
+ * `miningPower` wirkt, sobald man es besitzt, es zählt das Beste. Was Luft gibt, wirkt am Platz für Luft, siehe `WornSlot`.
+ */
 export interface ToolDef extends ItemBase {
   readonly kind: "tool";
   readonly miningPower?: number;

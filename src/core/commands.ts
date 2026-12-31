@@ -15,6 +15,7 @@ import {
   type TuneRadioCommand,
 } from "../contracts";
 import { chooseFate, withdrawFates } from "./bossFate";
+import { putOnNew, takeOff, wear } from "./clothes";
 import { useUp } from "./bundles";
 import { removeMapSign, setMapSign } from "./chart";
 import { handleDialogCommand, withdrawVotes } from "./dialogs";
@@ -64,6 +65,10 @@ function execute(step: Step, player: PlayerState, command: GameCommand): Command
       return tuneRadio(step, player, command);
     case "equip":
       return equip(step, player, command.item);
+    case "wear":
+      return wear(step, player, command.item);
+    case "takeOff":
+      return takeOff(step, player, command.slot);
     case "takeInHand":
       return takeInHand(step, player, command.hand);
     case "eat":
@@ -97,11 +102,12 @@ function craft(step: Step, player: PlayerState, id: RecipeId): CommandFailure | 
   const made = step.content.items.find((item) => item.id === recipe.result.item);
   const isGear = made?.kind === "weapon" || made?.kind === "gadget";
   // Ein zweites gleiches Werkzeug bringt nichts und könnte Material kosten, das man noch braucht.
-  if ((isGear || made?.kind === "tool") && hasItems(player.inventory, { item: recipe.result.item, count: 1 })) return "alreadyDone";
+  if ((isGear || made?.kind === "tool" || made?.kind === "clothing") && hasItems(player.inventory, { item: recipe.result.item, count: 1 })) return "alreadyDone";
   if (!pay(step, player.id, costFor(step.content, step.state, player.id, recipe))) return "missingItems";
   noteCrafted(step, player.id, recipe);
   const { inventory } = findPlayer(step.state, player.id) ?? player;
   updatePlayer(step, player.id, { inventory: addItems(inventory, recipe.result) });
+  if (made) putOnNew(step, findPlayer(step.state, player.id) ?? player, made);
   emit(step, "itemCrafted", { player: player.id, recipe: id, result: recipe.result });
   if (isGear) fillEmptySlot(step, player.id, made);
   return null;
