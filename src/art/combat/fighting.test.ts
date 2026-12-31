@@ -3,6 +3,7 @@ import { TILE_SIZE, type AimDirection, type FigureAction, type PixelImage, type 
 import { art } from "../index";
 import { BOAT_HOOK } from "./boatHook";
 import { DANGER } from "./beast";
+import { DEFLECTOR_WEDGE, LEDGE_CLAMP } from "./gadgets";
 import { BUCKET, HARPOON, OAR_BLADE, SALT_HAMMER } from "./gear";
 
 const LOOK: PlayerLook = { slot: 0, local: true, holds: BOAT_HOOK };
@@ -26,6 +27,11 @@ const ACTIONS: readonly FigureAction[] = [
   ...(["up", "level", "down"] as const).flatMap((aim) => [attack("windup", false, aim), ...[false, true].flatMap((heavy) => [attack("strike", heavy, aim), attack("recover", heavy, aim)])]),
   { kind: "dodge" },
   { kind: "hurt" },
+  { kind: "place", gadget: LEDGE_CLAMP },
+  { kind: "place", gadget: DEFLECTOR_WEDGE },
+  { kind: "raise", behind: false },
+  { kind: "raise", behind: true },
+  ...[true, false].flatMap((moving) => [true, false].map((wall) => ({ kind: "rope", moving, wall }) as const)),
 ];
 
 describe("Figur mit Bootshaken", () => {

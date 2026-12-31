@@ -65,6 +65,15 @@ export type FigureAction =
   | { readonly kind: "pour"; readonly gadget: ItemId; readonly phase: "windup" | "recover"; readonly aim: AimDirection }
   | { readonly kind: "fill"; readonly gadget: ItemId }
   | { readonly kind: "eat"; readonly food: ItemId }
+  /** Rammt ein Ding aus Beute vor sich in den Boden. Im ersten Bild hält sie es noch, danach steht es in der Welt. */
+  | { readonly kind: "place"; readonly gadget: ItemId }
+  /** Richtet einen umgeklappten Prallkeil auf. `behind`: Er liegt hinter ihr, das macht sie mit der Ferse. */
+  | { readonly kind: "raise"; readonly behind: boolean }
+  /**
+   * Seilt sich ab, mit dem Gesicht zur Wand. Diese Bilder laufen im Kreis: `moving` je zwei Felder Weg einmal, sonst alle zwei
+   * Sekunden. `wall`: Vor den Füßen ist Fels, an dem sie sich abstützt. Die Leine kommt von `GadgetArt.ropeHand` herauf.
+   */
+  | { readonly kind: "rope"; readonly moving: boolean; readonly wall: boolean }
   | { readonly kind: "dodge" }
   | { readonly kind: "hurt" };
 
@@ -192,7 +201,27 @@ export interface IncomingArt {
   place(flight: IncomingFlight, view: ViewRect): IncomingPlace | null;
 }
 
+/** Hangklemme und Prallkeil, wie sie in der Welt stehen. Alle Bilder einer Liste sind gleich groß. */
+export interface GadgetArt {
+  /**
+   * Mittig auf der Unterkante seines Felds. `fold`: Von links ist etwas dagegen gerollt. Das erste Bild ist der Aufprall, im letzten
+   * liegt er flach. `raise`: Er wird aufgerichtet, von flach bis aufrecht. Wird er frisch hingestellt, läuft das schnell ab.
+   */
+  drawWedge(): { readonly fold: readonly PixelImage[]; readonly raise: readonly PixelImage[] };
+  /**
+   * Mittig, die Unterkante liegt `depth` Bildpunkte im Fels. `bite`: Sie beißt zu, im letzten Bild sitzt sie. `slip`: Gleich gibt sie
+   * nach, läuft im Kreis. Der Zug geht nach rechts. `eye`: Hier hängt die Leine, von der Mitte der Unterkante aus.
+   */
+  drawClamp(): { readonly bite: readonly PixelImage[]; readonly slip: readonly PixelImage[]; readonly eye: Vec2; readonly depth: number };
+  /** Ein Stück Leine, liegend. Aneinandergereiht ist es so lang, wie man will. */
+  drawRope(): PixelImage;
+  /** Wo die Figur beim Abseilen die Leine hält, von der Mitte ihrer Füße aus, Blick nach rechts. */
+  readonly ropeHand: Vec2;
+}
+
 export interface ArtProvider {
+  /** Fehlt es, bleiben sie unsichtbar. */
+  readonly gadgets?: GadgetArt;
   /** Fehlt es, bleibt der Rand dunkel. */
   readonly incoming?: IncomingArt;
   /** Je Verhalten aus content/bosse.json. Fehlt es, bleibt der Boss unsichtbar. */

@@ -2,9 +2,10 @@ import type { TileId } from "../contracts";
 import { BLOW_SOUNDS, type BlowSound } from "./blowSounds";
 import { BOSS_SOUNDS, type BossSound } from "./bossSounds";
 import { FIGHT_SOUNDS, type FightSound } from "./fightSounds";
+import { GADGET_SOUNDS, type GadgetSound } from "./gadgetSounds";
+import { HOME_SOUNDS, type HomeSound } from "./homeSounds";
 import { LOOT_SOUNDS, type LootSound } from "./lootSounds";
 import { bubble, chime, clink, debris, groanWood, shimmer, type Part, type Recipe } from "./matter";
-import { HOME_SOUNDS, type HomeSound } from "./homeSounds";
 import { OAR_SOUNDS, type OarSound } from "./oarSounds";
 import { OPENING_RECIPES, type OpeningSound } from "./openingSounds";
 import { render, type Samples } from "./synth";
@@ -70,6 +71,7 @@ export type SoundName =
   | LootSound
   | OarSound
   | BossSound
+  | GadgetSound
   | HomeSound;
 
 const RECIPES: Readonly<Record<SoundName, Recipe>> = {
@@ -854,6 +856,7 @@ const RECIPES: Readonly<Record<SoundName, Recipe>> = {
   ...LOOT_SOUNDS,
   ...OAR_SOUNDS,
   ...BOSS_SOUNDS,
+  ...GADGET_SOUNDS,
   ...HOME_SOUNDS,
 };
 

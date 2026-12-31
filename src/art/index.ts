@@ -2,6 +2,7 @@ import { TILE_SIZE, type ArtProvider, type MapObjectKind, type PixelImage } from
 import { drawBundle } from "./bundle";
 import { drawEffect, drawEffectLight } from "./combat/effects";
 import { drawAction } from "./combat/fighting";
+import { gadgets } from "./combat/gadgets";
 import { drawLoot } from "./combat/loot";
 import { drawProjectile } from "./combat/projectiles";
 import { drawDanger, drawStranded } from "./combat/stranded";
@@ -69,6 +70,7 @@ function deckAt(x: number, y: number, variant: number): number {
 
 export const art: ArtProvider = {
   incoming,
+  gadgets,
   isPiece: ({ id }) => isPiece(id),
   drawTurn: drawPieceTurn,
   drawTile(tile, wet, variant) {
