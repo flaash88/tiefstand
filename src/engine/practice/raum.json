@@ -50,7 +50,7 @@
     ]}
   ],
   "time": {"dayLengthSeconds": 86400, "startMinuteOfDay": 690},
-  "supplies": {"algae-soup": 5, "plank-platform": 20, "pickaxe": 1},
+  "supplies": {"algae-soup": 5, "plank-platform": 20, "pickaxe": 1, "oar-blade": 1},
   "placeable": "plank-platform",
   "combat": {
     "health": 100,

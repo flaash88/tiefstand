@@ -20,6 +20,14 @@ export const testTiles: readonly TileDef[] = [
   { id: "hatch", solid: false, holdsWater: true, climbable: false, mining: { seconds: 0.2, power: 0, drops: [{ item: "hatch", count: 1 }] } },
   { id: "grate", solid: true, holdsWater: false, climbable: false },
   { id: "plank", solid: true, oneWay: true, climbable: false, mining: { seconds: 0.2, power: 0, drops: [{ item: "plank", count: 1 }] } },
+  { id: "door", solid: true, climbable: false, stands: true, carries: "door-top", turnsTo: "door-open", mining: { seconds: 0.2, power: 0, drops: [{ item: "door", count: 1 }] } },
+  { id: "door-top", solid: true, climbable: false, stands: true, turnsTo: "door-open-top" },
+  { id: "door-open", solid: false, holdsWater: true, climbable: false, stands: true, carries: "door-open-top", turnsTo: "door", mining: { seconds: 0.2, power: 0, drops: [{ item: "door", count: 1 }] } },
+  { id: "door-open-top", solid: false, holdsWater: true, climbable: false, stands: true, turnsTo: "door-top" },
+  { id: "sign-right", solid: false, climbable: false, turnsTo: "sign-left", mining: { seconds: 0.2, power: 0, drops: [{ item: "sign", count: 1 }] } },
+  { id: "sign-left", solid: false, climbable: false, turnsTo: "sign-right", mining: { seconds: 0.2, power: 0, drops: [{ item: "sign", count: 1 }] } },
+  { id: "lamp", solid: false, climbable: false, light: 6 },
+  { id: "rail", solid: false, climbable: false, stands: true, mining: { seconds: 0.2, power: 0, drops: [{ item: "rail", count: 1 }] } },
 ];
 
 export const testItems: readonly ItemDef[] = [
@@ -30,6 +38,9 @@ export const testItems: readonly ItemDef[] = [
   { id: "block", kind: "placeable", places: "chalk" },
   { id: "hatch", kind: "placeable", places: "hatch" },
   { id: "plank", kind: "placeable", places: "plank" },
+  { id: "door", kind: "placeable", places: "door" },
+  { id: "sign", kind: "placeable", places: "sign-right", mirrored: "sign-left" },
+  { id: "rail", kind: "placeable", places: "rail" },
   { id: "pickaxe", kind: "tool", miningPower: 1 },
   { id: "bottle", kind: "tool", airBonusSeconds: 10 },
   { id: "tank", kind: "tool", airBonusSeconds: 25 },
@@ -72,7 +83,7 @@ export function testMap(
     name: "Test",
     stage: 1,
     startSurfaceY,
-    legend: { "#": "rock", k: "chalk", o: "ore", H: "ladder", a: "algae", b: "bush", c: "coral", w: "weed", h: "hatch", g: "grate", p: "plank" },
+    legend: { "#": "rock", k: "chalk", o: "ore", H: "ladder", a: "algae", b: "bush", c: "coral", w: "weed", h: "hatch", g: "grate", p: "plank", D: "door", T: "door-top", O: "door-open", P: "door-open-top" },
     rows,
     objects: [{ id: "start", kind: "spawn", ...spawn }, ...objects],
   };

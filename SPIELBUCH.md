@@ -378,11 +378,15 @@ Das meiste baut man ab. Je Stufe verlangt mindestens ein Stoff einen eigenen Han
 - **Neues legt sich selbst in den ersten freien Platz,** bis man die Leiste einmal selbst geordnet hat.
 - **Ordnung ohne Arbeit:** Suchfeld in Tasche und Truhe. Zu zweit und an Truhen dazu: Umschalt-Klick verschiebt, Rechtsklick nimmt die Hälfte. Ein **Stern** schützt ein Ding davor, eingeräumt oder zugeworfen zu werden. Ab der dritten Truhe gibt es „In alle nahen Truhen einräumen“.
 - **Die Tasche zeigt, wer du bist:** deine Figur mit allem, was sie trägt, und Plätze für Kopf, Schultern, Luft und Licht.
-- **Zu jedem Ding stehen Werte, die man vergleichen kann:** Schaden, Tempo, Reichweite, Luft oder was es sonst tut, dazu der Unterschied zu dem, was man gerade trägt. Bei Waffen und Werkzeug sieht man auch die Stufen der Verbesserung und was die nächste bringt.
+- **Zu jedem Ding stehen Werte, die man vergleichen kann:** Schaden, Tempo, Reichweite, Luft oder was es sonst tut, dazu der Unterschied zu dem, was man gerade trägt. Verglichen wird mit dem, was am selben Platz steckt, bei Werkzeug mit dem besten, das man hat. Bei Waffen und Werkzeug sieht man auch die Stufen der Verbesserung und was die nächste bringt.
 - **„Gebraucht für“** nennt die Rezepte, in denen ein Ding steckt. Ein Klick führt dorthin.
 - **Sortieren** nach Gruppe, Neu, Name oder Menge. Gewicht, Haltbarkeit und begrenzte Plätze gibt es nicht.
 - **Neues Rezept, neues Ding:** trägt einen kleinen Punkt, bis man es angesehen hat. Ein Ding ist neu, wenn es zum ersten Mal in der Tasche liegt. Ein Rezept steht von Anfang an da und ist neu, sobald man alles dafür schon einmal in der Hand hatte. Der Punkt steht auch am Reiter und an der Tasche oben rechts, solange dort etwas wartet.
 - **Truhe:** 4 Treibholz, überall aufstellbar, so viele man will. Man gibt ihr einen Namen und eine Farbe. „Gleiches einräumen“ legt alles hinein, was dort schon liegt. Sie ist nie nötig, denn die Tasche ist unbegrenzt. Sie ist für Ordnung, fürs eigene Zuhause und zum Teilen zu zweit. Im Hafen und an Stützpunkten zählt der Inhalt beim Craften mit. Gegner lassen sie in Ruhe, und volle Truhen kann man nicht abbauen.
+  - *Aufstellen:* auf festem Boden, auch unter Wasser. Leer kommt sie mit der linken Maustaste in 0,6 Sekunden zurück in die Tasche.
+  - *Benutzen:* E oder Rechtsklick öffnet sie, links ihr Inhalt, rechts die Tasche. Ein Klick legt alles davon auf die andere Seite, Rechtsklick die Hälfte. Mit Tasten: Pfeile wählen, Tab wechselt die Seite, E verschiebt, R räumt Gleiches ein. Der Name hat höchstens 20 Zeichen, es gibt sechs Farben. Wer weggeht, schließt sie.
+  - *Bei der Figur bleiben* Werkzeug, Waffen und Hilfsmittel, davon braucht man nur eines.
+  - *Beim Craften im Hafen* zahlt zuerst die Tasche, dann die Truhen dort. Auch Werkplätze lassen sich so bezahlen.
 
 ## 9. Craften
 
@@ -478,6 +482,14 @@ Jedes gibt es je Figur einmal, es geht nie verloren und verbraucht sich nicht. *
 | Schleusentor (hält Wasser) | 3 Wrackblech, 2 Kalk. Mit 1 Uhrwerk geht es von selbst auf, 3 bis 20 Sekunden nach dem Aufziehen. |
 | Seilrutsche | 2 Tauwerk, 1 Eisen. Ilja zeigt sie an zwei Wrackmasten, in der Stadt steigt man dann von Dach zu Dach um. |
 
+**So benehmen sie sich:**
+
+- **Tür:** zwei Felder hoch, steht auf festem Boden. E oder Rechtsklick öffnet und schließt sie. Zu hält sie Gegner, Wasser und Licht auf, offen nur das Wasser. Solange jemand darin steht, geht sie nicht zu.
+- **Geländer** braucht festen Boden, man geht davor vorbei. Wer den Boden unter Tür oder Geländer abbaut, bekommt beides mit zurück.
+- **Laterne:** leuchtet 8 Felder weit, um Ecken weniger, durch Wände nicht. Nachts und in Höhlen zählt sie am meisten. Stehen mehrere beisammen, wird es weiter hell, aber nicht greller.
+- **Wegzeichen** zeigt beim Setzen dorthin, wohin die Figur schaut. E dreht es um ein Viertel. Mit der Maus muss man darauf zeigen, sonst böte jedes am Weg seine Taste an.
+- **Aufgebaut werden Werkplätze im Craften-Fenster:** Fehlt einem Rezept im Haus der Werkplatz, steht dort sein Preis, und der Knopf baut ihn auf.
+
 Die Zahl in Klammern ist die Stückzahl. In der zweiten Welle kommen **Rinne und Rohr** dazu: Damit leitet man vorhandenes Wasser aus einem Becken weiter. Neues Wasser entsteht dabei nie.
 
 ### Einrichtung
@@ -531,7 +543,7 @@ Drei Sätze zu je zwei Teilen, Jacke und Helm. Man sieht sie an der Figur, der S
 - **Wucht:** Treffer halten das Bild für 0,05 Sekunden an, dazu Splitter, Rückstoß, ein Ton je Panzerung. Stillstand, Rückstoß und Splitter beginnen im selben Bild. Der letzte Treffer wirkt doppelt so stark. Ein Schlag hält das Bild nur einmal an, egal wie viele er trifft, und im Koop nur bei dem, der schlägt. Man sieht, ob ein Treffer sitzt: An der Kruste staubt es nur, und die Harpune prallt ab und überschlägt sich. Ohne Kruste spritzt es.
 - **Gefahr leuchtet:** Was einen Angriff anzeigt oder treffen kann, dunkeln Nacht und Nebel nicht ab.
 - **Höchstens drei Gegner** greifen gleichzeitig an, alle anderen lauern.
-- **Nichts trifft aus dem Nichts:** Kein Gegner beginnt einen Angriff von weiter weg, als der kleinste Bildschirm zeigt. Fliegt doch etwas von außen herein, leuchtet vorher der Rand in dieser Richtung.
+- **Nichts trifft aus dem Nichts:** Kein Gegner beginnt einen Angriff von weiter weg, als der kleinste Bildschirm zeigt. Fliegt doch etwas von außen herein, leuchtet vorher der Rand in dieser Richtung. Verdeckt ein offenes Fenster die Welt, etwa die Tasche, leuchtet stattdessen dessen Kante.
 - **Nach einem Treffer** ist man 0,6 Sekunden sicher.
 - **Das Besondere: Wasser als Waffe.** Wer verkrustet ist, schluckt die Hälfte des Schadens. Es gibt zwei Wege hindurch:
 

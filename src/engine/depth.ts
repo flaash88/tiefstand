@@ -12,6 +12,8 @@ export const DEPTH = {
   /** Einzelne Kacheln. An der Wasserlinie kann ein gemalter Streifen über ihnen liegen. */
   tiles: 5,
   terrain: 6,
+  /** Schein der Laternen auf allem, was dahinter liegt. */
+  lamps: 6.5,
   /** Ab hier wird in voller Größe gezeichnet, damit Bewegung in feinen Schritten läuft. */
   scenery: 7,
   objects: 8,

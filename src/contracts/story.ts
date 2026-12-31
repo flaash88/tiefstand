@@ -18,6 +18,7 @@ import type {
   QuestStepId,
   RadioMessageId,
   RecipeId,
+  StationId,
   TilePos,
   Vec2,
   VoiceId,
@@ -50,6 +51,7 @@ export type Condition =
   | { readonly is: "sluiceRepaired"; readonly sluice: ObjectId }
   | { readonly is: "sluiceOpened"; readonly sluice: ObjectId }
   | { readonly is: "collected"; readonly pickup: ObjectId }
+  | { readonly is: "stationBuilt"; readonly station: StationId }
   | { readonly is: "voiceFound"; readonly voice: VoiceId }
   | { readonly is: "messageReceived"; readonly message: RadioMessageId }
   | { readonly is: "dialogEnded"; readonly dialog: DialogId }

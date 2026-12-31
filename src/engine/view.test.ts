@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { TILE_SIZE } from "../contracts";
-import { aimAt, placeOf, viewOf } from "./view";
+import { aimAt, placeOf, tilesUnder, viewOf } from "./view";
 
 /** Fenstergröße in CSS-Bildpunkten und Pixeldichte des Geräts. */
 const seen = (width: number, height: number, density = 1) => {
@@ -101,6 +101,13 @@ describe("Zielpunkt", () => {
       expect(left + (world?.x ?? 0) * tile).toBeCloseTo(x);
       expect(top + (world?.y ?? 0) * tile).toBeCloseTo(y);
     }
+  });
+
+  it("macht aus einem Fenster der Oberfläche die Felder, die es verdeckt", () => {
+    const view = viewOf(1536, 864, 1.25);
+    const tile = view.zoom * TILE_SIZE * 0.8;
+    const covered = tilesUnder({ left: 10 + 20 * tile, top: 20 + 2 * tile, width: 8 * tile, height: 9 * tile }, placeOf(canvas, view, corner));
+    expect(covered).toEqual({ x: expect.closeTo(30), y: expect.closeTo(7), width: expect.closeTo(8), height: expect.closeTo(9) });
   });
 
   it("gibt es nur im Bild, sonst zielt das Spiel wieder von selbst", () => {

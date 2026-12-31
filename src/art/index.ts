@@ -13,6 +13,7 @@ import { drawBuilt, isBuilt } from "./landscape/built";
 import { daylightAt } from "./landscape/daylight";
 import { drawFigure } from "./landscape/figure";
 import { drawMapObject, isScenic } from "./landscape/objects";
+import { drawPiece, isPiece } from "./pieces";
 import { DAWN_SKY, DUSK_SKY, NIGHT_SEA, NIGHT_SKY, SKY, WATER, WOOD } from "./stilprobe/palette";
 import { hash, mix, noise, pick } from "./stilprobe/pixels";
 
@@ -70,9 +71,11 @@ function deckAt(x: number, y: number, variant: number): number {
 export const art: ArtProvider = {
   incoming,
   gadgets,
+  isPiece: ({ id }) => isPiece(id),
   drawTile(tile, wet, variant) {
     if (tile.id === "harbor-deck") return image(TILE_SIZE, TILE_SIZE, (x, y) => shade(deckAt(x, y, variant), wet ? 0.75 : 1));
     if (isBuilt(tile.id)) return drawBuilt(tile.id, wet, variant);
+    if (isPiece(tile.id)) return drawPiece(tile.id, wet);
     const colors = TILE_COLORS[tile.id] ?? UNKNOWN;
     const base = wet ? colors.wet : colors.dry;
     return image(TILE_SIZE, TILE_SIZE, (x, y) => {

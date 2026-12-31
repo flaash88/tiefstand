@@ -218,6 +218,11 @@ export interface ArtProvider {
    * `variant` läuft von 0 bis TILE_VARIANTS - 1.
    */
   drawTile(tile: TileDef, wet: boolean, variant: number): PixelImage;
+  /**
+   * Steht diese Kachel als einzelnes Bild aus `drawTile` da, etwa eine Tür? Dann malt `LandscapeArt` ihr Feld wie ein leeres, und die
+   * Engine setzt das Bild davor. Fehlt es, gehört jede Kachel zum Gelände.
+   */
+  isPiece?(tile: TileDef): boolean;
   /** Einzelbilder einer Bewegung, Blick nach rechts, alle gleich groß. Füße stehen mittig auf der Unterkante. */
   drawPlayer(pose: PlayerPose, look: PlayerLook): readonly PixelImage[];
   /** Steht mittig auf der Unterkante des Feldes. `null`: Dieses Objekt ist unsichtbar. */

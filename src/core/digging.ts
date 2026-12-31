@@ -6,6 +6,7 @@ import {
   type GameContent,
   type GameState,
   type InputFrame,
+  type PlacedState,
   type PlayerId,
   type PlayerState,
   type TileDef,
@@ -14,10 +15,11 @@ import {
 import { builderOf } from "./bossArena";
 import { isBossContested } from "./bossState";
 import { gather, holdsBundle } from "./bundles";
+import { baseOf, holdsPlayer, partsOf, reachesInto } from "./fittings";
 import { EPSILON, firstTile, lastTile, stickDirection } from "./geometry";
-import { bestTool, payItems } from "./inventory";
+import { addItems, bestTool, payItems } from "./inventory";
 import { occupiesTile, spawnPoint } from "./objects";
-import { holdsPlaced } from "./placed";
+import { holdsPlaced, placedAt, takingSeconds } from "./placed";
 import { holdsStranded, isContested } from "./stranded";
 import { canReachTo } from "./sight";
 import { emit, findPlayer, updatePlayer, type Step } from "./step";
@@ -89,14 +91,22 @@ function mineTarget(content: GameContent, state: GameState, world: World, player
   const isLadder = ({ x, y }: TilePos) => world.isClimbable(x, y);
   // Leitern aus der Karte sind fest. Ohne sie wäre mancher Ort nicht mehr zu erreichen.
   const isFixed = (at: TilePos) => isLadder(at) && world.originalAt(at.x, at.y) === world.tileAt(at.x, at.y);
-  const isMineable = (at: TilePos) => {
+  /** Leitern, Türen, Laternen: Das hat jemand mit Absicht hingestellt. Im Vorbeiarbeiten nimmt es keiner mit. */
+  const isFitted = ({ x, y }: TilePos) => {
+    if (holdsPlaced(state, { x, y })) return true;
+    const def = world.defAt(x, y);
+    return def !== undefined && (def.climbable || def.turnsTo !== undefined || (!def.solid && !def.growth && world.originalAt(x, y) !== def.id));
+  };
+  const isMineable = (hit: TilePos) => {
+    if (takingSeconds(content, state, hit) !== null) return true;
+    const at = baseOf(world, hit);
     const def = world.defAt(at.x, at.y);
     if (!def?.mining || at.y >= world.saltY || carriesObject(at) || isFixed(at)) return false;
     // Mit dem Boden geht auch der Bewuchs, also darf er ebenfalls nicht geschützt sein.
     return [{ at, def }, ...growthOn(world, at)].every((loosened) => mayChange(content.map, loosened.at, loosened.def.id));
   };
   const aimed = aimedTile(content, world, player, content.tuning.player.reach);
-  if (aimed !== undefined) return aimed && isMineable(aimed) ? { at: aimed, needsPress: isLadder(aimed) } : null;
+  if (aimed !== undefined) return aimed && isMineable(aimed) ? { at: baseOf(world, aimed), needsPress: isFitted(aimed) } : null;
 
   // Jeder Strahl ist eine Reihe von Feldern, die nächsten zuerst.
   const distances = rowsBetween(1, reach);
@@ -116,15 +126,15 @@ function mineTarget(content: GameContent, state: GameState, world: World, player
     }
   }
   const own = rowsBetween(headRow, footRow).map((y) => ({ x: column, y })).filter(isMineable);
-  const work = [...reached, ...own].find((at) => !isLadder(at));
+  const work = [...reached, ...own].find((at) => !isFitted(at));
   if (work) return { at: work, needsPress: false };
 
   // Vorne ist nichts: dann der Boden, zuerst der unter der Mitte. Leitern zuletzt, die eigene ganz am Schluss.
   const { x } = player.position;
   const halfWidth = content.tuning.player.width / 2;
   const ground = vertical === 0 ? [column, firstTile(x - halfWidth), lastTile(x + halfWidth)].map((at) => ({ x: at, y: footRow + 1 })) : [];
-  const rest = [...ground.filter((at) => isMineable(at) && !isLadder(at)), ...reached, ...own][0];
-  return rest ? { at: rest, needsPress: true } : null;
+  const rest = [...ground.filter((at) => isMineable(at) && !isFitted(at)), ...reached, ...own][0];
+  return rest ? { at: baseOf(world, rest), needsPress: true } : null;
 }
 
 /** Wo das gewählte Bauteil landen würde. */
@@ -139,17 +149,22 @@ export function buildPreview(content: GameContent, state: GameState, world: Worl
   if (item === null) return null;
   const problemAt = problemsOf(content, state, world, player);
   if (!problemAt) return null;
+  const tile = placedTile(content, player);
+  const shownAt = (at: TilePos, problem: BuildProblem | null): BuildPreview => ({ at, item, problem, ...(tile && { tiles: partsOf(tile, at) }) });
   const { aim } = player.control.lastInput;
   const { buildReach = content.tuning.player.reach } = content.tuning.player;
   if (aim) {
-    const at = { x: Math.floor(aim.x), y: Math.floor(aim.y) };
-    if (!world.isInside(at.x, at.y) || world.tileAt(at.x, at.y) !== null) return null;
-    return { at, item, problem: isNear(content, player, at, buildReach) ? problemAt(at) : "tooFar" };
+    const pointed = { x: Math.floor(aim.x), y: Math.floor(aim.y) };
+    if (!world.isInside(pointed.x, pointed.y) || world.tileAt(pointed.x, pointed.y) !== null) return null;
+    // Bei etwas Hohem darf man auch auf die obere Hälfte zeigen.
+    const below = { x: pointed.x, y: pointed.y + 1 };
+    const at = tile?.carries !== undefined && world.tileAt(below.x, below.y) === null && world.isSolid(below.x, below.y + 1) && !world.isSolid(below.x, below.y) ? below : pointed;
+    return shownAt(at, isNear(content, player, at, buildReach) ? problemAt(at) : "tooFar");
   }
   const open = ownChoices(content, player, buildReach).filter((at) => world.isInside(at.x, at.y) && world.tileAt(at.x, at.y) === null);
   const line = player.control.building ? open.filter((at) => continues(player, at)) : open;
   const at = line.find((candidate) => problemAt(candidate) === null) ?? line[0];
-  return at ? { at, item, problem: problemAt(at) } : null;
+  return at ? shownAt(at, problemAt(at)) : null;
 }
 
 /** Wer ohne Maus weiterbaut, setzt nur an: seitwärts eine Reihe, mit dem Stick nach oben oder unten eine Säule. */
@@ -165,28 +180,32 @@ function problemsOf(content: GameContent, state: GameState, world: World, player
   const tile = placedTile(content, player);
   if (!tile && item?.kind !== "fixture") return null;
   const isSolid = tile?.solid ?? false;
-  const { width, height } = content.tuning.player;
+  // Ein Ding mit eigenem Zustand braucht festen Boden und trockene Füße, nur eine Truhe steht auch im Wasser. Eine Kachel braucht nur einen Nachbarn.
+  const isDryOnly = item?.kind === "fixture" && item.sets !== "storage";
   // Auch der Rückkehrpunkt bleibt frei, sonst wacht jemand mitten in einer Planke auf.
-  const keepFree = [spawnPoint(content.map), ...state.players.filter(({ presence }) => presence !== "gone").map(({ position }) => position)];
-  const isKeptFree = ({ x, y }: TilePos) =>
-    keepFree.some(
-      (position) =>
-        x + 1 > position.x - width / 2 + EPSILON &&
-        x < position.x + width / 2 - EPSILON &&
-        y + 1 > position.y - height + EPSILON &&
-        y < position.y - EPSILON,
-    );
+  const isKeptFree = (at: TilePos) => holdsPlayer(content, state, at) || reachesInto(spawnPoint(content.map), at, content.tuning.player);
   const hasNeighbor = ({ x, y }: TilePos) => [[0, 1], [-1, 0], [1, 0], [0, -1]].some(([dx = 0, dy = 0]) => world.tileAt(x + dx, y + dy) !== null);
-  return (at) => {
+  const problemAt = (at: TilePos, part: TileDef | undefined): BuildProblem | null => {
     if (!canReachTo(world, player, at, content.tuning.player)) return "blocked";
     if (holdsPlaced(state, at) || content.map.objects.some((object) => object.x === at.x && object.y === at.y && occupiesTile(state, object))) return "occupied";
     if (isSolid && holdsBundle(state, at)) return "occupied";
     if (isSolid && (isKeptFree(at) || holdsStranded(content, state, at))) return "someoneThere";
     if (isContested(state, at, CONTESTED) || isBossContested(content, state, at, CONTESTED)) return "enemyNear";
-    if (at.y >= world.saltY || (tile ? !mayChange(content.map, at, tile.id) : isReserved(content.map, at))) return "protected";
-    // Ein Ding mit eigenem Zustand braucht festen Boden und trockene Füße. Eine Kachel braucht nur einen Nachbarn.
-    if (!tile && world.isWet(at.x, at.y)) return "wet";
-    return hasNeighbor(at) && (tile || world.isSolid(at.x, at.y + 1)) ? null : "noSupport";
+    if (at.y >= world.saltY || (part ? !mayChange(content.map, at, part.id) : isReserved(content.map, at))) return "protected";
+    return isDryOnly && world.isWet(at.x, at.y) ? "wet" : null;
+  };
+  return (at) => {
+    const problem = problemAt(at, tile);
+    if (problem) return problem;
+    const upper = tile?.carries === undefined ? undefined : content.tiles.find(({ id }) => id === tile.carries);
+    if (upper) {
+      const above = { x: at.x, y: at.y - 1 };
+      if (!world.isInside(above.x, above.y) || world.tileAt(above.x, above.y) !== null) return "occupied";
+      const obstacle = problemAt(above, upper);
+      if (obstacle) return obstacle;
+    }
+    const isGrounded = world.isSolid(at.x, at.y + 1);
+    return hasNeighbor(at) && (isGrounded || (tile && !tile.stands)) ? null : "noSupport";
   };
 }
 
@@ -210,13 +229,20 @@ function ownChoices(content: GameContent, player: PlayerState, buildReach: numbe
 export function currentTarget(content: GameContent, state: GameState, world: World, player: PlayerState): TilePos | null {
   const { aim, mine: isMining } = player.control.lastInput;
   // Unter einem freien Zielpunkt entscheidet, was dort ist. Sonst zeigt das Ziel, was man in der Hand hat.
-  const building = aim ? world.tileAt(Math.floor(aim.x), Math.floor(aim.y)) === null : player.selectedPlaceable !== null && !isMining;
+  const pointed = aim && { x: Math.floor(aim.x), y: Math.floor(aim.y) };
+  const building = pointed ? world.tileAt(pointed.x, pointed.y) === null && takingSeconds(content, state, pointed) === null : player.selectedPlaceable !== null && !isMining;
   return building ? buildTarget(content, state, world, player) : (mineTarget(content, state, world, player)?.at ?? null);
 }
 
-export function miningProgress(world: World, player: PlayerState): number {
+/** So viel Arbeit steckt in diesem Feld. `null`: Hier gibt es nichts abzubauen. */
+function workAt(content: GameContent, state: GameState, world: World, at: TilePos): { readonly seconds: number; readonly power: number } | null {
+  const seconds = takingSeconds(content, state, at);
+  return seconds === null ? (world.defAt(at.x, at.y)?.mining ?? null) : { seconds, power: 0 };
+}
+
+export function miningProgress(content: GameContent, state: GameState, world: World, player: PlayerState): number {
   const { mining } = player.control;
-  const seconds = mining && world.defAt(mining.tile.x, mining.tile.y)?.mining?.seconds;
+  const seconds = mining && workAt(content, state, world, mining.tile)?.seconds;
   return mining && seconds ? Math.min(1, mining.seconds / seconds) : 0;
 }
 
@@ -232,19 +258,23 @@ export function mine(step: Step, id: PlayerId, input: InputFrame, isNewPress: bo
   const before = player.control.mining;
   const same = found !== null && before?.tile.x === found.at.x && before.tile.y === found.at.y;
   const target = found && (same || isNewPress || !found.needsPress) ? found.at : null;
-  const tile = target && world.defAt(target.x, target.y);
-  if (!target || !tile?.mining || bestTool(step.content, player.inventory, "miningPower") < tile.mining.power) {
+  const work = target && workAt(step.content, step.state, world, target);
+  if (!target || !work || bestTool(step.content, player.inventory, "miningPower") < work.power) {
     setMining(null);
     return;
   }
 
   const seconds = (same ? (before?.seconds ?? 0) : 0) + STEP_SECONDS;
-  if (seconds + EPSILON < tile.mining.seconds) {
+  if (seconds + EPSILON < work.seconds) {
     setMining({ tile: target, seconds });
     return;
   }
 
   setMining(null);
+  const thing = placedAt(step.state, target);
+  if (thing) return takeDown(step, id, thing);
+  const tile = world.defAt(target.x, target.y);
+  if (!tile) return;
   const loosened = [{ at: target, def: tile }, ...growthOn(world, target)];
   changeTiles(step, loosened.map(({ at }) => ({ ...at, tile: null, day: step.state.clock.day })));
   for (const { at, def } of loosened) {
@@ -256,12 +286,20 @@ export function mine(step: Step, id: PlayerId, input: InputFrame, isNewPress: bo
   }
 }
 
-/** Bewuchs verliert mit seinem Boden den Halt, auch wenn er mehrere Felder hoch steht. */
+function takeDown(step: Step, id: PlayerId, { id: placed, item, x, y }: PlacedState): void {
+  const player = findPlayer(step.state, id);
+  if (!player) return;
+  step.state = { ...step.state, placed: (step.state.placed ?? []).filter((thing) => thing.id !== placed) };
+  updatePlayer(step, id, { inventory: addItems(player.inventory, { item, count: 1 }) });
+  emit(step, "fixtureTaken", { player: id, x, y, placed, item });
+}
+
+/** Bewuchs verliert mit seinem Boden den Halt, auch wenn er mehrere Felder hoch steht. Ebenso eine Tür oder ein Geländer. */
 function growthOn(world: World, ground: TilePos): { at: TilePos; def: TileDef }[] {
   const growth: { at: TilePos; def: TileDef }[] = [];
   for (let y = ground.y - 1; ; y--) {
     const def = world.defAt(ground.x, y);
-    if (!def?.growth) return growth;
+    if (!def?.growth && !def?.stands) return growth;
     growth.push({ at: { x: ground.x, y }, def });
   }
 }
@@ -305,7 +343,7 @@ function build(step: Step, id: PlayerId): TilePos | null {
   const inventory = payItems(player.inventory, [{ item, count: 1 }]);
   if (!target || !tile || !inventory) return null;
 
-  changeTiles(step, [{ ...target, tile: tile.id, day: step.state.clock.day, ...builderOf(step, target, id) }]);
+  changeTiles(step, partsOf(tile, target).map((part) => ({ ...part, day: step.state.clock.day, ...builderOf(step, part, id) })));
   updatePlayer(step, id, { inventory, selectedPlaceable: inventory.counts[item] === undefined ? null : item });
   emit(step, "tileBuilt", { player: id, ...target, tile: tile.id });
   return target;
@@ -314,15 +352,18 @@ function build(step: Step, id: PlayerId): TilePos | null {
 /** Stellt etwas mit eigenem Zustand auf. Am eigenen Rastplatz wacht man auch auf, ohne sich erst hinzusetzen. */
 function setUp(step: Step, player: PlayerState, { id: item, sets }: FixtureDef, at: TilePos): void {
   const paid = payItems(player.inventory, [{ item, count: 1 }]);
-  // Pumpe und Lager kommen mit ihren eigenen Aufgaben.
-  if (!paid || sets !== "restPlace") return;
+  // Die Pumpe kommt mit ihrer eigenen Aufgabe.
+  if (!paid || (sets !== "restPlace" && sets !== "storage")) return;
   const id = `${sets}-${player.id}-${step.state.tick}`;
-  step.state = { ...step.state, placed: [...(step.state.placed ?? []), { id, kind: sets, item, ...at, isUpgraded: false }] };
-  updatePlayer(step, player.id, { inventory: paid, restPlace: id, selectedPlaceable: paid.counts[item] === undefined ? null : item });
+  const thing: PlacedState = sets === "storage" ? { id, kind: sets, item, ...at, inventory: { counts: {} } } : { id, kind: sets, item, ...at, isUpgraded: false };
+  step.state = { ...step.state, placed: [...(step.state.placed ?? []), thing] };
+  updatePlayer(step, player.id, { inventory: paid, ...(sets === "restPlace" && { restPlace: id }), selectedPlaceable: paid.counts[item] === undefined ? null : item });
   emit(step, "fixtureBuilt", { player: player.id, ...at, placed: id, item });
 }
 
 function placedTile(content: GameContent, player: PlayerState): TileDef | undefined {
   const item = content.items.find(({ id }) => id === player.selectedPlaceable);
-  return item?.kind === "placeable" ? content.tiles.find(({ id }) => id === item.places) : undefined;
+  if (item?.kind !== "placeable") return undefined;
+  const wanted = player.facing === "left" ? (item.mirrored ?? item.places) : item.places;
+  return content.tiles.find(({ id }) => id === wanted);
 }
