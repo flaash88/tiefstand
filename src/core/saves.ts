@@ -12,6 +12,7 @@ import {
   type ActorAction,
   type ActorState,
   type AttackAction,
+  type BasinState,
   type Blackout,
   type ChartState,
   type FormerLevel,
@@ -67,6 +68,7 @@ import { SOLO_PLAYER } from "./soloSession";
 import type { Step } from "./step";
 import { strand } from "./strandings";
 import { TRAIL_LENGTH } from "./unstick";
+import { fitBasins, fillNewBasins } from "./wheels";
 import type { World } from "./world";
 
 export type LoadResult = { readonly state: GameState; readonly savedAt: string } | { readonly problem: SaveProblem };
@@ -91,6 +93,7 @@ export function readSave(text: string, content: GameContent): LoadResult {
 
     const simulation = createSimulation(content);
     const step: Step = { content, worldOf: simulation.worldOf, events: [], state: fitToContent(save.state, content, simulation.worldOf) };
+    fillNewBasins(step);
     strand(step, "loaded");
     const { state } = step;
     // Was trotz allem nicht spielbar ist, soll hier auffallen und nicht mitten im Spiel.
@@ -174,6 +177,7 @@ function fitToContent(state: GameState, content: GameContent, worldOf: (state: G
       // Vor der Karte hat sich niemand gemerkt, wo das Meer stand. Am ersten Tag stand es dort, wo es immer beginnt.
       ...(!state.water.former && state.water.surfaceY > content.map.startSurfaceY && { former: [{ surfaceY: content.map.startSurfaceY, day: 1 }] }),
       pools: fitCells(state.water.pools, canBeWet),
+      ...(state.water.basins && { basins: fitBasins(content, state.water.basins) }),
       ...(state.water.spills && { spills: fitCells(state.water.spills, canBeWet) }),
       // Der frühere Stand gilt auch unter dem, was gerade im leeren Becken steht. Was davon nass werden kann, prüft der Regen.
       ...(state.water.drained && { drained: fitCells(state.water.drained, world.isInside) }),
@@ -440,6 +444,7 @@ const isWater = shape<Water>({
   pools: listOf(shape<ElementOf<Water["pools"]>>({ surfaceY: isNumber, cells })),
   spills: orMissing(listOf(shape<Spill>({ cells, secondsLeft: isPositiveOrZero }))),
   drained: orMissing(listOf(shape<DrainedPool>({ surfaceY: isNumber, cells, day: isCount }))),
+  basins: orMissing(listOf(shape<BasinState>({ wheel: isText, to: oneOf("full", "empty"), stands: orNull(oneOf("full", "empty")), surfaceY: isNumber }))),
   former: orMissing(listOf(shape<FormerLevel>({ surfaceY: isNumber, day: isCount }))),
 });
 

@@ -1,7 +1,7 @@
 /** Formate der Dateien in content/. Beschreibung mit Regeln: content/README.md. */
 
 import type { SpeciesId } from "./actors";
-import type { BossArena, BossDef } from "./boss";
+import type { Area, BossArena, BossDef } from "./boss";
 import type { CombatTuning, FoodDef, GadgetDef, SpeciesDef, WeaponDef } from "./combat";
 import type { ItemStack } from "./inventory";
 import type { PlacedKind } from "./placed";
@@ -313,6 +313,18 @@ export interface BedObject extends MapObjectBase {
   readonly kind: "bed";
 }
 
+/**
+ * Handrad an einem Becken: `interact` lässt das Wasser ab und wieder ein, beliebig oft. Es kommt aus dem Meer und nur, solange das
+ * noch so hoch steht wie am Anfang. Am Anfang ist das Becken voll.
+ */
+export interface WheelObject extends MapObjectBase {
+  readonly kind: "wheel";
+  /** Alles Offene in diesem Rechteck, voll bis zu seiner obersten Reihe. Rundum muss es dicht sein, auch zum Meer. */
+  readonly basin: Area;
+  /** So lange dauert es von voll bis leer. */
+  readonly seconds: number;
+}
+
 /** Alles andere, was herumsteht: Schachbrett, Becken, Bank. Was beim Benutzen passiert, steht in Quests und Dialogen. */
 export interface PropObject extends MapObjectBase {
   readonly kind: "prop";
@@ -332,6 +344,7 @@ export type MapObject =
   | StrandedObject
   | BossObject
   | BedObject
+  | WheelObject
   | PropObject;
 export type MapObjectKind = MapObject["kind"];
 
