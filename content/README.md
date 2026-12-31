@@ -146,7 +146,7 @@ in `gegner.json` und die Rezepte in `rezepte.json`.
 ## Kampf und Materialkette im Riff
 
 - Im Riff liegen 28 Stück Treibholz, 16 Stück Wrackblech und 20 Stück Segeltuch. Es wachsen
-  24 Algenfelder. Im Materialtest lassen sich Schleuse, beide Werkplätze, persönliche Ausrüstung
+  14 Algenfelder mit je zwei Fasern. Im Materialtest lassen sich Schleuse, beide Werkplätze, persönliche Ausrüstung
   und alle Bauteile aus diesen Funden bezahlen, auch mit einer zweiten Figur. Die zweite Figur
   nutzt das gemeinsame Material aus einer Truhe im Hafen.
 - Das Treibholz für die Bauten liegt vor allem an der Ostkante. Das westliche Wrackblech und die

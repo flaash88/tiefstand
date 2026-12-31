@@ -5,7 +5,7 @@
     {"id": "brittle-limestone", "solid": true, "climbable": false, "holdsWater": false, "mining": {"seconds": 0.05, "power": 1, "drops": [{"item": "limestone", "count": 1}]}},
     {"id": "coral", "solid": true, "climbable": false, "whenDry": "dead-coral"},
     {"id": "dead-coral", "solid": true, "climbable": false, "mining": {"seconds": 1.2, "power": 1, "drops": [{"item": "coral-fragment", "count": 1}]}},
-    {"id": "algae", "solid": false, "climbable": false, "growth": true, "mining": {"seconds": 0.6, "power": 0, "drops": [{"item": "algae-fiber", "count": 1}]}, "whenDry": "dry-algae"},
+    {"id": "algae", "solid": false, "climbable": false, "growth": true, "mining": {"seconds": 0.6, "power": 0, "drops": [{"item": "algae-fiber", "count": 2}]}, "whenDry": "dry-algae"},
     {"id": "dry-algae", "solid": false, "climbable": false, "growth": true},
     {"id": "planks", "solid": true, "oneWay": true, "climbable": false, "mining": {"seconds": 0.5, "power": 0, "drops": [{"item": "plank-platform", "count": 1}]}},
     {"id": "harbor-deck", "solid": true, "climbable": false},
