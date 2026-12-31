@@ -1,6 +1,7 @@
 import { IDLE_INPUT, STEP_SECONDS, type GameContent, type InputFrame, type PlayerId, type PlayerState } from "../contracts";
 import { blackOut, comeRound } from "./blackout";
 import { gather, secure } from "./bundles";
+import { slide } from "./clamp";
 import { keepBuilding, mine } from "./digging";
 import { bestTool } from "./inventory";
 import { airFactorOf, boostOf, createFighter, worksWithTool } from "./fighter";
@@ -46,11 +47,12 @@ export function stepPlayer(step: Step, before: PlayerState, input: InputFrame): 
   const wanted = walk ?? input;
   keepResting(step, before, wanted);
   const drive = isOut ? null : prepareFighter(step, id, wanted);
+  const hanging = slide(step, id, wanted);
   const ready = findPlayer(step.state, id) ?? before;
   // Bremst das Tempo, nicht die Eingabe: Sonst hielte sich auf der Leiter niemand mehr fest.
   const pace = paceOf(step.content, ready);
   const slowed = pace === 1 ? tuning : { ...tuning, runSpeed: tuning.runSpeed * pace, climbSpeed: tuning.climbSpeed * pace };
-  const move = movePlayer(ready, isOut ? IDLE_INPUT : wanted, world, slowed, STEP_SECONDS, drive);
+  const move = hanging ?? movePlayer(ready, isOut ? IDLE_INPUT : wanted, world, slowed, STEP_SECONDS, drive);
   // Die echte Eingabe merken: Wer beim Aufwachen noch eine Taste hält, hat sie nicht neu gedrückt.
   updatePlayer(step, id, { ...move.player, control: { ...move.player.control, lastInput: input } });
   if (move.jumped) emit(step, "playerJumped", { player: id });

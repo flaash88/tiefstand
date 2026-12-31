@@ -4,6 +4,7 @@ import {
   type ActorId,
   type GameContent,
   type GameState,
+  type ItemStack,
   type SpeciesAttack,
   type SpeciesDef,
   type StrandedState,
@@ -23,6 +24,8 @@ const WET_SECONDS = 15;
 export const FRICTION = 30;
 /** So nah an der Decke klebt er noch. */
 const CLING = 2 * EPSILON;
+/** An der Klemme vorbei hüpft er noch über eine Stufe, an die Decke kommt er nicht. */
+const PAST_CLIMB = 1.5;
 
 export const speciesOf = ({ species = [] }: GameContent, { species: id }: Pick<StrandedState, "species">): SpeciesDef | undefined =>
   species.find((def) => def.id === id);
@@ -109,16 +112,22 @@ export function knockDown(step: Step, actor: StrandedState): boolean {
   return true;
 }
 
+/** Die Hangklemme gibt ihn frei. */
+export function letLoose(step: Step, { id, leash }: StrandedState): void {
+  if (!leash) return;
+  updateStranded(step, id, { leash: null });
+  emit(step, "clampLoosened", { player: leash.player, gadget: leash.gadget, at: leash.at });
+}
+
 /** Besiegt oder gerettet: Er ist weg oder friedlich, und jeder bekommt seine Beute. */
 export function settle(step: Step, actor: StrandedState, outcome: "defeated" | "rescued"): void {
   emit(step, "strandedSettled", { ...nameOf(actor), outcome });
-  const pieces = actor.isOutwitted ? 2 : 1;
+  letLoose(step, actor);
   const def = speciesOf(step.content, actor);
   const at = { x: actor.position.x, y: actor.position.y - (def?.height ?? 0) / 2 };
   for (const { id, presence } of step.state.players) {
     if (presence === "gone") continue;
-    for (const { item, count } of def?.drops ?? []) {
-      const stack = { item, count: count * pieces };
+    for (const stack of def ? lootOf(def, actor.isOutwitted === true || outcome === "rescued") : []) {
       gather(step, id, stack);
       emit(step, "itemCollected", { player: id, ...stack, source: "loot", at });
     }
@@ -128,8 +137,18 @@ export function settle(step: Step, actor: StrandedState, outcome: "defeated" | "
     const others = encounters.filter(({ spawn }) => spawn !== actor.spawn);
     updateProgress(step, { encounters: [...others, { spawn: actor.spawn, outcome, day: step.state.clock.day }] });
   }
-  if (outcome === "rescued") updateStranded(step, actor.id, { isRescued: true, action: { phase: "idle", elapsedSeconds: 0, target: null } });
+  if (outcome === "rescued") updateStranded(step, actor.id, { isRescued: true, hooked: null, action: { phase: "idle", elapsedSeconds: 0, target: null } });
   else step.state = { ...step.state, actors: (step.state.actors ?? []).filter(({ id }) => id !== actor.id) };
+}
+
+/** Das zweite Stück. */
+export const bonusOf = ({ drops, bonus = drops }: SpeciesDef): readonly ItemStack[] => bonus;
+
+/** Was er zurücklässt, jede Sorte einmal. Das zweite Stück gibt es für die Schwäche oder fürs Retten, nie für beides. */
+function lootOf(def: SpeciesDef, hasBonus: boolean): ItemStack[] {
+  const counts = new Map<string, number>();
+  for (const { item, count } of hasBonus ? [...def.drops, ...bonusOf(def)] : def.drops) counts.set(item, (counts.get(item) ?? 0) + count);
+  return [...counts].map(([item, count]) => ({ item, count }));
 }
 
 export const countDown = (seconds: number) => (seconds <= STEP_SECONDS + EPSILON ? 0 : seconds - STEP_SECONDS);
@@ -180,7 +199,7 @@ export interface Travel {
 /** Bewegt ihn um einen Schritt und meldet, auf welcher Seite er gegen etwas Festes lief. Wer ruhig steht, kostet nichts. */
 export function move(step: Step, actor: StrandedState, def: SpeciesDef, world: World, { walk, leap }: Travel, climbs: boolean): -1 | 0 | 1 {
   const { gravity, maxFallSpeed } = step.content.tuning.player;
-  const { pull = null } = actor;
+  const { pull = null, leash } = actor;
   const isHeld = isClinging(actor, def, world);
   const isBlocked = (at: Vec2) => overlapsSolid(at, world, def);
   const isStanding = isBlocked({ x: actor.position.x, y: actor.position.y + CLING });
@@ -211,7 +230,18 @@ export function move(step: Step, actor: StrandedState, def: SpeciesDef, world: W
       vy = 0;
     }
   }
-  updateStranded(step, actor.id, { position: { x, y }, velocity: { x: vx, y: vy }, ...(pull && { pull: isPulled && bumped !== 0 ? null : pullOn(pull) }) });
+  let way = 0;
+  if (leash) {
+    // Die Leine hält ihn nur zurück. Fallen, näher kommen und an der Klemme vorbei zum Wasser kann er immer.
+    const isPast = (at: number) => (at - leash.at.x) * leash.side <= 0;
+    const distance = (at: Vec2) => Math.hypot(at.x - leash.at.x, at.y - leash.at.y);
+    const longest = Math.max(leash.length, distance(actor.position)) + EPSILON;
+    const isTooHigh = isPast(actor.position.x) ? y < leash.at.y - PAST_CLIMB : distance({ x: actor.position.x, y }) > longest;
+    if (y < actor.position.y && isTooHigh) [y, vy] = [actor.position.y, 0];
+    if (!isPast(x) && distance({ x, y: Math.min(y, actor.position.y) }) > longest) [x, vx] = [actor.position.x, 0];
+    way = Math.min(leash.length, distance({ x, y }));
+  }
+  updateStranded(step, actor.id, { position: { x, y }, velocity: { x: vx, y: vy }, ...(leash && { leash: { ...leash, length: way } }), ...(pull && { pull: isPulled && bumped !== 0 ? null : pullOn(pull) }) });
   return bumped;
 }
 /** So hoch springt er vor einer Stufe. */

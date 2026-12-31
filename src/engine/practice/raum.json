@@ -155,6 +155,8 @@
       "kind": "gadget",
       "use": {"kind": "pour", "charges": 2, "windupSeconds": 0.25, "recoverSeconds": 0.25, "fillSeconds": 0.5, "reach": 3, "width": 3}
     },
+    {"id": "ledge-clamp", "kind": "gadget", "use": {"kind": "clamp", "holdSeconds": 5, "ropeLength": 8, "descendSpeed": 4}},
+    {"id": "deflector-wedge", "kind": "gadget", "use": {"kind": "wedge", "reach": 3, "raiseSeconds": 0.5}},
     {"id": "algae-soup", "kind": "food", "heals": 25, "eatSeconds": 1.2, "boost": {"seconds": 300, "airBonusSeconds": 10}},
     {"id": "shell-shard", "kind": "material"},
     {"id": "crab-claw", "kind": "material"},
@@ -164,7 +166,7 @@
     {
       "id": "salt-crab", "behavior": "scuttle", "width": 1.5, "height": 0.8, "health": 24, "speed": 4, "wetSpeedFactor": 0.4, "sight": 8, "crustHits": 1, "hide": "shell", "weakness": "back",
       "attack": {"damage": 12, "reach": 1.5, "announceSeconds": 0.5, "attackSeconds": 0.2, "openSeconds": 0.7, "pauseSeconds": 1.2, "knockback": 5},
-      "drops": [{"item": "shell-shard", "count": 1}, {"item": "crab-claw", "count": 1}]
+      "drops": [{"item": "crab-claw", "count": 1}], "bonus": [{"item": "shell-shard", "count": 1}]
     },
     {
       "id": "spitting-star", "behavior": "cling", "width": 1, "height": 0.7, "health": 18, "speed": 1, "sight": 10, "hide": "soft", "weakness": "down",
@@ -177,7 +179,7 @@
       "drops": [{"item": "shell-shard", "count": 1}]
     }
   ],
-  "names": {"boat-hook": "Bootshaken", "salt-hammer": "Salzhammer", "harpoon": "Harpune", "oar-blade": "Ruderblatt", "bucket": "Schöpfeimer", "algae-soup": "Algensuppe", "shell-shard": "Panzersplitter", "crab-claw": "Schere", "venom-sac": "Giftblase"},
+  "names": {"boat-hook": "Bootshaken", "salt-hammer": "Salzhammer", "harpoon": "Harpune", "oar-blade": "Ruderblatt", "bucket": "Schöpfeimer", "ledge-clamp": "Hangklemme", "deflector-wedge": "Prallkeil", "algae-soup": "Algensuppe", "shell-shard": "Panzersplitter", "crab-claw": "Schere", "venom-sac": "Giftblase"},
   "texts": {
     "title": "Übungsraum",
     "keys": [["Alt + 1–6", "Lage"], ["R", "noch einmal"], ["N", "Nacht oder Tag"]],
