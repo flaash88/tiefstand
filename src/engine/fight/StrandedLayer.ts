@@ -133,7 +133,7 @@ export class StrandedLayer {
     for (const actor of actors) {
       const def = speciesOf(content, actor);
       if (!def) continue;
-      this.prepare(def);
+      this.prepare(def, actor.mark);
       const shown = this.shown.get(actor.id) ?? this.add(actor);
       if (isNewStep) {
         const step = (actor.position.x - shown.now.x) * (actor.facing === "left" ? -1 : 1);
@@ -212,13 +212,14 @@ export class StrandedLayer {
   }
 
   /** Ein Zustand kostet einige Millisekunden. Darum entsteht je Bild einer, lange bevor ihn jemand braucht. */
-  private prepare(def: SpeciesDef): void {
-    if (this.prepared.has(def.id)) return;
-    this.prepared.add(def.id);
-    if (def.behavior === "roll" && def.wetAttack) {
+  private prepare(def: SpeciesDef, mark?: string): void {
+    const name = `${def.id}-${mark ?? ""}`;
+    if (this.prepared.has(name)) return;
+    this.prepared.add(name);
+    if (!this.scene.textures.exists(stingTexture(def, 0)) && def.behavior === "roll" && def.wetAttack) {
       for (const [i, image] of drawSting(def, attackOf(def, { wet: true }).reach).entries()) addTexture(this.scene.textures, stingTexture(def, i), image);
     }
-    this.waiting.push(...likelyLooks(def).map((look) => ({ def, look })));
+    this.waiting.push(...likelyLooks(def, mark).map((look) => ({ def, look })));
     // Das allererste Bild muss sofort da sein.
     const [first] = this.waiting;
     if (first && this.pictures.size === 0) this.picturesOf(first.def, first.look);
