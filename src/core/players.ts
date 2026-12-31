@@ -8,7 +8,8 @@ import { airFactorOf, boostOf, createFighter, worksWithTool } from "./fighter";
 import { act, paceOf, prepareFighter } from "./fighting";
 import { look } from "./looking";
 import { isHeadUnderWater, isSwimming, movePlayer } from "./movement";
-import { isInHarbor, nearbyObject, spawnPoint } from "./objects";
+import { nearbyUsable, turnFitting } from "./fittings";
+import { isInHarbor, spawnPoint } from "./objects";
 import { isThreatened } from "./stranded";
 import { keepResting, nearbyRestPlace, rest } from "./resting";
 import { lieDown, sleepsUntil } from "./sleeping";
@@ -116,7 +117,8 @@ function interact(step: Step, id: PlayerId, rested: PlacedId | null): void {
   // Wer gerade ein Gespräch führt, tippt sich durch den Text und will nichts anderes auslösen.
   if (!player || step.state.dialogs.some(({ startedBy }) => startedBy === id)) return;
   const world = step.worldOf(step.state);
-  const object = nearbyObject(step.content, step.state, world, player);
+  const { object, fitting } = nearbyUsable(step.content, step.state, world, player);
+  if (fitting) return turnFitting(step, id, fitting.tile);
   if (!object) {
     const place = nearbyRestPlace(step.content, step.state, world, player);
     if (place && place.id === rested && sleepsUntil(step.content, step.state, { ...player, resting: rested }, false)) lieDown(step, id, place.id, false);

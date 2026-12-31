@@ -62,6 +62,7 @@ Diese Liste sorgt dafür, dass nichts Übliches vergessen wird. Sie stammt vom 2
 - [ ] Werte und Vergleich mit dem, was man trägt (F17, M22)
 - [ ] Figur und Ausrüstung in der Tasche, „Gebraucht für“, Sortieren (M22, M23)
 - [ ] Werkplätze im Fenster, Schattenrisse für Unbekanntes, ×1, ×5 und Max als Knöpfe (M22)
+- [x] Nähtisch, Wände, Tür, Geländer, Laterne und Wegzeichen lassen sich bauen und benutzen (F17, erster Teil)
 - [ ] Rund 21 Rezepte im Riff, mit Nähtisch und Truhe (F17, M23, K12)
 
 ## Bis zum Test zu zweit

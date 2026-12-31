@@ -158,6 +158,7 @@
     "harbor": "Benutzen",
     "spawn": "Benutzen"
   },
+  "fittings": { "open": "Öffnen", "close": "Schließen", "turn": "Drehen", "blocked": "Da steht noch jemand in der Tür." },
   "bag": {
     "close": "Schließen",
     "tabs": { "carried": "Dabei", "craft": "Craften", "build": "Bauen" },
@@ -212,6 +213,8 @@
     "isNew": "neu",
     "harborOnly": "Geht nur im Haus.",
     "stationMissing": "Dafür fehlt im Haus noch der Werkplatz.",
+    "buildStation": "{station} aufbauen",
+    "stations": { "sewing-table": "Nähtisch", "kitchen": "Küche" },
     "oneIsEnough": "Einmal genügt.",
     "many": "Rechtsklick: gleich mehrere."
   },

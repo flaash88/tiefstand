@@ -1,5 +1,5 @@
 import type * as Phaser from "phaser";
-import { TILE_SIZE, type Atmosphere, type GameState } from "../contracts";
+import { TILE_SIZE, type Atmosphere, type GameState, type TileDef } from "../contracts";
 import type { World } from "../core/world";
 import { DEPTH } from "./depth";
 import type { Stage } from "./Stage";
@@ -14,14 +14,21 @@ export class WaterLayer {
     private readonly scene: Phaser.Scene,
     private readonly stage: Stage,
     private readonly snap: (value: number) => number,
+    private readonly isPiece: (tile: TileDef) => boolean,
   ) {}
 
   update(area: TileArea, world: World, { water }: GameState, colors: Atmosphere): void {
     this.used = 0;
     const surfaceRow = Math.floor(water.surfaceY);
     const sea = world.sea();
+    /** Fels ist unter dem Meeresspiegel überall blau. Eine Wand oder Tür nur, wo auch Wasser an ihr steht, sonst sähe ein trockenes Haus nass aus. */
+    const isTinted = (x: number, y: number) => {
+      const def = world.defAt(x, y);
+      if (!def || !this.isPiece(def)) return world.isSolid(x, y);
+      return (def.holdsWater ?? def.solid) && [0, 1].some((side) => world.isWetBehind(x + side, y + 0.5) || world.isWetBehind(x + side - 0.001, y + 0.5));
+    };
     for (let y = area.top; y <= area.bottom; y++) {
-      const inSea = (x: number) => y >= surfaceRow && (sea[world.indexOf(x, y)] === 1 || world.isSolid(x, y));
+      const inSea = (x: number) => y >= surfaceRow && (sea[world.indexOf(x, y)] === 1 || isTinted(x, y));
       const isPool = (x: number) => !world.isSolid(x, y) && world.isInPool(x, y);
       // Ein Restsee steht auch dann voll, wenn das Meer daneben gerade durch dieselbe Reihe sinkt.
       this.addStrips(area, y, y, (x) => isPool(x), colors);

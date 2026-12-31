@@ -1,6 +1,7 @@
 import { STEP_SECONDS, type InputFrame, type PlayerId, type PlayerState } from "../contracts";
 import { worksWithTool } from "./fighter";
 import { EPSILON } from "./geometry";
+import { nearbyFitting } from "./fittings";
 import { aimedObject } from "./objects";
 import { findPlayer, updatePlayer, type Step } from "./step";
 import { isThreatened } from "./stranded";
@@ -36,7 +37,8 @@ export function look(step: Step, before: PlayerState, input: InputFrame): void {
 
 function lookLeft({ content, state, worldOf }: Step, player: PlayerState, input: InputFrame): number {
   if (!input.aim) return 0;
-  const isUsing = input.interact && aimedObject(content, state, worldOf(state), player) !== null;
+  const world = worldOf(state);
+  const isUsing = input.interact && (aimedObject(content, state, world, player) !== null || nearbyFitting(content, world, player)?.isAimed);
   if (input.aimMoved || input.mine || input.build || isUsing) return LOOK_SECONDS;
   const before = player.control.lookSeconds ?? 0;
   // Wer im Kampf ruhig auf einen Gegner zielt, dreht ihm nicht plötzlich den Rücken zu.

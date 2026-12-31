@@ -478,6 +478,14 @@ Jedes gibt es je Figur einmal, es geht nie verloren und verbraucht sich nicht. *
 | Schleusentor (hält Wasser) | 3 Wrackblech, 2 Kalk. Mit 1 Uhrwerk geht es von selbst auf, 3 bis 20 Sekunden nach dem Aufziehen. |
 | Seilrutsche | 2 Tauwerk, 1 Eisen. Ilja zeigt sie an zwei Wrackmasten, in der Stadt steigt man dann von Dach zu Dach um. |
 
+**So benehmen sie sich:**
+
+- **Tür:** zwei Felder hoch, steht auf festem Boden. E oder Rechtsklick öffnet und schließt sie. Zu hält sie Gegner, Wasser und Licht auf, offen nur das Wasser. Solange jemand darin steht, geht sie nicht zu.
+- **Geländer** braucht festen Boden, man geht davor vorbei. Wer den Boden unter Tür oder Geländer abbaut, bekommt beides mit zurück.
+- **Laterne:** leuchtet 8 Felder weit, um Ecken weniger, durch Wände nicht. Nachts und in Höhlen zählt sie am meisten. Stehen mehrere beisammen, wird es weiter hell, aber nicht greller.
+- **Wegzeichen** zeigt beim Setzen dorthin, wohin die Figur schaut. E dreht es um ein Viertel. Mit der Maus muss man darauf zeigen, sonst böte jedes am Weg seine Taste an.
+- **Aufgebaut werden Werkplätze im Craften-Fenster:** Fehlt einem Rezept im Haus der Werkplatz, steht dort sein Preis, und der Knopf baut ihn auf.
+
 Die Zahl in Klammern ist die Stückzahl. In der zweiten Welle kommen **Rinne und Rohr** dazu: Damit leitet man vorhandenes Wasser aus einem Becken weiter. Neues Wasser entsteht dabei nie.
 
 ### Einrichtung
