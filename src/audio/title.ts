@@ -2,7 +2,7 @@ import type { MountedAudio } from "../contracts/modules";
 import { watchPresence } from "../engine/presence";
 import type { Rendered } from "./library";
 import { MUSIC_RATE } from "./music/fragments";
-import { createVolumes, loudnessOf } from "./volume";
+import { createVolumes } from "./volume";
 
 const LEVEL = 0.4;
 /** Erst sieht man das Haus, dann hört man etwas. */
@@ -16,7 +16,7 @@ const GESTURES = ["pointerdown", "pointerup", "keydown"] as const;
 /** Die halbe Titelmelodie, leise hinter dem Startbildschirm. Der Browser erlaubt sie oft erst nach der ersten Taste. */
 export function mountTitleMusic(): MountedAudio {
   const volumes = createVolumes(() => window.localStorage);
-  const loudness = LEVEL * loudnessOf(volumes.read("all")) * loudnessOf(volumes.read("music"));
+  const loudness = LEVEL * volumes.loudnessOf("all") * volumes.loudnessOf("music");
   const listeners = new AbortController();
   let context: AudioContext | null = null;
   let level: GainNode | null = null;
