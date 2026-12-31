@@ -76,6 +76,16 @@ export function dropFocus(): void {
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
 }
 
+/** Tab geht in einem Fenster im Kreis, nie in eines dahinter. Liefert, ob der Schritt damit schon getan ist. */
+export function keepFocusIn(box: HTMLElement, isBack: boolean): boolean {
+  const stops = [...box.querySelectorAll<HTMLElement>("button:enabled, input:enabled")].filter((part) => part.offsetParent !== null && part.tabIndex >= 0);
+  const { activeElement } = document;
+  const [first, last] = isBack ? [stops.at(-1), stops[0]] : [stops[0], stops.at(-1)];
+  if (box.contains(activeElement) && activeElement !== last) return false;
+  first?.focus();
+  return true;
+}
+
 /**
  * `scale`: So viele CSS-Pixel ist ein Grafikpixel groß. Immer ganzzahlig, sonst werden Pixel ungleich. In Fenstern, die mit der
  * Größe der Anzeige wachsen, rückt das Stylesheet ihn auf ganze Bildpunkte des Geräts (`--p3` für drei, siehe size.ts).

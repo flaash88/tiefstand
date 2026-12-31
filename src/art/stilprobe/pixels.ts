@@ -99,6 +99,11 @@ export class Canvas {
     this.pixels[index] = (Math.round(cover * 255) << 24) | mix(under & 0xffffff, color, step / cover);
   }
 
+  /** Übernimmt alles von einer gleich großen Fläche, auch das Durchsichtige. */
+  copyFrom(other: Canvas): void {
+    this.pixels.set(other.pixels);
+  }
+
   rect(x: number, y: number, width: number, height: number, color: Color): void {
     for (let dy = 0; dy < height; dy++) for (let dx = 0; dx < width; dx++) this.set(x + dx, y + dy, color);
   }

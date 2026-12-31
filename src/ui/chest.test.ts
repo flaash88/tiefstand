@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { IDLE_INPUT, type GameState, type ItemDef, type MapObject, type StorageState } from "../contracts";
 import { createSoloSession } from "../core/soloSession";
 import { testContent, testItems, testMap } from "../core/testContent";
+import { isAtHand, usesOf } from "./carried";
 import { createHands } from "./hands";
 import { settled } from "./places";
 import { crafterOf, miningRefusal, ownPlayer, recipeView } from "./views";
@@ -33,6 +34,12 @@ describe("Truhe in der Oberfläche", () => {
     expect(recipeView(content, ladder, ownPlayer(game), true).status).toBe("missingItems");
     expect(recipeView(content, ladder, crafterOf(game), true)).toMatchObject({ status: "ready", cost: [{ need: 2, have: 2 }] });
     expect(ownPlayer(game).inventory.counts).toEqual({ chalk: 1 });
+  });
+
+  it("zählt auch unter „Brauchst du für“ mit, was im Hafen in der Truhe liegt", () => {
+    const game = session({ chalk: 1 }, [chest({ chalk: 1 })]);
+    const isReady = (player: typeof crafterOf) => usesOf({ ...content, recipes: content.recipes.slice(0, 1) }, "chalk", player(game), true).some(isAtHand);
+    expect([isReady(ownPlayer), isReady(crafterOf)]).toEqual([false, true]);
   });
 
   it("liefert denselben Vorrat, solange sich nichts ändert", () => {

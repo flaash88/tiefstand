@@ -80,8 +80,8 @@ export function surfaceRuns(area: TileArea, world: World, { surfaceY, pools }: W
   const seaRow = Math.floor(surfaceY);
   collect(surfaceY, (x) => sea[world.indexOf(x, seaRow)] === 1);
   for (const { surfaceY: top, cells } of pools) {
-    const columns = new Set(cells.filter(({ y }) => y === top).map(({ x }) => x));
-    collect(top, (x) => columns.has(x));
+    const columns = cells.filter(({ y }) => y === top).map(({ x }) => x);
+    collect(world.poolTop(columns[0] ?? 0, top), (x) => columns.includes(x));
   }
   return runs;
 }

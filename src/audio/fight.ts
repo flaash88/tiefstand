@@ -29,7 +29,7 @@ type Tool = "hook" | "hammer" | "harpoon" | "oar";
 
 const TOOLS: Readonly<Record<ItemId, Tool>> = { "boat-hook": "hook", "salt-hammer": "hammer", harpoon: "harpoon", "oar-blade": "oar" };
 /** Eine Waffe, die noch niemand kennt, klingt nach Haken. */
-const toolOf = (weapon: ItemId): Tool => TOOLS[weapon] ?? "hook";
+export const toolOf = (weapon: ItemId): Tool => TOOLS[weapon] ?? "hook";
 const WARNINGS: Readonly<Record<SpeciesBehavior, FightSound>> = { scuttle: "warn-crab", cling: "warn-star", roll: "warn-urchin" };
 
 /** Ein schwerer Schlag ist lauter und tiefer. */
@@ -62,6 +62,12 @@ const SCUTTLE = 0.15;
 const ROLL = 0.2;
 const SIP = 0.42;
 const MOVING = 0.4;
+/** Alle so viele Sekunden läuft beim Abseilen ein Stück Leine durch die Hände. */
+const ROPE_RUNS = 0.21;
+/** So lange vor dem Ende rutscht die Klemme hörbar. Dann zittert sie auch. */
+const CLAMP_SLIPS = 1;
+/** Zu dem Klang des Igels an der Wand federt der Keil. Beides voll wäre ein Brei. */
+const CRASH_ON_WEDGE = 0.45;
 /** Ein Igel geht auf vielen Stacheln: tiefer und leiser als eine Krabbe. */
 const ON_SPINES = { gain: 0.7, pitch: 0.7 } as const;
 /** Darunter hört man das Leben am Atem, als Anteil. Dieselbe Schwelle wie bei `healthLow`. */
@@ -100,6 +106,10 @@ export function createFight(game: Game, ears: Ears): Fight {
   const heardAt = new Map<string, number>();
   const strained = new Set<PlayerId>();
   const sips = new Map<PlayerId, number>();
+  /** An welcher Leine es schon ächzt. */
+  const slipping = new Map<ActorId, Sounding | null>();
+  /** Wer gerade an einem Keil abgeprallt ist, und wann. */
+  const bounced = new Map<ActorId, number>();
 
   const stranded = () => (game.state.actors ?? []).filter((actor): actor is StrandedState => actor.kind === "stranded");
   const speciesOf = (id: SpeciesId) => content.species?.find((species) => species.id === id);
@@ -231,7 +241,7 @@ export function createFight(game: Game, ears: Ears): Fight {
       if (speciesOf(species)?.behavior === "cling") falling.set(actor, { since: game.state.tick, hasSunk: false });
       else ears.at("topple", at);
     }),
-    events.on("strandedCrashed", ({ at }) => ears.at("crash", at)),
+    events.on("strandedCrashed", ({ actor, at }) => ears.at("crash", at, bounced.get(actor) === game.state.tick ? { gain: CRASH_ON_WEDGE } : undefined)),
     events.on("strandedSettled", ({ actor, outcome, at }) => {
       callOff(actor);
       falling.delete(actor);
@@ -249,6 +259,16 @@ export function createFight(game: Game, ears: Ears): Fight {
     // Voll. Der Klang dazu läuft schon und darf ausklingen.
     events.on("gadgetFilled", ({ player }) => void filling.delete(player)),
     events.on("gadgetEmpty", ({ player }) => byPlayer(player, "empty")),
+
+    events.on("clampSet", ({ at }) => ears.at("clamp-bite", at)),
+    events.on("clampLoosened", ({ at }) => ears.at("clamp-free", at)),
+    events.on("wedgeSet", ({ x, y }) => ears.at("wedge-set", { x: x + 0.5, y: y + 0.5 })),
+    events.on("wedgeFolded", ({ actor, at }) => {
+      bounced.clear();
+      bounced.set(actor, game.state.tick);
+      ears.at("wedge-bounce", at);
+    }),
+    events.on("wedgeRaised", ({ player }) => byPlayer(player, "wedge-raise")),
 
     // In der Pause steht die Ankündigung still. Danach muss man sie noch einmal hören, sonst käme der Angriff ohne Ton.
     events.on("gamePaused", () => [...warnings.keys()].forEach(callOff)),
@@ -315,6 +335,7 @@ export function createFight(game: Game, ears: Ears): Fight {
         byPlayer(id, "strain", { pitch: STRAIN_PITCH[toolOf(action.weapon)] });
       }
     }
+    if (player.rope && player.velocity.y > MOVING && isDue(`rope-${id}`, ROPE_RUNS)) byPlayer(id, "rope-run");
     if (action?.kind === "fill") {
       if (!filling.has(id)) filling.set(id, byPlayer(id, "fill"));
     } else if (filling.has(id)) {
@@ -331,10 +352,26 @@ export function createFight(game: Game, ears: Ears): Fight {
     byPlayer(id, "sip");
   };
 
+  /** Kurz bevor die Klemme nachgibt, hört man es. Übernimmt jemand die Leine, hört es sofort auf. */
+  const clamps = () => {
+    const seen = new Set<ActorId>();
+    for (const { id, leash } of stranded()) {
+      if (!leash || leash.secondsLeft > CLAMP_SLIPS) continue;
+      seen.add(id);
+      if (!slipping.has(id)) slipping.set(id, ears.at("clamp-slip", leash.at));
+    }
+    for (const [id, sounding] of slipping) {
+      if (seen.has(id)) continue;
+      sounding?.cut();
+      slipping.delete(id);
+    }
+  };
+
   return {
     update(isSubmerged) {
       checkWarnings();
       footfalls();
+      clamps();
       for (const player of game.state.players) if (player.presence !== "gone") efforts(player);
       const own = playerOf(game.localPlayer);
       const weakness = own ? weaknessOf(own) : 0;

@@ -1,0 +1,122 @@
+/* Die Karte: links das Blatt, rechts die Auswahl, unten die Tasten. Dunkle Schrift auf hellem Papier gibt es nur hier. */
+
+/* Was sonst am Rand steht, schimmerte unter den Tasten durch. */
+#ui.chart-open > :not(.chart, .pause, .rotate) { visibility: hidden !important; }
+
+.chart {
+  --gutter: 20px;
+  --rail: 262px;
+  --page: #ece2c8;
+  --page-ink: #1f2d36;
+  position: absolute;
+  inset: 0;
+  pointer-events: auto;
+  touch-action: none;
+  cursor: var(--cursor-arrow);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) calc(var(--rail) * var(--size));
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 12px var(--gutter);
+  box-sizing: border-box;
+  padding: var(--gutter) var(--gutter) 12px;
+  background: rgb(6 17 24 / 0.94);
+  animation: appear 0.14s ease-out;
+}
+.chart-desk { min-width: 0; min-height: 0; overflow: visible; }
+.sheet { position: relative; overflow: hidden; box-shadow: 0 0 0 3px #2a2418, 0 12px 0 rgb(0 0 0 / 0.35); }
+.sheet > canvas { cursor: crosshair; }
+.sheet > canvas.on-sign { cursor: pointer; }
+#ui .chart-title { position: absolute; left: 50px; top: 18px; margin: 0; pointer-events: none; color: var(--page-ink); font: 400 var(--t3)/1 var(--pixel); }
+#ui .chart-when { position: absolute; left: 51px; top: 58px; pointer-events: none; color: #4b5a5c; font-size: calc(13px * var(--size)); font-weight: 600; }
+
+/* Manche Wörter liegen auf Linien. Der helle Rand hält sie frei. */
+.chart-labels { position: absolute; inset: 0; pointer-events: none; }
+.chart-labels span {
+  --r: 2px;
+  position: absolute;
+  left: 0;
+  top: 0;
+  white-space: nowrap;
+  color: var(--page-ink);
+  font-size: calc(13px * var(--size));
+  font-weight: 700;
+  line-height: 1.2;
+  text-shadow:
+    var(--r) 0 var(--page), calc(-1 * var(--r)) 0 var(--page), 0 var(--r) var(--page), 0 calc(-1 * var(--r)) var(--page),
+    var(--r) var(--r) var(--page), calc(-1 * var(--r)) var(--r) var(--page), var(--r) calc(-1 * var(--r)) var(--page), calc(-1 * var(--r)) calc(-1 * var(--r)) var(--page),
+    3px 0 var(--page), -3px 0 var(--page), 0 3px var(--page), 0 -3px var(--page),
+    0 0 4px var(--page), 0 0 4px var(--page), 0 0 5px var(--page);
+}
+.chart-labels .hidden { visibility: hidden; }
+.chart-labels .of-staff { color: #4b5a5c; font-size: calc(12px * var(--size)); font-weight: 600; }
+.chart-labels .of-sea { color: #1e5c66; }
+.chart-labels .of-quest { color: #8f4a07; font-size: calc(15px * var(--size)); }
+
+.chart-word { position: absolute; left: 0; top: 0; display: grid; gap: 8px; width: 232px; padding: 11px 13px; }
+#ui .chart-word input { all: unset; box-sizing: border-box; width: 100%; padding: 6px 9px; font-size: 16px; color: var(--salt); background: #081620; box-shadow: 0 0 0 2px var(--line); cursor: text; user-select: text; -webkit-user-select: text; }
+#ui .chart-word input:focus { box-shadow: 0 0 0 2px var(--brass); }
+.chart-word small { display: flex; align-items: center; gap: 7px; font-size: 13px; color: var(--salt-dim); }
+#ui .chart-word.hidden { display: none; }
+#ui .chart-note { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); padding: 8px 14px; font-weight: 700; }
+
+/* ---- Auswahl ---- */
+
+.chart-rail { box-sizing: border-box; width: var(--rail); max-height: 100%; align-self: start; display: flex; flex-direction: column; padding: 14px 15px; cursor: var(--cursor-arrow); }
+.chart-rail > * { flex: none; }
+#ui .chart-rail :is(h3, .levels-switch) { margin: 0 0 9px; font: 700 13px/1.2 var(--plain); color: var(--line-text); }
+/* Viele Aufgaben rollen in sich. Zeichen und Wasserstände bleiben immer im Bild. */
+.chart-quests { flex: 0 1 auto !important; min-height: 74px; overflow-y: auto; overscroll-behavior: contain; margin: -4px -6px 12px; padding: 4px 6px; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+#ui .chart-rail .quests-paused { gap: 10px; }
+#ui .chart-rail .quests-paused .quest { gap: 0 8px; padding: 8px 10px 9px; }
+#ui .chart-rail .quests-paused .quest[aria-pressed="true"] { --frame: var(--brass); border-color: transparent; background: #56380f; }
+#ui .chart-rail .quests-paused .quest strong { margin: 0; font: 700 14px/1.25 var(--plain); }
+#ui .chart-rail .quests-paused .quest small { font: 700 12px/1.4 var(--plain); }
+#ui .chart-rail .quests-paused .quest p { margin-top: 2px; font-size: 12.5px; line-height: 1.35; color: var(--salt-dim); }
+#ui .chart-rail .quests-paused .quest[aria-pressed="true"] p { color: #dccfb0; }
+#ui .chart-rail .link { min-height: 24px; font-size: 12.5px; }
+.sign-choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; margin: 3px 3px 18px; }
+#ui .sign-choice { --frame: var(--line-dim); position: relative; height: 42px; background: #ece2c8; box-shadow: var(--edge); }
+#ui .sign-choice[aria-pressed="true"] { --frame: var(--brass); background: #fff6dd; }
+.sign-choice canvas { width: calc(9 * var(--p2, 2px)); height: calc(9 * var(--p2, 2px)); }
+.sign-choice kbd { position: absolute; left: 0; top: 0; padding: 0 4px; font-size: 10.5px; background: #c9bd9c; }
+.sign-choice[aria-pressed="true"] kbd { background: var(--brass); }
+#ui .levels-switch { display: flex; justify-content: space-between; align-items: center; width: 100%; margin-bottom: 5px; }
+#ui .levels-switch:hover { color: var(--salt); }
+.chart-levels p { display: flex; align-items: center; gap: 9px; padding: 3px 0 !important; font-size: 13px; }
+.chart-levels span { flex: 1; }
+.chart-levels i { width: 28px; border-top: 3px dashed var(--sea); }
+.chart-levels .now i { border-top-style: solid; }
+.chart-levels.off p:not(.now) { opacity: 0.45; }
+.chart-levels small { font-size: 12.5px; color: var(--salt-dim); }
+
+/* ---- Tasten ---- */
+
+.chart-foot { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; min-height: 26px; color: var(--salt-dim); font-size: 12.5px; }
+.chart-foot > div { display: flex; flex-wrap: wrap; gap: 4px 17px; }
+.chart-foot kbd { margin-right: 7px; }
+.chart[data-hand="mouse"] .by-keys, .chart[data-hand="keys"] .by-mouse { display: none; }
+#ui .chart-close { display: flex; align-items: center; color: var(--salt); font-weight: 700; }
+#ui .chart.hidden { display: none; }
+
+@media (min-width: 1700px) and (min-height: 900px) {
+  .chart { --gutter: 36px; --rail: 330px; gap: 20px 36px; padding-bottom: 20px; }
+  #ui .chart-title { left: 66px; top: 26px; font-size: var(--t4); }
+  #ui .chart-when { left: 68px; top: 80px; font-size: calc(15px * var(--size)); }
+  .chart-labels span { font-size: calc(15px * var(--size)); }
+  .chart-labels .of-staff { font-size: calc(13px * var(--size)); }
+  .chart-labels .of-quest { font-size: calc(17px * var(--size)); }
+  .chart-rail { padding: 22px 23px; }
+  #ui .chart-rail :is(h3, .levels-switch) { margin-bottom: 12px; font-size: 15px; }
+  .chart-quests { margin-bottom: 20px; }
+  #ui .chart-rail .quests-paused .quest { padding: 11px 13px 12px; }
+  #ui .chart-rail .quests-paused .quest strong { font-size: 16px; }
+  #ui .chart-rail .quests-paused .quest small { font-size: 13px; }
+  #ui .chart-rail :is(.quests-paused .quest p, .link) { font-size: 13.5px; }
+  .sign-choices { gap: 12px; margin-bottom: 28px; }
+  #ui .sign-choice { height: 58px; }
+  .sign-choice canvas { width: calc(9 * var(--p3, 3px)); height: calc(9 * var(--p3, 3px)); }
+  .chart-levels p { padding: 5px 0 !important; font-size: 15px; }
+  .chart-levels small { font-size: 13.5px; }
+  .chart-foot { font-size: 14px; }
+  .chart-foot > div { gap: 4px 27px; }
+}

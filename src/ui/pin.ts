@@ -6,7 +6,7 @@ import { el, pixelArt, replay, setVar } from "./dom";
 import type { Memory } from "./memory";
 import { createInTheWay } from "./place";
 import { pinView } from "./recipes";
-import { itemDef, itemName } from "./views";
+import { itemDef, itemName, pricedFor } from "./views";
 
 /** So lange steht es nach dem Craften noch da. */
 const DONE_MS = 1800;
@@ -49,7 +49,7 @@ export function createPin(game: GameHandle, memory: Memory, chipsBottom: () => n
     node,
     update(player, inHarbor) {
       const { pinned } = memory.now();
-      const recipe = content.recipes.find(({ id }) => id === pinned);
+      const recipe = pricedFor(game).recipes.find(({ id }) => id === pinned);
       const view = recipe ? pinView(content, recipe, player, inHarbor, game.state.progress.stations) : null;
       if (!recipe || !view) {
         // Gefunden statt gecraftet, oder ein Rezept, das es nicht mehr gibt.

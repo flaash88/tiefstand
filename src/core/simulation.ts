@@ -31,9 +31,11 @@ import { isThreatened } from "./stranded";
 import { nearbyRestPlace } from "./resting";
 import { sleepsUntil } from "./sleeping";
 import { strand } from "./strandings";
+import { moveIn } from "./reunion";
 import { advanceProjectiles } from "./projectiles";
 import { advanceWater } from "./water";
 import { raiseWedges } from "./wedge";
+import { advanceWheels, fillNewBasins } from "./wheels";
 import { createWorld, type World } from "./world";
 
 export interface StepRequest {
@@ -131,6 +133,7 @@ export function createSimulation(content: GameContent): Simulation {
         },
       };
       const step: Step = { content, worldOf, events: [], state };
+      fillNewBasins(step);
       strand(step, "start");
       return step.state;
     },
@@ -152,10 +155,12 @@ export function createSimulation(content: GameContent): Simulation {
       }
 
       advanceProjectiles(step);
+      advanceWheels(step);
       advanceWater(step);
       advanceBundles(step);
       collectGifts(step);
       strand(step);
+      moveIn(step);
       raiseWedges(step);
       advanceActors(step);
       advanceBosses(step);

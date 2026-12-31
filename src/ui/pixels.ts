@@ -80,6 +80,21 @@ const MENU = draw([
 ]);
 export const drawMenu = () => MENU;
 
+/** Gefaltetes Blatt mit einem Weg und einem Kreuz darauf. */
+const CHART = draw([
+  "xxx......xxx.",
+  "xxxxx..xxxxxx",
+  "xxxxxxxxxxbxb",
+  "xooxxxxxxxxbx",
+  "xxxooxxxxxbxb",
+  "xxxxxoxoxxxxx",
+  "xxxxxxxxoxxxx",
+  "xxxxxxxxxxxxx",
+  "xxx.xxxxxxxxx",
+  ".....xxxx.xxx",
+]);
+export const drawChartSign = () => CHART;
+
 const MOUSE = [
   "...ooooo...",
   ".oollorroo.",

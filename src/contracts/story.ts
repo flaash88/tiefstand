@@ -5,6 +5,7 @@
 
 import type { EncounterState, SpeciesBehavior } from "./combat";
 import type { ItemStack } from "./inventory";
+import type { BasinLevel } from "./water";
 import type {
   DecisionId,
   DecisionOptionId,
@@ -50,6 +51,8 @@ export type Condition =
   | { readonly is: "quest"; readonly quest: QuestId; readonly status: QuestStatus }
   | { readonly is: "sluiceRepaired"; readonly sluice: ObjectId }
   | { readonly is: "sluiceOpened"; readonly sluice: ObjectId }
+  /** Das Becken an diesem Handrad ist ganz leer oder ganz voll. Läuft gerade Wasser, gilt keines von beiden. */
+  | { readonly is: "basin"; readonly wheel: ObjectId; readonly stands: BasinLevel }
   | { readonly is: "collected"; readonly pickup: ObjectId }
   | { readonly is: "stationBuilt"; readonly station: StationId }
   | { readonly is: "voiceFound"; readonly voice: VoiceId }

@@ -17,6 +17,8 @@ export interface Spot {
   readonly dripping: number;
   /** Sekunden, seit das Meer zur Ruhe gekommen ist, siehe `LoweringTime`. */
   readonly since: number;
+  /** Heute Abend ist der Hafen stiller, siehe `isMourning`. */
+  readonly isMourning?: boolean;
 }
 
 export interface Murmur {
@@ -42,12 +44,16 @@ const isStill = ({ calm }: Spot) => calm < 0.35;
 const GULLS_RETURN = 50;
 const outside = (spot: Spot) => !spot.isSubmerged && !isStill(spot);
 
+/** So viel bleibt vom Hafen an einem stillen Abend. */
+const HUSHED = 0.45;
+const harbor = ({ isAtHarbor, isMourning }: Spot) => (isAtHarbor ? (isMourning ? HUSHED : 1) : 0);
+
 const HABITS: Readonly<Partial<Record<SoundName, Habit>>> = {
-  creak: { from: "deck", every: [6, 14], gain: (spot) => (spot.isAtHarbor && outside(spot) ? 0.7 + 0.3 * spot.wind : 0) },
-  rope: { from: "mast", every: [2.5, 7], gain: (spot) => (spot.isAtHarbor && outside(spot) ? 0.45 + 0.55 * spot.wind : 0), rush: ({ wind }) => 0.6 + wind },
+  creak: { from: "deck", every: [6, 14], gain: (spot) => (outside(spot) ? harbor(spot) * (0.7 + 0.3 * spot.wind) : 0) },
+  rope: { from: "mast", every: [2.5, 7], gain: (spot) => (outside(spot) ? harbor(spot) * (0.45 + 0.55 * spot.wind) : 0), rush: ({ wind }) => 0.6 + wind },
   // Ohne Wasser unter den Brettern gluckst auch nichts.
   lap: { from: "deck", every: [1.6, 4.2], gain: (spot) => (spot.isAtHarbor && outside(spot) && spot.waves > 0.25 ? spot.waves : 0) },
-  gull: { from: "far", every: [35, 95], gain: (spot) => (spot.isDay && outside(spot) && spot.since > GULLS_RETURN && spot.enclosed < 0.6 ? (spot.isAtHarbor ? 0.5 : 0.35) : 0) },
+  gull: { from: "far", every: [35, 95], gain: (spot) => (spot.isDay && !spot.isMourning && outside(spot) && spot.since > GULLS_RETURN && spot.enclosed < 0.6 ? (spot.isAtHarbor ? 0.5 : 0.35) : 0) },
   tick: { from: "near", every: [2.2, 8], gain: (spot) => (spot.isDriedUp && outside(spot) ? 1 - 0.4 * spot.enclosed : 0) },
   trickle: { from: "near", every: [13, 34], gain: (spot) => (spot.isDriedUp && outside(spot) ? 1 : 0) },
   drip: {

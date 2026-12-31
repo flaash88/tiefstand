@@ -29,9 +29,11 @@ html[data-cursor="none"] { cursor: none; }
 #ui[data-controls="keys"] .materials .chip { pointer-events: auto; }
 /* Tasche und Menü nebeneinander, das Material davor. */
 #ui[data-controls="keys"] .menu-button { top: calc(var(--top) + 2px); }
-#ui[data-controls="keys"] .bag-button { right: calc(var(--right) + 72px); }
-#ui[data-controls="keys"] .materials { right: calc(var(--right) + 142px); max-width: calc(var(--vw) / 2 - 300px); }
-#ui[data-controls="keys"].side-open :is(.menu-button, .bag-button) { display: grid; }
+#ui[data-controls="keys"] .chart-button { position: absolute; top: calc(var(--top) + 2px); right: calc(var(--right) + 72px); }
+#ui[data-controls="keys"] .bag-button { right: calc(var(--right) + 142px); }
+#ui[data-controls="keys"] .materials { right: calc(var(--right) + 212px); max-width: calc(var(--vw) / 2 - 370px); }
+#ui[data-controls="keys"].side-open :is(.menu-button, .chart-button, .bag-button) { display: grid; }
+#ui[data-controls="touch"] .chart-button, #ui.talking .chart-button { display: none; }
 /* Im Craften-Fenster steht das Material selbst. */
 #ui[data-controls="keys"].side-open:not(.desk-open) .materials { display: grid; }
 
@@ -91,6 +93,12 @@ html[data-cursor="none"] { cursor: none; }
 .prompt { display: flex; align-items: center; gap: 8px; padding: 6px 12px !important; font-weight: 700; }
 .prompt kbd { font-size: 13px; }
 .prompt .hidden { display: none; }
+/* Zwei Möglichkeiten stehen untereinander, siehe Bett. */
+.prompt:has(.other:not(.hidden)) { flex-direction: column; align-items: start; }
+.prompt .first, #ui .prompt .other { display: flex; align-items: center; gap: 8px; }
+#ui .prompt .other { color: var(--salt-dim); }
+#ui .prompt .other:hover { color: var(--salt); }
+#ui .prompt :is(.first, .other).hidden { display: none; }
 
 /* Das Bauteil liegt bereit, jetzt gehört es in die Hand. */
 #ui .hotbar.wanted .parts-in-reach .slot.part:not(.none) { filter: drop-shadow(0 0 5px var(--brass)); animation: beckon 1.1s ease-in-out infinite; }
@@ -212,10 +220,27 @@ html[data-cursor="none"] { cursor: none; }
 .lifebars canvas { position: absolute; left: 0; top: 0; image-rendering: pixelated; }
 .talking .lifebars { display: none; }
 
+/* ---- Großer Balken für den Boss ---- */
+
+/* Auf ganze Bildpunkte gerückt, sonst verschwimmen die Pixel. */
+.bossbar { --wide: calc(var(--dots, 0) * var(--px)); position: absolute; left: round(down, calc((var(--vw) - var(--wide)) / 2), 1px); bottom: calc(var(--bottom) + 52px); width: var(--wide); display: grid; justify-items: center; pointer-events: none; animation: boss-comes 0.5s ease-out; transition: opacity 1.2s ease-in; }
+.bossbar.leaving { opacity: 0; }
+.bossbar canvas { width: var(--wide); height: auto; }
+#ui .boss-name { color: var(--salt); font: 400 var(--t3)/1 var(--pixel); text-shadow: 0 var(--px) 0 var(--ink), 0 0 6px var(--ink), 0 0 14px var(--ink); }
+.talking .bossbar { display: none; }
+/* Im engen Fenster rückt er an die Schnellleiste und macht dem offenen Rucksack Platz. */
+#ui[data-tight] .bossbar { bottom: calc(var(--bottom) + 38px); }
+#ui[data-tight] .boss-name { font-size: var(--t2); }
+#ui[data-tight].side-open .bossbar { --px: var(--p2); bottom: calc(var(--bottom) + 52px); left: round(down, calc((var(--vw) - var(--side-width) - var(--right) - var(--wide)) / 2), 1px); }
+@media (min-width: 1600px) and (min-height: 900px) {
+  #ui[data-controls="keys"][data-size] .bossbar { --px: var(--p4); }
+}
+@keyframes boss-comes { from { opacity: 0; } }
+
 /* ---- Im Kampf ---- */
 
 /* Das Material oben rechts bleibt stehen: Dort zählt die Beute hoch. */
-#ui.fighting:not(.side-open) :is(.bag-button, .menu-button):not(:hover, :focus-visible, :focus-within) { opacity: 0.28; transition-duration: 0.25s; }
+#ui.fighting:not(.side-open) :is(.bag-button, .chart-button, .menu-button):not(:hover, :focus-visible, :focus-within) { opacity: 0.28; transition-duration: 0.25s; }
 #ui[data-controls="keys"].fighting:not(.side-open) :is(.quests, .compass, .pinned) { opacity: 0.28; transition-duration: 0.25s; }
 
 /* ---- Schwierigkeit ---- */

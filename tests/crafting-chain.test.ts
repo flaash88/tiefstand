@@ -19,9 +19,11 @@ const futureUses = {
   "venom-sac": "Köder für große Fische braucht Angeln, später Verbesserung in der Esse",
 };
 
-describe("Materialkette im Riff", () => {
+const players = [{ mode: "allein", ids: ["a"] }, { mode: "zu zweit", ids: ["a", "b"] }] as const;
+
+describe.each(players)("Materialkette im Riff, $mode", ({ ids }) => {
   it("bezahlt jedes Rezept und die Schleuse aus den Funden des richtigen Abschnitts", () => {
-    const game = testGame(reef);
+    const game = testGame(reef, ids);
     expect(game.counts()).toEqual({});
     expect(reef.recipes.map(({ id }) => id).toSorted()).toEqual([...beforeSluice, ...beforeCombat, ...afterCombat, ...fittings].toSorted());
 
@@ -49,11 +51,11 @@ describe("Materialkette im Riff", () => {
       });
       game.give("a", { ...game.counts(), ...finds });
     };
-    function craft(id: string) {
+    function craft(id: string, player = "a") {
       requireContent(reef.recipes.some((recipe) => recipe.id === id), `Rezept fehlt: ${id}`);
       const before = game.heard("itemCrafted").length;
-      game.command("a", { type: "craft", recipe: id });
-      requireContent(game.heard("itemCrafted").slice(before).some(({ recipe }) => recipe === id),
+      game.command(player, { type: "craft", recipe: id });
+      requireContent(game.heard("itemCrafted").slice(before).some(({ recipe, player: by }) => recipe === id && by === player),
         `${id} geht mit den Funden dieses Abschnitts nicht: ${game.rejections().at(-1)}`);
     }
 
@@ -72,11 +74,11 @@ describe("Materialkette im Riff", () => {
     const brackets = gate.repairCost.find(({ item }) => item === "sluice-bracket")?.count ?? 0;
     for (let i = 1; i < brackets; i++) craft("sluice-bracket");
     const harbor = game.player().position;
-    game.patchPlayer("a", { position: { x: gate.x + 0.5, y: gate.y + 1 } });
+    for (const id of ids) game.patchPlayer(id, { position: { x: gate.x + 0.5, y: gate.y + 1 } });
     game.command("a", { type: "repairSluice", sluice: gate.id });
-    game.command("a", { type: "setSluiceConsent", sluice: gate.id, consent: true });
+    for (const id of ids) game.command(id, { type: "setSluiceConsent", sluice: gate.id, consent: true });
     expect(game.rejections()).toEqual([]);
-    game.patchPlayer("a", { position: harbor });
+    for (const id of ids) game.patchPlayer(id, { position: harbor });
     game.run(reef.tuning.water.loweringSeconds + 8);
     expect(game.heard("waterLoweringFinished").at(-1)?.sluice).toBe(gate.id);
     collect(1);
@@ -88,9 +90,6 @@ describe("Materialkette im Riff", () => {
     // Eine Salz-Fundstelle braucht ein eigenes Bild. Nur diese Zutat kommt aus der Testvorgabe.
     game.give("a", { ...game.counts(), salt: 1 });
     for (const id of beforeCombat) craft(id);
-    // Wände, Türen und Licht kommen nach Hauptweg und Waffen. Wie viel davon das Riff hergibt, stimmt K12 ab.
-    const wanted = fittings.flatMap((id) => reef.recipes.find((recipe) => recipe.id === id)?.cost ?? []);
-    for (const { item, count } of wanted) game.give("a", { ...game.counts(), [item]: (game.counts()[item] ?? 0) + count });
     for (const id of fittings) craft(id);
     // K11 prüft separat, dass die beiden Stücke aus echten Begegnungen kommen.
     game.give("a", { ...game.counts(), "crab-claw": 1, "shell-shard": 1 });
@@ -101,12 +100,28 @@ describe("Materialkette im Riff", () => {
     expect(game.counts()["algae-soup"] ?? 0).toBe(0);
     expect(game.player().fighter?.boost).toMatchObject({ food: "algae-soup" });
     expect(game.player().airSeconds).toBeCloseTo(beforeMealAir + 10);
+    for (const id of ids.slice(1)) {
+      game.command("a", { type: "selectPlaceable", item: "chest" });
+      const chestTile = { x: Math.floor(harbor.x) + 3, y: Math.floor(harbor.y) - 1 };
+      game.press("a", { build: true, aim: { x: chestTile.x + 0.5, y: chestTile.y + 0.5 } });
+      const storage = game.state().placed?.find(({ kind }) => kind === "storage");
+      if (!storage) throw new Error("Die Truhe steht noch nicht im Hafen");
+      game.patchPlayer("a", { position: { x: chestTile.x - 0.5, y: harbor.y } });
+      const personal = ["pickaxe", "air-pouch", "boat-hook", "salt-hammer", "harpoon", "bucket"];
+      const ingredients = new Set(reef.recipes.filter(({ id: recipe }) => personal.includes(recipe)).flatMap(({ cost }) => cost.map(({ item }) => item)));
+      for (const item of ingredients) {
+        const count = game.counts()[item] ?? 0;
+        if (count > 0) game.command("a", { type: "storeItem", storage: storage.id, item, count });
+      }
+      for (const recipe of personal) craft(recipe, id);
+    }
   });
 
-  it("nennt für jedes Beutestück einen Verwendungszweck und den fehlenden Teil im Riff", () => {
-    const drops = new Set(reef.species?.flatMap((enemy) => enemy.drops.map(({ item }) => item)));
-    const used = new Set(reef.recipes.flatMap(({ cost }) => cost.map(({ item }) => item)));
-    expect([...drops].filter((item) => !used.has(item)).toSorted()).toEqual(Object.keys(futureUses).toSorted());
-    for (const purpose of Object.values(futureUses)) expect(purpose).not.toBe("");
-  });
+});
+
+it("nennt für jedes Beutestück einen Verwendungszweck und den fehlenden Teil im Riff", () => {
+  const drops = new Set(reef.species?.flatMap((enemy) => enemy.drops.map(({ item }) => item)));
+  const used = new Set(reef.recipes.flatMap(({ cost }) => cost.map(({ item }) => item)));
+  expect([...drops].filter((item) => !used.has(item)).toSorted()).toEqual(Object.keys(futureUses).toSorted());
+  for (const purpose of Object.values(futureUses)) expect(purpose).not.toBe("");
 });

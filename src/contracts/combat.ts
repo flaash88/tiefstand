@@ -186,6 +186,8 @@ export interface SpeciesDef {
    * noch einmal dasselbe wie `drops`.
    */
   readonly bonus?: readonly ItemStack[];
+  /** Merkmale, an denen man einzelne Tiere wiedererkennt, etwa eine Kerbe im Panzer. Jedes Tier bekommt eines, gemalt nach `StrandedLook.mark`. */
+  readonly marks?: readonly string[];
 }
 
 export interface SpeciesAttack {
@@ -382,6 +384,8 @@ export interface EncounterState {
   readonly spawn: ObjectId;
   readonly outcome: "defeated" | "rescued";
   readonly day: number;
+  /** Merkmal des Tiers, siehe `StrandedState.mark`. */
+  readonly mark?: string;
   /** So viele Geschenke hat er schon hergegeben, das letzte an diesem Tag. Fehlt es, noch keines. */
   readonly gifts?: { readonly count: number; readonly day: number };
 }

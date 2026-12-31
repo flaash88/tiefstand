@@ -66,6 +66,12 @@ describe("Karte aus Abschnitten", () => {
     });
   });
 
+  it("verschiebt mit einem Handrad auch sein Becken", () => {
+    const basin = { x: 0, y: 1, width: 1, height: 1 };
+    const west = section("west", ["..", "..", "..", "##"], { x: -2, y: -1, startSurfaceY: 2, objects: [{ id: "rad", kind: "wheel", x: 1, y: 2, basin, seconds: 4 }] });
+    expect(joinSections([middle, west], 5).objects.at(-1)).toEqual({ id: "rad", kind: "wheel", x: -1, y: 1, basin: { ...basin, x: -2, y: 0 }, seconds: 4 });
+  });
+
   it("füllt unter einem kürzeren Abschnitt mit dessen unterster Reihe auf", () => {
     const deep = section("ost", ["..", "..", "##", "..", "#."], { x: 3 });
     const world = worldOf(joinSections([middle, deep], 0));

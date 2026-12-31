@@ -21,6 +21,7 @@ Diese Liste sorgt dafür, dass nichts Übliches vergessen wird. Sie stammt vom 2
 - [x] Lebensbalken nach dem ersten Treffer, mit Kruste (F12, M18)
 - [x] Kleine Gestrandete lassen sich ohne Schaden retten (F12)
 - [x] Beute springt sichtbar heraus und fliegt zur Figur (F12)
+- [x] Man sieht, ob es ein Stück war oder beide, und was sich daraus gleich bauen lässt (M21, Fenster-Teil)
 - [x] Tasche als Fenster, Schnellleiste durch Ziehen und mit Zahlen (M18)
 
 ### Prüfstand K10
@@ -50,19 +51,31 @@ Diese Liste sorgt dafür, dass nichts Übliches vergessen wird. Sie stammt vom 2
 - [x] Rezept anheften, Punkt an Neuem (M19)
 - [x] Wirkung vom Essen mit Restzeit, Füllstand am Hilfsmittel (M19)
 - [x] Zeichen am Rand, bevor etwas von außen trifft (M19)
-- [ ] Großer Balken für den Boss (M16)
+- [x] Großer Balken für den Boss (M16)
 - [x] Gespräche und Funk nachlesen (M19)
 - [x] „Ich stecke fest“ (F15, M19)
-- [ ] Karte mit Bündeln und eigenen Zeichen, Schlafen (F14, M15)
+- [x] Karte mit Bündeln und eigenen Zeichen, Schlafen (F14, M15)
 - [ ] Erste gefundene Waffe: das Ruderblatt (F15, M19, K10)
 - [x] Hangklemme und Prallkeil in Lage 7 benutzt, Beuterezepte mit leerem Lager geprüft (K11)
 - [ ] „Musik aus“ neben dem Regler (M17)
 
+### Vor dem großen Absenken, von Daniel am 31.12.2026 beschlossen
+
+- [ ] In Minute 5 bis 8 leert man selbst ein kleines Becken und kann es wieder füllen (F18, M24, K13)
+- [ ] Künftige Wasserlinie in der Welt und auf der Karte, abschaltbar (F18, M24)
+- [ ] Gerettete Tiere erkennt man am Tümpel wieder (F18, M24)
+- [ ] Vorbereitung unter Wasser hilft danach an mindestens drei Stellen (K13)
+
+### Kleidung, von Daniel am 31.12.2026 beschlossen
+
+- [ ] Sechs Plätze um die Figur: Kopf, Brust, Beine, Füße, Luft, Licht (F19, M25)
+- [ ] Vier Teile aus Segeltuch schon im Riff, jedes mit eigener Wirkung und an der Figur zu sehen (F19, M25, K14)
+
 ### Tasche und Craften, von Daniel am 31.12.2026 gewünscht
 
-- [ ] Werte und Vergleich mit dem, was man trägt (F17, M22)
+- [x] Werte und Vergleich mit dem, was man trägt (F17, M22)
 - [ ] Figur und Ausrüstung in der Tasche, „Gebraucht für“, Sortieren (M22, M23)
-- [ ] Werkplätze im Fenster, Schattenrisse für Unbekanntes, ×1, ×5 und Max als Knöpfe (M22)
+- [x] Werkplätze im Fenster, Schattenrisse für Unbekanntes, ×1, ×5 und Max als Knöpfe (M22)
 - [x] Nähtisch, Wände, Tür, Geländer, Laterne und Wegzeichen lassen sich bauen und benutzen (F17, erster Teil)
 - [x] Truhe allein: aufstellen, füllen, Gleiches einräumen, Name und Farbe, im Hafen daraus craften (F17, zweiter Teil)
 - [x] Rastplatz und Truhe lassen sich aus Tasche und Leiste in die Hand nehmen und hinstellen (F17, zweiter Teil)
