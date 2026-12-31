@@ -18,6 +18,14 @@ export interface WaterState {
   readonly spills?: readonly Spill[];
   /** So standen Becken, bevor sie ausgelaufen sind. Bis dorthin füllt sie der Regen wieder. */
   readonly drained?: readonly DrainedPool[];
+  /** Wo das Meer früher stand, ältester Stand zuerst. Fehlt es, ist es noch nie gesunken. */
+  readonly former?: readonly FormerLevel[];
+}
+
+export interface FormerLevel {
+  readonly surfaceY: number;
+  /** Letzter Tag, an dem es dort stand. */
+  readonly day: number;
 }
 
 export interface WaterLowering {

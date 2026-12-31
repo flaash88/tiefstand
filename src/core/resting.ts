@@ -2,7 +2,7 @@ import type { GameContent, GameState, InputFrame, PlayerId, PlayerState, RestPla
 import { secure } from "./bundles";
 import { clamp } from "./geometry";
 import { isSwimming, overlapsSolid } from "./movement";
-import { spawnPoint } from "./objects";
+import { isPresent, spawnPoint } from "./objects";
 import { canReachTo } from "./sight";
 import { emit, findPlayer, updatePlayer, type Step } from "./step";
 import { isThreatened } from "./stranded";
@@ -33,13 +33,14 @@ export function rest(step: Step, id: PlayerId, { id: restPlace }: RestPlaceState
 const isIdle = ({ moveX, moveY, jump, mine, build, dodge = false, interact }: InputFrame, last: InputFrame) =>
   moveX === 0 && moveY === 0 && !jump && !mine && !build && !dodge && !(interact && !last.interact);
 
-/** Ruhen endet mit der ersten Bewegung, einem Treffer oder wenn es ein Gegner auf einen abgesehen hat. */
+/** Ruhen und Schlafen enden mit der ersten Bewegung, einem Treffer oder wenn es ein Gegner auf einen abgesehen hat. */
 export function keepResting(step: Step, before: PlayerState, input: InputFrame): void {
-  const { id, resting } = before;
-  if (!resting) return;
-  const isThere = restPlacesOf(step.state).some((thing) => thing.id === resting);
+  const { id, resting, sleep } = before;
+  if (!resting && !sleep) return;
+  const place = sleep?.in ?? resting;
+  const isThere = restPlacesOf(step.state).some((thing) => thing.id === place) || step.content.map.objects.some((object) => object.kind === "bed" && object.id === place && isPresent(step.state, object));
   const isShaken = Boolean(before.fighter?.shove ?? before.fighter?.action) || Boolean(before.blackout);
-  if (!isThere || isShaken || !isIdle(input, before.control.lastInput) || isThreatened(step.state, id)) updatePlayer(step, id, { resting: null });
+  if (!isThere || isShaken || !isIdle(input, before.control.lastInput) || isThreatened(step.state, id)) updatePlayer(step, id, { resting: null, sleep: null });
 }
 
 /** Wo diese Figur nach einer Ohnmacht aufwacht: an ihrem letzten Rastplatz, wenn er noch steht und frei ist, sonst im Hafen. */

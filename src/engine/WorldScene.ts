@@ -21,6 +21,7 @@ import { BundleLayer } from "./BundleLayer";
 import { PlacedLayer } from "./PlacedLayer";
 import { createCaveCamera } from "./caveCamera";
 import { createJumpCamera, keepInView } from "./jumpCamera";
+import { drowsiness } from "../core/sleeping";
 import { createCurtain } from "./curtain";
 import { DEPTH } from "./depth";
 import { frameOf, guiseOf, likelyGuises } from "./fight/figureAction";
@@ -33,6 +34,8 @@ import { cutPicture, pictureArea } from "./harborPicture";
 import { createGazes, createPointerWatch, isMovingBackward } from "./looking";
 import { createLoweringCamera } from "./loweringCamera";
 import { ObjectLayer } from "./ObjectLayer";
+import { lyingAt } from "./sleeper";
+import { createSleepShade } from "./sleepShade";
 import { Stage } from "./Stage";
 import { createStepClock } from "./stepClock";
 import { TargetMarker } from "./TargetMarker";
@@ -42,6 +45,8 @@ import { aimAt, placeOf, type View } from "./view";
 import { WaterLayer } from "./WaterLayer";
 
 const ANIMATION_FPS = 8;
+/** Geschlossene Augen, nachts wie am Tag. */
+const NIGHT = 0x050b12;
 /** Bewegt sich eine Figur in einem Schritt weiter, wurde sie versetzt und gleitet nicht dorthin. */
 const TELEPORT_DISTANCE = 2;
 
@@ -89,6 +94,9 @@ export class WorldScene extends Phaser.Scene {
   /** Verdeckt die Welt, bis gemalt ist, was man sieht. `null`: ganz offen. */
   private curtain: Phaser.GameObjects.Rectangle | null = null;
   private readonly opening = createCurtain();
+  /** Wird beim Schlafen dunkel. Es entsteht erst mit der ersten Nacht. */
+  private night: Phaser.GameObjects.Rectangle | null = null;
+  private readonly shade = createSleepShade();
   private isShown = false;
   /** Wartet auf ein Bild vom Hafen. */
   private wanted: ((picture: Blob | null) => void) | null = null;
@@ -126,6 +134,8 @@ export class WorldScene extends Phaser.Scene {
     this.target = new TargetMarker(this, DEPTH.target);
     this.fight = new FightLayer(this, this.stage, this.session, (value) => this.snap(value), () => this.lessMotion.matches, this.art, (seconds) => this.clock.hold(seconds));
     this.createFigures();
+    const stopWaking = this.session.events.on("timeSlept", () => this.shade.wake());
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, stopWaking);
 
     this.cameras.main.setRoundPixels(true);
     this.fitCamera();
@@ -157,6 +167,7 @@ export class WorldScene extends Phaser.Scene {
       this.fight.update(paused ? 0 : deltaMs / 1000, ranSeconds, pendingSeconds);
     }
     this.moveCurtain(now, area);
+    this.darken(deltaMs / 1000, area);
     if (this.isWaiting) return;
     // Malt sofort. Was klein gezeichnet wird, muss darum schon am Platz sein, sonst hinkt es ein Bild hinterher.
     this.stage.draw(rect, this.cameras.main.zoom, this.snap(state.water.surfaceY * TILE_SIZE), layers ?? [], colors);
@@ -218,6 +229,16 @@ export class WorldScene extends Phaser.Scene {
     if (this.opening.alpha > 0) return;
     this.curtain.destroy();
     this.curtain = null;
+  }
+
+  private darken(seconds: number, area: TileArea): void {
+    const { content, state, world, paused } = this.session;
+    if (!paused) this.shade.update(seconds, drowsiness(content, state), this.landscape?.isReady(area, world) ?? true);
+    const { alpha } = this.shade;
+    if (alpha === 0 && !this.night) return;
+    this.night ??= this.add.rectangle(0, 0, 1, 1, NIGHT).setOrigin(0, 0).setDepth(DEPTH.curtain);
+    const { x, y, width, height } = this.shownRect();
+    this.night.setPosition(x, y).setDisplaySize(width, height).setAlpha(alpha).setVisible(alpha > 0);
   }
 
   /** Wo die Welt am Bildschirm liegt. `null`, solange noch nichts gezeichnet ist. */
@@ -306,7 +327,16 @@ export class WorldScene extends Phaser.Scene {
       this.prepare(figure, player);
       const gaze = this.gazeOf(player, middle);
       const swimming = { ...(breathless && { breathless }), ...(gaze && { gaze }) };
-      if (posture.kind === "standing") {
+      const bed = lyingAt(this.session.content.map.objects, player);
+      sprite.setAngle(bed ? -90 : 0).setCrop();
+      if (bed) {
+        // Auf dem Rücken: aufrecht gemalt, mit dem Gesicht nach oben hingelegt.
+        const pictures = look.standing("idle", {});
+        sprite.setFlipX(false).setOrigin(0.5, 1).setPosition(this.snap(bed.x * TILE_SIZE), this.snap(bed.y * TILE_SIZE)).setTexture(pictures.textureAt(0));
+        // Der Rücken ist links im Bild. Was dort über den Boden hinausginge, fällt weg.
+        const hidden = Math.max(0, sprite.width / 2 - Math.round((bed.floor - bed.y) * TILE_SIZE));
+        sprite.setCrop(hidden, 0, sprite.width - hidden, sprite.height);
+      } else if (posture.kind === "standing") {
         const { pose } = posture;
         const guise = pose === "swim" ? swimming : guiseOf(now, { breathless, backward: isMovingBackward(player), pose });
         const pictures = look.standing(pose, guise);

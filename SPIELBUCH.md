@@ -128,11 +128,12 @@ Damit das Testen nichts anderes verschiebt, hängen Kampf, Luft und Essen an Min
 
 **Schlafen** geht in jedem Bett in einem geschlossenen Raum: im Hafen, im selbst gebauten Haus, in der Unterwasserbasis.
 
-- **Zwei Möglichkeiten:** bis zum Morgen oder bis kurz vor 19 Uhr. Den Pegeldienst verschläft man nie aus Versehen.
-- **Das Bett** heilt ganz. **Am Rastplatz** kann man bis zum Morgen dösen, das heilt zur Hälfte. So sitzt niemand eine Nacht fest, auch weit draußen.
+- **Zwei Möglichkeiten:** bis zum Morgen oder bis kurz vor 19 Uhr. Den Pegeldienst verschläft man nie aus Versehen: **E am Bett** nimmt, was als Nächstes kommt, von 6 bis 18:30 Uhr den Abend, sonst den Morgen um 6. Von 18:30 bis 20 Uhr liegt man nur und ruht. Wer lieber bis zur anderen Zeit schläft, wählt es am Bett.
+- **Das Bett** heilt ganz. **Am Rastplatz** kann man bis zum Morgen dösen, das heilt zur Hälfte: einmal E setzt sich, noch einmal E döst, von 20 bis 6 Uhr. So sitzt niemand eine Nacht fest, auch weit draußen.
 - **Nie Pflicht:** Es gibt keine Müdigkeit und keinen Nachteil, wenn man durchmacht.
-- **Nicht,** solange ein Gegner einen verfolgt.
-- **Zu zweit** legen sich beide hin, dann springt die Zeit. Liegt nur einer, läuft die Uhr normal weiter, und er ruht sich aus.
+- **Nicht,** solange ein Gegner einen verfolgt, im Gespräch, im Kampf gegen einen Boss oder während das Meer sinkt. Jede Bewegung und jeder Treffer lässt einen wieder aufstehen.
+- **Nach zwei Sekunden Liegen** springt die Zeit. Was über Nacht nachwächst und sich füllt, ist am Morgen da. Verschlafene Stunden schlagen nicht nach.
+- **Zu zweit** legen sich beide hin, dann springt die Zeit. Liegt nur einer, läuft die Uhr normal weiter, und er ruht sich aus. Wollen beide zu verschiedenen Zeiten auf, gilt die frühere.
 - Was in der Nacht geschehen ist, geschieht trotzdem: Pflanzen wachsen, das Tonband hat aufgenommen, jemand hat etwas vor die Tür gelegt.
 
 | Wetter | Wirkung |
@@ -172,7 +173,9 @@ Wetter kündigt sich an: Möwen fliegen tiefer, Rosa holt die Wäsche herein, da
 - **Wartet eine Aufgabe auf etwas,** etwa auf 19 Uhr, steht das da statt einer Richtung.
 - **Abschaltbar,** ohne Kommentar des Spiels.
 
-**Die Karte** (Taste M) zeichnet sich beim Gehen. Sie zeigt eigene Zeichen, Bündel, Rastplätze und die Gegend der Aufgaben.
+**Die Karte** (Taste M) zeichnet sich beim Gehen. Sie zeigt eigene Zeichen, Bündel, Rastplätze und die Gegend der Aufgaben. Gezeichnet wird nur, was die Figur wirklich gesehen hat, rund 18 Felder zur Seite und 11 nach oben und unten. Was hinter Fels liegt, bleibt weiß, sonst verriete sie verborgene Kammern. Zu zweit zeichnen beide an derselben Karte.
+
+**Eigene Zeichen:** Kreuz, Fragezeichen, Stern, Anker, Luftblase, Achtung, dazu ein Wort mit höchstens 24 Zeichen. Je Feld eines, höchstens 99. Beide sehen und löschen alle, auch in der Pause.
 
 ### Die Stufen
 

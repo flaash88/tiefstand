@@ -161,7 +161,20 @@ export interface TuningFile {
     readonly dayLengthSeconds: number;
     /** Uhrzeit am ersten Tag, Minuten seit Mitternacht. */
     readonly startMinuteOfDay: number;
+    /** Fehlt es, kann niemand schlafen. Uhrzeiten in Minuten seit Mitternacht. */
+    readonly sleep?: SleepTuning;
   };
+}
+
+export interface SleepTuning {
+  /** Bis dahin schläft man, wenn man bis zum Morgen schläft. */
+  readonly morning: number;
+  /** Kurz vor dem Pegeldienst. */
+  readonly evening: number;
+  /** Von `evening` bis dahin ist Pegeldienst. Wer sich dann hinlegt, ruht nur, bis er vorbei ist. */
+  readonly dutyEnds: number;
+  /** So lange liegt man, bevor die Zeit springt. */
+  readonly fallAsleepSeconds: number;
 }
 
 /**
@@ -280,6 +293,11 @@ export interface BossObject extends MapObjectBase, BossArena {
   readonly kind: "boss";
 }
 
+/** Hier kann man schlafen. Steht immer in einem geschlossenen Raum. */
+export interface BedObject extends MapObjectBase {
+  readonly kind: "bed";
+}
+
 /** Alles andere, was herumsteht: Schachbrett, Becken, Bank. Was beim Benutzen passiert, steht in Quests und Dialogen. */
 export interface PropObject extends MapObjectBase {
   readonly kind: "prop";
@@ -298,6 +316,7 @@ export type MapObject =
   | PickupObject
   | StrandedObject
   | BossObject
+  | BedObject
   | PropObject;
 export type MapObjectKind = MapObject["kind"];
 

@@ -7,6 +7,7 @@ import type { Blackout, PlayerPresence } from "./player";
 import type { PlacedId } from "./placed";
 import type { BundleId } from "./save";
 import type { QuestStatus } from "./story";
+import type { ClockState } from "./time";
 import type {
   DecisionId,
   DecisionOptionId,
@@ -54,6 +55,13 @@ export interface GameEventMap {
   /** Aus einem geöffneten Becken fällt Wasser. `at` ist die Öffnung, `cells` so viele Felder sind herausgelaufen. */
   waterSpilled: { at: TilePos; cells: number };
 
+  /**
+   * Alle haben geschlafen, und die Zeit ist gesprungen. Verschlafene Stunden schlagen nicht. Wer genau zur vollen Stunde aufwacht, hört
+   * sie gleich danach.
+   */
+  timeSlept: { from: ClockState; to: ClockState };
+  /** Die Figur hat sich ins Bett oder am Rastplatz zum Dösen hingelegt. */
+  playerLayDown: ByPlayer & { isBed: boolean };
   /** Volle Stunde, `hour` von 0 bis 23. */
   hourStruck: { day: number; hour: number };
 

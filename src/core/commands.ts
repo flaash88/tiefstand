@@ -15,10 +15,12 @@ import {
 } from "../contracts";
 import { chooseFate, withdrawFates } from "./bossFate";
 import { useUp } from "./bundles";
+import { removeMapSign, setMapSign } from "./chart";
 import { handleDialogCommand, withdrawVotes } from "./dialogs";
 import { eat, equip, fillEmptySlot, setDifficulty, takeInHand } from "./fighting";
 import { addItems, hasItems } from "./inventory";
 import { isInHarbor, isInReach, isPresent } from "./objects";
+import { chooseSleep } from "./sleeping";
 import { emit, findPlayer, updatePlayer, updateProgress, type Step } from "./step";
 import { unstick } from "./unstick";
 
@@ -65,6 +67,12 @@ function execute(step: Step, player: PlayerState, command: GameCommand): Command
       return eat(step, player, command.item);
     case "unstick":
       return unstick(step, player);
+    case "sleep":
+      return chooseSleep(step, player, command.until);
+    case "setMapSign":
+      return setMapSign(step, player, command);
+    case "removeMapSign":
+      return removeMapSign(step, command.at);
     case "buildStation":
       return "notImplemented";
   }
