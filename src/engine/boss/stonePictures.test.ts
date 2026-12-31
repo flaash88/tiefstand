@@ -15,11 +15,12 @@ it("eine Säule reicht von der Decke bis zum Boden und ist oben und unten breite
 
 it("jede Säule sieht anders aus, aber immer gleich", () => {
   expect(drawPillar(160, 3).data).toEqual(drawPillar(160, 3).data);
-  const outline = (seed: number) => Array.from({ length: 160 }, (_, y) => spanOf(drawPillar(160, seed), y));
-  const seeds = [1, 2, 3, 4, 5];
-  for (const a of seeds) {
-    for (const b of seeds.filter((seed) => seed > a)) {
-      const [first, second] = [outline(a), outline(b)];
+  const outlines = [1, 2, 3, 4, 5].map((seed) => {
+    const pillar = drawPillar(160, seed);
+    return Array.from({ length: 160 }, (_, y) => spanOf(pillar, y));
+  });
+  for (const [i, first] of outlines.entries()) {
+    for (const second of outlines.slice(i + 1)) {
       const apart = first.reduce((sum, width, y) => sum + Math.abs(width - (second[y] ?? 0)), 0) / 160;
       expect(apart).toBeGreaterThan(1.5);
     }
