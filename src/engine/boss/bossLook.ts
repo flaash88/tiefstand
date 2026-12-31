@@ -17,6 +17,10 @@ const BUMP_SECONDS = 0.35;
 const BURST_SECONDS = 1.1;
 const RISE_SECONDS = 1;
 const GET_UP_SECONDS = 0.5;
+/** So lange dauert es, bis die sechs Stege auf ihm liegen, bis er zu Kalk geworden ist und bis er im Wasser verschwunden ist. Passt zu den Klängen. */
+const HOUSE_SECONDS = 1.3;
+const GONE_SECONDS = 5;
+export const LEAVE_SECONDS = 2.4;
 /** Ab diesem Teil von `dazed` kommt er wieder auf die Beine. */
 const GETS_UP_AT = 0.7;
 
@@ -38,6 +42,8 @@ export interface Facts {
   readonly wasLying: boolean;
   /** Das letzte Bild des Rollens. */
   readonly impactFrame: number;
+  /** Seit wann er tut, was er gerade tut. Kam man erst später dazu: unendlich. */
+  readonly sinceBegun: number;
 }
 
 /** In diesen Haltungen liegt er. */
@@ -50,7 +56,7 @@ const circle = (turns: number, frames: number) => Math.floor((((turns % 1) + 1) 
 
 /** Welches Bild den Boss gerade zeigt. `null`: Er ist nicht mehr da. */
 export function pictureOf(boss: BossState, def: BossDef, facts: Facts, frames: Frames): BossPicture | null {
-  if (boss.mode === "settled") return null;
+  if (boss.mode === "settled" && !(boss.fate === "slay" ? frames.gone : facts.sinceBegun < LEAVE_SECONDS)) return null;
   const { index, ...shown } = shownOf(boss, def, facts, frames);
   const isBare = boss.wreckX !== undefined && shown.pose !== "burst";
   const damage = isBare ? 0 : damageOf(boss);
@@ -80,6 +86,13 @@ function shownOf(boss: BossState, def: BossDef, facts: Facts, frames: Frames): S
 
   if (mode === "waiting") return loop(isBare ? "bare-cower" : "asleep");
   if (mode === "yielded") return loop("bare-cower");
+  // Übrig bleibt ein Häufchen Kalk neben seinem Haus.
+  if (mode === "settled" && boss.fate === "slay") return spread("gone", facts.sinceBegun / GONE_SECONDS);
+  if (mode === "settled") return { pose: "home-walk", index: circle((facts.sinceBegun * def.fates.release.walkSpeed) / STRIDE, count("home-walk")) };
+  if (mode === "leading") {
+    if (facts.sinceBegun < HOUSE_SECONDS) return spread("house", facts.sinceBegun / HOUSE_SECONDS);
+    return boss.moving === 0 ? loop("home") : { pose: "home-walk", index: circle(facts.way / STRIDE, count("home-walk")) };
+  }
   if (mode === "resting") {
     if (isBare) return seconds < BURST_SECONDS ? spread("burst", seconds / BURST_SECONDS) : loop("bare-cower");
     return seconds < KNEEL_SECONDS ? spread("kneel", seconds / KNEEL_SECONDS) : loop("rest");
@@ -161,6 +174,9 @@ export function likelyPictures(boss: BossState, def: BossDef, frames: Frames): r
   const damage = isBare ? 0 : damageOf(boss);
   const base = { inSea: false, crust, wet: boss.wetSeconds > 0, hurt: false, ...(damage > 0 && { damage }) } as const;
   const all = (pose: string, more: Partial<BossLook> = {}): BossPicture[] => Array.from({ length: frames[pose] ?? 0 }, (_, index) => ({ look: { ...more, pose, ...base }, index }));
+  if (boss.mode === "yielded") return ["bare-cower", "gone", "house"].flatMap((pose) => all(pose));
+  if (boss.mode === "leading") return ["house", "home-walk", "home"].flatMap((pose) => all(pose));
+  if (boss.mode === "settled") return [];
   if (isBare) return ["bare-run", "bare", "bare-announce", "bare-attack", "bare-recover", "bare-open", "bare-cower", "bare-wade", "bare-calm"].flatMap((pose) => all(pose));
   const waking = boss.mode === "waiting" ? [...all("wake"), ...all("asleep")] : boss.attacks === 0 ? all("wake") : [];
   if (bumps !== undefined) return [...waking, ...all("curl"), ...all("roll"), ...all("dazed"), ...all("stand"), ...all("rest")];
