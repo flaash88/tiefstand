@@ -19,6 +19,7 @@ import { button, el, onTap, pixelArt, setText, setVar } from "./dom";
 import { createDot } from "./dot";
 import { toggleFullscreen } from "./fullscreen";
 import { createAlarm, usesGadget } from "./fight";
+import { createGuide } from "./guide";
 import { createHands } from "./hands";
 import { createHints, type Hand } from "./hints";
 import { createHotbar } from "./hotbar";
@@ -40,6 +41,7 @@ import { createPictures } from "./picture";
 import { defineCursors, drawChartSign, drawMenu, type CursorName } from "./pixels";
 import { createNote } from "./note";
 import { createObstacleSign } from "./obstacle";
+import { spotOf } from "./origin";
 import { createPin } from "./pin";
 import { createPrompt } from "./prompt";
 import { createQuestList } from "./quests";
@@ -133,7 +135,7 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
   };
   const sideWindows = () => [bag, desk, chest, sluice, radioWindow];
   const bag = createBag(game, (isOpen) => sideToggled(isOpen ? bag : null));
-  const desk = createDesk(game, { tooltip, hands, hotbar, memory, news, onToggle: (isOpen) => sideToggled(isOpen ? desk : null), release: releaseAll, locate });
+  const desk = createDesk(game, { tooltip, hands, hotbar, memory, guide: createGuide(game, memory, () => compass), news, onToggle: (isOpen) => sideToggled(isOpen ? desk : null), release: releaseAll, locate });
   const chest = createChest(game, { tooltip, onToggle: (isOpen) => sideToggled(isOpen ? chest : null), release: releaseAll, locate });
   const sluice = createSluice(game, hud, notes.show, (isOpen) => sideToggled(isOpen ? sluice : null));
   const radio = createRadio(game, sound);
@@ -375,6 +377,11 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
     bagDot.show(items.size + recipes.size > 0);
   };
   const stopListening = [
+    game.events.on("itemCollected", ({ player, item, source, at }) => {
+      if (player !== game.localPlayer) return;
+      const spot = spotOf({ source, at }, ownPlayer(game), content.tuning.player.height);
+      if (spot) memory.change({ found: { ...memory.now().found, [item]: spot } });
+    }),
     game.events.on("gameSaved", () => memory.saved(game.state.tick)),
     game.events.on("itemCrafted", ({ player, recipe, result }) => {
       if (player !== game.localPlayer) return;

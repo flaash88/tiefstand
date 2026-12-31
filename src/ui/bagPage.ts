@@ -1,26 +1,37 @@
-import type { GameHandle, ItemDef, ItemId, PlayerState, RecipeId } from "../contracts";
+import type { GameHandle, ItemDef, ItemId, PlayerState, RecipeId, StationId } from "../contracts";
+import { art } from "../art";
 import { drawItem } from "../art/icons";
 import texts from "../../content/texte/oberflaeche.json";
 import { isPresent } from "../core/objects";
-import { carriedGroups, isAtHand, lootToShow, stepped, usesOf, type Step, type Use } from "./carried";
+import { almostReady, carriedGroups, isAtHand, lootToShow, sorted, SORTS, stepped, usesOf, type Almost, type Sort, type Step, type Use } from "./carried";
 import { button, el, onRightClick, onTap, replay, setText, sizedArt } from "./dom";
 import { createDot } from "./dot";
+import { factsOf, hardnessOf } from "./facts";
 import { gadgetView } from "./fight";
 import type { News } from "./news";
 import { NOTE_MS } from "./note";
 import type { Page, PageTools } from "./page";
 import { fits, placeOf, PLACES } from "./places";
 import type { Group } from "./recipes";
-import { drawPlace, drawSign } from "./signs";
-import { countOf, crafterOf, isSingle, itemDef, itemName, ownPlayer, pricedFor } from "./views";
+import { createSpots, factNodes, fill, itemArt, lackText, markButton, partTitle, piece, trim } from "./sheet";
+import { drawPlace, drawSign, drawWorkplace, shadeOf, type WearSlot } from "./signs";
+import { costView, countOf, crafterOf, isSingle, itemDef, itemName, ownPlayer, recipeView } from "./views";
 
+/** Immer dieselbe leere Liste, sonst sähe es in jedem Bild nach einer Änderung aus. */
+const NONE: readonly StationId[] = [];
 const DULL = [203, 178, 135] as const;
 /** Der zweite Klick auf dasselbe Ding nimmt es in die Hand, wenn er so schnell kommt. */
 const DOUBLE_MS = 400;
 const STEPS: Readonly<Record<string, Step>> = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", ArrowDown: "down", Home: "first", End: "last" };
-const WEAR = ["helmet", "jacket"] as const;
-/** Diese beiden Gruppen sind klein und teilen sich die erste Reihe. */
-const HALVES: readonly Group[] = ["tool", "clothing"];
+const LEFT: readonly WearSlot[] = ["helmet", "jacket"];
+const RIGHT: readonly WearSlot[] = ["air", "light"];
+/** So viele Felder stehen in einer Reihe. */
+const COLUMNS = 5;
+/** Höchstens so viel ist „fast beisammen“, wenn unten Platz dafür ist. */
+const ALMOST = 2;
+/** Ab so vielen Stück zeigen Kästchen nichts mehr, was die Zahl nicht besser sagt. */
+const MOST_PEGS = 10;
+const SORT_KEY = "tiefstand.tasche.ordnung";
 
 type Verb = keyof typeof texts.carried.use;
 /** Was E mit einem Ding macht. `null`: Es liegt nur in der Tasche. */
@@ -31,17 +42,50 @@ const verbOf = (def: ItemDef): Verb | null => {
   return def.kind === "placeable" || def.kind === "fixture" || def.kind === "weapon" ? "hold" : null;
 };
 
-/** Die Tasche: links alles, was man dabeihat, rechts das gewählte Ding und wofür man es braucht. */
-export function createBagPage(game: GameHandle, { tooltip, hands, hotbar, memory, news, search, close, isShown }: PageTools, showRecipe: (id: RecipeId) => void): Page {
+const placeName = (id: StationId) => (texts.desk.places as Readonly<Record<StationId, { readonly name: string }>>)[id]?.name ?? id;
+
+/** Gehört zum Gerät, nicht zum Spielstand. */
+function savedSort(): Sort {
+  try {
+    const saved = localStorage.getItem(SORT_KEY);
+    return SORTS.find((sort) => sort === saved) ?? "group";
+  } catch {
+    return "group";
+  }
+}
+
+/** Führt zum Craften: zu einem Rezept oder zu einem Werkplatz. */
+export interface ShowCraft {
+  recipe(id: RecipeId): void;
+  station(id: StationId): void;
+}
+
+const airBonusOf = (item: ItemDef) => (item.kind === "tool" ? (item.airBonusSeconds ?? 0) : 0);
+const isCrowded = (list: HTMLElement) => list.scrollHeight > list.clientHeight + 1;
+
+const useRow = (picture: HTMLElement, name: string, need: number | null, open?: () => void, stand = "") => {
+  const parts = [picture, el("span", "", el("strong", "", name), ...(stand ? [el("small", "", stand)] : [])), el("b", "", need === null ? "" : `×${need}`)];
+  if (!open) return el("div", "use", ...parts);
+  const node = button("use", name, ...parts);
+  node.tabIndex = -1;
+  onTap(node, open);
+  return node;
+};
+
+/** Die Tasche: links die Figur und alles, was man dabeihat, rechts das gewählte Ding und wofür man es braucht. */
+export function createBagPage(game: GameHandle, { tooltip, hands, hotbar, memory, guide, news, search, close, isShown }: PageTools, showCraft: ShowCraft): Page {
   const { content } = game;
   let selected: ItemId | null = null;
   let shown: readonly ItemId[] = [];
   let seen: readonly unknown[] = [];
   let arranged = "";
   let inHarbor = false;
+  let sort = savedSort();
   let lastTap: { readonly item: ItemId; readonly at: number } | null = null;
 
-  const icon = (id: ItemId) => sizedArt(drawItem(itemDef(content, id)), "picture");
+  const icon = (id: ItemId) => itemArt(content, id);
+  const known = () => guide.unveiled().content;
+  const stations = () => game.state.progress.stations ?? NONE;
 
   /* ---- Felder ---- */
 
@@ -72,32 +116,78 @@ export function createBagPage(game: GameHandle, { tooltip, hands, hotbar, memory
       return [id, { node, count, number, dot }] as const;
     }),
   );
-  const wear = WEAR.map((place) => {
-    const { name, empty } = texts.carried.wear[place];
-    const node = el("div", "cell wear", sizedArt(drawPlace(place), "picture"));
-    node.setAttribute("aria-label", name);
-    tooltip.attach(node, () => [el("strong", "", name), el("p", "", empty)]);
-    return node;
-  });
 
-  const grids = new Map<Group, HTMLElement>();
-  const gridOf = (group: Group) => {
-    const known = grids.get(group);
-    if (known) return known;
-    const grid = el("div", "cells");
-    grids.set(group, grid);
-    return grid;
+  /* ---- Die eigene Figur ---- */
+
+  /** Was an diesem Platz steckt. Für Kopf, Schultern und Licht gibt es noch nichts. */
+  const wornAt = (slot: WearSlot, { inventory }: PlayerState): ItemId | null => {
+    if (slot !== "air") return null;
+    return content.items.filter((item) => airBonusOf(item) > 0 && countOf(inventory, item.id) > 0).toSorted((a, b) => airBonusOf(b) - airBonusOf(a))[0]?.id ?? null;
   };
-  const headed = new Map<Group, HTMLElement>();
-  const sectionOf = (group: Group) => {
-    const known = headed.get(group);
-    if (known) return known;
-    const name = texts.desk.sections[group];
-    const node = el("div", HALVES.includes(group) ? "kind half" : "kind", el("h2", "", sizedArt(drawSign(group, DULL), "sign"), name), gridOf(group));
+  const slots = [...LEFT, ...RIGHT].map((slot) => {
+    const { name, empty } = texts.carried.wear[slot];
+    const node = button("cell wear keyed", name);
+    let item: ItemId | null = null;
+    onTap(node, () => item !== null && select(item));
+    tooltip.attach(node, () => [el("strong", "", name), el("p", "", item === null ? empty : itemName(content, item))]);
+    const show = (next: ItemId | null) => {
+      if (next === item && node.childElementCount > 0) return;
+      item = next;
+      node.replaceChildren(next === null ? sizedArt(drawPlace(slot), "picture") : icon(next));
+      node.classList.toggle("free", next === null);
+    };
+    return { slot, show, node: el("div", "slot-of", node, el("small", "", name)) };
+  });
+  const flank = (side: readonly WearSlot[]) => el("div", "flank", ...slots.filter(({ slot }) => side.includes(slot)).map(({ node }) => node));
+  const life = el("b");
+  const air = el("b");
+  const [figure] = art.drawPlayer("idle", { slot: Math.max(0, game.state.players.findIndex(({ id }) => id === game.localPlayer)), local: true });
+  const who = el(
+    "div",
+    "who",
+    flank(LEFT),
+    el("div", "stand", ...(figure ? [sizedArt(figure, "me")] : []), el("div", "ground")),
+    flank(RIGHT),
+    el("div", "numbers-of", el("span", "", life, ` ${texts.carried.life}`), el("span", "", air, ` ${texts.carried.air}`)),
+  );
+
+  /* ---- Ordnen ---- */
+
+  const sorts = SORTS.map((id) => {
+    const node = button("sort keyed", texts.carried.sorts[id], texts.carried.sorts[id]);
+    onTap(node, () => sortBy(id));
+    return { id, node };
+  });
+  const sortRow = el("div", "sorting", el("kbd", "", texts.carried.sortKey), ...sorts.map(({ node }) => node));
+  sortRow.setAttribute("role", "group");
+  sortRow.setAttribute("aria-label", texts.carried.sort);
+  const markSort = () => {
+    for (const { id, node } of sorts) node.setAttribute("aria-pressed", String(id === sort));
+  };
+  markSort();
+  function sortBy(next: Sort): void {
+    sort = next;
+    try {
+      localStorage.setItem(SORT_KEY, next);
+    } catch {}
+    markSort();
+    rearrange(true);
+  }
+
+  /** `all`: alles in einer Reihe, wenn nicht nach Gruppen geordnet ist. */
+  type Pack = Group | "all";
+  const packs = new Map<Pack, { readonly node: HTMLElement; readonly grid: HTMLElement }>();
+  const packOf = (id: Pack) => {
+    const made = packs.get(id);
+    if (made) return made;
+    const grid = el("div", "cells");
+    const name = id === "all" ? texts.carried.title : texts.desk.sections[id];
+    const node = el("div", "pack", ...(id === "all" ? [] : [el("h2", "", sizedArt(drawSign(id, DULL), "sign"), name)]), grid);
     node.setAttribute("role", "group");
     node.setAttribute("aria-label", name);
-    headed.set(group, node);
-    return node;
+    const pack = { node, grid };
+    packs.set(id, pack);
+    return pack;
   };
   const list = el("div", "list things");
   list.id = "dinge";
@@ -106,22 +196,48 @@ export function createBagPage(game: GameHandle, { tooltip, hands, hotbar, memory
   list.setAttribute("aria-label", texts.carried.title);
   const nothing = el("p", "nothing");
 
-  /** Stellt die Felder zusammen. Wer nichts sucht, sieht auch die Plätze für das, was man anzieht. */
+  /** Stellt die Felder zusammen. Gesucht wird immer nach Gruppen. */
   function arrange(): void {
     const player = ownPlayer(game);
-    const isSearching = search.value.trim() !== "";
-    const groups = carriedGroups(content, player, search.value);
-    const itemsOf = (group: Group) => groups.find(({ id }) => id === group)?.items ?? [];
-    const order: readonly Group[] = [...HALVES, ...groups.map(({ id }) => id).filter((id) => !HALVES.includes(id))].filter((id) => (id === "clothing" && !isSearching) || itemsOf(id).length > 0);
-    shown = order.flatMap(itemsOf);
-    const next = JSON.stringify([order.map((id) => [id, itemsOf(id)]), isSearching]);
+    const query = search.value;
+    const isSearching = query.trim() !== "";
+    const wanted: readonly { readonly id: Pack; readonly items: readonly ItemId[] }[] =
+      sort === "group" || isSearching ? carriedGroups(content, player, query) : [{ id: "all" as const, items: sorted(content, player, sort, memory.now().owned) }].filter(({ items }) => items.length > 0);
+    shown = wanted.flatMap(({ items }) => items);
+    const next = JSON.stringify([wanted, isSearching]);
     if (next === arranged) return;
     arranged = next;
     const { scrollTop } = list;
-    for (const id of order) gridOf(id).replaceChildren(...(id === "clothing" && !isSearching ? wear : []), ...itemsOf(id).flatMap((item) => cells.get(item)?.node ?? []));
+    for (const { id, items } of wanted) {
+      const { grid } = packOf(id);
+      grid.style.setProperty("--columns", String(id === "all" ? COLUMNS : Math.min(COLUMNS, items.length)));
+      grid.replaceChildren(...items.flatMap((item) => cells.get(item)?.node ?? []));
+    }
     setText(nothing, isSearching ? texts.carried.nothing : texts.bag.nothingCarried);
-    list.replaceChildren(...order.map(sectionOf), ...(shown.length === 0 ? [nothing] : []));
+    list.replaceChildren(...wanted.map(({ id }) => packOf(id).node), ...(shown.length === 0 ? [nothing] : []));
     list.scrollTop = scrollTop;
+  }
+
+  /* ---- Fast beisammen ---- */
+
+  const soon = el("div", "soon hidden");
+  const almostRow = ({ kind, id, missing, need, have }: Almost) => {
+    const item = kind === "recipe" ? content.recipes.find((recipe) => recipe.id === id)?.result.item : undefined;
+    const name = item ? itemName(content, item) : placeName(id);
+    const pegs = need > MOST_PEGS ? el("b", "", `${have}/${need}`) : el("div", "pegs", ...Array.from({ length: need }, (_, index) => el("i", index < have ? "on" : "")));
+    const node = button("use", name, item ? icon(item) : sizedArt(drawWorkplace(id), "picture"), el("span", "", el("strong", "", name), el("small", "", lackText(content, missing))), pegs);
+    onTap(node, () => (kind === "recipe" ? showCraft.recipe(id) : showCraft.station(id)));
+    return node;
+  };
+  /** Steht nur da, solange unten Platz bleibt. Was man dabeihat, geht vor. */
+  function showAlmost(): void {
+    const near = search.value.trim() ? [] : almostReady(known(), crafterOf(game), stations()).slice(0, ALMOST);
+    fill(soon, near, () => (near.length === 0 ? [] : [partTitle(texts.carried.almost), ...near.map(almostRow)]));
+    if (!isShown()) return;
+    const rows = [...soon.querySelectorAll(".use")];
+    for (const row of rows) row.classList.remove("hidden");
+    for (const row of rows.toReversed()) if (isCrowded(list)) row.classList.add("hidden");
+    soon.classList.toggle("hidden", rows.every((row) => row.classList.contains("hidden")));
   }
 
   /** Gewählt ist immer etwas, das zu sehen ist. Ist das Letzte davon weg, rückt das Nächste nach. */
@@ -140,6 +256,7 @@ export function createBagPage(game: GameHandle, { tooltip, hands, hotbar, memory
     const before = shown;
     arrange();
     settle(before, isRevealed);
+    showAlmost();
   };
 
   /* ---- Das gewählte Ding ---- */
@@ -154,13 +271,18 @@ export function createBagPage(game: GameHandle, { tooltip, hands, hotbar, memory
   const hint = el("p", "hint");
   const keys = el("span", "numbers");
   const act = el("div", "act", useButton, hint);
+  const facts = el("div", "values");
+  const place = el("small");
+  const found = el("div", "found");
+  const spots = createSpots(guide, guide.way);
+  const hardness = el("div", "hardness");
+  const others = el("div", "used-for");
   const way = el("div", "way", keys, el("span", "", texts.carried.places));
   const off = el("div", "way", el("kbd", "", texts.carried.takeOffKey), el("span", "", texts.carried.takeOff));
   const uses = el("div", "uses");
   const nextKey = el("kbd", "", texts.desk.keys.next);
-  const usedForTitle = el("h2", "", texts.carried.usedFor, nextKey);
-  const usedFor = el("div", "used-for", usedForTitle, uses);
-  const detail = el("div", "detail", el("div", "about", portrait, el("div", "", title, words, amount)), act, way, off, usedFor);
+  const usedFor = el("div", "used-for", partTitle(texts.carried.usedFor, nextKey), uses);
+  const detail = el("div", "detail", el("div", "about", portrait, el("div", "", title, words, amount)), facts, found, hardness, usedFor, others, act, way, off);
 
   let said: { readonly item: ItemId; readonly text: string } | null = null;
   let saidTimer = 0;
@@ -181,15 +303,7 @@ export function createBagPage(game: GameHandle, { tooltip, hands, hotbar, memory
 
   /** Was unter dem Namen steht: ob es gleich geht oder was noch fehlt. */
   const standOf = ({ status, missing }: Use) =>
-    status !== "missingItems" ? texts.carried.uses[status] : texts.carried.uses.missing.replace("{list}", missing.map(({ item, need, have }) => `${need - have} ${itemName(content, item)}`).join(", "));
-  const useRow = (picture: ItemId, name: string, need: number, open?: () => void, stand = "") => {
-    const parts = [icon(picture), el("span", "", el("strong", "", name), ...(stand ? [el("small", "", stand)] : [])), el("b", "", `×${need}`)];
-    if (!open) return el("div", "use", ...parts);
-    const node = button("use", name, ...parts);
-    node.tabIndex = -1;
-    onTap(node, open);
-    return node;
-  };
+    status !== "missingItems" ? texts.carried.uses[status] : lackText(content, missing);
   /** Schleusen, die noch auf ihre Teile warten. Was man noch nicht sehen kann, steht auch hier nicht. */
   const sluicesFor = (id: ItemId) =>
     content.map.objects.flatMap((object) => {
@@ -198,10 +312,73 @@ export function createBagPage(game: GameHandle, { tooltip, hands, hotbar, memory
       return need === undefined ? [] : [need];
     });
 
+  /** Wo es herkommt. Nur bei Stoffen, alles andere macht man selbst. */
+  function showOrigin(id: ItemId, isMaterial: boolean): void {
+    const hasSpot = guide.hasSpot(id);
+    const isShownHere = isMaterial && guide.way(id) !== "";
+    fill(found, isShownHere ? [id, hasSpot] : null, () => {
+      spots.clear();
+      if (!isShownHere) return [];
+      const mark = hasSpot ? markButton(content, guide, id) : null;
+      spots.add(id, place, mark);
+      return [sizedArt(drawSign("search", DULL), "sign"), el("span", "", el("strong", "", texts.carried[hasSpot ? "found" : "comesFrom"]), place), ...(mark ? [mark] : [])];
+    });
+    spots.refresh();
+  }
+  /** Was die Hacke aus dem Fels holt, und dass es noch eine bessere gibt. */
+  function showHardness(def: ItemDef): void {
+    const power = def.kind === "tool" ? def.miningPower : undefined;
+    fill(hardness, power ?? null, () => {
+      if (power === undefined) return [];
+      const { manages, tooHard } = hardnessOf(content, power);
+      const { isKnown } = guide.unveiled();
+      const line = (label: string, items: readonly ItemId[]) => (items.length === 0 ? [] : [partTitle(label), el("div", "line", ...items.map((item) => piece(drawItem(itemDef(content, item)), itemName(content, item))))]);
+      const { name, about } = texts.carried.nextPick;
+      return [
+        ...line(texts.carried.manages, manages.filter(isKnown)),
+        ...line(texts.carried.tooHard, tooHard.filter(isKnown)),
+        partTitle(texts.carried.improve),
+        el("div", "grade", el("span", "", el("strong", "", name), el("small", "", about)), el("div", "shape", sizedArt(shadeOf(drawItem(def)), "picture"))),
+      ];
+    });
+  }
+  /** Bei Waffen stehen die anderen da, sonst das Rezept für mehr davon. */
+  function showOthers(id: ItemId, def: ItemDef): void {
+    const { recipes } = known();
+    const player = crafterOf(game);
+    const rowOf = (item: ItemId) => {
+      const recipe = recipes.find(({ result }) => result.item === item);
+      const isCarried = countOf(player.inventory, item) > 0;
+      if (!recipe) return [];
+      const view = recipeView(content, recipe, player, inHarbor, stations());
+      const missing = view.cost.filter(({ need, have }) => have < need);
+      const stand = def.kind === "weapon" && isCarried ? texts.carried.owned : view.status === "missingItems" ? lackText(content, missing) : view.status === "owned" ? texts.carried.uses.owned : texts.carried.uses[view.status];
+      return [{ item, recipe: recipe.id, cost: recipe.cost, isCarried, stand, isReady: view.status === "ready" }];
+    };
+    const isWeapon = def.kind === "weapon";
+    const wanted = isWeapon ? content.items.filter((item) => item.kind === "weapon" && item.id !== id).flatMap((item) => rowOf(item.id)) : isSingle(content, id) || def.kind === "material" ? [] : rowOf(id);
+    fill(others, [id, wanted], () =>
+      wanted.length === 0
+        ? []
+        : [
+            partTitle(texts.carried[isWeapon ? "others" : "more"]),
+            ...wanted.map(({ item, recipe, cost, isCarried, stand, isReady }) => {
+              const name = isWeapon ? itemName(content, item) : texts.carried.moreFrom.replace("{list}", cost.map((part) => `${part.count} ${itemName(content, part.item)}`).join(", "));
+              const row = useRow(icon(item), name, null, () => (isWeapon && isCarried ? select(item) : showCraft.recipe(recipe)), stand);
+              row.classList.toggle("at-hand", isReady);
+              return row;
+            }),
+          ],
+    );
+  }
+
   function describe(): void {
     detail.classList.toggle("hidden", selected === null);
     if (selected === null) return;
-    const id = selected;
+    describeThing(selected);
+    trim(detail, [others]);
+  }
+  function describeThing(id: ItemId): void {
     const player = ownPlayer(game);
     const def = itemDef(content, id);
     if (detail.dataset.shown !== id) {
@@ -222,42 +399,60 @@ export function createBagPage(game: GameHandle, { tooltip, hands, hotbar, memory
 
     const verb = verbOf(def);
     act.classList.toggle("hidden", verb === null && def.kind !== "tool");
-    useButton.classList.toggle("hidden", verb === null || isWorn || isHeldTool);
+    useButton.classList.toggle("hidden", verb === null || isWorn);
     if (verb) {
-      const label = texts.carried.use[verb === "hold" && isUsed ? "putAway" : verb];
+      const label = isHeldTool ? texts.carried.alreadyHeld : texts.carried.use[verb === "hold" && isUsed ? "putAway" : verb];
       setText(useLabel, label);
       useButton.setAttribute("aria-label", `${itemName(content, id)}: ${label}`);
-      useButton.classList.toggle("ready", true);
+      useButton.classList.toggle("ready", !isHeldTool);
+      useButton.setAttribute("aria-disabled", String(isHeldTool));
     }
+    const values = factsOf(content, player, id);
+    fill(facts, values, () => factNodes(values));
+    showOrigin(id, def.kind === "material");
+    showHardness(def);
+    showOthers(id, def);
     const isAnswer = said?.item === id;
     setText(hint, isAnswer ? (said?.text ?? "") : def.kind === "placeable" || def.kind === "fixture" ? texts.carried.build : def.kind === "tool" && verb === null ? texts.desk.tool : "");
     hint.classList.toggle("answer", isAnswer);
-    hint.classList.toggle("hidden", !hint.textContent && def.kind === "tool");
+    hint.classList.toggle("hidden", !hint.textContent);
 
-    const places = Array.from({ length: PLACES }, (_, place) => place).filter((place) => place > 0 && fits(content, id, place));
+    const places = Array.from({ length: PLACES }, (_, index) => index).filter((index) => index > 0 && fits(content, id, index));
     const at = placeOf(content, player, id);
     way.classList.toggle("hidden", places.length === 0);
-    const numbers = places.map((place) => `${place + 1}${place === at ? "*" : ""}`).join();
+    const numbers = places.map((index) => `${index + 1}${index === at ? "*" : ""}`).join();
     if (keys.dataset.shown !== numbers) {
       keys.dataset.shown = numbers;
-      keys.replaceChildren(...places.map((place) => el("kbd", place === at ? "here" : "", String(place + 1))));
+      keys.replaceChildren(...places.map((index) => el("kbd", index === at ? "here" : "", String(index + 1))));
     }
     off.classList.toggle("hidden", !(player.hotbar?.places.includes(id) ?? false));
 
-    const found = usesOf(pricedFor(game), id, crafterOf(game), inHarbor, game.state.progress.stations);
+    const asked = usesOf(known(), id, crafterOf(game), inHarbor, stations());
     const sluices = sluicesFor(id);
-    usedFor.classList.toggle("hidden", found.length + sluices.length === 0);
-    const wanted = JSON.stringify([id, sluices, found]);
+    const missingPlaces = (content.stations ?? []).flatMap(({ id: station, cost }) => {
+      const need = cost.find(({ item }) => item === id)?.count;
+      if (need === undefined || stations().includes(station)) return [];
+      const missing = costView(cost, crafterOf(game)).filter((part) => part.have < part.need);
+      return [{ station, need, missing }];
+    });
+    usedFor.classList.toggle("hidden", asked.length + sluices.length + missingPlaces.length === 0);
+    const wanted = JSON.stringify([id, sluices, missingPlaces, asked, inHarbor]);
     if (uses.dataset.shown === wanted) return;
     uses.dataset.shown = wanted;
     // Zur Schleuse führt kein Rezept, dort gibt es nichts zu drücken.
-    nextKey.classList.toggle("hidden", found.length === 0);
+    nextKey.classList.toggle("hidden", asked.length + missingPlaces.length === 0);
     uses.replaceChildren(
-      ...sluices.map((need) => useRow(id, texts.carried.sluice, need)),
-      ...found.map((entry) => {
+      ...sluices.map((need) => useRow(icon(id), texts.carried.sluice, need)),
+      ...asked.map((entry) => {
         const { recipe, need } = entry;
-        const row = useRow(recipe.result.item, itemName(content, recipe.result.item), need, () => showRecipe(recipe.id), standOf(entry));
+        const row = useRow(icon(recipe.result.item), itemName(content, recipe.result.item), need, () => showCraft.recipe(recipe.id), standOf(entry));
         row.classList.toggle("at-hand", isAtHand(entry));
+        return row;
+      }),
+      ...missingPlaces.map(({ station, need, missing }) => {
+        const stand = missing.length > 0 ? lackText(content, missing) : texts.desk[inHarbor ? "payable" : "payableAtHome"];
+        const row = useRow(sizedArt(drawWorkplace(station), "picture"), placeName(station), need, () => showCraft.station(station), stand);
+        row.classList.toggle("at-hand", missing.length === 0);
         return row;
       }),
     );
@@ -283,7 +478,7 @@ export function createBagPage(game: GameHandle, { tooltip, hands, hotbar, memory
     cell?.scrollIntoView({ block: "nearest" });
   }
 
-  const node = el("div", "page", el("div", "workspace", el("div", "shelf", list), detail));
+  const node = el("div", "page carrying", el("div", "workspace", el("div", "shelf", who, sortRow, list, soon), detail));
 
   /** Beim Tippen huscht mancher Treffer nur durch. Angesehen ist er erst, wenn man das Suchfeld verlässt oder selbst wählt.
    * Ein Druck in die Liste ist noch keins von beiden: Was er wählt, steht erst beim Loslassen fest. */
@@ -319,16 +514,25 @@ export function createBagPage(game: GameHandle, { tooltip, hands, hotbar, memory
       // Beim Tippen ist immer der erste Treffer gewählt.
       select(shown[0] ?? null);
       isGuess = true;
+      showAlmost();
     },
     pointed: (byKeys) => (byKeys ? undefined : shown.find((id) => cells.get(id)?.node.matches(":hover"))) ?? selected,
     handleKey({ code, repeat }) {
       const step = STEPS[code];
       if (step) {
-        const spots = shown.map((id) => {
+        const middles = shown.map((id) => {
           const { left, top, width, height } = cells.get(id)?.node.getBoundingClientRect() ?? new DOMRect();
           return { x: left + width / 2, y: top + height / 2 };
         });
-        select(shown[stepped(spots, selected === null ? -1 : shown.indexOf(selected), step)] ?? null);
+        select(shown[stepped(middles, selected === null ? -1 : shown.indexOf(selected), step)] ?? null);
+        return true;
+      }
+      if (code === "KeyO") {
+        if (!repeat) sortBy(SORTS[(SORTS.indexOf(sort) + 1) % SORTS.length] ?? "group");
+        return true;
+      }
+      if (code === "KeyK") {
+        if (!repeat && selected !== null && itemDef(content, selected).kind === "material" && guide.hasSpot(selected)) guide.toggle(selected);
         return true;
       }
       if (code === "KeyE" || code === "Enter" || code === "NumpadEnter") {
@@ -344,22 +548,27 @@ export function createBagPage(game: GameHandle, { tooltip, hands, hotbar, memory
       // Frische Beute liegt beim Öffnen schon vorn, samt dem, was man daraus gleich bauen kann.
       if (seen.length === 0) {
         const fresh = new Set([...news().items].filter((id) => countOf(player.inventory, id) > 0));
-        selected = lootToShow(pricedFor(game), fresh, crafterOf(game), inHarbor, game.state.progress.stations) ?? selected;
+        selected = lootToShow(known(), fresh, crafterOf(game), inHarbor, stations()) ?? selected;
       }
       noteSeen();
       markNew();
+      spots.refresh();
       const { progress } = game.state;
-      const now = [player.inventory, crafterOf(game).inventory, inHarbor, progress.stations, progress.crafted, player.selectedPlaceable, player.hotbar, player.fighter?.equipment, player.fighter?.hand, player.fighter?.charges, progress.repairedSluices, progress.openedSluices];
+      life.parentElement?.classList.toggle("hidden", !player.fighter);
+      setText(life, String(Math.ceil(player.fighter?.health ?? 0)));
+      setText(air, texts.facts.units.seconds.replace("{count}", String(Math.round(player.maxAirSeconds))));
+      const now = [player.inventory, crafterOf(game).inventory, known(), memory.now().found, inHarbor, progress.stations, progress.crafted, player.selectedPlaceable, player.hotbar, player.fighter?.equipment, player.fighter?.hand, player.fighter?.charges, progress.repairedSluices, progress.openedSluices];
       if (now.every((value, index) => value === seen[index])) return;
       const isFirst = seen.length === 0;
       seen = now;
       for (const [id, { node: cell, count, number }] of cells) {
-        const place = placeOf(content, player, id);
+        const index = placeOf(content, player, id);
         setText(count, isSingle(content, id) ? "" : String(countOf(player.inventory, id)));
-        setText(number, place === null ? "" : String(place + 1));
-        number.classList.toggle("hidden", place === null);
+        setText(number, index === null ? "" : String(index + 1));
+        number.classList.toggle("hidden", index === null);
         cell.classList.toggle("in-hand", itemDef(content, id).kind !== "gadget" && hands.isUsed(id));
       }
+      for (const { slot, show } of slots) show(wornAt(slot, player));
       rearrange(isFirst);
       if (isShown()) tooltip.refresh();
     },

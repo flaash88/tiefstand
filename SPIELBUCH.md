@@ -44,7 +44,7 @@ Du lebst auf einer Felsnadel im Meer und senkst es Stufe für Stufe ab. Was eben
 | Schlafen bis zur anderen Zeit | R am Bett |
 | Pause | Esc |
 | Tauchlicht an und aus | L |
-| Im Fenster | Tab wechselt zwischen Tasche und Craften, Pfeile wählen, E craftet oder nimmt in die Hand, 1 bis 9 legt auf die Schnellleiste, Entf nimmt herunter, G merkt einen Liebling, H heftet ein Rezept an, R sucht, N geht durch die Knöpfe. Die Figur läuft solange mit WASD. |
+| Im Fenster | Tab wechselt zwischen Tasche und Craften, Pfeile wählen, E craftet oder nimmt in die Hand, 1 bis 9 legt auf die Schnellleiste, Entf nimmt herunter, G merkt einen Liebling, H heftet ein Rezept an, X wählt beim Craften die Menge, O ordnet die Tasche, K legt einen Fundort auf den Kompass, R sucht, N geht durch die Knöpfe. Die Figur läuft solange mit WASD. |
 
 - **Strg und Alt bleiben frei.** Im Browser schließt Strg+W das Fenster, und W hält man ständig. Fünfmal Umschalt ruft unter Windows eine Rückfrage auf, darum geht Ausweichen auch ohne diese Taste, und jede Taste ist umlegbar.
 - **Leicht und schwer:** Beim Drücken holt die Figur aus. Früh loslassen schlägt leicht, halten schlägt schwer. So fühlt sich beides sofort an.
@@ -175,7 +175,7 @@ Wetter kündigt sich an: Möwen fliegen tiefer, Rosa holt die Wäsche herein, da
 - **Wartet eine Aufgabe auf etwas,** etwa auf 19 Uhr, steht das da statt einer Richtung.
 - **Abschaltbar,** ohne Kommentar des Spiels.
 
-**Die Karte** (Taste M) zeichnet sich beim Gehen. Sie zeigt eigene Zeichen, Bündel, Rastplätze und die Gegend der gewählten Aufgabe, mit dem Stift umkreist. Der Kreis hat nie das Ziel in der Mitte. Liegt es in einer Höhle, umkreist er ihren Zugang. Ist der Kompass aus, fehlt er. Gezeichnet wird nur, was die Figur wirklich gesehen hat, rund 18 Felder zur Seite und 11 nach oben und unten. Was hinter Fels liegt, bleibt weiß, sonst verriete sie verborgene Kammern. Zu zweit zeichnen beide an derselben Karte. Allein steht das Spiel still, solange sie offen ist, zu zweit läuft es weiter.
+**Die Karte** (Taste M) zeichnet sich beim Gehen. Sie zeigt eigene Zeichen, Bündel, Rastplätze und die Gegend der gewählten Aufgabe, mit dem Stift umkreist. Der Kreis hat nie das Ziel in der Mitte. Darunter steht, wohin der nächste Schritt führt („Zum Funkgerät“), nicht der Name der ganzen Aufgabe. Solange erst wenig gezeichnet ist, beginnt die Karte eine Stufe näher. Liegt es in einer Höhle, umkreist er ihren Zugang. Ist der Kompass aus, fehlt er. Gezeichnet wird nur, was die Figur wirklich gesehen hat, rund 18 Felder zur Seite und 11 nach oben und unten. Was hinter Fels liegt, bleibt weiß, sonst verriete sie verborgene Kammern. Zu zweit zeichnen beide an derselben Karte. Allein steht das Spiel still, solange sie offen ist, zu zweit läuft es weiter.
 
 **Eigene Zeichen:** Kreuz, Fragezeichen, Stern, Anker, Luftblase, Achtung, dazu ein Wort mit höchstens 24 Zeichen. Je Feld eines, höchstens 99. Ein Klick setzt das Zeichen sofort, das Wort ist freiwillig. Beide sehen und löschen alle, auch in der Pause.
 
@@ -396,8 +396,10 @@ Das meiste baut man ab. Je Stufe verlangt mindestens ein Stoff einen eigenen Han
 - **Neues legt sich selbst in den ersten freien Platz,** bis man die Leiste einmal selbst geordnet hat.
 - **Ordnung ohne Arbeit:** Suchfeld in Tasche und Truhe. Zu zweit und an Truhen dazu: Umschalt-Klick verschiebt, Rechtsklick nimmt die Hälfte. Ein **Stern** schützt ein Ding davor, eingeräumt oder zugeworfen zu werden. Ab der dritten Truhe gibt es „In alle nahen Truhen einräumen“.
 - **Die Tasche zeigt, wer du bist:** deine Figur mit allem, was sie trägt, und Plätze für Kopf, Schultern, Luft und Licht.
-- **Zu jedem Ding stehen Werte, die man vergleichen kann:** Schaden, Tempo, Reichweite, Luft oder was es sonst tut, dazu der Unterschied zu dem, was man gerade trägt. Verglichen wird mit dem, was am selben Platz steckt, bei Werkzeug mit dem besten, das man hat. Bei Waffen und Werkzeug sieht man auch die Stufen der Verbesserung und was die nächste bringt.
+- **Zu jedem Ding stehen Werte, die man vergleichen kann:** Schaden, Tempo, Reichweite, Luft oder was es sonst tut, dazu der Unterschied zu dem, was man gerade trägt, als Pfeil und Zahl. Beim Tempo steht ein Wort, „schneller“ oder „langsamer“. Verglichen wird mit dem, was am selben Platz steckt, bei Werkzeug mit dem besten, das man hat. Bei Waffen und Werkzeug sieht man auch die Stufen der Verbesserung und was die nächste bringt.
 - **„Gebraucht für“** nennt die Rezepte, in denen ein Ding steckt. Ein Klick führt dorthin.
+- **Fast beisammen:** Ist unter den Dingen noch Platz, stehen dort bis zu zwei Rezepte oder Werkplätze, für die am wenigsten fehlt.
+- **Rechts steht immer etwas, das beim Entscheiden hilft.** Wird es eng, fällt zuerst weg, was nur nett ist, bevor man rollen muss.
 - **Sortieren** nach Gruppe, Neu, Name oder Menge. Gewicht, Haltbarkeit und begrenzte Plätze gibt es nicht.
 - **Neues Rezept, neues Ding:** trägt einen kleinen Punkt, bis man es angesehen hat. Ein Ding ist neu, wenn es zum ersten Mal in der Tasche liegt. Ein Rezept steht von Anfang an da und ist neu, sobald man alles dafür schon einmal in der Hand hatte. Der Punkt steht auch am Reiter und an der Tasche oben rechts, solange dort etwas wartet.
 - **Truhe:** 4 Treibholz, überall aufstellbar, so viele man will. Man gibt ihr einen Namen und eine Farbe. „Gleiches einräumen“ legt alles hinein, was dort schon liegt. Sie ist nie nötig, denn die Tasche ist unbegrenzt. Sie ist für Ordnung, fürs eigene Zuhause und zum Teilen zu zweit. Im Hafen und an Stützpunkten zählt der Inhalt beim Craften mit. Gegner lassen sie in Ruhe, und volle Truhen kann man nicht abbauen.
@@ -424,11 +426,11 @@ Die Esse lohnt sich sofort: Dort verbessert man die ersten Waffen mit Beute aus 
 
 **Ein Rezept lässt sich anheften:** Es steht klein am Bildschirmrand, mit dem, was noch fehlt, und verschwindet, wenn es fertig ist. H heftet das gewählte an und nimmt es wieder ab. Es ist immer nur eines, das nächste ersetzt es.
 
-**Werkplätze sieht man im Fenster:** welche stehen, was der nächste kostet und welche Gruppen er öffnet. Ein Klick zeigt nur seine Rezepte.
+**Werkplätze sieht man im Fenster:** welche stehen, was der nächste kostet und welche Gruppen er öffnet. Ein Klick zeigt nur seine Rezepte. Steht er noch nicht, zeigt er rechts sich selbst, mit Preis und Knopf zum Aufbauen.
 
-**Man sieht, dass noch etwas kommt:** Je Gruppe stehen höchstens drei Rezepte als Schattenriss da, solange man einen Stoff dafür noch nicht kennt. Sie verraten weder Namen noch Zutaten und nie etwas aus der Geschichte. Baupläne aus der Welt füllen solche Plätze.
+**Man sieht, dass noch etwas kommt:** Je Gruppe stehen höchstens drei Rezepte als Schattenriss da, solange man einen Stoff dafür noch nie hatte und auf den offenen Stufen auch nicht finden kann. Beute kennt man erst, wenn man sie einmal hatte. Sie verraten weder Namen noch Zutaten und nie etwas aus der Geschichte. Baupläne aus der Welt füllen solche Plätze.
 
-**×1, ×5 und so viele wie möglich** sind sichtbare Knöpfe. Gecraftet wird sofort, ohne Wartezeit. Liegt ein Teil der Zutaten in Truhen, steht dabei, wie viel aus der Tasche und wie viel aus dem Lager kommt.
+**×1, ×5 und so viele wie möglich** sind sichtbare Knöpfe. Gecraftet wird sofort, ohne Wartezeit. Liegt ein Teil der Zutaten in Truhen, steht dabei, wie viel aus der Tasche und wie viel aus dem Lager kommt. Hat eine Truhe einen Namen, steht der da.
 
 **Zu jeder fehlenden Zutat steht da, wo man sie zuletzt gefunden hat.** Kennt man sie noch nicht, steht dort die Stufe.
 

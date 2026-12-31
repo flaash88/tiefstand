@@ -193,14 +193,11 @@
       "favourite": "G",
       "next": "N",
       "pin": "H",
+      "amount": "X",
+      "mark": "K",
       "search": "R"
     },
     "tool": "Wirkt von selbst, solange du es hast.",
-    "placeable": "Klick: in die Hand. Rechtsklick: gleich losbauen.",
-    "weapon": "Klick: tragen.",
-    "gadget": "Klick: tragen.",
-    "worn": "Trägst du.",
-    "food": "Klick: essen.",
     "sections": {
       "now": "Sofort craftbar",
       "favourites": "Lieblinge",
@@ -219,11 +216,6 @@
     "search": "Rezepte suchen",
     "searchFor": "Name, Zutat",
     "nothing": "Dazu fällt dir nichts ein. Dem Meer auch nicht.",
-    "fixture": "Klick: in die Hand. Rechtsklick: gleich losbauen.",
-    "split": "{bag} aus der Tasche, {storage} aus der Truhe",
-    "splitAll": "Aus der Truhe",
-    "missing": "{count} fehlt",
-    "missingMany": "{count} fehlen",
     "favourite": "Liebling",
     "pin": "Anheften",
     "unpin": "Abnehmen",
@@ -231,9 +223,36 @@
     "harborOnly": "Geht nur im Haus.",
     "stationMissing": "Dafür fehlt im Haus noch der Werkplatz.",
     "buildStation": "{station} aufbauen",
-    "stations": { "sewing-table": "Nähtisch", "kitchen": "Küche" },
-    "oneIsEnough": "Einmal genügt.",
-    "many": "Rechtsklick: gleich mehrere."
+    "places": {
+      "hand": { "name": "Hand", "stand": "überall" },
+      "bench": { "name": "Werkbank", "stand": "steht" },
+      "sewing-table": {
+        "name": "Nähtisch", "stand": "steht", "first": "Zuerst den Nähtisch", "opens": "Der Nähtisch öffnet",
+        "about": "Flickt, was das Meer aufgetrennt hat. Gerade Nähte kosten extra Geduld."
+      },
+      "kitchen": {
+        "name": "Küche", "stand": "steht", "first": "Zuerst die Küche", "opens": "Die Küche öffnet",
+        "about": "Ein Topf, eine Flamme und die Hoffnung, dass Algen gar werden."
+      }
+    },
+    "onlyPlace": "Nur diesen Werkplatz zeigen",
+    "later": "später",
+    "laterAbout": "Dafür kennst du den Stoff noch nicht.",
+    "shade": "Noch unbekannt",
+    "payable": "Alles beisammen",
+    "payableAtHome": "Alles beisammen, aufgebaut wird im Haus",
+    "lacking": "Es fehlt: {list}",
+    "inBag": "Tasche",
+    "inStore": "Lager",
+    "have": { "none": "Fehlt noch.", "some": "Du hast {count}.", "single": "Hast du schon." },
+    "owned": "hast du",
+    "amounts": { "one": "×1", "five": "×5", "most": "Max {count}" },
+    "amountsLabel": "Wie oft",
+    "makeMany": "{count} craften",
+    "stationDone": "Steht im Haus.",
+    "leftOver": "Danach bleiben dir",
+    "alsoFor": "{item} brauchst du auch für",
+    "oneIsEnough": "Einmal genügt."
   },
   "carried": {
     "title": "Tasche",
@@ -250,6 +269,23 @@
     "places": "legt es auf diesen Platz",
     "takeOff": "nimmt es von der Leiste",
     "takeOffKey": "Entf",
+    "life": "Leben",
+    "air": "Luft",
+    "sortKey": "O",
+    "sort": "Ordnen nach",
+    "sorts": { "group": "Gruppe", "new": "Neu", "name": "Name", "amount": "Menge" },
+    "almost": "Fast beisammen",
+    "alreadyHeld": "Schon in der Hand",
+    "found": "Zuletzt gefunden",
+    "comesFrom": "Zu finden",
+    "manages": "Schafft",
+    "tooHard": "Noch zu hart",
+    "improve": "Verbessern",
+    "nextPick": { "name": "Die nächste Hacke", "about": "Den Stoff dafür kennst du noch nicht." },
+    "owned": "In der Tasche",
+    "others": "Andere Waffen",
+    "more": "Mehr davon",
+    "moreFrom": "aus {list}",
     "usedFor": "Brauchst du für",
     "uses": {
       "ready": "Alles beisammen",
@@ -261,8 +297,38 @@
     "sluice": "Schleuse",
     "wear": {
       "helmet": { "name": "Kopf", "empty": "Nur Haare. Bisher hat das gereicht." },
-      "jacket": { "name": "Schultern", "empty": "Der Schal wärmt. Aufhalten tut er nichts." }
+      "jacket": { "name": "Schultern", "empty": "Der Schal wärmt. Aufhalten tut er nichts." },
+      "air": { "name": "Luft", "empty": "Nur die Lunge. Sie gibt sich Mühe." },
+      "light": { "name": "Licht", "empty": "Bisher leuchten hier nur die Quallen." }
     }
+  },
+  "facts": {
+    "title": "Werte",
+    "against": "gegen {item}",
+    "faster": "schneller",
+    "slower": "langsamer",
+    "labels": {
+      "damage": "Schaden", "heavyDamage": "Schwer", "pace": "Tempo", "reach": "Reichweite", "miningPower": "Härte", "airSeconds": "Luft", "heals": "Leben",
+      "damageFactor": "Schaden", "boostSeconds": "Wirkt", "charges": "Güsse", "holdSeconds": "Hält", "ropeLength": "Leine", "light": "Licht"
+    },
+    "units": { "seconds": "{count} s", "minutes": "{count} Min.", "tile": "{count} Feld", "tiles": "{count} Felder" },
+    "traits": {
+      "pulls": "zieht heran", "breaksCrust": "bricht Krusten", "knocksDown": "wirft um", "around": "trifft ringsum", "wide": "trifft breit",
+      "counters": "fängt einen Angriff ab", "leash": "hält an der Leine fest", "close": "ganz nah nur halb so stark"
+    }
+  },
+  "where": {
+    "last": "Zuletzt: {way}",
+    "here": "gleich hier",
+    "step": "ein Schritt",
+    "steps": "{count} Schritte",
+    "left": "links",
+    "right": "rechts",
+    "unknown": "Unbekannt.",
+    "stage": "Stufe {stage}",
+    "wet": "nass",
+    "dry": "trocken",
+    "mark": "{item} auf den Kompass"
   },
   "pin": {
     "ready": "Alles beisammen. C öffnet das Craften.",
@@ -280,7 +346,11 @@
   },
   "hotbar": {
     "none": "Keiner in der Tasche.",
-    "noneOf": { "ladder": "Keine in der Tasche.", "harpoon": "Keine in der Tasche.", "algae-soup": "Keine in der Tasche." },
+    "noneOf": {
+      "ladder": "Keine in der Tasche.", "harpoon": "Keine in der Tasche.", "algae-soup": "Keine in der Tasche.", "limestone-wall": "Keine in der Tasche.",
+      "wood-wall": "Keine in der Tasche.", "door": "Keine in der Tasche.", "lantern": "Keine in der Tasche.", "chest": "Keine in der Tasche.",
+      "railing": "Keines in der Tasche.", "waymark": "Keines in der Tasche."
+    },
     "how": "Rechtsklick in die Welt: hinstellen.",
     "free": { "name": "Freier Platz", "how": "Hier ist noch frei. Zieh etwas aus der Tasche herunter." },
     "pickFirst": "Such dir erst ein Bauteil aus, unten in der Leiste oder mit dem Mausrad.",
@@ -356,6 +426,12 @@
     "bundle": "Dein Bündel",
     "otherBundle": "Ein Bündel",
     "restPlace": "Rastplatz",
+    "goals": {
+      "riffschleuse-reparieren": { "funkgeraet": "Zum Funkgerät", "reparieren": "Zur Schleuse" },
+      "riffschleuse-absenken": { "absenken": "Zum Hebel", "veit-suchen": "Zu Veit" },
+      "herr-direktor": { "pegel-abwarten": "Zum Herrn Direktor", "bergen": "Zum Herrn Direktor", "umsetzen": "Zum leeren Becken" },
+      "ein-zug-pro-tag": { "ziehen": "Zu Eddas Brett" }
+    },
     "word": "Wie heißt der Platz?",
     "wordDone": "fertig",
     "full": "Mehr Zeichen passen nicht auf das Papier.",

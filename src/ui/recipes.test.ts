@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { GameContent, ItemDef, PlayerState, RecipeDef } from "../contracts";
+import texts from "../../content/texte/oberflaeche.json";
 import { createSoloSession } from "../core/soloSession";
 import { testContent, testMap } from "../core/testContent";
-import { filtersOf, groupOf, groupOfItem, GROUPS, moved, pinView, sectionsOf, type Filter } from "./recipes";
+import { amountsFor, filtersOf, groupOf, groupOfItem, GROUPS, moved, pinView, placeOfRecipe, sectionsOf, timesOf, withShades, type Filter } from "./recipes";
 import { loadWorld } from "../engine/content";
 import { ownPlayer } from "./views";
 
@@ -155,5 +156,52 @@ describe("Angeheftetes Rezept", () => {
     expect(pinView(content, recipeOf("suppe"), carrying({ holz: 1 }), false)).toEqual({ status: "harborOnly", missing: [] });
     expect(pinView(content, recipeOf("tasche"), carrying({ tasche: 1 }), false)).toBeNull();
     expect(pinView(content, recipeOf("block"), carrying({ block: 3 }), false)?.status).toBe("missingItems");
+  });
+});
+
+describe("Mengen", () => {
+  it("bietet nur an, wofür es reicht", () => {
+    expect([0, 1, 2, 4, 5].map(amountsFor)).toEqual([["one"], ["one"], ["one", "most"], ["one", "most"], ["one", "five", "most"]]);
+  });
+  it("craftet nie mehr, als möglich ist, und nie weniger als einmal", () => {
+    expect([timesOf("one", 7), timesOf("five", 7), timesOf("five", 3), timesOf("most", 7), timesOf("most", 0), timesOf("most", 5000)]).toEqual([1, 5, 3, 7, 1, 99]);
+  });
+});
+
+describe("Werkplätze", () => {
+  it("weiß, wo man etwas macht", () => {
+    expect([make("a", {}), make("b", {}, { station: "harbor" }), make("c", {}, { station: "harbor", needs: "kitchen" })].map(placeOfRecipe)).toEqual(["hand", "bench", "kitchen"]);
+  });
+  it("zeigt alles von einem Werkplatz auf einmal, auch was gerade geht", () => {
+    expect(order(carrying({ kalk: 2 }), true, [], "", content, "at:hand").flat()).toEqual(["at:hand", "block", "tasche", "saege"]);
+    expect(order(carrying({}), true, [], "", content, "at:bench")).toEqual([["at:bench", "suppe"]]);
+  });
+});
+
+describe("Werkplätze im Spiel", () => {
+  const real = loadWorld();
+  it("haben alle Namen und Beschreibung", () => {
+    const named = texts.desk.places as Readonly<Record<string, object>>;
+    for (const { id } of real.stations ?? []) expect({ id, ...named[id] }).toMatchObject({ name: expect.any(String), stand: expect.any(String), first: expect.any(String), opens: expect.any(String), about: expect.any(String) });
+  });
+});
+
+describe("Schattenrisse", () => {
+  const veiled = ["x1", "x2", "x3", "x4"].map((id) => make(id, { kalk: 1 }, { group: "tool" }));
+  const rum = make("rum", { kalk: 1 }, { group: "clothing", needs: "sewing-table" });
+  const shaded = (player: PlayerState, query = "", only: Filter | null = null) =>
+    withShades(content, sectionsOf(content, player, true, new Set(), query, only), [...veiled, rum], query, only).map(({ id, recipes, shades }) => [id, recipes.length, shades.length]);
+
+  it("stehen in ihrer Gruppe, höchstens drei, auch wo man noch nichts kennt", () => {
+    expect(shaded(carrying({}))).toEqual([["tool", 1, 3], ["diving", 1, 0], ["building", 1, 0], ["food", 1, 0], ["clothing", 0, 1]]);
+  });
+  it("verraten nichts unter „Sofort craftbar“ und beim Suchen", () => {
+    expect(shaded(carrying({ kalk: 2 }))[0]).toEqual(["now", 1, 0]);
+    expect(shaded(carrying({}), "x1")).toEqual([]);
+    expect(shaded(carrying({}), "holz").every(([, , shades]) => shades === 0)).toBe(true);
+  });
+  it("stehen auch bei ihrem Werkplatz", () => {
+    expect(shaded(carrying({}), "", "at:sewing-table")).toEqual([["at:sewing-table", 0, 1]]);
+    expect(shaded(carrying({}), "", "at:bench")).toEqual([["at:bench", 1, 0]]);
   });
 });

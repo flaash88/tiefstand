@@ -8,16 +8,15 @@
 /* Was hier drin obenauf liegt, bleibt in diesem Fenster und legt sich nie über das Menü. */
 .desk {
   isolation: isolate;
-  --list: clamp(180px, 100% - 238px, 206px);
-  --row: 36px;
-  --gap: 16px;
+  --list: 196px;
+  --row: 33px;
+  --gap: 12px;
   --cell: 44px;
   --cell-gap: 8px;
-  --name: 16px;
+  --name: 14.5px;
   --small: 13px;
   --icon: var(--p2);
   --icon-width: calc(12 * var(--icon));
-  --bag-dot: var(--p4);
   top: calc(var(--top) + 84px);
   bottom: auto;
   width: var(--desk-width);
@@ -27,6 +26,8 @@
   padding: 12px 14px 10px 30px;
   font-size: var(--small);
 }
+/* Tasche und Craften sind immer gleich hoch. Sonst spränge das Fenster bei jedem Reiter und jedem Ding. */
+.desk:not(.chest) { height: min(500px, calc(var(--vh) - var(--top) - var(--bottom) - 156px)); }
 .desk.on-left { right: auto; left: calc(var(--left) + 2px); }
 #ui.desk-left :is(.quests, .level) { visibility: hidden; }
 #ui[data-controls="touch"] .desk { display: none; }
@@ -38,7 +39,9 @@
 
 .desk header { align-items: center; gap: 10px; }
 .stage { display: contents; }
-.desk .page { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; padding: 4px 6px 6px; }
+.desk .page { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; padding: 4px 6px 6px; }
+/* Hier rollen nur Liste und Beschreibung, der Verlauf unten läge über dem Text. */
+.desk .page::after { display: none; }
 .desk-tabs { flex: none; display: flex; align-items: flex-end; gap: 12px; }
 /* Der Strich gehört zum Reiter vorn. Tab steht am anderen, dorthin führt die Taste. */
 #ui .desk-tab { display: flex; align-items: center; gap: 6px; height: auto; padding: 0 0 5px; font: 400 var(--t2)/1 var(--pixel); color: var(--salt-dim); background: none; box-shadow: inset 0 calc(-1 * var(--px)) 0 transparent; }
@@ -59,7 +62,7 @@
 #ui .search::placeholder { color: var(--salt-dim); opacity: 1; }
 
 .desk .scale-line { flex: none; margin: 8px 0 10px; }
-.workspace { flex: 0 1 auto; min-height: 0; display: grid; grid-template-columns: var(--list) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: var(--gap); }
+.workspace { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: var(--list) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: var(--gap); }
 #ui .desk h2 { font: 700 var(--small)/1.2 var(--plain); }
 
 /* ---- Liste ---- */
@@ -99,94 +102,163 @@
 
 /* ---- Das gewählte Rezept ---- */
 
-.detail { min-height: 0; overflow-y: auto; padding: 4px; display: flex; flex-direction: column; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+.detail { min-height: 0; overflow-y: auto; padding: 4px; display: flex; flex-direction: column; gap: 8px; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 .detail > * { flex: none; }
-.detail .about { display: flex; gap: 14px; align-items: flex-start; }
+.detail > .spared, .detail > .hidden, .detail .hidden { display: none !important; }
+.detail .about { display: flex; gap: 12px; align-items: flex-start; }
 .detail .about > :last-child { min-width: 0; display: grid; justify-items: start; gap: 5px; }
-.detail .portrait { --frame: var(--line-dim); --dot: var(--p5); flex: none; padding: 7px; background: var(--panel); box-shadow: var(--edge); }
+.detail .portrait { --frame: var(--line-dim); --dot: var(--p3); flex: none; padding: 6px; background: var(--panel); box-shadow: var(--edge); }
 .detail .portrait.made { animation: made 0.45s ease-out; }
-#ui .detail .name { font: 400 var(--t2)/1 var(--pixel); overflow-wrap: anywhere; hyphens: auto; }
-#ui .detail .about p { font-size: 13.5px; line-height: 1.4; color: var(--salt); text-wrap: pretty; }
-.marks { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 8px; }
+#ui .detail .name { font: 400 var(--t2)/1 var(--pixel); overflow-wrap: anywhere; hyphens: auto; hyphenate-limit-chars: 6 4 4; }
+#ui .detail .about p { font-size: 13px; line-height: 1.3; color: var(--salt); text-wrap: pretty; }
+/* Klein stehen Stern und Nadel in der letzten Zeile daneben, ohne Worte. */
+.marks { position: relative; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 2px 10px; margin-top: -29px; pointer-events: none; }
+.marks .word { display: none; }
 #ui :is(.star, .pin) { display: flex; align-items: center; gap: 6px; min-height: 24px; font-size: var(--small); color: var(--salt-dim); }
 #ui :is(.star, .pin)[aria-pressed="true"] { color: var(--salt); }
 #ui .pin.hidden, #ui .pin[aria-pressed="true"] .off, #ui .pin:not([aria-pressed="true"]) .on { display: none; }
 
-#ui .costs { margin: 8px 0; display: grid; gap: 5px; }
-.costs li { display: grid; grid-template-columns: var(--icon-width) minmax(0, 1fr) auto; gap: 10px; align-items: center; min-height: 32px; padding: 0; border: 0; }
+#ui .costs { margin: 0; display: grid; gap: 3px; }
+.costs li { display: grid; grid-template-columns: var(--icon-width) minmax(0, 1fr) auto auto; gap: 8px; align-items: center; min-height: 33px; padding: 0; border: 0; }
 .costs .picture { --dot: var(--icon); }
-.costs strong { display: block; font-size: var(--name); font-weight: 600; line-height: 1.15; overflow-wrap: anywhere; hyphens: auto; }
-/* Volle Kästchen hat man, leere fehlen. So braucht es kein Rot, das gehört der Luft. */
-.pips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
-.pips i { width: 9px; height: 9px; box-sizing: border-box; border: 2px solid #7d8b8b; }
-.pips .on { background: var(--salt); border-color: var(--salt); }
-.amounts { display: grid; justify-items: end; gap: 3px; }
-.amounts b { font-size: var(--name); font-weight: 700; line-height: 1.15; }
-.amounts em { font-size: var(--small); font-style: normal; line-height: 1.15; }
-.short .amounts b { color: var(--salt-dim); }
+.costs li > div { display: grid; }
+.costs li > :last-child { grid-column: 4; }
+.costs strong, .costs b { font-size: var(--name); font-weight: 600; line-height: 1.15; overflow-wrap: anywhere; hyphens: auto; }
+.costs small:empty { display: none; }
+.short .picture { opacity: 0.55; }
+.short b { color: var(--salt-dim); }
 .spent li { opacity: 0.55; }
 
 /* Muss man rollen, bleiben der Knopf und die Antwort darunter trotzdem im Bild. */
-.act { position: sticky; bottom: -4px; z-index: 1; display: grid; margin: 0 -4px; padding: 4px 4px 0; background: var(--ink); }
-#ui .desk .make { --frame: #44575c; width: auto; max-width: none; height: 36px; margin: 0 var(--px); grid-auto-flow: column; justify-content: center; gap: 9px; font: 700 var(--name)/1 var(--plain); color: var(--salt-dim); background: var(--panel); }
+.act { position: sticky; bottom: -4px; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 0 -4px; padding: 4px 4px 0; background: var(--ink); }
+.act .hint { flex: 1 0 100%; }
+#ui .desk .make { --frame: #44575c; width: auto; max-width: none; height: 34px; flex: 1 1 auto; white-space: nowrap; margin: 0 var(--px); grid-auto-flow: column; justify-content: center; gap: 9px; font: 700 var(--name)/1 var(--plain); color: var(--salt-dim); background: var(--panel); }
 #ui .desk .make.ready { --frame: var(--brass); color: var(--salt); background: #5a3c17; }
 #ui .desk .make.ready.down { background: var(--brass); color: var(--ink); }
-/* Bleibt als leere Zeile stehen, sonst springt darunter alles, wenn man aus der Tür geht. */
-#ui .detail .hint { min-height: 1.4em; padding: 5px 0 0; font-size: var(--small); text-align: center; color: var(--salt-dim); }
+#ui .detail .hint { padding: 0; font-size: var(--small); text-align: center; color: var(--salt-dim); }
+#ui .detail .hint:empty { display: none; }
 #ui .detail .hint.answer { color: var(--salt); }
 #ui .detail .hint.nod { animation: nod 0.24s steps(4); }
 
-/* ---- Dabei ---- */
+/* ---- Bausteine der rechten Seite ---- */
 
-/* Drei Reihen passen ganz hinein. Der Rand und die Lücken sind so breit wie Rahmen, damit keiner abgeschnitten wird oder an den nächsten stößt. */
-.desk footer { --held: 26px; --lane: calc(2 * var(--px) + 1px); flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: var(--lane); box-sizing: border-box; --step: calc(var(--held) + var(--lane)); max-height: calc(3 * var(--step) + 1px); overflow-y: auto; margin: 0 calc(-1 * var(--px)); padding: calc(var(--px) + 1px); scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
-/* Ist es niedrig, nur zwei Reihen. Immer ganze, nie eine halbe. */
-@supports (width: round(down, 3px, 2px)) {
-  .desk footer { max-height: calc(1px + round(down, min(3 * var(--step), 0.132 * var(--vh)), var(--step))); }
-}
-/* Der Verlauf für „hier geht es weiter“ liefe sonst über die Rahmen der letzten Reihe. */
-.desk .page::after { display: none; }
-#ui .desk footer h2 { margin: 0 6px 0 0; }
-#ui .desk .empty { padding: 5px 0 !important; }
-#ui .owned { display: flex; align-items: center; gap: 4px; height: var(--held); padding: 0 5px 0 3px; scroll-margin: 4px; }
-#ui .owned.hidden { display: none; }
-.owned .picture { --dot: var(--p2); }
-.owned .count { font: 600 14px/1 var(--plain); }
-#ui .owned:hover { background: var(--ink-soft); }
-/* Waffe oder Hilfsmittel, das man trägt. */
-#ui .owned.worn { --frame: var(--salt); box-shadow: var(--edge); }
-#ui .owned.in-hand { --frame: var(--brass); background: #4a3218; box-shadow: var(--edge); }
+#ui .desk h2.part { display: flex; align-items: center; gap: 8px; margin: 0 0 5px; }
+.part span { flex: 1; }
+.part em { font-style: normal; font-weight: 500; color: var(--salt-dim); }
+.part kbd { position: static; flex: none; }
+.desk small { font-size: calc(var(--small) - 1px); line-height: 1.25; color: var(--salt-dim); overflow-wrap: anywhere; }
+.line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.piece { display: flex; align-items: center; gap: 6px; font-size: var(--small); }
+.piece .picture { --dot: var(--p2); flex: none; }
+#ui button.piece { display: flex; align-items: center; gap: 6px; min-height: 24px; padding: 0 4px 0 0; color: var(--salt); }
+#ui button.piece:hover { background: var(--ink-soft); }
+
+.value { display: grid; grid-template-columns: var(--label) minmax(20px, 1fr) auto minmax(var(--unit), auto); align-items: center; gap: 6px; min-height: 20px; }
+.value b { min-width: 22px; font-weight: 700; text-align: right; white-space: nowrap; }
+#ui .value small { font-weight: 700; text-align: right; white-space: nowrap; }
+.values { --label: 60px; --unit: 28px; font-size: 12px; }
+/* Ohne Vergleich gehört der Platz dem Balken. */
+.values:not(:has(.part)) .value { grid-template-columns: var(--label) minmax(20px, 1fr) auto; }
+.values:not(:has(.part)) .value small { display: none; }
+#ui .value .up { color: #7fd6c2; }
+.bar { position: relative; height: 8px; background: #07161f; box-shadow: 0 0 0 1px #44575c; }
+.bar i { position: absolute; inset: 0 auto 0 0; width: var(--full); background: repeating-linear-gradient(90deg, #8fa9a8 0 6px, var(--ink) 6px 8px); }
+/* Was man gerade trägt. */
+.bar u { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--salt); }
+.special { display: flex; align-items: center; gap: 8px; margin-top: 3px; line-height: 1.25; }
+
+.desk .mark { flex: none; }
+.mark kbd { position: static; }
+#ui .mark[aria-pressed="true"] kbd { background: var(--brass); }
+#ui .first-place, .found { box-sizing: border-box; width: 100%; display: grid; grid-template-columns: var(--icon-width) minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 42px; padding: 4px 8px; text-align: left; background: var(--panel); }
+#ui .first-place:hover { background: var(--ink-soft); }
+:is(.first-place, .found) span { display: grid; }
+:is(.first-place, .found) strong { font-size: var(--name); font-weight: 600; line-height: 1.2; }
+.first-place .picture { --dot: var(--icon); }
+.found .sign { justify-self: center; }
+
+.amounts-of { display: flex; align-items: center; gap: 3px; }
+.amounts-of kbd { position: static; }
+#ui .amount-of { min-height: 26px; padding: 0 6px; white-space: nowrap; font-weight: 600; color: var(--salt-dim); background: var(--panel); }
+#ui :is(.amount-of, .sort)[aria-pressed="true"] { color: var(--salt); background: var(--picked); font-weight: 700; }
+#ui :is(.amount-of, .sort):hover:not([aria-pressed="true"]) { background: var(--ink-soft); }
+
+.shape { display: grid; place-items: center; width: 34px; height: 30px; outline: 2px dashed #2b4753; outline-offset: -2px; pointer-events: auto; }
+.shape .picture { --dot: var(--p2); opacity: 0.8; }
+.unknown { display: flex; gap: 6px; padding: 4px 6px; }
+#ui .desk .hardness h2.part:not(:first-child) { margin-top: 8px; }
+.grade { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; }
+.grade span { display: grid; }
+.grade strong { font-size: var(--name); font-weight: 600; line-height: 1.2; }
+
+/* ---- Werkplätze ---- */
+
+.crafting { gap: 10px; }
+.stations { flex: none; display: flex; gap: 6px; padding: 3px; }
+#ui .station { --frame: #44575c; box-sizing: border-box; flex: 1 1 auto; min-height: 38px; display: flex; align-items: center; gap: 5px; padding: 2px 4px; text-align: left; background: var(--panel); box-shadow: var(--edge); }
+#ui button.station:hover { background: var(--ink-soft); }
+.station .picture { --dot: var(--p2); flex: none; }
+.station > span { display: grid; min-width: 0; }
+.station strong { font-size: 12px; font-weight: 600; line-height: 1.15; }
+.station .line { flex-wrap: nowrap; gap: 2px; white-space: nowrap; }
+.station .line b { font-size: 11.5px; margin-right: 2px; }
+.station .line .picture { --dot: var(--p1); }
+#ui .station.open { --frame: var(--line-dim); background: transparent; }
+.station.open > .picture { opacity: 0.55; }
+#ui .station.wanted { --frame: var(--salt); }
+#ui .station[aria-pressed="true"] { --frame: var(--salt); background: var(--picked); }
+#ui .station.later { --frame: #1d3a47; background: transparent; pointer-events: auto; }
+
+/* ---- Die eigene Figur ---- */
+
+.who { flex: none; display: grid; grid-template-columns: 52px minmax(0, 1fr) 52px; gap: 6px 8px; padding: 3px 3px 0; }
+.flank { display: grid; gap: 6px; justify-items: center; align-content: start; }
+.slot-of { display: grid; justify-items: center; gap: 5px; }
+.desk .slot-of small { font-size: 11.5px; line-height: 1; overflow-wrap: normal; }
+.stand { --frame: var(--line-dim); position: relative; overflow: hidden; display: flex; align-items: flex-end; justify-content: center; margin: 3px; background: linear-gradient(#1d4a59 0 34%, #245a66 34% 62%, #2f6d72 62%); box-shadow: var(--edge); }
+.stand .me { --dot: var(--p3); position: relative; z-index: 1; margin-bottom: 9px; }
+.ground { position: absolute; left: 0; right: 0; bottom: 0; height: 12px; background: #7d5838; box-shadow: inset 0 3px 0 #a97b4f, inset 0 -3px 0 #4a3325; }
+.numbers-of { grid-column: 1 / -1; display: flex; justify-content: center; gap: 18px; color: var(--salt-dim); }
+.numbers-of b { color: var(--salt); font-size: 14px; }
+.sorting { flex: none; display: flex; align-items: center; gap: 4px; margin: 7px 0 4px; padding: 5px 0; border: solid #1d3a47; border-width: 2px 0; }
+.sorting kbd { position: static; }
+#ui .sort { min-height: 22px; padding: 0 6px; color: var(--salt-dim); }
+.soon { flex: none; margin-top: auto; padding: 8px 6px 0 4px; border-top: 2px solid #1d3a47; }
+#ui .soon.hidden, #ui .soon .hidden { display: none; }
+.pegs { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 3px; max-width: 52px; }
+/* Volle Kästchen hat man, leere fehlen. So braucht es kein Rot, das gehört der Luft. */
+.pegs i { width: 8px; height: 8px; box-sizing: border-box; border: 2px solid #7d8b8b; }
+.pegs .on { background: var(--salt); border-color: var(--salt); }
+/* Der Knopf steht immer unten, dort sucht ihn die Hand. */
+.carrying .act { margin-top: auto; }
 
 /* ---- Tasche ---- */
 
-.workspace:has(.things) { grid-template-columns: calc(4 * var(--cell) + 3 * var(--cell-gap) + 18px) minmax(0, 1fr); }
-.things { display: flex; flex-wrap: wrap; align-content: flex-start; align-items: flex-start; gap: 11px var(--cell-gap); }
-.kind { flex: none; width: calc(4 * var(--cell) + 3 * var(--cell-gap)); }
-.kind.half { width: calc(2 * var(--cell) + var(--cell-gap)); }
+.carrying .workspace { --cell: 40px; --cell-gap: 6px; --gap: 12px; grid-template-columns: calc(5 * var(--cell) + 4 * var(--cell-gap) + 18px) minmax(0, 1fr); }
+.things { flex: 0 1 auto; display: flex; flex-wrap: wrap; align-content: flex-start; align-items: flex-start; gap: 9px calc(2 * var(--cell-gap)); overflow-x: hidden; scrollbar-gutter: stable; }
+.pack { flex: none; }
 #ui .things h2 { margin: 0 0 6px; white-space: nowrap; }
 .cells { display: flex; flex-wrap: wrap; gap: var(--cell-gap); }
+.pack .cells { width: calc(var(--columns, 5) * var(--cell) + (var(--columns, 5) - 1) * var(--cell-gap)); }
 #ui .cell { --frame: var(--line-dim); --dot: var(--icon); position: relative; box-sizing: border-box; width: var(--cell); height: var(--cell); min-height: 0; display: grid; place-items: center; background: var(--panel); box-shadow: var(--edge); scroll-margin: 8px; }
 #ui .cell:hover:not(.selected, .wear) { background: var(--ink-soft); }
 #ui .cell.selected { --frame: var(--salt); background: var(--picked); z-index: 1; }
 #ui .cell.in-hand { --frame: var(--brass); background: #4a3218; }
 #ui .cell.in-hand.selected { --frame: var(--salt); }
-.things + .detail .portrait, .shelf:has(.things) + .detail .portrait { --dot: var(--bag-dot); }
 .cell .count { position: absolute; right: 1px; bottom: 1px; padding: 0 1px 0 3px; font: 700 14px/1 var(--plain); color: var(--salt); background: inherit; }
 .cell .count:empty { display: none; }
 .cell kbd { position: absolute; left: -4px; top: -5px; }
-#ui .cell.wear { --frame: #44575c; background: transparent; pointer-events: auto; }
-.cell.wear .picture { opacity: 0.35; }
+#ui .cell.wear.free { --frame: #44575c; background: transparent; cursor: var(--cursor-arrow); }
+.cell.free .picture { opacity: 0.35; }
 .away .picture { opacity: 0.35; }
 
 #ui .detail .about p.amount { font-family: var(--plain); color: var(--salt-dim); }
 #ui .detail .amount:empty { display: none; }
-.things + .detail .act, .shelf:has(.things) + .detail .act { position: static; margin-top: 10px; }
-.way { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 8px; padding: 3px 0; color: var(--salt-dim); }
+.way { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 8px; padding: 0; color: var(--salt-dim); }
 .numbers { display: flex; gap: 3px; }
 .way kbd { position: static; }
 /* Hier liegt es schon. */
 .way .here { background: var(--brass); }
-#ui .used-for h2 { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 12px 0 4px; }
 .used-for kbd, .filters kbd { position: static; flex: none; }
 .filters kbd { align-self: center; margin-left: auto; }
 #ui .use { box-sizing: border-box; justify-items: start; width: 100%; min-height: 34px; display: grid; grid-template-columns: var(--icon-width) minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 2px 6px 2px 0; text-align: left; --dot: var(--icon); }
@@ -217,7 +289,6 @@
 .chest .act { position: static; margin-top: 10px; }
 #ui .chest .hint { min-height: 1.4em; padding: 10px 0 2px; text-align: center; color: var(--salt-dim); }
 #ui .chest .hint.nod { color: var(--salt); animation: nod 0.24s steps(4); }
-.costs .split { display: block; margin-top: 3px; font-size: var(--small); line-height: 1.2; color: var(--salt-dim); }
 
 /* ---- Ziehen ---- */
 
@@ -247,34 +318,52 @@ html.dragging #ui button:hover { filter: none; }
 /* ---- Auf kleinen Bildschirmen, auch bei starker Vergrößerung ---- */
 
 /* size.ts misst dafür den Platz, der bei der gewählten Größe bleibt. */
-#ui[data-tight] .desk { --list: minmax(0, 0.85fr); --row: 32px; --gap: 12px; --cell: 40px; --cell-gap: 7px; padding: 10px 10px 8px 26px; }
+#ui[data-tight] .desk { --list: 190px; --row: 31px; --gap: 12px; --cell: 40px; --cell-gap: 7px; --name: 14.5px; padding: 10px 10px 8px 26px; }
 #ui[data-tight] .desk .scale-line { margin: 6px 0; }
-#ui[data-tight] .detail .portrait { --dot: var(--p4); padding: 5px; }
+#ui[data-tight] .detail { gap: 6px; }
+#ui[data-tight] .carrying .values { --label: 56px; font-size: 11.5px; }
+#ui[data-tight] .carrying .value { grid-template-columns: var(--label) minmax(10px, 1fr) auto minmax(var(--unit), auto); gap: 4px; }
 #ui[data-tight] .detail .about { gap: 10px; }
-#ui[data-tight] .detail .about p { font-size: 13px; line-height: 1.3; }
-#ui[data-tight] .marks { margin-top: 3px; }
-#ui[data-tight] .costs { margin: 4px 0; gap: 2px; }
 #ui[data-tight] .desk .make { height: 32px; }
 
 /* ---- Auf großen Bildschirmen ---- */
 
 @media (min-width: 1700px) and (min-height: 900px) {
   #ui { --desk-width: min(660px, calc(var(--vw) / 2 - 66px)); }
-  .desk { --bag-dot: var(--p8); --list: 236px; --row: 44px; --gap: 22px; --cell: 58px; --small: 14px; --icon: var(--p3); max-height: min(680px, calc(var(--vh) - var(--top) - var(--bottom) - 156px)); padding: 16px 20px 14px 36px; }
+  .desk { --name: 16px; --list: 236px; --row: 44px; --gap: 22px; --cell: 58px; --small: 14px; --icon: var(--p3); max-height: min(680px, calc(var(--vh) - var(--top) - var(--bottom) - 156px)); padding: 16px 20px 14px 36px; }
   .desk-tabs { gap: 18px; }
   .desk kbd { font-size: 11px; }
   .finder { height: 30px; }
   .desk .scale-line { margin: 10px 0 14px; }
-  .things { row-gap: 15px; }
-  .marks { column-gap: 16px; }
+  .desk:not(.chest) { height: min(680px, calc(var(--vh) - var(--top) - var(--bottom) - 156px)); }
+  .carrying .workspace { --cell: 48px; --cell-gap: 8px; --gap: 20px; }
+  .detail { gap: 12px; }
+  .crafting { gap: 12px; }
+  .marks { justify-content: flex-start; column-gap: 16px; margin-top: 0; }
+  .marks .word { display: inline; }
   #ui .recipe { gap: 12px; padding: 3px 9px; }
   .detail .about { gap: 18px; }
-  .detail .portrait { --dot: var(--p8); padding: 9px; }
-  #ui .detail .about p { font-size: 14.5px; }
-  #ui .costs { margin: 14px 0; gap: 10px; }
-  .costs li { gap: 14px; min-height: 46px; }
-  .pips i { width: 11px; height: 11px; }
+  .detail .portrait { --dot: var(--p7); }
+  #ui .detail .about p { font-size: 14.5px; line-height: 1.35; }
+  #ui .costs { gap: 4px; }
+  .costs li { gap: 12px; min-height: 44px; }
+  .values { --label: 78px; --unit: 40px; font-size: 14px; }
+  .value { gap: 9px; min-height: 26px; }
+  .value b { font-size: 15px; }
+  .bar { height: 10px; }
+  #ui .station { min-height: 50px; gap: 9px; padding: 2px 8px; }
+  .station strong { font-size: 14.5px; }
+  .station .line b { font-size: 13.5px; }
+  .shape { width: 46px; height: 42px; }
+  .shape .picture { --dot: var(--p3); }
+  .who { grid-template-columns: 62px minmax(0, 1fr) 62px; }
+  .stand .me { --dot: var(--p4); }
+  .desk .slot-of small { font-size: 12.5px; }
+  .numbers-of b { font-size: 16px; }
+  .sorting { margin: 10px 0 6px; }
+  #ui .sort { min-height: 26px; padding: 0 9px; }
+  #ui .amount-of { min-height: 30px; padding: 0 9px; font-size: 15px; }
+  .pegs i { width: 9px; height: 9px; }
   #ui .desk .make { height: 45px; }
   #ui .use { min-height: 44px; gap: 14px; }
-  .desk footer { --held: 28px; }
 }
