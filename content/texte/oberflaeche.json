@@ -298,6 +298,58 @@
   "prompt": {
     "key": "E"
   },
+  "sleep": {
+    "key": "R",
+    "until": "Bis {time} schlafen",
+    "rest": "Ausruhen",
+    "doze": "Bis {time} dösen",
+    "refused": {
+      "threatened": "Nicht, solange dich etwas jagt.",
+      "sinking": "Das Meer sinkt. Da schläft niemand.",
+      "busy": "Jetzt nicht."
+    }
+  },
+  "chart": {
+    "open": "Karte",
+    "key": "M",
+    "names": { "riff": "Das Riff" },
+    "when": "Tag {day}, {time}",
+    "compass": "Wohin zeigt der Kompass?",
+    "signs": "Zeichen setzen",
+    "kinds": { "cross": "Kreuz", "question": "Fragezeichen", "star": "Stern", "anchor": "Anker", "bubble": "Luftblase", "warning": "Achtung" },
+    "levels": "Wasserstände",
+    "levelsKey": "P",
+    "today": "Heute",
+    "day": "Tag {day}",
+    "noLevels": "Sinkt das Meer, bleibt hier eine Linie.",
+    "sea": "Meer",
+    "meters": "{meters} m",
+    "you": "Du",
+    "companion": "Mit dir unterwegs",
+    "bundle": "Dein Bündel",
+    "otherBundle": "Ein Bündel",
+    "restPlace": "Rastplatz",
+    "word": "Wie heißt der Platz?",
+    "wordDone": "fertig",
+    "full": "Mehr Zeichen passen nicht auf das Papier.",
+    "keys": {
+      "mouse": [
+        { "key": "Mausrad", "does": "näher und weiter" },
+        { "key": "Ziehen", "does": "verschieben" },
+        { "key": "Leertaste", "does": "zu dir" },
+        { "key": "Klick", "does": "Zeichen setzen" },
+        { "key": "Rechtsklick", "does": "Zeichen löschen" }
+      ],
+      "letters": [
+        { "key": "+ −", "does": "näher und weiter" },
+        { "key": "WASD", "does": "verschieben" },
+        { "key": "Leertaste", "does": "zu dir" },
+        { "key": "E", "does": "Zeichen setzen" },
+        { "key": "Entf", "does": "Zeichen löschen" }
+      ],
+      "close": "Schließen"
+    }
+  },
   "pause": {
     "title": "Kurz auftauchen",
     "solo": "Das Meer wartet auf dich.",
@@ -372,7 +424,8 @@
           { "key": "E", "does": "Benutzen" },
           { "key": "J, K", "does": "Abbauen, bauen" },
           { "key": "1 bis 9", "does": "In die Hand nehmen" },
-          { "key": "C", "does": "Tasche und Craften" }
+          { "key": "C", "does": "Tasche und Craften" },
+          { "key": "M", "does": "Karte" }
         ]
       }
     ]

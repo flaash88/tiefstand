@@ -40,6 +40,8 @@ Du lebst auf einer Felsnadel im Meer und senkst es Stufe für Stufe ab. Was eben
 | Essen | Q |
 | Tasche und Craften | C |
 | Karte | M |
+| Auf der Karte | Ziehen oder WASD verschiebt, Mausrad oder + und − ändert den Maßstab, Leertaste geht zur Figur. 1 bis 6 wählt ein Zeichen, Klick oder E setzt es, Rechtsklick oder Entf löscht es. P blendet frühere Wasserstände ein und aus, Tab geht durch die Knöpfe. |
+| Schlafen bis zur anderen Zeit | R am Bett |
 | Pause | Esc |
 | Tauchlicht an und aus | L |
 | Im Fenster | Tab wechselt zwischen Tasche und Craften, Pfeile wählen, E craftet oder nimmt in die Hand, 1 bis 9 legt auf die Schnellleiste, Entf nimmt herunter, G merkt einen Liebling, H heftet ein Rezept an, R sucht, N geht durch die Knöpfe. Die Figur läuft solange mit WASD. |
@@ -128,7 +130,7 @@ Damit das Testen nichts anderes verschiebt, hängen Kampf, Luft und Essen an Min
 
 **Schlafen** geht in jedem Bett in einem geschlossenen Raum: im Hafen, im selbst gebauten Haus, in der Unterwasserbasis.
 
-- **Zwei Möglichkeiten:** bis zum Morgen oder bis kurz vor 19 Uhr. Den Pegeldienst verschläft man nie aus Versehen: **E am Bett** nimmt, was als Nächstes kommt, von 6 bis 18:30 Uhr den Abend, sonst den Morgen um 6. Von 18:30 bis 20 Uhr liegt man nur und ruht. Wer lieber bis zur anderen Zeit schläft, wählt es am Bett.
+- **Zwei Möglichkeiten:** bis zum Morgen oder bis kurz vor 19 Uhr. Den Pegeldienst verschläft man nie aus Versehen: **E am Bett** nimmt, was als Nächstes kommt, von 6 bis 18:30 Uhr den Abend, sonst den Morgen um 6. Von 18:30 bis 20 Uhr liegt man nur und ruht. Wer lieber bis zur anderen Zeit schläft, drückt **R**. Beides steht mit der Uhrzeit über dem Bett. Im Liegen wählt R um, solange die Zeit noch nicht springt.
 - **Das Bett** heilt ganz. **Am Rastplatz** kann man bis zum Morgen dösen, das heilt zur Hälfte: einmal E setzt sich, noch einmal E döst, von 20 bis 6 Uhr. So sitzt niemand eine Nacht fest, auch weit draußen.
 - **Nie Pflicht:** Es gibt keine Müdigkeit und keinen Nachteil, wenn man durchmacht.
 - **Nicht,** solange ein Gegner einen verfolgt, im Gespräch, an der Leine der Hangklemme, im Kampf gegen einen Boss oder während das Meer sinkt. Jede Bewegung und jeder Treffer lässt einen wieder aufstehen.
@@ -173,9 +175,9 @@ Wetter kündigt sich an: Möwen fliegen tiefer, Rosa holt die Wäsche herein, da
 - **Wartet eine Aufgabe auf etwas,** etwa auf 19 Uhr, steht das da statt einer Richtung.
 - **Abschaltbar,** ohne Kommentar des Spiels.
 
-**Die Karte** (Taste M) zeichnet sich beim Gehen. Sie zeigt eigene Zeichen, Bündel, Rastplätze und die Gegend der Aufgaben. Gezeichnet wird nur, was die Figur wirklich gesehen hat, rund 18 Felder zur Seite und 11 nach oben und unten. Was hinter Fels liegt, bleibt weiß, sonst verriete sie verborgene Kammern. Zu zweit zeichnen beide an derselben Karte.
+**Die Karte** (Taste M) zeichnet sich beim Gehen. Sie zeigt eigene Zeichen, Bündel, Rastplätze und die Gegend der gewählten Aufgabe, mit dem Stift umkreist. Der Kreis hat nie das Ziel in der Mitte. Liegt es in einer Höhle, umkreist er ihren Zugang. Ist der Kompass aus, fehlt er. Gezeichnet wird nur, was die Figur wirklich gesehen hat, rund 18 Felder zur Seite und 11 nach oben und unten. Was hinter Fels liegt, bleibt weiß, sonst verriete sie verborgene Kammern. Zu zweit zeichnen beide an derselben Karte. Allein steht das Spiel still, solange sie offen ist, zu zweit läuft es weiter.
 
-**Eigene Zeichen:** Kreuz, Fragezeichen, Stern, Anker, Luftblase, Achtung, dazu ein Wort mit höchstens 24 Zeichen. Je Feld eines, höchstens 99. Beide sehen und löschen alle, auch in der Pause.
+**Eigene Zeichen:** Kreuz, Fragezeichen, Stern, Anker, Luftblase, Achtung, dazu ein Wort mit höchstens 24 Zeichen. Je Feld eines, höchstens 99. Ein Klick setzt das Zeichen sofort, das Wort ist freiwillig. Beide sehen und löschen alle, auch in der Pause.
 
 ### Die Stufen
 
