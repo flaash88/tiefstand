@@ -24,11 +24,17 @@ export function createBlackout(game: GameHandle, onFaint: () => void): BlackoutV
     game.events.on("playerBlackedOut", ({ player }) => {
       if (!isOwn(player)) return;
       hasBundle = false;
-      for (const part of [dark, line]) part.classList.remove("lifting", "told");
+      for (const part of [dark, line]) part.classList.remove("lifting", "blinks", "told");
       onFaint();
     }),
     game.events.on("bundleDropped", ({ player }) => {
       if (isOwn(player)) hasBundle = true;
+    }),
+    // „Ich stecke fest“ versetzt die Figur. Ein kurzer Lidschlag, dann steht sie woanders.
+    game.events.on("playerUnstuck", ({ player }) => {
+      if (!isOwn(player)) return;
+      dark.classList.remove("lifting");
+      replay(dark, "blinks");
     }),
     game.events.on("playerWokeUp", ({ player, cause }) => {
       if (!isOwn(player)) return;

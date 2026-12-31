@@ -154,8 +154,24 @@
     "sluice": "Schleuse",
     "voice": "Hallo?",
     "prop": "Ansehen",
+    "bed": "Hinlegen",
     "harbor": "Benutzen",
     "spawn": "Benutzen"
+  },
+  "fittings": { "open": "Öffnen", "close": "Schließen", "turn": "Drehen", "chest": "Truhe", "blocked": "Da steht noch jemand in der Tür." },
+  "chest": {
+    "title": "Truhe",
+    "name": "Name der Truhe",
+    "color": "Farbe",
+    "colors": { "wood": "Holz", "rust": "Rost", "amber": "Bernstein", "moss": "Moos", "teal": "Lagune", "plum": "Pflaume" },
+    "inside": "In der Truhe",
+    "carried": "In der Tasche",
+    "nothingInside": "Leer. Riecht nach Treibholz.",
+    "nothingCarried": "Nichts dabei, das hier hineingehört.",
+    "same": "Gleiches einräumen",
+    "nothingSame": "Davon hast du nichts dabei.",
+    "how": "Klick: alles. Rechtsklick: die Hälfte.",
+    "keys": { "same": "R", "side": "Tab", "move": "E" }
   },
   "bag": {
     "close": "Schließen",
@@ -203,6 +219,9 @@
     "search": "Rezepte suchen",
     "searchFor": "Name, Zutat",
     "nothing": "Dazu fällt dir nichts ein. Dem Meer auch nicht.",
+    "fixture": "Klick: in die Hand. Rechtsklick: gleich losbauen.",
+    "split": "{bag} aus der Tasche, {storage} aus der Truhe",
+    "splitAll": "Aus der Truhe",
     "missing": "{count} fehlt",
     "missingMany": "{count} fehlen",
     "favourite": "Liebling",
@@ -211,6 +230,8 @@
     "isNew": "neu",
     "harborOnly": "Geht nur im Haus.",
     "stationMissing": "Dafür fehlt im Haus noch der Werkplatz.",
+    "buildStation": "{station} aufbauen",
+    "stations": { "sewing-table": "Nähtisch", "kitchen": "Küche" },
     "oneIsEnough": "Einmal genügt.",
     "many": "Rechtsklick: gleich mehrere."
   },
@@ -367,6 +388,7 @@
         "keys": [
           { "key": "WASD, Pfeile", "does": "Laufen, klettern, tauchen" },
           { "key": "Leertaste", "does": "Springen" },
+          { "key": "S + Leertaste", "does": "Durch einen Steg fallen" },
           { "key": "E", "does": "Benutzen" },
           { "key": "J, K", "does": "Abbauen, bauen" },
           { "key": "1 bis 9", "does": "In die Hand nehmen" },
@@ -453,7 +475,30 @@
     "blocked": "Da ist etwas im Weg.",
     "fixed": "Die Leiter sitzt fest. Gut so.",
     "nothingThere": "Hier ist nichts abzubauen.",
+    "chestFull": "Da ist noch etwas drin.",
     "usedUp": "Aufgebraucht."
+  },
+  "obstacles": {
+    "tooFar": "Zu weit weg",
+    "blocked": "Da ist etwas dazwischen",
+    "occupied": "Hier steht schon etwas",
+    "someoneThere": "Da steht jemand",
+    "yourself": "Da stehst du",
+    "waking": "Hier wachst du auf",
+    "enemyNear": "Zu nah an dem Tier",
+    "protected": "Das bleibt, wie es ist",
+    "wet": "Geht nur im Trockenen",
+    "noSupport": "Hier hält nichts"
+  },
+  "stuck": {
+    "label": "Ich stecke fest",
+    "how": "Bringt dich ein Stück zurück.",
+    "done": "Ein Stück zurück, den eigenen Spuren nach.",
+    "refused": {
+      "hunted": "Nicht, solange dich ein Tier jagt.",
+      "talking": "Lass erst ausreden.",
+      "soon": "Gleich wieder. Spiel kurz weiter."
+    }
   },
   "rotate": {
     "title": "Bitte quer halten.",

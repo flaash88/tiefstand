@@ -194,6 +194,7 @@ export function crash(step: Step, actor: StrandedState, side: -1 | 1): void {
     action: inPhase("open", actor.action.target),
     facing: facingOf(-side),
     velocity: { x: -side * BOUNCE, y: -BOUNCE },
+    isOutwitted: true,
   });
 }
 /** So schnell springt er zurück. */
@@ -212,18 +213,22 @@ function mouthOf(world: World, actor: StrandedState, def: SpeciesDef): Vec2 {
   return isFree && isLineOpen(world, middle, mouth) ? mouth : middle;
 }
 
+/** Wo die Spucke losfliegt und wohin, wenn er jetzt spuckt. Danach richtet sich auch das Zeichen am Bildrand. */
+export function spitFrom({ tuning }: GameContent, world: World, actor: StrandedState, def: SpeciesDef, target: PlayerState): Pick<SpitState, "position" | "velocity"> {
+  const position = mouthOf(world, actor, def);
+  const middle = { x: target.position.x, y: target.position.y - tuning.player.height / 2 };
+  return { position, velocity: spitAt(position, middle, def.attack.speed ?? def.speed) };
+}
+
 function spit(step: Step, actor: StrandedState, def: SpeciesDef): void {
   const target = step.state.players.find(({ id }) => id === actor.action.target);
   if (!target) return;
-  const from = mouthOf(step.worldOf(step.state), actor, def);
-  const to = { x: target.position.x, y: target.position.y - step.content.tuning.player.height / 2 };
   const shot: SpitState = {
     id: `${actor.id}-${step.state.tick}`,
     kind: "spit",
     actor: actor.id,
     species: actor.species,
-    position: from,
-    velocity: spitAt(from, to, def.attack.speed ?? def.speed),
+    ...spitFrom(step.content, step.worldOf(step.state), actor, def, target),
     flown: 0,
   };
   step.state = { ...step.state, projectiles: [...(step.state.projectiles ?? []), shot] };

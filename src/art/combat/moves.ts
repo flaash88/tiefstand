@@ -3,7 +3,7 @@ import { at, drawStanding, RIM, type Stance } from "../landscape/figure";
 import { ALGAE } from "../stilprobe/palette";
 import { type Canvas, hash, mix, smooth } from "../stilprobe/pixels";
 import { WATER } from "./beast";
-import { BUCKET, carried, HAMMER_LENGTH, HARPOON, type Held, paintBowl, SALT_HAMMER } from "./gear";
+import { BUCKET, carried, HAMMER_LENGTH, HARPOON, type Held, OAR_BLADE, OAR_BLADE_LENGTH, OAR_LENGTH, paintBowl, SALT_HAMMER } from "./gear";
 
 /**
  * Hammer, Harpune, Eimer und Essen. Jedes Ausholen hat einen eigenen Umriss: der Haken liegt flach zurückgezogen, der Hammer steht
@@ -53,8 +53,9 @@ interface Extras {
   readonly before?: (canvas: Canvas) => void;
   readonly after?: (canvas: Canvas) => void;
   readonly isFull?: boolean;
+  readonly gleam?: number;
 }
-function drawKey({ bob, lean, hands, angle, behind, legs, scarf }: Key, item: Held["item"] | null, look: PlayerLook, isInAir: boolean, phase: number, { isFull, ...paint }: Extras = {}): PixelImage {
+function drawKey({ bob, lean, hands, angle, behind, legs, scarf }: Key, item: Held["item"] | null, look: PlayerLook, isInAir: boolean, phase: number, { isFull, gleam, ...paint }: Extras = {}): PixelImage {
   const stance: Stance = {
     bob,
     lean,
@@ -62,7 +63,7 @@ function drawKey({ bob, lean, hands, angle, behind, legs, scarf }: Key, item: He
     arms: hands.map((hand) => [elbow(hand), hand] as const),
     scarf,
     phase,
-    ...(item !== null && { held: { item, angle, behind, ...(isFull && { isFull }) } }),
+    ...(item !== null && { held: { item, angle, behind, ...(isFull && { isFull }), ...(gleam !== undefined && { gleam }) } }),
   };
   // Eine leere Vorgabe sorgt dafür, dass jedes Bild gleich groß ist, auch wenn die Hand leer ist.
   return drawStanding(stance, look, RIM, { before: () => undefined, ...paint });
@@ -81,21 +82,21 @@ const SLAMMED: Key = { bob: 6, lean: 8, hands: [at(11, 4), at(6, 4)], angle: 0.3
 const HAMMER_AIM: Readonly<Record<AimDirection, number>> = { up: -0.62, level: 0.1, down: 0.5 };
 
 /** Der Kopf schlägt nie durch den Boden, sondern auf ihn. */
-function landed(key: Key, angle: number): Key {
+function landed(key: Key, angle: number, length = HAMMER_LENGTH): Key {
   const hand = shoulderOf(key).y + key.hands[0].y;
-  const lowest = Math.asin(Math.min(1, Math.max(0, (-6 - hand) / (HAMMER_LENGTH - key.behind - 4))));
+  const lowest = Math.asin(Math.min(1, Math.max(0, (-6 - hand) / (length - key.behind - 4))));
   return { ...key, angle: Math.min(angle, lowest) };
 }
 
-/** Der Bogen, den der Kopf durch die Luft zieht: innen dünn, zum Kopf hin dicht. */
-function paintSwoosh(canvas: Canvas, key: Key, from: number, to: number, strength: number): void {
+/** Der Bogen, den der Kopf durch die Luft zieht: innen dünn, zum Kopf hin dicht. `wide`: So breit ist, was da schwingt. */
+function paintSwoosh(canvas: Canvas, key: Key, from: number, to: number, strength: number, length = HAMMER_LENGTH, wide = 11): void {
   const [shoulder, [hand]] = [shoulderOf(key), key.hands];
   const center = at(shoulder.x + hand.x * 0.4, shoulder.y + hand.y * 0.4);
-  const reach = HAMMER_LENGTH - key.behind + Math.hypot(hand.x, hand.y) * 0.6;
+  const reach = length - key.behind + Math.hypot(hand.x, hand.y) * 0.6;
   for (let i = 0; i <= 90; i++) {
     const t = i / 90;
     const angle = lerp(from, to, t);
-    for (let r = reach - 1 - 11 * t; r <= reach; r += 0.7) {
+    for (let r = reach - 1 - wide * t; r <= reach; r += 0.7) {
       const [x, y] = [center.x + Math.cos(angle) * r, center.y + Math.sin(angle) * r];
       if (y < -1) canvas.wash(x, y, RIM, strength * t * t, 6);
     }
@@ -122,6 +123,62 @@ export function drawHammer({ phase, heavy, aim }: Attack, look: PlayerLook, pose
     case "recover":
       // Er bleibt liegen, dann stemmt sie ihn über den Kopf zurück auf die Schulter.
       return frames(8, (t) => draw(t < 0.32 ? { ...down, bob: down.bob - (t > 0.1 ? 1 : 0) } : blend(down, SHOULDERED, smooth(0.28, 0.92, t)), t));
+  }
+}
+
+/** Im Stehen steht das Blatt aufrecht vor ihr. */
+const PADDLED: Key = { bob: 0, lean: 0, hands: [at(7, 3), at(3, 5)], angle: -1.3, behind: 12, legs: STAND, scarf: at(-7, 11) };
+/** Leicht ausgeholt: über die Schulter nach hinten, der ganze Körper ist aufgedreht. */
+const TWISTED: Key = { bob: 1, lean: -4, hands: [at(-1, -5), at(4, -4)], angle: -2.45, behind: 10, legs: WIDE, scarf: at(-2, 11) };
+/** Breit durchgezogen, der hintere Fuß dreht mit. */
+const SWEPT: Key = { bob: 2, lean: 5, hands: [at(10, 1), at(6, 2)], angle: 0, behind: 8, legs: STEP, scarf: at(-17, -5) };
+/** Quer gestellt: Das Blatt steht vor ihr am Boden wie eine Wand, sie duckt sich dahinter. */
+const BRACED: Key = { bob: 4, lean: -2, hands: [at(10, -9), at(9, 1)], angle: 1.36, behind: 13, legs: [[at(-5, 3), at(-11, 0)], [at(5, 2), at(6, 0)]], scarf: at(-12, 7) };
+/** Der Gegenschlag: aus der Hocke hoch und mit allem nach vorn. */
+const RETURNED: Key = { bob: 4, lean: 8, hands: [at(12, 0), at(7, 3)], angle: 0, behind: 10, legs: [[at(-7, 4), at(-15, 0)], [at(7, 1), at(11, 0)]], scarf: at(-21, -7) };
+/** Ins Leere gehoben: Das Blatt zieht sie hoch und nach vorn, ein Fuß verliert den Boden. */
+const SPILLED: Key = { bob: 0, lean: 8, hands: [at(10, -6), at(6, -3)], angle: -0.72, behind: 8, legs: [[at(-4, 2), at(-11, -5)], [at(3, 4), at(4, 0)]], scarf: at(12, -8) };
+
+const OAR_AIM: Readonly<Record<AimDirection, number>> = { up: -0.7, level: -0.06, down: 0.46 };
+
+export function drawOar({ phase, heavy, aim, caught }: Attack, look: PlayerLook, pose: PlayerPose): readonly PixelImage[] {
+  const isInAir = isAirborne(pose);
+  const draw = (key: Key, t: number, extras?: Extras) => drawKey(key, OAR_BLADE, look, isInAir, t, extras);
+  /** Von oben herab oder, nach dem Abfangen, vom Boden herauf. */
+  const swoosh = (key: Key, from: number, strength: number) => ({ before: (canvas: Canvas) => paintSwoosh(canvas, key, from, key.angle + (from < key.angle ? -0.08 : 0.08), strength, OAR_LENGTH, OAR_BLADE_LENGTH - 4) });
+  const lifted = { up: at(-1, -5), level: at(0, 0), down: at(0, 1) }[aim];
+  const aimed = (key: Key): Key => landed({ ...key, hands: [at(key.hands[0].x + lifted.x, key.hands[0].y + lifted.y), at(key.hands[1].x + lifted.x, key.hands[1].y + lifted.y)] }, OAR_AIM[aim], OAR_LENGTH);
+  // In der Luft steht kein Boden darunter: Da zieht sie das Blatt mit den Beinen hoch.
+  const braced: Key = { ...BRACED, ...(isInAir && { hands: [at(10, -12), at(9, -2)] as const }), angle: BRACED.angle + { up: -0.2, level: 0, down: 0.14 }[aim] };
+  switch (phase) {
+    case "windup":
+      // Ein leichter Schlag bricht nach der Hälfte ab: Bis dahin liegt das Blatt hinten. Wer weiter hält, rammt es vor sich in den Boden und duckt sich dahinter.
+      return frames(8, (t) => draw(t < 0.5 ? blend(PADDLED, TWISTED, smooth(-0.2, 0.36, t)) : blend(TWISTED, braced, smooth(0.42, 0.86, t)), t));
+    case "strike": {
+      if (heavy) {
+        // Kein Schlag, eine Wand. Solange ein Glanz über das Holz läuft, fängt sie ab.
+        return frames(6, (t, i) => draw({ ...braced, bob: braced.bob + (i === 0 ? 1 : 0) }, t, { gleam: i / 5 }));
+      }
+      const hit = aimed(SWEPT);
+      return frames(3, (t) => draw(hit, t, swoosh(hit, hit.angle - 1.75, 1 - t * 0.8)));
+    }
+    case "recover": {
+      if (!heavy) {
+        const hit = aimed(SWEPT);
+        return frames(6, (t) => draw(blend(landed(hit, hit.angle + 0.12, OAR_LENGTH), PADDLED, smooth(0, 0.85, t)), t));
+      }
+      if (caught) {
+        // Schon das erste Bild ist der Gegenschlag, denn es steht beim Anhalten still.
+        const flat = aimed(RETURNED);
+        // Von unten herauf geht es weiter hoch als bei einem Schlag von oben.
+        const hit = { ...flat, angle: flat.angle - 0.34 };
+        return frames(8, (t) => (t < 0.3 ? draw(hit, t, swoosh(hit, hit.angle + 1.7, 1 - t * 2.4)) : draw(blend(hit, PADDLED, smooth(0.28, 0.95, t)), t)));
+      }
+      return frames(8, (t) => {
+        if (t < 0.2) return draw(blend(braced, SPILLED, smooth(-0.15, 0.2, t)), t, swoosh(SPILLED, SPILLED.angle + 1.3, 0.35));
+        return draw(t < 0.55 ? SPILLED : blend(SPILLED, PADDLED, smooth(0.5, 0.95, t)), t);
+      });
+    }
   }
 }
 

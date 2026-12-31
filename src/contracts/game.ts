@@ -2,8 +2,11 @@ import type { BossFate } from "./boss";
 import type { Difficulty, Hand } from "./combat";
 import type { GameContent } from "./content";
 import type { GameEvents } from "./events";
+import type { PlacedId, StorageColor } from "./placed";
 import type { HotbarState, PlayerFocus } from "./player";
+import type { MapSignKind } from "./chart";
 import type { GameState } from "./save";
+import type { SleepUntil } from "./time";
 import type {
   DialogChoiceId,
   DialogId,
@@ -13,6 +16,7 @@ import type {
   PlayerId,
   RecipeId,
   StationId,
+  TilePos,
   WorldView,
 } from "./world";
 
@@ -33,9 +37,29 @@ export type GameCommand =
    * langsamer als zu Fuß. Material, Luft und Leben bleiben. `notReady`: gleich nach dem letzten Mal, im Gespräch oder solange `isThreatened` gilt.
    */
   | { readonly type: "unstick" }
+  /**
+   * Sich hinlegen und wählen, bis wann. Geht auch noch im Liegen. Braucht ein Bett in Reichweite, für `morning` genügt ein Rastplatz.
+   * `notReady`: solange `isThreatened` gilt, im Gespräch, im Kampf gegen einen Boss oder während das Meer sinkt.
+   */
+  | { readonly type: "sleep"; readonly until: SleepUntil }
+  /** Ein Zeichen auf die Karte setzen. Steht auf dem Feld schon eines, ersetzt es das. Geht auch in der Pause. */
+  | { readonly type: "setMapSign"; readonly at: TilePos; readonly kind: MapSignKind; readonly text: string }
+  /** Auch die Zeichen der anderen. Geht auch in der Pause. */
+  | { readonly type: "removeMapSign"; readonly at: TilePos }
   | { readonly type: "setDifficulty"; readonly difficulty: Difficulty }
   /** Werkplatz im Hafen aufbauen, einmal für alle. */
   | { readonly type: "buildStation"; readonly station: StationId }
+  /**
+   * Etwas aus der Tasche in eine Truhe in Reichweite legen. Ist weniger da als `count`, zählt, was da ist. Werkzeug, Waffen und
+   * Hilfsmittel bleiben in der Tasche (`notReady`).
+   */
+  | { readonly type: "storeItem"; readonly storage: PlacedId; readonly item: ItemId; readonly count: number }
+  /** Aus einer Truhe in Reichweite nehmen. Ist weniger da als `count`, zählt, was da ist. */
+  | { readonly type: "takeItem"; readonly storage: PlacedId; readonly item: ItemId; readonly count: number }
+  /** „Gleiches einräumen“: alles aus der Tasche, wovon in der Truhe schon etwas liegt. */
+  | { readonly type: "storeMatching"; readonly storage: PlacedId }
+  /** Name und Farbe einer Truhe in Reichweite. Ein leerer Name nimmt ihr den alten. */
+  | { readonly type: "labelStorage"; readonly storage: PlacedId; readonly name: string; readonly color: StorageColor }
   | { readonly type: "repairSluice"; readonly sluice: ObjectId }
   /**
    * Dem Öffnen zustimmen oder die Zustimmung zurücknehmen. Die Schleuse öffnet, sobald alle Spieler zustimmen,

@@ -19,6 +19,8 @@ export interface Facts {
   /** Zeit, seit die Harpune zurück ist. `Infinity`: schon lange. */
   readonly sinceCatch: number;
   readonly isHarpoonOut: boolean;
+  /** Ihre schwere Haltung hat etwas abgefangen, gleich kommt der Gegenschlag. */
+  readonly hasCaught?: boolean;
 }
 
 export interface FigureNow {
@@ -34,7 +36,7 @@ export function watchHarpoon(state: GameState, id: PlayerId, before: Pick<Facts,
 }
 
 /** Was hat die Figur in der Hand, und was tut sie damit? */
-export function figureOf(content: GameContent, player: PlayerState, { hurtSeconds, sinceCatch, isHarpoonOut }: Facts): FigureNow {
+export function figureOf(content: GameContent, player: PlayerState, { hurtSeconds, sinceCatch, isHarpoonOut, hasCaught = false }: Facts): FigureNow {
   const { fighter, pose, blackout } = player;
   const isFree = !blackout && pose !== "swim";
   const weapon = isFree ? weaponInHand(content, player) : null;
@@ -48,26 +50,27 @@ export function figureOf(content: GameContent, player: PlayerState, { hurtSecond
   if (hurtSeconds > 0 && isFree && pose !== "climb" && !isStriking) return { ...holds, act: { look: { kind: "hurt" }, share: 1 - hurtSeconds / HURT_SECONDS } };
   // Im Stehen hält sie die Leine, unterwegs braucht sie ihre Beine.
   if (isWaiting && pose !== "idle") return { ...holds, act: null };
-  if (action) return { ...holds, act: actOf(content, action) };
+  if (action) return { ...holds, act: actOf(content, action, hasCaught) };
   if (weapon && isShooter && sinceCatch < CATCH_SECONDS && pose !== "climb") {
     return { ...holds, act: { look: { kind: "attack", weapon: weapon.id, heavy: false, phase: "recover", aim: "level" }, share: sinceCatch / CATCH_SECONDS } };
   }
   return { ...holds, act: null };
 }
 
-function actOf({ items, tuning }: GameContent, action: NonNullable<NonNullable<PlayerState["fighter"]>["action"]>): FigureNow["act"] {
+function actOf({ items, tuning }: GameContent, action: NonNullable<NonNullable<PlayerState["fighter"]>["action"]>, hasCaught: boolean): FigureNow["act"] {
   const share = (seconds: number) => action.elapsedSeconds / seconds;
   switch (action.kind) {
     case "attack": {
       const weapon = items.find(({ id }) => id === action.weapon);
       if (weapon?.kind !== "weapon") return null;
       const { heavy, phase } = action;
-      return { look: { kind: "attack", weapon: weapon.id, heavy, phase, aim: directionOf(action.aim) }, share: share(secondsOf(weapon, heavy, phase)) };
+      const caught = hasCaught && heavy && phase === "recover";
+      return { look: { kind: "attack", weapon: weapon.id, heavy, phase, aim: directionOf(action.aim), ...(caught && { caught }) }, share: share(secondsOf(weapon, heavy, phase)) };
     }
     case "pour":
     case "fill": {
       const gadget = items.find(({ id }) => id === action.gadget);
-      if (gadget?.kind !== "gadget") return null;
+      if (gadget?.kind !== "gadget" || gadget.use.kind !== "pour") return null;
       const { windupSeconds, recoverSeconds, fillSeconds } = gadget.use;
       if (action.kind === "fill") return { look: { kind: "fill", gadget: gadget.id }, share: share(fillSeconds) };
       const { phase, aim } = action;
@@ -115,7 +118,7 @@ export function likelyGuises({ items }: GameContent, { fighter }: PlayerState): 
     guise: guiseOf({ ...(holds !== undefined && { holds }), act: act && { look: act, share: 0 } }, { ...calm, backward, pose }),
   });
   const attacks = (aim: AimDirection) =>
-    defs.flatMap(({ id: weapon, light }) =>
+    defs.flatMap(({ id: weapon, light, heavy: strong }) =>
       (
         [
           ["windup", false],
@@ -123,8 +126,9 @@ export function likelyGuises({ items }: GameContent, { fighter }: PlayerState): 
           ["strike", true],
           ["recover", false],
           ...(light.kind === "strike" ? [["recover", true] as const] : []),
+          ...(strong.kind === "strike" && strong.counters ? [["recover", true, { caught: true }] as const] : []),
         ] as const
-      ).flatMap(([phase, heavy]) => (["idle", "run"] as const).map((pose) => now(pose, { kind: "attack", weapon, heavy, phase, aim }))),
+      ).flatMap(([phase, heavy, caught]) => (["idle", "run"] as const).map((pose) => now(pose, { kind: "attack", weapon, heavy, phase, aim, ...caught }))),
     );
   const pours = (aim: AimDirection) =>
     gadget === null ? [] : (["windup", "recover"] as const).flatMap((phase) => (["idle", "run"] as const).map((pose) => now(pose, { kind: "pour", gadget, phase, aim })));

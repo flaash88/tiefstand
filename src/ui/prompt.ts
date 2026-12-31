@@ -16,7 +16,8 @@ const MARGIN = 10;
 const LIFT_MS = 55;
 
 interface Use {
-  readonly object: MapObject;
+  /** Ein Ding der Karte oder etwas Gebautes, das sich umstellen lässt. Bei dem fehlt `kind`. */
+  readonly object: Pick<MapObject, "id" | "x" | "y"> & { readonly kind?: MapObject["kind"] };
   readonly label: string;
   /** Die Maus zeigt darauf. Dann geht auch ein Rechtsklick. */
   readonly isAimed: boolean;
@@ -52,7 +53,7 @@ export function createPrompt(game: GameHandle, locate?: LocateWorld): Prompt {
 
   let shown: { readonly id: string; readonly box: Box; readonly lift: number; readonly at: number } | null = null;
 
-  const put = (target: HTMLElement, { id, x, y }: MapObject, above: number, inTheWay: readonly (Box | null)[] = []) => {
+  const put = (target: HTMLElement, { id, x, y }: Use["object"], above: number, inTheWay: readonly (Box | null)[] = []) => {
     const at = toScreen(locate, { x: x + 0.5, y: y + 1 - above });
     const { innerWidth, innerHeight } = window;
     // Ein Zeichen am Rand, unter dem nichts ist, würde nur verwirren.

@@ -21,6 +21,7 @@ import {
 } from "../contracts";
 import { blackOut } from "./blackout";
 import { useUp } from "./bundles";
+import { holdFast, ropeDown } from "./clamp";
 import { fighterOf, gadgetOf, handOf, hurtFactorOf, isSafe, updateFighter, weaponInHand } from "./fighter";
 import { EPSILON } from "./geometry";
 import { hasItems } from "./inventory";
@@ -29,6 +30,7 @@ import { isInHarbor } from "./objects";
 import { aimsAtWater, hasWaterNear, pour, pourPath } from "./pouring";
 import { emit, findPlayer, updatePlayer, type Step } from "./step";
 import { aimOfFighter, counter, harpoonOf, shoot, shotPath, strikeGround, sweep } from "./striking";
+import { setWedge } from "./wedge";
 import type { World } from "./world";
 
 /** So lange merkt sich die Figur einen etwas zu frühen Druck. */
@@ -91,7 +93,7 @@ function heal(step: Step, id: PlayerId): void {
   const { health, maxHealth, healing } = player.fighter;
   const share = healing ? Math.min(1, STEP_SECONDS / healing.secondsLeft) : 0;
   const eaten = healing ? healing.amount * share : 0;
-  const pace = player.resting ? combat.restHealPerSecond : isInHarbor(step.content, step.state, player) ? combat.harborHealPerSecond : 0;
+  const pace = player.resting || player.sleep ? combat.restHealPerSecond : isInHarbor(step.content, step.state, player) ? combat.harborHealPerSecond : 0;
   const resting = pace * STEP_SECONDS;
   if (eaten + resting === 0) return;
   const rest = healing && { amount: healing.amount - eaten, secondsLeft: healing.secondsLeft - STEP_SECONDS };
@@ -107,7 +109,10 @@ function heal(step: Step, id: PlayerId): void {
 function start(step: Step, id: PlayerId): void {
   const player = findPlayer(step.state, id);
   const { queued, action = null } = player?.fighter ?? {};
-  if (!player || !queued || action) return;
+  if (!player || !queued) return;
+  // Die Hand mit der Klemme ist auch frei, solange der Haken noch nachschwingt.
+  if (queued.kind === "gadget" && action?.kind !== "dodge" && holdFast(step, player)) return updateFighter(step, id, { queued: null });
+  if (action) return;
   const world = step.worldOf(step.state);
   if (isSwimming(player, world, step.content.tuning.player) || player.pose === "climb") return;
   if (queued.kind === "attack") windUp(step, player);
@@ -153,6 +158,8 @@ function useGadget(step: Step, player: PlayerState, world: World): void {
   const { id, fighter } = player;
   const gadget = gadgetOf(step.content, player);
   if (!fighter || !gadget) return;
+  if (gadget.use.kind === "clamp") return ropeDown(step, player, gadget.id, gadget.use);
+  if (gadget.use.kind === "wedge") return setWedge(step, player, gadget.id, gadget.use);
   const { charges, reach } = gadget.use;
   const left = fighter.charges[gadget.id] ?? 0;
   const canFill = left === 0 ? hasWaterNear(step.content, world, player, reach) : left < charges && aimsAtWater(step.content, world, player, reach);
@@ -194,7 +201,7 @@ function advanceAction(step: Step, id: PlayerId, input: InputFrame): void {
   }
   if (action.kind === "fill") {
     const gadget = content.items.find((item) => item.id === action.gadget);
-    if (gadget?.kind !== "gadget") updateFighter(step, id, { action: null });
+    if (gadget?.kind !== "gadget" || gadget.use.kind !== "pour") updateFighter(step, id, { action: null });
     else if (isDue(elapsedSeconds, gadget.use.fillSeconds)) {
       updateFighter(step, id, { action: null, charges: { ...fighter.charges, [gadget.id]: gadget.use.charges } });
       emit(step, "gadgetFilled", { player: id, gadget: gadget.id });
@@ -283,7 +290,7 @@ function attack(step: Step, id: PlayerId, before: AttackAction): void {
 function pourOut(step: Step, player: PlayerState, action: Extract<FighterAction, { kind: "pour" }>): void {
   const { id, fighter } = player;
   const gadget = step.content.items.find((item) => item.id === action.gadget);
-  if (gadget?.kind !== "gadget" || !fighter) return updateFighter(step, id, { action: null });
+  if (gadget?.kind !== "gadget" || gadget.use.kind !== "pour" || !fighter) return updateFighter(step, id, { action: null });
   const { use } = gadget;
   if (action.phase === "recover") {
     face(step, id, action.aim);
@@ -313,7 +320,7 @@ export function trajectoryOf(content: GameContent, state: GameState, world: Worl
   const hand = handOf(player, content);
   if (action.kind === "pour") {
     const gadget = gadgetOf(content, player);
-    if (!gadget) return null;
+    if (gadget?.use.kind !== "pour") return null;
     const { reach } = gadget.use;
     return pourPath(world, content, hand, aimOfFighter(content, state, world, player, reach), aimDistance(content, player, reach), reach);
   }

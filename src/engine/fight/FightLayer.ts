@@ -1,14 +1,17 @@
 import type * as Phaser from "phaser";
-import { STEP_SECONDS, TILE_SIZE, type ArtProvider, type EffectKind, type GameContent, type HarpoonState, type PlayerId, type PlayerState, type ProjectileKind, type ProjectileState, type StrandedState, type Vec2 } from "../../contracts";
+import { STEP_SECONDS, TILE_SIZE, type ArtProvider, type EffectKind, type GameContent, type HarpoonState, type PlayerId, type PlayerState, type ProjectileKind, type ProjectileState, type StrandedState, type Vec2, type ViewRect } from "../../contracts";
 import { handOf } from "../../core/fighter";
 import { harpoonOf } from "../../core/striking";
 import type { GameSession } from "../../core/soloSession";
 import { DEPTH } from "../depth";
 import type { Stage } from "../Stage";
 import { addTexture } from "../textures";
+import { GadgetLayer } from "./GadgetLayer";
+import { GiftLayer } from "./GiftLayer";
 import { listenToBosses } from "../boss/bossEffects";
 import { BossLayer } from "../boss/BossLayer";
 import { EffectLayer } from "./EffectLayer";
+import { IncomingLayer } from "./IncomingLayer";
 import { bounceAt, bouncesOff, clearOf, headingOf, poseOf, type Pose } from "./bounce";
 import { LootLayer } from "./LootLayer";
 import { DUST, GAIN, PAIN, SALT, SHELL, SLIME, STONE, WATER } from "./colors";
@@ -35,8 +38,7 @@ const SHAKE_SECONDS = 0.2;
 const HIT_STOP_SECONDS = 0.05;
 
 /** Was ein Treffer auf ein Tier zeigt. */
-const BLOWS = ["crust", "shatter", "flesh", "heavy"] as const;
-
+const BLOWS = ["crust", "shatter", "flesh", "heavy", "caught"] as const;
 
 interface Shot {
   readonly image: Phaser.GameObjects.Image;
@@ -60,6 +62,8 @@ interface Shown {
   isHarpoonOut: boolean;
   sinceCatch: number;
   hurtSeconds: number;
+  /** Seit dem letzten Schlag hat sie einen Angriff abgefangen. */
+  hasCaught: boolean;
   /** Rückstoß: Seite, zu der es sie schiebt, und Zeit seit dem Treffer. */
   recoil: { readonly side: number; age: number };
   /** Ihr letzter Treffer auf eine Kruste: Seite, zu der die Harpune abprallt, und Zeit seitdem. */
@@ -79,6 +83,9 @@ export class FightLayer {
   private readonly stranded: StrandedLayer;
   private readonly bosses: BossLayer;
   private readonly loot: LootLayer;
+  private readonly gifts: GiftLayer;
+  private readonly gadgets: GadgetLayer;
+  private readonly incoming: IncomingLayer;
   private shakeLeft = 0;
   private shakeStrength = 0;
   private readonly content: GameContent;
@@ -100,6 +107,9 @@ export class FightLayer {
     this.loot = new LootLayer(scene, stage, this.content, snap, art, (at) =>
       this.particles.burst({ at, count: 4, colors: GAIN, velocity: { x: 0, y: -1.2 }, spread: 1.6, seconds: 0.3, weight: 0 }),
     );
+    this.gifts = new GiftLayer(scene, stage, session, snap, art);
+    this.gadgets = new GadgetLayer(scene, stage, session, snap, (id) => this.stranded.middleOf(id));
+    this.incoming = new IncomingLayer(scene, stage, session, art.incoming);
     if (!this.content.tuning.combat) return;
     addTexture(scene.textures, GLOW, drawGlow());
     addTexture(scene.textures, PICKAXE, drawPickaxe());
@@ -126,8 +136,8 @@ export class FightLayer {
 
   /** Was die Figur gerade tut und in der Hand hat. */
   nowOf(player: PlayerState): FigureNow {
-    const { hurtSeconds = 0, sinceCatch = Infinity, isHarpoonOut = false } = this.figures.get(player.id) ?? {};
-    return figureOf(this.content, player, { hurtSeconds, ...watchHarpoon(this.session.state, player.id, { sinceCatch, isHarpoonOut }) });
+    const { hurtSeconds = 0, sinceCatch = Infinity, isHarpoonOut = false, hasCaught = false } = this.figures.get(player.id) ?? {};
+    return figureOf(this.content, player, { hurtSeconds, hasCaught, ...watchHarpoon(this.session.state, player.id, { sinceCatch, isHarpoonOut }) });
   }
 
   /** Stellt alles zur Figur `sprite`, die dieses Bild an `feet` steht. */
@@ -136,6 +146,7 @@ export class FightLayer {
     const shown = this.figures.get(player.id) ?? this.add(player.id);
     this.showHurt(player, shown, sprite, seconds);
     this.showSwing(player, shown, sprite, feet);
+    this.gadgets.follow(player, feet);
     const harpoon = harpoonOf(this.session.state, player.id);
     const { sinceCatch, isHarpoonOut } = watchHarpoon(this.session.state, player.id, shown);
     shown.sinceCatch = sinceCatch + seconds;
@@ -155,7 +166,7 @@ export class FightLayer {
   }
 
   /** `lapse`: Zeit seit dem letzten Bild. `ran`: so viel davon ist vergangen. Beim Stillstand zittert nur noch die Kamera. */
-  update(lapse: number, ran: number, pendingSeconds: number): void {
+  update(lapse: number, ran: number, pendingSeconds: number, view: ViewRect, coverOf: () => ViewRect | null): void {
     this.shakeLeft = Math.max(0, this.shakeLeft - lapse);
     const seconds = ran;
     for (const { recoil, hit, bounce } of this.figures.values()) {
@@ -167,8 +178,11 @@ export class FightLayer {
     this.effects.update(seconds);
     this.showLoot(seconds);
     this.stranded.update(seconds, pendingSeconds / STEP_SECONDS);
+    this.gadgets.update(seconds);
+    this.gifts.update(seconds);
     this.bosses.update(seconds, pendingSeconds / STEP_SECONDS);
     this.showShots(seconds, pendingSeconds);
+    this.incoming.update(seconds, view, coverOf);
     this.trackPour();
     this.showPuddles();
   }
@@ -216,6 +230,7 @@ export class FightLayer {
       this.show(kind, 1, { at, count: projectile === "spit" ? 14 : 7, colors, velocity: { x: 0, y: -2 }, spread: 4, seconds: 0.4 });
     });
     this.listenToStranded();
+    this.listenToGadgets();
     listenToBosses({ content: this.content, events, playerAt: (id) => this.feetOf(id) }, this.bosses, {
       show: (kind, side, burst) => this.show(kind, side, burst),
       burst: (burst) => particles.burst(burst),
@@ -235,18 +250,42 @@ export class FightLayer {
       particles.burst({ at, count: 12, colors: PAIN, velocity: { x: Math.sign(at.x - from.x) * 5, y: -2 }, spread: 4, seconds: 0.35 });
       this.rattle(2);
     });
+    events.on("attackSwung", ({ player }) => {
+      const shown = this.figures.get(player);
+      if (shown) shown.hasCaught = false;
+    });
     events.on("attackCaught", ({ player, from }) => {
       this.hold(HIT_STOP_SECONDS);
+      const shown = this.figures.get(player);
+      if (shown) shown.hasCaught = true;
       const feet = this.feetOf(player);
       if (!feet) return;
       const side = from.x < feet.x ? -1 : 1;
-      const at = { x: feet.x + side * 0.7, y: feet.y - this.content.tuning.player.height / 2 };
-      this.show("dust", side, { at, count: 12, colors: DUST, velocity: { x: side * 2, y: -2 }, spread: 5, seconds: 0.35 });
-      this.rattle(2);
+      const at = { x: feet.x + side * 1.2, y: feet.y - this.content.tuning.player.height * 0.6 };
+      this.show("caught", side, { at, count: 12, colors: DUST, velocity: { x: side * 2, y: -2 }, spread: 5, seconds: 0.35 });
+      this.rattle(3);
     });
     events.on("foodEaten", ({ player }) => {
       const feet = this.feetOf(player);
       if (feet) particles.burst({ at: { x: feet.x, y: feet.y - 1.3 }, count: 9, colors: SLIME, velocity: { x: 0, y: -1.4 }, spread: 1, seconds: 0.7, weight: 0 });
+    });
+  }
+
+  /** Beißt die Klemme zu, splittert der Stein. Klappt der Keil um, fliegt Kalk. */
+  private listenToGadgets(): void {
+    const { events } = this.session;
+    const chip = (at: Vec2, count: number) => this.particles.burst({ at, count, colors: STONE, velocity: { x: 0, y: -3 }, spread: 3, seconds: 0.35 });
+    const dust = (x: number, y: number, count: number) => this.particles.burst({ at: { x: x + 0.5, y: y + 0.9 }, count, colors: DUST, velocity: { x: 0, y: -0.8 }, spread: 2.6, seconds: 0.4, size: 2, weight: 0 });
+    events.on("clampSet", ({ at }) => chip(at, 9));
+    events.on("clampLoosened", ({ at }) => chip(at, 4));
+    events.on("wedgeSet", ({ x, y }) => dust(x, y, 8));
+    events.on("wedgeRaised", ({ placed }) => {
+      const wedge = this.session.state.placed?.find(({ id }) => id === placed);
+      if (wedge) dust(wedge.x, wedge.y, 6);
+    });
+    events.on("wedgeFolded", ({ at }) => {
+      dust(at.x - 0.5, at.y - 1, 16);
+      this.rattle(1.5);
     });
   }
 
@@ -256,7 +295,7 @@ export class FightLayer {
     const hideOf = (species: string) => this.content.species?.find(({ id }) => id === species)?.hide ?? "shell";
     const widthOf = (species: string) => this.content.species?.find(({ id }) => id === species)?.width ?? 1;
     const middleOf = (actor: string, at: Vec2) => this.stranded.middleOf(actor) ?? at;
-    events.on("strandedHit", ({ actor, species, at, player, weapon, heavy, crusted, isLast, damage, tug }) => {
+    events.on("strandedHit", ({ actor, species, at, player, weapon, heavy, crusted, isLast, damage, tug, isCounter }) => {
       const force = isLast ? 2 : 1;
       this.hold(HIT_STOP_SECONDS * force);
       const side = (this.feetOf(player)?.x ?? at.x) > at.x ? -1 : 1;
@@ -277,7 +316,8 @@ export class FightLayer {
       const [kind, colors] = crusted ? (["crust", SALT] as const) : damage === 0 ? (["dust", DUST] as const) : (["flesh", hideOf(species) === "soft" ? SLIME : SHELL] as const);
       const count = damage === 0 ? 3 : (heavy ? 18 : 12) * force;
       this.show(kind, side, { at: contact, count, colors, velocity: { x: -side * 2, y: -5 }, spread: 5 * Math.sqrt(force), seconds: 0.5, size: isLast || heavy ? 2 : 1 });
-      if (heavy && (damage > 0 || crusted)) this.show("heavy", side, { at: middle, count: 10, colors: DUST, velocity: { x: 0, y: -0.6 }, spread: 5, seconds: 0.45, size: 2, weight: 0 });
+      // Beim Gegenschlag zeigt das schon `caught`, beides zugleich wäre nur ein Knäuel.
+      if (heavy && !isCounter && (damage > 0 || crusted)) this.show("heavy", side, { at: middle, count: 10, colors: DUST, velocity: { x: 0, y: -0.6 }, spread: 5, seconds: 0.45, size: 2, weight: 0 });
       if (heavy || isLast) this.rattle(isLast ? 3 : 2);
       const shooter = this.figures.get(player);
       if (shooter && bouncesOff(harpoonOf(this.session.state, player), weapon, crusted)) shooter.bounce = { side: -side, age: 0 };
@@ -290,7 +330,7 @@ export class FightLayer {
     });
     // Jeder sieht nur, was er selbst bekommt.
     events.on("itemCollected", ({ player, item, count, source, at }) => {
-      if (source === "loot" && at && player === this.session.localPlayer) this.loot.spill(item, count, at);
+      if ((source === "loot" || source === "gift") && at && player === this.session.localPlayer) this.loot.spill(item, count, at);
     });
     events.on("crustChanged", ({ actor, at, change }) => {
       const middle = middleOf(actor, at);
@@ -366,7 +406,7 @@ export class FightLayer {
   private add(id: PlayerId): Shown {
     const line = this.stage.put(this.scene.add.rectangle(0, 0, 1, 1, 0xd8c8a0).setOrigin(0, 0.5), DEPTH.figures);
     const pickaxe = Array.from({ length: TRAIL + 1 }, () => this.stage.put(this.scene.add.image(0, 0, PICKAXE).setOrigin(0.06, 0.5).setVisible(false), DEPTH.particles + 0.1));
-    const shown: Shown = { line, grip: { x: 0, y: 0 }, pickaxe, hit: { at: { x: 0, y: 0 }, age: Infinity }, isHarpoonOut: false, sinceCatch: Infinity, hurtSeconds: 0, recoil: { side: 1, age: Infinity }, bounce: { side: 1, age: Infinity } };
+    const shown: Shown = { line, grip: { x: 0, y: 0 }, pickaxe, hit: { at: { x: 0, y: 0 }, age: Infinity }, isHarpoonOut: false, sinceCatch: Infinity, hurtSeconds: 0, hasCaught: false, recoil: { side: 1, age: Infinity }, bounce: { side: 1, age: Infinity } };
     this.figures.set(id, shown);
     return shown;
   }

@@ -3,6 +3,7 @@ import { BLOW_SOUNDS, type BlowSound } from "./blowSounds";
 import { FIGHT_SOUNDS, type FightSound } from "./fightSounds";
 import { LOOT_SOUNDS, type LootSound } from "./lootSounds";
 import { bubble, chime, clink, debris, groanWood, shimmer, type Part, type Recipe } from "./matter";
+import { OAR_SOUNDS, type OarSound } from "./oarSounds";
 import { OPENING_RECIPES, type OpeningSound } from "./openingSounds";
 import { render, type Samples } from "./synth";
 
@@ -17,6 +18,14 @@ const MATERIALS: Readonly<Record<TileId, Material>> = {
   planks: "wood",
   "harbor-deck": "wood",
   ladder: "wood",
+  "wood-wall": "wood",
+  door: "wood",
+  "door-top": "wood",
+  "door-open": "wood",
+  "door-open-top": "wood",
+  railing: "wood",
+  lantern: "wood",
+  ...Object.fromEntries(["right", "down", "left", "up"].map((way) => [`waymark-${way}`, "coral"])),
 };
 /** Unbekannte Kacheln klingen nach Fels, davon gibt es am meisten. */
 export const materialOf = (tile: TileId | null): Material => MATERIALS[tile ?? ""] ?? "stone";
@@ -56,7 +65,8 @@ export type SoundName =
   | "crumble"
   | OpeningSound
   | BlowSound
-  | LootSound;
+  | LootSound
+  | OarSound;
 
 const RECIPES: Readonly<Record<SoundName, Recipe>> = {
   // Schritte: Ferse, Ballen, und was darunter nachgibt. Weich angesetzt, nie wie ein Schlag.
@@ -838,6 +848,7 @@ const RECIPES: Readonly<Record<SoundName, Recipe>> = {
   // Neues immer ans Ende: An der Stelle in dieser Liste hängt, wie ein Klang ausfällt.
   ...BLOW_SOUNDS,
   ...LOOT_SOUNDS,
+  ...OAR_SOUNDS,
 };
 
 export const SOUND_NAMES = Object.keys(RECIPES) as SoundName[];

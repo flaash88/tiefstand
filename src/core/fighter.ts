@@ -80,7 +80,7 @@ export function fitFighter({ items }: GameContent, fighter: FighterState): Fight
     charges: Object.fromEntries(
       Object.entries(fighter.charges).flatMap(([id, count]) => {
         const item = kindOf(id);
-        return item?.kind === "gadget" ? [[id, Math.min(count, item.use.charges)]] : [];
+        return item?.kind === "gadget" && item.use.kind === "pour" ? [[id, Math.min(count, item.use.charges)]] : [];
       }),
     ),
     boost: boost && kindOf(boost.food) ? boost : null,

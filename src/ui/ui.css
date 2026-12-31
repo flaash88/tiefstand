@@ -21,6 +21,8 @@
   --t4: 48px;
   --t5: 60px;
   --rust: #ff7d5c;
+  /* Wie das durchgestrichene Bauteil in der Welt, siehe TargetMarker.ts. */
+  --rust-dark: #c4553a;
   --sea: #4fb3c4;
   --px: 3px;
   --plain: ui-rounded, "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
@@ -50,7 +52,7 @@
   --px: var(--p3);
 }
 /* Was an der Figur steht, setzt der Code auf den Bildpunkt genau. Hier wächst nur die Schrift. */
-#ui[data-controls="keys"] :is(.note, .loot, .prompt) { font-size: calc(1em * var(--size)); }
+#ui[data-controls="keys"] :is(.note, .loot, .prompt, .obstacle) { font-size: calc(1em * var(--size)); }
 
 #ui .hidden { display: none; }
 #ui .pixels { display: block; image-rendering: pixelated; }
@@ -154,6 +156,7 @@ kbd {
 .dark { position: absolute; inset: 0; background: #03080e; opacity: var(--dark, 0); }
 /* Kurz bleiben die Augen noch zu, dann kommt der Hafen langsam wieder. */
 .dark.lifting { animation: lift 2.6s ease-in both; }
+.dark.blinks { animation: lift 0.7s ease-in both; }
 /* Unter der Figur, im Hafen ist dort dunkler Fels. */
 #ui .waking {
   position: absolute;
@@ -237,6 +240,12 @@ kbd {
 .over-figure { position: absolute; left: 0; top: 0; width: max-content; }
 .note { display: none; max-width: min(380px, 60vw); padding: 7px 14px !important; text-align: center; text-wrap: balance; }
 .note.shown { display: block; animation: rise 0.18s ease-out; }
+/* Steht neben dem Feld, auf dem sich nichts bauen lässt, siehe obstacle.ts. */
+.beside { position: absolute; left: 0; top: 0; width: max-content; }
+#ui .obstacle { --frame: var(--rust-dark); padding: 4px 10px; font-weight: 700; white-space: nowrap; }
+.obstacle.refuses { animation: refuses 0.3s steps(6) both; }
+@keyframes refuses { 20%, 60% { transform: translateX(-5px); } 40%, 80% { transform: translateX(5px); } }
+.talking .beside { display: none; }
 .loot { display: grid; justify-items: center; gap: 3px; }
 #ui .loot p { display: flex; align-items: center; gap: 7px; width: max-content; padding: 3px 10px 3px 5px; font-size: 1.1em; font-weight: 700; color: var(--salt); background: rgb(11 30 42 / 0.92); }
 
@@ -446,6 +455,12 @@ kbd {
 #ui .parts nav .main { width: 100%; justify-content: start; min-height: 50px; font: 400 var(--t2)/1 var(--pixel); }
 .tabs-of-pause { display: grid; gap: 6px; margin-top: 16px; }
 #ui .section-tab { place-items: center start; text-align: left; min-height: 50px; padding: 0 14px; font: 400 var(--t2)/1 var(--pixel); color: var(--salt-dim); }
+.stuck { margin-top: 22px; padding: 0 14px; }
+#ui[data-tight] .stuck { margin-top: 10px; }
+#ui .stuck-button { padding: 4px 0; font-size: 16px; font-weight: 700; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 4px; }
+#ui .stuck-button:hover { text-decoration-color: var(--salt); }
+#ui .stuck-button:disabled { color: var(--salt-dim); text-decoration-color: transparent; }
+#ui .stuck p { margin-top: 6px; color: var(--salt-dim); }
 #ui .section-tab:hover { background: var(--ink-soft); }
 #ui .section-tab[aria-selected="true"] { --frame: var(--salt); color: var(--salt); background: var(--picked); box-shadow: var(--edge); }
 #ui .parts:has(.saves.failing) .section-tab[data-section="saves"] { color: var(--brass); }

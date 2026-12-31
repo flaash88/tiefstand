@@ -5,6 +5,7 @@ import { createDifficultyPanel } from "./difficulty";
 import { createFullscreenButton, toggleFullscreen } from "./fullscreen";
 import type { Readback } from "./readback";
 import type { SavePanel } from "./saves";
+import { createStuckButton } from "./stuck";
 import { ownPlayer } from "./views";
 
 const SECTIONS = ["quests", "readback", "settings", "controls", "saves"] as const;
@@ -52,6 +53,7 @@ export function createPauseMenu(
 
   const resume = button("choice main", texts.pause.resume, el("kbd", "", "Esc"), texts.pause.resume);
   onTap(resume, close);
+  const stuck = createStuckButton(game, close);
   const fullscreen = createFullscreenButton();
 
   const difficulty = createDifficultyPanel(game);
@@ -86,7 +88,7 @@ export function createPauseMenu(
     el("strong", "title", texts.pause.title),
     el("p", "", game.mode === "solo" ? texts.pause.solo : texts.pause.coop),
     el("div", "scale-line"),
-    el("div", "parts", el("nav", "", resume, tabs), ...sections.map(({ page }) => page)),
+    el("div", "parts", el("nav", "", resume, tabs, stuck.node), ...sections.map(({ page }) => page)),
   );
   box.setAttribute("role", "dialog");
   box.setAttribute("aria-label", texts.pause.title);
@@ -135,6 +137,16 @@ export function createPauseMenu(
       scroll(here.page, step);
     } else if (step !== 0) {
       const usable = sections.filter(({ tab }) => tab.offsetParent !== null);
+      const last = usable.at(-1);
+      // Unter dem letzten Bereich steht noch „Ich stecke fest“.
+      if (activeElement === stuck.button) {
+        if (step < 0) last?.tab.focus();
+        return;
+      }
+      if (step > 0 && here === last && activeElement === here.tab && !stuck.button.disabled) {
+        stuck.button.focus();
+        return;
+      }
       const next = usable[Math.max(0, Math.min(usable.length - 1, usable.indexOf(here) + step))];
       if (!next) return;
       show(next.id);
@@ -144,7 +156,7 @@ export function createPauseMenu(
 
   /** Tab geht im Menü im Kreis, nie in ein Fenster dahinter. Liefert, ob der Schritt damit schon getan ist. */
   function keepInside(isBack: boolean): boolean {
-    const stops = [...box.querySelectorAll<HTMLElement>("button, input")].filter((part) => part.offsetParent !== null && part.tabIndex >= 0);
+    const stops = [...box.querySelectorAll<HTMLElement>("button:enabled, input:enabled")].filter((part) => part.offsetParent !== null && part.tabIndex >= 0);
     const { activeElement } = document;
     const [first, last] = isBack ? [stops.at(-1), stops[0]] : [stops[0], stops.at(-1)];
     if (box.contains(activeElement) && activeElement !== last) return false;
@@ -160,6 +172,7 @@ export function createPauseMenu(
       saves?.reset();
       difficulty.refresh();
       readback.refresh();
+      stuck.refresh();
       fight.classList.toggle("hidden", !ownPlayer(game).fighter);
       show(wanted ?? (saves?.isFailing() ? "saves" : "quests"));
     }

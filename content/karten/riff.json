@@ -69,6 +69,7 @@
     {"id": "peilnadel", "kind": "prop", "x": 59, "y": 7, "look": "bearing-needle", "usable": true},
     {"id": "schachbrett", "kind": "prop", "x": 55, "y": 7, "look": "chessboard", "usable": true, "when": [{"is": "not", "condition": {"is": "quest", "quest": "ein-zug-pro-tag", "status": "done"}}]},
     {"id": "schachbrett-nach-gegenzug", "kind": "prop", "x": 55, "y": 7, "look": "chessboard-replied", "usable": true, "when": [{"is": "quest", "quest": "ein-zug-pro-tag", "status": "done"}]},
+    {"id": "bett", "kind": "bed", "x": 53, "y": 7},
     {"id": "direktor-hafenbecken", "kind": "prop", "x": 63, "y": 7, "look": "harbor-basin", "usable": true, "when": [{"is": "not", "condition": {"is": "quest", "quest": "herr-direktor", "status": "done"}}]},
     {"id": "direktor-im-hafen", "kind": "prop", "x": 63, "y": 7, "look": "director-in-harbor", "usable": true, "when": [{"is": "quest", "quest": "herr-direktor", "status": "done"}]},
     {"id": "riffschleuse", "kind": "sluice", "x": 27, "y": 22, "repairCost": [{"item": "limestone", "count": 4}, {"item": "sluice-bracket", "count": 2}], "lowersToY": 31},
@@ -102,7 +103,7 @@
       "pillars": [123, 130, 136, 151, 158],
       "basin": {"x": 118, "y": 24, "width": 4, "height": 2},
       "building": {"x": 149, "y": 24, "width": 15, "height": 6},
-      "homeX": 163,
+      "homeX": 163.5,
       "grazing": [{"x": 123, "y": 29}, {"x": 138, "y": 28}, {"x": 153, "y": 29}]
     }
   ],

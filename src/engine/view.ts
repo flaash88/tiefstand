@@ -1,5 +1,5 @@
-import { TILE_SIZE, type Vec2 } from "../contracts";
-import type { WorldPlace } from "../contracts/modules";
+import { TILE_SIZE, type Vec2, type ViewRect } from "../contracts";
+import type { ScreenRect, WorldPlace } from "../contracts/modules";
 
 /** Mehr Welt soll auch der größte Bildschirm nicht auf einmal verraten. */
 const MAX_ROWS = 25;
@@ -61,4 +61,10 @@ export function aimAt(
 export function placeOf(canvas: { readonly left: number; readonly top: number }, { cssPixel, zoom }: View, corner: Vec2): WorldPlace {
   const scale = cssPixel * zoom;
   return { left: canvas.left - corner.x * scale, top: canvas.top - corner.y * scale, tile: TILE_SIZE * scale };
+}
+
+/** Welche Felder unter diesem Stück Bildschirm liegen. */
+export function tilesUnder({ left, top, width, height }: ScreenRect, place: WorldPlace): ViewRect {
+  const { tile } = place;
+  return { x: (left - place.left) / tile, y: (top - place.top) / tile, width: width / tile, height: height / tile };
 }

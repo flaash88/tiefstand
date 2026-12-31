@@ -1,3 +1,4 @@
+import { deepStrictEqual } from "node:assert/strict";
 import { describe, expect, it } from "vitest";
 import rewards from "../content/kalkruecken-belohnungen.json";
 import { STEP_SECONDS, type BossObject, type BossState, type InputFrame, type MapObject } from "../src/contracts";
@@ -106,7 +107,7 @@ function fight(game: Game) {
     if (boss.mode === "fighting" && boss.action.phase === "announce" && !reloadedSections.has(boss.section)) {
       const loaded = readSave(writeSave(game.state(), "2026-12-30T12:00:00.000Z"), content);
       if (!("state" in loaded)) throw new Error("Der Kampf konnte nicht geladen werden");
-      expect(loaded.state.bosses).toEqual(game.state().bosses);
+      deepStrictEqual(loaded.state.bosses, game.state().bosses, "Der Kampfstand bleibt beim Laden gleich");
       game.patch(loaded.state);
       reloadedSections.add(boss.section);
     }
@@ -140,7 +141,6 @@ function build(game: Game, item: string, x: number, y: number) {
   game.step({ [SOLO_PLAYER]: { aim } });
   expect(game.focus(SOLO_PLAYER).buildPreview).toMatchObject({ at: { x, y }, problem: null });
   game.press(SOLO_PLAYER, { build: true, aim });
-  if (item === "plank-platform") expect(game.heard("tileBuilt").at(-1)).toMatchObject({ x, y, tile: "planks" });
 }
 
 
@@ -186,8 +186,12 @@ describe("K9: Echte Arena im Riff", () => {
     expect(bossOf(game)).toMatchObject({ mode: "settled", fate: "slay" });
     expect(game.state().progress.decisions.limeback).toBe("slain");
     expect(game.world().isSolid(arena.outside.x, arena.y)).toBe(false);
+    game.runUntil(() => game.player(SOLO_PLAYER).position.x <= arena.outside.x + 0.6, { [SOLO_PLAYER]: { moveX: -1 } });
 
     game.patch(finished);
+    // Der Kampf kann direkt am Ausgang enden. Für die Wegprobe beginnt das Ende weiter drin.
+    const yielded = bossOf(game);
+    game.patch({ bosses: [{ ...yielded, position: { ...yielded.position, x: arena.building.x - 3 } }] });
     game.runUntil(() => game.player(SOLO_PLAYER).fighter?.action === null);
     const { count } = bossDef.fates.release.needs;
     for (let i = 0; i < Math.ceil(count / 2); i++) game.command(SOLO_PLAYER, { type: "craft", recipe: "plank-platform" });
@@ -195,9 +199,12 @@ describe("K9: Echte Arena im Riff", () => {
     expect(bossOf(game).mode).toBe("yielded");
     for (let i = 0; i < count; i++) build(game, "plank-platform", arena.building.x + i, arena.y);
     expect(game.heard("itemCrafted").filter(({ recipe }) => recipe === "plank-platform")).toHaveLength(count / 2);
+    expect(game.heard("tileBuilt").filter(({ tile }) => tile === "planks")).toHaveLength(count);
     expect(bossOf(game).mode).toBe("leading");
-    at(game, { x: arena.floor.to - 1, y: arena.y });
+    const startX = bossOf(game).position.x;
+    game.runUntil(() => game.player(SOLO_PLAYER).position.x >= arena.floor.to - 0.6, { [SOLO_PLAYER]: { moveX: 1 } });
     game.run(25);
+    expect(bossOf(game).position.x - startX).toBeGreaterThan(8);
     expect(bossOf(game)).toMatchObject({ mode: "settled", fate: "release" });
     expect(game.state().progress.decisions.limeback).toBe("released");
     expect(game.world().isSolid(arena.outside.x, arena.y)).toBe(false);

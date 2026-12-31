@@ -46,16 +46,26 @@ Diese Liste sorgt dafür, dass nichts Übliches vergessen wird. Sie stammt vom 2
 ## Bis zum Test des ganzen Riffs
 
 - [x] Durch Stege fallen und von unten hindurchspringen (F15)
-- [ ] Bauvorschau mit Grund, Halten baut weiter (F15, M19)
-- [ ] Rezept anheften, Punkt an Neuem (M19)
-- [ ] Wirkung vom Essen mit Restzeit, Füllstand am Hilfsmittel (M19)
-- [ ] Zeichen am Rand, bevor etwas von außen trifft (M19)
+- [x] Bauvorschau mit Grund, Halten baut weiter (F15, M19)
+- [x] Rezept anheften, Punkt an Neuem (M19)
+- [x] Wirkung vom Essen mit Restzeit, Füllstand am Hilfsmittel (M19)
+- [x] Zeichen am Rand, bevor etwas von außen trifft (M19)
 - [ ] Großer Balken für den Boss (M16)
-- [ ] Gespräche und Funk nachlesen (M19)
-- [ ] „Ich stecke fest“ (F15, M19)
+- [x] Gespräche und Funk nachlesen (M19)
+- [x] „Ich stecke fest“ (F15, M19)
 - [ ] Karte mit Bündeln und eigenen Zeichen, Schlafen (F14, M15)
 - [ ] Erste gefundene Waffe: das Ruderblatt (F15, M19, K10)
 - [ ] „Musik aus“ neben dem Regler (M17)
+
+### Tasche und Craften, von Daniel am 31.12.2026 gewünscht
+
+- [ ] Werte und Vergleich mit dem, was man trägt (F17, M22)
+- [ ] Figur und Ausrüstung in der Tasche, „Gebraucht für“, Sortieren (M22, M23)
+- [ ] Werkplätze im Fenster, Schattenrisse für Unbekanntes, ×1, ×5 und Max als Knöpfe (M22)
+- [x] Nähtisch, Wände, Tür, Geländer, Laterne und Wegzeichen lassen sich bauen und benutzen (F17, erster Teil)
+- [x] Truhe allein: aufstellen, füllen, Gleiches einräumen, Name und Farbe, im Hafen daraus craften (F17, zweiter Teil)
+- [x] Rastplatz und Truhe lassen sich aus Tasche und Leiste in die Hand nehmen und hinstellen (F17, zweiter Teil)
+- [ ] Rund 21 Rezepte im Riff, mit Nähtisch und Truhe (F17, M23, K12)
 
 ## Bis zum Test zu zweit
 
@@ -64,7 +74,7 @@ Diese Liste sorgt dafür, dass nichts Übliches vergessen wird. Sie stammt vom 2
 - [ ] Acht Rufe, Fingerzeig, gemeinsame Zeichen auf der Karte (F5, M5)
 - [ ] Zuwerfen, Luft teilen, Retten, Aufhelfen mit sichtbarer Zeit (F5, M5)
 - [ ] Zum Rastplatz beim anderen reisen (F5)
-- [ ] Truhen: Umschalt-Klick, Hälfte nehmen, schützen, Gleiches einräumen, Name und Farbe (F5, M5)
+- [ ] Truhen: Umschalt-Klick, schützen, zusammen benutzen (F5, M5)
 - [ ] Man sieht, wenn der andere in eine Truhe greift (F5, M5)
 - [ ] Kein Ding lässt sich verdoppeln, auch nicht bei gleichzeitigem Craften (K4)
 - [ ] Das eigene Spiel läuft weiter, wenn der andere den Reiter wechselt (F5, K4)
@@ -79,6 +89,7 @@ Die Aufgaben dazu entstehen mit Schritt 4.
 - [ ] Zutat auf den Kompass legen
 - [ ] Skizzenbuch als Lexikon
 - [ ] „Was bisher geschah“ nach langer Pause
+- [ ] Statistik und kleine Erfolge im Skizzenbuch, nur im eigenen Spielstand (Teil 4c)
 
 ## Mit den Stufen 2 bis 4
 
@@ -97,10 +108,15 @@ Die Aufgaben dazu entstehen mit Schritt 4.
 - [ ] Große Tiere weniger unheimlich
 - [ ] Gamepad
 
-## Noch offen, Daniel entscheidet
+## Wenn das Spiel fertig ist
 
-- Englische Fassung: ja oder nein, und wann
-- Statistik und kleine Erfolge, nur im eigenen Spielstand: ja oder nein
+- [ ] Englische Fassung. Erst danach, sonst wird jeder geänderte Text doppelt übersetzt.
+
+## Von Daniel entschieden am 31.12.2026
+
+- Statistik und kleine Erfolge: ja, klein, mit dem Leben im Hafen.
+- Englische Fassung: ja, aber erst nach dem Feinschliff.
+- „Wackeln und Blitze aus“ und „Weiterschlagen durch Halten“ bleiben im Feinschliff und werden nicht vorgezogen.
 
 ## Mit Absicht nicht
 

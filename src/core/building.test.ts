@@ -21,7 +21,7 @@ describe("Bauvorschau", () => {
 
   it("zeigt am Zielpunkt, was entstünde", () => {
     const g = builder(FLAT, { x: 2, y: 2 }, "block");
-    expect(previewAt(g, 4, 2)).toEqual({ at: { x: 4, y: 2 }, item: "block", problem: null });
+    expect(previewAt(g, 4, 2)).toEqual({ at: { x: 4, y: 2 }, item: "block", problem: null, tiles: [{ x: 4, y: 2, tile: "chalk" }] });
   });
 
   it("nennt den Grund, wenn es nicht geht", () => {
@@ -66,7 +66,7 @@ describe("Bauvorschau", () => {
   it("zeigt ohne Zielpunkt das Feld, das die Figur von selbst wählt, oder das nächste samt Grund", () => {
     const g = builder(FLAT, { x: 2, y: 2 }, "block");
     g.step();
-    expect(g.focus().buildPreview).toEqual({ at: g.focus().targetTile, item: "block", problem: null });
+    expect(g.focus().buildPreview).toMatchObject({ at: g.focus().targetTile, item: "block", problem: null });
     const high = builder(["......", "......", "......", "......", "......", "......", "......", "......", "######"], { x: 2, y: 2 }, "plank");
     high.step();
     expect(high.focus().buildPreview).toMatchObject({ problem: "noSupport" });

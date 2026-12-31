@@ -7,9 +7,9 @@ import { point, SALT, TURN } from "./beast";
 /**
  * Vier Treffer, die man an der Form erkennt, nicht erst an der Farbe: Auf der Kruste staubt es nur flach und matt. Bricht sie,
  * fliegen Platten nach allen Seiten. Das weiche Tier gibt rund und warm nach. Ein voll ausgeholter Schlag schiebt eine Druckwelle
- * hinter dem Tier hinaus. Rechts ist vom Schlag weg, links steht, wer schlägt.
+ * hinter dem Tier hinaus. Fängt das Ruderblatt etwas ab, springt das Licht nur nach vorn vom Holz weg. Rechts ist vom Schlag weg, links steht, wer schlägt.
  */
-export type BlowKind = Extract<EffectKind, "crust" | "shatter" | "flesh" | "heavy">;
+export type BlowKind = Extract<EffectKind, "crust" | "shatter" | "flesh" | "heavy" | "caught">;
 
 interface Blow {
   readonly frames: number;
@@ -186,6 +186,50 @@ function paintHeavy(canvas: Canvas, age: number): void {
   canvas.outline(INK, true);
 }
 
+// ---- Abgefangen ----
+
+/** Strahlen vom Holz weg zum Angreifer hin. Hinter dem Blatt, wo die Figur steht, bleibt es ruhig: Dort ist ihr nichts geschehen. */
+const RAYS = Array.from({ length: 9 }, (_, i) => ({ angle: -1.25 + (2.5 * (i + 0.5 * hash(i, 0, 991))) / 8, long: 17 + 21 * hash(i, 1, 991), wide: 1.1 + 1.3 * hash(i, 2, 991) }));
+/** Späne vom Blatt und Splitter vom abgewetzten Anstrich. */
+const SHAVINGS = Array.from({ length: 15 }, (_, i) => ({ angle: -1.5 + 2.5 * hash(i, 0, 992), far: 17 + 26 * hash(i, 1, 992), spin: 9 * (hash(i, 2, 992) - 0.5), life: 0.6 + 0.4 * hash(i, 3, 992), color: i % 3 === 0 ? 0x8fc4bd : i % 3 === 1 ? 0xdcc39a : 0xc2a37c }));
+
+/** Der Prall: eine schmale, senkrechte Linse auf dem Holz und ein Bogen, der von ihr wegläuft. */
+function paintPrall(canvas: Canvas, age: number): void {
+  if (age < 0.34) {
+    for (const { angle, long, wide } of RAYS) {
+      // Beim zweiten Bild haben sich die Strahlen vom Holz gelöst.
+      for (let far = age * 60; far <= long * (1 + age * 0.8); far += 0.5) {
+        const half = wide * (1 - far / (long * (1 + age * 0.8) + 0.5));
+        for (let across = -half; across <= half; across += 0.5) canvas.set(Math.cos(angle) * far - Math.sin(angle) * across, Math.sin(angle) * far + Math.cos(angle) * across, RIM);
+      }
+    }
+    canvas.each((x, y) => {
+      const lens = 4.2 * (1 - age * 2) * (1 - (y / 16) ** 2);
+      if (lens > 0.4 && Math.abs(x) <= lens) canvas.set(x, y, RIM);
+    });
+  }
+  const radius = 15 + 30 * easeOut(age);
+  const thick = 5.5 * (1 - age) ** 1.3;
+  canvas.each((x, y) => {
+    const along = Math.abs(Math.atan2(y, x + 6)) / 1.05;
+    if (along >= 1) return;
+    const width = thick * (1 - along ** 2);
+    const far = Math.hypot(x + 6, y);
+    if (width >= 0.5 && far <= radius && far >= radius - width) canvas.set(x, y, radius - far < width * 0.5 ? RIM : 0xffdca4);
+  });
+}
+
+function paintCaught(canvas: Canvas, age: number): void {
+  const out = 0.45 + 0.55 * easeOut(age);
+  for (const { angle, far, spin, life, color } of SHAVINGS) {
+    if (age > life) continue;
+    const [x, y, turn] = [Math.cos(angle) * far * out, Math.sin(angle) * far * out + 22 * age * age, angle + spin * age];
+    canvas.line(x - Math.cos(turn) * 2, y - Math.sin(turn) * 2, x + Math.cos(turn) * 2, y + Math.sin(turn) * 2, color, age < 0.4 ? 2 : 1);
+  }
+  paintPrall(canvas, age);
+  canvas.outline(INK, true);
+}
+
 export const BLOWS: Readonly<Record<BlowKind, Blow>> = {
   crust: { frames: 5, size: [76, 60], paint: paintCrustDust, shine: { frames: 2, paint: paintPuffs } },
   shatter: { frames: 8, size: [108, 104], paint: paintShatter, shine: {
@@ -205,6 +249,7 @@ export const BLOWS: Readonly<Record<BlowKind, Blow>> = {
       paint: paintWave,
     },
   },
+  caught: { frames: 7, size: [120, 108], paint: paintCaught, shine: { frames: 4, paint: paintPrall } },
 };
 
 export const isBlow = (kind: EffectKind): kind is BlowKind => kind in BLOWS;

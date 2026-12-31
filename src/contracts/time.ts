@@ -4,6 +4,9 @@ export const STEP_SECONDS = 1 / TICKS_PER_SECOND;
 
 export const MINUTES_PER_DAY = 24 * 60;
 
+/** Bis zum Morgen oder bis kurz vor 19 Uhr. */
+export type SleepUntil = "morning" | "evening";
+
 /** Uhrzeit in der Spielwelt. Sie läuft nur mit der Simulation, nie mit der Uhr des Geräts. */
 export interface ClockState {
   /** Erster Tag ist 1. */

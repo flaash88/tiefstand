@@ -1,8 +1,9 @@
 import type { GameState, MapFile, RemnantPool, TileChange, TileDef, TileId, TilePos, WorldView } from "../contracts";
+import { isSeenIn } from "./chart";
 import { saltLevel } from "./salt";
 
 /** So viel vom Zustand bestimmt, wie die Welt aussieht. Ohne `progress` gelten alle Schleusen als geschlossen. */
-type Ground = Pick<GameState, "water" | "tileChanges"> & Partial<Pick<GameState, "progress">>;
+type Ground = Pick<GameState, "water" | "tileChanges"> & Partial<Pick<GameState, "progress" | "chart">>;
 
 /** Der Blick der Spiellogik: wie `WorldView`, dazu die Eigenschaften der Kacheln. */
 export interface World extends WorldView {
@@ -16,6 +17,7 @@ export interface World extends WorldView {
   /** Hält das Feld Wasser auf? Meist dasselbe wie `isSolid`, siehe `TileDef.holdsWater`. */
   holdsWater(x: number, y: number): boolean;
   isInside(x: number, y: number): boolean;
+  isSeen(x: number, y: number): boolean;
   /** Kachel aus content/, bevor jemand etwas verändert hat. */
   originalAt(x: number, y: number): TileId | null;
   originalDefAt(x: number, y: number): TileDef | undefined;
@@ -125,7 +127,7 @@ export function createWorld(
 
   const isInside = (x: number, y: number) => x >= left && y >= top && x < width && y < height;
 
-  return ({ water, tileChanges, progress }) => {
+  return ({ water, tileChanges, progress, chart }) => {
     const changed = changedTiles(tileChanges);
     const originalAt = (x: number, y: number) => (isInside(x, y) ? (original[indexOf(x, y)] ?? null) : null);
     const tileAt = (x: number, y: number) => {
@@ -143,9 +145,13 @@ export function createWorld(
     const hasPool = (x: number, y: number) => isInside(x, y) && pooled[indexOf(x, y)] === 1;
     const isWet = (x: number, y: number) =>
       hasPool(x, y) || (y >= water.surfaceY && isInside(x, y) && sea()[indexOf(x, y)] === 1);
+    const isPassage = (x: number, y: number) => isInside(x, y) && holdsWater(x, y) && !isSolid(x, y);
     const isUnderWater = (x: number, y: number) => {
-      const column = Math.floor(x);
+      let column = Math.floor(x);
       const row = Math.floor(y);
+      // Eine offene Tür hält das Wasser auf, füllt aber nur einen Spalt: Links in ihr zählt, was links davon ist, rechts, was rechts ist.
+      const side = x - column < 0.5 ? -1 : 1;
+      while (isPassage(column, row)) column += side;
       return hasPool(column, row) || (y >= water.surfaceY && isInside(column, row) && sea()[indexOf(column, row)] === 1);
     };
     const isBuilt = (x: number, y: number) => isInside(x, y) && changed.has(indexOf(x, y)) && isSolid(x, y);
@@ -177,6 +183,7 @@ export function createWorld(
       tileAt,
       defAt,
       isInside,
+      isSeen: (x, y) => isInside(x, y) && isSeenIn(chart?.seen ?? {}, x, y),
       isSolid,
       holdsWater,
       isClimbable: (x, y) => defAt(x, y)?.climbable === true,

@@ -3,7 +3,7 @@ import { TILE_SIZE, type AimDirection, type FigureAction, type PixelImage, type 
 import { art } from "../index";
 import { BOAT_HOOK } from "./boatHook";
 import { DANGER } from "./beast";
-import { BUCKET, HARPOON, SALT_HAMMER } from "./gear";
+import { BUCKET, HARPOON, OAR_BLADE, SALT_HAMMER } from "./gear";
 
 const LOOK: PlayerLook = { slot: 0, local: true, holds: BOAT_HOOK };
 const POSES: readonly PlayerPose[] = ["idle", "run", "jump", "fall", "climb", "swim"];
@@ -123,7 +123,7 @@ describe("Figur mit Bootshaken", () => {
 });
 
 describe("Figur mit Hammer, Harpune und Eimer", () => {
-  const ALL = [BOAT_HOOK, SALT_HAMMER, HARPOON, BUCKET] as const;
+  const ALL = [BOAT_HOOK, SALT_HAMMER, HARPOON, BUCKET, OAR_BLADE] as const;
   const holding = (item: string, action?: FigureAction, pose: PlayerPose = "idle") => art.drawPlayer(pose, { ...LOOK, holds: item, ...(action && { action }) });
   const strikeWith = (weapon: string, phase: "windup" | "strike" | "recover", heavy = false, aim: AimDirection = "level") => holding(weapon, { kind: "attack", weapon, heavy, phase, aim });
   const pour = (phase: "windup" | "recover", aim: AimDirection = "level"): FigureAction => ({ kind: "pour", gadget: BUCKET, phase, aim });
@@ -131,7 +131,7 @@ describe("Figur mit Hammer, Harpune und Eimer", () => {
   it("jede Haltung ist gemalt, gleich groß, oben und seitlich ganz und frei vom Weiß der Gefahr", () => {
     const aims = ["up", "level", "down"] as const;
     const drawn = [
-      ...[SALT_HAMMER, HARPOON].flatMap((weapon) => aims.flatMap((aim) => (["windup", "strike", "recover"] as const).flatMap((phase) => [false, true].map((heavy) => strikeWith(weapon, phase, heavy, aim))))),
+      ...[SALT_HAMMER, HARPOON, OAR_BLADE].flatMap((weapon) => aims.flatMap((aim) => (["windup", "strike", "recover"] as const).flatMap((phase) => [false, true].map((heavy) => strikeWith(weapon, phase, heavy, aim))))),
       ...aims.flatMap((aim) => [holding(BUCKET, pour("windup", aim)), holding(BUCKET, pour("recover", aim))]),
       holding(BUCKET, { kind: "fill", gadget: BUCKET }),
       ...(["idle", "run", "jump"] as const).map((pose) => holding(BUCKET, { kind: "eat", food: "algae-soup" }, pose)),
@@ -192,6 +192,55 @@ describe("Figur mit Hammer, Harpune und Eimer", () => {
   });
 });
 
+describe("Figur mit dem Ruderblatt", () => {
+  const act = (phase: "windup" | "strike" | "recover", heavy = false, more: { readonly aim?: AimDirection; readonly caught?: boolean } = {}, pose: PlayerPose = "idle") =>
+    art.drawPlayer(pose, { ...LOOK, holds: OAR_BLADE, action: { kind: "attack", weapon: OAR_BLADE, heavy, phase, aim: more.aim ?? "level", ...(more.caught && { caught: true }) } });
+  const reach = 0.375 * TILE_SIZE + 2.5 * TILE_SIZE;
+  const texts = (images: readonly PixelImage[]) => images.map(({ data }) => String(data));
+
+  it("leicht und beim Gegenschlag reicht es 2,5 Felder weit, und schon das erste Bild ist der Treffer", () => {
+    for (const images of [act("strike"), act("recover", true, { caught: true })]) {
+      const fronts = images.map((image) => extent(image).front);
+      expect(Math.abs((fronts[0] ?? 0) - reach)).toBeLessThanOrEqual(6);
+      expect(fronts[0]).toBeGreaterThanOrEqual(Math.max(...fronts));
+    }
+  });
+
+  it("schwer schlägt sie nicht zu: Das Blatt steht nah vor ihr und reicht vom Boden bis über die Schulter", () => {
+    for (const image of act("strike", true)) {
+      expect(extent(image).front).toBeLessThan(reach * 0.55);
+      const { width, height, data } = image;
+      // Vor ihr ist in jeder Zeile Holz, durch das nichts hindurchkommt.
+      for (let up = 1; up <= 18; up++) expect(Array.from({ length: 16 }, (_, i) => data[((height - up) * width + width / 2 + 6 + i) * 4 + 3]).filter((alpha) => alpha === 255).length).toBeGreaterThan(4);
+    }
+  });
+
+  it("solange es abfängt, wandert ein Glanz über das Holz, jedes Bild ist anders", () => {
+    const guarding = act("strike", true);
+    expect(new Set(texts(guarding)).size).toBe(guarding.length);
+  });
+
+  it("der Gegenschlag und das Schwingen ins Leere sind verschieden, und beide enden wie im Stehen", () => {
+    const [caught, missed] = [act("recover", true, { caught: true }), act("recover", true)];
+    expect(caught.length).toBe(missed.length);
+    expect(String(caught[0]?.data)).not.toBe(String(missed[0]?.data));
+    const rest = extent(art.drawPlayer("idle", { ...LOOK, holds: OAR_BLADE })[0]!);
+    for (const images of [caught, missed]) {
+      expect(Math.abs(extent(last(images)).front - rest.front)).toBeLessThanOrEqual(5);
+      expect(Math.abs(extent(last(images)).top - rest.top)).toBeLessThanOrEqual(5);
+    }
+  });
+
+  it("in der Luft schneidet auch beim Abfangen und beim Gegenschlag nichts an der Unterkante ab", () => {
+    for (const aim of ["up", "level", "down"] as const) {
+      for (const { width, height, data } of [...act("strike", true, { aim }, "jump"), ...act("recover", true, { aim, caught: true }, "jump")]) {
+        const row = Array.from({ length: width }, (_, x) => data[((height - 1) * width + x) * 4 + 3] ?? 0);
+        expect(row.filter((alpha) => alpha === 255).length).toBeLessThanOrEqual(13);
+      }
+    }
+  });
+});
+
 /** Zeilen, in denen der Schal zu sehen ist, und ob er vor oder hinter ihr weht. */
 const scarfSide = ({ width, height, data }: PixelImage) => {
   let sum = 0;
@@ -203,7 +252,7 @@ const scarfSide = ({ width, height, data }: PixelImage) => {
 };
 
 describe("Alles, was sie in der Hand hält", () => {
-  const ITEMS = [BOAT_HOOK, SALT_HAMMER, HARPOON, BUCKET];
+  const ITEMS = [BOAT_HOOK, SALT_HAMMER, HARPOON, BUCKET, OAR_BLADE];
   const AIMS = ["up", "level", "down"] as const;
   const act = (item: string, aim: AimDirection, phase: "windup" | "strike" | "recover", heavy = false): FigureAction =>
     item === BUCKET ? { kind: "pour", gadget: BUCKET, phase: phase === "strike" ? "recover" : phase, aim } : { kind: "attack", weapon: item, heavy, phase, aim };
@@ -229,7 +278,7 @@ describe("Alles, was sie in der Hand hält", () => {
 });
 
 describe("Rückwärts gehen", () => {
-  const LOADS = [undefined, BOAT_HOOK, SALT_HAMMER, HARPOON, BUCKET];
+  const LOADS = [undefined, BOAT_HOOK, SALT_HAMMER, HARPOON, BUCKET, OAR_BLADE];
   const lookWith = (item: string | undefined): PlayerLook => ({ slot: 0, local: true, ...(item !== undefined && { holds: item }) });
 
   it.each(LOADS)("mit %s: eigene Bilder, so viele und so groß wie vorwärts, der Schal weht zum Blick hin", (item) => {
@@ -245,7 +294,7 @@ describe("Rückwärts gehen", () => {
     }
   });
 
-  it.each([BOAT_HOOK, SALT_HAMMER, HARPOON, BUCKET])("%s bleibt dabei vor ihr, auch in der Luft", (item) => {
+  it.each([BOAT_HOOK, SALT_HAMMER, HARPOON, BUCKET, OAR_BLADE])("%s bleibt dabei vor ihr, auch in der Luft", (item) => {
     for (const pose of ["run", "jump", "fall"] as const) {
       for (const image of art.drawPlayer(pose, { ...lookWith(item), backward: true })) {
         const { front, back } = extent(image);

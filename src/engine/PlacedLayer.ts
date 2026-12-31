@@ -1,5 +1,6 @@
 import * as Phaser from "phaser";
-import { TILE_SIZE, type PixelImage, type PlacedId } from "../contracts";
+import { drawChest } from "../art/chest";
+import { STORAGE_COLORS, TILE_SIZE, type PixelImage, type PlacedId } from "../contracts";
 import type { GameSession } from "../core/soloSession";
 import { drawGlow } from "./bundlePicture";
 import { DEPTH } from "./depth";
@@ -8,6 +9,7 @@ import { addTexture } from "./textures";
 
 const PICTURE = "rest-place";
 const GLOW = "rest-place-glow";
+const chestPicture = (color: string) => `chest-${color}`;
 const FLICKER_SECONDS = 1.9;
 /** So hoch über dem Boden hängt die Laterne, und so weit neben der Mitte, in Bildpunkten der Welt. */
 const LANTERN = { x: 9, y: 13 };
@@ -50,9 +52,9 @@ function drawRestPlace(): PixelImage {
   return { width, height, data };
 }
 
-/** Zeigt, was jemand aufgestellt hat. Vorerst sind das die Rastplätze. */
+/** Zeigt, was jemand aufgestellt hat: Rastplätze mit ihrem Licht und Truhen in ihrer Farbe. */
 export class PlacedLayer {
-  private readonly shown = new Map<PlacedId, readonly [Phaser.GameObjects.Image, Phaser.GameObjects.Image]>();
+  private readonly shown = new Map<PlacedId, { readonly image: Phaser.GameObjects.Image; readonly glow: Phaser.GameObjects.Image | null }>();
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -60,29 +62,33 @@ export class PlacedLayer {
     private readonly session: GameSession,
   ) {
     addTexture(scene.textures, PICTURE, drawRestPlace());
+    for (const color of STORAGE_COLORS) addTexture(scene.textures, chestPicture(color), drawChest(color));
     if (!scene.textures.exists(GLOW)) addTexture(scene.textures, GLOW, drawGlow());
   }
 
   update(seconds: number): void {
-    const places = (this.session.state.placed ?? []).filter(({ kind }) => kind === "restPlace");
-    for (const { id, x, y } of places) {
-      const [image, glow] = this.shown.get(id) ?? this.add(id);
+    const things = (this.session.state.placed ?? []).filter(({ kind }) => kind === "restPlace" || kind === "storage");
+    for (const thing of things) {
+      const { id, x, y } = thing;
+      const { image, glow } = this.shown.get(id) ?? this.add(id, thing.kind === "restPlace");
       const [middle, ground] = [(x + 0.5) * TILE_SIZE, (y + 1) * TILE_SIZE];
       image.setPosition(middle, ground);
-      glow.setPosition(middle + LANTERN.x, ground - LANTERN.y + 5).setAlpha(0.45 + 0.1 * Math.sin((seconds / FLICKER_SECONDS) * 2 * Math.PI) + 0.06 * Math.sin(seconds * 11));
+      if (thing.kind === "storage") image.setTexture(chestPicture(thing.color ?? STORAGE_COLORS[0]));
+      glow?.setPosition(middle + LANTERN.x, ground - LANTERN.y + 5).setAlpha(0.45 + 0.1 * Math.sin((seconds / FLICKER_SECONDS) * 2 * Math.PI) + 0.06 * Math.sin(seconds * 11));
     }
-    for (const [id, images] of this.shown) {
-      if (places.some((place) => place.id === id)) continue;
-      for (const image of images) image.destroy();
+    for (const [id, { image, glow }] of this.shown) {
+      if (things.some((thing) => thing.id === id)) continue;
+      image.destroy();
+      glow?.destroy();
       this.shown.delete(id);
     }
   }
 
-  private add(id: PlacedId) {
-    const glow = this.stage.put(this.scene.add.image(0, 0, GLOW).setBlendMode(Phaser.BlendModes.ADD), DEPTH.objects);
-    const image = this.stage.put(this.scene.add.image(0, 0, PICTURE).setOrigin(0.5, 1), DEPTH.objects);
-    const images = [image, glow] as const;
-    this.shown.set(id, images);
-    return images;
+  private add(id: PlacedId, isLit: boolean) {
+    const glow = isLit ? this.stage.put(this.scene.add.image(0, 0, GLOW).setBlendMode(Phaser.BlendModes.ADD), DEPTH.objects) : null;
+    const image = this.stage.put(this.scene.add.image(0, 0, isLit ? PICTURE : chestPicture(STORAGE_COLORS[0])).setOrigin(0.5, 1), DEPTH.objects);
+    const shown = { image, glow };
+    this.shown.set(id, shown);
+    return shown;
   }
 }

@@ -7,9 +7,12 @@ import { drawProjectile } from "./combat/projectiles";
 import { drawDanger, drawStranded } from "./combat/stranded";
 import { drawItem } from "./icons";
 import { landscape } from "./landscape";
+import { incoming } from "./combat/incoming";
+import { drawBuilt, isBuilt } from "./landscape/built";
 import { daylightAt } from "./landscape/daylight";
 import { drawFigure } from "./landscape/figure";
 import { drawMapObject, isScenic } from "./landscape/objects";
+import { drawPiece, isPiece } from "./pieces";
 import { DAWN_SKY, DUSK_SKY, NIGHT_SEA, NIGHT_SKY, SKY, WATER, WOOD } from "./stilprobe/palette";
 import { hash, mix, noise, pick } from "./stilprobe/pixels";
 
@@ -19,11 +22,8 @@ const TILE_COLORS: Readonly<Record<string, { readonly wet: number; readonly dry:
   limestone: { wet: 0x5c7a70, dry: 0xa49680 },
   coral: { wet: 0x9a4d4a, dry: 0xb2554b },
   "brittle-limestone": { wet: 0x8fa39a, dry: 0xd3c5a4 },
-  "dead-coral": { wet: 0xa98a88, dry: 0xc4978f },
   algae: { wet: 0x378a60, dry: 0x378a60 },
   "dry-algae": { wet: 0x856636, dry: 0xb18d4c },
-  planks: { wet: 0x5f4a3e, dry: 0x7a5541 },
-  ladder: { wet: 0x846a4e, dry: 0xa27a55 },
 };
 /** Aufgewirbelter Kalk im Wasser. */
 const SILT = 0x5b9486;
@@ -68,8 +68,12 @@ function deckAt(x: number, y: number, variant: number): number {
 }
 
 export const art: ArtProvider = {
+  incoming,
+  isPiece: ({ id }) => isPiece(id),
   drawTile(tile, wet, variant) {
     if (tile.id === "harbor-deck") return image(TILE_SIZE, TILE_SIZE, (x, y) => shade(deckAt(x, y, variant), wet ? 0.75 : 1));
+    if (isBuilt(tile.id)) return drawBuilt(tile.id, wet, variant);
+    if (isPiece(tile.id)) return drawPiece(tile.id, wet);
     const colors = TILE_COLORS[tile.id] ?? UNKNOWN;
     const base = wet ? colors.wet : colors.dry;
     return image(TILE_SIZE, TILE_SIZE, (x, y) => {

@@ -1,4 +1,5 @@
 import type { ItemDef, PixelImage } from "../contracts";
+import { drawPieceIcon } from "./pieces";
 
 /** Kleine Bilder für die Oberfläche: Gegenstände, Tastensymbole und die runden Knöpfe. Alle aus Code, wie der Rest. */
 
@@ -19,6 +20,7 @@ const CORAL: Palette = { o: 0x6d3b38, d: 0xb98a7c, m: 0xdcb9a6, l: 0xf6e6d8 };
 const POUCH: Palette = { o: 0x1f3a44, s: 0xb98a58, d: 0x3f7f8c, m: 0x62aab5, l: 0xb7e3e6, w: 0xf3ffff };
 /** Dieselben Farben wie in der Hand: heller Schaft, Eisen, stumpfes Salz, Algenschnur und Wasser im Eimer. */
 const GEAR: Palette = { k: 0x37424c, w: 0xe2c79b, o: 0x9a6f47, l: 0xd5e2da, i: 0x8fa3a5, c: 0xf0e4c8, s: 0xb7a585, g: 0x58b27c, b: 0x4fa9bd, v: 0xc4eef0 };
+const OAR: Palette = { k: 0x37424c, w: 0xe2c79b, o: 0x9a6f47, l: 0xeedcb8, m: 0xc2a37c, d: 0x9c7c5c, p: 0x8fc4bd, q: 0x4f8a8c };
 const SOUP: Palette = { k: 0x2a1c1a, g: 0x4fa36a, m: 0x2f7a58, l: 0xa9dc8f, b: 0xd9b283, o: 0xa9794c, d: 0x7a5236, x: 0xcfd8cf };
 const CAMP: Palette = { k: 0x2a211f, c: 0xece0c4, s: 0xccba98, d: 0x806e5c, L: 0xffce70, R: 0xc4683e, r: 0xe08a56, b: 0x7c4a38, o: 0x9a6f47 };
 const SALTS: Palette = { k: 0x4b4242, w: 0xfcf6e2, l: 0xf0e4c8, c: 0xdccfb0, s: 0xb0a080 };
@@ -313,6 +315,23 @@ const ITEMS: Readonly<Record<string, readonly [readonly string[], Palette]>> = {
     ],
     GEAR,
   ],
+  "oar-blade": [
+    [
+      ".......kkkk.",
+      "......kllmmk",
+      ".....klpmmdk",
+      "....klpplmdk",
+      "...klmlpqmdk",
+      "...klmmmqdk.",
+      "...kldmmdk..",
+      "...klmddk...",
+      "...kwkkk....",
+      "..kwok......",
+      ".kwok.......",
+      ".kkk........",
+    ],
+    OAR,
+  ],
   "algae-soup": [
     [
       "...x...x....",
@@ -346,6 +365,23 @@ const ITEMS: Readonly<Record<string, readonly [readonly string[], Palette]>> = {
       "kk..kkkkk.oo",
     ],
     CAMP,
+  ],
+  chest: [
+    [
+      "............",
+      "..oooooooo..",
+      ".ollslllsmo.",
+      "ollmsmmmsmdo",
+      "olmmsmmmsmdo",
+      "oooooswooooo",
+      "olmmoswosmdo",
+      "ommmsoommmdo",
+      "odddsdddsddo",
+      "olmmsmmmsmdo",
+      "odddsdddsddo",
+      "oooooooooooo",
+    ],
+    { ...WOOD, s: 0x5b6b78, w: 0xc0ccd3 },
   ],
   salt: [
     [
@@ -512,6 +548,8 @@ export function drawGlyph(name: GlyphName): PixelImage {
 export function drawItem(item: ItemDef): PixelImage {
   const own = ITEMS[item.id];
   if (own) return fromRows(...own);
+  const piece = drawPieceIcon(item.id);
+  if (piece) return piece;
   return fromRows(item.kind === "material" ? LUMP : CRATE, tinted(item.id));
 }
 

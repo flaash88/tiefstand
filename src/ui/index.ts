@@ -1,4 +1,4 @@
-import { IDLE_INPUT, STEP_SECONDS, type InputSource, type MapObject, type MapObjectKind, type PlayerFocus, type PlayerState } from "../contracts";
+import { IDLE_INPUT, STEP_SECONDS, type InputSource, type MapObject, type MapObjectKind, type PlayerFocus, type PlayerState, type StorageState } from "../contracts";
 import type { MountUi } from "../contracts/modules";
 import { art } from "../art";
 import { drawGlyph, drawItem } from "../art/icons";
@@ -9,6 +9,7 @@ import { createBlackout } from "./blackout";
 import { isPracticeRoom } from "../engine/practice/practiceRoom";
 import { isTestWorld } from "../engine/testWorld";
 import { createBreath } from "./breath";
+import { createChest } from "./chest";
 import { createCompass } from "./compass";
 import { createDesk } from "./desk";
 import { createDialog } from "./dialog";
@@ -35,6 +36,7 @@ import deskStyles from "./desk.css?inline";
 import { createPictures } from "./picture";
 import { defineCursors, drawMenu, type CursorName } from "./pixels";
 import { createNote } from "./note";
+import { createObstacleSign } from "./obstacle";
 import { createPin } from "./pin";
 import { createPrompt } from "./prompt";
 import { createQuestList } from "./quests";
@@ -45,6 +47,7 @@ import { createSavedSign } from "./savedsign";
 import { createSavePanel } from "./saves";
 import { createSizePanel } from "./size";
 import { createSluice } from "./sluice";
+import { stuckAnswer } from "./stuck";
 import { createTooltip } from "./tooltip";
 import { createTrajectory } from "./trajectory";
 import { createActionPad, createStick } from "./touch";
@@ -52,7 +55,7 @@ import { withHeard } from "./talks";
 import storyStyles from "./story.css?inline";
 import styles from "./ui.css?inline";
 import { createVolumePanel } from "./volume";
-import { countOf, dialogView, itemDef, miningRefusal, miningView, ownPlayer } from "./views";
+import { countOf, crafterOf, dialogView, itemDef, miningRefusal, miningView, ownPlayer } from "./views";
 
 /** Alles, was einen Klick selbst nimmt. Stick und Knopffläche sind am PC unsichtbar, dort geht die Maus in die Welt. */
 const WINDOWS = "button, .framed, .dialog, .pause, .rotate, .intro, .chip";
@@ -86,6 +89,7 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
   const around = { side: sideBox, ceiling: radioBottom, locate };
   const loot = createLootSign(game, { ...around, inTheWay: () => [...overFigure(), ...lifebars.boxes()] });
   const notes = createNote(game, { ...around, inTheWay: () => [...overFigure(), loot.box()] });
+  const obstacle = createObstacleSign(game, () => [sideBox(), ...overFigure(), loot.box(), ...lifebars.boxes()], locate);
   const { search } = window.location;
   const isTrial = isTestWorld(search) || isPracticeRoom(search);
   const memory = createMemory(game.state, saves?.slot, () => firstMemories(content, ownPlayer(game).inventory), () => (isTrial ? null : localStorage));
@@ -119,9 +123,10 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
     mouse.release();
     presses.releaseAll();
   };
-  const sideWindows = () => [bag, desk, sluice, radioWindow];
+  const sideWindows = () => [bag, desk, chest, sluice, radioWindow];
   const bag = createBag(game, (isOpen) => sideToggled(isOpen ? bag : null));
   const desk = createDesk(game, { tooltip, hands, hotbar, memory, news, onToggle: (isOpen) => sideToggled(isOpen ? desk : null), release: releaseAll, locate });
+  const chest = createChest(game, { tooltip, onToggle: (isOpen) => sideToggled(isOpen ? chest : null), release: releaseAll, locate });
   const sluice = createSluice(game, hud, notes.show, (isOpen) => sideToggled(isOpen ? sluice : null));
   const radio = createRadio(game, sound);
   const breath = createBreath(game, isTouch, radio.node, locate);
@@ -176,8 +181,8 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
    * Zeigt die Maus auf ein Ding? Auf seinem Feld weiß es das Spiel. Vor dem nächsten zählt auch, was von seinem Bild
    * übersteht, aber nur, wo sich nichts bauen oder abbauen lässt.
    */
-  const pointsAtObject = ({ aimedObject, nearbyObject, targetTile }: PlayerFocus) => {
-    if (aimedObject) return true;
+  const pointsAtObject = ({ aimedObject, nearbyObject, nearbyTile, nearbyStorage, targetTile }: PlayerFocus) => {
+    if (aimedObject || nearbyTile?.isAimed || nearbyStorage?.isAimed) return true;
     if (targetTile) return false;
     const aim = ownPlayer(game).control.lastInput.aim;
     const nearby = nearbyObject === null ? undefined : objects.get(nearbyObject);
@@ -199,7 +204,7 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
   const keyboard = createKeyboard(window, {
     presses,
     talk: (event) => {
-      if (intro?.handleKey(event) || loading.handleKey(event) || (pause.isOpen() ? pause.handleKey(event) : dialog.handleKey(event) || sluice.handleKey(event) || desk.handleKey(event))) return true;
+      if (intro?.handleKey(event) || loading.handleKey(event) || (pause.isOpen() ? pause.handleKey(event) : dialog.handleKey(event) || sluice.handleKey(event) || chest.handleKey(event) || desk.handleKey(event))) return true;
       if (event.code !== "Tab" || pause.isOpen() || !isSideOpen() || document.activeElement !== document.body) return false;
       (radioWindow.isOpen() ? radioWindow : ownBag()).focus();
       return true;
@@ -250,6 +255,7 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
     hints.node,
     loot.node,
     notes.node,
+    obstacle.node,
     // Reicht am PC unsichtbar bis über die Kerze. Darunter lässt er ihr die Maus.
     stick.node,
     ...hud.nodes,
@@ -265,6 +271,7 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
     bagButton,
     bag.node,
     desk.node,
+    chest.node,
     sluice.node,
     radioWindow.node,
     dialog.node,
@@ -294,7 +301,7 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
   };
   /** Was vor dem Bauen fehlt: die Wahl, der Platz auf der Leiste oder das Bauteil selbst. */
   const whyNoPart = ({ hotbar: shelf, inventory }: PlayerState) => {
-    const parts = content.items.filter(({ id, kind }) => kind === "placeable" && countOf(inventory, id) > 0);
+    const parts = content.items.filter(({ id, kind }) => (kind === "placeable" || kind === "fixture") && countOf(inventory, id) > 0);
     if (parts.some(({ id }) => shelf?.places.includes(id))) return texts.hotbar.pickFirst;
     return parts.length > 0 ? texts.hotbar.layFirst : texts.hotbar.makeFirst;
   };
@@ -310,6 +317,7 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
     if (action !== "build") return;
     if (player.selectedPlaceable !== null) {
       if (countOf(player.inventory, player.selectedPlaceable) === 0) notes.show(texts.notes.usedUp);
+      else obstacle.insist();
     } else if (isTouch()) bag.open("build");
     else notes.show(whyNoPart(player));
   }
@@ -332,10 +340,18 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
       if (!items.includes(result.item)) memory.change({ items: [...items, result.item] });
       if (!recipes.includes(recipe)) memory.change({ recipes: [...recipes, recipe] });
     }),
+    game.events.on("playerUnstuck", ({ player }) => {
+      if (player === game.localPlayer) notes.show(texts.stuck.done);
+    }),
+    game.events.on("tileTurnBlocked", ({ player }) => {
+      if (player === game.localPlayer) notes.show(texts.fittings.blocked);
+    }),
     game.events.on("commandRejected", ({ player, command, reason }) => {
       if (player !== game.localPlayer) return;
       // Wer craftet, schaut auf den Knopf. Alles andere steht über der Figur.
       if (command.type === "craft" && desk.isOpen()) desk.refuse(command.recipe, reason);
+      else if (command.type === "storeMatching" && chest.isOpen()) chest.refuse();
+      else if (command.type === "unstick" && reason === "notReady") notes.show(stuckAnswer(game));
       else notes.show(texts.notes[reason]);
     }),
   ];
@@ -345,9 +361,22 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
   let shownPlaceable: string | null = null;
 
   const labelOf = (id: string | null | undefined) => objectLabels[objects.get(id ?? "")?.kind ?? "spawn"] ?? null;
+  const storageOf = (id: string) => game.state.placed?.find((thing): thing is StorageState => thing.id === id && thing.kind === "storage");
+  /** Was mit dem geschieht, was gerade in Reichweite ist. */
+  const labelNear = ({ nearbyTile, nearbyStorage, aimedObject, nearbyObject }: PlayerFocus) => {
+    if (nearbyStorage) return storageOf(nearbyStorage.id)?.name ?? texts.fittings.chest;
+    if (!nearbyTile) {
+      const id = aimedObject ?? nearbyObject;
+      return id === null ? null : labelOf(id);
+    }
+    const def = content.tiles.find(({ id }) => id === nearbyTile.tile);
+    return texts.fittings[def?.solid ? "open" : def?.holdsWater ? "close" : "turn"];
+  };
   const updateUse = (player: PlayerState, focus: PlayerFocus) => {
-    const nearby = focus.nearbyObject === null ? undefined : objects.get(focus.nearbyObject);
-    const label = nearby ? labelOf(nearby.id) : null;
+    const { nearbyTile, nearbyStorage } = focus;
+    const storage = nearbyStorage && storageOf(nearbyStorage.id);
+    const nearby = storage ? { id: storage.id, x: storage.x, y: storage.y } : nearbyTile ? { ...nearbyTile, id: `${nearbyTile.x},${nearbyTile.y}` } : focus.nearbyObject === null ? undefined : objects.get(focus.nearbyObject);
+    const label = labelNear(focus);
     const { interact } = pad.buttons;
     interact.node.classList.toggle("hidden", label === null);
     if (label !== null && label !== interact.label.textContent) {
@@ -429,15 +458,16 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
     isFighting = alarm(focus.isThreatened ?? false, game.state.tick * STEP_SECONDS);
     hud.update(player, isFighting);
     takeNote(player);
-    pin.update(player, focus.inHarbor);
+    pin.update(crafterOf(game), focus.inHarbor);
     lifebars.update();
     trajectory.update(focus);
     compass.update(player);
-    hotbar.update(player, mouse.isResting() ? "keys" : "mouse", usesObject(focus) ? labelOf(focus.aimedObject ?? focus.nearbyObject) : null);
+    hotbar.update(player, mouse.isResting() ? "keys" : "mouse", usesObject(focus) ? labelNear(focus) : null);
     answerMining(player, focus);
     updateUse(player, focus);
     loot.update(player);
     notes.update(player);
+    obstacle.update(player, focus, dialogView(game) !== null || intro?.isOpen() === true || usesObject(focus));
     updatePad(player, focus);
     updateCursor(player, focus);
     giveWay();
@@ -448,11 +478,13 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
     quests.update(intro?.isOpen() || isFighting || dialogView(game) !== null || breath.isTelling() || !radio.node.classList.contains("hidden"));
     bag.update(player, focus.inHarbor);
     desk.update(player, focus.inHarbor);
+    chest.update(player);
   }
   update();
 
   return {
     input,
+    covered: () => (isSideOpen() ? (root.querySelector(".side:not(.hidden)")?.getBoundingClientRect() ?? null) : null),
     destroy() {
       cancelAnimationFrame(frame);
       releaseAll();
@@ -463,6 +495,7 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
       mouse.destroy();
       bag.destroy();
       desk.destroy();
+      chest.destroy();
       hotbar.destroy();
       sluice.destroy();
       radio.destroy();

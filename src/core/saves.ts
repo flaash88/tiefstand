@@ -2,15 +2,25 @@ import {
   CAVE_VERSION,
   HOTBAR_KINDS,
   HOTBAR_PLACES,
+  MAP_SIGN_KINDS,
+  MAX_MAP_SIGN_TEXT,
+  MAX_MAP_SIGNS,
+  MAX_STORAGE_NAME,
   MINUTES_PER_DAY,
   SAVE_VERSION,
+  STORAGE_COLORS,
   type ActorAction,
   type ActorState,
   type AttackAction,
   type Blackout,
+  type ChartState,
+  type FormerLevel,
+  type MapSign,
+  type SleepState,
   type BossAction,
   type BossState,
   type BundleState,
+  type CraftedState,
   type Crust,
   type DecisionMemory,
   type DodgeAction,
@@ -34,6 +44,7 @@ import {
   type PumpState,
   type ResidentState,
   type RestPlaceState,
+  type Rope,
   type SaveGame,
   type SaveProblem,
   type Spill,
@@ -42,10 +53,12 @@ import {
   type StrandedState,
   type TalkState,
   type TilePos,
+  type WedgeState,
 } from "../contracts";
 import { fullHealth, homeOf, sectionOf, setupOf } from "./bossState";
 import { fitBundles } from "./bundles";
 import { fitFighter } from "./fighter";
+import { isBlock } from "./chart";
 import { clamp, lastTile } from "./geometry";
 import { isStuckAt } from "./movement";
 import { spawnPoint } from "./objects";
@@ -153,10 +166,13 @@ function fitToContent(state: GameState, content: GameContent, worldOf: (state: G
     ...(state.projectiles && {
       projectiles: state.projectiles.filter((shot) => (shot.kind === "harpoon" ? items.has(shot.weapon) : isKnownSpecies(shot.species))),
     }),
-    ...(state.placed && { placed: state.placed.map(fitPlaced) }),
+    // Ein Prallkeil gehört in die Tasche. Gibt es ihn dort nicht mehr, steht er auch nicht mehr da.
+    ...(state.placed && { placed: state.placed.filter((thing) => thing.kind !== "wedge" || items.has(thing.item)).map(fitPlaced) }),
     players: state.players.map(fitPlayer),
     water: {
       ...state.water,
+      // Vor der Karte hat sich niemand gemerkt, wo das Meer stand. Am ersten Tag stand es dort, wo es immer beginnt.
+      ...(!state.water.former && state.water.surfaceY > content.map.startSurfaceY && { former: [{ surfaceY: content.map.startSurfaceY, day: 1 }] }),
       pools: fitCells(state.water.pools, canBeWet),
       ...(state.water.spills && { spills: fitCells(state.water.spills, canBeWet) }),
       // Der frühere Stand gilt auch unter dem, was gerade im leeren Becken steht. Was davon nass werden kann, prüft der Regen.
@@ -310,6 +326,8 @@ const isPlayer = shape<PlayerState>({
   fighter: orMissing(isFighter),
   restPlace: orMissing(orNull(isText)),
   resting: orMissing(orNull(isText)),
+  sleep: orMissing(orNull(shape<SleepState>({ in: isText, isBed: isFlag, until: orMissing(oneOf("morning", "evening")), seconds: isPositiveOrZero }))),
+  rope: orMissing(orNull(shape<Rope>({ gadget: isText, at: isPoint, to: isPoint }))),
   talk: orMissing(orNull(shape<TalkState>({ with: isText, standX: isNumber }))),
   trail: orMissing((value) => listOf(isPoint)(value) && (value as readonly unknown[]).length <= TRAIL_LENGTH),
   unstickSeconds: orMissing(isPositiveOrZero),
@@ -376,6 +394,10 @@ const isActor = kinds<ActorState>({
     unreachedSeconds: orMissing(isPositiveOrZero),
     unseenSeconds: orMissing(isPositiveOrZero),
     coverSeconds: orMissing(isPositiveOrZero),
+    hooked: orMissing(orNull(shape<NonNullable<StrandedState["hooked"]>>({ player: isText, secondsLeft: isPositiveOrZero }))),
+    leash: orMissing(
+      orNull(shape<NonNullable<StrandedState["leash"]>>({ player: isText, gadget: isText, at: isPoint, side: oneOf(-1, 1), length: isPositiveOrZero, secondsLeft: isPositiveOrZero })),
+    ),
     pull: orMissing(orNull(shape<NonNullable<StrandedState["pull"]>>({ waitSeconds: isPositiveOrZero, seconds: isPositiveOrZero, way: isNumber }))),
   }),
   resident: shape<ResidentState>({ ...actorFields, kind: isText, voice: isText }),
@@ -398,8 +420,9 @@ const isProjectile = kinds<ProjectileState>({
 
 const isPlaced = kinds<PlacedState>({
   pump: shape<PumpState>({ ...placedFields, kind: isText, isRunning: isFlag }),
-  storage: shape<StorageState>({ ...placedFields, kind: isText, inventory: isInventory }),
+  storage: shape<StorageState>({ ...placedFields, kind: isText, inventory: isInventory, name: orMissing((value) => typeof value === "string" && value.length <= MAX_STORAGE_NAME), color: orMissing(oneOf(...STORAGE_COLORS)) }),
   restPlace: shape<RestPlaceState>({ ...placedFields, kind: isText, isUpgraded: isFlag }),
+  wedge: shape<WedgeState>({ ...placedFields, kind: isText, owner: isText, isFlat: isFlag, raisingSeconds: isPositiveOrZero }),
 });
 
 const cells = listOf(shape(tilePos));
@@ -417,6 +440,7 @@ const isWater = shape<Water>({
   pools: listOf(shape<ElementOf<Water["pools"]>>({ surfaceY: isNumber, cells })),
   spills: orMissing(listOf(shape<Spill>({ cells, secondsLeft: isPositiveOrZero }))),
   drained: orMissing(listOf(shape<DrainedPool>({ surfaceY: isNumber, cells, day: isCount }))),
+  former: orMissing(listOf(shape<FormerLevel>({ surfaceY: isNumber, day: isCount }))),
 });
 
 const isProgress = shape<Progress>({
@@ -436,8 +460,16 @@ const isProgress = shape<Progress>({
     listOf(shape<DecisionMemory>({ decision: isText, option: isText, day: isCount, surfaceY: isNumber, position: orNull(isPoint), players: texts })),
   ),
   stations: orMissing(texts),
-  encounters: orMissing(listOf(shape<EncounterState>({ spawn: isText, outcome: oneOf("defeated", "rescued"), day: isCount }))),
+  encounters: orMissing(listOf(shape<EncounterState>({
+        spawn: isText,
+        outcome: oneOf("defeated", "rescued"),
+        day: isCount,
+        gifts: orMissing(shape<NonNullable<EncounterState["gifts"]>>({ count: isCount, day: isCount })),
+      }))),
+  crafted: orMissing(listOf(shape<CraftedState>({ recipe: isText, players: texts }))),
 });
+
+const isMapSign = shape<MapSign>({ ...tilePos, kind: oneOf(...MAP_SIGN_KINDS), text: (value) => typeof value === "string" && value.length <= MAX_MAP_SIGN_TEXT, by: isText });
 
 const checkState = shape<GameState>({
   mapId: isText,
@@ -452,6 +484,12 @@ const checkState = shape<GameState>({
   water: isWater,
   tileChanges: listOf(shape<ElementOf<GameState["tileChanges"]>>({ ...tilePos, tile: orNull(isText), day: orMissing(isCount), by: orMissing(isText) })),
   caveVersion: orMissing(isCount),
+  chart: orMissing(
+    shape<ChartState>({
+      seen: (value) => isRecord(value) && Object.entries(value).every(([key, block]) => isBlock(key, block)),
+      signs: (value) => listOf(isMapSign)(value) && (value as readonly unknown[]).length <= MAX_MAP_SIGNS,
+    }),
+  ),
   bundles: orMissing(
     listOf(
       shape<BundleState>({

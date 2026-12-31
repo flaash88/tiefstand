@@ -7,6 +7,7 @@ import type { Blackout, PlayerPresence } from "./player";
 import type { PlacedId } from "./placed";
 import type { BundleId } from "./save";
 import type { QuestStatus } from "./story";
+import type { ClockState } from "./time";
 import type {
   DecisionId,
   DecisionOptionId,
@@ -54,6 +55,13 @@ export interface GameEventMap {
   /** Aus einem geöffneten Becken fällt Wasser. `at` ist die Öffnung, `cells` so viele Felder sind herausgelaufen. */
   waterSpilled: { at: TilePos; cells: number };
 
+  /**
+   * Alle haben geschlafen, und die Zeit ist gesprungen. Verschlafene Stunden schlagen nicht. Wer genau zur vollen Stunde aufwacht, hört
+   * sie gleich danach.
+   */
+  timeSlept: { from: ClockState; to: ClockState };
+  /** Die Figur hat sich ins Bett oder am Rastplatz zum Dösen hingelegt. */
+  playerLayDown: ByPlayer & { isBed: boolean };
   /** Volle Stunde, `hour` von 0 bis 23. */
   hourStruck: { day: number; hour: number };
 
@@ -64,6 +72,10 @@ export interface GameEventMap {
   /** „Ich stecke fest“ hat die Figur versetzt. */
   playerUnstuck: ByPlayer & { from: Vec2; to: Vec2 };
   tileBuilt: ByPlayer & TilePos & { tile: TileId };
+  /** Tür geöffnet oder geschlossen, Wegzeichen gedreht. Bei zwei Feldern Höhe zählt das untere. */
+  tileTurned: ByPlayer & TilePos & { from: TileId; to: TileId };
+  /** Die Tür geht nicht zu, weil jemand oder etwas darin steht. */
+  tileTurnBlocked: ByPlayer & TilePos & { tile: TileId };
 
   playerJumped: ByPlayer;
   /** `speed` in Feldern pro Sekunde beim Aufkommen. */
@@ -108,9 +120,25 @@ export interface GameEventMap {
   gadgetFilled: ByPlayer & { gadget: ItemId };
   /** Nichts mehr drin, und kein Wasser in Reichweite. */
   gadgetEmpty: ByPlayer & { gadget: ItemId };
+  /** Die Hangklemme sitzt bei `at`. Mit `actor` hält sie dieses Tier, sonst seilt sich die Figur ab. */
+  clampSet: ByPlayer & { gadget: ItemId; at: Vec2; actor?: ActorId };
+  /** Die Klemme ist wieder frei und kommt mit einem Ruck zurück. */
+  clampLoosened: ByPlayer & { gadget: ItemId; at: Vec2 };
+  /** Der Prallkeil steht. */
+  wedgeSet: ByPlayer & TilePos & { gadget: ItemId; placed: PlacedId };
+  /** Ein Rollender ist an ihm abgeprallt, und er ist umgeklappt. Dazu kommt `strandedCrashed`. */
+  wedgeFolded: OfStranded & { placed: PlacedId };
+  /** Jemand hat ihn wieder aufgerichtet. */
+  wedgeRaised: ByPlayer & { placed: PlacedId };
   difficultyChanged: ByPlayer & { difficulty: Difficulty };
   /** Etwas mit eigenem Zustand steht jetzt da, siehe `PlacedState`. */
   fixtureBuilt: ByPlayer & TilePos & { placed: PlacedId; item: ItemId };
+  /** Wieder abgebaut, das Ding liegt in der Tasche. */
+  fixtureTaken: ByPlayer & TilePos & { placed: PlacedId; item: ItemId };
+  /** Jemand hat eine Truhe geöffnet. */
+  storageOpened: ByPlayer & { storage: PlacedId };
+  itemsStored: ByPlayer & { storage: PlacedId; items: readonly ItemStack[] };
+  itemsTaken: ByPlayer & { storage: PlacedId; items: readonly ItemStack[] };
   /** Die Figur ruht sich aus und wacht künftig hier auf. */
   restPlaceUsed: ByPlayer & { restPlace: PlacedId };
   stationBuilt: ByPlayer & { station: StationId };

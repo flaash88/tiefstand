@@ -14,20 +14,26 @@ import { advanceActors } from "./actors";
 import { advanceBundles } from "./bundles";
 import { advanceBosses } from "./bosses";
 import { bossFocus } from "./bossFate";
+import { drawChart, NO_CHART } from "./chart";
 import { advanceClock } from "./clock";
 import { runCommand } from "./commands";
 import { buildPreview, currentTarget, miningProgress } from "./digging";
 import { worksWithTool } from "./fighter";
 import { trajectoryOf } from "./fighting";
-import { aimedObject, isInHarbor, nearbyObject, spawnPoint } from "./objects";
+import { nearbyUsable } from "./fittings";
+import { gadgetPreview } from "./gadgets";
+import { collectGifts } from "./gifts";
+import { aimedObject, isInHarbor, spawnPoint } from "./objects";
 import { createPlayer, stepPlayer } from "./players";
 import { findPlayer, type Step } from "./step";
 import { advanceStory } from "./story";
 import { isThreatened } from "./stranded";
 import { nearbyRestPlace } from "./resting";
+import { sleepsUntil } from "./sleeping";
 import { strand } from "./strandings";
 import { advanceProjectiles } from "./projectiles";
 import { advanceWater } from "./water";
+import { raiseWedges } from "./wedge";
 import { createWorld, type World } from "./world";
 
 export interface StepRequest {
@@ -70,19 +76,25 @@ export function createSimulation(content: GameContent): Simulation {
     focusOf(state, id) {
       const player = findPlayer(state, id);
       if (!player || player.presence === "gone" || player.blackout) return NO_FOCUS;
+      // Mit geschlossenen Augen greift man nach nichts. Jede Taste lässt einen aufstehen.
+      if (player.sleep) return { ...NO_FOCUS, inHarbor: isInHarbor(content, state, player) };
       const world = worldOf(state);
+      const { object: nearby, fitting, storage } = nearbyUsable(content, state, world, player);
       return {
         // Wer redet, arbeitet nicht. Ohne Rahmen gehört das Bild den beiden.
         targetTile: worksWithTool(player) && !player.talk ? currentTarget(content, state, world, player) : null,
-        miningProgress: miningProgress(world, player),
+        miningProgress: miningProgress(content, state, world, player),
         buildPreview: worksWithTool(player) && !player.talk && !player.control.lastInput.mine ? buildPreview(content, state, world, player) : null,
-        nearbyObject: nearbyObject(content, state, world, player)?.id ?? null,
+        nearbyObject: nearby?.id ?? null,
         aimedObject: aimedObject(content, state, world, player)?.id ?? null,
         inHarbor: isInHarbor(content, state, player),
+        nearbyTile: fitting && { ...fitting.tile, isAimed: fitting.isAimed },
+        nearbyStorage: storage && { id: storage.storage.id, isAimed: storage.isAimed },
         nearbyRestPlace: nearbyRestPlace(content, state, world, player)?.id ?? null,
+        sleepsUntil: nearby && nearby.kind !== "bed" ? null : sleepsUntil(content, state, player, nearby !== null),
         isThreatened: isThreatened(state, id),
         boss: bossFocus({ content, worldOf, events: [] }, state, player),
-        ...(player.fighter && { trajectory: trajectoryOf(content, state, world, player) }),
+        ...(player.fighter && { trajectory: trajectoryOf(content, state, world, player), gadgetPreview: gadgetPreview(content, state, world, player) }),
       };
     },
 
@@ -102,6 +114,7 @@ export function createSimulation(content: GameContent): Simulation {
         actors: [],
         placed: [],
         caveVersion: CAVE_VERSION,
+        chart: NO_CHART,
         dialogs: [],
         progress: {
           repairedSluices: [],
@@ -141,10 +154,13 @@ export function createSimulation(content: GameContent): Simulation {
       advanceProjectiles(step);
       advanceWater(step);
       advanceBundles(step);
+      collectGifts(step);
       strand(step);
+      raiseWedges(step);
       advanceActors(step);
       advanceBosses(step);
       advanceClock(step);
+      drawChart(step, before.players);
       advanceStory(step);
       return { state: { ...step.state, tick: step.state.tick + 1 }, events: step.events };
     },
