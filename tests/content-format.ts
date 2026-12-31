@@ -138,7 +138,7 @@ const zones = list(tagged("kind", {
 
 export const mapFormat = shape({
   id: checkId, name: checkText, stage: count, startSurfaceY: whole, legend: dictionary(checkId), rows: list(row, 1), objects,
-}, { zones });
+}, { zones, x: numberIn(-Infinity, Infinity, true), y: numberIn(-Infinity, Infinity, true) });
 
 const attack = tagged("kind", {
   strike: { activeSeconds: positive, recoverSeconds: zeroOrMore },

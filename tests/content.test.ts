@@ -210,7 +210,7 @@ describe("Inhaltsverweise", () => {
 
     const solid = (x: number, y: number) => isSolid(map, x, y);
     ids(map.objects, map.id);
-    requireContent(map.objects.filter(({ kind }) => kind === "spawn").length === 1, `${map.id}: genau ein Startpunkt erwartet`);
+    requireContent(map.objects.filter(({ kind }) => kind === "spawn").length === Number(map.id === content.map.id), `${map.id}: Startpunkt gehört in den Hauptabschnitt`);
     for (const object of map.objects) {
       const { id, kind, x, y } = object;
       const floor = kind === "harbor" ? y + object.height : y + 1;

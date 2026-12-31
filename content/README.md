@@ -14,6 +14,7 @@ Kodo pflegt die Inhaltsdaten, Mira die angezeigten Namen, Beschreibungen und Dia
 | `kalkruecken-belohnungen.json` | Daten für Boss-Rezepte | Stücke und Preise für die beiden Ausgänge. **Spoiler** | Kodo |
 | `spielwerte.json` | `TuningFile` | Tempo, Sprung, Luft, Tageslänge, Dauer des Absenkens, Regeln für den Kampf | Kodo |
 | `karten/riff.json` | `MapFile` | Karte und Objekte des Riffs | Kodo |
+| `karten/riff-arena.json` | `MapFile` | Östlicher Kartenabschnitt mit Arena | Kodo |
 | `quests.json` | `QuestFile` | Ablauf der Quests: Schritte, Bedingungen, Folgen | Kodo |
 | `entscheidungen.json` | `DecisionFile` | Was sich das Spiel merkt | Kodo |
 | `texte/gegenstaende.json` | `ItemTextFile` | Namen und Beschreibungen der Gegenstände | Mira |

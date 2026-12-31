@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { MINUTES_PER_DAY, STEP_SECONDS, type GameContent, type GameState, type InputFrame, type MapObject, type PickupObject } from "../src/contracts";
+import arenaMap from "../content/karten/riff-arena.json";
+import { MINUTES_PER_DAY, STEP_SECONDS, type GameContent, type GameState, type InputFrame, type MapFile, type MapObject, type PickupObject } from "../src/contracts";
 import { visibleChoices } from "../src/core/dialogs";
 import { isHeadUnderWater, overlapsSolid } from "../src/core/movement";
 import { isInReach, isPresent } from "../src/core/objects";
+import { joinSections } from "../src/core/sections";
 import { readSave, writeSave } from "../src/core/saves";
 import { SOLO_PLAYER } from "../src/core/soloSession";
 import { isClinging, isCrusted, speciesOf, strandedOf } from "../src/core/stranded";
@@ -392,16 +394,18 @@ describe("Wege und Luft im Riff", () => {
 });
 
 it("erreicht den Vorplatz der Arena trocken vom Hafen und kommt zurück", () => {
-  const boss = object("kalkruecken");
-  if (boss.kind !== "boss") throw new Error("Boss-Arena fehlt");
-  const camp = object("kalkruecken-rastpaket");
-  const game = testGame(reef);
+  const map = joinSections([reef.map, arenaMap as unknown as MapFile], 0);
+  const wholeReef = { ...reef, map };
+  const boss = map.objects.find(({ id }) => id === "kalkruecken");
+  const camp = map.objects.find(({ id }) => id === "kalkruecken-rastpaket");
+  if (boss?.kind !== "boss" || !camp) throw new Error("Arena oder Vorplatz fehlt");
+  const game = testGame(wholeReef);
   openEarly(game);
   finishLowering(game);
   enterEastGrotto(game);
   follow(game, "Leiter aus der Grotte", { moveY: -1 }, () => yOf(game) <= 23);
   climbSteps(game, camp.x + 0.5);
-  expect(isReachable(game, reef, camp)).toBe(true);
+  expect(isReachable(game, wholeReef, camp)).toBe(true);
   expect(game.world().isWet(camp.x, camp.y)).toBe(false);
   expect(game.state().bosses?.find(({ id }) => id === boss.id)?.mode).toBe("waiting");
   climbSteps(game, 97.5);

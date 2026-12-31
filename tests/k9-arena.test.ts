@@ -1,14 +1,13 @@
-import { deepStrictEqual } from "node:assert/strict";
-import { describe, expect, it } from "vitest";
+import { assert, describe, expect, it } from "vitest";
 import rewards from "../content/kalkruecken-belohnungen.json";
 import { STEP_SECONDS, type BossObject, type BossState, type InputFrame, type MapObject } from "../src/contracts";
 import { boxesOf, findBoss, reachOf, sectionOf } from "../src/core/bossState";
 import { readSave, writeSave } from "../src/core/saves";
 import { SOLO_PLAYER } from "../src/core/soloSession";
 import { testGame } from "../src/core/testGame";
-import { loadContent } from "../src/engine/content";
+import { loadWorld } from "../src/engine/content";
 
-const content = loadContent();
+const content = loadWorld();
 const found = content.map.objects.find((object): object is BossObject => object.kind === "boss");
 const def = content.bosses?.find(({ id }) => id === found?.boss);
 const gate = content.map.objects.find((object) => object.kind === "sluice");
@@ -107,7 +106,7 @@ function fight(game: Game) {
     if (boss.mode === "fighting" && boss.action.phase === "announce" && !reloadedSections.has(boss.section)) {
       const loaded = readSave(writeSave(game.state(), "2026-12-30T12:00:00.000Z"), content);
       if (!("state" in loaded)) throw new Error("Der Kampf konnte nicht geladen werden");
-      deepStrictEqual(loaded.state.bosses, game.state().bosses, "Der Kampfstand bleibt beim Laden gleich");
+      assert.deepEqual(loaded.state.bosses, game.state().bosses, "Der Kampfstand bleibt beim Laden gleich");
       game.patch(loaded.state);
       reloadedSections.add(boss.section);
     }
