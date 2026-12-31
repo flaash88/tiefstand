@@ -1,6 +1,6 @@
 import * as Phaser from "phaser";
 import type { ArtProvider, InputSource } from "../contracts";
-import type { LocateWorld } from "../contracts/modules";
+import type { LocateWorld, ScreenRect } from "../contracts/modules";
 import type { GameSession } from "../core/soloSession";
 import type { Painter } from "./landscape/painter";
 import { viewOf } from "./view";
@@ -9,6 +9,8 @@ import { momentOf, WorldScene } from "./WorldScene";
 export interface EngineOptions {
   readonly session: GameSession;
   readonly input: InputSource;
+  /** Was ein offenes Fenster der Oberfläche von der Welt verdeckt. */
+  readonly covered: () => ScreenRect | null;
   readonly art: ArtProvider;
   /** Fehlt, wenn die Grafik nur einzelne Kacheln kennt. */
   readonly painter: Painter | null;
@@ -24,10 +26,10 @@ export interface Engine {
   takePicture(): Promise<Blob | null>;
 }
 
-export function startEngine(parent: HTMLElement, { session, input, art, painter, frameDrawn, worldShown }: EngineOptions): Engine {
+export function startEngine(parent: HTMLElement, { session, input, covered, art, painter, frameDrawn, worldShown }: EngineOptions): Engine {
   const currentView = () => viewOf(parent.clientWidth, parent.clientHeight, window.devicePixelRatio);
   const { width, height, cssPixel } = currentView();
-  const scene = new WorldScene(session, input, art, currentView, painter, frameDrawn, worldShown);
+  const scene = new WorldScene(session, input, covered, art, currentView, painter, frameDrawn, worldShown);
   const game = new Phaser.Game({
     type: Phaser.AUTO,
     parent,

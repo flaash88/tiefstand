@@ -476,6 +476,7 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
 
   return {
     input,
+    covered: () => (isSideOpen() ? (root.querySelector(".side:not(.hidden)")?.getBoundingClientRect() ?? null) : null),
     destroy() {
       cancelAnimationFrame(frame);
       releaseAll();
