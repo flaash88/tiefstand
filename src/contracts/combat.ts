@@ -350,9 +350,14 @@ export interface SpitState extends ProjectileBase {
   readonly species: SpeciesId;
 }
 
-/** Was aus einem Gestrandeten der Karte geworden ist. Besiegte kommen nach `CombatTuning.returnDays` wieder, Gerettete bleiben friedlich. */
+/**
+ * Was aus einem Gestrandeten der Karte geworden ist. Besiegte kommen nach `CombatTuning.returnDays` wieder. Gerettete bleiben friedlich
+ * und legen nach ebenso vielen Tagen ein Stück ab, das nächste erst, wenn es jemand geholt hat.
+ */
 export interface EncounterState {
   readonly spawn: ObjectId;
   readonly outcome: "defeated" | "rescued";
   readonly day: number;
+  /** So viele Geschenke hat er schon hergegeben, das letzte an diesem Tag. Fehlt es, noch keines. */
+  readonly gifts?: { readonly count: number; readonly day: number };
 }

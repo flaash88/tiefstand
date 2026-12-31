@@ -17,6 +17,7 @@ import { runCommand } from "./commands";
 import { buildPreview, currentTarget, miningProgress } from "./digging";
 import { worksWithTool } from "./fighter";
 import { trajectoryOf } from "./fighting";
+import { collectGifts } from "./gifts";
 import { aimedObject, isInHarbor, nearbyObject, spawnPoint } from "./objects";
 import { createPlayer, stepPlayer } from "./players";
 import { findPlayer, type Step } from "./step";
@@ -138,6 +139,7 @@ export function createSimulation(content: GameContent): Simulation {
       advanceProjectiles(step);
       advanceWater(step);
       advanceBundles(step);
+      collectGifts(step);
       strand(step);
       advanceActors(step);
       advanceClock(step);

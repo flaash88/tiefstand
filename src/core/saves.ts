@@ -383,7 +383,12 @@ const isProgress = shape<Progress>({
     listOf(shape<DecisionMemory>({ decision: isText, option: isText, day: isCount, surfaceY: isNumber, position: orNull(isPoint), players: texts })),
   ),
   stations: orMissing(texts),
-  encounters: orMissing(listOf(shape<EncounterState>({ spawn: isText, outcome: oneOf("defeated", "rescued"), day: isCount }))),
+  encounters: orMissing(listOf(shape<EncounterState>({
+        spawn: isText,
+        outcome: oneOf("defeated", "rescued"),
+        day: isCount,
+        gifts: orMissing(shape<NonNullable<EncounterState["gifts"]>>({ count: isCount, day: isCount })),
+      }))),
   crafted: orMissing(listOf(shape<CraftedState>({ recipe: isText, players: texts }))),
 });
 

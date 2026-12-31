@@ -129,10 +129,13 @@ export function settle(step: Step, actor: StrandedState, outcome: "defeated" | "
   else step.state = { ...step.state, actors: (step.state.actors ?? []).filter(({ id }) => id !== actor.id) };
 }
 
+/** Das zweite Stück. */
+export const bonusOf = ({ drops, bonus = drops }: SpeciesDef): readonly ItemStack[] => bonus;
+
 /** Was er zurücklässt, jede Sorte einmal. Das zweite Stück gibt es für die Schwäche oder fürs Retten, nie für beides. */
-function lootOf({ drops, bonus = drops }: SpeciesDef, hasBonus: boolean): ItemStack[] {
+function lootOf(def: SpeciesDef, hasBonus: boolean): ItemStack[] {
   const counts = new Map<string, number>();
-  for (const { item, count } of hasBonus ? [...drops, ...bonus] : drops) counts.set(item, (counts.get(item) ?? 0) + count);
+  for (const { item, count } of hasBonus ? [...def.drops, ...bonusOf(def)] : def.drops) counts.set(item, (counts.get(item) ?? 0) + count);
   return [...counts].map(([item, count]) => ({ item, count }));
 }
 
