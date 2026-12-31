@@ -177,6 +177,22 @@ Wetter kündigt sich an: Möwen fliegen tiefer, Rosa holt die Wäsche herein, da
 
 **Eigene Zeichen:** Kreuz, Fragezeichen, Stern, Anker, Luftblase, Achtung, dazu ein Wort mit höchstens 24 Zeichen. Je Feld eines, höchstens 99. Beide sehen und löschen alle, auch in der Pause.
 
+### Vorbereiten lohnt sich: die künftige Wasserlinie
+
+**Was man vor dem Absenken tut, soll danach zählen.** Dafür muss man wissen, wie weit das Meer sinkt.
+
+- **Eddas Kreidestrich:** Wer eine Schleuse zum ersten Mal berührt hat, sieht am Fels einen feinen Strich, wo das Wasser danach steht. Auch auf der Karte lässt er sich einblenden, neben den früheren Wasserständen.
+- **Nur, wo man schon war.** Unentdecktes und Geheimes verrät der Strich nie. Bei der letzten Schleuse gibt es keinen.
+- **Man sieht den Strich, nicht die Folgen.** Was dort strandet oder verloren geht, sagt er nicht.
+- **Abschaltbar.** Wer sich überraschen lassen will, wischt ihn weg.
+
+### Tümpel, in denen jemand wohnt
+
+- **Jedes gestrandete Tier sieht ein wenig anders aus,** und zwar schon, bevor man sich entscheidet: eine Kerbe im Panzer, ein heller Arm, ein fehlender Stachel.
+- **Gerettete ziehen in das nächste passende Wasser.** Kommt man vorbei, erkennt man sie am Merkmal. Sie erkennen einen auch.
+- **Wer gekämpft hat, sieht es auch:** Das Merkmal bleibt am Stück, das man mitgenommen hat.
+- Höchstens fünf Tiere je Tümpel, damit es kein Gewimmel wird. Verschwinden tut keines: Ist einer voll, ziehen sie weiter.
+
 ### Die Stufen
 
 | | Nass | Trocken | Stimmung | Moment, den man nicht vergisst |
@@ -1013,9 +1029,11 @@ Die ersten zehn Minuten erklären alles, ohne etwas zu erklären:
 
 1. **Die Eröffnung, rund 48 Sekunden, bewegt und ohne Erzähler:** Regen am Fenster, die Kiste mit dem Nachlass, die Uhr springt auf 19 Uhr, das Funkgerät leuchtet auf und spricht. Beim Wort „Nebel“ zieht draußen Nebel auf. Dann das Boot, dann reißt der Nebel auf, und die Kamera steht genau in der Spielansicht. Entwurf und Zeiten in `docs/entwurf/eroeffnung/`. Jederzeit überspringbar, beim Laden eines Spielstands entfällt sie. Das Boot liegt danach leer im Hafen. Sinkt das Meer, bleibt es auf dem Sims darunter liegen. Danach das Spiegelbild im Wasser (ab Schritt 3), Ankunft, das Haus. Man bewegt sich, weil man sich umsehen will.
 2. Das Schachbrett lehrt Benutzen, die Kiste Einsammeln, die Leiter Craften.
-3. Der erste Tauchgang ist kurz, hell und ungefährlich. Man sieht die Schleuse von fern.
-4. Um 19 Uhr der Pegeldienst. Danach will man wissen, wer da spricht.
-5. Den ersten Gegner trifft man erst nach dem ersten Absenken.
+3. Der erste Tauchgang ist kurz, hell und ungefährlich: durch **Eddas Becken** am Hafen.
+4. **In Minute 5 bis 8 dreht man selbst am Handrad.** Das Becken läuft leer, und man geht zu Fuß, wo man eben geschwommen ist. Unten liegt etwas, das man vorher nicht gesehen hat, und ein kleines, harmloses Tier zappelt im Trockenen. Man kann das Becken wieder füllen, so oft man will. Klein und nah, ohne Kamerafahrt: Der große Ausblick gehört der ersten Schleuse. Die sieht man von hier aus in der Ferne.
+   Sinkt später das Meer, kommt kein Wasser mehr nach. War das Becken voll, bleibt es ein Tümpel, sonst füllt es der Regen.
+5. Um 19 Uhr der Pegeldienst. Danach will man wissen, wer da spricht.
+6. Den ersten Gegner trifft man erst nach dem ersten Absenken.
 
 ## 21. Was es bewusst nicht gibt
 
@@ -1025,14 +1043,14 @@ Hunger und Durst, Haltbarkeit von Werkzeug, Taschenplatz-Rätsel, Zufallsbeute m
 
 1. **Prototyp, von Daniel am 28.12.2026 freigegeben:** Riff im Stil, Luft und Bündel, Tag und Nacht, Klang, das große Absenken. Daniel testet.
    *Aus den Ergänzungen nur drei Kleinigkeiten:* zehn Blasen, die Sicherung vor der Schleuse und die einstellbare Tageslänge zum Testen.
-2. **Davor, als kleiner eigener Schritt:** die Nachbesserungen aus Daniels Test (12-Minuten-Tag, Spielstände, Kompass, der Grund fürs Absenken), dann Titelmelodie und Stimmprobe (Abschnitt 19), Lesbarkeit bei Nacht (Abschnitt 18), die zweite Fassung der Geräusche und die Oberfläche. **Ohne lesbare Nacht beginnt kein Kampftest.** Danach **Kampf im trockenen Riff:** Ausweichen, Bootshaken, Harpune, Salzhammer, drei Gegner, der Kalkrücken. Wasser gegen Hammer abstimmen. Dazu die **Karte** und mehr zum Craften schon im Riff: Nähtisch, Truhe, Wände, Tür, Geländer, Laterne und Wegzeichen. **Zuerst** kommen zwei Dinge ohne Grafik: der Test für die Materialkette (Abschnitt 8) und die Kampfzahlen aus Abschnitt 11 als Daten, mit einer Probe, die jede Waffe gegen jeden Gegner durchrechnet, auch voll verbessert und mit Essen. **Dann sechs Lagen spielen,** bevor der Boss dazukommt: Krabbe mit Haken, Krabbe mit Haken und Eimer, Krabbe mit schwerem Hammer, Seestern mit Harpune und Haken, Igel mit Wand und Wasser, alle drei zusammen. Beim Spielen misst das Spiel mit, wie lange ein Kampf dauert, was man benutzt und wie oft man isst. Daniel testet.
+2. **Davor, als kleiner eigener Schritt:** die Nachbesserungen aus Daniels Test (12-Minuten-Tag, Spielstände, Kompass, der Grund fürs Absenken), dann Titelmelodie und Stimmprobe (Abschnitt 19), Lesbarkeit bei Nacht (Abschnitt 18), die zweite Fassung der Geräusche und die Oberfläche. **Ohne lesbare Nacht beginnt kein Kampftest.** Danach **Kampf im trockenen Riff:** Ausweichen, Bootshaken, Harpune, Salzhammer, drei Gegner, der Kalkrücken. Wasser gegen Hammer abstimmen. Dazu die **Karte** und mehr zum Craften schon im Riff: Nähtisch, Truhe, Wände, Tür, Geländer, Laterne und Wegzeichen, sowie Eddas Becken, die künftige Wasserlinie und die Tümpel (Abschnitte 6 und 20). **Zuerst** kommen zwei Dinge ohne Grafik: der Test für die Materialkette (Abschnitt 8) und die Kampfzahlen aus Abschnitt 11 als Daten, mit einer Probe, die jede Waffe gegen jeden Gegner durchrechnet, auch voll verbessert und mit Essen. **Dann sechs Lagen spielen,** bevor der Boss dazukommt: Krabbe mit Haken, Krabbe mit Haken und Eimer, Krabbe mit schwerem Hammer, Seestern mit Harpune und Haken, Igel mit Wand und Wasser, alle drei zusammen. Beim Spielen misst das Spiel mit, wie lange ein Kampf dauert, was man benutzt und wie oft man isst. Daniel testet.
 3. **Koop im selben Riff:** alles aus Abschnitt 16, außer Klavier und Porträt. Dazu die eigene Figur in der ersten Fassung (Abschnitt 26). Daniel testet zu zweit.
 4. **Leben im Hafen,** in drei Teilen. Jeder ist für sich spielbar, und nach jedem testet Daniel:
-   - **4a Menschen:** Einzug, **das Haus unterwegs** mit Wänden, Tür, Dach, Bett und Lager (Abschnitt 7), Tagesablauf, Veit und die erste Funkwahl, Angeln, Tonband, Wetterglas, dazu das **Weltgedächtnis** (Abschnitt 23)
+   - **4a Menschen:** Einzug, **das Haus unterwegs** mit Wänden, Tür, Dach, Bett und Lager (Abschnitt 7), Tagesablauf, Veit und die erste Funkwahl, Angeln, Tonband, Wetterglas, dazu das **Weltgedächtnis** (Abschnitt 23). **Einziehen ist ein Ereignis:** Wer kommt, geht mit seiner Kiste über den Steg, sobald man wieder im Hafen ist, und am Abend brennt sein Licht. Womit man das Zimmer einrichtet, ändert, was die Person tut, etwa ein Lieblingsplatz am Fenster. **Werkplätze wachsen** am selben Platz und sehen danach anders aus. An besonderen Orten sagt die eigene Figur einen Satz, nach dem Absenken einen anderen.
    - **4b Unter Wasser wohnen:** die **Unterwasserbasis** in der ersten Fassung (Raum, Luke, Pumpe, Fenster, Licht), Baupläne, Kommentare zu Bauten, Tiere mit Eigenleben, **wehren und jagen** mit der Harpune (Abschnitt 3)
-   - **4c Erinnern und feiern:** Erinnerungswand, Skizzenbuch mit Vorher und Nachher, Wasserstände auf der Karte, die **Hafenstube**, die ersten sechs **Begebenheiten**, der erste Kirtag, die ersten zwei seltenen Ereignisse, Statistik und kleine Erfolge (Abschnitt 24) und die volle Auswahl für die eigene Figur
+   - **4c Erinnern und feiern:** Erinnerungswand, Skizzenbuch mit Vorher und Nachher, Wasserstände auf der Karte, die **Hafenstube**, die ersten sechs **Begebenheiten**, der erste Kirtag, die ersten zwei seltenen Ereignisse, Statistik und kleine Erfolge (Abschnitt 24), nach besonderen Tagen beim Schlafen eine Zeichnung im Skizzenbuch, nie jeden Abend, und die volle Auswahl für die eigene Figur
 5. **Der rote Faden bis zum Ende:** Die Hauptgeschichte aller Stufen wird grob begehbar gebaut, mit beiden Enden, einfacher Grafik und ohne Nebenquests. Nur das Team spielt sie, automatisch und von Hand. So zeigt sich früh, ob Tempo und Logik halten. Sie ist nie auf der öffentlichen Seite zu sehen, und **Daniel spielt sie nicht.** Er erfährt nur das Ergebnis, ohne Spoiler. Eine unabhängige Prüfung der Geschichte gehört dazu.
-6. **Stufe 2, 3, 4, 5** nacheinander, in voller Qualität. Jede bringt ihre eigenen Nachwirkungen aus früheren Stufen, ihre Wiedersehen und je ein seltenes Ereignis mit, dazu ihr großes Tier, die Orte ohne Umkehr und Wände für tiefere Räume (Abschnitte 3 und 7). Nach jeder testet Daniel.
+6. **Stufe 2, 3, 4, 5** nacheinander, in voller Qualität. Jede bringt ihre eigenen Nachwirkungen aus früheren Stufen, ihre Wiedersehen und je ein seltenes Ereignis mit, dazu ihr großes Tier, die Orte ohne Umkehr und Wände für tiefere Räume (Abschnitte 3 und 7). Ab Stufe 2 kommen dazu: **der Steg als Leiter** (an beiden Enden befestigt bleibt er nach dem Absenken als Brücke hängen, an einem Ende klappt er als Leiter hinunter) und **Senken mit zwei Wasserständen,** die man an festen Toren flutet und leert, immer von beiden Seiten erreichbar. Neue Gegner nur, wenn man sie anders bekämpfen muss als die vorigen. Nach jeder testet Daniel.
 7. **Nach dem Ende:** Weiterleben im Hafen. Damit ist das Spiel ganz durchspielbar.
 8. **Die zweite Welle:** alles, was unten steht, ein Teil nach dem anderen. Erst damit ist das Spiel fertig.
 9. **Feinschliff:** Balancing, Tempo, Texte, Zugänglichkeit
