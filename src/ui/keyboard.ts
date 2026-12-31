@@ -24,6 +24,8 @@ export interface KeyboardOptions {
   /** Ein Gespräch läuft und nimmt die Taste. Dann bewegt sie nichts und öffnet nichts. */
   talk(event: KeyboardEvent): boolean;
   toggleBag(tab: BagTab): void;
+  /** M. */
+  toggleChart(): void;
   /** Esc. */
   close(): void;
   /** Taste 1 bis 9, gezählt ab 0. */
@@ -47,7 +49,7 @@ export interface Keyboard {
 }
 
 export function createKeyboard(target: Window, options: KeyboardOptions): Keyboard {
-  const { presses, talk, toggleBag, close, pickSlot, toggleFullscreen, eat, now, onUse, onAutoAim, onSteer } = options;
+  const { presses, talk, toggleBag, toggleChart, close, pickSlot, toggleFullscreen, eat, now, onUse, onAutoAim, onSteer } = options;
   const isSecondTap = createDoubleTap(now);
   const held = new Set<string>();
   /** Losgelaufen, während noch etwas anderes die Tasten hatte, etwa die Eröffnung. Danach muss man nicht neu drücken. */
@@ -66,7 +68,7 @@ export function createKeyboard(target: Window, options: KeyboardOptions): Keyboa
     const action = ACTIONS[code];
     const tab = TABS[code];
     const slot = /^(?:Digit|Numpad)([1-9])$/.exec(code)?.[1];
-    if (!MOVE_KEYS.has(code) && !action && !tab && !slot && code !== "Escape" && code !== "KeyF" && code !== "KeyQ") return;
+    if (!MOVE_KEYS.has(code) && !action && !tab && !slot && code !== "Escape" && code !== "KeyF" && code !== "KeyQ" && code !== "KeyM") return;
     event.preventDefault();
     // Beim Halten schickt der Browser den Druck immer wieder. Es zählt nur der erste.
     if (event.repeat) {
@@ -79,6 +81,7 @@ export function createKeyboard(target: Window, options: KeyboardOptions): Keyboa
     else if (slot) pickSlot(Number(slot) - 1);
     else if (code === "KeyF") toggleFullscreen();
     else if (code === "KeyQ") eat();
+    else if (code === "KeyM") toggleChart();
     else if (tab) toggleBag(tab);
     else if (code === "Escape") close();
     else {

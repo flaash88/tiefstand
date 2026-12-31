@@ -21,6 +21,7 @@ Diese Liste sorgt dafür, dass nichts Übliches vergessen wird. Sie stammt vom 2
 - [x] Lebensbalken nach dem ersten Treffer, mit Kruste (F12, M18)
 - [x] Kleine Gestrandete lassen sich ohne Schaden retten (F12)
 - [x] Beute springt sichtbar heraus und fliegt zur Figur (F12)
+- [x] Man sieht, ob es ein Stück war oder beide, und was sich daraus gleich bauen lässt (M21, Fenster-Teil)
 - [x] Tasche als Fenster, Schnellleiste durch Ziehen und mit Zahlen (M18)
 
 ### Prüfstand K10
@@ -53,7 +54,7 @@ Diese Liste sorgt dafür, dass nichts Übliches vergessen wird. Sie stammt vom 2
 - [ ] Großer Balken für den Boss (M16)
 - [x] Gespräche und Funk nachlesen (M19)
 - [x] „Ich stecke fest“ (F15, M19)
-- [ ] Karte mit Bündeln und eigenen Zeichen, Schlafen (F14, M15)
+- [x] Karte mit Bündeln und eigenen Zeichen, Schlafen (F14, M15)
 - [ ] Erste gefundene Waffe: das Ruderblatt (F15, M19, K10)
 - [ ] „Musik aus“ neben dem Regler (M17)
 

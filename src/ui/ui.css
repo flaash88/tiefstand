@@ -44,7 +44,7 @@
 #ui { --vw: calc(100vw / var(--size)); --vh: calc(100vh / var(--size)); }
 /* Was mit der Größe der Anzeige wächst, siehe size.ts. Pixelschrift und Bilder rasten auf ganzen Bildpunkten ein. */
 #ui[data-controls="keys"] { --size: var(--zoom, 1); }
-#ui[data-controls="keys"] :is(.level, .quests, .compass, .materials, .bag-button, .menu-button, .save-warning, .saved-sign, .pinned, .hotbar, .radio, .desk, .sluice, .radio-log, .dialog-box, .menu) {
+#ui[data-controls="keys"] :is(.level, .quests, .compass, .materials, .bag-button, .menu-button, .save-warning, .saved-sign, .pinned, .hotbar, .radio, .desk, .sluice, .radio-log, .dialog-box, .menu, .chart-button, .chart-rail, .chart-foot, .chart-word, .chart-note) {
   zoom: var(--size);
   --t2: var(--zoomed-t2); --t3: var(--zoomed-t3); --t4: var(--zoomed-t4); --t5: var(--zoomed-t5);
   --p1: var(--zoomed-p1); --p2: var(--zoomed-p2); --p3: var(--zoomed-p3); --p4: var(--zoomed-p4);
@@ -248,6 +248,12 @@ kbd {
 .talking .beside { display: none; }
 .loot { display: grid; justify-items: center; gap: 3px; }
 #ui .loot p { display: flex; align-items: center; gap: 7px; width: max-content; padding: 3px 10px 3px 5px; font-size: 1.1em; font-weight: 700; color: var(--salt); background: rgb(11 30 42 / 0.92); }
+.loot .places { display: flex; gap: 4px; }
+.loot .places i { display: grid; place-items: center; min-width: 30px; min-height: 30px; }
+/* Hier wäre noch ein Stück gewesen. */
+.loot .places .missed { box-sizing: border-box; border: 2px dashed rgb(203 178 135 / 0.55); }
+.loot .names { display: grid; line-height: 1.2; }
+#ui .loot p.whole { box-shadow: inset 3px 0 0 var(--brass), inset -3px 0 0 var(--brass); padding-left: 9px; padding-right: 12px; }
 
 /* ---- Hinweis am Ding ---- */
 
