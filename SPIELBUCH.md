@@ -212,7 +212,7 @@ Sieben je Stufe, davon höchstens drei für die Hauptgeschichte. Mindestens eine
 - **Raster:** ein Feld ist ein Meter. Abbaubar ist nur, was heller und körniger aussieht als fester Fels.
 - **Abbau:** Risse in drei Stufen, Splitter in der Farbe des Materials, ein eigener Ton je Material. Fundstücke fliegen von selbst zur Figur. Liegt hinter dem Gestein ein Hohlraum, klingt es hohl.
 - **Bauen** geht überall, wo Platz ist, auch unter Wasser. Alles Gebaute lässt sich mit der Hand wieder abbauen und kommt vollständig zurück. Reichweite 6 Felder. Bauteile brauchen eine Berührung mit Boden, Wand oder einem anderen Bauteil, Statik gibt es sonst keine.
-- **Vor dem Setzen sieht man, was entsteht:** Das Bauteil steht durchscheinend an seinem Platz. Geht es nicht, ist es rostrot durchgestrichen, und der Grund steht daneben: „Zu weit weg“, „Hier hält nichts“, „Da steht jemand“.
+- **Vor dem Setzen sieht man, was entsteht:** Das Bauteil steht durchscheinend an seinem Platz. Geht es nicht, ist es rostrot durchgestrichen, und der Grund steht daneben: „Zu weit weg“, „Hier hält nichts“, „Da steht jemand“. Der Satz steht auf der Seite, auf der die Figur nicht steht, und verdeckt weder sie noch ein Tier.
 - **Taste halten baut weiter:** eine Reihe Stege oder eine Leiter in einem Zug. Mit der Maus dorthin, wohin man zeigt, ohne sie in einer Linie vom letzten Stück weiter. Treppen, Dächer und Möbel lassen sich spiegeln.
 - **Stege** lassen einen von unten durch, und mit S und Leertaste fällt man hindurch, immer eine Lage auf einmal. Eine einzelne Lage hält auch seitlich nicht auf, sonst käme man unter einen Steg in Sprunghöhe gar nicht erst darunter. Übereinander gesetzt sind Stege eine Wand. Für Wasser und Tiere bleibt jeder Steg dicht und fest.
 - **Rückwände** liegen hinter der Figur und machen aus vier Wänden ein Zimmer. Es gibt sie aus jedem Wandstoff, sie sind nur fürs Auge und nie Pflicht.
@@ -847,7 +847,7 @@ Seltene Ereignisse (Abschnitt 23) bestaunt man. In Begebenheiten greift man ein.
 - **Drei Spielstände** am Startbildschirm, jeder mit Bild vom eigenen Hafen, „Schleusen offen: 2 von 5“ (nach dem Ende steht dort etwas anderes), Tag und Spielzeit. Anklicken, weiterspielen. Löschen fragt nach.
 - **Jeder Spielstand hat seine eigenen Sicherungen** „Bevor das Meer sank“.
 - **Umziehen:** Mit dem Koop-Server genügt ein kurzer Code, um am anderen Gerät weiterzuspielen. Die Datei bleibt als Notlösung, klein unter „Umziehen“.
-- **„Ich stecke fest“** im Pausenmenü bringt die Figur an die letzte sichere Stelle zurück. Material, Luft und Leben ändern sich dadurch nicht. Es geht höchstens alle 5 Sekunden ein kurzes Stück den eigenen Weg zurück, also nie schneller als zu Fuß, und nicht, während ein Tier angreift. Nach einer Ohnmacht führt es nicht an den Unglücksort.
+- **„Ich stecke fest“** im Pausenmenü bringt die Figur an die letzte sichere Stelle zurück. Material, Luft und Leben ändern sich dadurch nicht. Es geht höchstens alle 5 Sekunden ein kurzes Stück den eigenen Weg zurück, also nie schneller als zu Fuß, und nicht, während ein Tier angreift. Nach einer Ohnmacht führt es nicht an den Unglücksort. Der Knopf steht klein unter den Bereichen. Geht es gerade nicht, steht der Grund darunter.
 - **Nichts geht still verloren:** Das Spiel bittet den Browser, die Daten zu behalten. Klappt das Speichern nicht, steht das deutlich da. **Ohne gelungene Sicherung lässt sich keine Schleuse öffnen.**
 
 ### Nach dem Ende

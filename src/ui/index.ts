@@ -35,6 +35,7 @@ import deskStyles from "./desk.css?inline";
 import { createPictures } from "./picture";
 import { defineCursors, drawMenu, type CursorName } from "./pixels";
 import { createNote } from "./note";
+import { createObstacleSign } from "./obstacle";
 import { createPin } from "./pin";
 import { createPrompt } from "./prompt";
 import { createQuestList } from "./quests";
@@ -45,6 +46,7 @@ import { createSavedSign } from "./savedsign";
 import { createSavePanel } from "./saves";
 import { createSizePanel } from "./size";
 import { createSluice } from "./sluice";
+import { stuckAnswer } from "./stuck";
 import { createTooltip } from "./tooltip";
 import { createTrajectory } from "./trajectory";
 import { createActionPad, createStick } from "./touch";
@@ -86,6 +88,7 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
   const around = { side: sideBox, ceiling: radioBottom, locate };
   const loot = createLootSign(game, { ...around, inTheWay: () => [...overFigure(), ...lifebars.boxes()] });
   const notes = createNote(game, { ...around, inTheWay: () => [...overFigure(), loot.box()] });
+  const obstacle = createObstacleSign(game, () => [sideBox(), ...overFigure(), loot.box(), ...lifebars.boxes()], locate);
   const { search } = window.location;
   const isTrial = isTestWorld(search) || isPracticeRoom(search);
   const memory = createMemory(game.state, saves?.slot, () => firstMemories(content, ownPlayer(game).inventory), () => (isTrial ? null : localStorage));
@@ -250,6 +253,7 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
     hints.node,
     loot.node,
     notes.node,
+    obstacle.node,
     // Reicht am PC unsichtbar bis über die Kerze. Darunter lässt er ihr die Maus.
     stick.node,
     ...hud.nodes,
@@ -310,6 +314,7 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
     if (action !== "build") return;
     if (player.selectedPlaceable !== null) {
       if (countOf(player.inventory, player.selectedPlaceable) === 0) notes.show(texts.notes.usedUp);
+      else obstacle.insist();
     } else if (isTouch()) bag.open("build");
     else notes.show(whyNoPart(player));
   }
@@ -332,10 +337,14 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
       if (!items.includes(result.item)) memory.change({ items: [...items, result.item] });
       if (!recipes.includes(recipe)) memory.change({ recipes: [...recipes, recipe] });
     }),
+    game.events.on("playerUnstuck", ({ player }) => {
+      if (player === game.localPlayer) notes.show(texts.stuck.done);
+    }),
     game.events.on("commandRejected", ({ player, command, reason }) => {
       if (player !== game.localPlayer) return;
       // Wer craftet, schaut auf den Knopf. Alles andere steht über der Figur.
       if (command.type === "craft" && desk.isOpen()) desk.refuse(command.recipe, reason);
+      else if (command.type === "unstick" && reason === "notReady") notes.show(stuckAnswer(game));
       else notes.show(texts.notes[reason]);
     }),
   ];
@@ -438,6 +447,7 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
     updateUse(player, focus);
     loot.update(player);
     notes.update(player);
+    obstacle.update(player, focus, dialogView(game) !== null || intro?.isOpen() === true || usesObject(focus));
     updatePad(player, focus);
     updateCursor(player, focus);
     giveWay();

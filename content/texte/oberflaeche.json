@@ -367,6 +367,7 @@
         "keys": [
           { "key": "WASD, Pfeile", "does": "Laufen, klettern, tauchen" },
           { "key": "Leertaste", "does": "Springen" },
+          { "key": "S + Leertaste", "does": "Durch einen Steg fallen" },
           { "key": "E", "does": "Benutzen" },
           { "key": "J, K", "does": "Abbauen, bauen" },
           { "key": "1 bis 9", "does": "In die Hand nehmen" },
@@ -454,6 +455,28 @@
     "fixed": "Die Leiter sitzt fest. Gut so.",
     "nothingThere": "Hier ist nichts abzubauen.",
     "usedUp": "Aufgebraucht."
+  },
+  "obstacles": {
+    "tooFar": "Zu weit weg",
+    "blocked": "Da ist etwas dazwischen",
+    "occupied": "Hier steht schon etwas",
+    "someoneThere": "Da steht jemand",
+    "yourself": "Da stehst du",
+    "waking": "Hier wachst du auf",
+    "enemyNear": "Zu nah an dem Tier",
+    "protected": "Das bleibt, wie es ist",
+    "wet": "Geht nur im Trockenen",
+    "noSupport": "Hier hält nichts"
+  },
+  "stuck": {
+    "label": "Ich stecke fest",
+    "how": "Bringt dich ein Stück zurück.",
+    "done": "Ein Stück zurück, den eigenen Spuren nach.",
+    "refused": {
+      "hunted": "Nicht, solange dich ein Tier jagt.",
+      "talking": "Lass erst ausreden.",
+      "soon": "Gleich wieder. Spiel kurz weiter."
+    }
   },
   "rotate": {
     "title": "Bitte quer halten.",
