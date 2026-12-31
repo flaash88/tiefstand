@@ -1,7 +1,7 @@
-import type { GameHandle, PlayerState, QuestId } from "../contracts";
+import type { GameHandle, PlayerState, QuestId, Vec2 } from "../contracts";
 import type { SaveSlotId } from "../contracts/modules";
 import texts from "../../content/texte/oberflaeche.json";
-import { chosenQuest, createBearings, createFooting, deflection, waysToBundles, type Bearing } from "./bearing";
+import { chosenQuest, createBearings, createFooting, deflection, waysToBundles, wayTo, type Bearing } from "./bearing";
 import { el, setText } from "./dom";
 import { snap } from "./place";
 
@@ -14,6 +14,15 @@ const DAMPING = 13;
 /** Nach einem Ruckler springt sie, statt wild auszuschlagen. */
 const MAX_FRAME_SECONDS = 0.05;
 
+/** So nah gilt eine selbst gewählte Stelle als erreicht, in Schritten. */
+const ARRIVED = 2;
+
+/** Eine Stelle, zu der man selbst will, etwa wo man zuletzt Kalk gefunden hat. */
+export interface Mark {
+  readonly name: string;
+  readonly at: Vec2;
+}
+
 export interface Compass {
   readonly node: HTMLElement;
   update(player: PlayerState): void;
@@ -24,6 +33,9 @@ export interface Compass {
   chosen(): QuestId | null;
   /** Folgt ab jetzt dieser Aufgabe, bis sie zu Ende ist. */
   choose(quest: QuestId): void;
+  /** Zeigt dorthin statt zur Aufgabe, bis man da ist. Gilt auch, wenn der Kompass sonst aus ist. */
+  point(mark: Mark | null): void;
+  mark(): Mark | null;
 }
 
 /** Schmale Leiste oben, gebaut wie die Peilnadel eines Funkgeräts: links und rechts wie in der Welt, in der Mitte steht man selbst. */
@@ -36,15 +48,16 @@ export function createCompass(game: GameHandle, slot: SaveSlotId | undefined): C
 
   const needle = el("div", "needle-of-compass");
   const bundles = el("div", "bundles-of-compass");
-  const marks = [0, ...MARKS.flatMap((steps) => [-steps, steps])].map((steps) => {
-    const mark = el("i", steps === 0 ? "here" : "");
-    mark.style.left = `${50 + 50 * deflection(steps)}%`;
-    return mark;
+  const lines = [0, ...MARKS.flatMap((steps) => [-steps, steps])].map((steps) => {
+    const stroke = el("i", steps === 0 ? "here" : "");
+    stroke.style.left = `${50 + 50 * deflection(steps)}%`;
+    return stroke;
   });
-  const scale = el("div", "bearing", ...marks, bundles, needle);
+  const scale = el("div", "bearing", ...lines, bundles, needle);
   const line = el("p");
   const node = el("div", "compass framed hidden", scale, line);
 
+  let mark: Mark | null = null;
   let at = 0;
   let speed = 0;
   let last = performance.now();
@@ -64,9 +77,9 @@ export function createCompass(game: GameHandle, slot: SaveSlotId | undefined): C
     speed += ((to - at) * STIFFNESS - speed * DAMPING) * seconds;
     at = Math.max(-1, Math.min(1, at + speed * seconds));
   };
-  const put = (mark: HTMLElement, part: number) => {
+  const put = (sign: HTMLElement, part: number) => {
     const place = `translateX(${snap(part * half)}px)`;
-    if (mark.style.transform !== place) mark.style.transform = place;
+    if (sign.style.transform !== place) sign.style.transform = place;
   };
 
   const compass: Compass = {
@@ -74,14 +87,21 @@ export function createCompass(game: GameHandle, slot: SaveSlotId | undefined): C
     isOn: settings.isOn,
     toggle: settings.toggle,
     chosen: () => chosenQuest(game.state, settings.picked()),
-    choose: settings.pick,
+    choose(quest) {
+      mark = null;
+      settings.pick(quest);
+    },
+    point: (next) => void (mark = next),
+    mark: () => mark,
     update(player) {
       const quest = compass.chosen();
       const from = footing(player);
-      const toQuest = quest === null ? null : bearingOf(quest, player, from);
+      const toMark = mark && wayTo(from, mark.at, game.content.tuning.player.height);
+      if (toMark && toMark.steps <= ARRIVED) mark = null;
+      const toQuest = toMark ?? (quest === null ? null : bearingOf(quest, player, from));
       const toBundles = waysToBundles(game, from);
       const [nearest] = toBundles;
-      const isShown = settings.isOn() && (toQuest !== null || nearest !== undefined);
+      const isShown = toMark !== null || (settings.isOn() && (toQuest !== null || nearest !== undefined));
       node.classList.toggle("hidden", !isShown);
       if (!isShown) return;
 
@@ -96,8 +116,8 @@ export function createCompass(game: GameHandle, slot: SaveSlotId | undefined): C
       node.dataset.shows = toQuest?.kind ?? "bundle";
       while (bundles.childElementCount > toBundles.length) bundles.lastElementChild?.remove();
       while (bundles.childElementCount < toBundles.length) bundles.append(el("i"));
-      for (const [index, mark] of [...bundles.children].entries()) put(mark as HTMLElement, deflection(toBundles[index]?.dx ?? 0));
-      setText(line, toQuest ? bearingText(toQuest) : nearest ? `${texts.compass.bundle}: ${bearingText(nearest)}` : "");
+      for (const [index, sign] of [...bundles.children].entries()) put(sign as HTMLElement, deflection(toBundles[index]?.dx ?? 0));
+      setText(line, toMark && mark ? `${mark.name}: ${bearingText(toMark)}` : toQuest ? bearingText(toQuest) : nearest ? `${texts.compass.bundle}: ${bearingText(nearest)}` : "");
     },
   };
   return compass;
