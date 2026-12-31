@@ -9,6 +9,7 @@ Kodo pflegt die Inhaltsdaten, Mira die angezeigten Namen, Beschreibungen und Dia
 | `gegenstaende.json` | `ItemFile` | Materialien, Werkzeuge, Bauteile, Waffen, Hilfsmittel, Essen | Kodo |
 | `rezepte.json` | `RecipeFile` | Was sich herstellen lässt, und die Werkplätze dafür | Kodo |
 | `gegner.json` | `SpeciesFile` | Gestrandete: Zahlen, Schwäche, Beute | Kodo |
+| `beute.json` | Daten für F16 | Beutetabelle, Bonusregeln und Beutepreise | Kodo |
 | `bosse.json` | `BossFile` | Bosse: Abschnitte, Angriffe, was die Wahl am Ende bringt. **Spoiler** | Kodo |
 | `spielwerte.json` | `TuningFile` | Tempo, Sprung, Luft, Tageslänge, Dauer des Absenkens, Regeln für den Kampf | Kodo |
 | `karten/riff.json` | `MapFile` | Karte und Objekte des Riffs | Kodo |
@@ -20,7 +21,8 @@ Kodo pflegt die Inhaltsdaten, Mira die angezeigten Namen, Beschreibungen und Dia
 | `texte/dialoge.json` | `DialogFile` | Gespräche mit Auswahl | Mira |
 | `texte/funk.json` | `RadioFile` | Funksprüche | Mira |
 
-Die Engine lädt genau diese Dateien. Wer Inhalte ändert, überschreibt sie und braucht keinen Code dafür.
+Die Engine lädt diese Inhaltsdateien. `beute.json` ist bis F16 eine geprüfte Datengrundlage.
+Wer spielbare Inhalte ändert, überschreibt die jeweiligen Daten.
 
 ## Regeln
 
@@ -96,6 +98,21 @@ eingetragen. Veits Funksprüche können auf den östlichen Felsbogen und die Lei
 Für M2 kommen die trockene Algenkachel `dry-algae` und die Objektvarianten `reef-basin`, `harbor-basin`,
 `director-in-harbor`, `chessboard-replied` und `warm-stone` hinzu. Die drei freien Fundorte haben
 `wreck-keel`, `sounding-niche` und `salt-window` als Objektvarianten.
+
+## Beutetabelle und Preise
+
+`beute.json` enthält K11 nach Spielbuch, Abschnitt 8 und 9. `drop` steht jeweils für ein Stück. Der zweite
+Eintrag gilt für den Auslöser in `bonus.trigger` oder fürs Retten. Beides zusammen bringt höchstens ein
+Bonusstück. Der Kern merkt sich den Bonus bis zum Ende der Begegnung, auch über das Laden hinweg.
+
+`prices` nennt die Kosten für Hangklemme, Prallkeil und Spuckbalg sowie die Preise für Panzerjacke und
+großen Fischköder. `availability` hält fest, was F16 zuerst umsetzt und was erst nach dem Spieltest folgt.
+`firstUpgrade` ordnet der ersten Verbesserung die jeweilige Beute zu. Die drei gewöhnlichen Stücke
+wählt die Umsetzung aus dem passenden Gebiet. Der zweite Spieler zahlt bei der ersten eigenen
+Herstellung keine Tierbeute, wenn der andere das Rezept bereits einmal gebaut hat.
+
+F16 bindet die Daten an den Kern an. Bis dahin gelten im laufenden Spiel die bisherigen Beutelisten
+in `gegner.json` und die Rezepte in `rezepte.json`.
 
 ## Kampf und Materialkette im Riff
 

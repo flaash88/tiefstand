@@ -1,0 +1,66 @@
+{
+  "materials": ["crab-claw", "shell-shard", "venom-sac", "tendon", "ink"],
+  "rules": {
+    "bonusFor": ["weakness", "rescue"],
+    "bonusLimitPerEncounter": 1,
+    "rememberBonusOnReload": true,
+    "freeLootForSecondFirstCraft": true,
+    "maxEncountersPerItem": 3
+  },
+  "encounters": [
+    {"id": "salt-crab", "stage": 1, "drop": "crab-claw", "bonus": {"trigger": "hit-back", "drop": "shell-shard"}},
+    {"id": "lime-urchin", "stage": 1, "drop": "shell-shard", "bonus": {"trigger": "roll-into-wall", "drop": "shell-shard"}},
+    {"id": "spitting-star", "stage": 1, "drop": "venom-sac", "bonus": {"trigger": "hook-from-ceiling", "drop": "venom-sac"}},
+    {"id": "moor-hopper", "stage": 2, "drop": "tendon", "bonus": {"trigger": "hit-on-landing", "drop": "tendon"}},
+    {"id": "will-o-wisp-jelly", "stage": 2, "drop": "venom-sac", "bonus": {"trigger": "lure-with-own-light", "drop": "venom-sac"}},
+    {"id": "silt-eel", "stage": 2, "drop": "tendon", "bonus": {"trigger": "catch-surfacing-after-bubbles", "drop": "tendon"}},
+    {"id": "rust-crab", "stage": 3, "drop": "shell-shard", "bonus": {"trigger": "hit-behind-shield", "drop": "shell-shard"}},
+    {"id": "cable-worm", "stage": 3, "drop": "tendon", "bonus": {"trigger": "spot-before-grab", "drop": "tendon"}},
+    {"id": "lanternfish", "stage": 4, "drop": "ink", "bonus": {"trigger": "wet-until-glowing", "drop": "ink"}},
+    {"id": "school-swarm", "stage": 4, "drop": "ink", "bonus": {"trigger": "hit-several-at-once", "drop": "ink"}},
+    {"id": "doorkeeper", "stage": 4, "drop": "crab-claw", "bonus": {"trigger": "lure-by-knocking", "drop": "shell-shard"}}
+  ],
+  "returnsStolenOnly": ["gull-gang"],
+  "prices": [
+    {
+      "id": "ledge-clamp", "availability": "f16", "station": "harbor", "oncePerPlayer": true,
+      "cost": [{"item": "crab-claw", "count": 1}, {"item": "scrap-metal", "count": 1}, {"item": "algae-fiber", "count": 1}]
+    },
+    {
+      "id": "deflector-wedge", "availability": "f16", "station": "harbor", "oncePerPlayer": true,
+      "cost": [{"item": "shell-shard", "count": 1}, {"item": "limestone", "count": 2}]
+    },
+    {
+      "id": "spit-bladder", "availability": "after-playtest", "station": "harbor", "oncePerPlayer": true,
+      "cost": [{"item": "venom-sac", "count": 1}, {"item": "sailcloth", "count": 1}, {"item": "algae-fiber", "count": 2}]
+    },
+    {
+      "id": "large-fish-bait", "availability": "later",
+      "cost": [{"item": "venom-sac", "count": 1}, {"item": "algae-fiber", "count": 1}]
+    },
+    {
+      "id": "shell-jacket", "availability": "later",
+      "cost": [{"item": "shell-shard", "count": 3}, {"item": "iron", "count": 4}]
+    }
+  ],
+  "firstUpgrade": {
+    "regionalMaterialCount": 3,
+    "lootCount": 1,
+    "lootByEquipment": {
+      "boat-hook": "shell-shard",
+      "salt-hammer": "shell-shard",
+      "oar": "shell-shard",
+      "rivet-pliers": "shell-shard",
+      "porthole": "shell-shard",
+      "anchor-chain": "shell-shard",
+      "harpoon": "crab-claw",
+      "slingshot": "tendon",
+      "kelp-sickle": "tendon",
+      "tension-crossbow": "tendon",
+      "casting-net": "tendon",
+      "sprayer": "venom-sac",
+      "boarding-knife": "venom-sac",
+      "flare-gun": "venom-sac"
+    }
+  }
+}

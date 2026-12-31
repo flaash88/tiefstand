@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import loot from "../content/beute.json";
 import { MINUTES_PER_DAY, type MapFile, type TilePos } from "../src/contracts";
 import { loadContent } from "../src/engine/content";
 import { formats, isRecord, mapFormat, requireContent } from "./content-format";
@@ -147,6 +148,40 @@ describe("Inhaltsverweise", () => {
         }
       }
     }
+  });
+
+  it("prüft die Beutetabelle und die vorgemerkten Preise für F16", () => {
+    const materials = new Set(loot.materials);
+    const inGameMaterials = new Set(content.items.filter(({ kind }) => kind === "material").map(({ id }) => id));
+    const encounterIds = ids(loot.encounters, "Beutetabelle");
+    ids(loot.prices, "Preise für Beute");
+    expect(materials.size).toBe(5);
+    expect(materials.size).toBe(loot.materials.length);
+    expect(loot.rules).toEqual({
+      bonusFor: ["weakness", "rescue"], bonusLimitPerEncounter: 1, rememberBonusOnReload: true,
+      freeLootForSecondFirstCraft: true, maxEncountersPerItem: 3,
+    });
+    expect(loot.returnsStolenOnly.every((id) => !encounterIds.has(id))).toBe(true);
+    const firstStage = loot.encounters.filter(({ stage }) => stage === 1);
+    expect(firstStage.map(({ id }) => id).toSorted()).toEqual([...(content.species ?? [])].map(({ id }) => id).toSorted());
+    for (const { id, drop, bonus } of loot.encounters) {
+      ref(materials, drop, id);
+      ref(materials, bonus.drop, id);
+    }
+    for (const { id, drop, bonus } of firstStage) {
+      ref(inGameMaterials, drop, id);
+      ref(inGameMaterials, bonus.drop, id);
+      const uses = loot.prices.filter(({ availability }) => availability !== "later");
+      requireContent(uses.some(({ cost }) => cost.some(({ item, count }) => item === drop && count === 1)),
+        `${id}: Erstes Beutestück braucht ein Rezept`);
+    }
+    for (const { id, availability, cost } of loot.prices) {
+      const animalCost = cost.filter(({ item }) => materials.has(item)).reduce((sum, { count }) => sum + count, 0);
+      requireContent(animalCost > 0 && animalCost <= loot.rules.maxEncountersPerItem, `${id}: Preis verlangt zu viele Begegnungen`);
+      if (availability !== "later") for (const { item } of cost) ref(inGameMaterials, item, id);
+    }
+    expect(loot.firstUpgrade).toMatchObject({ regionalMaterialCount: 3, lootCount: 1 });
+    for (const [id, material] of Object.entries(loot.firstUpgrade.lootByEquipment)) ref(materials, material, id);
   });
 
   it.each(mapEntries)("hat gültige Kartenfelder und Objekte in $path", ({ path, map }) => {
