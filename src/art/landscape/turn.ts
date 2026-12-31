@@ -2,6 +2,7 @@ import type { PlayerLook, SwimHeading, SwimTurn, Vec2 } from "../../contracts";
 import { Silhouette } from "../stilprobe/life";
 import { INK } from "../stilprobe/palette";
 import { Canvas, mix, smooth } from "../stilprobe/pixels";
+import { dressArm, dressHips, dressLeg, type Limb, outfitOf, paintCap, trimChest, trimLeg } from "./clothes";
 import { headShift, paintMask } from "./gaze";
 import { paintScarf, RIM, scarfOf, SWIM_SIZE, TILT, WET_RIM } from "./figure";
 
@@ -83,6 +84,8 @@ function turnAt(heading: SwimHeading, look: PlayerLook, t: number) {
   // Auf dem Meeresboden steht sie gleich mit warmer Kante da.
   const rim = mix(WET_RIM, RIM, 0.4 * smooth(0.5, 1, t));
   const figure = new Silhouette();
+  const outfit = outfitOf(look, true);
+  const limbs: Limb[] = [];
   // Unterwegs zieht die Figur die Knie an, sonst schlügen die Flossen in den Boden. Die Füße kommen etwas später nach.
   const tuck = Math.sin(t * Math.PI);
   const late = lerp(tilt, UPRIGHT, t - 0.12 * tuck);
@@ -96,15 +99,21 @@ function turnAt(heading: SwimHeading, look: PlayerLook, t: number) {
     const [knee, ankle, toes] = [turned(bent(0, 1.5, 3)), spin(late, bent(1, 4, 0)), spin(late, bent(2, 4, -1.5))];
     figure.limb(hip, knee, lerp(2.4, 2, t), 1.7);
     figure.limb(knee, ankle, 1.6, 1.1);
-    figure.limb(ankle, toes, lerp(1.3, 1, t), 0.85);
+    if (!outfit.feet) figure.limb(ankle, toes, lerp(1.3, 1, t), 0.85);
+    limbs.push({ hip, knee, foot: ankle, toes: { x: (toes.x - ankle.x) * 0.5, y: (toes.y - ankle.y) * 0.5 } });
   }
+  limbs.forEach((limb, i) => dressLeg(figure, limb, outfit, i === 0));
   figure.limb(part(LYING.chest, STANDING.chest), part(LYING.waist, STANDING.waist), 3.6, 2.9);
+  dressHips(figure, hip, turned([-1, 0]), outfit);
+  if (outfit.chest) figure.limb(part(LYING.chest, STANDING.chest), turned([1, 0]), 3.6, 3.5, outfit.chest);
   figure.limb(part(LYING.pack[0], STANDING.pack[0]), part(LYING.pack[1], STANDING.pack[1]), 1.9, 1.7);
   const straight = part(LYING.head, STANDING.head);
   const shift = headShift(look.gaze, turned([1, 0]), turned([0, -1]));
   const head = { x: straight.x + shift.x, y: straight.y + shift.y };
   figure.limb(head, head, 3.8, 3.8);
   figure.drawRimmed(canvas, INK, rim);
+  limbs.forEach((limb, i) => trimLeg(canvas, limb, outfit, i === 0));
+  trimChest(canvas, part([7, 1.5], [3.5, 1.5]), part([-3, 1.5], [-2, 1.5]), outfit);
 
   /** `sweep`: So weit holt die Hand unterwegs nach vorn aus, wie bei einem Schwimmzug. */
   const paintArm = (from: Posture["arm"], to: Posture["arm"], sweep: number) => {
@@ -116,6 +125,7 @@ function turnAt(heading: SwimHeading, look: PlayerLook, t: number) {
     const [shoulder, elbow, hand] = [part(from[0], to[0]), out(1, sweep * 0.4), out(2, sweep)];
     arm.limb(shoulder, elbow, 1.5, 1.2);
     arm.limb(elbow, hand, 1.15, 0.9);
+    dressArm(arm, shoulder, elbow, hand, outfit);
     arm.drawRimmed(canvas, INK, mix(INK, rim, 0.82));
   };
   if (!look.breathless) paintArm(LYING.arm, STANDING.arm, 7 * (1 - t));
@@ -139,13 +149,18 @@ function turnAt(heading: SwimHeading, look: PlayerLook, t: number) {
   // Die Hände liegen über dem Schal, sonst sähe man den Griff nicht.
   if (look.breathless) paintArm(LYING.clutching, STANDING.clutching, 0);
 
+  // Liegend schaut sie längs des Körpers, aufrecht quer dazu. Der Scheitel dreht sich mit.
+  const quarter = (t * Math.PI) / 2;
+  const [face, crown] = [turned([Math.cos(quarter), Math.sin(quarter)]), turned([Math.sin(quarter), -Math.cos(quarter)])];
   const frame = mix(0x16303a, 0x2f4c55, t);
   if (look.gaze) {
     paintMask(canvas, look.gaze, head, frame, rim);
+    paintCap(canvas, head, face, crown, outfit, rim, look.gaze);
     return canvas.toImage();
   }
   const mask = part(LYING.mask, STANDING.mask);
   canvas.sprite(Math.round(mask.x) - 2, Math.round(mask.y) - 2, ["iiir", "ighr", "iggr", "iiir"], { g: 0x82c9b5, h: 0xe8fbe4, i: frame, r: rim });
+  paintCap(canvas, head, face, crown, outfit, rim);
   return canvas.toImage();
 }
 
