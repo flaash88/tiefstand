@@ -83,13 +83,12 @@ describe.each(players)("Materialkette im Riff, $mode", ({ ids }) => {
     game.run(reef.tuning.water.loweringSeconds + 8);
     expect(game.heard("waterLoweringFinished").at(-1)?.sluice).toBe(gate.id);
     collect(1);
-    expect(game.counts().salt).toBeUndefined();
+    expect(game.counts().salt).toBe(2);
+    expect(game.counts().salt).toBeGreaterThanOrEqual(ids.length);
 
     game.command("a", { type: "craft", recipe: "algae-soup" });
     expect(game.rejections().at(-1)).toBe("wrongPlace");
     setUp("kitchen");
-    // Eine Salz-Fundstelle braucht ein eigenes Bild. Nur diese Zutat kommt aus der Testvorgabe.
-    game.give("a", { ...game.counts(), salt: 1 });
     for (const id of beforeCombat) craft(id);
     for (const id of fittings) craft(id);
     const beforeMealAir = game.player().airSeconds;
