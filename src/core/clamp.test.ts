@@ -55,6 +55,33 @@ describe("Hangklemme mit Tier", () => {
     expect(g.actor()!.position.x).toBeCloseTo(nearer, 2);
   });
 
+  it("an der Klemme vorbei darf es weiter, zurück dann nur bis zu ihr", () => {
+    const g = cliff([crab(12.4)]);
+    g.hookAndClamp();
+    g.run(0.6);
+    g.patchPlayer("a", { position: { x: 2, y: 4 } });
+    for (let i = 0; i < 30; i++) {
+      g.walkAway(-9);
+      g.step();
+    }
+    expect(g.actor()!.position.x).toBeLessThan(9);
+    for (let i = 0; i < 60; i++) {
+      g.walkAway(9);
+      g.step();
+    }
+    expect(g.actor()!.position.x).toBeLessThan(10.6);
+  });
+
+  it("mit dem Tier an der Leine gespeichert, hängt es danach noch daran", () => {
+    const content = contentOf();
+    const g = cliff([crab(12.4)], content, [SOLO_PLAYER]);
+    g.hookAndClamp(SOLO_PLAYER);
+    const loaded = readSave(writeSave(g.state(), "2027-01-01T00:00:00.000Z"), content);
+    const [actor] = ("state" in loaded && loaded.state.actors) || [];
+    expect(g.actor()?.leash).toBeTruthy();
+    expect(actor?.kind === "stranded" && actor.leash).toEqual(g.actor()?.leash);
+  });
+
   it("nach fünf Sekunden ist es wieder frei", () => {
     const g = cliff([crab(12.4)]);
     g.hookAndClamp();

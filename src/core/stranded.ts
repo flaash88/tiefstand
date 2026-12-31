@@ -24,6 +24,8 @@ const WET_SECONDS = 15;
 export const FRICTION = 30;
 /** So nah an der Decke klebt er noch. */
 const CLING = 2 * EPSILON;
+/** An der Klemme vorbei hüpft er noch über eine Stufe, an die Decke kommt er nicht. */
+const PAST_CLIMB = 1.5;
 
 export const speciesOf = ({ species = [] }: GameContent, { species: id }: Pick<StrandedState, "species">): SpeciesDef | undefined =>
   species.find((def) => def.id === id);
@@ -230,11 +232,13 @@ export function move(step: Step, actor: StrandedState, def: SpeciesDef, world: W
   }
   let way = 0;
   if (leash) {
-    // Die Leine hält ihn nur zurück. Fallen und näher kommen kann er immer.
+    // Die Leine hält ihn nur zurück. Fallen, näher kommen und an der Klemme vorbei zum Wasser kann er immer.
+    const isPast = (at: number) => (at - leash.at.x) * leash.side <= 0;
     const distance = (at: Vec2) => Math.hypot(at.x - leash.at.x, at.y - leash.at.y);
     const longest = Math.max(leash.length, distance(actor.position)) + EPSILON;
-    if (y < actor.position.y && distance({ x: actor.position.x, y }) > longest) [y, vy] = [actor.position.y, 0];
-    if (distance({ x, y: Math.min(y, actor.position.y) }) > longest) [x, vx] = [actor.position.x, 0];
+    const isTooHigh = isPast(actor.position.x) ? y < leash.at.y - PAST_CLIMB : distance({ x: actor.position.x, y }) > longest;
+    if (y < actor.position.y && isTooHigh) [y, vy] = [actor.position.y, 0];
+    if (!isPast(x) && distance({ x, y: Math.min(y, actor.position.y) }) > longest) [x, vx] = [actor.position.x, 0];
     way = Math.min(leash.length, distance({ x, y }));
   }
   updateStranded(step, actor.id, { position: { x, y }, velocity: { x: vx, y: vy }, ...(leash && { leash: { ...leash, length: way } }), ...(pull && { pull: isPulled && bumped !== 0 ? null : pullOn(pull) }) });

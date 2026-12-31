@@ -60,9 +60,10 @@ export interface StrandedState extends ActorBase {
   readonly hooked?: { readonly player: PlayerId; readonly secondsLeft: number } | null;
   /**
    * Hängt an einer festgeklemmten Leine: Es kommt näher an `at` heran, aber nie weiter weg als `length`, und die wird mit jedem Schritt
-   * zur Klemme hin kürzer. Angreifen kann es trotzdem. Fehlt oder `null`: Es ist frei.
+   * zur Klemme hin kürzer. `side`: auf welcher Seite der Klemme es hing, 1 ist rechts. An ihr vorbei auf die andere Seite darf es, zurück
+   * dann nur bis zu ihr. Angreifen kann es trotzdem. Fehlt oder `null`: Es ist frei.
    */
-  readonly leash?: { readonly player: PlayerId; readonly gadget: ItemId; readonly at: Vec2; readonly length: number; readonly secondsLeft: number } | null;
+  readonly leash?: { readonly player: PlayerId; readonly gadget: ItemId; readonly at: Vec2; readonly side: -1 | 1; readonly length: number; readonly secondsLeft: number } | null;
   /** Hängt am Haken: Nach `waitSeconds` geht es in `seconds` Sekunden `way` Felder zur Seite, nach rechts positiv. */
   readonly pull?: { readonly waitSeconds: number; readonly seconds: number; readonly way: number } | null;
 }

@@ -383,7 +383,7 @@ const isActor = kinds<ActorState>({
     coverSeconds: orMissing(isPositiveOrZero),
     hooked: orMissing(orNull(shape<NonNullable<StrandedState["hooked"]>>({ player: isText, secondsLeft: isPositiveOrZero }))),
     leash: orMissing(
-      orNull(shape<NonNullable<StrandedState["leash"]>>({ player: isText, gadget: isText, at: isPoint, length: isPositiveOrZero, secondsLeft: isPositiveOrZero })),
+      orNull(shape<NonNullable<StrandedState["leash"]>>({ player: isText, gadget: isText, at: isPoint, side: oneOf(-1, 1), length: isPositiveOrZero, secondsLeft: isPositiveOrZero })),
     ),
     pull: orMissing(orNull(shape<NonNullable<StrandedState["pull"]>>({ waitSeconds: isPositiveOrZero, seconds: isPositiveOrZero, way: isNumber }))),
   }),

@@ -58,7 +58,7 @@ export function holdFast(step: Step, player: PlayerState): boolean {
   for (const actor of strandedOf(step.state)) if (actor.leash?.player === player.id) letLoose(step, actor);
   const { position: at, id } = player;
   const length = Math.hypot(caught.position.x - at.x, caught.position.y - at.y);
-  updateStranded(step, caught.id, { hooked: null, leash: { player: id, gadget: gadget.id, at, length, secondsLeft: gadget.use.holdSeconds } });
+  updateStranded(step, caught.id, { hooked: null, leash: { player: id, gadget: gadget.id, at, side: caught.position.x < at.x ? -1 : 1, length, secondsLeft: gadget.use.holdSeconds } });
   emit(step, "clampSet", { player: id, gadget: gadget.id, at, actor: caught.id });
   return true;
 }
