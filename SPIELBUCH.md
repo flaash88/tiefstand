@@ -531,7 +531,7 @@ Drei Sätze zu je zwei Teilen, Jacke und Helm. Man sieht sie an der Figur, der S
 - **Wucht:** Treffer halten das Bild für 0,05 Sekunden an, dazu Splitter, Rückstoß, ein Ton je Panzerung. Stillstand, Rückstoß und Splitter beginnen im selben Bild. Der letzte Treffer wirkt doppelt so stark. Ein Schlag hält das Bild nur einmal an, egal wie viele er trifft, und im Koop nur bei dem, der schlägt. Man sieht, ob ein Treffer sitzt: An der Kruste staubt es nur, und die Harpune prallt ab und überschlägt sich. Ohne Kruste spritzt es.
 - **Gefahr leuchtet:** Was einen Angriff anzeigt oder treffen kann, dunkeln Nacht und Nebel nicht ab.
 - **Höchstens drei Gegner** greifen gleichzeitig an, alle anderen lauern.
-- **Nichts trifft aus dem Nichts:** Kein Gegner beginnt einen Angriff von weiter weg, als der kleinste Bildschirm zeigt. Fliegt doch etwas von außen herein, leuchtet vorher der Rand in dieser Richtung.
+- **Nichts trifft aus dem Nichts:** Kein Gegner beginnt einen Angriff von weiter weg, als der kleinste Bildschirm zeigt. Fliegt doch etwas von außen herein, leuchtet vorher der Rand in dieser Richtung. Verdeckt ein offenes Fenster die Welt, etwa die Tasche, leuchtet stattdessen dessen Kante.
 - **Nach einem Treffer** ist man 0,6 Sekunden sicher.
 - **Das Besondere: Wasser als Waffe.** Wer verkrustet ist, schluckt die Hälfte des Schadens. Es gibt zwei Wege hindurch:
 

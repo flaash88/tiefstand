@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { FighterAction, PlayerState } from "../../contracts";
 import { fight, fightContent } from "../../core/testCombat";
-import { figureOf, frameOf, guiseOf, likelyGuises, watchHarpoon } from "./figureAction";
+import { figureOf, frameOf, guiseOf, likelyGuises, watchHarpoon, type Facts } from "./figureAction";
 
 const content = fightContent(["....", "####"], { x: 1, y: 0 });
-const calm = { hurtSeconds: 0, sinceCatch: Infinity, isHarpoonOut: false };
-const of = (action: FighterAction | null, facts: Partial<typeof calm> = {}, change: Partial<PlayerState> = {}) => {
+const calm: Facts = { hurtSeconds: 0, sinceCatch: Infinity, isHarpoonOut: false };
+const of = (action: FighterAction | null, facts: Partial<Facts> = {}, change: Partial<PlayerState> = {}) => {
   const g = fight();
   const player = { ...g.player("a"), ...change };
   return figureOf(content, { ...player, fighter: { ...g.fighter(), action } }, { ...calm, ...facts });
@@ -96,6 +96,29 @@ describe("Was die Figur gerade tut", () => {
     expect(figureOf(content, player, { ...caught, sinceCatch: 0.2 }).act).toBeNull();
     const again = { ...player, fighter: { ...g.fighter(), action: attack({ weapon: "harpoon" }) } };
     expect(figureOf(content, again, caught).act?.look).toMatchObject({ phase: "windup" });
+  });
+});
+
+describe("Abfangen", () => {
+  const recover = attack({ weapon: "oar", phase: "recover", heavy: true, elapsedSeconds: 0.1 });
+
+  it("reißt das Blatt nur dann hoch, wenn sie wirklich etwas abgefangen hat", () => {
+    expect(of(recover, { hasCaught: true }).act?.look).toMatchObject({ phase: "recover", caught: true });
+    expect(of(recover).act?.look).not.toHaveProperty("caught");
+    expect(of({ ...recover, phase: "strike" }, { hasCaught: true }).act?.look).not.toHaveProperty("caught");
+    expect(of({ ...recover, heavy: false }, { hasCaught: true }).act?.look).not.toHaveProperty("caught");
+  });
+
+  it("malt den Gegenschlag vor, aber nur für eine Waffe, die abfangen kann", () => {
+    const g = fight();
+    const paintedWith = (melee: string) => {
+      const player = g.player("a");
+      const fighter = g.fighter();
+      const guises = likelyGuises(content, { ...player, fighter: { ...fighter, equipment: { ...fighter.equipment, melee } } });
+      return guises.filter(({ guise: { action } }) => action?.kind === "attack" && action.caught).length;
+    };
+    expect(paintedWith("oar")).toBeGreaterThan(0);
+    expect(paintedWith("hook")).toBe(0);
   });
 });
 
