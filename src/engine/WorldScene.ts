@@ -12,7 +12,7 @@ import {
   type SwimGaze,
   type Vec2,
 } from "../contracts";
-import type { LocateWorld } from "../contracts/modules";
+import type { LocateWorld, ScreenRect } from "../contracts/modules";
 import { isHeadUnderWater } from "../core/movement";
 import type { GameSession } from "../core/soloSession";
 import { drynessOf } from "../core/water";
@@ -38,7 +38,7 @@ import { createStepClock } from "./stepClock";
 import { TargetMarker } from "./TargetMarker";
 import { addTexture, addTileTexture } from "./textures";
 import { TileLayer, type TileArea } from "./TileLayer";
-import { aimAt, placeOf, type View } from "./view";
+import { aimAt, placeOf, tilesUnder, type View } from "./view";
 import { WaterLayer } from "./WaterLayer";
 
 const ANIMATION_FPS = 8;
@@ -96,6 +96,7 @@ export class WorldScene extends Phaser.Scene {
   constructor(
     private readonly session: GameSession,
     private readonly inputSource: InputSource,
+    private readonly covered: () => ScreenRect | null,
     private readonly art: ArtProvider,
     private readonly currentView: () => View,
     /** Fehlt, wenn die Grafik nur einzelne Kacheln kennt. */
@@ -154,7 +155,8 @@ export class WorldScene extends Phaser.Scene {
     if (!this.isWaiting) {
       const { ranSeconds, pendingSeconds } = this.clock;
       const { paused } = this.session;
-      this.fight.update(paused ? 0 : deltaMs / 1000, ranSeconds, pendingSeconds);
+      const view = { x: rect.x / TILE_SIZE, y: rect.y / TILE_SIZE, width: rect.width / TILE_SIZE, height: rect.height / TILE_SIZE };
+      this.fight.update(paused ? 0 : deltaMs / 1000, ranSeconds, pendingSeconds, view, this.coverOf);
     }
     this.moveCurtain(now, area);
     if (this.isWaiting) return;
@@ -223,6 +225,13 @@ export class WorldScene extends Phaser.Scene {
   /** Wo die Welt am Bildschirm liegt. `null`, solange noch nichts gezeichnet ist. */
   readonly locate: LocateWorld = () =>
     this.stage ? placeOf(this.game.canvas.getBoundingClientRect(), this.currentView(), this.corner) : null;
+
+  /** Die Felder unter einem offenen Fenster. */
+  private readonly coverOf = () => {
+    const covered = this.covered();
+    const place = covered && this.locate();
+    return place && tilesUnder(covered, place);
+  };
 
   /** Der Mauszeiger steht auf dem Bildschirm, gezielt wird in der Welt. Nur hier ist bekannt, was dazwischen liegt. */
   private readInput(): InputFrame {
