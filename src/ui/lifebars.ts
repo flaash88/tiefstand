@@ -16,21 +16,23 @@ const SHAKE_SECONDS = 0.04;
 /** Höhe des Balkens innen. Darüber ragen Kristalle, darunter tropft und bröckelt es. */
 const [LIFE_ROWS, ABOVE_ROWS, BELOW_ROWS] = [4, 3, 5];
 
-const INK = 0x08131b;
-const EMPTY = 0x2c2a30;
-const LIFE = [0xff9468, 0xe2543a, 0xe2543a, 0xb23a2a];
-const LOST = 0xf4fbff;
+export const INK = 0x08131b;
+export const EMPTY = 0x2c2a30;
+export const LIFE = [0xff9468, 0xe2543a, 0xe2543a, 0xb23a2a];
+export const LOST = 0xf4fbff;
 /** Unter der Kruste kostet ein Treffer wenig. Das Verlorene ist dort rot, sonst sähe es aus wie noch mehr Salz. */
-const LOST_CRUSTED = 0xff7a52;
-const SALT = 0xd9ceb0;
-const SALT_LIGHT = 0xfdf6e2;
-const SALT_DARK = 0xa3987a;
+export const LOST_CRUSTED = 0xff7a52;
+export const SALT = 0xd9ceb0;
+export const SALT_LIGHT = 0xfdf6e2;
+export const SALT_DARK = 0xa3987a;
 const SALT_WET = 0x9fd8dc;
 const CRACK = 0x4a2622;
 
 /** Zuerst sieht man die Risse ganz, dann fallen die Stücke. */
 const CRACK_SECONDS = 0.22;
 const FALL_SECONDS = 0.45;
+/** So lange dauert es, bis eine gebrochene Kruste weg ist. */
+export const BREAK_SECONDS = CRACK_SECONDS + FALL_SECONDS;
 const FALL_SPEED = 48;
 const MELT_SECONDS = 0.75;
 const GROW_SECONDS = 0.5;
@@ -52,10 +54,10 @@ const zigzag = (row: number) => (Math.abs(row) % 2 === 0 ? 0 : 1);
 
 /**
  * Das Salz auf dem Leben. Es reicht so weit wie das Leben, oben stehen Kristalle heraus, unten schaut an manchen Stellen das Rot
- * hervor. `top` ist die oberste Zeile im Balken.
+ * hervor. `left` und `top` sind die erste Spalte und Zeile im Balken, `rows` seine Höhe innen.
  */
-function paintSalt(canvas: Canvas, length: number, top: number, { left, total, change }: NonNullable<WoundView["crust"]>): void {
-  const isBreaking = change?.kind === "broken" && change.seconds < CRACK_SECONDS + FALL_SECONDS;
+export function paintSalt(canvas: Canvas, { left: start, top, length, rows }: { readonly left: number; readonly top: number; readonly length: number; readonly rows: number }, { left, total, change }: NonNullable<WoundView["crust"]>): void {
+  const isBreaking = change?.kind === "broken" && change.seconds < BREAK_SECONDS;
   const isMelting = change?.kind === "dissolved" && change.seconds < MELT_SECONDS;
   if (left === 0 && !isBreaking && !isMelting) return;
   const seconds = change?.seconds ?? 0;
@@ -69,21 +71,21 @@ function paintSalt(canvas: Canvas, length: number, top: number, { left, total, c
     const piece = cracks.filter((crack) => crack < x).length;
     const drop = Math.round(fallen * fallen * FALL_SPEED * (0.7 + 0.6 * hash(piece, 3, 71)) + fallen * 8);
     // Beim Zerfließen sinkt die Oberkante, an manchen Stellen schneller, und unten hängen Tropfen heraus.
-    const sunk = Math.round(melted * (LIFE_ROWS + 2) * (0.7 + 0.6 * hash(x, 4, 71)));
+    const sunk = Math.round(melted * (rows + 2) * (0.7 + 0.6 * hash(x, 4, 71)));
     // Zuletzt reißt der Rest in einzelne Tropfen auf.
     if (hash(x >> 1, 7, 71) < melted * 2.2 - 1.2) continue;
     const run = hash(x >> 1, 5, 71) > 0.55 ? Math.round(melted * BELOW_ROWS * 1.4) : 0;
     const first = (isMelting ? 0 : -crystalAt(x)) + sunk;
-    const last = LIFE_ROWS - (hash(x, 6, 71) > 0.7 ? 2 : 1) + run;
+    const last = rows - (hash(x, 6, 71) > 0.7 ? 2 : 1) + run;
     for (let row = first; row <= last; row++) {
       // Im Riss leuchtet das Rot durch, daneben liegt sein Schatten.
       if (cracks.some((crack) => crack + zigzag(row) === x)) {
-        if (row < 0) canvas.set(1 + x, top + row + drop, INK);
+        if (row < 0) canvas.set(start + x, top + row + drop, INK);
         continue;
       }
       const isShaded = cracks.some((crack) => crack + zigzag(row) === x - 1);
       const dry = isShaded ? CRACK : row <= 0 ? SALT_LIGHT : row === last ? SALT_DARK : SALT;
-      canvas.set(1 + x, top + row + drop, isMelting ? mix(dry, SALT_WET, 0.35 + 0.65 * melted) : dry);
+      canvas.set(start + x, top + row + drop, isMelting ? mix(dry, SALT_WET, 0.35 + 0.65 * melted) : dry);
     }
   }
 }
@@ -99,13 +101,13 @@ export function drawLifebar({ width, health, max, before, crust, secondsSinceHit
   const filled = health <= 0 ? 0 : Math.max(1, Math.round((health / max) * inner));
   const trail = Math.round((trailOf({ health, before, secondsSinceHit }) / max) * inner);
   // Der Schlag, der sie bricht, trifft noch durch sie hindurch. Darum platzt sie auch dort ab, wo eben noch Leben war.
-  const isBreaking = crust?.change?.kind === "broken" && crust.change.seconds < CRACK_SECONDS + FALL_SECONDS;
+  const isBreaking = crust?.change?.kind === "broken" && crust.change.seconds < BREAK_SECONDS;
   const isCrusted = crust !== null && (crust.left > 0 || isBreaking);
   canvas.rect(1, top, inner, LIFE_ROWS, EMPTY);
   if (trail > filled) canvas.rect(1 + filled, top, trail - filled, LIFE_ROWS, mix(isCrusted ? LOST_CRUSTED : LOST, LIFE[1] ?? 0, drainedAt(secondsSinceHit) * 0.6));
   if (filled > 0) for (const [row, color] of LIFE.entries()) canvas.rect(1, top + row, filled, 1, color);
   if (crust) {
-    paintSalt(canvas, isBreaking ? Math.round((before / max) * inner) : filled, top, crust);
+    paintSalt(canvas, { left: 1, top, length: isBreaking ? Math.round((before / max) * inner) : filled, rows: LIFE_ROWS }, crust);
     canvas.outline(INK);
   }
   return canvas.toImage();

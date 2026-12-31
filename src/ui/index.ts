@@ -8,6 +8,7 @@ import { createBag, type BagTab } from "./bag";
 import { createBlackout } from "./blackout";
 import { isPracticeRoom } from "../engine/practice/practiceRoom";
 import { isTestWorld } from "../engine/testWorld";
+import { createBossbar } from "./bossbar";
 import { createBreath } from "./breath";
 import { createChart } from "./chart";
 import { createChest } from "./chest";
@@ -93,9 +94,9 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
   const radioBottom = () => (radio.node.classList.contains("hidden") ? 0 : radio.node.getBoundingClientRect().bottom);
   const overFigure = () => [breath.box(), prompt.box(), ...hints.boxes()];
   const around = { side: sideBox, ceiling: radioBottom, locate };
-  const loot = createLootSign(game, { ...around, inTheWay: () => [...overFigure(), ...lifebars.boxes()] });
-  const notes = createNote(game, { ...around, inTheWay: () => [...overFigure(), loot.box()] });
-  const obstacle = createObstacleSign(game, () => [sideBox(), ...overFigure(), loot.box(), ...lifebars.boxes()], locate);
+  const loot = createLootSign(game, { ...around, inTheWay: () => [...overFigure(), bossbar.box(), ...lifebars.boxes()] });
+  const notes = createNote(game, { ...around, inTheWay: () => [...overFigure(), loot.box(), bossbar.box()] });
+  const obstacle = createObstacleSign(game, () => [sideBox(), ...overFigure(), loot.box(), bossbar.box(), ...lifebars.boxes()], locate);
   const { search } = window.location;
   const isTrial = isTestWorld(search) || isPracticeRoom(search);
   const memory = createMemory(game.state, saves?.slot, () => firstMemories(content, ownPlayer(game).inventory), () => (isTrial ? null : localStorage));
@@ -113,6 +114,7 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
   const hotbar = createHotbar(game, tooltip, hands, notes.show);
   const trajectory = createTrajectory(locate);
   const lifebars = createLifebars(game, locate);
+  const bossbar = createBossbar(game);
 
   const useTouch = (next: boolean) => {
     if (isTouch() === next && root.dataset.controls) return;
@@ -285,6 +287,7 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
     compass.node,
     radio.node,
     pad.node,
+    bossbar.node,
     hotbar.node,
     chartButton,
     menuButton,
@@ -508,6 +511,7 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
     takeNote(player);
     pin.update(crafterOf(game), focus.inHarbor);
     lifebars.update();
+    bossbar.update(focus);
     trajectory.update(focus);
     compass.update(player);
     hotbar.update(player, mouse.isResting() ? "keys" : "mouse", usesObject(focus) ? labelNear(focus) : null);
