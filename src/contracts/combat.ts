@@ -75,7 +75,31 @@ export interface ShotDef extends AttackBase {
 export interface GadgetDef {
   readonly id: ItemId;
   readonly kind: "gadget";
-  readonly use: PourDef;
+  readonly use: GadgetUse;
+}
+
+export type GadgetUse = PourDef | ClampDef | WedgeDef;
+
+/**
+ * Klemmt eine Leine an einer Kante fest. Hat die Figur ein Tier am Haken, hält die Leine es, siehe `StrandedState.leash`. Sonst seilt
+ * sie sich über die Kante ab, siehe `PlayerState.rope`. Bleibt immer in der Tasche.
+ */
+export interface ClampDef {
+  readonly kind: "clamp";
+  /** So lange hält sie ein Tier. */
+  readonly holdSeconds: number;
+  /** Höchstens so tief geht es an ihr hinunter. */
+  readonly ropeLength: number;
+  /** Felder pro Sekunde. */
+  readonly descendSpeed: number;
+}
+
+/** Ein Keil, der einen rollenden Igel aufhält, siehe `WedgeState`. Bleibt immer in der Tasche, aufgestellt ist je Figur nur einer. */
+export interface WedgeDef {
+  readonly kind: "wedge";
+  readonly reach: number;
+  /** So lange steht man daneben, bis er wieder aufrecht ist. */
+  readonly raiseSeconds: number;
 }
 
 /**
@@ -155,8 +179,13 @@ export interface SpeciesDef {
     /** Ist nach dieser Zeit jemand dicht hinter ihr, hört sie auf zu fliehen und kneift. */
     readonly snapAfterSeconds: number;
   };
-  /** Lässt er sicher zurück, je Spieler. Wer die Schwäche ausgenutzt hat, bekommt das Doppelte. Beim Retten gilt dasselbe. */
+  /** Lässt er sicher zurück, je Spieler. */
   readonly drops: readonly ItemStack[];
+  /**
+   * Gibt es dazu, wenn jemand seine Schwäche ausgenutzt oder ihn gerettet hat, siehe `StrandedState.isOutwitted`. Fehlt es, ist es
+   * noch einmal dasselbe wie `drops`.
+   */
+  readonly bonus?: readonly ItemStack[];
 }
 
 export interface SpeciesAttack {
@@ -345,9 +374,14 @@ export interface SpitState extends ProjectileBase {
   readonly species: SpeciesId;
 }
 
-/** Was aus einem Gestrandeten der Karte geworden ist. Besiegte kommen nach `CombatTuning.returnDays` wieder, Gerettete bleiben friedlich. */
+/**
+ * Was aus einem Gestrandeten der Karte geworden ist. Besiegte kommen nach `CombatTuning.returnDays` wieder. Gerettete bleiben friedlich
+ * und legen nach ebenso vielen Tagen ein Stück ab, das nächste erst, wenn es jemand geholt hat.
+ */
 export interface EncounterState {
   readonly spawn: ObjectId;
   readonly outcome: "defeated" | "rescued";
   readonly day: number;
+  /** So viele Geschenke hat er schon hergegeben, das letzte an diesem Tag. Fehlt es, noch keines. */
+  readonly gifts?: { readonly count: number; readonly day: number };
 }

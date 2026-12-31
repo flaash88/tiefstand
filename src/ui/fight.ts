@@ -54,7 +54,7 @@ export interface GadgetView {
 
 export function gadgetView(content: GameContent, { fighter }: PlayerState, id: ItemId): GadgetView | null {
   const gadget = gadgetOf(content, id);
-  if (!fighter || !gadget) return null;
+  if (!fighter || gadget?.use.kind !== "pour") return null;
   const { charges: total, fillSeconds } = gadget.use;
   const charges = fighter.charges[id] ?? 0;
   const action = (fighter.action?.kind === "fill" || fighter.action?.kind === "pour") && fighter.action.gadget === id ? fighter.action : null;
