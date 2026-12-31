@@ -1,4 +1,5 @@
 import type { MapObject, PixelImage } from "../../contracts";
+import { OAR_BLADE, paintHeld } from "../combat/gear";
 import { paintBearingNeedle, paintChess, paintCloth, paintCrate, paintRadio, paintSheet } from "../stilprobe/harbor";
 import { AMBER, FOAM, GOLDFISH, INK, IRON, RUST, WATER, WOOD } from "../stilprobe/palette";
 import { Canvas, type Color, hash, pick } from "../stilprobe/pixels";
@@ -18,6 +19,8 @@ const picture = (width: number, height: number, paint: Paint): Picture => ({ wid
 const PICKUPS: Readonly<Record<string, Picture>> = {
   driftwood: picture(18, 12, (canvas) => paintCrate(canvas, FIELD, plain)),
   "scrap-metal": picture(18, 12, (canvas) => paintSheet(canvas, FIELD, plain)),
+  // Steckt schräg im Grund, das Blatt nach oben. So fällt es zwischen Spanten auf, ohne dass man es für eine Planke hält.
+  [OAR_BLADE]: picture(32, 40, (canvas) => paintStuckOar(canvas)),
   sailcloth: picture(20, 14, (canvas) => paintCloth(canvas, FIELD, plain)),
 };
 
@@ -51,6 +54,13 @@ export function drawMapObject(object: MapObject): PixelImage | null {
   const canvas = new Canvas(width, height, 8 - width / 2, 16 - height);
   paint(canvas);
   return canvas.toImage();
+}
+
+/** Der Stiel steckt im Boden, Muschelgrus und ein Büschel Algen halten ihn. */
+function paintStuckOar(canvas: Canvas): void {
+  paintHeld(canvas, { item: OAR_BLADE, angle: -1.2, behind: 0 }, { x: 2, y: 16 });
+  canvas.sprite(-4, 11, [".....l......", "...ls.ls....", "..lsssllss..", ".lsslssssss.", "sslssssslsss"], { l: 0xd8cbb0, s: 0x8d8270 });
+  canvas.sprite(-1, 7, ["g..", ".g.", "gg.", ".gg", ".gG"], { g: 0x58b27c, G: 0x2f6f56 });
 }
 
 /** Ein Becken aus altem Eisen mit Glas nach vorn. */

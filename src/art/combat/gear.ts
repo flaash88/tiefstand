@@ -1,6 +1,6 @@
 import type { ItemId, PlayerPose, Vec2 } from "../../contracts";
 import { ALGAE, INK, IRON, WOOD } from "../stilprobe/palette";
-import { type Canvas, hash, mix, pick } from "../stilprobe/pixels";
+import { type Canvas, hash, mix, pick, type Ramp } from "../stilprobe/pixels";
 import { SALT, WATER } from "./beast";
 import { BOAT_HOOK, paintBoatHook } from "./boatHook";
 
@@ -8,6 +8,7 @@ import { BOAT_HOOK, paintBoatHook } from "./boatHook";
 export const SALT_HAMMER = "salt-hammer";
 export const HARPOON = "harpoon";
 export const BUCKET = "bucket";
+export const OAR_BLADE = "oar-blade";
 
 const at = (x: number, y: number): Vec2 => ({ x, y });
 export const SHAFT = { light: mix(WOOD[5] ?? 0, 0xfaf0d6, 0.45), dark: WOOD[3] ?? 0 };
@@ -15,6 +16,9 @@ export const STEEL = { light: 0xd5e2da, middle: IRON[4] ?? 0, dark: IRON[2] ?? 0
 
 export const HAMMER_LENGTH = 33;
 const HARPOON_LENGTH = 38;
+export const OAR_LENGTH = 36;
+/** So lang ist das Blatt, der Rest ist ein abgebrochener Schaft. */
+export const OAR_BLADE_LENGTH = 21;
 
 /** Ein Gegenstand in der vorderen Hand, also in der ersten aus `Stance.arms`. */
 export interface Held {
@@ -27,7 +31,11 @@ export interface Held {
   readonly isStowed?: boolean;
   /** Der Eimer ist voll. */
   readonly isFull?: boolean;
+  /** Glanz auf dem Ruderblatt, solange es etwas abfängt: 0 am Schaft bis 1 an der Spitze. */
+  readonly gleam?: number;
 }
+/** Warmes Creme wie der Rand der Figur. Kaltes Weiß gehört der Gefahr. */
+const GLEAM = 0xfff6da;
 
 /** Längs der Richtung ab der Hand und quer dazu, nach unten positiv. */
 const along = (grip: Vec2, angle: number) => {
@@ -87,6 +95,53 @@ function paintHarpoon(canvas: Canvas, grip: Vec2, angle: number, behind: number)
   canvas.set(ring.x, ring.y, STEEL.light);
 }
 
+/** Ausgeblichenes Holz, oben Licht, unten Schatten. Hell genug für die Nacht, dunkler als der Rand der Figur. */
+const PALE: Ramp = [WOOD[2] ?? 0, 0x9c7c5c, 0xc2a37c, 0xdcc39a, 0xeedcb8];
+/** Rest vom Anstrich. Daran erkennt man das Blatt auch klein und bei Nacht. */
+const PAINT = { light: 0x8fc4bd, dark: 0x4f8a8c };
+/** Halbe Breite des Blatts: aus dem Schaft heraus schnell breit, vorn rund und an einer Ecke abgebrochen. */
+const bladeHalf = (far: number) => Math.min(1.4 + far * 0.75, 4.6, 2.2 + (OAR_BLADE_LENGTH - far) * 1.6);
+const isChipped = (far: number, across: number) => across > 1.5 && far + across * 1.2 > OAR_BLADE_LENGTH + 2.6;
+
+/** Kurzer Stiel, breites Blatt. `gleam`: Hier läuft gerade ein Glanz über das Holz, 0 am Schaft bis 1 an der Spitze. */
+function paintOar(canvas: Canvas, grip: Vec2, angle: number, behind: number, gleam: number | undefined): void {
+  const spot = along(grip, angle);
+  const neck = OAR_LENGTH - behind - OAR_BLADE_LENGTH;
+  paintShaft(canvas, spot(-behind, 0), spot(neck + 2, 0), angle);
+  // Hinten ist der Stiel gesplittert.
+  const stump = spot(-behind - 1, 1);
+  canvas.set(stump.x, stump.y, SHAFT.light);
+  const each = (grow: number, paint: (x: number, y: number, far: number, across: number) => void) => {
+    for (let far = -grow; far <= OAR_BLADE_LENGTH + grow; far += 0.5) {
+      const half = bladeHalf(Math.max(0, far)) + grow;
+      for (let across = -half; across <= half; across += 0.5) {
+        if (isChipped(far - grow, across - grow)) continue;
+        const { x, y } = spot(neck + far, across);
+        paint(x, y, far, across);
+      }
+    }
+  };
+  each(1, (x, y) => canvas.set(x, y, INK));
+  // Hell ist die Kante, die nach oben zeigt.
+  const up = Math.cos(angle) >= 0 ? -1 : 1;
+  each(0, (x, y, far, across) => {
+    const lit = (across * up) / bladeHalf(far);
+    const grain = hash(Math.round(across), Math.round(far / 5), 943) - 0.5;
+    const isRib = Math.abs(across) < 0.6 && far < 13;
+    const isPaint = (far > 12.5 && far < 15.5) || (far > 17 && far < 18.5);
+    // Der Anstrich ist abgewetzt, wo das Holz am meisten abbekam.
+    if (isPaint && hash(Math.round(far), Math.round(across), 944) > 0.14) return canvas.set(x, y, lit > -0.4 ? PAINT.light : PAINT.dark);
+    canvas.set(x, y, isRib ? (PALE[1] ?? 0) : pick(PALE, 0.62 + 0.3 * lit + 0.3 * grain, 0, 0, 0));
+  });
+  if (gleam === undefined) return;
+  const middle = gleam * (OAR_BLADE_LENGTH + 8) - 4;
+  // Schräg über das Blatt, vorn breit und dahinter noch ein dünner Streif.
+  each(0, (x, y, far, across) => {
+    const off = far - middle + across * 0.6;
+    if (Math.abs(off) < 1.8 || Math.abs(off + 4) < 0.6) canvas.set(x, y, GLEAM);
+  });
+}
+
 const BUCKET_HEIGHT = 9;
 /** Unten ist er schmaler. */
 const halfAt = (down: number) => 5.5 - (down / BUCKET_HEIGHT) * 1.5;
@@ -128,11 +183,12 @@ export function paintBowl(canvas: Canvas, { x, y }: Vec2, tilt: number, level: n
   }
 }
 
-export function paintHeld(canvas: Canvas, { item, angle, behind, isFull = false }: Held, grip: Vec2): void {
+export function paintHeld(canvas: Canvas, { item, angle, behind, isFull = false, gleam }: Held, grip: Vec2): void {
   if (item === BOAT_HOOK) paintBoatHook(canvas, grip, angle, behind);
   else if (item === SALT_HAMMER) paintHammer(canvas, grip, angle, behind);
   else if (item === HARPOON) paintHarpoon(canvas, grip, angle, behind);
   else if (item === BUCKET) paintBucket(canvas, grip, angle, behind, isFull);
+  else if (item === OAR_BLADE) paintOar(canvas, grip, angle, behind, gleam);
 }
 
 /** Ellbogen und Hand. */
@@ -176,6 +232,13 @@ const CARRY: Readonly<Record<ItemId, (pose: PlayerPose, phase: number) => Carry>
     if (pose === "fall") return { angle: -0.7, behind: 3 };
     return pose === "climb" ? { angle: 0.1, behind: 3 } : { angle: 0.08 * wave(phase), behind: 3, arm: [at(3, 3), at(7, 3)] };
   },
+  // Das Blatt steht aufrecht vor ihr, wie bei jemandem, der gleich ins Boot steigt.
+  [OAR_BLADE]: (pose, phase) => {
+    if (pose === "run") return { angle: -0.42 + 0.06 * wave(phase * 2), behind: 13, arm: [at(0, 4), at(4 - Math.cos(phase * TURN), 5)] };
+    if (pose === "jump") return { angle: -0.8, behind: 13, arm: [at(3, 2), at(6, 1)] };
+    if (pose === "fall") return { angle: -0.6, behind: 13 };
+    return pose === "climb" ? { angle: -1.75, behind: 13 } : { angle: -1.3, behind: 12, arm: [at(4, 3), at(7, 3)] };
+  },
 };
 
 /** Rückwärts zeigt jede Waffe dorthin, wohin sie schaut. Der Hammer schleift vor ihr nach. */
@@ -184,6 +247,8 @@ const GUARD: Readonly<Record<ItemId, (phase: number) => Carry>> = {
   [SALT_HAMMER]: (phase) => ({ angle: 0.2 + 0.05 * wave(phase * 2), behind: 6, arm: [at(3, 3.5), at(6 + wave(phase), 5)] }),
   [HARPOON]: (phase) => ({ angle: -0.06 + 0.05 * wave(phase * 2), behind: 18, arm: [at(2, 4), at(6 + wave(phase), 5)] }),
   [BUCKET]: (phase) => ({ angle: 0.4 * wave(phase), behind: 3, arm: [at(3, 2), at(7 + wave(phase), 2)] }),
+  // Wer mit dem Ruderblatt zurückweicht, hält es schon halb quer.
+  [OAR_BLADE]: (phase) => ({ angle: -0.95 + 0.05 * wave(phase * 2), behind: 13, arm: [at(3, 3), at(7 + wave(phase), 2)] }),
 };
 
 /** In der Luft bleibt der Hammer vor ihr, sonst spränge er beim Absprung auf die andere Seite. */
