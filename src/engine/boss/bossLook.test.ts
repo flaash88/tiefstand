@@ -9,7 +9,7 @@ const boss: BossState = {
   action: { phase: "idle", elapsedSeconds: 0 }, hunts: ["a"], attacks: 0, pauseSeconds: 0, wetSeconds: 0, crust: { hits: 0, brokenSeconds: 0 },
   pillars: [true], bumps: 0, rocks: [], losses: 0, votes: {},
 };
-const calm: Facts = { sinceHit: Infinity, seconds: 0, way: 0, wasLying: false, impactFrame: 0 };
+const calm: Facts = { sinceHit: Infinity, seconds: 0, way: 0, wasLying: false, impactFrame: 0, sinceBegun: Infinity };
 const seen = (change: Partial<BossState>, facts: Partial<Facts> = {}) => pictureOf({ ...boss, ...change }, testBoss, { ...calm, ...facts }, FRAMES);
 const act = (phase: BossState["action"]["phase"], elapsedSeconds: number, attack?: string): Pick<BossState, "action"> => ({ action: { phase, elapsedSeconds, ...(attack !== undefined && { attack }) } });
 
@@ -95,11 +95,21 @@ describe("Aussehen im dritten Abschnitt", () => {
     expect(seen({ ...bare, ...act("open", 0.1, "pinch") })?.look.pose).toBe("bare-open");
   });
 
-  it("kauert, bis entschieden ist, und ist danach nicht mehr da", () => {
+  it("kauert, bis entschieden ist", () => {
     expect(seen({ ...bare, mode: "yielded" })?.look.pose).toBe("bare-cower");
-    expect(seen({ ...bare, mode: "leading", moving: 2 })?.look.pose).toBe("bare-run");
-    expect(seen({ ...bare, mode: "leading" })?.look.pose).toBe("bare");
-    expect(seen({ ...bare, mode: "settled", fate: "slay" })).toBeNull();
+    const slain = (sinceBegun: number) => seen({ ...bare, mode: "settled", fate: "slay" }, { sinceBegun });
+    expect(slain(0)).toMatchObject({ look: { pose: "gone" }, index: 0 });
+    // Wer später dazukommt, sieht nur noch, was übrig blieb.
+    expect(slain(Infinity)?.index).toBe(FRAMES.gone - 1);
+  });
+
+  it("legt sich das neue Haus auf, trägt es heim und verschwindet im Wasser", () => {
+    const led = (sinceBegun: number, moving = 0) => seen({ ...bare, mode: "leading", fate: "release", moving }, { sinceBegun });
+    expect(led(0)).toMatchObject({ look: { pose: "house" }, index: 0 });
+    expect(led(2, 2)?.look.pose).toBe("home-walk");
+    expect(led(2)?.look.pose).toBe("home");
+    expect(seen({ ...bare, mode: "settled", fate: "release" }, { sinceBegun: 1 })?.look.pose).toBe("home-walk");
+    expect(seen({ ...bare, mode: "settled", fate: "release" })).toBeNull();
   });
 });
 

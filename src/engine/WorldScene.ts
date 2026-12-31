@@ -43,6 +43,7 @@ import { createStepClock } from "./stepClock";
 import { TargetMarker } from "./TargetMarker";
 import { addTexture, addTileTexture } from "./textures";
 import { TileLayer, type TileArea } from "./TileLayer";
+import { TurnLayer } from "./TurnLayer";
 import { aimAt, placeOf, tilesUnder, type View } from "./view";
 import { WaterLayer } from "./WaterLayer";
 
@@ -79,6 +80,7 @@ export class WorldScene extends Phaser.Scene {
   private previousPlayers: readonly PlayerState[] = [];
   private stage!: Stage;
   private tiles!: TileLayer;
+  private turns!: TurnLayer;
   private objects!: ObjectLayer;
   private bundles!: BundleLayer;
   private placed!: PlacedLayer;
@@ -131,7 +133,8 @@ export class WorldScene extends Phaser.Scene {
       // Bis der Vorhang aufgeht, bleibt nur die Hintergrundfarbe. Die Welt dahinter zu zeichnen, nähme den Malern die Zeit.
       this.sys.setVisible(false);
     }
-    this.tiles = new TileLayer(this, this.stage, this.landscape);
+    this.turns = new TurnLayer(this, this.stage, this.session, this.art, this.landscape);
+    this.tiles = new TileLayer(this, this.stage, this.turns);
     this.objects = new ObjectLayer(this, this.stage, this.art, content.map.objects, (object) => this.landscape?.depthOf(object) ?? DEPTH.objects);
     this.lamps = new LampLayer(this, this.stage, () => this.lessMotion.matches);
     this.placed = new PlacedLayer(this, this.stage, this.session);
@@ -162,6 +165,7 @@ export class WorldScene extends Phaser.Scene {
     const { seconds } = this;
     const rect = this.shownRect();
     const layers = this.landscape?.update({ area, rect, seconds, world, state, moment, colors, mouths: this.mouths() });
+    this.turns.update();
     this.tiles.update(area, world, state);
     this.objects.update(area, state, state.players.find(({ id }) => id === this.session.localPlayer));
     this.lamps.update(area, world, state, seconds, this.art.landscape?.layerAlpha("night", moment) ?? 0);

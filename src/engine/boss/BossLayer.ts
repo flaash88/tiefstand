@@ -1,5 +1,5 @@
-import * as Phaser from "phaser";
-import { STEP_SECONDS, TILE_SIZE, type ArtProvider, type BossArt, type BossDef, type BossObject, type BossState, type ObjectId, type Vec2 } from "../../contracts";
+import type * as Phaser from "phaser";
+import { STEP_SECONDS, TILE_SIZE, type ArtProvider, type BossArt, type BossDef, type BossObject, type BossState, type BossStonesArt, type ObjectId, type Vec2 } from "../../contracts";
 import { landingOf } from "../../core/bossFighting";
 import { bossObjects, boxesOf, findBoss, homeOf, setupOf, type Box } from "../../core/bossState";
 import { peacefulBosses, type PeacefulBoss } from "../../core/peaceful";
@@ -11,10 +11,10 @@ import { recoilAt } from "../fight/recoil";
 import type { Stage } from "../Stage";
 import { addTexture } from "../textures";
 import type { BossSprites } from "./bossEffects";
-import { isLyingIn, likelyPictures, pictureOf, poseInSea, type BossPicture, type SeaState } from "./bossLook";
+import { isLyingIn, LEAVE_SECONDS, likelyPictures, pictureOf, poseInSea, type BossPicture, type SeaState } from "./bossLook";
 import { fallAt, visibleFrom } from "./falling";
 import { createFrameStore, type FrameStore } from "./frameStore";
-import { drawPillar, drawRock, drawStump, drawWarning } from "./stonePictures";
+import * as simple from "./stonePictures";
 
 /** Ist die Figur näher als so viele Felder, wird er gemalt. Etwas früher beginnt das Vorbereiten. */
 const SHOWN_WITHIN = 60;
@@ -25,15 +25,15 @@ const KEPT_FRAMES = 260;
 const LOOKS_WITHIN = 7;
 /** Bewegt er sich in einem Schritt weiter, wurde er versetzt und gleitet nicht dorthin. */
 const TELEPORT_DISTANCE = 2;
-const FADE_SECONDS = 0.5;
-/** In dieser Farbe verglüht er. Weiß gehört der Gefahr. */
-const AFTERGLOW = 0xffd9a8;
+/** So viele Felder geht er noch weiter, bis man ihn nicht mehr sieht. */
+const LEAVES_AHEAD = 1.5;
 const COMPANY_FPS = 16;
 /** So oft in der Sekunde staubt es, wenn er rollt. */
 const DUST_PER_SECOND = 26;
 
 const ROCK = "boss-stein";
 const PILLAR_WIDTH_FIELDS = 2;
+const SIMPLE_STONES: BossStonesArt = { pillar: simple.drawPillar, stump: simple.drawStump, rock: simple.drawRock, warning: simple.drawWarning };
 
 type Image = Phaser.GameObjects.Image;
 
@@ -56,7 +56,8 @@ interface Shown {
   sea: SeaState;
   sinceHit: number;
   recoil: { readonly side: number; age: number };
-  sinceGone: number;
+  /** Seit wann er tut, was er gerade tut. */
+  sinceBegun: number;
   /** Wo er gerade gezeigt wird, in Feldern. */
   at: Vec2;
   /** So lag der Rumpf, als er brach. */
@@ -92,13 +93,6 @@ export class BossLayer implements BossSprites {
     if (!shown) return;
     shown.recoil = { side, age: 0 };
     if (isHurt) shown.sinceHit = 0;
-  }
-
-  vanish(id: ObjectId): void {
-    const shown = this.shown.get(id);
-    if (!shown) return;
-    shown.sinceGone = 0;
-    shown.sprite.setTint(AFTERGLOW).setTintMode(Phaser.TintModes.FILL);
   }
 
   boxOf(id: ObjectId): Box | undefined {
@@ -137,10 +131,10 @@ export class BossLayer implements BossSprites {
         this.hide(object.id);
         continue;
       }
-      const shown = this.shown.get(object.id) ?? this.add(object, { x, y });
+      const shown = this.shown.get(object.id) ?? this.add(object, { x, y }, stores.art.stones);
       if (distance > SHOWN_WITHIN) this.hide(object.id);
       else {
-        this.showStones(object, def, boss, shown, blend);
+        this.showStones(object, def, boss, shown, blend, stores.art.stones);
         if (boss) this.showFighting(boss, def, stores, shown, { seconds, blend, isNewStep });
         else if (calm) this.showCalm(calm, stores, shown, seconds);
         else for (const image of [shown.sprite, shown.danger, shown.company, shown.wreck]) image.setVisible(false);
@@ -153,6 +147,7 @@ export class BossLayer implements BossSprites {
     const { action, facing, position } = boss;
     const doing = [boss.mode, boss.section, action.phase, action.attack].join();
     if (doing !== shown.doing || action.elapsedSeconds < shown.elapsed) {
+      shown.sinceBegun = shown.doing === "" ? Infinity : 0;
       shown.doing = doing;
       shown.way = 0;
       shown.wasLying = isLyingIn(shown.pose);
@@ -163,16 +158,18 @@ export class BossLayer implements BossSprites {
       shown.way += Math.abs(step) > TELEPORT_DISTANCE ? 0 : step;
       shown.now = position;
     }
-    const picture = pictureOf(boss, def, { sinceHit: shown.sinceHit, seconds: this.seconds, way: shown.way, wasLying: shown.wasLying, impactFrame: shown.rollFrame }, art.frames);
+    const picture = pictureOf(boss, def, { sinceHit: shown.sinceHit, seconds: this.seconds, way: shown.way, wasLying: shown.wasLying, impactFrame: shown.rollFrame, sinceBegun: shown.sinceBegun }, art.frames);
     shown.sinceHit += seconds;
+    shown.sinceBegun += seconds;
     shown.recoil.age += seconds;
     shown.company.setVisible(false);
     if (picture) {
       const from = Math.hypot(position.x - shown.before.x, position.y - shown.before.y) > TELEPORT_DISTANCE ? position : shown.before;
       shown.at = { x: from.x + (position.x - from.x) * blend, y: from.y + (position.y - from.y) * blend };
+      if (boss.mode === "settled" && boss.fate === "release") this.leave(shown, facing === "left" ? -1 : 1);
       this.place(shown, frames, picture, facing === "left", recoilAt(shown.recoil.age, shown.recoil.side));
       if (picture.look.pose === "roll") this.raiseDust(shown, facing === "left" ? 1 : -1, seconds);
-    } else this.fade(shown, seconds);
+    } else for (const image of [shown.sprite, shown.danger]) image.setVisible(false);
     this.showWreck(boss, frames, shown, picture);
   }
 
@@ -217,14 +214,15 @@ export class BossLayer implements BossSprites {
     this.burst({ at: { x: at.x + behind * 1.5, y: at.y - 0.1 }, count: 2, colors: DUST, velocity: { x: behind * 2, y: -1.5 }, spread: 1.5, seconds: 0.55, size: 2, weight: 0 });
   }
 
-  private fade(shown: Shown, seconds: number): void {
-    shown.danger.setVisible(false);
-    shown.sinceGone += seconds;
-    shown.sprite.setAlpha(Math.max(0, 1 - shown.sinceGone / FADE_SECONDS)).setVisible(shown.sinceGone < FADE_SECONDS);
+  /** Er geht einfach weiter ins Wasser, bis man ihn nicht mehr sieht. */
+  private leave(shown: Shown, side: number): void {
+    const share = Math.min(1, shown.sinceBegun / LEAVE_SECONDS);
+    shown.at = { x: shown.at.x + side * LEAVES_AHEAD * share, y: shown.at.y };
+    shown.sprite.setAlpha(Math.min(1, 2.2 * (1 - share)));
   }
 
   /** Säulen stehen schon, solange das Meer noch da ist. Was sich löst, rieselt erst und warnt am Boden, dann fällt es. */
-  private showStones(object: BossObject, def: BossDef, boss: BossState | undefined, shown: Shown, blend: number): void {
+  private showStones(object: BossObject, def: BossDef, boss: BossState | undefined, shown: Shown, blend: number, stones?: BossStonesArt): void {
     const { world } = this.session;
     const top = object.arena.y * TILE_SIZE;
     const total = def.rocks?.fallSeconds ?? 1;
@@ -246,7 +244,7 @@ export class BossLayer implements BossSprites {
       warning.setAlpha(strength);
     }
     const loose = falling.filter(({ pillar }) => pillar === undefined);
-    while (shown.rocks.length < loose.length) shown.rocks.push(this.addRock(def, shown.rocks.length));
+    while (shown.rocks.length < loose.length) shown.rocks.push(this.addRock(def, shown.rocks.length, stones));
     for (const [index, { rock, warning }] of shown.rocks.entries()) {
       const found = loose[index];
       rock.setVisible(found !== undefined);
@@ -264,7 +262,7 @@ export class BossLayer implements BossSprites {
     const waiting: BossState | undefined = boss;
     if (!waiting) return this.calmWishes(art, shown);
     const { mode, section, attacks, bumps, wetSeconds, crust, wreckX } = waiting;
-    const key = [mode === "waiting", section, attacks === 0, bumps, wetSeconds > 0, crust?.hits, (crust?.brokenSeconds ?? 0) > 0, wreckX !== undefined].join();
+    const key = [mode, section, attacks === 0, bumps, wetSeconds > 0, crust?.hits, (crust?.brokenSeconds ?? 0) > 0, wreckX !== undefined].join();
     if (shown.wishes.key !== key) shown.wishes = { key, pictures: likelyPictures(waiting, def, art.frames) };
     return shown.wishes.pictures;
   }
@@ -284,15 +282,15 @@ export class BossLayer implements BossSprites {
     for (const image of [sprite, danger, wreck, company, ...pillars.flatMap(({ whole, stump, warning }) => [whole, stump, warning]), ...rocks.flatMap(({ rock, warning }) => [rock, warning])]) image.setVisible(false);
   }
 
-  private add(object: BossObject, position: Vec2): Shown {
+  private add(object: BossObject, position: Vec2, stones = SIMPLE_STONES): Shown {
     const image = (depth: number, texture = "__DEFAULT") => this.stage.put(this.scene.add.image(0, 0, texture).setVisible(false), depth);
     const floor = homeOf(object).y * TILE_SIZE;
     const pillars = (object.pillars ?? []).map((x, index) => {
       const names = { whole: `boss-saeule-${object.id}-${index}`, stump: `boss-stumpf-${object.id}-${index}`, warning: "boss-warnung-saeule" };
       const height = floor - object.arena.y * TILE_SIZE;
-      this.texture(names.whole, () => drawPillar(height, index + 1));
-      this.texture(names.stump, () => drawStump(index + 1));
-      this.texture(names.warning, () => drawWarning(PILLAR_WIDTH_FIELDS * TILE_SIZE));
+      this.texture(names.whole, () => stones.pillar(height, index + 1));
+      this.texture(names.stump, () => stones.stump(index + 1));
+      this.texture(names.warning, () => stones.warning(PILLAR_WIDTH_FIELDS * TILE_SIZE));
       const at = (depth: number, name: string) => image(depth, name).setOrigin(0.5, 1).setPosition(this.snap(x * TILE_SIZE), this.snap(floor));
       return { whole: at(DEPTH.figures - 0.4, names.whole), stump: at(DEPTH.figures - 0.4, names.stump), warning: at(DEPTH.danger, names.warning) };
     });
@@ -306,7 +304,7 @@ export class BossLayer implements BossSprites {
       before: position, now: position, at: position,
       way: 0, doing: "", elapsed: 0, wasLying: false, pose: "", rollFrame: 0,
       sea: { up: 0, peekSince: null },
-      sinceHit: Infinity, sinceGone: Infinity, recoil: { side: 1, age: Infinity },
+      sinceHit: Infinity, sinceBegun: Infinity, recoil: { side: 1, age: Infinity },
       wreckFlip: null,
       wishes: { key: "", pictures: [] },
     };
@@ -314,10 +312,10 @@ export class BossLayer implements BossSprites {
     return shown;
   }
 
-  private addRock({ rocks }: BossDef, index: number): Shown["rocks"][number] {
+  private addRock({ rocks }: BossDef, index: number, stones = SIMPLE_STONES): Shown["rocks"][number] {
     const kind = `${ROCK}-${index % 3}`;
-    this.texture(kind, () => drawRock(index % 3));
-    this.texture(`${ROCK}-warnung`, () => drawWarning((rocks?.width ?? 1) * TILE_SIZE));
+    this.texture(kind, () => stones.rock(index % 3));
+    this.texture(`${ROCK}-warnung`, () => stones.warning((rocks?.width ?? 1) * TILE_SIZE));
     return {
       rock: this.stage.put(this.scene.add.image(0, 0, kind), DEPTH.danger + 0.1),
       warning: this.stage.put(this.scene.add.image(0, 0, `${ROCK}-warnung`).setOrigin(0.5, 1), DEPTH.danger),

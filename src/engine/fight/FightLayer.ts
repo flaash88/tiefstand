@@ -1,5 +1,5 @@
 import type * as Phaser from "phaser";
-import { STEP_SECONDS, TILE_SIZE, type ArtProvider, type EffectKind, type GameContent, type HarpoonState, type PlayerId, type PlayerState, type ProjectileKind, type ProjectileState, type StrandedState, type Vec2, type ViewRect } from "../../contracts";
+import { STEP_SECONDS, TILE_SIZE, type ArtProvider, type EffectKind, type GameContent, type HarpoonState, type ItemId, type PlayerId, type PlayerState, type ProjectileKind, type ProjectileState, type StrandedState, type Vec2, type ViewRect } from "../../contracts";
 import { handOf } from "../../core/fighter";
 import { harpoonOf } from "../../core/striking";
 import type { GameSession } from "../../core/soloSession";
@@ -16,7 +16,7 @@ import { bounceAt, bouncesOff, clearOf, headingOf, poseOf, type Pose } from "./b
 import { LootLayer } from "./LootLayer";
 import { DUST, GAIN, PAIN, SALT, SHELL, SLIME, STONE, WATER } from "./colors";
 import { Particles, type Burst } from "./Particles";
-import { figureOf, HURT_SECONDS, watchHarpoon, type FigureNow } from "./figureAction";
+import { figureOf, HURT_SECONDS, raisingBy, ropesOf, watchHarpoon, type FigureNow } from "./figureAction";
 import { drawGlow, drawPickaxe } from "./pictures";
 import { recoilAt } from "./recoil";
 import { StrandedLayer } from "./StrandedLayer";
@@ -64,6 +64,8 @@ interface Shown {
   hurtSeconds: number;
   /** Seit dem letzten Schlag hat sie einen Angriff abgefangen. */
   hasCaught: boolean;
+  /** Was sie zuletzt vor sich in den Boden gerammt hat, und wann. */
+  placed: { readonly gadget: ItemId; age: number } | null;
   /** Rückstoß: Seite, zu der es sie schiebt, und Zeit seit dem Treffer. */
   recoil: { readonly side: number; age: number };
   /** Ihr letzter Treffer auf eine Kruste: Seite, zu der die Harpune abprallt, und Zeit seitdem. */
@@ -108,7 +110,7 @@ export class FightLayer {
       this.particles.burst({ at, count: 4, colors: GAIN, velocity: { x: 0, y: -1.2 }, spread: 1.6, seconds: 0.3, weight: 0 }),
     );
     this.gifts = new GiftLayer(scene, stage, session, snap, art);
-    this.gadgets = new GadgetLayer(scene, stage, session, snap, (id) => this.stranded.middleOf(id));
+    this.gadgets = new GadgetLayer(scene, stage, session, snap, (id) => this.stranded.middleOf(id), art.gadgets);
     this.incoming = new IncomingLayer(scene, stage, session, art.incoming);
     if (!this.content.tuning.combat) return;
     addTexture(scene.textures, GLOW, drawGlow());
@@ -136,8 +138,9 @@ export class FightLayer {
 
   /** Was die Figur gerade tut und in der Hand hat. */
   nowOf(player: PlayerState): FigureNow {
-    const { hurtSeconds = 0, sinceCatch = Infinity, isHarpoonOut = false, hasCaught = false } = this.figures.get(player.id) ?? {};
-    return figureOf(this.content, player, { hurtSeconds, hasCaught, ...watchHarpoon(this.session.state, player.id, { sinceCatch, isHarpoonOut }) });
+    const { hurtSeconds = 0, sinceCatch = Infinity, isHarpoonOut = false, hasCaught = false, placed = null } = this.figures.get(player.id) ?? {};
+    const { state, world } = this.session;
+    return figureOf(this.content, player, { hurtSeconds, hasCaught, placed, raising: raisingBy(this.content, state, player), ropes: ropesOf(state, world, player), ...watchHarpoon(this.session.state, player.id, { sinceCatch, isHarpoonOut }) });
   }
 
   /** Stellt alles zur Figur `sprite`, die dieses Bild an `feet` steht. */
@@ -169,7 +172,8 @@ export class FightLayer {
   update(lapse: number, ran: number, pendingSeconds: number, view: ViewRect, coverOf: () => ViewRect | null): void {
     this.shakeLeft = Math.max(0, this.shakeLeft - lapse);
     const seconds = ran;
-    for (const { recoil, hit, bounce } of this.figures.values()) {
+    for (const { recoil, hit, bounce, placed } of this.figures.values()) {
+      if (placed) placed.age += seconds;
       recoil.age += seconds;
       bounce.age += seconds;
       hit.age += seconds;
@@ -276,14 +280,26 @@ export class FightLayer {
     const { events } = this.session;
     const chip = (at: Vec2, count: number) => this.particles.burst({ at, count, colors: STONE, velocity: { x: 0, y: -3 }, spread: 3, seconds: 0.35 });
     const dust = (x: number, y: number, count: number) => this.particles.burst({ at: { x: x + 0.5, y: y + 0.9 }, count, colors: DUST, velocity: { x: 0, y: -0.8 }, spread: 2.6, seconds: 0.4, size: 2, weight: 0 });
-    events.on("clampSet", ({ at }) => chip(at, 9));
+    const place = (player: PlayerId, gadget: ItemId) => {
+      const shown = this.figures.get(player);
+      if (shown) shown.placed = { gadget, age: 0 };
+    };
+    events.on("clampSet", ({ at, player, gadget }) => {
+      place(player, gadget);
+      chip(at, 9);
+    });
     events.on("clampLoosened", ({ at }) => chip(at, 4));
-    events.on("wedgeSet", ({ x, y }) => dust(x, y, 8));
+    events.on("wedgeSet", ({ x, y, player, gadget }) => {
+      place(player, gadget);
+      dust(x, y, 8);
+    });
     events.on("wedgeRaised", ({ placed }) => {
       const wedge = this.session.state.placed?.find(({ id }) => id === placed);
       if (wedge) dust(wedge.x, wedge.y, 6);
     });
-    events.on("wedgeFolded", ({ at }) => {
+    events.on("wedgeFolded", ({ at, placed }) => {
+      this.gadgets.fold(placed, at.x);
+      this.hold(HIT_STOP_SECONDS);
       dust(at.x - 0.5, at.y - 1, 16);
       this.rattle(1.5);
     });
@@ -406,7 +422,7 @@ export class FightLayer {
   private add(id: PlayerId): Shown {
     const line = this.stage.put(this.scene.add.rectangle(0, 0, 1, 1, 0xd8c8a0).setOrigin(0, 0.5), DEPTH.figures);
     const pickaxe = Array.from({ length: TRAIL + 1 }, () => this.stage.put(this.scene.add.image(0, 0, PICKAXE).setOrigin(0.06, 0.5).setVisible(false), DEPTH.particles + 0.1));
-    const shown: Shown = { line, grip: { x: 0, y: 0 }, pickaxe, hit: { at: { x: 0, y: 0 }, age: Infinity }, isHarpoonOut: false, sinceCatch: Infinity, hurtSeconds: 0, hasCaught: false, recoil: { side: 1, age: Infinity }, bounce: { side: 1, age: Infinity } };
+    const shown: Shown = { line, grip: { x: 0, y: 0 }, pickaxe, hit: { at: { x: 0, y: 0 }, age: Infinity }, isHarpoonOut: false, sinceCatch: Infinity, hurtSeconds: 0, hasCaught: false, placed: null, recoil: { side: 1, age: Infinity }, bounce: { side: 1, age: Infinity } };
     this.figures.set(id, shown);
     return shown;
   }
