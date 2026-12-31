@@ -4,7 +4,7 @@ import type { AttackAction, ProjectileKind, SpeciesDef } from "./combat";
 import type { ItemDef, MapObject, TileDef } from "./content";
 import type { LandscapeArt } from "./landscape";
 import type { PlayerPose } from "./player";
-import type { ItemId, Vec2 } from "./world";
+import type { ItemId, TileId, Vec2 } from "./world";
 
 /**
  * Grafik ist reine Pixelberechnung: Die Funktionen liefern Bilddaten, die Engine macht Texturen daraus.
@@ -236,6 +236,12 @@ export interface ArtProvider {
    * Engine setzt das Bild davor. Fehlt es, gehört jede Kachel zum Gelände.
    */
   isPiece?(tile: TileDef): boolean;
+  /**
+   * Bilder, während aus der Kachel `from` die Kachel `to` wird, etwa eine Tür, die aufschwingt. Sie laufen einmal ab, je Bild 0,05 s,
+   * und stehen mittig auf der Unterkante des Felds aus `tileTurned`. Solange sie laufen, ersetzen sie dort die Kacheln, so hoch wie
+   * das Bild. Fehlt es oder ist die Liste leer, wechselt die Kachel sofort.
+   */
+  drawTurn?(from: TileId, to: TileId, wet: boolean): readonly PixelImage[];
   /** Einzelbilder einer Bewegung, Blick nach rechts, alle gleich groß. Füße stehen mittig auf der Unterkante. */
   drawPlayer(pose: PlayerPose, look: PlayerLook): readonly PixelImage[];
   /** Steht mittig auf der Unterkante des Feldes. `null`: Dieses Objekt ist unsichtbar. */

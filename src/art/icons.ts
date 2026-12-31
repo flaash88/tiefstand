@@ -576,6 +576,18 @@ const GLYPHS: Readonly<Record<GlyphName, readonly string[]>> = {
   ],
 };
 
+/** Werkplätze, für das Craften-Fenster. */
+export type StationSign = "hand" | "workbench" | "sewing-table" | "kitchen";
+const STATION: Palette = { k: 0x1b232c, i: 0xc0ccd3, s: 0x5b6b78, l: 0xd3ab78, m: 0xa97b4f, d: 0x7d5838, c: 0xf5efdd, e: 0xb3a98f, a: 0xffb347, r: 0xb2583a, h: 0xfff3c8, g: 0x4fa36a };
+const STATIONS: Readonly<Record<StationSign, readonly string[]>> = {
+  hand: ["............", "....kkkk....", "...kckckk...", "...kckckckk.", "...kckckckck", ".kkkccccccck", "kcckccccccck", "kcccccccccek", ".kccccccceek", "..kccccceek.", "...keeeeek..", "...kkkkkkk.."],
+  workbench: [".......kkk..", "......ksisk.", ".kk...kiksk.", "kisk...kdk..", ".kiskkkkdkkk", "kllllllllllk", "kmmmmmmmmmdk", "kkkkkkkkkkkk", ".kmdk..kmdk.", ".kmdkkkkmdk.", ".kmdkddkmdk.", ".kkkk..kkkk."],
+  "sewing-table": ["..........r.", ".kkkkkkkkkrk", ".kaakaakkkik", ".kk....kkkkk", ".ik.ccckkkk.", ".icceccckakk", "kllllllllllk", "kkkkkkkkkkkk", ".ks..ii..sk.", ".ks.i..i.sk.", ".ks..ii..sk.", ".kkkkkkkkkk."],
+  kitchen: ["...c...c....", "....c...c...", "...c...c....", ".kkkkkkkkk..", "ksiiiiiiiskk", "kssggggsssik", ".ksssssssskk", "..kkkkkkkk..", "..krahhark..", ".kdrraarrdk.", ".kddkkkkddk.", ".kkkk..kkkk."],
+};
+/** `null`: Für diesen Werkplatz gibt es noch kein Symbol. */
+export const drawStation = (station: string): PixelImage | null => (Object.hasOwn(STATIONS, station) ? fromRows(STATIONS[station as StationSign], STATION) : null);
+
 export function drawGlyph(name: GlyphName): PixelImage {
   return fromRows(GLYPHS[name], SALT);
 }
