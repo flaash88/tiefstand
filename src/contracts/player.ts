@@ -6,7 +6,7 @@ import type { InputFrame } from "./input";
 import type { InventoryState } from "./inventory";
 import type { PlacedId } from "./placed";
 import type { SleepUntil } from "./time";
-import type { ItemId, ObjectId, PlayerId, TilePos, Vec2 } from "./world";
+import type { ItemId, ObjectId, PlayerId, TileId, TilePos, Vec2 } from "./world";
 
 /** Darauf ist der Code ausgelegt. Versprochen und getestet sind zwei. */
 export const MAX_PLAYERS = 4;
@@ -142,11 +142,17 @@ export interface PlayerControl {
  */
 export type BuildProblem = "tooFar" | "blocked" | "occupied" | "someoneThere" | "enemyNear" | "protected" | "wet" | "noSupport";
 
+export interface BuiltTile extends TilePos {
+  readonly tile: TileId;
+}
+
 export interface BuildPreview {
   readonly at: TilePos;
   readonly item: ItemId;
   /** `null`: Es geht. */
   readonly problem: BuildProblem | null;
+  /** Diese Kacheln entstünden, `at` zuerst. Bei einem Ding mit eigenem Zustand fehlt es. */
+  readonly tiles?: readonly BuiltTile[];
 }
 
 export interface Rope {
@@ -186,6 +192,11 @@ export interface PlayerFocus {
    * ob ein Klick benutzen oder bauen soll.
    */
   readonly aimedObject?: ObjectId | null;
+  /**
+   * Bauteil in Reichweite, das `interact` umstellt, siehe `TileDef.turnsTo`: die Tür, ein Wegzeichen. Dann ist `nearbyObject` immer
+   * `null`. Bei zwei Feldern Höhe ist es das untere. `isAimed`: Der Zielpunkt liegt darauf, ein Klick darf es also benutzen.
+   */
+  readonly nearbyTile?: (BuiltTile & { readonly isAimed: boolean }) | null;
   /** Rastplatz in Reichweite, an dem `interact` ausruhen lässt. Solange `isThreatened` gilt, ist es keiner. */
   readonly nearbyRestPlace?: PlacedId | null;
   /**

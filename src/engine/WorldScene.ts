@@ -10,6 +10,7 @@ import {
   type PlayerId,
   type PlayerState,
   type SwimGaze,
+  type TileDef,
   type Vec2,
 } from "../contracts";
 import type { LocateWorld } from "../contracts/modules";
@@ -18,6 +19,7 @@ import type { GameSession } from "../core/soloSession";
 import { drynessOf } from "../core/water";
 import { createWorld } from "../core/world";
 import { BundleLayer } from "./BundleLayer";
+import { LampLayer } from "./LampLayer";
 import { PlacedLayer } from "./PlacedLayer";
 import { createCaveCamera } from "./caveCamera";
 import { createJumpCamera, keepInView } from "./jumpCamera";
@@ -80,6 +82,7 @@ export class WorldScene extends Phaser.Scene {
   private objects!: ObjectLayer;
   private bundles!: BundleLayer;
   private placed!: PlacedLayer;
+  private lamps!: LampLayer;
   private water!: WaterLayer;
   private target!: TargetMarker;
   private fight!: FightLayer;
@@ -118,19 +121,21 @@ export class WorldScene extends Phaser.Scene {
     const { content } = this.session;
     addTileTexture(this.textures, content.tiles, this.art);
     const { landscape } = this.art;
+    const isPiece = (tile: TileDef) => this.art.isPiece?.(tile) ?? false;
     this.stage = new Stage(this, this.painter && landscape ? farLayers(landscape) : [], landscape ? frontLayers(landscape) : []);
     if (landscape && this.painter) {
       const worldOf = createWorld(content.map, content.tiles);
-      this.landscape = new Landscape(this, this.stage, landscape, this.painter, content, worldOf, (value) => this.snap(value));
+      this.landscape = new Landscape(this, this.stage, landscape, this.painter, content, worldOf, (value) => this.snap(value), isPiece);
       this.curtain = this.add.rectangle(0, 0, 1, 1, this.game.config.backgroundColor.color).setOrigin(0, 0).setDepth(DEPTH.curtain);
       // Bis der Vorhang aufgeht, bleibt nur die Hintergrundfarbe. Die Welt dahinter zu zeichnen, nähme den Malern die Zeit.
       this.sys.setVisible(false);
     }
     this.tiles = new TileLayer(this, this.stage, this.landscape);
     this.objects = new ObjectLayer(this, this.stage, this.art, content.map.objects, (object) => this.landscape?.depthOf(object) ?? DEPTH.objects);
+    this.lamps = new LampLayer(this, this.stage, () => this.lessMotion.matches);
     this.placed = new PlacedLayer(this, this.stage, this.session);
     this.bundles = new BundleLayer(this, this.stage, this.session, this.art.drawBundle?.(), (value) => this.snap(value));
-    this.water = new WaterLayer(this, this.stage, (value) => this.snap(value));
+    this.water = new WaterLayer(this, this.stage, (value) => this.snap(value), isPiece);
     this.target = new TargetMarker(this, DEPTH.target);
     this.fight = new FightLayer(this, this.stage, this.session, (value) => this.snap(value), () => this.lessMotion.matches, this.art, (seconds) => this.clock.hold(seconds));
     this.createFigures();
@@ -158,6 +163,7 @@ export class WorldScene extends Phaser.Scene {
     const layers = this.landscape?.update({ area, rect, seconds, world, state, moment, colors, mouths: this.mouths() });
     this.tiles.update(area, world, state);
     this.objects.update(area, state, state.players.find(({ id }) => id === this.session.localPlayer));
+    this.lamps.update(area, world, state, seconds, this.art.landscape?.layerAlpha("night", moment) ?? 0);
     this.placed.update(seconds);
     this.bundles.update(seconds, deltaMs / 1000);
     this.water.update(area, world, state, colors);
@@ -384,12 +390,13 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private showTarget(): void {
-    const { content, localPlayer, world } = this.session;
+    const { localPlayer, world } = this.session;
     const focus = this.session.focusOf(localPlayer);
     // Auf freiem Feld wird gebaut, sonst abgebaut.
     const preview = focus.buildPreview;
-    const item = content.items.find(({ id }) => id === preview?.item);
-    this.target.update(focus, preview && item?.kind === "placeable" ? { tile: item.places, isWet: world.isWet(preview.at.x, preview.at.y) } : null);
+    const { targetTile } = focus;
+    const isTall = targetTile !== null && world.defAt(targetTile.x, targetTile.y)?.carries !== undefined;
+    this.target.update(focus, preview?.tiles ? { tiles: preview.tiles, isWet: world.isWet(preview.at.x, preview.at.y) } : null, isTall);
   }
 
   /** Später dazukommende Mitspieler kommen mit F5. */

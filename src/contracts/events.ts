@@ -72,6 +72,10 @@ export interface GameEventMap {
   /** „Ich stecke fest“ hat die Figur versetzt. */
   playerUnstuck: ByPlayer & { from: Vec2; to: Vec2 };
   tileBuilt: ByPlayer & TilePos & { tile: TileId };
+  /** Tür geöffnet oder geschlossen, Wegzeichen gedreht. Bei zwei Feldern Höhe zählt das untere. */
+  tileTurned: ByPlayer & TilePos & { from: TileId; to: TileId };
+  /** Die Tür geht nicht zu, weil jemand oder etwas darin steht. */
+  tileTurnBlocked: ByPlayer & TilePos & { tile: TileId };
 
   playerJumped: ByPlayer;
   /** `speed` in Feldern pro Sekunde beim Aufkommen. */

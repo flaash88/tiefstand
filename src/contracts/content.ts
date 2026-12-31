@@ -53,6 +53,17 @@ export interface TileDef {
   readonly whenDry?: TileId;
   /** Wächst so viele Tage nach dem Abbauen wieder nach. Fehlt es, bleibt abgebaut, was abgebaut ist. */
   readonly regrowDays?: number;
+  /** Steht auf dem Feld darunter: Lässt sich nur auf festem Boden setzen, und baut jemand den Boden ab, kommt es mit zurück in die Tasche. */
+  readonly stands?: boolean;
+  /**
+   * Untere Hälfte von etwas, das zwei Felder hoch ist: Diese Kachel steht immer direkt darüber. Gesetzt, benutzt und abgebaut wird
+   * beides zusammen, `mining` zählt unten. Beide Hälften haben `stands`.
+   */
+  readonly carries?: TileId;
+  /** Mit `interact` wird daraus diese Kachel, etwa aus der geschlossenen Tür die offene. */
+  readonly turnsTo?: TileId;
+  /** Leuchtet warm, so viele Felder weit. Um Ecken reicht es weniger weit, durch Wände nicht. */
+  readonly light?: number;
 }
 
 export interface TileMining {
@@ -87,6 +98,8 @@ export interface ToolDef extends ItemBase {
 export interface PlaceableDef extends ItemBase {
   readonly kind: "placeable";
   readonly places: TileId;
+  /** Schaut die Figur beim Setzen nach links, wird es stattdessen diese Kachel. */
+  readonly mirrored?: TileId;
 }
 
 /** Ein Ding mit eigenem Zustand, das man wie ein Bauteil wählt und aufstellt, siehe `PlacedState`. */

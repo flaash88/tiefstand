@@ -54,6 +54,16 @@ Alle drei beginnen mit einem `Cue` und nutzen dieselben Bausteine aus `src/contr
 **Damit keine Quest hängt:** Ein verpasster Moment kommt nicht wieder. Kann etwas schon vorher passiert sein, etwa
 das Öffnen der Schleuse, dann `when` statt `on` verwenden. Kann es zu spät werden, braucht die Quest `missed`.
 
+**Was man baut**, besteht aus einer Kachel und einem Ding mit `kind: "placeable"`. Dafür gibt es in `kacheln.json`:
+
+- `stands`: braucht festen Boden und kommt mit ihm zurück in die Tasche.
+- `carries`: Das Ding ist zwei Felder hoch, diese Kachel steht darüber. Auch sie braucht `stands`.
+- `turnsTo`: Mit E wird daraus diese Kachel, etwa aus der Tür die offene Tür. Die Kette muss im Kreis führen.
+- `light`: leuchtet so viele Felder weit, höchstens 12.
+
+`mirrored` beim Ding ist die Kachel, wenn die Figur nach links schaut. Werkplätze stehen in `rezepte.json` unter `stations`, ihr Name in
+`texte/oberflaeche.json`. Mit der Bedingung `stationBuilt` erscheint ein Kartenobjekt, sobald der Werkplatz steht.
+
 **Folgen sichtbar machen:** Ein Objekt der Karte mit `when` ist nur da, solange die Bedingungen gelten.
 
 Jeder Questschritt nennt ein Ziel (`target`) oder einen Grund zu warten (`waitsFor`). Ein bekannter Ort

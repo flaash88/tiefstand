@@ -2,10 +2,16 @@
   "recipes": [
     {"id": "ladder", "station": "anywhere", "cost": [{"item": "driftwood", "count": 1}], "result": {"item": "ladder", "count": 2}},
     {"id": "pickaxe", "station": "harbor", "cost": [{"item": "driftwood", "count": 1}, {"item": "limestone", "count": 2}], "result": {"item": "pickaxe", "count": 1}},
-    {"id": "air-pouch", "station": "harbor", "cost": [{"item": "sailcloth", "count": 2}, {"item": "algae-fiber", "count": 2}], "result": {"item": "air-pouch", "count": 1}},
+    {"id": "air-pouch", "station": "harbor", "cost": [{"item": "sailcloth", "count": 2}, {"item": "algae-fiber", "count": 2}], "result": {"item": "air-pouch", "count": 1}, "needs": "sewing-table"},
     {"id": "plank-platform", "station": "anywhere", "cost": [{"item": "driftwood", "count": 2}], "result": {"item": "plank-platform", "count": 2}},
     {"id": "sluice-bracket", "station": "harbor", "cost": [{"item": "scrap-metal", "count": 1}, {"item": "limestone", "count": 1}], "result": {"item": "sluice-bracket", "count": 1}},
     {"id": "reef-block", "station": "anywhere", "cost": [{"item": "coral-fragment", "count": 2}], "result": {"item": "reef-block", "count": 1}},
+    {"id": "limestone-wall", "station": "anywhere", "group": "building", "cost": [{"item": "limestone", "count": 1}], "result": {"item": "limestone-wall", "count": 2}},
+    {"id": "wood-wall", "station": "anywhere", "group": "building", "cost": [{"item": "driftwood", "count": 1}], "result": {"item": "wood-wall", "count": 2}},
+    {"id": "door", "station": "anywhere", "group": "building", "cost": [{"item": "driftwood", "count": 2}], "result": {"item": "door", "count": 1}},
+    {"id": "railing", "station": "anywhere", "group": "building", "cost": [{"item": "driftwood", "count": 1}], "result": {"item": "railing", "count": 2}},
+    {"id": "lantern", "station": "anywhere", "group": "building", "cost": [{"item": "scrap-metal", "count": 1}, {"item": "algae-fiber", "count": 2}], "result": {"item": "lantern", "count": 1}},
+    {"id": "waymark", "station": "anywhere", "group": "building", "cost": [{"item": "limestone", "count": 1}], "result": {"item": "waymark", "count": 3}},
     {"id": "boat-hook", "station": "harbor", "group": "weapon", "cost": [{"item": "driftwood", "count": 2}, {"item": "scrap-metal", "count": 2}], "result": {"item": "boat-hook", "count": 1}},
     {"id": "salt-hammer", "station": "harbor", "group": "weapon", "cost": [{"item": "limestone", "count": 4}, {"item": "driftwood", "count": 2}], "result": {"item": "salt-hammer", "count": 1}},
     {"id": "harpoon", "station": "harbor", "group": "weapon", "cost": [{"item": "scrap-metal", "count": 2}, {"item": "algae-fiber", "count": 2}], "result": {"item": "harpoon", "count": 1}},
@@ -14,6 +20,7 @@
     {"id": "algae-soup", "station": "harbor", "group": "food", "cost": [{"item": "algae-fiber", "count": 2}, {"item": "salt", "count": 1}], "result": {"item": "algae-soup", "count": 1}, "needs": "kitchen"}
   ],
   "stations": [
+    {"id": "sewing-table", "cost": [{"item": "driftwood", "count": 4}, {"item": "sailcloth", "count": 2}]},
     {"id": "kitchen", "cost": [{"item": "limestone", "count": 6}, {"item": "scrap-metal", "count": 2}]}
   ]
 }

@@ -18,6 +18,14 @@ const MATERIALS: Readonly<Record<TileId, Material>> = {
   planks: "wood",
   "harbor-deck": "wood",
   ladder: "wood",
+  "wood-wall": "wood",
+  door: "wood",
+  "door-top": "wood",
+  "door-open": "wood",
+  "door-open-top": "wood",
+  railing: "wood",
+  lantern: "wood",
+  ...Object.fromEntries(["right", "down", "left", "up"].map((way) => [`waymark-${way}`, "coral"])),
 };
 /** Unbekannte Kacheln klingen nach Fels, davon gibt es am meisten. */
 export const materialOf = (tile: TileId | null): Material => MATERIALS[tile ?? ""] ?? "stone";

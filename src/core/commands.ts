@@ -11,6 +11,7 @@ import {
   type PlayerState,
   type RecipeId,
   type SluiceObject,
+  type StationId,
   type TuneRadioCommand,
 } from "../contracts";
 import { chooseFate, withdrawFates } from "./bossFate";
@@ -75,7 +76,7 @@ function execute(step: Step, player: PlayerState, command: GameCommand): Command
     case "removeMapSign":
       return removeMapSign(step, command.at);
     case "buildStation":
-      return "notImplemented";
+      return buildStation(step, player, command.station);
   }
 }
 
@@ -94,6 +95,21 @@ function craft(step: Step, player: PlayerState, id: RecipeId): CommandFailure | 
   updatePlayer(step, player.id, { ...paid, inventory: addItems(paid.inventory, recipe.result) });
   emit(step, "itemCrafted", { player: player.id, recipe: id, result: recipe.result });
   if (isGear) fillEmptySlot(step, player.id, made);
+  return null;
+}
+
+/** Einmal für alle, und wer es bezahlt, ist egal. */
+function buildStation(step: Step, player: PlayerState, id: StationId): CommandFailure | null {
+  const station = step.content.stations?.find((candidate) => candidate.id === id);
+  if (!station) return "unknownId";
+  const { stations = [] } = step.state.progress;
+  if (stations.includes(id)) return "alreadyDone";
+  if (!isInHarbor(step.content, step.state, player)) return "wrongPlace";
+  const paid = useUp(player, station.cost);
+  if (!paid) return "missingItems";
+  updatePlayer(step, player.id, paid);
+  updateProgress(step, { stations: [...stations, id] });
+  emit(step, "stationBuilt", { player: player.id, station: id });
   return null;
 }
 

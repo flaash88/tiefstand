@@ -48,6 +48,12 @@
       "name": "Riffblock",
       "description": "Ein Stück Riff, diesmal dort, wo du es willst."
     },
+    "limestone-wall": {"name": "Kalkwand", "description": "Hält das Meer auf. Das Meer hat Zeit."},
+    "wood-wall": {"name": "Holzwand", "description": "Dahinter klingt der Wind gleich anders."},
+    "door": {"name": "Tür", "description": "Niemand hier draußen kann klopfen. Die meisten versuchen es."},
+    "railing": {"name": "Geländer", "description": "Zum Anlehnen. Zum Hinunterschauen."},
+    "lantern": {"name": "Laterne", "description": "Brennt auch dann, wenn keiner heimkommt."},
+    "waymark": {"name": "Wegzeichen", "description": "Weiß, wo es langgeht. Hat es von dir."},
     "boat-hook": {"name": "Bootshaken", "description": "Holt Dinge näher heran. Manche wollten das nicht."},
     "salt-hammer": {"name": "Salzhammer", "description": "Klopft an, bis jemand herauskommt."},
     "harpoon": {"name": "Harpune", "description": "Kommt immer zurück. Meistens nicht allein."},

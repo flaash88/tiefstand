@@ -1,4 +1,4 @@
-import type { CommandFailure, GameHandle, ItemId, PlayerState, RecipeDef, RecipeId } from "../contracts";
+import type { CommandFailure, GameHandle, ItemId, PlayerState, RecipeDef, RecipeId, StationId } from "../contracts";
 import { drawItem } from "../art/icons";
 import texts from "../../content/texte/oberflaeche.json";
 import { button, el, onRightClick, onTap, replay, setText, sizedArt as art } from "./dom";
@@ -10,7 +10,7 @@ import type { Page, PageTools } from "./page";
 import { filtersOf, moved, sectionsOf, type Filter, type Move, type Section, type SectionId } from "./recipes";
 import { drawSign } from "./signs";
 import { isHolding } from "./fight";
-import { countOf, isSingle, itemDef, itemName, ownPlayer, recipeView, timesCraftable } from "./views";
+import { costView, countOf, isPayable, isSingle, itemDef, itemName, ownPlayer, recipeView, timesCraftable } from "./views";
 
 /** So viele macht ein Rechtsklick höchstens. */
 const MANY = 5;
@@ -31,6 +31,9 @@ const MOVES: Readonly<Record<string, Move>> = {
   Home: "first",
   End: "last",
 };
+
+const STATIONS: Readonly<Record<StationId, string>> = texts.desk.stations;
+const stationName = (id: StationId) => STATIONS[id] ?? id;
 
 const isUnder = ({ node }: { readonly node: HTMLElement }) => node.matches(":hover");
 
@@ -159,6 +162,15 @@ export function createCraftPage(game: GameHandle, { tooltip, search, hands, hotb
     // Auch wenn etwas fehlt: Die Spiellogik lehnt ab, und der Hinweis sagt, warum.
     for (let times = isSingle(content, recipe.result.item) ? 1 : Math.max(1, Math.min(MANY, timesCraftable(recipe, ownPlayer(game)))); times > 0; times--) craft(recipe);
   };
+  /** Der Werkplatz, der hier im Haus für dieses Rezept noch fehlt. */
+  const missingStation = ({ needs }: RecipeDef) => (inHarbor && needs !== undefined && !stations().includes(needs) ? content.stations?.find(({ id }) => id === needs) : undefined);
+  /** Was Knopf und Taste tun: craften, und wo der Werkplatz fehlt, zuerst ihn aufbauen. */
+  function act(recipe: RecipeDef): void {
+    const station = viewOf(recipe, ownPlayer(game)).status === "owned" ? undefined : missingStation(recipe);
+    if (!station) craft(recipe);
+    else if (isPayable(station.cost, ownPlayer(game))) game.dispatch({ type: "buildStation", station: station.id });
+    else say(recipe, texts.notes.missingItems);
+  }
   const chosen = () => (selected === null ? null : (rows.get(selected)?.recipe ?? null));
 
   /* ---- Das gewählte Rezept ---- */
@@ -177,7 +189,7 @@ export function createCraftPage(game: GameHandle, { tooltip, search, hands, hotb
   const make = button("make", texts.bag.make, el("kbd", "", texts.desk.keys.craft), makeLabel);
   onTap(make, () => {
     const recipe = chosen();
-    if (recipe) craft(recipe);
+    if (recipe) act(recipe);
   });
   onRightClick(make, () => {
     const recipe = chosen();
@@ -227,12 +239,15 @@ export function createCraftPage(game: GameHandle, { tooltip, search, hands, hotb
   let said: { readonly text: string; readonly stand: string } | null = null;
   let saidTimer = 0;
   /** Ändert sich daran etwas, stimmt die Antwort nicht mehr. */
-  const standOf = (recipe: RecipeDef) => JSON.stringify([recipe.id, viewOf(recipe, ownPlayer(game)), wrongPlaceOf(recipe)]);
+  const standOf = (recipe: RecipeDef) => JSON.stringify([recipe.id, viewOf(recipe, ownPlayer(game)), wrongPlaceOf(recipe), costView(missingStation(recipe)?.cost ?? [], ownPlayer(game))]);
   function refuse(id: RecipeId, reason: CommandFailure): void {
     const recipe = chosen();
     if (recipe?.id !== id) return;
     const isOwned = viewOf(recipe, ownPlayer(game)).status === "owned";
-    said = { stand: standOf(recipe), text: isOwned ? texts.desk.oneIsEnough : (wrongPlaceOf(recipe) ?? texts.notes[reason]) };
+    say(recipe, isOwned ? texts.desk.oneIsEnough : (wrongPlaceOf(recipe) ?? texts.notes[reason]));
+  }
+  function say(recipe: RecipeDef, text: string): void {
+    said = { stand: standOf(recipe), text };
     describe();
     replay(hint, "nod");
     window.clearTimeout(saidTimer);
@@ -257,15 +272,20 @@ export function createCraftPage(game: GameHandle, { tooltip, search, hands, hotb
       setText(words, content.texts.items[item]?.description ?? "");
     }
     const player = ownPlayer(game);
-    const { cost, status } = viewOf(recipe, player);
+    const view = viewOf(recipe, player);
+    const { status } = view;
     const isOwned = status === "owned";
+    // Fehlt der Werkplatz, geht es erst um ihn: Der Knopf baut ihn auf, und darüber steht, was er kostet.
+    const station = isOwned ? undefined : missingStation(recipe);
+    const cost = station ? costView(station.cost, player) : view.cost;
+    const isReady = station ? isPayable(station.cost, player) : status === "ready";
     costs.classList.toggle("spent", isOwned);
     costs.replaceChildren(...cost.map(({ item: part, need, have }) => (isOwned ? madeOf(part, need) : costOf(part, need, have))));
-    const label = isOwned ? texts.bag.owned : texts.bag.make;
+    const label = isOwned ? texts.bag.owned : station ? texts.desk.buildStation.replace("{station}", stationName(station.id)) : texts.bag.make;
     setText(makeLabel, label);
-    make.setAttribute("aria-label", `${name}: ${label}`);
-    make.classList.toggle("ready", status === "ready");
-    make.setAttribute("aria-disabled", String(status !== "ready"));
+    make.setAttribute("aria-label", station ? label : `${name}: ${label}`);
+    make.classList.toggle("ready", isReady);
+    make.setAttribute("aria-disabled", String(!isReady));
     const place = isOwned ? null : wrongPlaceOf(recipe);
     const canMakeMany = status === "ready" && !isSingle(content, recipe.result.item) && timesCraftable(recipe, player) > 1;
     if (said && said.stand !== standOf(recipe)) said = null;
@@ -424,7 +444,7 @@ export function createCraftPage(game: GameHandle, { tooltip, search, hands, hotb
         // Steht der Fokus auf einem Knopf außerhalb, drückt Enter diesen Knopf.
         if (code !== "KeyE" && document.activeElement instanceof HTMLButtonElement) return false;
         const recipe = chosen();
-        if (recipe && !repeat) craft(recipe);
+        if (recipe && !repeat) act(recipe);
         return true;
       }
       if (code === "KeyG") {

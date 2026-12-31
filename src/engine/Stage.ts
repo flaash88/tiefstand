@@ -65,6 +65,12 @@ export class Stage {
     return object;
   }
 
+  /** Wo dieses Bild deckt, wird der Schleier dünner. Nur, wenn es einen gibt. */
+  openVeil(light: Phaser.GameObjects.Image): Phaser.GameObjects.Image {
+    this.veil?.addLight(light);
+    return light;
+  }
+
   draw(view: Rect, zoom: number, seaY: number, layers: readonly FarLayer[], { sky, water }: Atmosphere): void {
     if (!this.small) {
       this.scene.cameras.main.setBackgroundColor(sky);

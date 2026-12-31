@@ -1,5 +1,6 @@
 /** Was die Anzeige zeigt, berechnet aus Zustand und Inhalten. Ohne Browser, damit es sich testen lässt. */
 import type {
+  ItemStack,
   DialogChoice,
   DialogState,
   GameContent,
@@ -174,9 +175,12 @@ export interface RecipeView {
   readonly status: "ready" | "missingItems" | "harborOnly" | "stationMissing" | "owned";
 }
 
+export const costView = (cost: readonly ItemStack[], { inventory }: PlayerState): CostView[] => cost.map(({ item, count }) => ({ item, need: count, have: countOf(inventory, item) }));
+export const isPayable = (cost: readonly ItemStack[], player: PlayerState) => costView(cost, player).every(({ need, have }) => have >= need);
+
 /** `stations`: Welche Werkplätze schon stehen, siehe `ProgressState`. */
 export function recipeView(content: GameContent, recipe: RecipeDef, player: PlayerState, inHarbor: boolean, stations: readonly StationId[] = []): RecipeView {
-  const cost = recipe.cost.map(({ item, count }) => ({ item, need: count, have: countOf(player.inventory, item) }));
+  const cost = costView(recipe.cost, player);
   let status: RecipeView["status"] = "ready";
   if (cost.some(({ need, have }) => have < need)) status = "missingItems";
   else if (recipe.station === "harbor" && !inHarbor) status = "harborOnly";

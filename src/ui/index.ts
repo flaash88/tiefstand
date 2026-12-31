@@ -179,8 +179,8 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
    * Zeigt die Maus auf ein Ding? Auf seinem Feld weiß es das Spiel. Vor dem nächsten zählt auch, was von seinem Bild
    * übersteht, aber nur, wo sich nichts bauen oder abbauen lässt.
    */
-  const pointsAtObject = ({ aimedObject, nearbyObject, targetTile }: PlayerFocus) => {
-    if (aimedObject) return true;
+  const pointsAtObject = ({ aimedObject, nearbyObject, nearbyTile, targetTile }: PlayerFocus) => {
+    if (aimedObject || nearbyTile?.isAimed) return true;
     if (targetTile) return false;
     const aim = ownPlayer(game).control.lastInput.aim;
     const nearby = nearbyObject === null ? undefined : objects.get(nearbyObject);
@@ -340,6 +340,9 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
     game.events.on("playerUnstuck", ({ player }) => {
       if (player === game.localPlayer) notes.show(texts.stuck.done);
     }),
+    game.events.on("tileTurnBlocked", ({ player }) => {
+      if (player === game.localPlayer) notes.show(texts.fittings.blocked);
+    }),
     game.events.on("commandRejected", ({ player, command, reason }) => {
       if (player !== game.localPlayer) return;
       // Wer craftet, schaut auf den Knopf. Alles andere steht über der Figur.
@@ -354,9 +357,19 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
   let shownPlaceable: string | null = null;
 
   const labelOf = (id: string | null | undefined) => objectLabels[objects.get(id ?? "")?.kind ?? "spawn"] ?? null;
+  /** Was mit dem geschieht, was gerade in Reichweite ist. */
+  const labelNear = ({ nearbyTile, aimedObject, nearbyObject }: PlayerFocus) => {
+    if (!nearbyTile) {
+      const id = aimedObject ?? nearbyObject;
+      return id === null ? null : labelOf(id);
+    }
+    const def = content.tiles.find(({ id }) => id === nearbyTile.tile);
+    return texts.fittings[def?.solid ? "open" : def?.holdsWater ? "close" : "turn"];
+  };
   const updateUse = (player: PlayerState, focus: PlayerFocus) => {
-    const nearby = focus.nearbyObject === null ? undefined : objects.get(focus.nearbyObject);
-    const label = nearby ? labelOf(nearby.id) : null;
+    const { nearbyTile } = focus;
+    const nearby = nearbyTile ? { ...nearbyTile, id: `${nearbyTile.x},${nearbyTile.y}` } : focus.nearbyObject === null ? undefined : objects.get(focus.nearbyObject);
+    const label = labelNear(focus);
     const { interact } = pad.buttons;
     interact.node.classList.toggle("hidden", label === null);
     if (label !== null && label !== interact.label.textContent) {
@@ -442,7 +455,7 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
     lifebars.update();
     trajectory.update(focus);
     compass.update(player);
-    hotbar.update(player, mouse.isResting() ? "keys" : "mouse", usesObject(focus) ? labelOf(focus.aimedObject ?? focus.nearbyObject) : null);
+    hotbar.update(player, mouse.isResting() ? "keys" : "mouse", usesObject(focus) ? labelNear(focus) : null);
     answerMining(player, focus);
     updateUse(player, focus);
     loot.update(player);
