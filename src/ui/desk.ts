@@ -12,12 +12,10 @@ import type { Hotbar } from "./hotbar";
 import type { Memory } from "./memory";
 import type { News } from "./news";
 import type { Page, PageTools } from "./page";
-import { figureOnScreen } from "./place";
+import { giveWay } from "./sidestep";
 import { drawSign } from "./signs";
 import type { Tooltip } from "./tooltip";
 
-/** Halbe Breite der Figur mit etwas Luft, in Feldern. */
-const HALF_FIGURE = 0.45;
 const DULL = [203, 178, 135] as const;
 
 /** Diese Tasten wählen etwas aus. */
@@ -172,16 +170,6 @@ export function createDesk(game: GameHandle, { tooltip, hands, hotbar, memory, n
     if (event.target instanceof Node && !finder.contains(event.target)) event.preventDefault();
   });
 
-  /** Am Rand der Karte steht die Figur nicht in der Mitte. Läge das Fenster auf ihr, wechselt es die Seite und bleibt dort. */
-  function giveWay(player: PlayerState): void {
-    const { x, tile } = figureOnScreen(locate, player, game.content.tuning.player.height);
-    const { left, right } = node.getBoundingClientRect();
-    if (x + HALF_FIGURE * tile <= left || x - HALF_FIGURE * tile >= right) return;
-    const isLeft = x > window.innerWidth / 2;
-    node.classList.toggle("on-left", isLeft);
-    node.parentElement?.classList.toggle("desk-left", isLeft);
-  }
-
   function open(next: Tab = tab): void {
     if (isOpen) return;
     isOpen = true;
@@ -268,7 +256,7 @@ export function createDesk(game: GameHandle, { tooltip, hands, hotbar, memory, n
     update(player, inHarbor) {
       if (!isOpen) return;
       latest = { player, inHarbor };
-      giveWay(player);
+      giveWay(node, game, player, locate);
       pages[tab].update(player, inHarbor);
       const { items, recipes } = news();
       for (const { id, dot } of tabs) dot.show((id === "carried" ? items : recipes).size > 0);

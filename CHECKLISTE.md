@@ -63,6 +63,8 @@ Diese Liste sorgt dafür, dass nichts Übliches vergessen wird. Sie stammt vom 2
 - [ ] Figur und Ausrüstung in der Tasche, „Gebraucht für“, Sortieren (M22, M23)
 - [ ] Werkplätze im Fenster, Schattenrisse für Unbekanntes, ×1, ×5 und Max als Knöpfe (M22)
 - [x] Nähtisch, Wände, Tür, Geländer, Laterne und Wegzeichen lassen sich bauen und benutzen (F17, erster Teil)
+- [x] Truhe allein: aufstellen, füllen, Gleiches einräumen, Name und Farbe, im Hafen daraus craften (F17, zweiter Teil)
+- [x] Rastplatz und Truhe lassen sich aus Tasche und Leiste in die Hand nehmen und hinstellen (F17, zweiter Teil)
 - [ ] Rund 21 Rezepte im Riff, mit Nähtisch und Truhe (F17, M23, K12)
 
 ## Bis zum Test zu zweit
@@ -72,7 +74,7 @@ Diese Liste sorgt dafür, dass nichts Übliches vergessen wird. Sie stammt vom 2
 - [ ] Acht Rufe, Fingerzeig, gemeinsame Zeichen auf der Karte (F5, M5)
 - [ ] Zuwerfen, Luft teilen, Retten, Aufhelfen mit sichtbarer Zeit (F5, M5)
 - [ ] Zum Rastplatz beim anderen reisen (F5)
-- [ ] Truhen: Umschalt-Klick, Hälfte nehmen, schützen, Gleiches einräumen, Name und Farbe (F5, M5)
+- [ ] Truhen: Umschalt-Klick, schützen, zusammen benutzen (F5, M5)
 - [ ] Man sieht, wenn der andere in eine Truhe greift (F5, M5)
 - [ ] Kein Ding lässt sich verdoppeln, auch nicht bei gleichzeitigem Craften (K4)
 - [ ] Das eigene Spiel läuft weiter, wenn der andere den Reiter wechselt (F5, K4)

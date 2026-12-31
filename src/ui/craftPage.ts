@@ -1,5 +1,6 @@
 import type { CommandFailure, GameHandle, ItemId, PlayerState, RecipeDef, RecipeId, StationId } from "../contracts";
 import { drawItem } from "../art/icons";
+import { costParts } from "../core/storage";
 import texts from "../../content/texte/oberflaeche.json";
 import { button, el, onRightClick, onTap, replay, setText, sizedArt as art } from "./dom";
 import { createDot } from "./dot";
@@ -10,7 +11,7 @@ import type { Page, PageTools } from "./page";
 import { filtersOf, moved, sectionsOf, type Filter, type Move, type Section, type SectionId } from "./recipes";
 import { drawSign } from "./signs";
 import { isHolding } from "./fight";
-import { costView, countOf, isPayable, isSingle, itemDef, itemName, ownPlayer, recipeView, timesCraftable } from "./views";
+import { costView, countOf, isPayable, isSingle, itemDef, itemName, crafterOf, ownPlayer, recipeView, timesCraftable } from "./views";
 
 /** So viele macht ein Rechtsklick höchstens. */
 const MANY = 5;
@@ -160,15 +161,15 @@ export function createCraftPage(game: GameHandle, { tooltip, search, hands, hotb
   const craft = (recipe: RecipeDef) => game.dispatch({ type: "craft", recipe: recipe.id });
   const craftMany = (recipe: RecipeDef) => {
     // Auch wenn etwas fehlt: Die Spiellogik lehnt ab, und der Hinweis sagt, warum.
-    for (let times = isSingle(content, recipe.result.item) ? 1 : Math.max(1, Math.min(MANY, timesCraftable(recipe, ownPlayer(game)))); times > 0; times--) craft(recipe);
+    for (let times = isSingle(content, recipe.result.item) ? 1 : Math.max(1, Math.min(MANY, timesCraftable(recipe, crafterOf(game)))); times > 0; times--) craft(recipe);
   };
   /** Der Werkplatz, der hier im Haus für dieses Rezept noch fehlt. */
   const missingStation = ({ needs }: RecipeDef) => (inHarbor && needs !== undefined && !stations().includes(needs) ? content.stations?.find(({ id }) => id === needs) : undefined);
   /** Was Knopf und Taste tun: craften, und wo der Werkplatz fehlt, zuerst ihn aufbauen. */
   function act(recipe: RecipeDef): void {
-    const station = viewOf(recipe, ownPlayer(game)).status === "owned" ? undefined : missingStation(recipe);
+    const station = viewOf(recipe, crafterOf(game)).status === "owned" ? undefined : missingStation(recipe);
     if (!station) craft(recipe);
-    else if (isPayable(station.cost, ownPlayer(game))) game.dispatch({ type: "buildStation", station: station.id });
+    else if (isPayable(station.cost, crafterOf(game))) game.dispatch({ type: "buildStation", station: station.id });
     else say(recipe, texts.notes.missingItems);
   }
   const chosen = () => (selected === null ? null : (rows.get(selected)?.recipe ?? null));
@@ -216,13 +217,15 @@ export function createCraftPage(game: GameHandle, { tooltip, search, hands, hotb
   /** Was man schon hat und nur einmal braucht: nur noch, woraus es ist. */
   const madeOf = (item: ItemId, need: number) => el("li", "", icon(item, "picture"), el("div", "", el("strong", "", itemName(content, item))), el("div", "amounts", el("b", "", String(need))));
   const costOf = (item: ItemId, need: number, have: number) => {
+    const [part] = costParts(content, game.state, ownPlayer(game), [{ item, count: need }]);
+    const split = part && part.fromStorage > 0 ? el("small", "split", texts.desk[part.fromBag > 0 ? "split" : "splitAll"].replace("{bag}", String(part.fromBag)).replace("{storage}", String(part.fromStorage))) : "";
     const missing = Math.max(0, need - have);
     const pips = need > MOST_PIPS ? "" : el("div", "pips", ...Array.from({ length: need }, (_, index) => el("i", index < have ? "on" : "")));
     return el(
       "li",
       missing > 0 ? "short" : "",
       icon(item, "picture"),
-      el("div", "", el("strong", "", itemName(content, item)), pips),
+      el("div", "", el("strong", "", itemName(content, item)), pips, split),
       el("div", "amounts", el("b", "", `${have}/${need}`), missing > 0 ? el("em", "", texts.desk[missing === 1 ? "missing" : "missingMany"].replace("{count}", String(missing))) : ""),
     );
   };
@@ -239,11 +242,11 @@ export function createCraftPage(game: GameHandle, { tooltip, search, hands, hotb
   let said: { readonly text: string; readonly stand: string } | null = null;
   let saidTimer = 0;
   /** Ändert sich daran etwas, stimmt die Antwort nicht mehr. */
-  const standOf = (recipe: RecipeDef) => JSON.stringify([recipe.id, viewOf(recipe, ownPlayer(game)), wrongPlaceOf(recipe), costView(missingStation(recipe)?.cost ?? [], ownPlayer(game))]);
+  const standOf = (recipe: RecipeDef) => JSON.stringify([recipe.id, viewOf(recipe, crafterOf(game)), wrongPlaceOf(recipe), costView(missingStation(recipe)?.cost ?? [], crafterOf(game))]);
   function refuse(id: RecipeId, reason: CommandFailure): void {
     const recipe = chosen();
     if (recipe?.id !== id) return;
-    const isOwned = viewOf(recipe, ownPlayer(game)).status === "owned";
+    const isOwned = viewOf(recipe, crafterOf(game)).status === "owned";
     say(recipe, isOwned ? texts.desk.oneIsEnough : (wrongPlaceOf(recipe) ?? texts.notes[reason]));
   }
   function say(recipe: RecipeDef, text: string): void {
@@ -271,7 +274,7 @@ export function createCraftPage(game: GameHandle, { tooltip, search, hands, hotb
       setText(title, name);
       setText(words, content.texts.items[item]?.description ?? "");
     }
-    const player = ownPlayer(game);
+    const player = crafterOf(game);
     const view = viewOf(recipe, player);
     const { status } = view;
     const isOwned = status === "owned";
@@ -328,7 +331,7 @@ export function createCraftPage(game: GameHandle, { tooltip, search, hands, hotb
   }
 
   function mark(): void {
-    const player = ownPlayer(game);
+    const player = crafterOf(game);
     const liked = favourites.all();
     for (const [id, { recipe, node, star: sign }] of rows) {
       node.classList.toggle("ready", viewOf(recipe, player).status === "ready");
@@ -351,7 +354,7 @@ export function createCraftPage(game: GameHandle, { tooltip, search, hands, hotb
   /** Stellt Zeichen und Liste neu zusammen. Liefert, ob sich in der Liste etwas verschoben hat. */
   function arrange(): boolean {
     mark();
-    const player = ownPlayer(game);
+    const player = crafterOf(game);
     const liked = favourites.all();
     const shown = filtersOf(content, player, inHarbor, liked, stations());
     // Ist die gezeigte Gruppe leer geworden, steht wieder alles da.
@@ -379,7 +382,7 @@ export function createCraftPage(game: GameHandle, { tooltip, search, hands, hotb
   const owned = content.items.map(({ id, kind }) => {
     const count = el("span", "count");
     const node = button("owned", itemName(content, id), icon(id, "picture"), count);
-    if (kind === "placeable") {
+    if (kind === "placeable" || kind === "fixture") {
       onTap(node, () => void hands.use(id));
       onRightClick(node, () => {
         if (!hands.isUsed(id)) hands.use(id);
@@ -391,7 +394,7 @@ export function createCraftPage(game: GameHandle, { tooltip, search, hands, hotb
     tooltip.attach(node, () => [
       el("strong", "", itemName(content, id)),
       el("p", "", content.texts.items[id]?.description ?? ""),
-      ...(kind === "material" || kind === "fixture" ? [] : [el("small", "", texts.desk[isWorn(id) ? "worn" : kind])]),
+      ...(kind === "material" ? [] : [el("small", "", texts.desk[isWorn(id) ? "worn" : kind])]),
     ]);
     return { id, node, count };
   });
@@ -460,7 +463,7 @@ export function createCraftPage(game: GameHandle, { tooltip, search, hands, hotb
     update(player: PlayerState, isInHarbor: boolean) {
       noteSeen();
       markNew();
-      const now = [player.inventory, player.selectedPlaceable, isInHarbor, player.fighter?.equipment, player.fighter?.hand, game.state.progress.stations, memory.now().pinned];
+      const now = [player.inventory, crafterOf(game).inventory, player.selectedPlaceable, isInHarbor, player.fighter?.equipment, player.fighter?.hand, game.state.progress.stations, memory.now().pinned];
       if (now.every((value, index) => value === seen[index])) return;
       const isFirst = seen.length === 0;
       seen = now;

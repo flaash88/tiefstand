@@ -133,6 +133,12 @@ export interface GameEventMap {
   difficultyChanged: ByPlayer & { difficulty: Difficulty };
   /** Etwas mit eigenem Zustand steht jetzt da, siehe `PlacedState`. */
   fixtureBuilt: ByPlayer & TilePos & { placed: PlacedId; item: ItemId };
+  /** Wieder abgebaut, das Ding liegt in der Tasche. */
+  fixtureTaken: ByPlayer & TilePos & { placed: PlacedId; item: ItemId };
+  /** Jemand hat eine Truhe geöffnet. */
+  storageOpened: ByPlayer & { storage: PlacedId };
+  itemsStored: ByPlayer & { storage: PlacedId; items: readonly ItemStack[] };
+  itemsTaken: ByPlayer & { storage: PlacedId; items: readonly ItemStack[] };
   /** Die Figur ruht sich aus und wacht künftig hier auf. */
   restPlaceUsed: ByPlayer & { restPlace: PlacedId };
   stationBuilt: ByPlayer & { station: StationId };

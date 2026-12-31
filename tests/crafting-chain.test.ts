@@ -9,7 +9,7 @@ const reef = loadContent();
 const gate = reef.map.objects.find(({ id }) => id === "riffschleuse");
 if (gate?.kind !== "sluice") throw new Error("Die erste Schleuse fehlt");
 /** Alles, was F17 zum Bauen dazubringt. */
-const fittings = ["limestone-wall", "wood-wall", "door", "railing", "lantern", "waymark"];
+const fittings = ["limestone-wall", "wood-wall", "door", "railing", "lantern", "waymark", "chest"];
 
 // Ein Durchgang mit leerer Tasche, ohne nachwachsende oder mehrfach gezählte Funde.
 const beforeSluice = ["ladder", "pickaxe", "air-pouch", "plank-platform", "sluice-bracket"];

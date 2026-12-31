@@ -17,6 +17,7 @@ import type {
   QuestId,
   QuestStatus,
   TileId,
+  TilePos,
   RadioMessageId,
   RecipeDef,
   SluiceObject,
@@ -28,6 +29,7 @@ import type {
 import { dangerOf } from "../audio/heartbeat";
 import { visibleChoices } from "../core/dialogs";
 import { bestTool } from "../core/inventory";
+import { stockOf } from "../core/storage";
 import { afterLowering } from "../core/water";
 import { createWorld } from "../core/world";
 import labels from "../../content/texte/oberflaeche.json";
@@ -37,6 +39,13 @@ export function ownPlayer({ state, localPlayer }: Pick<GameHandle, "state" | "lo
   const player = state.players.find(({ id }) => id === localPlayer);
   if (!player) throw new Error(`Eigener Spieler ${localPlayer} fehlt im Spielstand`);
   return player;
+}
+
+/** Die eigene Figur, wie sie beim Craften zählt: Im Hafen gehört zur Tasche auch, was dort in Truhen liegt. */
+export function crafterOf({ content, state, localPlayer }: Pick<GameHandle, "content" | "state" | "localPlayer">): PlayerState {
+  const player = ownPlayer({ state, localPlayer });
+  const inventory = stockOf(content, state, player);
+  return inventory === player.inventory ? player : { ...player, inventory };
 }
 
 const METERS = new Intl.NumberFormat("de-AT", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -114,8 +123,8 @@ export function miningView(content: GameContent, world: WorldView, focus: Player
   return power >= mining.power ? "ready" : "tooHard";
 }
 
-/** Warum gerade nichts abgebaut wird. `alive`: Erst, wenn es trocken liegt. `bedrock`: Nie. `fixed`: Leitern aus der Karte. */
-export type MiningRefusal = "tooHard" | "alive" | "bedrock" | "tooFar" | "blocked" | "fixed" | "nothingThere";
+/** Warum gerade nichts abgebaut wird. `alive`: Erst, wenn es trocken liegt. `bedrock`: Nie. `fixed`: Leitern aus der Karte. `chestFull`: Eine Truhe, in der noch etwas liegt. */
+export type MiningRefusal = "tooHard" | "alive" | "bedrock" | "tooFar" | "blocked" | "fixed" | "nothingThere" | "chestFull";
 
 /**
  * Was jemand erfahren soll, der „Abbauen“ gedrückt hat, ohne dass etwas geschieht. Erst nach dem Rechenschritt fragen,
@@ -136,7 +145,7 @@ export function miningRefusal({ content, state, world }: Pick<GameHandle, "conte
     if (focus.aimedObject || focus.targetTile) return null;
     const [x, y] = [Math.floor(lastInput.aim.x), Math.floor(lastInput.aim.y)];
     const id = world.tileAt(x, y);
-    if (id === null) return null;
+    if (id === null) return state.placed?.some((thing) => thing.kind === "storage" && thing.x === x && thing.y === y) ? "chestFull" : null;
     if (Math.abs(x - column) > reach || y < head - reach || y > foot + reach) return "tooFar";
     if (isFixedLadder(content, state, x, y, id)) return "fixed";
     return stubbornness(content, id) ?? (canGive(content, id) ? "blocked" : "nothingThere");
@@ -287,7 +296,7 @@ export function loweringChanges(game: Pick<GameHandle, "content" | "state" | "lo
 }
 
 /** Steht die Figur noch bei dem Ding? Nur für die Anzeige. Ob etwas wirklich geht, entscheidet die Spiellogik. */
-export function isBeside({ position }: PlayerState, { x, y }: MapObject, { width, height, reach }: TuningFile["player"]): boolean {
+export function isBeside({ position }: PlayerState, { x, y }: TilePos, { width, height, reach }: TuningFile["player"]): boolean {
   const dx = Math.max(0, Math.abs(position.x - (x + 0.5)) - (width + 1) / 2);
   const dy = Math.max(0, y - position.y, position.y - height - (y + 1));
   return Math.hypot(dx, dy) <= reach;

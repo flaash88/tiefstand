@@ -117,8 +117,9 @@ function interact(step: Step, id: PlayerId, rested: PlacedId | null): void {
   // Wer gerade ein Gespräch führt, tippt sich durch den Text und will nichts anderes auslösen.
   if (!player || step.state.dialogs.some(({ startedBy }) => startedBy === id)) return;
   const world = step.worldOf(step.state);
-  const { object, fitting } = nearbyUsable(step.content, step.state, world, player);
+  const { object, fitting, storage } = nearbyUsable(step.content, step.state, world, player);
   if (fitting) return turnFitting(step, id, fitting.tile);
+  if (storage) return emit(step, "storageOpened", { player: id, storage: storage.storage.id });
   if (!object) {
     const place = nearbyRestPlace(step.content, step.state, world, player);
     if (place && place.id === rested && sleepsUntil(step.content, step.state, { ...player, resting: rested }, false)) lieDown(step, id, place.id, false);

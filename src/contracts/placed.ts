@@ -22,10 +22,18 @@ export interface PumpState extends PlacedBase {
   readonly isRunning: boolean;
 }
 
-/** Gemeinsames Lager. */
+/** Farben einer Truhe. Die erste gilt, solange niemand eine gewählt hat. */
+export const STORAGE_COLORS = ["wood", "rust", "amber", "moss", "teal", "plum"] as const;
+export type StorageColor = (typeof STORAGE_COLORS)[number];
+export const MAX_STORAGE_NAME = 20;
+
+/** Gemeinsames Lager: eine Truhe. Abbauen lässt sie sich nur leer. */
 export interface StorageState extends PlacedBase {
   readonly kind: "storage";
   readonly inventory: InventoryState;
+  /** Fehlt er, hat ihr noch niemand einen gegeben. */
+  readonly name?: string;
+  readonly color?: StorageColor;
 }
 
 /** Prallkeil. Er steht nur da: `item` bleibt in der Tasche von `owner`, und stellt der ihn woanders hin, verschwindet er hier. */

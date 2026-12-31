@@ -63,6 +63,7 @@
     "shell-shard": {"name": "Panzersplitter", "description": "War die Außenseite von jemandem."},
     "crab-claw": {"name": "Schere", "description": "Hält noch immer nichts von dir."},
     "venom-sac": {"name": "Giftblase", "description": "Hinten im Beutel tragen. Ganz hinten."},
-    "rest-place": {"name": "Rastplatz", "description": "Eine Matte, ein Feuer, ein guter Grund, sich hinzusetzen."}
+    "rest-place": {"name": "Rastplatz", "description": "Eine Matte, ein Feuer, ein guter Grund, sich hinzusetzen."},
+    "chest": {"name": "Truhe", "description": "Vier Bretter und ein Deckel. Was darin liegt, trägst du nicht."}
   }
 }
