@@ -1,5 +1,6 @@
 import { renderBossMusic, type RenderedBossMusic } from "./music/boss";
 import { renderFragments, type RenderedMusic } from "./music/fragments";
+import { renderPiece, type DayPiece, type RenderedPiece } from "./music/pieces";
 import { renderRhythms, type RenderedRhythm } from "./music/rhythm";
 import { partsOf, renderPart, SOUND_NAMES, TAKES, takesOf, type SoundName } from "./sounds";
 import { caveEcho, noiseLoop, staticLoop, type Samples } from "./synth";
@@ -27,7 +28,8 @@ export type Rendered =
   | { readonly kind: "take"; readonly name: SoundName; readonly part: number; readonly samples: Samples }
   | { readonly kind: "rhythm"; readonly rhythm: RenderedRhythm }
   | { readonly kind: "music"; readonly music: RenderedMusic }
-  | { readonly kind: "boss"; readonly boss: RenderedBossMusic };
+  | { readonly kind: "boss"; readonly boss: RenderedBossMusic }
+  | { readonly kind: "piece"; readonly piece: RenderedPiece };
 
 /** Rechnet alles. Zuerst die Dauerklänge, dann von jedem Klang eine Fassung, danach die übrigen. Musik hat Zeit. */
 export function* renderLibrary(): Generator<Rendered> {
@@ -53,4 +55,9 @@ export function* renderLibrary(): Generator<Rendered> {
 /** Die Musik eines Bosses kostet so viel wie alle Bruchstücke zusammen. Gerechnet wird sie erst, wenn man in seine Nähe kommt. */
 export function* renderBoss(): Generator<Rendered> {
   for (const boss of renderBossMusic()) yield { kind: "boss", boss };
+}
+
+/** Ein ganzes Stück ist eine Minute lang und belegt zwölf Megabyte. Gerechnet wird es erst kurz bevor es erklingt. */
+export function* renderDaily(piece: DayPiece): Generator<Rendered> {
+  yield { kind: "piece", piece: renderPiece(piece) };
 }

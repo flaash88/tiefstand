@@ -10,11 +10,22 @@ import type { Playing, Stage } from "../stage";
 import type { Surroundings } from "../surroundings";
 import { BOSS_LEVELS, BOSS_PHRASE_SECONDS, createBossMusic, cueOf, PHRASES, type RenderedBossMusic } from "./boss";
 import { createConductor, isSilent, LAST_NOTE, placesFor, silenceFrom, type Moment } from "./conductor";
+import { createDayPlan, distanceTo, isAtHome, OUT_OF_EARSHOT, shareAt, type Hour } from "./dayPlan";
 import { LAND, type MusicPlace, type RenderedMusic } from "./fragments";
+import type { DayPiece, RenderedPiece } from "./pieces";
 import { createRhythm, type RenderedRhythm, type Threat } from "./rhythm";
 
 /** Leise genug, dass man sich fragt, ob da etwas war. Wind und Wellen bleiben daneben hörbar. */
 export const LEVELS: Readonly<Record<MusicPlace, number>> = { radio: 0.4, wind: 0.3, veit: 0.17, land: 0.28, water: 0.2 };
+/** Ein ganzes Stück ist dichter als ein Bruchstück, darum steht es tiefer. */
+export const PIECE_LEVEL = 0.36;
+/** So viel bleibt davon, solange jemand mit einem spricht. */
+const WHILE_TALKING = 0.4;
+/** Wer den Hafen verlässt, dem geht es langsam verloren. */
+const LEFT_BEHIND = 5;
+/** So lange liegt zwischen einem Bruchstück und einem ganzen Stück mindestens Stille, davor und danach. */
+const BEFORE_PIECE = 25;
+const AFTER_PIECE = 90;
 /** Was so viele Felder entfernt ist, ist halb so laut. */
 const HALF_AS_LOUD = 9;
 const FULLY_ASIDE = 18;
@@ -43,6 +54,9 @@ export interface MusicPlayer {
   add(piece: RenderedMusic): void;
   addRhythm(rhythm: RenderedRhythm): void;
   addBoss(piece: RenderedBossMusic): void;
+  addPiece(piece: RenderedPiece): void;
+  /** Dieses Stück wird bald gebraucht und fehlt noch. */
+  wants(): DayPiece | null;
   update(seconds: number, around: Surroundings, lowering: LoweringTime, isOnAir: boolean, threat?: Threat): void;
   /** Hält still und wird leiser, solange das Spiel ruht. */
   rest(): void;
@@ -63,6 +77,17 @@ export function createMusicPlayer(game: GameHandle, stage: Pick<Stage, "music" |
   let greetedSince = Infinity;
   /** `beat`: eine Eins des Stücks, nach der Uhr der Bühne. Nur an Land hat es einen Takt, zu dem der Rhythmus passt. */
   let current: { readonly place: MusicPlace; readonly playing: Playing; readonly beat: number | null } | null = null;
+  /** Das Stück zur Tageszeit. Es liegt nur so lange bereit, bis es erklungen ist. */
+  const plan = createDayPlan(random);
+  const ready = new Map<DayPiece, RenderedPiece>();
+  let daily: Playing | null = null;
+  let dailyGain = 0;
+  const harbours = map.objects.filter((object) => object.kind === "harbor");
+  const hourOf = (): Hour => ({ ...game.state.clock, dayLengthSeconds: tuning.time.dayLengthSeconds });
+  const dismiss = (seconds: number) => {
+    daily?.stop(seconds);
+    daily = null;
+  };
   let probe: Playing | null = null;
   let isResting = false;
   let heardAt: readonly [gain: number, side: number] = [0, 0];
@@ -97,6 +122,12 @@ export function createMusicPlayer(game: GameHandle, stage: Pick<Stage, "music" |
     add: (piece) => void pieces.push(piece),
     addRhythm: rhythm.add,
     addBoss: boss.add,
+    addPiece: (piece) => void ready.set(piece.piece, piece),
+    wants() {
+      const own = game.state.players.find(({ id }) => id === game.localPlayer);
+      const piece = own && distanceTo(harbours, own.position) < OUT_OF_EARSHOT ? plan.wants(hourOf()) : null;
+      return piece && !ready.has(piece) ? piece : null;
+    },
     update(seconds, around, lowering, isOnAir, threat = NO_THREAT) {
       isResting = false;
       // Wer weiterspielt, hat genug gehört.
@@ -113,6 +144,7 @@ export function createMusicPlayer(game: GameHandle, stage: Pick<Stage, "music" |
         sinceLowering: lowering.since,
         isInDanger: Boolean(own.blackout) || dangerOf(own.airSeconds, tuning.air.warningSeconds) > 0,
         isTalking: state.dialogs.some(({ startedBy }) => startedBy === localPlayer),
+        isAsleep: Boolean(own.sleep),
       };
       const cue = cueOf(game.content, state, localPlayer);
       // Wer allein kämpft, dem steht die Uhr still. Stünde sie auf kurz vor 19 Uhr, bliebe sonst der ganze Kampf stumm.
@@ -131,10 +163,18 @@ export function createMusicPlayer(game: GameHandle, stage: Pick<Stage, "music" |
         heardAt = placed(current.place, around);
         current.playing.move(...heardAt);
       }
+      const distance = distanceTo(harbours, own.position);
+      if (daily && distance > OUT_OF_EARSHOT) dismiss(LEFT_BEHIND);
+      // Ein Gespräch beendet es nicht, es tritt nur zurück. Sonst hörte man es morgens im Hafen nie zu Ende.
+      if (daily && (isSilent({ ...moment, isTalking: false }, LAST_NOTE) || cue.isHere || rhythm.isPlaying)) dismiss(GIVE_WAY);
+      if (daily) {
+        dailyGain = PIECE_LEVEL * shareAt(distance) * (moment.isTalking ? WHILE_TALKING : 1);
+        daily.move(dailyGain, 0);
+      }
       // Veit pfeift erst, wenn man ihn kennt. Sonst fiele er sich beim ersten Treffen selbst ins Wort.
       const toVeit = state.progress.foundVoices.includes(WHISTLER) ? hear(homes).distance : Infinity;
       const hasBreath = own.airSeconds >= tuning.air.warningSeconds + BREATH;
-      if (!greeting && !current && hasBreath && around.isSubmerged && !isSilent(moment) && !threat.isThreatened && greetedSince > GREETS_AGAIN && isNearPeacefulBoss(own.position)) {
+      if (!greeting && !current && !daily && hasBreath && around.isSubmerged && !isSilent(moment) && !threat.isThreatened && greetedSince > GREETS_AGAIN && isNearPeacefulBoss(own.position)) {
         const playing = boss.greet(BOSS_LEVELS.water);
         if (playing) {
           greeting = { playing, left: PHRASES.water.length * BOSS_PHRASE_SECONDS };
@@ -142,8 +182,27 @@ export function createMusicPlayer(game: GameHandle, stage: Pick<Stage, "music" |
         }
       }
       const isTaken = cue.isHere || greeting !== null || isMourning(game.content, state);
+      const silence = Math.max(silenceFrom(moment), isTaken || threat.isThreatened || rhythm.isPlaying ? AFTER_FIGHT : 0);
+      if (!daily && isAtHome(distance) && !around.isSubmerged) {
+        const name = plan.advance(Math.min(seconds, LONGEST_STEP), current ? BEFORE_PIECE : silence, hourOf(), (piece) => ready.has(piece));
+        const piece = name && ready.get(name);
+        if (piece) {
+          ready.delete(piece.piece);
+          dailyGain = PIECE_LEVEL * shareAt(distance);
+          const started = stage.music(piece, {
+            gain: dailyGain,
+            muffled: true,
+            ended: () => {
+              if (daily === started) daily = null;
+            },
+          });
+          daily = started;
+        }
+      }
+      // Ist gleich ein ganzes Stück an der Reihe, kommt kein Bruchstück mehr dazwischen.
+      const isExpected = isAtHome(distance) && ready.size > 0 && plan.wants(hourOf(), BEFORE_PIECE) !== null;
       const places = !hasBreath ? [] : placesFor({ isSubmerged: around.isSubmerged, wind: around.wind, toRadio: hear(radios).distance, toVeit });
-      const next = conductor.advance(Math.min(seconds, LONGEST_STEP), Math.max(silenceFrom(moment), isTaken || threat.isThreatened || rhythm.isPlaying ? AFTER_FIGHT : 0), places, (place) =>
+      const next = conductor.advance(Math.min(seconds, LONGEST_STEP), Math.max(silence, daily ? AFTER_PIECE : isExpected ? BEFORE_PIECE : 0), places, (place) =>
         pieces.flatMap(({ place: at, piece }) => (at === place && piece !== "title" ? [piece] : [])),
       );
       const music = next && pieces.find(({ place, piece }) => place === next.place && piece === next.piece);
@@ -173,11 +232,13 @@ export function createMusicPlayer(game: GameHandle, stage: Pick<Stage, "music" |
       farewell(PAUSE_FADE);
       const [gain, side] = heardAt;
       current?.playing.move(gain * PAUSED, side);
+      daily?.move(dailyGain * PAUSED, 0);
     },
     halt(seconds = 0) {
       rhythm.stop(seconds);
       boss.stop(seconds);
       farewell(seconds);
+      dismiss(seconds);
       for (const playing of [current?.playing, probe]) playing?.stop(seconds);
       [current, probe] = [null, null];
     },
@@ -187,6 +248,7 @@ export function createMusicPlayer(game: GameHandle, stage: Pick<Stage, "music" |
       // Zwei Stücke auf einmal wären Durcheinander.
       current?.playing.stop(0.3);
       current = null;
+      dismiss(0.3);
       probe?.stop(0.1);
       probe = stage.music(music, { gain: SAMPLE });
     },

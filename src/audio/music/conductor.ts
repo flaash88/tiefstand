@@ -41,11 +41,13 @@ export interface Moment {
   /** Knappe Luft, Ohnmacht. */
   readonly isInDanger: boolean;
   readonly isTalking: boolean;
+  /** Wer die Augen zu hat, hört nichts Neues mehr beginnen. */
+  readonly isAsleep?: boolean;
 }
 
 /** Gehört dieser Augenblick jemand anderem? `beforeNews`: So viele Sekunden vor 19 Uhr zählt schon dazu. */
-export function isSilent({ minuteOfDay, dayLengthSeconds, isOnAir, isLowering, sinceLowering, isInDanger, isTalking }: Moment, beforeNews = BEFORE_NEWS): boolean {
-  if (isOnAir || isLowering || sinceLowering < AFTER_LOWERING || isInDanger || isTalking) return true;
+export function isSilent({ minuteOfDay, dayLengthSeconds, isOnAir, isLowering, sinceLowering, isInDanger, isTalking, isAsleep }: Moment, beforeNews = BEFORE_NEWS): boolean {
+  if (isOnAir || isLowering || sinceLowering < AFTER_LOWERING || isInDanger || isTalking || isAsleep) return true;
   const secondsPerMinute = dayLengthSeconds / MINUTES_PER_DAY;
   const until = ((NEWS_MINUTE - minuteOfDay + MINUTES_PER_DAY) % MINUTES_PER_DAY) * secondsPerMinute;
   const most = dayLengthSeconds / 8;
