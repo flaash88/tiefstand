@@ -9,6 +9,7 @@ import { createFight, weaknessOf } from "./fight";
 import { beatsAt, dangerOf } from "./heartbeat";
 import { RATE, type Loops, type Rendered } from "./library";
 import { backgroundOf, cuesBetween, isDay, mixAt, type LoweringTime } from "./lowering";
+import { createBasinEars } from "./basin";
 import { createHomeEars, setSound } from "./home";
 import { createLootEars } from "./loot";
 import { createMotion, groundOf, hasWetFeet, type Motion } from "./motion";
@@ -318,6 +319,7 @@ export const mountAudio: MountAudio = (game) => {
   const boss = createBossEars(game, { at: playAt, own: play });
   const loot = createLootEars(game, play);
   const home = createHomeEars(game, playAt);
+  const basins = createBasinEars(game, playAt);
   /** Wie ernst es gerade ist. Danach richtet sich der Rhythmus. */
   const threatOf = (own: PlayerState | undefined): Threat => {
     const isThreatened = game.focusOf(game.localPlayer).isThreatened ?? false;
@@ -507,6 +509,7 @@ export const mountAudio: MountAudio = (game) => {
     boss.update();
     loot.update();
     home.update();
+    basins.update();
     murmur(now, Math.min(1, (now - heardAt) / 1000));
     heardAt = now;
     strain();
@@ -557,6 +560,7 @@ export const mountAudio: MountAudio = (game) => {
       fight.stop();
       boss.stop();
       home.destroy();
+      basins.destroy();
       void context?.close().catch(() => {});
       context = null;
       stage = null;
