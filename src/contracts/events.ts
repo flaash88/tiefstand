@@ -72,8 +72,8 @@ export interface GameEventMap {
   /** Volle Stunde, `hour` von 0 bis 23. */
   hourStruck: { day: number; hour: number };
 
-  /** Material ist im Inventar gelandet. `at`: Mitte des Tiers, aus dem es kommt, nur bei `loot`. */
-  itemCollected: ByPlayer & ItemStack & { source: "mined" | "pickup" | "gift" | "loot"; at?: Vec2 };
+  /** Material ist im Inventar gelandet. `at`: Mitte des Tiers, aus dem es kommt, nur bei `loot`. `mark`: dessen Merkmal. */
+  itemCollected: ByPlayer & ItemStack & { source: "mined" | "pickup" | "gift" | "loot"; at?: Vec2; mark?: string };
   itemCrafted: ByPlayer & { recipe: RecipeId; result: ItemStack };
   tileMined: ByPlayer & TilePos & { tile: TileId };
   /** „Ich stecke fest“ hat die Figur versetzt. */

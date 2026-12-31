@@ -124,20 +124,21 @@ export function settle(step: Step, actor: StrandedState, outcome: "defeated" | "
   emit(step, "strandedSettled", { ...nameOf(actor), outcome });
   letLoose(step, actor);
   const def = speciesOf(step.content, actor);
+  const mark = actor.mark !== undefined && { mark: actor.mark };
   const at = { x: actor.position.x, y: actor.position.y - (def?.height ?? 0) / 2 };
   for (const { id, presence } of step.state.players) {
     if (presence === "gone") continue;
     for (const stack of def ? lootOf(def, actor.isOutwitted === true || outcome === "rescued") : []) {
       gather(step, id, stack);
-      emit(step, "itemCollected", { player: id, ...stack, source: "loot", at });
+      emit(step, "itemCollected", { player: id, ...stack, source: "loot", at, ...mark });
     }
   }
   if (actor.spawn !== undefined) {
     const { encounters = [] } = step.state.progress;
     const others = encounters.filter(({ spawn }) => spawn !== actor.spawn);
-    updateProgress(step, { encounters: [...others, { spawn: actor.spawn, outcome, day: step.state.clock.day }] });
+    updateProgress(step, { encounters: [...others, { spawn: actor.spawn, outcome, day: step.state.clock.day, ...mark }] });
   }
-  if (outcome === "rescued") updateStranded(step, actor.id, { isRescued: true, hooked: null, action: { phase: "idle", elapsedSeconds: 0, target: null } });
+  if (outcome === "rescued") updateStranded(step, actor.id, { isRescued: true, home: actor.position, hooked: null, action: { phase: "idle", elapsedSeconds: 0, target: null } });
   else step.state = { ...step.state, actors: (step.state.actors ?? []).filter(({ id }) => id !== actor.id) };
 }
 

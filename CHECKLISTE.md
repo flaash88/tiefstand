@@ -65,6 +65,11 @@ Diese Liste sorgt dafür, dass nichts Übliches vergessen wird. Sie stammt vom 2
 - [ ] Gerettete Tiere erkennt man am Tümpel wieder (F18, M24)
 - [ ] Vorbereitung unter Wasser hilft danach an mindestens drei Stellen (K13)
 
+### Kleidung, von Daniel am 31.12.2026 beschlossen
+
+- [ ] Sechs Plätze um die Figur: Kopf, Brust, Beine, Füße, Luft, Licht (F19, M25)
+- [ ] Vier Teile aus Segeltuch schon im Riff, jedes mit eigener Wirkung und an der Figur zu sehen (F19, M25, K14)
+
 ### Tasche und Craften, von Daniel am 31.12.2026 gewünscht
 
 - [x] Werte und Vergleich mit dem, was man trägt (F17, M22)
