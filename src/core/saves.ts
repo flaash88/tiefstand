@@ -66,6 +66,7 @@ import { spawnPoint } from "./objects";
 import { createSimulation } from "./simulation";
 import { SOLO_PLAYER } from "./soloSession";
 import type { Step } from "./step";
+import { giveMarks, moveIn } from "./reunion";
 import { strand } from "./strandings";
 import { TRAIL_LENGTH } from "./unstick";
 import { fitBasins, fillNewBasins } from "./wheels";
@@ -95,6 +96,8 @@ export function readSave(text: string, content: GameContent): LoadResult {
     const step: Step = { content, worldOf: simulation.worldOf, events: [], state: fitToContent(save.state, content, simulation.worldOf) };
     fillNewBasins(step);
     strand(step, "loaded");
+    giveMarks(step);
+    moveIn(step, true);
     const { state } = step;
     // Was trotz allem nicht spielbar ist, soll hier auffallen und nicht mitten im Spiel.
     simulation.step(state, { inputs: [], commands: [] });
@@ -390,6 +393,7 @@ const isActor = kinds<ActorState>({
     spawn: orMissing(isText),
     steadySeconds: orMissing(isPositiveOrZero),
     isOutwitted: orMissing(isFlag),
+    mark: orMissing(isText),
     isRescued: orMissing(isFlag),
     hitAtTick: orMissing(isPositiveOrZero),
     coverTurnedAtTick: orMissing(isPositiveOrZero),
@@ -470,6 +474,7 @@ const isProgress = shape<Progress>({
         spawn: isText,
         outcome: oneOf("defeated", "rescued"),
         day: isCount,
+        mark: orMissing(isText),
         gifts: orMissing(shape<NonNullable<EncounterState["gifts"]>>({ count: isCount, day: isCount })),
       }))),
   crafted: orMissing(listOf(shape<CraftedState>({ recipe: isText, players: texts }))),

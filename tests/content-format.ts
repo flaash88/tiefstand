@@ -156,7 +156,7 @@ const species = shape({
     attackSeconds: positive, openSeconds: positive, pauseSeconds: positive, knockback: zeroOrMore,
   }, { speed: positive, breaksGuard: bool }),
 }, {
-  bonus: list(stack, 1), crustHits: count, wetSpeedFactor: ratio,
+  bonus: list(stack, 1), marks: list(checkId, 1), crustHits: count, wetSpeedFactor: ratio,
   wetFlight: shape({ seconds: positive, snapAfterSeconds: zeroOrMore }),
   wetAttack: shape({}, {
     damage: positive, reach: zeroOrMore, announceSeconds: numberIn(0.4, Infinity),
