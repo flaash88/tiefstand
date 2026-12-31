@@ -126,12 +126,14 @@ in `gegner.json` und die Rezepte in `rezepte.json`.
 
 ## Kampf und Materialkette im Riff
 
-- Das östliche Wrackblech reicht zusammen mit dem westlichen auch für die ersten Waffen und die Küche.
-  Salz hat einen Gegenstandseintrag. Eine Fundstelle braucht noch ihr eigenes Bild und gehört zu den
-  trockenen Riffinhalten. Algenfasern für die Suppe holt man aus lebenden Algen.
-- Küche und Rastplatz haben Kosten und Rezepte. Aufbau und Nutzung der Küche sowie Aufstellen und
-  Benutzen des Rastplatzes brauchen noch ihre Spielfunktionen. Der Materialtest bezahlt die Küche,
-  setzt ihren Zustand und gibt ein Salz für den anschließenden Test der Algensuppe.
+- Im Riff liegen 28 Stück Treibholz und 16 Stück Wrackblech. An den vorhandenen Stellen wachsen
+  14 Algenfelder. Im Materialtest lassen sich Schleuse, beide Werkplätze, persönliche Ausrüstung
+  und alle Bauteile aus diesen Funden bezahlen, auch mit einer zweiten Figur. Die zweite Figur
+  nutzt das gemeinsame Material aus einer Truhe im Hafen.
+- Das Treibholz für die Bauten liegt vor allem an der Ostkante. Das westliche Wrackblech und die
+  Kiste am Hafen behalten ihre bisherigen Mengen für den Weg zur Schleuse.
+- Salz hat einen Gegenstandseintrag. Eine Fundstelle braucht noch ihr eigenes Bild und gehört zu den
+  trockenen Riffinhalten. Im Materialtest kommt allein das Salz für die Algensuppe aus der Testvorgabe.
 - Gestrandete und Beute sind definiert. Aufstellung und spielbare Begegnungen folgen mit K8.
   Panzersplitter braucht man für Waffenverbesserungen und später die Panzerjacke. Scheren braucht
   man für Scharfen Krebs mit Moorkraut und zum Einrichten. Giftblasen werden Köder, sobald man angeln

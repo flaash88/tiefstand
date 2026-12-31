@@ -1,3 +1,4 @@
+import type { BossSound } from "./bossSounds";
 import type { FightSound } from "./fightSounds";
 import type { SoundName } from "./sounds";
 
@@ -8,9 +9,12 @@ import type { SoundName } from "./sounds";
 export type Rank = "warning" | "life" | "own" | "foe" | "world";
 const ORDER: readonly Rank[] = ["world", "foe", "own", "life", "warning"];
 
-const WARNING: ReadonlySet<SoundName> = new Set<FightSound>(["warn-crab", "warn-star", "warn-urchin"]);
+const WARNING: ReadonlySet<SoundName> = new Set<FightSound | BossSound>(["warn-crab", "warn-star", "warn-urchin", "warn-hammer", "warn-sweep", "warn-roll", "warn-pinch", "rock-loose"]);
 const LIFE: ReadonlySet<SoundName> = new Set(["heart", "gasp", "faint", "wake", "hurt", "wheeze"]);
-const FOE: ReadonlySet<SoundName> = new Set<FightSound>(["snap-crab", "spit-star", "roll", "spit", "scuttle", "topple", "crash", "defeated", "rescued", "crust-returned", "crust-dissolved"]);
+const FOE: ReadonlySet<SoundName> = new Set<FightSound | BossSound>([
+  ...(["snap-crab", "spit-star", "roll", "spit", "scuttle", "topple", "crash", "defeated", "rescued", "crust-returned", "crust-dissolved"] as const),
+  ...(["rock-land", "pillar-break", "boss-breath", "boss-munch", "boss-step", "boss-wake", "boss-slam", "boss-swipe", "boss-rumble", "boss-bump", "boss-snap", "boss-pant", "boss-kneel", "boss-burst", "boss-whimper", "boss-sigh", "boss-gone", "boss-house"] as const),
+]);
 const WORLD: ReadonlySet<SoundName> = new Set(["drip", "creak", "rope", "lap", "tick", "trickle", "gull", "groan", "shift", "gurgle", "slosh"]);
 export const rankOf = (name: SoundName): Rank => 
   WARNING.has(name) ? "warning" : LIFE.has(name) ? "life" : FOE.has(name) ? "foe" : WORLD.has(name) ? "world" : "own";
