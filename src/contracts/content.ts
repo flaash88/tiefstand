@@ -277,6 +277,8 @@ export interface SluiceObject extends MapObjectBase {
   readonly repairCost: readonly ItemStack[];
   /** Neuer Meeresspiegel nach dem Öffnen. */
   readonly lowersToY: number;
+  /** Die letzte von allen. Wo das Wasser danach steht, verrät das Spiel hier nicht. */
+  readonly isLast?: boolean;
   /** Neue Oberkante der Salzschicht. Sie zieht als Erstes ab, noch bevor das Meer sinkt. Fehlt es, bleibt sie, wo sie ist. */
   readonly saltY?: number;
 }

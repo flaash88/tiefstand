@@ -124,7 +124,7 @@ const objects = list(tagged("kind", {
   voice: { voice: checkId }, stranded: { species: checkId }, boss: {
     boss: checkId, arena: area, floor: shape({ from: whole, to: whole }), outside: tilePosition, building: area, homeX: zeroOrMore,
   }, pickup: { contents: stack }, prop: { look: checkId, usable: bool }, bed: {}, wheel: { basin: area, seconds: positive },
-}, { id: checkId, x: whole, y: whole }, { when: conditions, entrance: tilePosition }, { pickup: { forEach: bool }, boss: { pillars: list(zeroOrMore), basin: area, grazing: list(tilePosition, 1) } }), 1);
+}, { id: checkId, x: whole, y: whole }, { when: conditions, entrance: tilePosition }, { pickup: { forEach: bool }, sluice: { isLast: bool }, boss: { pillars: list(zeroOrMore), basin: area, grazing: list(tilePosition, 1) } }), 1);
 
 const questTarget = tagged("to", {
   object: { object: checkId },

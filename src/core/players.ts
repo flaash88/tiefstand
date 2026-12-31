@@ -136,6 +136,10 @@ function interact(step: Step, id: PlayerId, rested: PlacedId | null): void {
     gather(step, id, object.contents);
     emit(step, "itemCollected", { player: id, ...object.contents, source: "pickup" });
   }
+  if (object.kind === "sluice") {
+    const { knownSluices = [] } = step.state.progress;
+    if (!knownSluices.includes(object.id)) updateProgress(step, { knownSluices: [...knownSluices, object.id] });
+  }
   if (object.kind === "wheel") turnWheel(step, id, object);
   if (object.kind === "bed") lieDown(step, id, object.id, true);
   if (object.kind === "voice") startTalk(step, id, object);

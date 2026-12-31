@@ -450,6 +450,7 @@ const isWater = shape<Water>({
 
 const isProgress = shape<Progress>({
   repairedSluices: texts,
+  knownSluices: orMissing(texts),
   sluiceConsents: listOf(shape<ElementOf<Progress["sluiceConsents"]>>({ sluice: isText, players: texts })),
   openedSluices: texts,
   collectedPickups: texts,
