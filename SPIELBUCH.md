@@ -68,7 +68,7 @@ Du lebst auf einer Felsnadel im Meer und senkst es Stufe für Stufe ab. Was eben
 - **Luft unterwegs:** Luftglocken unter Felsen, aufsteigende Blasen aus Spalten, später ein eigenes Luftfass. Leuchtfische ziehen gern zu Luft. Wer das bemerkt, findet sie leichter.
 - **Notluft:** kleine Flaschen ab dem Algenwald, im Hafen gefüllt, höchstens zwei dabei. Jede gibt einmal 12 Sekunden. Im Riff gibt es sie mit Absicht nicht: Dort soll die Lufttasche der erste große Schritt sein.
 - **Bessere Ausrüstung kann mehr, nicht nur länger:** Mit der Tanglunge kommt ein kurzer Vorstoß dazu (kostet 3 Sekunden Luft), mit dem Kupferhelm Licht, mit dem Tiefenanzug hält man jeder Strömung stand. Was das Alte konnte, kann das Neue auch.
-- **Tauchzeug und Rüstung wechseln von selbst:** unter Wasser das eine, an Land das andere. Man muss nie umziehen.
+- **Umziehen muss man sich nie:** An den Füßen wechseln Stiefel und Flossen von selbst, sobald man ins Wasser geht oder herauskommt. Tauchzeug hat einen eigenen Platz und ist nur unter Wasser zu sehen, die Kleidung bleibt an.
 - **Strecken:** Der Hauptweg braucht hin, dort und zurück höchstens 60 % der Luft, die man in dem Gebiet üblicherweise hat. Seltenes braucht bis zu 90 %, **aber es bleiben immer mindestens 8 Sekunden übrig.** Bei 45 Sekunden Luft sind das also höchstens 37. Ein Test rechnet das für jeden Startwert nach, mit einfacher, üblicher und bester Ausrüstung samt Essen und Notluft, und mit einem Fehler unterwegs (8 Sekunden). Mit der besten soll es leichter werden, aber nicht egal.
 - **Gefahren unter Wasser kosten Luft, nicht Leben:** Quallen, Strömungen, Muränen in Löchern. Nach einer Berührung ist man 2 Sekunden sicher. Unter 8 Sekunden Restluft kostet sie höchstens 3.
 
@@ -391,11 +391,11 @@ Das meiste baut man ab. Je Stufe verlangt mindestens ein Stoff einen eigenen Han
 
 - **C öffnet ein Fenster mit zwei Reitern:** Tasche und Craften. Die Tasche zeigt alles, was man dabei hat, in denselben Gruppen wie das Craften und dazu Material, mit Menge, Beschreibung und wofür man es braucht.
 - **Was nur in etwas anderem steckt, ist Material,** auch wenn man es craftet, etwa die Halterung für die Schleuse. Bauteile sind nur Dinge, die man hinstellt.
-- **Kopf und Schultern haben in der Tasche eigene Plätze,** von Anfang an sichtbar und leer. Dorthin kommen Helm und Jacke.
+- **Sechs Plätze um die Figur,** von Anfang an sichtbar und leer: Kopf, Brust, Beine und Füße, dazu Luft und Licht. Was wohin gehört, steht in Abschnitt 9 unter „Rüstung“.
 - **Die Schnellleiste füllt man selbst:** Ding aus Tasche oder Craften auf einen Platz ziehen, oder darüberfahren und die Zahl drücken. Zeigt die Maus auf nichts, gilt das gewählte Ding, so geht es auch nur mit Tastatur. Entf nimmt es wieder herunter. Plätze tauscht man durch Ziehen, hinausziehen leert den Platz, das Ding bleibt in der Tasche. Platz 1 bis 3 nehmen nur Werkzeug, Nahkampf und Fernwaffe, 4 bis 9 alles, was man in die Hand nehmen, bauen oder essen kann.
 - **Neues legt sich selbst in den ersten freien Platz,** bis man die Leiste einmal selbst geordnet hat.
 - **Ordnung ohne Arbeit:** Suchfeld in Tasche und Truhe. Zu zweit und an Truhen dazu: Umschalt-Klick verschiebt, Rechtsklick nimmt die Hälfte. Ein **Stern** schützt ein Ding davor, eingeräumt oder zugeworfen zu werden. Ab der dritten Truhe gibt es „In alle nahen Truhen einräumen“.
-- **Die Tasche zeigt, wer du bist:** deine Figur mit allem, was sie trägt, und Plätze für Kopf, Schultern, Luft und Licht.
+- **Die Tasche zeigt, wer du bist:** deine Figur mit allem, was sie trägt, drei Plätze links und drei rechts.
 - **Zu jedem Ding stehen Werte, die man vergleichen kann:** Schaden, Tempo, Reichweite, Luft oder was es sonst tut, dazu der Unterschied zu dem, was man gerade trägt, als Pfeil und Zahl. Beim Tempo steht ein Wort, „schneller“ oder „langsamer“. Verglichen wird mit dem, was am selben Platz steckt, bei Werkzeug mit dem besten, das man hat. Bei Waffen und Werkzeug sieht man auch die Stufen der Verbesserung und was die nächste bringt.
 - **„Gebraucht für“** nennt die Rezepte, in denen ein Ding steckt. Ein Klick führt dorthin.
 - **Fast beisammen:** Ist unter den Dingen noch Platz, stehen dort bis zu zwei Rezepte oder Werkplätze, für die am wenigsten fehlt.
@@ -518,13 +518,32 @@ Bett, Tisch, Stuhl, Bank, Regal, Teppich, Vorhang, Bild, Ofen, Kessel, Blumenkas
 
 ### Rüstung
 
-Drei Sätze zu je zwei Teilen, Jacke und Helm. Man sieht sie an der Figur, der Schal bleibt. Wer lieber die eigene Kleidung zeigt, stellt das am Spiegel ein (Abschnitt 26).
+**Vier Sätze zu je vier Teilen: Kopf, Brust, Beine und Füße.** So hat es Daniel am 31.12.2026 entschieden. Man sieht jedes Teil an der Figur, der Schal bleibt. Wer lieber die eigene Kleidung zeigt, stellt das am Spiegel ein (Abschnitt 26).
 
-| Satz | Kosten | Schutz | Dazu |
+| Satz | Ab | Woraus | Schutz mit allen vier Teilen |
 |---|---|---|---|
-| Ölzeug | 6 Segeltuch, 4 Harz | 15 % | Regen und Morast bremsen nicht |
-| Panzerjacke | 3 Panzersplitter, 4 Eisen | 30 % | Rückstoß halbiert |
-| Pegelwärter-Uniform | 6 Stoff, 4 Messing, 2 Perlmutt | 40 % | Bewohner reagieren darauf |
+| Segeltuchzeug | Riff, Nähtisch | Segeltuch, Algenfaser | 10 % |
+| Ölzeug | Algenwald | Segeltuch, Harz | 15 % |
+| Panzerzeug | Wrackfeld | Panzersplitter, Eisen, Tauwerk | 30 % |
+| Pegelwärter-Uniform | Versunkener Ort | Stoff, Messing, Perlmutt | 40 % |
+
+- **Die Brust schützt am meisten,** dann Beine, Kopf und Füße. Der ganze Satz schützt so viel, wie in der Tabelle steht, nie mehr.
+- **Jedes Teil kann etwas Eigenes,** das man beim Spielen merkt. Ein paar Prozent Schutz allein sind kein Grund, etwas zu craften.
+- **Mischen ist erlaubt und oft klug.** Einen Bonus für ganze Sätze gibt es nicht, sie sehen nur besser aus.
+- **Altes bleibt nützlich:** Ein neues Teil schützt mehr, kann aber etwas anderes. Findet sich für ein Teil nichts Eigenes, wird es geändert.
+- Handschuhe, Gürtel und Ringe gibt es nicht. In der Größe der Figur sähe man sie kaum.
+- **Beute:** Für den ganzen Satz gilt weiter, dass höchstens drei Begegnungen reichen.
+
+**Eigene Wirkungen der ersten beiden Sätze.** Es sind Startwerte, Kodo stimmt sie ab. Die beiden späteren Sätze bekommen ihre beim Bau der Stufe, fest sind nur: Die Panzerjacke halbiert den Rückstoß, und auf die Jacke der Uniform reagieren Bewohner.
+
+| | Segeltuchzeug | Ölzeug |
+|---|---|---|
+| Kopf | Mütze: im Salzsturm sieht man weiter | Südwester: im Regen und Nebel sieht man weiter |
+| Brust | Jacke: Quallen und Muränen kosten eine Sekunde weniger Luft | Jacke: Spucke schadet halb so viel |
+| Beine | Hose: klettert ein Viertel schneller | Hose: Morast bremst nicht |
+| Füße | Stiefel: Gegner hören einen später | Stiefel: Regen und nasser Boden bremsen nicht |
+
+**Flossen** gehören zu den Füßen und liegen neben den Stiefeln bereit. **Luft** nimmt Lufttasche, Tanglunge, Kupferhelm und Tiefenanzug auf, **Licht** das Leuchtglas.
 
 ## 10. Essen
 
@@ -1047,7 +1066,7 @@ Hunger und Durst, Haltbarkeit von Werkzeug, Taschenplatz-Rätsel, Zufallsbeute m
 
 1. **Prototyp, von Daniel am 28.12.2026 freigegeben:** Riff im Stil, Luft und Bündel, Tag und Nacht, Klang, das große Absenken. Daniel testet.
    *Aus den Ergänzungen nur drei Kleinigkeiten:* zehn Blasen, die Sicherung vor der Schleuse und die einstellbare Tageslänge zum Testen.
-2. **Davor, als kleiner eigener Schritt:** die Nachbesserungen aus Daniels Test (12-Minuten-Tag, Spielstände, Kompass, der Grund fürs Absenken), dann Titelmelodie und Stimmprobe (Abschnitt 19), Lesbarkeit bei Nacht (Abschnitt 18), die zweite Fassung der Geräusche und die Oberfläche. **Ohne lesbare Nacht beginnt kein Kampftest.** Danach **Kampf im trockenen Riff:** Ausweichen, Bootshaken, Harpune, Salzhammer, drei Gegner, der Kalkrücken. Wasser gegen Hammer abstimmen. Dazu die **Karte** und mehr zum Craften schon im Riff: Nähtisch, Truhe, Wände, Tür, Geländer, Laterne und Wegzeichen, sowie Eddas Becken, die künftige Wasserlinie und die Tümpel (Abschnitte 6 und 20). **Zuerst** kommen zwei Dinge ohne Grafik: der Test für die Materialkette (Abschnitt 8) und die Kampfzahlen aus Abschnitt 11 als Daten, mit einer Probe, die jede Waffe gegen jeden Gegner durchrechnet, auch voll verbessert und mit Essen. **Dann sechs Lagen spielen,** bevor der Boss dazukommt: Krabbe mit Haken, Krabbe mit Haken und Eimer, Krabbe mit schwerem Hammer, Seestern mit Harpune und Haken, Igel mit Wand und Wasser, alle drei zusammen. Beim Spielen misst das Spiel mit, wie lange ein Kampf dauert, was man benutzt und wie oft man isst. Daniel testet.
+2. **Davor, als kleiner eigener Schritt:** die Nachbesserungen aus Daniels Test (12-Minuten-Tag, Spielstände, Kompass, der Grund fürs Absenken), dann Titelmelodie und Stimmprobe (Abschnitt 19), Lesbarkeit bei Nacht (Abschnitt 18), die zweite Fassung der Geräusche und die Oberfläche. **Ohne lesbare Nacht beginnt kein Kampftest.** Danach **Kampf im trockenen Riff:** Ausweichen, Bootshaken, Harpune, Salzhammer, drei Gegner, der Kalkrücken. Wasser gegen Hammer abstimmen. Dazu die **Karte** und mehr zum Craften schon im Riff: Nähtisch, Truhe, Wände, Tür, Geländer, Laterne und Wegzeichen, sowie Eddas Becken, die künftige Wasserlinie und die Tümpel (Abschnitte 6 und 20) und das Segeltuchzeug mit allen vier Teilen (Abschnitt 9). **Zuerst** kommen zwei Dinge ohne Grafik: der Test für die Materialkette (Abschnitt 8) und die Kampfzahlen aus Abschnitt 11 als Daten, mit einer Probe, die jede Waffe gegen jeden Gegner durchrechnet, auch voll verbessert und mit Essen. **Dann sechs Lagen spielen,** bevor der Boss dazukommt: Krabbe mit Haken, Krabbe mit Haken und Eimer, Krabbe mit schwerem Hammer, Seestern mit Harpune und Haken, Igel mit Wand und Wasser, alle drei zusammen. Beim Spielen misst das Spiel mit, wie lange ein Kampf dauert, was man benutzt und wie oft man isst. Daniel testet.
 3. **Koop im selben Riff:** alles aus Abschnitt 16, außer Klavier und Porträt. Dazu die eigene Figur in der ersten Fassung (Abschnitt 26). Daniel testet zu zweit.
 4. **Leben im Hafen,** in drei Teilen. Jeder ist für sich spielbar, und nach jedem testet Daniel:
    - **4a Menschen:** Einzug, **das Haus unterwegs** mit Wänden, Tür, Dach, Bett und Lager (Abschnitt 7), Tagesablauf, Veit und die erste Funkwahl, Angeln, Tonband, Wetterglas, dazu das **Weltgedächtnis** (Abschnitt 23). **Einziehen ist ein Ereignis:** Wer kommt, geht mit seiner Kiste über den Steg, sobald man wieder im Hafen ist, und am Abend brennt sein Licht. Womit man das Zimmer einrichtet, ändert, was die Person tut, etwa ein Lieblingsplatz am Fenster. **Werkplätze wachsen** am selben Platz und sehen danach anders aus. An besonderen Orten sagt die eigene Figur einen Satz, nach dem Absenken einen anderen.
