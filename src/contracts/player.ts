@@ -1,3 +1,4 @@
+import type { ActorId } from "./actors";
 import type { FighterState } from "./combat";
 import type { ItemDef } from "./content";
 import type { InputFrame } from "./input";
@@ -81,6 +82,8 @@ export interface PlayerState {
   readonly restPlace?: PlacedId | null;
   /** Ruht sich gerade an diesem Rastplatz aus und heilt. Jede Bewegung und jeder Treffer beendet es. Fehlt oder `null`: nein. */
   readonly resting?: PlacedId | null;
+  /** Seilt sich gerade mit der Hangklemme ab. `at` ist die Kante, an der sie sitzt. Fehlt oder `null`: nein. */
+  readonly rope?: Rope | null;
   /** Stationen ihres Wegs für „Ich stecke fest“, die jüngste zuletzt. Fehlt es, war sie noch nirgends. */
   readonly trail?: readonly Vec2[];
   /** So lange geht „Ich stecke fest“ noch nicht wieder. Fehlt es, geht es sofort. */
@@ -131,6 +134,22 @@ export interface BuildPreview {
   readonly problem: BuildProblem | null;
 }
 
+export interface Rope {
+  readonly gadget: ItemId;
+  readonly at: Vec2;
+  /** Hier endet die Leine: Mitte der Unterkante der Figur, wenn sie ganz unten hängt oder steht. */
+  readonly to: Vec2;
+}
+
+/** Was das Hilfsmittel auf der rechten Maustaste gerade täte. */
+export type GadgetPreview =
+  /** Die Leine reicht von der Kante `at` bis `to` hinunter. */
+  | ({ readonly kind: "rope" } & Rope)
+  /** Das Tier an diesem Haken ließe sich festklemmen, und zwar hier. */
+  | { readonly kind: "leash"; readonly gadget: ItemId; readonly at: Vec2; readonly actor: ActorId }
+  /** Hier stünde der Keil. `fallen`: Er liegt noch umgeklappt woanders und muss erst aufgerichtet werden. `null`: Es geht. */
+  | { readonly kind: "wedge"; readonly gadget: ItemId; readonly at: TilePos; readonly problem: BuildProblem | "fallen" | null };
+
 /** Je Spieler aus dem Zustand abgeleitete Angaben für die Anzeige. Werden nicht gespeichert. */
 export interface PlayerFocus {
   /**
@@ -158,6 +177,8 @@ export interface PlayerFocus {
   readonly isThreatened?: boolean;
   /** Beim Ausholen mit Eimer oder Fernwaffe: So würde es fliegen, von der Hand bis zum Ziel. Sonst `null`. */
   readonly trajectory?: readonly Vec2[] | null;
+  /** Was Hangklemme oder Prallkeil gerade täten. `null`: nichts davon in der Hand, oder hier gibt es nichts zu tun. */
+  readonly gadgetPreview?: GadgetPreview | null;
   /** Steht die Figur im Hafen? Dann gehen auch Rezepte mit `station: "harbor"`. */
   readonly inHarbor: boolean;
 }

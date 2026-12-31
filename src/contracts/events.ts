@@ -100,6 +100,16 @@ export interface GameEventMap {
   gadgetFilled: ByPlayer & { gadget: ItemId };
   /** Nichts mehr drin, und kein Wasser in Reichweite. */
   gadgetEmpty: ByPlayer & { gadget: ItemId };
+  /** Die Hangklemme sitzt bei `at`. Mit `actor` hält sie dieses Tier, sonst seilt sich die Figur ab. */
+  clampSet: ByPlayer & { gadget: ItemId; at: Vec2; actor?: ActorId };
+  /** Die Klemme ist wieder frei und kommt mit einem Ruck zurück. */
+  clampLoosened: ByPlayer & { gadget: ItemId; at: Vec2 };
+  /** Der Prallkeil steht. */
+  wedgeSet: ByPlayer & TilePos & { gadget: ItemId; placed: PlacedId };
+  /** Ein Rollender ist an ihm abgeprallt, und er ist umgeklappt. Dazu kommt `strandedCrashed`. */
+  wedgeFolded: OfStranded & { placed: PlacedId };
+  /** Jemand hat ihn wieder aufgerichtet. */
+  wedgeRaised: ByPlayer & { placed: PlacedId };
   difficultyChanged: ByPlayer & { difficulty: Difficulty };
   /** Etwas mit eigenem Zustand steht jetzt da, siehe `PlacedState`. */
   fixtureBuilt: ByPlayer & TilePos & { placed: PlacedId; item: ItemId };

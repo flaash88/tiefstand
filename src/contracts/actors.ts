@@ -1,5 +1,5 @@
 import type { Facing } from "./player";
-import type { ObjectId, PlayerId, Vec2, VoiceId } from "./world";
+import type { ItemId, ObjectId, PlayerId, Vec2, VoiceId } from "./world";
 
 export type ActorId = string;
 /** Art eines Gestrandeten. Zahlen stehen in content/gegner.json, siehe `SpeciesDef`. */
@@ -56,6 +56,13 @@ export interface StrandedState extends ActorBase {
   readonly coverTurnedAtTick?: number;
   /** Zu dieser Seite flieht es gerade, wenn es dabei woandershin schaut. 0 oder fehlt: Es läuft, wohin es schaut. */
   readonly coverSide?: -1 | 0 | 1;
+  /** Wer es zuletzt mit dem Haken herangeholt hat. So lange kann er die Leine noch festklemmen. Fehlt oder `null`: niemand. */
+  readonly hooked?: { readonly player: PlayerId; readonly secondsLeft: number } | null;
+  /**
+   * Hängt an einer festgeklemmten Leine: Es kommt näher an `at` heran, aber nie weiter weg als `length`, und die wird mit jedem Schritt
+   * zur Klemme hin kürzer. Angreifen kann es trotzdem. Fehlt oder `null`: Es ist frei.
+   */
+  readonly leash?: { readonly player: PlayerId; readonly gadget: ItemId; readonly at: Vec2; readonly length: number; readonly secondsLeft: number } | null;
   /** Hängt am Haken: Nach `waitSeconds` geht es in `seconds` Sekunden `way` Felder zur Seite, nach rechts positiv. */
   readonly pull?: { readonly waitSeconds: number; readonly seconds: number; readonly way: number } | null;
 }

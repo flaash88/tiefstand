@@ -8,7 +8,7 @@ const reef = loadContent();
 const combat = reef.tuning.combat;
 const bucket = reef.items.find(({ id }) => id === "bucket");
 const soup = reef.items.find(({ id }) => id === "algae-soup");
-if (!combat || bucket?.kind !== "gadget" || soup?.kind !== "food") throw new Error("Kampfwerte für das Riff fehlen");
+if (!combat || bucket?.kind !== "gadget" || bucket.use.kind !== "pour" || soup?.kind !== "food") throw new Error("Kampfwerte für das Riff fehlen");
 const tuning = combat;
 const pour = bucket.use;
 const weapons = reef.items.filter((item): item is WeaponDef => item.kind === "weapon");

@@ -166,7 +166,7 @@ export function createPractice(content: GameContent): Practice {
     const commands = players.flatMap(({ id, fighter }) => commandsOf(content, bout, id, fighter?.difficulty ?? "normal"));
     const { state: ready } = simulation.obey(state, commands);
     // Der Eimer ist schon voll, sonst beginnt jede Runde mit demselben Weg zum Wasser.
-    const charges = Object.fromEntries(content.items.flatMap((item) => (item.kind === "gadget" ? [[item.id, item.use.charges]] : [])));
+    const charges = Object.fromEntries(content.items.flatMap((item) => (item.kind === "gadget" && item.use.kind === "pour" ? [[item.id, item.use.charges]] : [])));
     return { ...ready, tick: tick + 1, players: ready.players.map((player) => ({ ...player, ...(player.fighter && { fighter: { ...player.fighter, charges } }) })) };
   };
 

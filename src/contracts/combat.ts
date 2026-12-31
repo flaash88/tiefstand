@@ -75,7 +75,31 @@ export interface ShotDef extends AttackBase {
 export interface GadgetDef {
   readonly id: ItemId;
   readonly kind: "gadget";
-  readonly use: PourDef;
+  readonly use: GadgetUse;
+}
+
+export type GadgetUse = PourDef | ClampDef | WedgeDef;
+
+/**
+ * Klemmt eine Leine an einer Kante fest. Hat die Figur ein Tier am Haken, hält die Leine es, siehe `StrandedState.leash`. Sonst seilt
+ * sie sich über die Kante ab, siehe `PlayerState.rope`. Bleibt immer in der Tasche.
+ */
+export interface ClampDef {
+  readonly kind: "clamp";
+  /** So lange hält sie ein Tier. */
+  readonly holdSeconds: number;
+  /** Höchstens so tief geht es an ihr hinunter. */
+  readonly ropeLength: number;
+  /** Felder pro Sekunde. */
+  readonly descendSpeed: number;
+}
+
+/** Ein Keil, der einen rollenden Igel aufhält, siehe `WedgeState`. Bleibt immer in der Tasche, aufgestellt ist je Figur nur einer. */
+export interface WedgeDef {
+  readonly kind: "wedge";
+  readonly reach: number;
+  /** So lange steht man daneben, bis er wieder aufrecht ist. */
+  readonly raiseSeconds: number;
 }
 
 /**

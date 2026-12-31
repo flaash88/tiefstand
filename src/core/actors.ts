@@ -1,8 +1,10 @@
 import type { StrandedState } from "../contracts";
+import { wearOff } from "./clamp";
 import { lastTile } from "./geometry";
 import { crash, decide, isForgotten, swim } from "./hunting";
 import type { Step } from "./step";
-import { findStranded, isCrusted, isRollingAttack, move, recover, settle, soak, speciesOf, strandedOf, updateStranded, weather } from "./stranded";
+import { findStranded, isCrusted, isRollingAttack, letLoose, move, recover, settle, soak, speciesOf, strandedOf, updateStranded, weather } from "./stranded";
+import { hitWedge } from "./wedge";
 import type { World } from "./world";
 
 /** Lässt alle Gestrandeten einen Schritt weitermachen. */
@@ -32,6 +34,7 @@ function advanceStranded(step: Step, before: StrandedState, world: World, splash
   if (isInWater) return settle(step, actor, "rescued");
   if (isForgotten(step, actor)) return goHome(step, actor, def.health);
 
+  wearOff(step, actor);
   recover(step, actor);
   const travel = decide(step, id, world);
   const next = findStranded(step.state, id);
@@ -39,12 +42,15 @@ function advanceStranded(step: Step, before: StrandedState, world: World, splash
   const isRolling = next.action.phase === "attack" && isRollingAttack(def, next.action);
   const side = move(step, next, def, world, travel, !isRolling);
   const now = findStranded(step.state, id);
-  if (isRolling && side !== 0 && now) crash(step, now, side);
+  if (!isRolling || !now) return;
+  const met = side || hitWedge(step, next.position.x, now, def);
+  if (met !== 0) crash(step, now, met);
 }
 
 /** Niemand ist in der Nähe: Er ist wieder dort, wo er hingehört, und wie neu. */
 function goHome(step: Step, actor: StrandedState, health: number): void {
   const { home, position } = actor;
+  letLoose(step, actor);
   const isHome = position.x === home.x && position.y === home.y && actor.health === health && actor.action.phase === "idle" && isCrusted(actor) === (actor.crust !== null);
   if (isHome) return;
   updateStranded(step, actor.id, {
@@ -61,5 +67,7 @@ function goHome(step: Step, actor: StrandedState, health: number): void {
     unreachedSeconds: 0,
     unseenSeconds: 0,
     pull: null,
+    hooked: null,
+    leash: null,
   });
 }
