@@ -1005,12 +1005,13 @@ Hunger und Durst, Haltbarkeit von Werkzeug, Taschenplatz-Rätsel, Zufallsbeute m
 4. **Leben im Hafen,** in drei Teilen. Jeder ist für sich spielbar, und nach jedem testet Daniel:
    - **4a Menschen:** Einzug, **das Haus unterwegs** mit Wänden, Tür, Dach, Bett und Lager (Abschnitt 7), Tagesablauf, Veit und die erste Funkwahl, Angeln, Tonband, Wetterglas, dazu das **Weltgedächtnis** (Abschnitt 23)
    - **4b Unter Wasser wohnen:** die **Unterwasserbasis** in der ersten Fassung (Raum, Luke, Pumpe, Fenster, Licht), Baupläne, Kommentare zu Bauten, Tiere mit Eigenleben, **wehren und jagen** mit der Harpune (Abschnitt 3)
-   - **4c Erinnern und feiern:** Erinnerungswand, Skizzenbuch mit Vorher und Nachher, Wasserstände auf der Karte, die **Hafenstube**, die ersten sechs **Begebenheiten**, der erste Kirtag, die ersten zwei seltenen Ereignisse und die volle Auswahl für die eigene Figur
+   - **4c Erinnern und feiern:** Erinnerungswand, Skizzenbuch mit Vorher und Nachher, Wasserstände auf der Karte, die **Hafenstube**, die ersten sechs **Begebenheiten**, der erste Kirtag, die ersten zwei seltenen Ereignisse, Statistik und kleine Erfolge (Abschnitt 24) und die volle Auswahl für die eigene Figur
 5. **Der rote Faden bis zum Ende:** Die Hauptgeschichte aller Stufen wird grob begehbar gebaut, mit beiden Enden, einfacher Grafik und ohne Nebenquests. Nur das Team spielt sie, automatisch und von Hand. So zeigt sich früh, ob Tempo und Logik halten. Sie ist nie auf der öffentlichen Seite zu sehen, und **Daniel spielt sie nicht.** Er erfährt nur das Ergebnis, ohne Spoiler. Eine unabhängige Prüfung der Geschichte gehört dazu.
 6. **Stufe 2, 3, 4, 5** nacheinander, in voller Qualität. Jede bringt ihre eigenen Nachwirkungen aus früheren Stufen, ihre Wiedersehen und je ein seltenes Ereignis mit, dazu ihr großes Tier, die Orte ohne Umkehr und Wände für tiefere Räume (Abschnitte 3 und 7). Nach jeder testet Daniel.
 7. **Nach dem Ende:** Weiterleben im Hafen. Damit ist das Spiel ganz durchspielbar.
 8. **Die zweite Welle:** alles, was unten steht, ein Teil nach dem anderen. Erst damit ist das Spiel fertig.
 9. **Feinschliff:** Balancing, Tempo, Texte, Zugänglichkeit
+10. **Englische Fassung:** erst wenn alle deutschen Texte fertig sind. Bis dahin genügt es, dass Texte als Daten in `content/` liegen.
 
 ### Die zweite Welle
 
@@ -1087,6 +1088,13 @@ Nach dem ersten Mal gibt es zu jedem Ereignis Gespräche, einen Ton und einen Pl
 - Alle Bänder bleiben, beschriftet mit Tag und Pegel.
 - Versteckte Sender nimmt es erst auf, wenn man sie einmal selbst gefunden hat.
 - Live klingt es besser: Beim Nachhören leiert das Band ein wenig.
+
+### Statistik und kleine Erfolge
+
+Eine Seite hinten im Skizzenbuch, nur im eigenen Spielstand. Sie zählt, woran man sich gern erinnert, zum Beispiel gerettete Tiere, den tiefsten Tauchgang und die Tage am Meer. Kleine Erfolge sind Randnotizen dazu.
+
+- Nichts davon bringt einen Vorteil, zeigt Prozente oder nennt etwas, das man noch nicht kennt.
+- Keine Meldung unterbricht das Spiel. Im Koop hat jeder seine eigene Seite.
 
 ## 25. Qualität vor Umfang
 
