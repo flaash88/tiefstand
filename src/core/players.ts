@@ -1,4 +1,4 @@
-import { IDLE_INPUT, STEP_SECONDS, type GameContent, type InputFrame, type PlayerId, type PlayerState } from "../contracts";
+import { IDLE_INPUT, STEP_SECONDS, type GameContent, type InputFrame, type PlacedId, type PlayerId, type PlayerState } from "../contracts";
 import { blackOut, comeRound } from "./blackout";
 import { gather, secure } from "./bundles";
 import { slide } from "./clamp";
@@ -11,6 +11,7 @@ import { isHeadUnderWater, isSwimming, movePlayer } from "./movement";
 import { isInHarbor, nearbyObject, spawnPoint } from "./objects";
 import { isThreatened } from "./stranded";
 import { keepResting, nearbyRestPlace, rest } from "./resting";
+import { lieDown, sleepsUntil } from "./sleeping";
 import { emit, findPlayer, updatePlayer, updateProgress, type Step } from "./step";
 import { leaveTrail } from "./unstick";
 import { facePartner, startTalk, talkInput } from "./talks";
@@ -74,7 +75,8 @@ export function stepPlayer(step: Step, before: PlayerState, input: InputFrame): 
 
   if (isOut || walk || swimsNow?.blackout) return;
   const { lastInput } = before.control;
-  if (input.interact && !lastInput.interact) interact(step, id);
+  // Wer liegt, steht mit derselben Taste auf.
+  if (input.interact && !lastInput.interact && !before.sleep) interact(step, id, before.resting ?? null);
   // Wer kämpft oder ausweicht, hat die Hände nicht frei.
   const isFree = worksWithTool(swimsNow ?? before) && !swimsNow?.fighter?.action;
   mine(step, id, isFree ? input : { ...input, mine: false }, !lastInput.mine);
@@ -108,7 +110,8 @@ function breathe(step: Step, id: PlayerId): void {
   blackOut(step, id, "air");
 }
 
-function interact(step: Step, id: PlayerId): void {
+/** `rested`: der Rastplatz, an dem die Figur eben noch saß. */
+function interact(step: Step, id: PlayerId, rested: PlacedId | null): void {
   const player = findPlayer(step.state, id);
   // Wer gerade ein Gespräch führt, tippt sich durch den Text und will nichts anderes auslösen.
   if (!player || step.state.dialogs.some(({ startedBy }) => startedBy === id)) return;
@@ -116,7 +119,8 @@ function interact(step: Step, id: PlayerId): void {
   const object = nearbyObject(step.content, step.state, world, player);
   if (!object) {
     const place = nearbyRestPlace(step.content, step.state, world, player);
-    if (place) rest(step, id, place);
+    if (place && place.id === rested && sleepsUntil(step.content, step.state, { ...player, resting: rested }, false)) lieDown(step, id, place.id, false);
+    else if (place) rest(step, id, place);
     return;
   }
   emit(step, "objectUsed", { player: id, object: object.id });
@@ -128,6 +132,7 @@ function interact(step: Step, id: PlayerId): void {
     gather(step, id, object.contents);
     emit(step, "itemCollected", { player: id, ...object.contents, source: "pickup" });
   }
+  if (object.kind === "bed") lieDown(step, id, object.id, true);
   if (object.kind === "voice") startTalk(step, id, object);
   if (object.kind === "voice" && !foundVoices.includes(object.voice)) {
     updateProgress(step, { foundVoices: [...foundVoices, object.voice] });

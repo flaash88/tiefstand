@@ -307,6 +307,14 @@ describe("Trockenfallen", () => {
 });
 
 describe("Absenken", () => {
+  it("merkt sich, wo das Meer stand und bis zu welchem Tag", () => {
+    const s = sea(["....", "....", "....", "....", "####"], 1, 3);
+    expect(s.state().water.former).toBeUndefined();
+    s.patch({ clock: { day: 4, minuteOfDay: 600 } });
+    s.lower();
+    expect(s.state().water.former).toEqual([{ surfaceY: 1, day: 4 }]);
+  });
+
   const DEEP = Array.from({ length: 12 }, (_, y) => (y === 11 ? "######" : "......"));
 
   it("beginnt mit dem Öffnen, sinkt stetig und endet genau auf dem Ziel", () => {
@@ -321,7 +329,7 @@ describe("Absenken", () => {
     expect(levels.every(({ surfaceY, progress }, i) => i === 0 || (surfaceY > levels[i - 1]!.surfaceY && progress > levels[i - 1]!.progress))).toBe(true);
     expect(levels.at(-1)).toEqual({ surfaceY: 9, progress: 1 });
     expect(g.heard("waterLoweringFinished")).toEqual([{ sluice: "tor", surfaceY: 9 }]);
-    expect(g.state().water).toEqual({ surfaceY: 9, lowering: null, pools: [] });
+    expect(g.state().water).toEqual({ surfaceY: 9, lowering: null, pools: [], former: [{ surfaceY: 3, day: 1 }] });
     g.run(1);
     expect(g.heard("waterLoweringStarted")).toHaveLength(1);
   });

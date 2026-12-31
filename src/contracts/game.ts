@@ -3,7 +3,9 @@ import type { Difficulty, Hand } from "./combat";
 import type { GameContent } from "./content";
 import type { GameEvents } from "./events";
 import type { HotbarState, PlayerFocus } from "./player";
+import type { MapSignKind } from "./chart";
 import type { GameState } from "./save";
+import type { SleepUntil } from "./time";
 import type {
   DialogChoiceId,
   DialogId,
@@ -13,6 +15,7 @@ import type {
   PlayerId,
   RecipeId,
   StationId,
+  TilePos,
   WorldView,
 } from "./world";
 
@@ -33,6 +36,15 @@ export type GameCommand =
    * langsamer als zu Fuß. Material, Luft und Leben bleiben. `notReady`: gleich nach dem letzten Mal, im Gespräch oder solange `isThreatened` gilt.
    */
   | { readonly type: "unstick" }
+  /**
+   * Sich hinlegen und wählen, bis wann. Geht auch noch im Liegen. Braucht ein Bett in Reichweite, für `morning` genügt ein Rastplatz.
+   * `notReady`: solange `isThreatened` gilt, im Gespräch, im Kampf gegen einen Boss oder während das Meer sinkt.
+   */
+  | { readonly type: "sleep"; readonly until: SleepUntil }
+  /** Ein Zeichen auf die Karte setzen. Steht auf dem Feld schon eines, ersetzt es das. Geht auch in der Pause. */
+  | { readonly type: "setMapSign"; readonly at: TilePos; readonly kind: MapSignKind; readonly text: string }
+  /** Auch die Zeichen der anderen. Geht auch in der Pause. */
+  | { readonly type: "removeMapSign"; readonly at: TilePos }
   | { readonly type: "setDifficulty"; readonly difficulty: Difficulty }
   /** Werkplatz im Hafen aufbauen, einmal für alle. */
   | { readonly type: "buildStation"; readonly station: StationId }

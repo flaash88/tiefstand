@@ -123,7 +123,7 @@ const objects = list(tagged("kind", {
   spawn: {}, radio: {}, harbor: { width: count, height: count }, sluice: { repairCost: list(stack), lowersToY: whole },
   voice: { voice: checkId }, stranded: { species: checkId }, boss: {
     boss: checkId, arena: area, floor: shape({ from: whole, to: whole }), outside: tilePosition, building: area, homeX: zeroOrMore,
-  }, pickup: { contents: stack }, prop: { look: checkId, usable: bool },
+  }, pickup: { contents: stack }, prop: { look: checkId, usable: bool }, bed: {},
 }, { id: checkId, x: whole, y: whole }, { when: conditions, entrance: tilePosition }, { pickup: { forEach: bool }, boss: { pillars: list(zeroOrMore), basin: area, grazing: list(tilePosition, 1) } }), 1);
 
 const questTarget = tagged("to", {
@@ -241,7 +241,9 @@ export const formats: Readonly<Record<string, Check>> = {
     }, { buildReach: positive }),
     air: shape({ baseSeconds: positive, warningSeconds: zeroOrMore, refillSeconds: positive }),
     water: shape({ loweringSeconds: positive }),
-    time: shape({ dayLengthSeconds: positive, startMinuteOfDay: zeroOrMore }),
+    time: shape({ dayLengthSeconds: positive, startMinuteOfDay: zeroOrMore }, {
+      sleep: shape({ morning: positive, evening: positive, dutyEnds: positive, fallAsleepSeconds: positive }),
+    }),
   }, { combat }),
   "quests.json": shape({ quests: list(shape({
     id: checkId, steps: list(shape({ id: checkId, done: cue }, { effects, target: questTarget, waitsFor: questWait }), 1),

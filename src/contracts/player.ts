@@ -5,6 +5,7 @@ import type { ItemDef } from "./content";
 import type { InputFrame } from "./input";
 import type { InventoryState } from "./inventory";
 import type { PlacedId } from "./placed";
+import type { SleepUntil } from "./time";
 import type { ItemId, ObjectId, PlayerId, TilePos, Vec2 } from "./world";
 
 /** Darauf ist der Code ausgelegt. Versprochen und getestet sind zwei. */
@@ -55,6 +56,17 @@ export interface TalkState {
   readonly standX: number;
 }
 
+/** Die Figur hat sich hingelegt. Liegen alle, die nicht ausgestiegen sind, lange genug, springt die Zeit. */
+export interface SleepState {
+  /** Bett der Karte oder Rastplatz. */
+  readonly in: ObjectId | PlacedId;
+  /** Ein Bett heilt ganz, am Rastplatz döst man nur, das heilt zur Hälfte. */
+  readonly isBed: boolean;
+  /** Fehlt es, zählt, was als Nächstes kommt, siehe `PlayerFocus.sleepsUntil`. */
+  readonly until?: SleepUntil;
+  readonly seconds: number;
+}
+
 /** Alles, was einem einzelnen Spieler gehört. */
 export interface PlayerState {
   readonly id: PlayerId;
@@ -83,6 +95,8 @@ export interface PlayerState {
   readonly restPlace?: PlacedId | null;
   /** Ruht sich gerade an diesem Rastplatz aus und heilt. Jede Bewegung und jeder Treffer beendet es. Fehlt oder `null`: nein. */
   readonly resting?: PlacedId | null;
+  /** Jede Bewegung, jeder Treffer und jeder Verfolger beendet es. Fehlt oder `null`: Die Figur ist auf. */
+  readonly sleep?: SleepState | null;
   /** Seilt sich gerade mit der Hangklemme ab. `at` ist die Kante, an der sie sitzt. Fehlt oder `null`: nein. */
   readonly rope?: Rope | null;
   /** Stationen ihres Wegs für „Ich stecke fest“, die jüngste zuletzt. Fehlt es, war sie noch nirgends. */
@@ -174,6 +188,11 @@ export interface PlayerFocus {
   readonly aimedObject?: ObjectId | null;
   /** Rastplatz in Reichweite, an dem `interact` ausruhen lässt. Solange `isThreatened` gilt, ist es keiner. */
   readonly nearbyRestPlace?: PlacedId | null;
+  /**
+   * Bis wann `interact` hier schlafen lässt: am Bett sofort, am Rastplatz, sobald man dort schon ruht. `null`: Hier geht es nicht, oder
+   * es ist gerade Pegeldienst, dann legt man sich nur hin. Bis zu einer anderen Zeit geht es mit dem Befehl `sleep`.
+   */
+  readonly sleepsUntil?: SleepUntil | null;
   /** Ein Gestrandeter hat es auf die Figur abgesehen. Dann zeigt sich die Kerze, und Hinweise treten zurück. */
   readonly isThreatened?: boolean;
   /** Der Boss, in dessen Arena die Figur steht, bis sein Schicksal entschieden ist. Sonst `null`. */
