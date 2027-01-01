@@ -1,6 +1,6 @@
 import * as Phaser from "phaser";
 import type { ArtProvider, InputSource } from "../contracts";
-import type { LocateWorld, ScreenRect } from "../contracts/modules";
+import type { IsSoaked, LocateWorld, ScreenRect } from "../contracts/modules";
 import type { GameSession } from "../core/soloSession";
 import type { Painter } from "./landscape/painter";
 import { viewOf } from "./view";
@@ -24,6 +24,7 @@ export interface EngineOptions {
 
 export interface Engine {
   readonly locate: LocateWorld;
+  readonly isSoaked: IsSoaked;
   /** Kleines Bild vom Hafen. `null`, wenn er gerade nicht ganz zu sehen ist. */
   takePicture(): Promise<Blob | null>;
 }
@@ -57,7 +58,7 @@ export function startEngine(parent: HTMLElement, { session, input, covered, art,
     new ResizeObserver(fit).observe(parent);
     onDensityChange(fit);
   });
-  return { locate: scene.locate, takePicture: () => scene.takePicture() };
+  return { locate: scene.locate, isSoaked: scene.isSoaked, takePicture: () => scene.takePicture() };
 }
 
 /** Zieht jemand das Fenster auf einen anderen Bildschirm, ändert sich nur die Pixeldichte, nicht die Fenstergröße. */

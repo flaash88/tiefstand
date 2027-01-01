@@ -1,4 +1,4 @@
-import { STEP_SECONDS, type BossObject, type BossState, type FallingRock, type PlayerState, type Vec2 } from "../contracts";
+import { STEP_SECONDS, type BossObject, type BossState, type FallingRock, type PlayerId, type PlayerState, type Vec2 } from "../contracts";
 import { buildingsIn, returnBuildings } from "./bossArena";
 import { boxesOf, boxOfTile, findBoss, nameOfBoss, overlaps, reachOf, sectionOf, updateBoss, type BossSetup, type Box } from "./bossState";
 import { hurtPlayer } from "./fighting";
