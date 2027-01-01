@@ -278,8 +278,14 @@ export type SmithView = {
   readonly level: number;
   /** Läuft einfach weiter, etwa für den Schal. */
   readonly seconds: number;
-  /** Seit dem letzten `workStruck`. `null`: noch keiner. */
-  readonly sinceBlow: number | null;
+  /** Seit jedem `workStruck` an diesem Stück, der älteste zuerst. Nach dem Laden dürfen die alten fehlen, leer genügt. */
+  readonly sinceBlows: readonly number[];
+  /**
+   * Wie lange jeder Abschnitt vor diesem dauerte, der Reihe nach, Feuer und Amboss im Wechsel. Bei `workHeated`, `workCooled` und
+   * `workFinished` kommt einer dazu, `workStarted` leert die Liste. Nach dem Laden fängt sie leer an. Fehlt sie ganz, springt der Hammer,
+   * wenn das Eisen ohne Schlag kalt wird.
+   */
+  readonly phases?: readonly number[];
 } & Pick<HandiworkState, "heat" | "blows" | "blowsNeeded"> &
   (
     | {
