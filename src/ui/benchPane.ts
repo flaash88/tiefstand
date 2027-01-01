@@ -107,10 +107,10 @@ export function createBenchPane(game: GameHandle, guide: Guide, tooltip: Tooltip
   const isListed = ({ id }: RecipeDef) => guide.unveiled().content.recipes.some((known) => known.id === id);
   /** Darf man diesen Stoff schon beim Namen nennen? */
   const isNamed = (item: ItemId) => guide.unveiled().isKnown(item) || guide.unveiled().content.recipes.some(({ cost }) => cost.some((part) => part.item === item));
-  /** Was diese Stufe öffnet. Wofür noch ein Stoff fehlt oder was man anders lernt, bleibt ein Schattenriss. */
+  /** Was diese Stufe öffnet. Wofür noch ein Stoff fehlt oder was man anders lernt, bleibt ein Schattenriss. Zählt schon eine bessere von daheim, kommt nichts dazu. */
   const openedBy = (id: StationId, target: number) =>
     content.recipes
-      .filter((recipe) => benchFor(recipe) === id && (recipe.level ?? 1) === target && (!recipe.lesson || isLearned(content, game.state, recipe.lesson)))
+      .filter((recipe) => !(benches && levelIn(benches, id) >= target) && benchFor(recipe) === id && (recipe.level ?? 1) === target && (!recipe.lesson || isLearned(content, game.state, recipe.lesson)))
       .slice(0, MOST)
       .map((recipe) => ({ item: recipe.result.item, isDark: !isListed(recipe) && (recipe.learnedBy?.by !== "station" || guide.unveiled().isDark(recipe)) }));
 
@@ -166,8 +166,7 @@ export function createBenchPane(game: GameHandle, guide: Guide, tooltip: Tooltip
         ? [el("figure", "", picture(id, now), el("figcaption", "", words.now)), el("i", "arrow"), el("figure", "grown", picture(id, target), el("figcaption", "", words.then))]
         : [el("figure", now === 0 ? "missing" : "", picture(id, Math.max(1, now)))],
     );
-    // Am Rastplatz zählt vielleicht schon eine bessere von daheim. Dann käme nichts Neues dazu.
-    const fresh = next.kind === "done" || next.kind === "learn" || levelIn(benches, id) >= target ? [] : openedBy(id, target);
+    const fresh = next.kind === "done" || next.kind === "learn" ? [] : openedBy(id, target);
     fill(opens, [id, target, fresh], () => (fresh.length === 0 ? [] : [partTitle(words.opens), el("div", "line", ...fresh.map(pieceOf))]));
     const cost = next.kind === "build" || next.kind === "upgrade" ? next.cost : [];
     fill(costs, cost.map((part) => [part, isNamed(part.item)]), () => cost.map(costRow));
