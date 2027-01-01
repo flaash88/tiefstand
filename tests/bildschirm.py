@@ -26,10 +26,12 @@ AUDIT = r"""() => {
     if (!text || !e.clientWidth) continue;
     const style = getComputedStyle(e);
     const cuts = v => ['hidden','clip'].includes(v);
-    if ((cuts(style.overflowX) && e.scrollWidth > e.clientWidth+1) ||
-        (cuts(style.overflowY) && e.scrollHeight > e.clientHeight+1)) {
-      const code = text==='Schlagen'?'A-02 ':text==='Abbauen'?'A-03 ':'';
-      errors.push(code+text.slice(0,40)+' abgeschnitten '+e.scrollWidth+'/'+e.clientWidth);
+    const narrow = cuts(style.overflowX) && e.scrollWidth > e.clientWidth+1;
+    const short = cuts(style.overflowY) && e.scrollHeight > e.clientHeight+1;
+    if (narrow || short) {
+      const code = !narrow ? '' : text==='Schlagen'?'A-02 ':text==='Abbauen'?'A-03 ':'';
+      const axis = narrow ? 'Breite '+e.scrollWidth+'/'+e.clientWidth : 'Höhe '+e.scrollHeight+'/'+e.clientHeight;
+      errors.push(code+text.slice(0,40)+' abgeschnitten, '+axis);
     }
   }
   for (const selector of ['.desk-tabs button','.dialog .choice','.hotbar .slot','.chips .chip','.pause nav button','.desk .cell','.chart button']) {
