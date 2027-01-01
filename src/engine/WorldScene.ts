@@ -443,8 +443,9 @@ export class WorldScene extends Phaser.Scene {
     const { targetTile } = focus;
     const isTall = targetTile !== null && world.defAt(targetTile.x, targetTile.y)?.carries !== undefined;
     // Auf etwas Abbaubarem zeigt der Rahmen, was die Hand wegnähme, sonst, wo etwas stünde.
-    const built = preview && (preview.tiles || !targetTile) ? preview : null;
     const standing = targetTile && placedAt(this.session.state, targetTile);
+    const isTaken = targetTile !== null && (standing !== undefined || world.tileAt(targetTile.x, targetTile.y) !== null);
+    const built = preview && (preview.tiles || !isTaken) ? preview : null;
     const width = built ? built.width : standing?.kind === "station" ? standing.width : 1;
     this.stations.showPreview(built !== null && markedTile(focus, true) !== null);
     // Wie der Steg läge, zeigt `SpoilsLayer`.
