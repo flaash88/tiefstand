@@ -3,6 +3,7 @@ import { drawItem } from "../art/icons";
 import texts from "../../content/texte/oberflaeche.json";
 import { createCandle } from "./candle";
 import { el, pixelArt, replay, setText, setVar } from "./dom";
+import { howManyFit, latestFirst } from "./strip";
 import type { Tooltip } from "./tooltip";
 import { countOf, itemDef, itemName, levelView, metersText } from "./views";
 
@@ -14,7 +15,7 @@ export interface Hud {
   update(player: PlayerState, isThreatened: boolean): void;
   /** Zeigt auf der Messlatte, wohin das Meer sinken würde. `null` blendet es aus. */
   previewLevel(surfaceY: number | null): void;
-  /** Bis hierher reicht oben rechts das Material. Mit vielen Sorten sind es mehrere Zeilen. */
+  /** Bis hierher reicht oben rechts das Material. Es sind höchstens zwei Reihen. */
   chipsBottom(): number;
   destroy(): void;
 }
@@ -84,7 +85,7 @@ function createLevel(game: GameHandle) {
 
 function createMaterials(game: GameHandle, tooltip: Tooltip) {
   const { content } = game;
-  const chips = content.items
+  const entries = content.items
     .filter(({ kind }) => kind === "material")
     .map(({ id }) => {
       const amount = el("span");
@@ -95,10 +96,34 @@ function createMaterials(game: GameHandle, tooltip: Tooltip) {
       ]);
       return { id, amount, chip };
     });
-  const strip = el("div", "chips", ...chips.map(({ chip }) => chip));
+  const chips = new Map(entries.map((entry) => [entry.id, entry]));
+  const rest = el("span", "chip hidden", el("span", "", texts.hud.rest.sign));
+  tooltip.attach(rest, () => [el("strong", "", texts.hud.rest.title), el("p", "", texts.hud.rest.where)]);
+  const strip = el("div", "chips", ...entries.map(({ chip }) => chip), rest);
   const gains = el("div", "gains");
   const node = el("div", "materials", strip, gains);
   let seen: PlayerState["inventory"] | null = null;
+  let order: readonly ItemId[] = [...chips.keys()];
+  let isFitted = false;
+  // Auch die Größe des Fensters und der Anzeige entscheidet, wie viel in zwei Reihen passt.
+  const resized = new ResizeObserver(() => void (isFitted = false));
+  resized.observe(node);
+  const stretch = () => void (isFitted = false);
+  window.addEventListener("resize", stretch);
+
+  /** Was nicht in zwei Reihen passt, steht nur in der Tasche. */
+  const fit = (inventory: PlayerState["inventory"]) => {
+    const owned = order.filter((id) => countOf(inventory, id) > 0).flatMap((id) => chips.get(id)?.chip ?? []);
+    for (const chip of owned) chip.classList.remove("hidden");
+    rest.classList.add("hidden");
+    const shown = howManyFit(owned.map((chip) => chip.offsetTop), (count) => {
+      rest.classList.remove("hidden");
+      for (const [index, chip] of owned.entries()) chip.classList.toggle("hidden", index >= count);
+      return rest.offsetTop;
+    });
+    rest.classList.toggle("hidden", shown === owned.length);
+    isFitted = true;
+  };
 
   /** Mehrere gleiche Funde kurz hintereinander zählen in derselben Zeile hoch. */
   const recent = new Map<ItemId, { count: number; readonly line: HTMLElement; timer: number }>();
@@ -132,18 +157,28 @@ function createMaterials(game: GameHandle, tooltip: Tooltip) {
     node,
     bottom: () => strip.getBoundingClientRect().bottom,
     update({ inventory }: PlayerState) {
-      if (inventory === seen) return;
-      for (const { id, amount, chip } of chips) {
-        const count = countOf(inventory, id);
-        const isMore = seen !== null && count > countOf(seen, id);
-        chip.classList.toggle("hidden", count === 0);
-        setText(amount, String(count));
-        if (isMore) replay(chip, "bump");
+      if (inventory !== seen) {
+        const before = seen;
+        const isChanged = (id: ItemId) => before !== null && countOf(inventory, id) !== countOf(before, id);
+        const next = latestFirst(order, isChanged);
+        if (next.some((id, index) => id !== order[index])) strip.prepend(...next.flatMap((id) => chips.get(id)?.chip ?? []));
+        order = next;
+        for (const { id, amount, chip } of chips.values()) {
+          const count = countOf(inventory, id);
+          chip.classList.toggle("hidden", count === 0);
+          setText(amount, String(count));
+          if (before !== null && count > countOf(before, id)) replay(chip, "bump");
+        }
+        seen = inventory;
+        isFitted = false;
       }
-      seen = inventory;
+      // Ausgeblendet lässt sich nichts messen.
+      if (!isFitted && strip.checkVisibility()) fit(inventory);
     },
     destroy() {
       for (const stop of stopListening) stop();
+      resized.disconnect();
+      window.removeEventListener("resize", stretch);
       for (const { timer } of recent.values()) window.clearTimeout(timer);
     },
   };

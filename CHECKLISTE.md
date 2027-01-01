@@ -85,7 +85,7 @@ Diese Liste sorgt dafür, dass nichts Übliches vergessen wird. Sie stammt vom 2
 
 ### Aus der Prüfung vom 1.1.2027
 
-- [ ] Kein abgeschnittenes Wort und kein verdeckter Kasten ab 1280 × 800, ein Test schaut nach (M26, K15)
+- [x] Kein abgeschnittenes Wort und kein verdeckter Kasten ab 1280 × 800, ein Test schaut nach (M26, K15)
 - [ ] Esc öffnet die Pause auch im Gespräch (M27)
 - [ ] Die Seite „Steuerung“ nennt jede Taste (M27)
 - [ ] Mit einem Bauteil in der Hand baut der Rechtsklick (M27)

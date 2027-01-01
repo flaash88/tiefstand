@@ -28,6 +28,10 @@
   --plain: ui-rounded, "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
   /* Größe der Anzeige. Am Handy gibt es nur eine. */
   --size: 1;
+  /* Kleiner wird keine Zahl und kein Tastenschild, auch nicht bei „Klein“. */
+  --least: max(12px, calc(12px / var(--size)));
+  /* So hoch und breit ist mindestens, was man anklickt. */
+  --click: max(24px, calc(24px / var(--size)));
   --left: max(14px, env(safe-area-inset-left));
   --right: max(14px, env(safe-area-inset-right));
   --top: max(12px, env(safe-area-inset-top));
@@ -51,6 +55,8 @@
   --p5: var(--zoomed-p5); --p6: var(--zoomed-p6); --p7: var(--zoomed-p7); --p8: var(--zoomed-p8);
   --px: var(--p3);
 }
+/* Die Pixelschrift wird erst bei halber Größe kleiner. In „Klein“ stehen Zahlen neben Bildern darum in der glatten. */
+#ui[data-controls="keys"][data-size="small"] :is(.chip > span, .plate .amount) { font: 700 16px/1 var(--plain); }
 /* Was an der Figur steht, setzt der Code auf den Bildpunkt genau. Hier wächst nur die Schrift. */
 #ui[data-controls="keys"] :is(.note, .loot, .prompt, .obstacle) { font-size: calc(1em * var(--size)); }
 
@@ -110,7 +116,7 @@
 
 kbd {
   /* Auch in Knöpfen mit Pixelschrift, dort wäre es zu klein zum Lesen. */
-  font: 700 11px/1.45 ui-rounded, "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+  font: 700 var(--least, 12px)/1.45 ui-rounded, "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
   padding: 0 5px;
   background: var(--salt);
   color: var(--ink);

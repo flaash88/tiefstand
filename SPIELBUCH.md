@@ -397,6 +397,8 @@ Das meiste baut man ab. Je Stufe verlangt mindestens ein Stoff einen eigenen Han
   - *E oder Rechtsklick* zieht das Oberste an oder legt es ab. Trägt und hat man nichts, führt E zum Rezept.
   - *Nur mit Tastatur:* Von der ersten Reihe der Tasche geht es mit dem Pfeil hinauf zu den Plätzen.
 - **Die Schnellleiste füllt man selbst:** Ding aus Tasche oder Craften auf einen Platz ziehen, oder darüberfahren und die Zahl drücken. Zeigt die Maus auf nichts, gilt das gewählte Ding, so geht es auch nur mit Tastatur. Entf nimmt es wieder herunter. Plätze tauscht man durch Ziehen, hinausziehen leert den Platz, das Ding bleibt in der Tasche. Platz 1 bis 3 nehmen nur Werkzeug, Nahkampf und Fernwaffe, 4 bis 9 alles, was man in die Hand nehmen, bauen oder essen kann.
+- **Oben rechts steht nur, was sich zuletzt verändert hat:** Material in höchstens zwei Reihen, das Neueste zuerst. Passt nicht alles hinein, steht am Ende „…“, der Rest ist in der Tasche. Der Funk liegt nie darüber.
+- **Auch im kleinen Fenster bleibt alles lesbar,** ab 1280 × 800 und in jeder Größe der Anzeige: Die Schilder neben der Schnellleiste sind so breit wie ihr Wort, die Zahl verdeckt das Ding nicht. Tastenschilder sind mindestens 12 Bildpunkte groß, Klickflächen in den Fenstern mindestens 24.
 - **Neues legt sich selbst in den ersten freien Platz,** bis man die Leiste einmal selbst geordnet hat.
 - **Ordnung ohne Arbeit:** Suchfeld in Tasche und Truhe. Zu zweit und an Truhen dazu: Umschalt-Klick verschiebt, Rechtsklick nimmt die Hälfte. Ein **Stern** schützt ein Ding davor, eingeräumt oder zugeworfen zu werden. Ab der dritten Truhe gibt es „In alle nahen Truhen einräumen“.
 - **Die Tasche zeigt, wer du bist:** deine Figur mit allem, was sie trägt, drei Plätze links und drei rechts.
