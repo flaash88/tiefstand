@@ -50,9 +50,11 @@ function groupByKind(content: GameContent, id: ItemId): Group {
 
 const plain = (text: string) => text.toLowerCase().replaceAll("ß", "ss").normalize("NFD").replace(/\p{M}/gu, "");
 const spelledOut = (text: string) => text.toLowerCase().replaceAll("ä", "ae").replaceAll("ö", "oe").replaceAll("ü", "ue").replaceAll("ß", "ss");
+/** Lange Namen sagen mit einem unsichtbaren Zeichen, wo sie umbrechen dürfen. Danach sucht niemand. */
+const unbroken = (text: string) => text.replaceAll("\u00ad", "");
 /** Findet „Säge“ mit säge, sage und saege. */
-const searchable = (text: string) => `${plain(text)} ${spelledOut(text)}`;
-const wordsOf = (query: string) => plain(query).split(/\s+/).filter(Boolean);
+const searchable = (text: string) => `${plain(unbroken(text))} ${spelledOut(unbroken(text))}`;
+const wordsOf = (query: string) => plain(unbroken(query)).split(/\s+/).filter(Boolean);
 /** Stehen alle gesuchten Wörter in diesem Text? Wer nichts sucht, findet alles. */
 export const finds = (query: string, text: string) => {
   const target = searchable(text);

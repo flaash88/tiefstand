@@ -6,8 +6,8 @@ import { LETTER_HEIGHT, LETTERS, type Letter } from "./letters";
 import { drawPortrait } from "./portraits";
 
 const signs = new Set(LETTERS.map(({ sign }) => sign));
-/** Zeichen, die in der Pixelschrift fehlen. Der Browser nähme dafür eine andere Schrift, mitten im Wort. */
-const missingIn = (words: readonly string[]) => [...new Set(words.join("").replaceAll(/\{\w+\}/g, ""))].filter((sign) => !signs.has(sign));
+/** Zeichen, die in der Pixelschrift fehlen. Der Browser nähme dafür eine andere Schrift, mitten im Wort. Ein weicher Trennstrich ist nur beim Umbruch zu sehen, dann als Bindestrich. */
+const missingIn = (words: readonly string[]) => [...new Set(words.join("").replaceAll("\u00ad", "-").replaceAll(/\{\w+\}/g, ""))].filter((sign) => !signs.has(sign));
 const allOf = (value: unknown): readonly string[] => (typeof value === "string" ? [value] : value && typeof value === "object" ? Object.values(value).flatMap(allOf) : []);
 
 describe("Pixelschrift", () => {
