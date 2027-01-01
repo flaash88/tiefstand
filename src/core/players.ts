@@ -16,6 +16,7 @@ import { lieDown, sleepsUntil } from "./sleeping";
 import { emit, findPlayer, updatePlayer, updateProgress, type Step } from "./step";
 import { leaveTrail } from "./unstick";
 import { facePartner, startTalk, talkInput } from "./talks";
+import { nearbyStep, raiseStep } from "./tiltSteps";
 import { turnWheel } from "./wheels";
 
 export function createPlayer({ map, tuning }: GameContent, id: PlayerId): PlayerState {
@@ -125,6 +126,8 @@ function interact(step: Step, id: PlayerId, rested: PlacedId | null): void {
   if (storage) return emit(step, "storageOpened", { player: id, storage: storage.storage.id });
   if (!object) {
     const place = nearbyRestPlace(step.content, step.state, world, player);
+    const tipped = nearbyStep(step.content, step.state, player);
+    if (tipped && !place) return raiseStep(step, id, tipped);
     if (place && place.id === rested && sleepsUntil(step.content, step.state, { ...player, resting: rested }, false)) lieDown(step, id, place.id, false);
     else if (place) rest(step, id, place);
     return;

@@ -69,5 +69,6 @@ function goHome(step: Step, actor: StrandedState, health: number): void {
     pull: null,
     hooked: null,
     leash: null,
+    lured: null,
   });
 }

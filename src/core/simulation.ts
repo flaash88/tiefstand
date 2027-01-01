@@ -22,6 +22,9 @@ import { buildPreview, currentTarget, miningProgress } from "./digging";
 import { worksWithTool } from "./fighter";
 import { trajectoryOf } from "./fighting";
 import { nearbyUsable } from "./fittings";
+import { pushedBy, rollStones } from "./lureStones";
+import { ringMementos } from "./mementos";
+import { handOutPieces } from "./spoils";
 import { gadgetPreview } from "./gadgets";
 import { collectGifts } from "./gifts";
 import { aimedObject, isInHarbor, spawnPoint } from "./objects";
@@ -35,6 +38,7 @@ import { strand } from "./strandings";
 import { moveIn } from "./reunion";
 import { advanceProjectiles } from "./projectiles";
 import { advanceWater } from "./water";
+import { nearbyStep, tipSteps } from "./tiltSteps";
 import { raiseWedges } from "./wedge";
 import { advanceWheels, fillNewBasins } from "./wheels";
 import { createWorld, type World } from "./world";
@@ -96,6 +100,8 @@ export function createSimulation(content: GameContent): Simulation {
         outfit,
         nearbyTile: fitting && { ...fitting.tile, isAimed: fitting.isAimed },
         nearbyStorage: storage && { id: storage.storage.id, isAimed: storage.isAimed },
+        nearbyStep: nearby || fitting || storage ? null : (nearbyStep(content, state, player)?.id ?? null),
+        pushes: pushedBy(content, state, world, player)?.id ?? null,
         nearbyRestPlace: nearbyRestPlace(content, state, world, player)?.id ?? null,
         sleepsUntil: nearby && nearby.kind !== "bed" ? null : sleepsUntil(content, state, player, nearby !== null),
         isThreatened: isThreatened(state, id),
@@ -158,6 +164,10 @@ export function createSimulation(content: GameContent): Simulation {
         stepPlayer(step, player, (player.presence === "here" && inputOf.get(player.id)) || IDLE_INPUT);
       }
 
+      tipSteps(step, before.players);
+      rollStones(step);
+      ringMementos(step, before.players);
+      handOutPieces(step);
       advanceProjectiles(step);
       advanceWheels(step);
       advanceWater(step);

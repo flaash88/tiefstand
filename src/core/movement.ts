@@ -19,6 +19,10 @@ const SALT_LIFT = 2;
 const LADDER_STEP = 1;
 /** So weit über die Kante hebt es einen, der ans Ufer steigt. */
 const CLEARANCE = 0.2;
+/** So viel höher oder tiefer darf eine Schräge beim Gehen sein, damit man auf ihr bleibt. Am Absatz ragt die Figur noch halb über sie. */
+export const RAMP_SNAP = 0.45;
+/** So viel fehlt einem höchstens noch bis zum Absatz, wenn er ihn auf einer Schräge berührt. Steiler als 45 Grad ist keine. */
+export const ledgeSnap = ({ width }: { readonly width: number }) => Math.max(RAMP_SNAP, width / 2 + 0.05);
 
 type PlayerTuning = TuningFile["player"];
 
@@ -104,7 +108,9 @@ export function movePlayer(
   const isLadderTop = (row: number) => vertical !== 1 && climbable(row) && !climbable(row - 1);
   const isOnLadder = () => climbable(lastTile(y)) || climbable(Math.floor(y - tuning.height * SWIM_LINE));
   const isHeldFast = () => blocked(x, y + CONTACT) || (isLadderTop(firstTile(y)) && y - firstTile(y) < CONTACT);
-  const isSupported = () => isHeldFast() || (!dropping && isOnPlank({ x, y }, world, tuning));
+  const isOnRamp = () => world.rampTop(x, y - CONTACT, y + CONTACT) !== null;
+  const isOnThin = () => isOnPlank({ x, y }, world, tuning) || isOnRamp();
+  const isSupported = () => isHeldFast() || (!dropping && isOnThin());
 
   const swimming = isSwimming(player, world, tuning);
   const breathing = !isHeadUnderWater(player, world, tuning);
@@ -116,7 +122,7 @@ export function movePlayer(
   let jumpBuffer = jumpPressed ? tuning.jumpBufferSeconds : Math.max(0, control.jumpBufferSeconds - dt);
   const wantsJump = jumpPressed || jumpBuffer > 0;
   /** Mit S und Springen fällt man durch den Steg, auf dem man steht. */
-  const dropping = !drive && wantsJump && vertical === 1 && vy >= 0 && player.pose !== "climb" && !isHeldFast() && isOnPlank({ x, y }, world, tuning);
+  const dropping = !drive && wantsJump && vertical === 1 && vy >= 0 && player.pose !== "climb" && !isHeldFast() && isOnThin();
   let jumped = false;
   const jump = (height = tuning.jumpHeight) => {
     jumped = true;
@@ -144,8 +150,10 @@ export function movePlayer(
     vx = drive ? drive.speed : stickX * tuning.runSpeed;
   }
   const fromX = x;
+  const walks = !climbing && !floating && !jumped && !dropping && vy >= 0 && isSupported();
   x += vx * dt;
-  if (drive?.staysOnGround && isSupported()) x = lastFooting(fromX, x);
+  if (drive?.staysOnGround && walks) x = lastFooting(fromX, x);
+  if (walks) followRamp();
   const pushesWall = walled(x);
   if (pushesWall) {
     x = vx > 0 ? lastTile(x + halfWidth) - halfWidth : firstTile(x - halfWidth) + 1 + halfWidth;
@@ -185,8 +193,12 @@ export function movePlayer(
     const nextEdge = lastTile(fromY) + 1;
     const ontoLadder = !climbing && isLadderTop(nextEdge) && y + CONTACT >= nextEdge;
     const ontoPlank = !dropping && y + CONTACT >= nextEdge && isOnPlank({ x, y: nextEdge }, world, tuning);
-    if (blocked(x, y + CONTACT) || ontoLadder || ontoPlank) {
-      y = blocked(x, y + CONTACT) ? lastTile(y + CONTACT) : nextEdge;
+    // Eine Schräge fängt, wer eben noch über ihr war. Seitwärts kann sie ihm ein Stück entgegenkommen.
+    const ramp = dropping || climbing ? null : world.rampTop(x, fromY - Math.abs(x - fromX) - CONTACT, y + CONTACT);
+    const meetsEdge = blocked(x, y + CONTACT) || ontoLadder || ontoPlank;
+    const ontoRamp = ramp !== null && !blocked(x, ramp) && (ramp <= nextEdge + CONTACT || !meetsEdge);
+    if (ontoRamp || meetsEdge) {
+      y = ontoRamp ? ramp : blocked(x, y + CONTACT) ? lastTile(y + CONTACT) : nextEdge;
       if (!swimming && !climbing) landingSpeed = vy;
       grounded = true;
       climbing = false;
@@ -215,11 +227,31 @@ export function movePlayer(
     landingSpeed,
   };
 
+  /** Wer geht, bleibt auf der Schräge, und an ihrem oberen Ende hebt es ihn auf den Absatz. Ist darüber kein Platz, geht es nicht weiter. */
+  function followRamp(): void {
+    const ramp = world.rampTop(x, y - RAMP_SNAP, y + RAMP_SNAP);
+    const ledge = firstTile(y);
+    const wasOnRamp = world.rampTop(fromX, y - CONTACT, y + CONTACT) !== null;
+    if (ramp !== null && ramp < y && !blocked(x, ramp)) y = ramp;
+    else if (wasOnRamp && walled(x) && y - ledge <= RAMP_SNAP && !blocked(x, ledge)) y = ledge;
+    else if (ramp !== null && !blocked(x, y + CONTACT) && !isOnPlank({ x, y }, world, tuning)) {
+      const floor = Math.floor(ramp);
+      if (ramp < y) [x, vx] = [fromX, 0];
+      else if (!blocked(x, ramp)) y = ramp;
+      // Unter der Schräge liegt noch eine Stufe. Bis man an ihr vorbei ist, trägt sie.
+      else if (!blocked(x, floor)) y = floor;
+    }
+    // Sein Ende liegt selten genau auf einer Feldkante. Das letzte Stück ist kein Sturz.
+    else if (ramp === null && wasOnRamp && Math.ceil(y) - y <= RAMP_SNAP && !blocked(x, Math.ceil(y)) && blocked(x, Math.ceil(y) + CONTACT)) y = Math.ceil(y);
+  }
+
   /** So weit kommt man von `from` nach `to`, ohne dass die Mitte der Figur über eine Kante hinausragt. */
   function lastFooting(from: number, to: number): number {
     const side = Math.sign(to - from);
     const row = Math.floor(y + CONTACT);
-    const holds = (column: number) => world.isSolid(column, row) || isLadderTop(row) || world.isClimbable(column, row);
+    const isSloped = isOnRamp();
+    const holds = (column: number) =>
+      world.isSolid(column, row) || isLadderTop(row) || world.isClimbable(column, row) || world.rampTop(column + 0.5, y - 1, y + 1) !== null || (isSloped && world.isSolid(column, row + 1));
     if (side === 0) return to;
     for (let column = Math.floor(from); ; column += side) {
       const edge = side > 0 ? column + 1 : column;

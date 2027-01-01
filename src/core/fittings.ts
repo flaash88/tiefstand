@@ -3,6 +3,7 @@ import { builderOf } from "./bossArena";
 import { holdsBundle } from "./bundles";
 import { EPSILON } from "./geometry";
 import { aimedObject, gapTo, middleDistance, nearbyObject } from "./objects";
+import { reachesPlaced } from "./placed";
 import { nearbyRestPlace } from "./resting";
 import { canReachTo } from "./sight";
 import { emit, findPlayer, type Step } from "./step";
@@ -99,7 +100,7 @@ export function turnFitting(step: Step, id: PlayerId, { x, y, tile }: BuiltTile)
   const next = defOf(defOf(tile)?.turnsTo);
   if (!next) return;
   const parts = partsOf(next, { x, y });
-  const isTaken = (at: TilePos) => holdsPlayer(step.content, step.state, at) || holdsStranded(step.content, step.state, at) || holdsBundle(step.state, at);
+  const isTaken = (at: TilePos) => holdsPlayer(step.content, step.state, at) || holdsStranded(step.content, step.state, at) || holdsBundle(step.state, at) || reachesPlaced(step.state, at);
   if (parts.some((part) => defOf(part.tile)?.solid && isTaken(part))) {
     emit(step, "tileTurnBlocked", { player: id, x, y, tile });
     return;

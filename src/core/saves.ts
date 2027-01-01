@@ -38,6 +38,9 @@ import {
   type HotbarState,
   type InventoryState,
   type ItemStack,
+  type LearnedLesson,
+  type LureStoneState,
+  type MementoState,
   type PlacedState,
   type PlayerState,
   type PourAction,
@@ -54,6 +57,7 @@ import {
   type StrandedState,
   type TalkState,
   type TilePos,
+  type TiltStepState,
   type WedgeState,
   type WornState,
 } from "../contracts";
@@ -63,13 +67,16 @@ import { fitWorn } from "./clothes";
 import { fitFighter } from "./fighter";
 import { isBlock } from "./chart";
 import { clamp, lastTile } from "./geometry";
-import { isStuckAt } from "./movement";
+import { addItems } from "./inventory";
+import { stoneAt } from "./lureStones";
+import { isStuckAt, overlapsSolid } from "./movement";
 import { spawnPoint } from "./objects";
 import { createSimulation } from "./simulation";
 import { SOLO_PLAYER } from "./soloSession";
 import type { Step } from "./step";
 import { giveMarks, moveIn } from "./reunion";
 import { strand } from "./strandings";
+import { isWall, mostDrop, tilesOf } from "./tiltSteps";
 import { TRAIL_LENGTH } from "./unstick";
 import { fitBasins, fillNewBasins } from "./wheels";
 import type { World } from "./world";
@@ -138,7 +145,7 @@ function fitToContent(state: GameState, content: GameContent, worldOf: (state: G
     return {
       ...player,
       ...(isStuck(player) && { position: spawnPoint(content.map), velocity: { x: 0, y: 0 }, talk: null, trail: [] }),
-      inventory: fitItems(player.inventory),
+      inventory: fitItems(player.id === state.players[0]?.id ? loose.reduce((bag, { item }) => addItems(bag, { item, count: 1 }), player.inventory) : player.inventory),
       ...(player.fighter && { fighter: fitFighter(content, player.fighter) }),
       ...(player.worn && { worn: fitWorn(content, player.worn) }),
       ...(player.hotbar && { hotbar: fitHotbar(player.hotbar) }),
@@ -159,11 +166,20 @@ function fitToContent(state: GameState, content: GameContent, worldOf: (state: G
   };
   const standsFree = ({ x, y }: ActorState["position"]) => isOpen(Math.floor(x), lastTile(y));
   /** Nichts Aufgestelltes geht verloren, schon gar kein volles Lager. */
-  const fitPlaced = (thing: PlacedState): PlacedState => ({
-    ...thing,
-    ...(!isOpen(thing.x, thing.y) && { x: Math.floor(harbor.x), y: lastTile(harbor.y) }),
-    ...(thing.kind === "storage" && { inventory: fitItems(thing.inventory) }),
-  });
+  const fitPlaced = (thing: PlacedState): PlacedState => {
+    const isFree = thing.kind === "lureStone" ? !overlapsSolid(thing.position, world, { width: 1, height: 1 }) : isOpen(thing.x, thing.y);
+    const at = { x: Math.floor(harbor.x), y: lastTile(harbor.y) };
+    return {
+      ...thing,
+      ...(!isFree && at),
+      ...(!isFree && thing.kind === "lureStone" && stoneAt(at)),
+      ...(thing.kind === "tiltStep" && { drop: Math.min(thing.drop, mostDrop(content, thing)) }),
+      ...(thing.kind === "storage" && { inventory: fitItems(thing.inventory) }),
+    };
+  };
+  /** Ein Steg ohne Wand oder mit Fels in seinem Weg käme nirgends mehr unter. Er liegt dann in der Tasche. */
+  const isLoose = (thing: PlacedState) => thing.kind === "tiltStep" && !(isWall(world.defAt(thing.x - thing.side, thing.y)) && tilesOf(thing).every(({ x, y }) => isOpen(x, y)));
+  const loose = (state.placed ?? []).filter(isLoose);
   const canBeWet = (x: number, y: number) => !world.holdsWater(x, y);
 
   return {
@@ -176,7 +192,7 @@ function fitToContent(state: GameState, content: GameContent, worldOf: (state: G
       projectiles: state.projectiles.filter((shot) => (shot.kind === "harpoon" ? items.has(shot.weapon) : isKnownSpecies(shot.species))),
     }),
     // Ein Prallkeil gehört in die Tasche. Gibt es ihn dort nicht mehr, steht er auch nicht mehr da.
-    ...(state.placed && { placed: state.placed.filter((thing) => thing.kind !== "wedge" || items.has(thing.item)).map(fitPlaced) }),
+    ...(state.placed && { placed: state.placed.filter((thing) => !isLoose(thing) && (thing.kind !== "wedge" || items.has(thing.item))).map(fitPlaced) }),
     players: state.players.map(fitPlayer),
     water: {
       ...state.water,
@@ -413,6 +429,7 @@ const isActor = kinds<ActorState>({
     leash: orMissing(
       orNull(shape<NonNullable<StrandedState["leash"]>>({ player: isText, gadget: isText, at: isPoint, side: oneOf(-1, 1), length: isPositiveOrZero, secondsLeft: isPositiveOrZero })),
     ),
+    lured: orMissing(orNull(shape<NonNullable<StrandedState["lured"]>>({ x: isNumber, secondsLeft: isPositiveOrZero }))),
     pull: orMissing(orNull(shape<NonNullable<StrandedState["pull"]>>({ waitSeconds: isPositiveOrZero, seconds: isPositiveOrZero, way: isNumber }))),
   }),
   resident: shape<ResidentState>({ ...actorFields, kind: isText, voice: isText }),
@@ -438,6 +455,9 @@ const isPlaced = kinds<PlacedState>({
   storage: shape<StorageState>({ ...placedFields, kind: isText, inventory: isInventory, name: orMissing((value) => typeof value === "string" && value.length <= MAX_STORAGE_NAME), color: orMissing(oneOf(...STORAGE_COLORS)) }),
   restPlace: shape<RestPlaceState>({ ...placedFields, kind: isText, isUpgraded: isFlag }),
   wedge: shape<WedgeState>({ ...placedFields, kind: isText, owner: isText, isFlat: isFlag, raisingSeconds: isPositiveOrZero }),
+  tiltStep: shape<TiltStepState>({ ...placedFields, kind: isText, side: oneOf(-1, 1), fields: oneOf(1, 2, 3), drop: isPositiveOrZero }),
+  lureStone: shape<LureStoneState>({ ...placedFields, kind: isText, position: isPoint, velocity: isPoint }),
+  memento: shape<MementoState>({ ...placedFields, kind: isText }),
 });
 
 const cells = listOf(shape(tilePos));
@@ -485,6 +505,7 @@ const isProgress = shape<Progress>({
         gifts: orMissing(shape<NonNullable<EncounterState["gifts"]>>({ count: isCount, day: isCount })),
       }))),
   crafted: orMissing(listOf(shape<CraftedState>({ recipe: isText, players: texts }))),
+  lessons: orMissing(listOf(shape<LearnedLesson>({ boss: isText, option: isText }))),
 });
 
 const isMapSign = shape<MapSign>({ ...tilePos, kind: oneOf(...MAP_SIGN_KINDS), text: (value) => typeof value === "string" && value.length <= MAX_MAP_SIGN_TEXT, by: isText });

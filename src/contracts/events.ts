@@ -137,6 +137,18 @@ export interface GameEventMap {
   wedgeFolded: OfStranded & { placed: PlacedId };
   /** Jemand hat ihn wieder aufgerichtet. */
   wedgeRaised: ByPlayer & { placed: PlacedId };
+  /** Der Steg ist unter jemandem zur Rampe gekippt und eingerastet. */
+  tiltStepTipped: ByPlayer & TilePos & { placed: PlacedId };
+  /** Unten ist etwas im Weg, er bleibt flach. */
+  tiltStepStuck: ByPlayer & TilePos & { placed: PlacedId };
+  /** Jemand hat ihn zurückgestellt. */
+  tiltStepRaised: ByPlayer & TilePos & { placed: PlacedId };
+  /** Der hohle Stein schlägt laut auf. Im Wasser ist er still. */
+  lureStoneStruck: { placed: PlacedId; at: Vec2 };
+  /** Jemand hat das Andenken berührt. `from`: Von dieser Seite kam er, -1 ist links. */
+  mementoRung: ByPlayer & TilePos & { placed: PlacedId; from: -1 | 1 };
+  /** Was zu diesem Ausgang gehört, können ab jetzt alle bauen. */
+  lessonLearned: ByPlayer & { boss: BossId; option: DecisionOptionId };
   difficultyChanged: ByPlayer & { difficulty: Difficulty };
   /** Etwas mit eigenem Zustand steht jetzt da, siehe `PlacedState`. */
   fixtureBuilt: ByPlayer & TilePos & { placed: PlacedId; item: ItemId };

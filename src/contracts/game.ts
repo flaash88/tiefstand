@@ -1,4 +1,4 @@
-import type { BossFate } from "./boss";
+import type { BossFate, BossId } from "./boss";
 import type { WornSlot } from "./clothing";
 import type { Difficulty, Hand } from "./combat";
 import type { GameContent } from "./content";
@@ -9,6 +9,7 @@ import type { MapSignKind } from "./chart";
 import type { GameState } from "./save";
 import type { SleepUntil } from "./time";
 import type {
+  DecisionOptionId,
   DialogChoiceId,
   DialogId,
   DialogNodeId,
@@ -76,6 +77,11 @@ export type GameCommand =
    * nicht ausgestiegen sind. Heim geht es erst, wenn `BossFocus.house` fertig ist. Unumkehrbar, die UI fragt vorher nach.
    */
   | { readonly type: "chooseFate"; readonly boss: ObjectId; readonly fate: BossFate | null }
+  /**
+   * Nach der nächsten Schleuse am Hafen lernen, was zu einem Ausgang gehört, den die Gruppe nicht erlebt hat. Kostet einmal eine
+   * Tierbeute nach Wahl, `loot`. Danach kann es jeder bauen, und jeder bekommt das Stück. `notReady`: dafür ist es noch zu früh.
+   */
+  | { readonly type: "learnLesson"; readonly boss: BossId; readonly option: DecisionOptionId; readonly loot: ItemId }
   /** Weiterblättern. `node` ist der gerade gezeigte Knoten, damit ein doppelter Tipp nichts überspringt. */
   | { readonly type: "advanceDialog"; readonly dialog: DialogId; readonly node: DialogNodeId }
   | {

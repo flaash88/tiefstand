@@ -1,7 +1,7 @@
 /** Formate der Dateien in content/. Beschreibung mit Regeln: content/README.md. */
 
 import type { SpeciesId } from "./actors";
-import type { Area, BossArena, BossDef } from "./boss";
+import type { Area, BossArena, BossDef, BossLesson, BossSpoils } from "./boss";
 import type { ClothingDef } from "./clothing";
 import type { CombatTuning, FoodDef, GadgetDef, SpeciesDef, WeaponDef } from "./combat";
 import type { ItemStack } from "./inventory";
@@ -96,6 +96,14 @@ export interface ToolDef extends ItemBase {
   readonly kind: "tool";
   readonly miningPower?: number;
   readonly airBonusSeconds?: number;
+  /** Sitzt an dieser Waffe, sobald man beides hat, und gibt ihr etwas Neues. */
+  readonly fits?: WeaponFitting;
+}
+
+export interface WeaponFitting {
+  readonly weapon: ItemId;
+  /** So viel weiter wirft sie, wen sie umwirft. */
+  readonly throwFactor: number;
 }
 
 export interface PlaceableDef extends ItemBase {
@@ -111,6 +119,26 @@ export interface FixtureDef extends ItemBase {
   readonly sets: PlacedKind;
   /** So lange dauert es, das Ding wieder abzubauen. Fehlt es, bleibt es stehen. Eine Truhe muss dafür leer sein. */
   readonly takeSeconds?: number;
+  /** Nur bei `tiltStep`. */
+  readonly tilt?: TiltDef;
+  /** Nur bei `lureStone`. */
+  readonly lure?: LureDef;
+}
+
+export interface TiltDef {
+  /** Länger wird er nicht. */
+  readonly fields: 1 | 2 | 3;
+  /** So viele Felder sinkt er je Feld Länge höchstens. */
+  readonly steepness: number;
+}
+
+export interface LureDef {
+  /** So schnell ist, wer ihn schiebt. */
+  readonly pushSpeed: number;
+  /** So weit hört man einen Aufschlag. */
+  readonly hearing: number;
+  /** So lange gehen Tiere dem Klang nach. */
+  readonly seconds: number;
 }
 
 /** content/rezepte.json */
@@ -138,6 +166,8 @@ export interface RecipeDef {
   readonly needs?: StationId;
   readonly cost: readonly ItemStack[];
   readonly result: ItemStack;
+  /** Das kann erst jemand bauen, wenn die Gruppe es gelernt hat, siehe `isLearned` in src/core. Bis dahin zeigt es auch niemand an. */
+  readonly lesson?: BossLesson;
 }
 
 /** content/spielwerte.json. Längen in Feldern, Zeiten in Sekunden. */
@@ -430,6 +460,7 @@ export interface GameContent {
   readonly stations?: readonly StationDef[];
   readonly species?: readonly SpeciesDef[];
   readonly bosses?: readonly BossDef[];
+  readonly spoils?: readonly BossSpoils[];
   readonly tuning: TuningFile;
   readonly map: MapFile;
   readonly quests: readonly QuestDef[];

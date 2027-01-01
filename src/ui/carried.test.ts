@@ -82,7 +82,20 @@ describe("Preis zu zweit", () => {
 
   it("verlangt sonst den vollen Preis", () => {
     expect(priceFor(["zweiter", start.id])).toEqual(["crab-claw", "scrap-metal", "algae-fiber"]);
-    expect(pricedFor({ content: withLoot, state: session.state, localPlayer: start.id })).toBe(withLoot);
+    expect(pricedFor({ content: withLoot, state: session.state, localPlayer: start.id }).recipes).toEqual(withLoot.recipes.filter(({ lesson }) => !lesson));
+  });
+});
+
+describe("Rezepte, die erst jemand lernen muss", () => {
+  const withLesson: GameContent = { ...content, recipes: [...content.recipes, { id: "geheim", station: "harbor", cost: [{ item: "limestone", count: 1 }], result: { item: "ladder", count: 1 }, lesson: { boss: "limeback", option: "slain" } }] };
+  const { state } = createSoloSession(content, { seed: 1 });
+  const names = (lessons: readonly { readonly boss: string; readonly option: string }[]) =>
+    pricedFor({ content: withLesson, state: { ...state, progress: { ...state.progress, lessons } }, localPlayer: start.id }).recipes.map(({ id }) => id);
+
+  it("zeigt niemand an, bis es so weit ist", () => {
+    expect(names([])).not.toContain("geheim");
+    expect(names([{ boss: "limeback", option: "slain" }])).toContain("geheim");
+    expect(names([{ boss: "limeback", option: "released" }])).not.toContain("geheim");
   });
 });
 

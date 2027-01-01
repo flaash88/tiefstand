@@ -1,6 +1,6 @@
 import type { SpeciesDef, Vec2 } from "../contracts";
 import { EPSILON } from "./geometry";
-import { overlapsSolid } from "./movement";
+import { ledgeSnap, overlapsSolid, RAMP_SNAP } from "./movement";
 import type { World } from "./world";
 
 /** So weit reicht ein gedachter Schritt. Klein genug, dass er keine Lücke und keine Stufe übersieht. */
@@ -16,7 +16,7 @@ export const CONTACT = 2 * EPSILON;
 
 type Body = Pick<SpeciesDef, "width" | "height">;
 
-export const isStandingAt = (world: World, body: Body, { x, y }: Vec2) => overlapsSolid({ x, y: y + CONTACT }, world, body);
+export const isStandingAt = (world: World, body: Body, { x, y }: Vec2) => overlapsSolid({ x, y: y + CONTACT }, world, body) || world.rampTop(x, y - CONTACT, y + CONTACT) !== null;
 
 /**
  * Wo er überall stehen würde, wenn er von `from` aus zu dieser Seite läuft, die nächsten Stellen zuerst. Endet vor Wänden,
@@ -27,7 +27,11 @@ export function* walkway(world: World, body: Body, from: Vec2, side: number, mos
   let at = from;
   for (let way = STRIDE; way <= most; way += STRIDE) {
     const x = from.x + side * way;
-    let y = at.y;
+    const isOnRamp = world.rampTop(at.x, at.y - CONTACT, at.y + CONTACT) !== null;
+    let y = (isOnRamp ? world.rampTop(x, at.y - STRIDE, at.y) : null) ?? at.y;
+    const ledge = Math.floor(y + EPSILON);
+    // Am oberen Ende einer Schräge fehlt nur noch ein Stück bis zum Absatz.
+    if (isOnRamp && isBlocked({ x, y }) && y - ledge <= ledgeSnap(body) && !isBlocked({ x, y: ledge })) y = ledge;
     if (isBlocked({ x, y })) {
       if (!climbs) return;
       // Eine Stufe: Über ihm und darüber muss Platz sein. Er springt erst, wenn er sie berührt.
@@ -52,9 +56,17 @@ function contactWith({ width }: Body, x: number, side: number): number {
 }
 
 function landingBelow(world: World, body: Body, { x, y }: Vec2): number | null {
+  const ramp = world.rampTop(x, y - RAMP_SNAP, y + DROP);
+  if (ramp !== null && !overlapsSolid({ x, y: ramp }, world, body) && !passesSolid(world, body, { x, y }, ramp)) return ramp;
   if (isStandingAt(world, body, { x, y })) return y;
   for (let row = Math.floor(y + CONTACT) + 1; row <= y + DROP + EPSILON; row++) {
     if (isStandingAt(world, body, { x, y: row })) return row;
   }
   return null;
+}
+
+/** Liegt auf dem Weg hinunter zu dieser Höhe schon etwas Festes? */
+function passesSolid(world: World, body: Body, { x, y }: Vec2, low: number): boolean {
+  for (let row = Math.ceil(y - EPSILON); row < low - EPSILON; row++) if (overlapsSolid({ x, y: row + CONTACT }, world, body)) return true;
+  return false;
 }

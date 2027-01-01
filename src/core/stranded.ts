@@ -14,7 +14,7 @@ import {
 import { bossesOf } from "./bossState";
 import { gather } from "./bundles";
 import { approach, EPSILON, firstTile, lastTile } from "./geometry";
-import { overlapsSolid } from "./movement";
+import { ledgeSnap, overlapsSolid, RAMP_SNAP } from "./movement";
 import { emit, updateProgress, type Step } from "./step";
 import type { World } from "./world";
 
@@ -203,7 +203,8 @@ export function move(step: Step, actor: StrandedState, def: SpeciesDef, world: W
   const { pull = null, leash } = actor;
   const isHeld = isClinging(actor, def, world);
   const isBlocked = (at: Vec2) => overlapsSolid(at, world, def);
-  const isStanding = isBlocked({ x: actor.position.x, y: actor.position.y + CLING });
+  const isOnRamp = world.rampTop(actor.position.x, actor.position.y - CLING, actor.position.y + CLING) !== null;
+  const isStanding = isOnRamp || isBlocked({ x: actor.position.x, y: actor.position.y + CLING });
   let { x, y } = actor.position;
   let { x: vx, y: vy } = actor.velocity;
   if ((isHeld || isStanding) && vx === 0 && vy === 0 && walk === 0 && leap === undefined && !pull) return 0;
@@ -213,6 +214,10 @@ export function move(step: Step, actor: StrandedState, def: SpeciesDef, world: W
   let bumped: -1 | 0 | 1 = 0;
   x += drive * STEP_SECONDS;
   if (!isPulled) vx = approach(vx, 0, FRICTION * STEP_SECONDS);
+  const ramp = isStanding && drive !== 0 && vy >= 0 && leap === undefined ? world.rampTop(x, y - RAMP_SNAP, y + RAMP_SNAP) : null;
+  const ledge = firstTile(y);
+  if (ramp !== null && (ramp < y || !isBlocked({ x, y: y + CLING })) && !isBlocked({ x, y: ramp })) y = ramp;
+  else if (isOnRamp && vy >= 0 && isBlocked({ x, y }) && y - ledge <= ledgeSnap(def) && !isBlocked({ x, y: ledge })) y = ledge;
   if (drive !== 0 && isBlocked({ x, y })) {
     // Vor einer Stufe macht er einen Satz hinauf, sonst geht es hier nicht weiter.
     if (climbs && isStanding && walk !== 0) vy = -Math.sqrt(2 * gravity * STEP_HOP);
@@ -225,8 +230,11 @@ export function move(step: Step, actor: StrandedState, def: SpeciesDef, world: W
   else {
     // Nur der Fall hat ein Höchsttempo. Gekappt käme der Seestern nicht mehr bis zur Decke.
     vy = Math.min(vy + gravity * STEP_SECONDS, maxFallSpeed);
+    const fromY = y;
     y += vy * STEP_SECONDS;
-    if (isBlocked({ x, y })) {
+    const caught = vy > 0 ? world.rampTop(x, fromY - CLING, y + CLING) : null;
+    if (caught !== null && !isBlocked({ x, y: caught })) [y, vy] = [caught, 0];
+    else if (isBlocked({ x, y })) {
       y = vy > 0 ? lastTile(y) : firstTile(y - def.height) + 1 + def.height;
       vy = 0;
     }
