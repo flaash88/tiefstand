@@ -4,6 +4,7 @@ import { isStandingAt } from "./paths";
 import { wakingPlace } from "./resting";
 import { countDown, isThreatened } from "./stranded";
 import { emit, findPlayer, updatePlayer, type Step } from "./step";
+import { endWork } from "./workEnd";
 
 /** So weit liegen die gemerkten Stationen auseinander, in Feldern, und so viele sind es höchstens. */
 const SPACING = 4;
@@ -51,6 +52,7 @@ export function unstick(step: Step, player: PlayerState): CommandFailure | null 
     resting: null,
     control: { ...player.control, jumpBufferSeconds: 0, mining: null, building: null },
   });
+  endWork(step, id, "left");
   emit(step, "playerUnstuck", { player: id, from, to });
   return null;
 }

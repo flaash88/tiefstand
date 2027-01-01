@@ -50,7 +50,7 @@ function isFree({ state, content }: Step, player: PlayerState, x: number): boole
 }
 
 /** Geht den Weg in Gedanken: Kommt die Figur dort auf gleicher Höhe an, ohne zu springen? */
-function canWalkTo({ tuning }: GameContent, world: World, player: PlayerState, x: number, feetY: number): boolean {
+export function canWalkTo({ tuning }: GameContent, world: World, player: PlayerState, x: number, feetY: number): boolean {
   let walker = player;
   for (let i = 0; i < LONGEST_WALK_STEPS; i++) {
     if (Math.abs(walker.position.x - x) < EPSILON && walker.pose === "idle") return Math.abs(walker.position.y - feetY) <= LEVEL;
@@ -61,7 +61,7 @@ function canWalkTo({ tuning }: GameContent, world: World, player: PlayerState, x
   return false;
 }
 
-function walkTo({ position }: PlayerState, x: number, runSpeed: number): InputFrame {
+export function walkTo({ position }: PlayerState, x: number, runSpeed: number): InputFrame {
   const missing = x - position.x;
   if (Math.abs(missing) < EPSILON) return IDLE_INPUT;
   return { ...IDLE_INPUT, moveX: clamp(missing / (runSpeed * STEP_SECONDS), -WALK, WALK) };

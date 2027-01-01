@@ -30,6 +30,8 @@ export interface BenchDef {
   readonly width: number;
   /** Ausbau am selben Platz: zuerst der Preis für Stufe 2, dann der für Stufe 3. Leer: Es bleibt bei einer Stufe. */
   readonly upgrades: readonly { readonly cost: readonly ItemStack[] }[];
+  /** Steht er im Hafen, gilt er nicht am ausgebauten Rastplatz mit, etwa die Esse. */
+  readonly needsFire?: boolean;
 }
 
 /** Ein Werkplatz, an dem die Figur gerade craften kann. Stehen zwei gleiche in der Nähe, zählt der mit der höheren Stufe. */
@@ -115,7 +117,7 @@ export interface ForgeTuning {
   readonly heatSeconds: number;
   /** So lange hält die Glut von ganz heiß bis kalt. */
   readonly coolSeconds: number;
-  /** Von einem richtigen Moment bis zum nächsten. */
+  /** Von einem richtigen Moment bis zum nächsten: So lange wandert die helle Stelle. Wer einen verpasst, wartet etwas länger auf den nächsten. */
   readonly beatSeconds: number;
   /** So weit davor und danach sitzt ein Schlag noch. */
   readonly windowSeconds: number;
@@ -142,6 +144,8 @@ export interface HandiworkState {
   readonly kind: HandiworkKind;
   readonly work: WorkTarget;
   readonly placed: PlacedId;
+  /** Hier steht die Figur dabei, auf dieser Höhe der Welt von links. Sie geht von selbst hin, erst dann wird das Eisen heiß. */
+  readonly standX?: number;
   /**
    * `heating`: liegt im Feuer, bis es ganz heiß ist, Schläge gehen nicht. `working`: liegt auf dem Amboss und kühlt ab. Bei 0 kommt es von selbst
    * zurück ins Feuer, die Schläge bis dahin bleiben.

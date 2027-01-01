@@ -76,6 +76,7 @@ import { fitDrops } from "./drops";
 import { stationAt } from "./benches";
 import { fitBags } from "./fitBags";
 import { withRoomForBenches, withWorkbench } from "./harborRoom";
+import { fitWork } from "./handiwork";
 import { withKnownRecipes } from "./learning";
 import { benchOf, standingOn } from "./placed";
 import { fitFighter } from "./fighter";
@@ -160,6 +161,7 @@ function fitToContent(state: GameState, content: GameContent, worldOf: (state: G
       ...player,
       ...(isStuck(player) && { position: spawnPoint(content.map), velocity: { x: 0, y: 0 }, talk: null, trail: [] }),
       ...(player.fighter && { fighter: fitFighter(content, player.fighter) }),
+      ...(player.handiwork && { handiwork: fitWork(content, player, state) }),
       ...(player.hotbar && { hotbar: fitHotbar(player.hotbar) }),
       ...(player.gathered && { gathered: fitItems(player.gathered) }),
       selectedPlaceable: player.selectedPlaceable !== null && items.has(player.selectedPlaceable) ? player.selectedPlaceable : null,
@@ -376,6 +378,7 @@ const isHandiwork = shape<HandiworkState>({
     refine: shape<Work<"refine">>({ kind: isText, item: isText, at: isItemPlace }),
   }),
   placed: isText,
+  standX: orMissing(isNumber),
   phase: oneOf("heating", "working"),
   heat: (value) => isNumber(value) && value >= 0 && value <= 1,
   momentInSeconds: orNull(isNumber),

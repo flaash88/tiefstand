@@ -2,7 +2,7 @@ import type { BuildProblem, GameContent, GameState, PlacedId, PlayerId, PlayerSt
 import { bossesOf, setupOf, boxesOf } from "./bossState";
 import { EPSILON } from "./geometry";
 import { holdsPlaced } from "./placed";
-import { alongStep, depthIn, outerEdge, reachOf, tiltStepsOf, topOf, wallEdge } from "./ramps";
+import { alongStep, coversTile, depthIn, outerEdge, reachOf, tiltStepsOf, topOf, wallEdge } from "./ramps";
 import { emit, findPlayer, type Step } from "./step";
 import { speciesOf, strandedOf } from "./stranded";
 import type { World } from "./world";
@@ -142,6 +142,13 @@ export function nearbyStep(content: GameContent, state: GameState, player: Playe
         !strandedOf(state).some(({ position }) => standsOn(lie, position)),
     ) ?? null
   );
+}
+
+/** Zeigt sie genau auf diesen Steg? */
+export function isStepAimed(content: GameContent, state: GameState, player: PlayerState): boolean {
+  const { aim } = player.control.lastInput;
+  const lie = aim && nearbyStep(content, state, player);
+  return lie != null && coversTile(lie, { x: Math.floor(aim?.x ?? 0), y: Math.floor(aim?.y ?? 0) });
 }
 
 export function raiseStep(step: Step, id: PlayerId, lie: TiltStepState): void {

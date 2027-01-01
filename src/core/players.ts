@@ -11,6 +11,7 @@ import { act, paceOf, prepareFighter } from "./fighting";
 import { look } from "./looking";
 import { isHeadUnderWater, isSwimming, movePlayer } from "./movement";
 import { nearbyUsable, turnFitting } from "./fittings";
+import { advanceWork, keepWorking, workInput } from "./handiwork";
 import { copyBlueprint } from "./learning";
 import { isInHarbor, spawnPoint } from "./objects";
 import { isThreatened } from "./stranded";
@@ -19,7 +20,7 @@ import { lieDown, sleepsUntil } from "./sleeping";
 import { emit, findPlayer, updatePlayer, updateProgress, type Step } from "./step";
 import { leaveTrail } from "./unstick";
 import { facePartner, startTalk, talkInput } from "./talks";
-import { nearbyStep, raiseStep } from "./tiltSteps";
+import { isStepAimed, nearbyStep, raiseStep } from "./tiltSteps";
 import { turnWheel } from "./wheels";
 
 export function createPlayer({ map, tuning, items }: GameContent, id: PlayerId): PlayerState {
@@ -49,8 +50,9 @@ export function stepPlayer(step: Step, before: PlayerState, input: InputFrame): 
   const world = step.worldOf(step.state);
 
   const isOut = Boolean(before.blackout);
-  // Wer redet, geht von selbst und lässt die Hände unten. Ein Stoß schiebt ihn trotzdem.
-  const walk = isOut ? null : talkInput(step, id);
+  // Wer redet oder am Amboss steht, geht von selbst und lässt die Hände unten. Ein Stoß schiebt ihn trotzdem.
+  keepWorking(step, id, input);
+  const walk = isOut ? null : (talkInput(step, id) ?? workInput(step, id));
   const wanted = walk ?? input;
   keepResting(step, before, wanted);
   const drive = isOut ? null : prepareFighter(step, id, wanted);
@@ -70,7 +72,10 @@ export function stepPlayer(step: Step, before: PlayerState, input: InputFrame): 
   else {
     if (!walk) look(step, ready, input);
     act(step, id);
-    if (walk) facePartner(step, id);
+    if (walk) {
+      facePartner(step, id);
+      advanceWork(step, id, before.position.x);
+    }
     breathe(step, id);
   }
 
@@ -131,7 +136,7 @@ function interact(step: Step, id: PlayerId, rested: PlacedId | null): void {
   if (!object) {
     const place = nearbyRestPlace(step.content, step.state, world, player);
     const tipped = nearbyStep(step.content, step.state, player);
-    if (tipped && !place) return raiseStep(step, id, tipped);
+    if (tipped && (!place || isStepAimed(step.content, step.state, player))) return raiseStep(step, id, tipped);
     if (place && place.id === rested && sleepsUntil(step.content, step.state, { ...player, resting: rested }, false)) lieDown(step, id, place.id, false);
     else if (place) rest(step, id, place);
     return;
