@@ -35,7 +35,6 @@ const OBJECT_COLORS: Readonly<Partial<Record<MapObjectKind, number>>> = {
   radio: 0xffb347,
   sluice: 0x9c4a2f,
   voice: 0x7fd6c2,
-  pickup: 0xa97b4f,
   prop: 0xe8dcc0,
 };
 
@@ -102,10 +101,10 @@ export const art: ArtProvider = {
 
   drawObject(object) {
     if (isScenic(object)) return null;
-    const drawn = drawMapObject(object) ?? (object.kind === "pickup" ? drawSpoil(object.contents.item) : null);
+    const drawn = drawMapObject(object);
     if (drawn) return drawn;
-    if (object.kind === "pickup" && object.contents.item === "limestone") return drawItem({ id: "limestone", kind: "material" });
-    if (object.kind === "pickup" && object.contents.item === "salt") return drawItem({ id: "salt", kind: "material" });
+    // Ohne eigenes Bild liegt dort, was man danach in der Tasche hat.
+    if (object.kind === "pickup") return drawSpoil(object.contents.item) ?? drawItem({ id: object.contents.item, kind: "material" });
     const color = OBJECT_COLORS[object.kind];
     if (color === undefined) return null;
     return image(14, 14, (x, y) => (x === 0 || y === 0 || x === 13 || y === 13 ? shade(color, 0.6) : color));
