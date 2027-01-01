@@ -31,7 +31,7 @@ export interface FigureLook {
   /** Merkt vor, was bald gebraucht wird. Es kommt vor allem, was schon wartet. Schwimmen heißt: aufrecht, in jeder Lage und beim Drehen. */
   prepare(soon: readonly { readonly pose: PlayerPose; readonly guise: Guise }[]): void;
   /** Malt das Nächste, was wartet. Einmal pro Bild, denn eine Haltung kostet einige Millisekunden. */
-  paintNext(): void;
+  paintNext(): boolean;
   /** Wirft Bilder mit anderer Kleidung weg, auch vorgemerkte. Jeder Satz braucht viel Speicher. Ohne Kleidung bleiben sie immer. */
   keepOnly(wears: WornClothes | undefined): void;
 }
@@ -129,7 +129,8 @@ export function createFigureLook(
       waiting = [...soon.flatMap(({ pose, guise }) => laterFor(pose, guise)), ...waiting];
     },
     paintNext() {
-      for (let next = waiting.shift(); next; next = waiting.shift()) if (next.paint()) return;
+      for (let next = waiting.shift(); next; next = waiting.shift()) if (next.paint()) return true;
+      return false;
     },
     keepOnly(wears) {
       const kept = clothesKey(wears);

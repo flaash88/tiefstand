@@ -1,14 +1,16 @@
 import * as Phaser from "phaser";
-import { STEP_SECONDS, TILE_SIZE, type ActorId, type ArtProvider, type PixelImage, type SpeciesDef, type StrandedLook, type StrandedState, type Vec2 } from "../../contracts";
+import { STEP_SECONDS, TILE_SIZE, type ActorId, type ArtProvider, type SpeciesDef, type StrandedState, type Vec2 } from "../../contracts";
 import type { GameSession } from "../../core/soloSession";
 import { attackOf, isClinging, speciesOf, strandedOf } from "../../core/stranded";
 import { DEPTH } from "../depth";
+import type { Painter } from "../landscape/painter";
 import type { Stage } from "../Stage";
 import { addTexture } from "../textures";
 import { recoilAt } from "./recoil";
 import { BRACE_SECONDS, braceAt, TUMBLE_SECONDS, tumbleAt, turnedAround } from "./tumble";
-import { frameAt, keyOf, likelyLooks, lookOf, stingAt } from "./strandedLook";
-import { drawOutline, drawSting, STING_FRAMES } from "./strandedPictures";
+import { frameAt, likelyLooks, lookOf, stingAt } from "./strandedLook";
+import { drawSting, drawStranded, STING_FRAMES } from "./strandedPictures";
+import { createStrandedStore, type StrandedStore } from "./strandedStore";
 
 /** Bewegt er sich in einem Schritt weiter, wurde er versetzt und gleitet nicht dorthin. */
 const TELEPORT_DISTANCE = 2;
@@ -18,12 +20,6 @@ const FADE_SECONDS = 0.28;
 const AFTERGLOW = 0xffd9a8;
 /** Langsamer als so viele Felder pro Sekunde steht er. */
 const STANDING = 0.15;
-
-interface Pictures {
-  readonly frames: readonly string[];
-  /** Leer: Hier droht gerade nichts. */
-  readonly danger: readonly string[];
-}
 
 interface Shown {
   readonly sprite: Phaser.GameObjects.Image;
@@ -53,8 +49,7 @@ const stingTexture = ({ id }: SpeciesDef, frame: number) => `stranded-${id}-stic
 /** Zeigt die Gestrandeten: ein Bild in der Welt und darüber, vor Nacht und Nebel, was Gefahr anzeigt. */
 export class StrandedLayer {
   private readonly shown = new Map<ActorId, Shown>();
-  private readonly pictures = new Map<string, Pictures>();
-  private readonly waiting: { readonly def: SpeciesDef; readonly look: StrandedLook }[] = [];
+  private readonly pictures: StrandedStore;
   private readonly prepared = new Set<string>();
   private fading: Fading[] = [];
   private seenTick = -1;
@@ -65,10 +60,13 @@ export class StrandedLayer {
     private readonly stage: Stage,
     private readonly session: GameSession,
     private readonly snap: (value: number) => number,
-    private readonly art: Pick<ArtProvider, "drawStranded" | "drawDanger">,
+    art: Pick<ArtProvider, "drawStranded" | "drawDanger">,
     /** Den hier schleift gerade der Haken über den Boden. `hasLanded`: In diesem Bild schlägt er auf. */
     private readonly dragged: (actor: StrandedState, feet: Vec2, hasLanded: boolean) => void,
-  ) {}
+    painter: Painter | null,
+  ) {
+    this.pictures = createStrandedStore({ draw: (def, look) => drawStranded(art, def, look), add: (key, image) => addTexture(scene.textures, key, image), painter });
+  }
 
   /** Er zuckt noch im Bild des Treffers. */
   flinch(id: ActorId, side: number): void {
@@ -160,7 +158,6 @@ export class StrandedLayer {
       if (gone.age >= FADE_SECONDS) gone.sprite.destroy();
       return gone.age < FADE_SECONDS;
     });
-    this.paintNext();
   }
 
   private place(actor: StrandedState, def: SpeciesDef, shown: Shown, blend: number, hangs: boolean): void {
@@ -173,7 +170,7 @@ export class StrandedLayer {
     const isMoving = Math.abs(to.x - from.x) / STEP_SECONDS > STANDING;
     // Der Treffer selbst zählt schon als vergangen, sobald der Schritt fertig ist, darum ein Schritt weniger.
     const look = lookOf(actor, { isMoving, isClinging: hangs, sinceHit: actor.hitAtTick === shown.unhurtAt ? Infinity : since(actor.hitAtTick) - STEP_SECONDS, sinceBroken: since(shown.brokenAt) - STEP_SECONDS }, def.behavior);
-    const { frames, danger: glowing } = this.picturesOf(def, look);
+    const { frames, danger: glowing } = this.pictures.of(def, look);
     const frame = frameAt(look, def, { action: actor.action, way: shown.way, seconds: this.seconds }, frames.length);
 
     const { tug } = shown;
@@ -203,7 +200,7 @@ export class StrandedLayer {
   }
 
   private add({ id, position }: StrandedState): Shown {
-    const [first = ""] = [...this.pictures.values()][0]?.frames ?? [];
+    const first = this.pictures.any;
     const sprite = this.stage.put(this.scene.add.image(0, 0, first), DEPTH.figures - 0.1);
     const danger = this.stage.put(this.scene.add.image(0, 0, first), DEPTH.danger).setVisible(false);
     const shown: Shown = { sprite, danger, before: position, now: position, way: 0, brokenAt: -Infinity, recoil: { side: 1, age: Infinity }, tug: { side: 1, kind: "braced", flips: false, age: BRACE_SECONDS }, unhurtAt: -1, middle: position };
@@ -211,7 +208,7 @@ export class StrandedLayer {
     return shown;
   }
 
-  /** Ein Zustand kostet einige Millisekunden. Darum entsteht je Bild einer, lange bevor ihn jemand braucht. */
+  /** Bestellt alles, lange bevor es jemand braucht. */
   private prepare(def: SpeciesDef, mark?: string): void {
     const name = `${def.id}-${mark ?? ""}`;
     if (this.prepared.has(name)) return;
@@ -219,37 +216,14 @@ export class StrandedLayer {
     if (!this.scene.textures.exists(stingTexture(def, 0)) && def.behavior === "roll" && def.wetAttack) {
       for (const [i, image] of drawSting(def, attackOf(def, { wet: true }).reach).entries()) addTexture(this.scene.textures, stingTexture(def, i), image);
     }
-    this.waiting.push(...likelyLooks(def, mark).map((look) => ({ def, look })));
+    const wishes = likelyLooks(def, mark).map((look) => ({ def, look }));
     // Das allererste Bild muss sofort da sein.
-    const [first] = this.waiting;
-    if (first && this.pictures.size === 0) this.picturesOf(first.def, first.look);
+    const [first] = wishes;
+    if (first && this.pictures.any === "") this.pictures.of(def, first.look);
+    this.pictures.prepare(wishes);
   }
 
-  private paintNext(): void {
-    for (let next = this.waiting.shift(); next; next = this.waiting.shift()) {
-      if (this.pictures.has(keyOf(next.def.id, next.look))) continue;
-      this.picturesOf(next.def, next.look);
-      return;
-    }
-  }
-
-  private picturesOf(def: SpeciesDef, look: StrandedLook): Pictures {
-    const key = keyOf(def.id, look);
-    const known = this.pictures.get(key);
-    if (known) return known;
-    const store = (images: readonly PixelImage[], name: string) =>
-      images.map((image, i) => {
-        const texture = `${key}-${name}-${i}`;
-        addTexture(this.scene.textures, texture, image);
-        return texture;
-      });
-    const painted = this.art.drawStranded?.(def, look) ?? [];
-    const outlines = painted.length > 0 ? null : drawOutline(def, look);
-    const pictures: Pictures = {
-      frames: store(outlines?.map(({ picture }) => picture) ?? painted, "bild"),
-      danger: store(outlines?.flatMap(({ danger }) => danger ?? []) ?? this.art.drawDanger?.(def, look) ?? [], "gefahr"),
-    };
-    this.pictures.set(key, pictures);
-    return pictures;
+  paintNext(): boolean {
+    return this.pictures.paintNext();
   }
 }
