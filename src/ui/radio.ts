@@ -1,9 +1,9 @@
 import { STEP_SECONDS, type GameHandle, type InputFrame, type MapObject, type RadioMessage, type RadioMessageId } from "../contracts";
 import type { SoundControls } from "../contracts/modules";
-import { drawGlyph } from "../art/icons";
 import texts from "../../content/texte/oberflaeche.json";
+import { createCloseButton } from "./closing";
 import { createDial } from "./dial";
-import { button, dropFocus, el, keepConfirmKeys, onTap, pixelArt, setText } from "./dom";
+import { button, dropFocus, el, keepConfirmKeys, onTap, setText } from "./dom";
 import { noisyText, typingMs } from "./noise";
 import { createQueue, isSeaOnAir, isStillTrue, LINE_GAP_MS, type OnAir, seaMessagesOf } from "./onair";
 import { createRecall } from "./recall";
@@ -147,8 +147,6 @@ export function createRadioWindow(
   /** Kommt bis zu diesem Rechenschritt nichts, war es nur Rauschen. */
   let silentUntil: number | null = null;
 
-  const closeButton = button("square", texts.bag.close, pixelArt(drawGlyph("close"), 2));
-  onTap(closeButton, close);
   const list = el("div", "log");
   // Am Handy liegen die Knöpfe unter dem Fenster. Weiterfunken geht darum auch von hier.
   const again = button("choice main", texts.radio.again, el("span", "", texts.radio.again), el("kbd", "", texts.prompt.key));
@@ -162,7 +160,7 @@ export function createRadioWindow(
   const node = el(
     "section",
     "side radio-log framed hidden",
-    el("header", "", el("strong", "title", texts.radio.title), closeButton),
+    el("header", "", el("strong", "title", texts.radio.title), createCloseButton(close)),
     dial.node,
     el("div", "page", list),
     again,

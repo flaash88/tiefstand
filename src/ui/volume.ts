@@ -1,6 +1,7 @@
 import type { SoundChannel, SoundControls } from "../contracts/modules";
 import texts from "../../content/texte/oberflaeche.json";
 import { el, setVar } from "./dom";
+import { createSwitch } from "./switch";
 
 const STEPS = 10;
 /** Tasten, die ein Regler selbst braucht. Alles andere gehört weiter dem Pausenmenü, auch hinauf und hinunter. */
@@ -11,6 +12,11 @@ const ROWS: readonly SoundChannel[] = ["all", "world", "radio", "music"];
 /** Abschnitt „Ton“ im Pausenmenü: je Kanal ein Regler für Maus, Finger oder Tab und Pfeiltasten. */
 export function createVolumePanel(sound: SoundControls): HTMLElement {
   return el("div", "volumes", el("h2", "", texts.pause.sound), ...ROWS.map((channel) => createRow(sound, channel)));
+}
+
+/** Nur die Musik lässt sich ganz ausschalten, der Regler behält dabei seine Stellung. `null`: Der Klang kann es nicht. */
+export function musicSwitch({ isMusicOn, switchMusic }: Pick<SoundControls, "isMusicOn" | "switchMusic">, channel: SoundChannel) {
+  return channel === "music" && isMusicOn && switchMusic ? { isOn: isMusicOn, toggle: switchMusic } : null;
 }
 
 function createRow(sound: SoundControls, channel: SoundChannel): HTMLElement {
@@ -33,14 +39,18 @@ function createRow(sound: SoundControls, channel: SoundChannel): HTMLElement {
     input.setAttribute("aria-valuetext", text);
     setVar(input, "--share", String(share));
   };
+  const ways = musicSwitch(sound, channel);
+  const power = ways && createSwitch(texts.pause.musicSwitch, ways.isOn, ways.toggle);
   input.value = String(Math.round(sound.volumeOf(channel) * STEPS));
   show();
   input.addEventListener("input", () => {
     sound.setVolume(channel, Number(input.value) / STEPS);
     show();
+    // Wer am Regler dreht, will wieder etwas hören.
+    power?.show();
   });
   input.addEventListener("keydown", (event) => {
     if (OWN_KEYS.test(event.key)) event.stopPropagation();
   });
-  return el("div", "volume", label, input, shown);
+  return el("div", "volume", label, input, shown, ...(power ? [power.node] : []));
 }

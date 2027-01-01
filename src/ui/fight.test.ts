@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { FighterState, GameContent, PlayerState } from "../contracts";
 import { createSoloSession } from "../core/soloSession";
 import { testContent, testMap } from "../core/testContent";
-import { biteWait, boostView, candleView, createAlarm, createDoubleTap, foodFor, gadgetView, isHolding, leftView, nextGrip, rightView, toHold, usesGadget, whyNotEat } from "./fight";
+import { biteWait, boostView, candleView, createAlarm, createDoubleTap, foodFor, gadgetView, isHolding, leftView, nextGrip, rightClick, rightView, toHold, usesGadget, whyNotEat } from "./fight";
 import { ownPlayer } from "./views";
 
 const strike = { kind: "strike", windupSeconds: 0.1, damage: 10, reach: 3, knockback: 2, activeSeconds: 0.1, recoverSeconds: 0.2 } as const;
@@ -203,5 +203,31 @@ describe("Kampfruhe und Ausweichen", () => {
     };
     expect([at(0, "left"), at(150, "left"), at(300, "left")]).toEqual([false, true, false]);
     expect([at(1000, "left"), at(1100, "right"), at(1500, "right")]).toEqual([false, false, false]);
+  });
+});
+
+describe("Rechtsklick", () => {
+  const at = { x: 3, y: 2 };
+  const nothing = { targetTile: null, buildPreview: null, aimedObject: null, nearbyTile: null, nearbyStorage: null };
+  const plank = (problem: "tooFar" | "occupied" | null) => ({ ...nothing, targetTile: problem === null ? at : null, buildPreview: { at, item: "plank-platform", problem } });
+  const onPicture = () => true;
+
+  it("baut mit einem Bauteil in der Hand, auch wenn das Bild eines Dings darüber ragt", () => {
+    expect(rightClick({}, plank(null), onPicture)).toBe("build");
+  });
+
+  it("sagt dort, wo die Vorschau rot ist, den Grund, statt ein Gespräch zu beginnen", () => {
+    expect(rightClick({}, plank("tooFar"), onPicture)).toBe("build");
+  });
+
+  it("benutzt, wenn man genau auf das Ding zeigt, denn dort ist kein Platz", () => {
+    expect(rightClick({}, { ...plank("occupied"), aimedObject: "chessboard" }, onPicture)).toBe("interact");
+    expect(rightClick({}, { ...plank("occupied"), nearbyStorage: { id: "1", isAimed: true } }, onPicture)).toBe("interact");
+  });
+
+  it("benutzt ohne Bauteil wie bisher, was unter der Maus liegt oder darüber ragt", () => {
+    expect(rightClick({}, nothing, onPicture)).toBe("interact");
+    expect(rightClick({}, nothing, () => false)).toBe("build");
+    expect(rightClick({}, { ...nothing, targetTile: at }, onPicture)).toBe("build");
   });
 });
