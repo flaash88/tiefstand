@@ -291,14 +291,8 @@
             },
             {
               "id": "beleidigen",
+              "effects": [{"do": "decide", "decision": "direktor-beleidigt", "option": "ja"}],
               "text": "Du schaust aus wie eine nasse Socke.",
-              "effects": [
-                {
-                  "do": "decide",
-                  "decision": "direktor-beleidigt",
-                  "option": "ja"
-                }
-              ],
               "next": "beleidigt"
             },
             {
@@ -455,7 +449,7 @@
           "id": "becken",
           "speaker": null,
           "lines": [
-            "Der Herr Direktor hält Sprechstunde. Nicht für nasse Socken."
+            "Der Herr Direktor hält Sprechstunde. Du stehst nicht auf der Liste."
           ]
         }
       ]
@@ -484,6 +478,7 @@
             },
             {
               "id": "beleidigen",
+              "effects": [{"do": "decide", "decision": "direktor-beleidigt", "option": "ja"}],
               "text": "Haben Sie zugenommen?",
               "next": "beleidigt"
             },

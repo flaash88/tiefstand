@@ -60,8 +60,16 @@ describe("Der Herr Direktor merkt sich das", () => {
 
   it("und sagt es einmal, danach ist Sprechstunde wie immer", () => {
     const [first, second] = moveIn("beleidigen");
-    expect(first).toContain("nasse Socken");
+    expect(first).toContain("nicht auf der Liste");
     expect(second).toBe("Der Herr Direktor hält Sprechstunde.");
+  });
+
+  it("auch, wenn die Bemerkung erst im Hafen fällt", () => {
+    const game = start(false);
+    const { progress } = game.state();
+    game.patch({ progress: { ...progress, quests: [{ quest: "herr-direktor", status: "done", step: null }] } });
+    look(game, "direktor-im-hafen", "beleidigen");
+    expect(look(game, "direktor-im-hafen")).toContain("nicht auf der Liste");
   });
 
   it("wer gegrüßt hat, hört nichts davon", () => {
