@@ -3,7 +3,8 @@ import { isSafe } from "./fighter";
 import { hurtPlayer } from "./fighting";
 import { EPSILON } from "./geometry";
 import { isInHarborAt, isInHarbor } from "./objects";
-import { overlapsSolid } from "./movement";
+import { effectsOf } from "./clothes";
+import { isSwimming, overlapsSolid } from "./movement";
 import { isStandingAt, walkway } from "./paths";
 import { randomAt } from "./random";
 import { isLineOpen } from "./sight";
@@ -65,7 +66,7 @@ function isPrey({ content, state }: Pick<Step, "content" | "state">, world: Worl
   return !world.isUnderWater(x, y - content.tuning.player.height / 2) && !isInHarbor(content, state, player);
 }
 
-const sees = (world: World, eye: Vec2, chest: Vec2, { sight }: SpeciesDef) => Math.hypot(chest.x - eye.x, chest.y - eye.y) <= sight && isLineOpen(world, eye, chest);
+const sees = (world: World, eye: Vec2, chest: Vec2, sight: number) => Math.hypot(chest.x - eye.x, chest.y - eye.y) <= sight && isLineOpen(world, eye, chest);
 
 /** Sucht sich den Nächsten, den er sieht. Wer ihm schon aufgefallen ist, bleibt es eine Weile auch hinter Fels. */
 function choosePrey(step: Step, world: World, actor: StrandedState, def: SpeciesDef): PlayerState | null {
@@ -78,7 +79,10 @@ function choosePrey(step: Step, world: World, actor: StrandedState, def: Species
     const chest = { x: player.position.x, y: player.position.y - height / 2 };
     const distance = Math.hypot(chest.x - eye.x, chest.y - eye.y);
     const isKnown = actor.action.target === player.id && distance <= def.sight * MEMORY && (actor.unseenSeconds ?? 0) < FORGET_SECONDS;
-    const isSeen = sees(world, eye, chest, def);
+    // Wer einem den Rücken kehrt, hört einen nur. Wem man schon aufgefallen ist, den täuschen leise Stiefel nicht mehr.
+    const isBehind = actor.action.target !== player.id && (chest.x - eye.x) * forward(actor) < 0;
+    const { hearingRangeFactor } = isBehind ? effectsOf(step.content, player, isSwimming(player, world, step.content.tuning.player)) : { hearingRangeFactor: 1 };
+    const isSeen = sees(world, eye, chest, def.sight * hearingRangeFactor);
     // Wen er sieht, der geht vor.
     const rank = distance + (isSeen ? 0 : def.sight * MEMORY);
     if ((isSeen || isKnown) && rank < best) [nearest, best] = [player, rank];
@@ -258,7 +262,7 @@ function roam(step: Step, before: StrandedState, def: SpeciesDef, world: World):
     return stroll(step, actor, def, world);
   }
   const chest = { x: prey.position.x, y: prey.position.y - step.content.tuning.player.height / 2 };
-  const unseenSeconds = sees(world, middleOf(actor, def), chest, def) ? 0 : (actor.unseenSeconds ?? 0) + STEP_SECONDS;
+  const unseenSeconds = sees(world, middleOf(actor, def), chest, def.sight) ? 0 : (actor.unseenSeconds ?? 0) + STEP_SECONDS;
   if (unseenSeconds !== (actor.unseenSeconds ?? 0)) updateStranded(step, id, { unseenSeconds });
 
   const can = reachFrom(step, actor, def, world, prey, isHanging);

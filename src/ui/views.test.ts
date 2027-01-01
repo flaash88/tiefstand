@@ -117,6 +117,8 @@ describe("Rezepte", () => {
     expect(recipeView(content, recipe("gute-hacke"), carrying({ hacke: 1, "gute-hacke": 1 }), true).status).toBe("owned");
     expect(recipeView(content, recipe("hacke"), carrying({ holz: 1, hacke: 1 }), true).status).toBe("owned");
     expect(recipeView(content, recipe("leiter"), carrying({ holz: 2, leiter: 1 }), true).status).toBe("ready");
+    const jacket: GameContent = { ...content, items: [...content.items, { id: "jacke", kind: "clothing", slot: "chest", protectionPercent: 4, effect: {} }] };
+    expect(recipeView(jacket, { ...recipe("hacke"), id: "jacke", result: { item: "jacke", count: 1 } }, carrying({ holz: 1, jacke: 1 }), true).status).toBe("owned");
   });
 
   it("verhindern auch eine zweite Waffe", () => {

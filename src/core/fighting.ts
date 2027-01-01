@@ -22,6 +22,7 @@ import {
 import { blackOut } from "./blackout";
 import { useUp } from "./bundles";
 import { holdFast, ropeDown } from "./clamp";
+import { effectsOf } from "./clothes";
 import { fighterOf, gadgetOf, handOf, hurtFactorOf, isSafe, updateFighter, weaponInHand } from "./fighter";
 import { EPSILON } from "./geometry";
 import { hasItems } from "./inventory";
@@ -375,7 +376,9 @@ export function hurtPlayer(step: Step, id: PlayerId, injury: Injury): "hurt" | "
     return "caught";
   }
   const { health: before, maxHealth } = player.fighter;
-  const health = Math.max(0, Math.round(before - strength * hurtFactorOf(step.content, player)));
+  const { protectionPercent } = effectsOf(step.content, player, isSwimming(player, step.worldOf(step.state), step.content.tuning.player));
+  // Nicht auf ganze Leben gerundet: Sonst wäre ein einzelnes Teil gegen kleine Treffer wertlos.
+  const health = Math.max(0, tidy(before - strength * hurtFactorOf(step.content, player) * (1 - protectionPercent / 100)));
   const side = player.position.x < from.x ? -1 : 1;
   updateFighter(step, id, {
     health,
