@@ -29,7 +29,9 @@ import { hasItems } from "./inventory";
 import { isSwimming, type Drive } from "./movement";
 import { isInHarbor } from "./objects";
 import { aimsAtWater, hasWaterNear, pour, pourPath } from "./pouring";
+import { weaponOf } from "./pieces";
 import { emit, findPlayer, updatePlayer, type Step } from "./step";
+import { endWork } from "./workEnd";
 import { aimOfFighter, counter, harpoonOf, shoot, shotPath, strikeGround, sweep } from "./striking";
 import { setWedge } from "./wedge";
 import type { World } from "./world";
@@ -252,8 +254,9 @@ function face(step: Step, id: PlayerId, aim: Vec2): void {
 }
 
 function attack(step: Step, id: PlayerId, before: AttackAction): void {
-  const weapon = step.content.items.find((item) => item.id === before.weapon);
-  if (weapon?.kind !== "weapon") return updateFighter(step, id, { action: null });
+  const fighting = findPlayer(step.state, id);
+  const weapon = fighting && weaponOf(step.content, fighting.inventory, before.weapon);
+  if (!weapon) return updateFighter(step, id, { action: null });
   let action = before;
   if (action.phase === "windup") {
     action = { ...action, aim: aimNow(step, id, weapon.light.reach) };
@@ -346,11 +349,10 @@ export interface Injury {
 }
 
 /** Hält die Figur gerade etwas quer, das diesen Angriff abfängt? Von hinten hilft es nicht. */
-function guardAgainst(content: GameContent, { position, facing, fighter }: PlayerState, { from, breaksGuard }: Injury): { weapon: ItemId; strike: StrikeDef } | null {
+function guardAgainst(content: GameContent, { position, facing, fighter, inventory }: PlayerState, { from, breaksGuard }: Injury): { weapon: ItemId; strike: StrikeDef } | null {
   const action = fighter?.action;
   if (breaksGuard || action?.kind !== "attack" || action.phase !== "strike") return null;
-  const weapon = content.items.find(({ id }) => id === action.weapon);
-  const strike = weapon?.kind === "weapon" ? weapon[action.heavy ? "heavy" : "light"] : undefined;
+  const strike = weaponOf(content, inventory, action.weapon)?.[action.heavy ? "heavy" : "light"];
   if (strike?.kind !== "strike" || !strike.counters) return null;
   const ahead = (from.x - position.x) * (facing === "right" ? 1 : -1);
   return ahead >= -content.tuning.player.width / 2 ? { weapon: action.weapon, strike } : null;
@@ -388,6 +390,7 @@ export function hurtPlayer(step: Step, id: PlayerId, injury: Injury): "hurt" | "
     shove: knockback > 0 ? { speed: side * knockback, secondsLeft: SHOVE_SECONDS } : null,
   });
   emit(step, "playerHurt", { player: id, by, damage: tidy(before - health), health, from });
+  endWork(step, id, "hurt");
   const low = maxHealth * LOW_HEALTH;
   if (before >= low && health < low && health > 0) emit(step, "healthLow", { player: id, health });
   if (health === 0) blackOut(step, id, "health");

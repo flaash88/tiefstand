@@ -137,6 +137,14 @@ describe("Rezepte in alten Ständen", () => {
     expect(testGame(used).simulation.step(state, { inputs: [], commands: [] }).events).toEqual([]);
   });
 
+  it("kennt auch, was lose am Boden liegt", () => {
+    const used = content([recipe("rail", { by: "material", item: "ore" })]);
+    const before = testGame(used, ["solo"]).state();
+    const { learned: _, ...progress } = before.progress;
+    const loaded = readSave(writeSave({ ...before, progress, drops: [{ id: "liegt", position: { x: 3.5, y: 4 }, stack: { item: "ore", count: 1 } }] }, ""), used);
+    expect("state" in loaded && learned(loaded.state)).toEqual(["rail"]);
+  });
+
   it("kennt auch, was schon dasteht, verbaut ist oder getragen wird", () => {
     const way: RecipeWay = { by: "material", item: "ore" };
     const used = content(["chest", "ladder", "sack", "rail"].map((id) => recipe(id, way)));

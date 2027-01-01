@@ -155,8 +155,10 @@ export function labelStorage(step: Step, player: PlayerState, { storage: id, nam
   return null;
 }
 
-/** Diese Truhen zählen beim Craften mit: alle in der Nähe, und im Hafen alle, die dort stehen. */
-export function countedFor(content: GameContent, state: GameState, player: PlayerState): readonly StorageState[] {
+/** Diese Truhen zählen beim Craften mit: alle in der Nähe, und im Hafen alle, die dort stehen. Wer am Amboss arbeitet, zählt von dort, wo er anfing. */
+export function countedFor(content: GameContent, state: GameState, here: PlayerState): readonly StorageState[] {
+  const from = here.handiwork?.from;
+  const player = from ? { ...here, position: from } : here;
   const { stationReach = -1, player: tuning } = content.tuning;
   const isHome = isInHarbor(content, state, player);
   return storagesOf(state).filter((storage) => (isHome && isInHarborAt(content, state, { x: storage.x + 0.5, y: storage.y + 0.5 })) || gapTo(player, storage, tuning) <= stationReach);

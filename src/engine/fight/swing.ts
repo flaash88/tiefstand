@@ -1,4 +1,5 @@
-import type { PlayerState, TilePos, Vec2 } from "../../contracts";
+import type { GameContent, GameState, PlayerState, TilePos, Vec2 } from "../../contracts";
+import { workAt } from "../../core/digging";
 import type { World } from "../../core/world";
 
 /** So lange vor dem Bruch hebt sie die Spitzhacke. Die Kalkrippe bricht noch schneller, dort sieht man nur das Ende davon. */
@@ -40,8 +41,9 @@ export function swingAt(age: number, toward: Vec2): Swing | null {
 }
 
 /** Holt sie gerade aus? Nur bei dem, was ohne Spitzhacke nicht bricht. */
-export function liftOf(world: World, { control: { mining } }: PlayerState): { readonly age: number; readonly tile: TilePos } | null {
-  const needed = mining && world.defAt(mining.tile.x, mining.tile.y)?.mining;
+export function liftOf(content: GameContent, state: GameState, world: World, player: PlayerState): { readonly age: number; readonly tile: TilePos } | null {
+  const { mining } = player.control;
+  const needed = mining && workAt(content, state, world, player, mining.tile);
   if (!mining || !needed || needed.power === 0) return null;
   const age = mining.seconds - needed.seconds;
   return age >= -LIFT_SECONDS ? { age, tile: mining.tile } : null;

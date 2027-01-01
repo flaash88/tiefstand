@@ -8,6 +8,7 @@ import {
   type GameContent,
   type GameState,
   type InventoryState,
+  type ItemDef,
   type MapFile,
   type PlayerState,
   type ResidentState,
@@ -18,13 +19,18 @@ import { readSave, writeSave } from "./saves";
 import { joinSections } from "./sections";
 import { fightingItems } from "./testCombat";
 import { testContent, testItems, testMap } from "./testContent";
+import { testForge } from "./testForge";
 import type { Step } from "./step";
 import { testGame } from "./testGame";
 import { changeTiles, fillWithRain } from "./water";
 
 const map = testMap(["........", "........", "........", "...##...", "########"], { x: 1, y: 3 });
+const plain = testContent(map);
 const content = testContent(map, {
-  items: [...testItems, ...fightingItems, { id: "sack", kind: "bag", slots: 32 }],
+  items: [...testItems, ...fightingItems.map((item): ItemDef => (item.id === "hook" ? { ...item, fine: { gives: { damageFactor: 1.1 }, refineCost: [] } } : item)), { id: "sack", kind: "bag", slots: 32 }],
+  recipes: [...plain.recipes, { id: "fitting", station: "harbor", needs: "forge", handiwork: "forge", cost: [], result: { item: "ore", count: 1 } }],
+  upgrades: [{ id: "hook-1", item: "hook", step: 1, needs: "forge", handiwork: "forge", cost: [], gives: { reach: 1 } }],
+  tuning: { ...plain.tuning, handiwork: { forge: testForge } },
   quests: [{ id: "suche", steps: [{ id: "erst", done: { on: { on: "gameStart" } } }, { id: "dann", done: { on: { on: "gameStart" } } }] }],
   texts: {
     items: {},
@@ -178,7 +184,7 @@ const smith = {
   isBagFull: true,
   worn: { air: "bottle" },
   inventory: { counts: { chalk: 3, bottle: 1 }, slots: [{ item: "chalk", count: 3, isStarred: true }, null], aside: [{ item: "bottle", count: 1, piece: { upgrades: 1, isFine: true } }] },
-  handiwork: { kind: "forge", work: { kind: "upgrade", upgrade: "hook-1", at: { at: "bag", slot: 0 } }, placed: "esse-1", phase: "working", heat: 0.4, momentInSeconds: -0.05, blows: ["good", "late"], blowsNeeded: 5 },
+  handiwork: { kind: "forge", work: { kind: "upgrade", upgrade: "hook-1", at: { at: "bag", slot: 0 } }, placed: "esse-1", standX: 6.3, phase: "working", heat: 0.4, momentInSeconds: -0.05, blows: ["good", "late"], blowsNeeded: 5 },
   skill: { made: ["fitting"], fine: ["hook"], byButton: false },
 } satisfies PlayerState;
 const fullPlanned = {
