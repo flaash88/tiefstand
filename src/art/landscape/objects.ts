@@ -44,9 +44,9 @@ const PROPS: Readonly<Record<string, Picture>> = {
 const BED = picture(48, 18, (canvas) => paintBed(canvas));
 const RADIO = picture(48, 32, (canvas) => paintRadio(canvas, FIELD));
 
-/** Diese Objekte bewegen sich oder sehen nass und trocken verschieden aus. Darum malt sie `places.ts` als Kulisse, den Hebel das Haus. Der Nähtisch steht dort in `scenery.ts`. */
+/** Diese Objekte bewegen sich oder sehen nass und trocken verschieden aus. Darum malt sie `places.ts` als Kulisse, den Hebel das Haus. Der Nähtisch steht dort in `scenery.ts`, das Handrad in `basin.ts`. */
 const SCENIC: ReadonlySet<string> = new Set(["reef-basin", "wreck-keel", "salt-window", "warm-stone", "tide-lever", "sewing-table"]);
-export const isScenic = (object: MapObject) => object.kind === "sluice" || object.kind === "voice" || (object.kind === "prop" && SCENIC.has(object.look));
+export const isScenic = (object: MapObject) => object.kind === "sluice" || object.kind === "voice" || object.kind === "wheel" || (object.kind === "prop" && SCENIC.has(object.look));
 
 /** `null`: Dafür gibt es noch kein eigenes Bild. */
 export function drawMapObject(object: MapObject): PixelImage | null {
