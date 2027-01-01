@@ -40,7 +40,7 @@ Du lebst auf einer Felsnadel im Meer und senkst es Stufe für Stufe ab. Was eben
 | Essen | Q |
 | Tasche und Craften | C öffnet, was zuletzt vorn war, I immer die Tasche |
 | Karte | M |
-| Auf der Karte | Ziehen oder WASD verschiebt, Mausrad oder + und − ändert den Maßstab, Leertaste geht zur Figur. 1 bis 6 wählt ein Zeichen, Klick oder E setzt es, Rechtsklick oder Entf löscht es. P blendet frühere Wasserstände ein und aus, X wischt Eddas Strich weg und zieht ihn nach, Tab geht durch die Knöpfe. |
+| Auf der Karte | Ziehen oder WASD verschiebt, Mausrad oder + und − ändert den Maßstab, Leertaste geht zur Figur. 1 bis 6 oder ein Klick auf die Leiste nimmt ein Zeichen in die Hand, der nächste Klick oder E setzt es, danach ist die Hand wieder leer. Mit Umschalt bleibt es für das nächste. Esc oder Rechtsklick legt es weg. Ohne Zeichen in der Hand löscht Rechtsklick oder Entf das Zeichen unter der Maus. P blendet frühere Wasserstände ein und aus, X wischt Eddas Strich weg und zieht ihn nach, Tab geht durch die Knöpfe. |
 | Schlafen bis zur anderen Zeit | R am Bett |
 | Pause | Esc, auch mitten im Gespräch. Allein steht dann die Welt, danach geht das Gespräch an derselben Stelle weiter. Nach einem Wechsel des Fensters bleibt das Pausenmenü offen, bis man weiterspielt. |
 | Fenster schließen | Esc. Diese Taste steht an jedem Knopf zum Schließen. |
@@ -159,6 +159,22 @@ Wetter kündigt sich an: Möwen fliegen tiefer, Rosa holt die Wäsche herein, da
 
 **Eine zusammenhängende Welt, rund 1200 Felder breit und 300 tief.** Von Rand zu Rand läuft man etwa dreieinhalb Minuten. Das Riff aus dem Prototyp ist die Mitte davon.
 
+**Das Riff wächst** (Daniel, 1.1.2027). Der Prototyp war für 20 bis 25 Minuten gedacht, man lief in 17 Sekunden hindurch. Für zwei Stunden wird es rund dreimal so breit und doppelt so tief. Das Bisherige bleibt, wie und wo es ist, Neues schließt daran an.
+
+| Ort | Wo | Was es nur dort gibt |
+|---|---|---|
+| Kalkhöhlen | unter der Mitte | abbaubarer Fels, dunkel, ein eigener Stein für Mörtel und Beschläge |
+| Alter Kutter | im Westen | Blech und ein Bauplan |
+| Korallengarten | flach, westlich vom Hafen | Essen und Schmuck fürs Haus |
+| Steilhang | im Osten | tief, seltene Funde |
+| Kluft | ganz unten | nur mit viel Luft, der beste Bauplan |
+| Salzpfannen | im Osten, erst trocken | Salz im Überfluss, dafür viele Krabben |
+
+- Namen und Lage sind Startwerte. **Jeder Ort lohnt sich zweimal,** nass und trocken, und hat etwas, das es nur dort gibt.
+- **Besseres Zeug öffnet Orte:** Licht die Höhlen, Luft die Kluft, Leitern und Klemme den Steilhang.
+- **Abbaubarer Fels** kommt nur in den Höhlen und in einzelnen Adern vor. So gräbt sich niemand an der Geschichte vorbei.
+- Was unter dem neuen Wasserstand liegt, bleibt auch nach der ersten Schleuse zum Tauchen da.
+
 - **Von Hand gebaut:** Hafen, Schleusen, Wohnorte, Quest-Orte, Arenen, sieben besondere Orte je Stufe
 - **Aus dem Startwert der Welt:** Höhlen, Vorkommen, Pflanzen, kleine Fundstellen dazwischen
 - **Man sieht immer etwas, das man noch nicht erreicht:** ein Licht in der Tiefe, ein Mast am Horizont.
@@ -182,7 +198,7 @@ Wetter kündigt sich an: Möwen fliegen tiefer, Rosa holt die Wäsche herein, da
 
 **Die Karte** (Taste M) zeichnet sich beim Gehen. Sie zeigt eigene Zeichen, Bündel, Rastplätze und die Gegend der gewählten Aufgabe, mit dem Stift umkreist. Der Kreis hat nie das Ziel in der Mitte. Darunter steht, wohin der nächste Schritt führt („Zum Funkgerät“), nicht der Name der ganzen Aufgabe. Solange erst wenig gezeichnet ist, beginnt die Karte eine Stufe näher. Liegt es in einer Höhle, umkreist er ihren Zugang. Ist der Kompass aus, fehlt er. Gezeichnet wird nur, was die Figur wirklich gesehen hat, rund 18 Felder zur Seite und 11 nach oben und unten. Was hinter Fels liegt, bleibt weiß, sonst verriete sie verborgene Kammern. Zu zweit zeichnen beide an derselben Karte. Allein steht das Spiel still, solange sie offen ist, zu zweit läuft es weiter.
 
-**Eigene Zeichen:** Kreuz, Fragezeichen, Stern, Anker, Luftblase, Achtung, dazu ein Wort mit höchstens 24 Zeichen. Je Feld eines, höchstens 99. Ein Klick setzt das Zeichen sofort, das Wort ist freiwillig. Beide sehen und löschen alle, auch in der Pause.
+**Eigene Zeichen:** Kreuz, Fragezeichen, Stern, Anker, Luftblase, Achtung, dazu ein Wort mit höchstens 24 Zeichen. Je Feld eines, höchstens 99. **Ohne gewähltes Zeichen setzt ein Klick nichts,** die Maus ist dann eine Hand zum Verschieben. Erst wer ein Zeichen wählt, sieht es blass an der Maus, der nächste Klick setzt es, und die Hand ist wieder leer. Wer dabei zieht, verschiebt die Karte und setzt nichts. Ein gesetztes Zeichen lässt sich auf ein anderes Feld ziehen. Das Wort ist freiwillig. Beide sehen und löschen alle, auch in der Pause.
 
 ### Vorbereiten lohnt sich: die künftige Wasserlinie
 
@@ -348,7 +364,7 @@ Die Möwenbande lässt nichts zurück als das, was sie gestohlen hat. Beim Rette
 
 **Bei diesen fünf Arten bleibt es,** sonst wird die Tasche voll. Bossstücke kommen dazu, die stehen in Abschnitt 11.
 
-**Niemand muss farmen.** Verbessern kostet beim ersten Mal 3 Stück aus dem Gebiet und **1 Beute.** Für jeden Gegenstand reichen höchstens drei Begegnungen, ohne Schlafen und ohne Händler dazwischen. Was knapp wird, bekommt einen niedrigeren Preis oder eine feste Fundstelle.
+**Niemand muss farmen.** Verbessern kostet beim ersten Mal Material aus dem Gebiet und **1 Beute.** Für jeden Gegenstand reichen höchstens drei Begegnungen, ohne Schlafen und ohne Händler dazwischen. Was knapp wird, bekommt einen niedrigeren Preis oder eine feste Fundstelle.
 
 **Zu zweit** fällt die Tierbeute für den Zweiten weg: Hat einer etwas gebaut oder verbessert, zahlt der andere beim ersten Mal nur die gewöhnlichen Stoffe. Das gilt auch, wenn er später dazukommt.
 
@@ -391,9 +407,30 @@ Das meiste baut man ab. Je Stufe verlangt mindestens ein Stoff einen eigenen Han
 
 **Beim zwanzigsten Mal geht es schneller:** Besseres Werkzeug löst mehrere Nieten, Tangstiele oder Felder auf einmal. Grundstoffe aus alten Gebieten werden so nie zur Arbeit.
 
-**Taschenplatz:** unbegrenzt für Material. Verwalten soll keinen Spaß kosten. **Lager** im Hafen: Alles darin zählt beim Craften mit.
+**Taschenplatz:** feste Fächer, die wachsen, siehe unten. So hat Daniel am 1.1.2027 entschieden, vorher war die Tasche unbegrenzt. **Lager** im Hafen: Alles darin zählt beim Craften mit.
 
 ### Tasche, Schnellleiste und Truhen
+
+**Die Tasche hat Fächer, und man ordnet sie selbst** (Daniel, 1.1.2027). Alle Zahlen sind Startwerte, Kodo stimmt sie ab.
+
+| Tasche | Fächer | Woher |
+|---|---:|---|
+| Umhängetasche | 24 | von Anfang an |
+| Seesack | 32 | Riff, Nähtisch |
+| Rückentrage | 40 | Riff oder Algenwald, Nähtisch Stufe 2 |
+| später | bis 56 | eine je zwei Stufen |
+
+- **Voll nach einem langen Ausflug,** rund 20 Minuten (Daniel, 1.1.2027). Dafür gehen Material und Bauteile bis 20 auf einen Stapel, Essen bis 10, Werkzeug, Waffen und Kleidung einzeln. Ein Testspieler misst nach, ob das stimmt.
+- **Was keinen Platz braucht:** was man am Körper trägt, und alles, was zu einer Aufgabe, einer Schleuse oder einem Boss gehört. Davon kann man nichts verlieren und nichts wegwerfen.
+- **Umräumen wie man will:** Ding ziehen und loslassen. Auf ein leeres Fach legt es ab, auf gleiches stapelt es, auf anderes tauscht es. Umschalt-Klick schickt es dorthin, wo es hingehört: an die Figur, in die offene Truhe, zurück in die Tasche. Rechts ziehen nimmt die Hälfte. Dasselbe geht zwischen Tasche, Figur, Schnellleiste und Truhe. Eigene Ordnung bleibt, auch nach dem Laden.
+- **Sortieren ist ein Knopf,** keine Ansicht: Er räumt einmal auf. Was einen Stern hat, bleibt liegen.
+- **Voll:** Das Spiel sagt es ruhig und rechtzeitig. Was nicht passt, bleibt liegen und verschwindet nie. Wer craftet, sieht vorher, ob Platz ist. Ein Bündel nach einer Ohnmacht kann man in Teilen einsammeln.
+- **Wegwerfen** ist möglich: hinausziehen legt das Ding vor die Füße.
+- **Nichts zieht sich von selbst an.** Neue Kleidung liegt in der Tasche, mit einem Punkt. Man zieht sie auf die Figur, mit Doppelklick, Umschalt-Klick oder E. Ein Platz leuchtet, wenn etwas Passendes gezogen wird.
+- **Alte Spielstände:** Passt nicht alles hinein, steht das Übrige in einer Truhe im Hafen.
+
+Was hier steht, geht vor, falls eine Regel weiter unten noch von der unbegrenzten Tasche ausgeht.
+
 
 - **C öffnet ein Fenster mit zwei Reitern:** Tasche und Craften. Die Tasche zeigt alles, was man dabei hat, in denselben Gruppen wie das Craften und dazu Material, mit Menge, Beschreibung und wofür man es braucht.
 - **Was nur in etwas anderem steckt, ist Material,** auch wenn man es craftet, etwa die Halterung für die Schleuse. Bauteile sind nur Dinge, die man hinstellt.
@@ -411,41 +448,104 @@ Das meiste baut man ab. Je Stufe verlangt mindestens ein Stoff einen eigenen Han
 - **„Gebraucht für“** nennt die Rezepte, in denen ein Ding steckt. Ein Klick führt dorthin.
 - **Fast beisammen:** Ist unter den Dingen noch Platz, stehen dort bis zu zwei Rezepte oder Werkplätze, für die am wenigsten fehlt.
 - **Rechts steht immer etwas, das beim Entscheiden hilft.** Wird es eng, fällt zuerst weg, was nur nett ist, bevor man rollen muss.
-- **Sortieren** nach Gruppe, Neu, Name oder Menge. Gewicht, Haltbarkeit und begrenzte Plätze gibt es nicht.
-- **Neues Rezept, neues Ding:** trägt einen kleinen Punkt, bis man es angesehen hat. Ein Ding ist neu, wenn es zum ersten Mal in der Tasche liegt. Ein Rezept steht von Anfang an da und ist neu, sobald man alles dafür schon einmal in der Hand hatte. Der Punkt steht auch am Reiter und an der Tasche oben rechts, solange dort etwas wartet.
-- **Truhe:** 4 Treibholz, überall aufstellbar, so viele man will. Man gibt ihr einen Namen und eine Farbe. „Gleiches einräumen“ legt alles hinein, was dort schon liegt. Sie ist nie nötig, denn die Tasche ist unbegrenzt. Sie ist für Ordnung, fürs eigene Zuhause und zum Teilen zu zweit. Im Hafen und an Stützpunkten zählt der Inhalt beim Craften mit. Gegner lassen sie in Ruhe, und volle Truhen kann man nicht abbauen.
+- **Gewicht und Haltbarkeit gibt es nicht.** Suchen und Gruppen färben nur ein, was passt, sie verschieben nichts.
+- **Neues Rezept, neues Ding:** trägt einen kleinen Punkt, bis man es angesehen hat. Ein Ding ist neu, wenn es zum ersten Mal in der Tasche liegt. Ein Rezept ist neu, sobald man es lernt (Abschnitt 9, „Wie man Rezepte bekommt“). Der Punkt steht auch am Reiter und an der Tasche oben rechts, solange dort etwas wartet.
+- **Truhe:** 4 Treibholz, überall aufstellbar, so viele man will. Man gibt ihr einen Namen und eine Farbe. „Gleiches einräumen“ legt alles hinein, was dort schon liegt. Sie hat 24 Fächer und wird gebraucht, sobald man mehr sammelt, als man tragen kann. Dazu ist sie für Ordnung, fürs eigene Zuhause und zum Teilen zu zweit. Im Hafen und an Stützpunkten zählt der Inhalt beim Craften mit. Gegner lassen sie in Ruhe, und volle Truhen kann man nicht abbauen.
   - *Aufstellen:* auf festem Boden, auch unter Wasser. Leer kommt sie mit der linken Maustaste in 0,6 Sekunden zurück in die Tasche.
   - *Benutzen:* E oder Rechtsklick öffnet sie, links ihr Inhalt, rechts die Tasche. Ein Klick legt alles davon auf die andere Seite, Rechtsklick die Hälfte. Mit Tasten: Pfeile wählen, Tab wechselt die Seite, E verschiebt, R räumt Gleiches ein. Der Name hat höchstens 20 Zeichen, es gibt sechs Farben. Wer weggeht, schließt sie.
-  - *Bei der Figur bleiben* Werkzeug, Waffen und Hilfsmittel, davon braucht man nur eines.
+  - *Alles darf hinein,* auch Werkzeug, Waffen und Kleidung. Was für Aufgaben, Schleusen oder Bosse wichtig ist, bleibt bei der Figur.
   - *Beim Craften im Hafen* zahlt zuerst die Tasche, dann die Truhen dort. Auch Werkplätze lassen sich so bezahlen.
 
 ## 9. Craften
 
-**Werkplätze:** Hand (überall), Werkbank, Esse, Küche, Nähtisch, Werkstatt. Jeder hat seinen Platz im Hafen, wird einmal aufgebaut und wird schöner, wenn die passende Person einzieht. **Am ausgebauten Rastplatz geht alles von Werkbank, Nähtisch und Küche, was im Hafen schon steht,** und das Lager dort zählt mit. So läuft man nicht wegen einer Zutat zurück.
+**Werkplätze:** Hand (überall), Werkbank, Nähtisch, Küche, Esse, Werkstatt. **Man craftet sie, trägt sie und stellt sie hin, wo man will** (Daniel, 1.1.2027): im Haus, auf dem Steg, in der eigenen Basis. Nur die Werkbank steht am Anfang schon da, auch sie lässt sich versetzen.
 
-| Werkplatz | Kosten |
+- **Aufstellen** auf festem Boden im Trockenen, mit Vorschau und Grund, wenn es nicht geht. Abbauen gibt den Werkplatz ganz zurück, mit seiner Stufe.
+- **E am Werkplatz** öffnet das Craften mit seinen Rezepten. Man muss höchstens 8 Felder weit weg stehen. Stehen mehrere beisammen, gelten alle zusammen: Eine eigene Werkstatt lohnt sich.
+- **Truhen in der Nähe zählen mit,** nicht nur im Hafen.
+- Zieht die passende Person ein, wird ihr Werkplatz schöner, egal wo er steht.
+
+**Werkplätze haben Stufen.** Man baut sie am selben Platz aus, sieht es ihnen an, und jede Stufe öffnet neue Rezepte:
+
+| Werkplatz | Stufe 1 | Stufe 2 | Stufe 3 |
+|---|---|---|---|
+| Werkbank | steht da: erstes Werkzeug, Halterung, Bootshaken | Riff: Eimer, Harpune, Salzhammer, Hilfsmittel | ab Stufe 2 der Welt |
+| Nähtisch | Riff: Lufttasche, Seesack, Mütze, Stiefel | Riff: Jacke, Hose, Rückentrage | später |
+| Küche | Riff: Suppe, Trockenfisch | später | |
+| Esse | trockenes Riff: Waffen verbessern, Beschläge | später: Eisen | später |
+
+Die Aufteilung ist ein Startwert. Preise und Reihenfolge legt Kodo im Fahrplan fest (K23).
+
+**Am ausgebauten Rastplatz** geht weiter alles von Werkbank, Nähtisch und Küche, was man im Hafen schon gebaut hat.
+
+Die Esse gehört schon ins trockene Riff: Dort verbessert man die ersten Waffen mit Beute aus dem Kalkgebirge. Ihr Preis braucht darum nur Stoffe aus dem Riff. Die Eisenrezepte zeigt sie erst, wenn man Eisen kennt.
+
+### Wie man Rezepte bekommt
+
+**Rezepte lernt man nach und nach, auf vier Wegen** (Daniel, 1.1.2027). Am Anfang kennt man nur eine Handvoll: Leiter, Steg, Spitzhacke, Truhe, Halterung.
+
+1. **Werkplatz ausbauen:** Jede Stufe öffnet drei bis sechs Rezepte, nie einen ganzen Berg.
+2. **Neues Material:** Der erste Fund eines Stoffs bringt ein bis drei Ideen dazu.
+3. **Baupläne in der Welt:** in Wracks, Kisten und abgelegenen Höhlen. Sie geben Besonderes, nie etwas, ohne das man nicht weiterkommt.
+4. **Gegner und Boss:** Das erste Stück Beute einer Art öffnet, was man daraus bauen kann.
+
+- **Es kommt alle paar Minuten etwas,** nie mehr als sechs auf einmal. Ein kleiner Hinweis zeigt Bild und Namen, ohne das Spiel anzuhalten.
+- **Man sieht, was noch kommt:** Schattenrisse wie bisher, dazu ein Wort, auf welchem Weg man es bekommt („Werkbank ausbauen“, „irgendwo im Wrack“).
+- **Gelerntes gehört allen** in der Welt und geht nie verloren. Wer etwas schon hat, kennt auch sein Rezept, auch in alten Spielständen.
+- **Der Hauptweg hängt nie an einem versteckten Fund.** Ein Test prüft das.
+
+### Der Fahrplan durchs Riff
+
+**Rund zwei Stunden,** bis man alle Waffen, das Werkzeug und die Kleidung des Riffs hat (Daniel, 1.1.2027). Vorher reichten dafür wenige Minuten: Alles zusammen kostete 47 Stück Material, und eine einzige Kiste gab 19.
+
+| Zeit im Spiel | Was dazukommt | Wofür |
+|---|---|---|
+| 0 bis 10 Minuten | Leiter, Steg, Spitzhacke, Truhe | sich umsehen |
+| 10 bis 30 | Nähtisch, Lufttasche, Laterne, erste Speise | länger und tiefer tauchen |
+| 30 bis 60 | Seesack, Bootshaken, Halterungen, erste Möbel | die Schleuse |
+| 60 bis 90, trocken | Werkbank 2, Eimer, Harpune, Salzhammer, Kleidung Stück für Stück | kämpfen |
+| 90 bis 120 | Esse, erste Verbesserungen, Dinge aus Beute, Baupläne | der Kalkrücken |
+
+- **Die Zeit kommt aus Wegen und Funden, nicht aus Wiederholung.** Kein Rezept verlangt mehr als 12 Stück von einem Stoff. Niemand wartet darauf, dass etwas nachwächst.
+- **Dafür wächst das Riff** (Abschnitt 6). **Kisten geben weniger, dafür gibt es mehr Stellen.** Keine einzelne Fundstelle deckt ein Viertel von dem, was das ganze Riff an diesem Stoff verlangt.
+- **Zwischenteile machen Stoffe wertvoller:** Seil, Brett, Blechplatte, Beschlag, Mörtel. Höchstens zwei Schritte vom Rohstoff bis zum Ding, und jedes Teil steckt in mindestens drei Rezepten.
+- **Mehr, das sich lohnt:** Am 1.1.2027 gab es 41 verschiedene Dinge, Material und Bossbelohnungen mitgezählt. Ziel sind rund 80, im ganzen Spiel 150 bis 200. Neu kommt zuerst, was man benutzt, aufstellt oder anzieht. Kein Füllmaterial.
+- **Vor dem ersten Gegner** hatte jeder Gelegenheit, den Bootshaken zu bauen.
+
+### Handwerk
+
+**Wichtiges macht man beim ersten Mal selbst, danach geht es auch per Knopf** (Daniel, 1.1.2027). Waffen, Werkzeug und Aufwertungen entstehen am Werkplatz mit ein paar Handgriffen, 10 bis 20 Sekunden lang. Leitern, Seil, Bauteile und Möbel gehen immer per Knopf.
+
+| Werkplatz | Handgriff |
 |---|---|
-| Werkbank | steht schon da |
-| Nähtisch | 4 Treibholz, 2 Segeltuch |
-| Küche | 6 Kalk, 2 Wrackblech |
-| Esse | 10 Kalk, 4 Wrackblech, 2 Harz |
-| Werkstatt | 6 Eisen, 4 Moorholz |
+| Esse | Das Blech glüht. Man schlägt, solange es heiß ist und im richtigen Moment. Wird es kalt, kommt es noch einmal ins Feuer. |
+| Werkbank | Stein und Holz mit ein paar gezielten Schlägen in Form bringen |
+| Nähtisch | die Naht mit der Maus nachziehen |
+| Küche | Zutaten frei in den Topf legen und Speisen selbst entdecken |
 
-Die Esse lohnt sich sofort: Dort verbessert man die ersten Waffen mit Beute aus dem Kalkgebirge. Die Eisenrezepte zeigt sie erst, wenn man Eisen kennt.
+- **Misslingen gibt es nicht.** Material geht nie verloren, wer es nicht trifft, bekommt das normale Stück.
+- **Gut gelungen** heißt: Das Stück trägt das eigene Zeichen und kann eine Kleinigkeit mehr, höchstens ein Zehntel, für jedes Ding fest vorgegeben. Zufall gibt es keinen.
+- **Nachbessern geht immer,** für wenig Material. Niemand sitzt auf einem schlechten Stück fest. Einmal gut gelungen gilt auch für jedes weitere dieser Art.
+- **Einmal gemacht, für immer gekonnt:** Ab dann steht der Knopf daneben.
+- **Abschaltbar** in den Einstellungen. Dann geht alles per Knopf und wird das normale Stück.
+- Geht mit Maus oder nur mit Tastatur, ohne schnelles Drücken. Treffer sieht, hört und spürt man.
+- **Ob ein Schlag sitzt, entscheidet der Kern,** nicht die Oberfläche, sonst stimmt es zu zweit nicht. Zu zweit kann der andere zuschauen und weiterspielen, die Welt hält nicht an. Wer angegriffen wird, hört einfach auf und macht später weiter.
 
-**Finden statt suchen:** Die Rezepte sind von Anfang an in Gruppen geordnet: Werkzeug, Luft und Tauchen, Waffen, Bauteile, Einrichtung, Essen, Kleidung, Material. Jede Gruppe hat ein eigenes Zeichen und erscheint erst, wenn es darin etwas gibt. Dazu „Sofort craftbar“ ganz oben, ein Stern für eigene Lieblinge und ein **Suchfeld,** das auch Zutaten findet: Wer „Kalk“ tippt, sieht alles, wofür man Kalk braucht. Dieselben Gruppen gelten für Tasche und Lager.
+### Das Fenster
+
+**Finden statt suchen:** Die Rezepte sind in Gruppen geordnet: Werkzeug, Luft und Tauchen, Waffen, Bauteile, Einrichtung, Essen, Kleidung, Material. Jede Gruppe hat ein eigenes Zeichen und erscheint erst, wenn es darin etwas gibt. Dazu „Sofort craftbar“ ganz oben, ein Stern für eigene Lieblinge und ein **Suchfeld,** das auch Zutaten findet: Wer „Kalk“ tippt, sieht alles, wofür man Kalk braucht. Dieselben Gruppen gelten für Tasche und Lager.
 
 **Ein Rezept lässt sich anheften:** Es steht klein am Bildschirmrand, mit dem, was noch fehlt, und verschwindet, wenn es fertig ist. H heftet das gewählte an und nimmt es wieder ab. Es ist immer nur eines, das nächste ersetzt es.
 
-**Werkplätze sieht man im Fenster:** welche stehen, was der nächste kostet und welche Gruppen er öffnet. Ein Klick zeigt nur seine Rezepte. Steht er noch nicht, zeigt er rechts sich selbst, mit Preis und Knopf zum Aufbauen.
+**Werkplätze sieht man im Fenster:** welche in der Nähe stehen, ihre Stufe, was die nächste kostet und was sie öffnet. Ein Klick zeigt nur seine Rezepte. Gebaut wird ein neuer Werkplatz wie jedes andere Ding, dann stellt man ihn hin.
 
 **Man sieht, dass noch etwas kommt:** Je Gruppe stehen höchstens drei Rezepte als Schattenriss da, solange man einen Stoff dafür noch nie hatte und auf den offenen Stufen auch nicht finden kann. Beute kennt man erst, wenn man sie einmal hatte. Sie verraten weder Namen noch Zutaten und nie etwas aus der Geschichte. Baupläne aus der Welt füllen solche Plätze.
 
-**×1, ×5 und so viele wie möglich** sind sichtbare Knöpfe. Gecraftet wird sofort, ohne Wartezeit. Liegt ein Teil der Zutaten in Truhen, steht dabei, wie viel aus der Tasche und wie viel aus dem Lager kommt. Hat eine Truhe einen Namen, steht der da.
+**×1, ×5 und so viele wie möglich** sind sichtbare Knöpfe. Per Knopf wird sofort gecraftet, ohne Wartezeit. Liegt ein Teil der Zutaten in Truhen, steht dabei, wie viel aus der Tasche und wie viel aus dem Lager kommt. Hat eine Truhe einen Namen, steht der da.
 
 **Zu jeder fehlenden Zutat steht da, wo man sie zuletzt gefunden hat.** Kennt man sie noch nicht, steht dort, im Gebiet welcher Schleuse es sie gibt.
 
- Rezepte lernt man durch Finden des Materials, von Bewohnern oder aus Notizen. Was man fast craften kann, steht oben.
+ Später bringen auch Bewohner und Notizen Rezepte. Was man fast craften kann, steht oben.
 
 ### Funde und Baupläne
 
@@ -521,7 +621,7 @@ Jedes gibt es je Figur einmal, es geht nie verloren und verbraucht sich nicht. *
 - **Geländer** braucht festen Boden, man geht davor vorbei. Wer den Boden unter Tür oder Geländer abbaut, bekommt beides mit zurück.
 - **Laterne:** leuchtet 8 Felder weit, um Ecken weniger, durch Wände nicht. Nachts und in Höhlen zählt sie am meisten. Stehen mehrere beisammen, wird es weiter hell, aber nicht greller.
 - **Wegzeichen** zeigt beim Setzen dorthin, wohin die Figur schaut. E dreht es um ein Viertel. Mit der Maus muss man darauf zeigen, sonst böte jedes am Weg seine Taste an.
-- **Aufgebaut werden Werkplätze im Craften-Fenster:** Fehlt einem Rezept im Haus der Werkplatz, steht dort sein Preis, und der Knopf baut ihn auf.
+- **Werkplätze** stellt man auf wie eine Truhe: im Trockenen, auf festem Boden, mit Vorschau.
 
 Die Zahl in Klammern ist die Stückzahl. In der zweiten Welle kommen **Rinne und Rohr** dazu: Damit leitet man vorhandenes Wasser aus einem Becken weiter. Neues Wasser entsteht dabei nie.
 
@@ -567,7 +667,7 @@ Bett, Tisch, Stuhl, Bank, Regal, Teppich, Vorhang, Bild, Ofen, Kessel, Blumenkas
 
 **Anziehen und Ablegen,** seit F19:
 
-- **Neues zieht sich von selbst an,** wenn sein Platz leer ist. Was man schon trägt, bleibt an, nur besseres Tauchzeug löst das alte ab. Was man ablegt, bleibt abgelegt. Es liegt weiter in der Tasche. In Truhen kommt Kleidung so wenig wie Waffen.
+- **Anziehen macht man selbst** (Daniel, 1.1.2027): auf die Figur ziehen, Umschalt-Klick, Doppelklick oder E. Was man ablegt, kommt in die Tasche zurück und braucht dort ein Fach. Kleidung und Waffen dürfen in Truhen.
 - **Luft gibt es nur am Platz für Luft.** Wer die Lufttasche ablegt, taucht mit der eigenen Lunge. Legt man sie unter Wasser ab, reicht ihre Luft noch bis zum Auftauchen.
 - **Schutz wird nicht gerundet,** sonst merkte man ein einzelnes Teil bei kleinen Treffern gar nicht.
 - **Stiefel helfen beim Anschleichen:** Schaut ein Gegner her, sieht er einen so weit wie immer. Kehrt er einem den Rücken, hört er einen in Stiefeln erst auf drei Viertel der Strecke. Wer einen schon bemerkt hat, vergisst einen nicht.
@@ -676,12 +776,12 @@ Bett, Tisch, Stuhl, Bank, Regal, Teppich, Vorhang, Bild, Ofen, Kessel, Blumenkas
 
 **Keine Waffe ist nur eine stärkere andere.** Kodos Probe zeigt für jede mindestens eine Lage, in der sie die beste Wahl ist. Findet sich keine, wird sie geändert.
 
-**Verbessern,** zweimal je Waffe:
+**Verbessern,** zweimal je Waffe. **Die erste Stufe gibt es schon im trockenen Riff an der Esse** (Daniel, 1.1.2027). Auch Spitzhacke, Lufttasche und Eimer haben eine erste Stufe, damit sich nicht nur das Kämpfen lohnt:
 
 1. **Erste Stufe:** ein Viertel mehr Schaden, bei Netz, Bullauge und Spritze stattdessen das, was hier steht, **und etwas, das man sofort in der Hand spürt.** Sie kostet Material und Beute (Abschnitt 8). Haken: greift ein Feld weiter. Hammer: holt schwer 0,1 s schneller aus. Harpune: fliegt schneller. Ruderblatt: fängt 0,05 s länger ab. Entermesser: verzeiht 0,2 s mehr zwischen den Schlägen. Sichel: springt ein Feld weiter. Schleuder: fliegt flacher. Nietzange: die Stelle bleibt eine Sekunde länger offen. Armbrust: man geht beim Spannen normal schnell. Kette: schwingt kürzer nach. Leuchtpistole: lädt schneller. Netz: fängt vier statt drei. Bullauge: lässt Angriffe 0,35 statt 0,25 s lang abprallen. Spritze: zwei Güsse mehr.
 2. **Zweite Stufe:** eine von zwei neuen Eigenschaften, jederzeit umbaubar. Zum Beispiel: Harpune holt schneller zurück oder zieht stärker. Hammer wirft weiter um oder bricht Krusten länger. Spritze sprüht breiter oder fasst mehr. Dafür muss man wissen, wie es geht, und das lernt man aus der Begegnung mit einem Boss. **Es zählt nicht, wie sie ausging:** Erlegen und Heimbringen bringen verschiedenes, aber gleich viel. **Wer einen Boss auslässt, verpasst nichts für immer:** Nach der nächsten Schleuse lernt man es auch am Hafen, für mehr Beute.
 
-Eimer, Schwamm und die vier neuen Hilfsmittel bleiben, wie sie sind.
+Schwamm und die vier neuen Hilfsmittel bleiben, wie sie sind.
 
 ### Gestrandete
 
@@ -771,7 +871,7 @@ Unter Wasser: Ohrenqualle, Strömungsloch, Muräne im Loch, Klappmuschel, Tinten
 - **Beide Wege bringen gleich viel,** nur anderes: Das eine Stück bekommt man, das andere wird einem gelassen.
 - **Ein Bossstück wird nie verbraucht.** Es öffnet an der Werkbank eine eigene Seite mit drei Einträgen, die es sonst nirgends gibt: zwei, die davon abhängen, ob man erlegt oder heimgebracht hat, und einen für den Hafen. Gebaut wird aus gewöhnlichen Stoffen. **Sie eröffnen etwas Neues,** statt nur mehr Schaden zu machen, und kein Weg setzt sie voraus.
 - **Nichts ist für immer verpasst:** Nach der nächsten Schleuse lernt man die Einträge des anderen Wegs am Hafen nach, für 1 Beute nach Wahl. Wer den Boss ausgelassen hat, lernt dort beide Wege. Nur das Original und seine Spur in der Welt gehören zur eigenen Entscheidung. Der Händler führt keine Bossstücke.
-- Nach drei Niederlagen gibt ein Bewohner einen Tipp, beim ersten Boss Veit. Ein Satz beim Aufwachen schickt einen hin, und er redet nur über das, was man schon gesehen hat. Vor der Arena steht immer ein Rastplatz.
+- Nach drei Niederlagen gibt ein Bewohner einen Tipp, beim ersten Boss Veit. Ein Satz beim Aufwachen schickt einen hin, und er redet nur über das, was man schon gesehen hat. Die Antwort zum Abschnitt, in dem es weitergeht, steht oben. Auf „Rau“ ist das immer der erste. Vor der Arena steht immer ein Rastplatz.
 
 ## 12. Menschen
 
@@ -1010,7 +1110,7 @@ Zwei Spieler, Geschwister. Alles aus `KONZEPT.md` gilt. Jeder spielt seine eigen
 | Luft | +50 % | normal | normal |
 | Bündel | alles behalten | wie beschrieben | alles Material fällt |
 
-Jederzeit umstellbar, ohne Kommentar des Spiels. Dazu: Schriftgröße in drei Stufen, Wackeln und Blitze aus (ohne eigene Wahl gilt die Einstellung des Betriebssystems, Warnungen vor Angriffen bleiben gleich gut sichtbar), Farben für Farbfehlsichtige, alle Tasten belegbar, Untertitel für Geräusche, stärkerer Kontrast, Ton in fünf Reglern (Gesamt, Musik, Geräusche, Funk, Stimmen), dazu „leise Nacht“ ohne laute Spitzen. **Größe der Anzeige:** klein, normal und groß. Sie gilt für alle Fenster und Anzeigen, gehört zum Gerät und nicht zum Spielstand, und Bilder bleiben dabei scharf. In kleinen Fenstern wächst „groß“ nur so weit, wie Platz ist. **Weiterschlagen durch Halten** für alle, die nicht schnell klicken können, der schwere Angriff liegt dann auf einer eigenen Taste. **Gespräche und Funk nachlesen** kann man im Pausenmenü, das Neueste oben, samt den eigenen Antworten. Wer nach langer Pause weiterspielt, bekommt auf Wunsch drei Sätze: „Was bisher geschah.“ Große Tiere lassen sich weniger unheimlich zeigen. Im Prototyp genügt ein Gesamtregler, die übrigen kommen im Feinschliff.
+Jederzeit umstellbar, ohne Kommentar des Spiels. Dazu: Schriftgröße in drei Stufen, Wackeln und Blitze aus (gilt auch für Kompass, Funk, Peilung und Karte; ohne eigene Wahl gilt die Einstellung des Betriebssystems, auch wenn man sie mitten im Spiel ändert; Warnungen vor Angriffen bleiben gleich gut sichtbar), Farben für Farbfehlsichtige, alle Tasten belegbar, Untertitel für Geräusche, stärkerer Kontrast, Ton in fünf Reglern (Gesamt, Musik, Geräusche, Funk, Stimmen), dazu „leise Nacht“ ohne laute Spitzen. **Größe der Anzeige:** klein, normal und groß. Sie gilt für alle Fenster und Anzeigen, gehört zum Gerät und nicht zum Spielstand, und Bilder bleiben dabei scharf. In kleinen Fenstern wächst „groß“ nur so weit, wie Platz ist. **Weiterschlagen durch Halten** für alle, die nicht schnell klicken können, der schwere Angriff liegt dann auf einer eigenen Taste. **Gespräche und Funk nachlesen** kann man im Pausenmenü, das Neueste oben, samt den eigenen Antworten. Wer nach langer Pause weiterspielt, bekommt auf Wunsch drei Sätze: „Was bisher geschah.“ Große Tiere lassen sich weniger unheimlich zeigen. Im Prototyp genügt ein Gesamtregler, die übrigen kommen im Feinschliff.
 
 ## 18. Aussehen
 
@@ -1089,14 +1189,14 @@ Die ersten zehn Minuten erklären alles, ohne etwas zu erklären:
 
 ## 21. Was es bewusst nicht gibt
 
-Hunger und Durst, Haltbarkeit von Werkzeug, Taschenplatz-Rätsel, Zufallsbeute mit Farben, tägliche Aufgaben, Zeitdruck in der Hauptgeschichte, Kampf gegen Menschen, Werbung, Käufe.
+Hunger und Durst, Haltbarkeit von Werkzeug, Gewicht, Dinge in verschiedenen Größen in der Tasche, Zufallsbeute mit Farben, tägliche Aufgaben, Zeitdruck in der Hauptgeschichte, Kampf gegen Menschen, Werbung, Käufe.
 
 ## 22. Reihenfolge beim Bauen
 
 1. **Prototyp, von Daniel am 28.12.2026 freigegeben:** Riff im Stil, Luft und Bündel, Tag und Nacht, Klang, das große Absenken. Daniel testet.
    *Aus den Ergänzungen nur drei Kleinigkeiten:* zehn Blasen, die Sicherung vor der Schleuse und die einstellbare Tageslänge zum Testen.
 2. **Davor, als kleiner eigener Schritt:** die Nachbesserungen aus Daniels Test (12-Minuten-Tag, Spielstände, Kompass, der Grund fürs Absenken), dann Titelmelodie und Stimmprobe (Abschnitt 19), Lesbarkeit bei Nacht (Abschnitt 18), die zweite Fassung der Geräusche und die Oberfläche. **Ohne lesbare Nacht beginnt kein Kampftest.** Danach **Kampf im trockenen Riff:** Ausweichen, Bootshaken, Harpune, Salzhammer, drei Gegner, der Kalkrücken. Wasser gegen Hammer abstimmen. Dazu die **Karte** und mehr zum Craften schon im Riff: Nähtisch, Truhe, Wände, Tür, Geländer, Laterne und Wegzeichen, sowie Eddas Becken, die künftige Wasserlinie und die Tümpel (Abschnitte 6 und 20) und das Segeltuchzeug mit allen vier Teilen (Abschnitt 9). **Zuerst** kommen zwei Dinge ohne Grafik: der Test für die Materialkette (Abschnitt 8) und die Kampfzahlen aus Abschnitt 11 als Daten, mit einer Probe, die jede Waffe gegen jeden Gegner durchrechnet, auch voll verbessert und mit Essen. **Dann sechs Lagen spielen,** bevor der Boss dazukommt: Krabbe mit Haken, Krabbe mit Haken und Eimer, Krabbe mit schwerem Hammer, Seestern mit Harpune und Haken, Igel mit Wand und Wasser, alle drei zusammen. Beim Spielen misst das Spiel mit, wie lange ein Kampf dauert, was man benutzt und wie oft man isst. Daniel testet.
-   **Aus der Prüfung vom 1.1.2027** (`docs/pruefung/`, Aufgaben in `AUFGABEN.md`) kommt dazu: vor Daniels Test des ganzen Riffs die kleinen Fehler, Nachwachsen und Zweck der Stoffe, die Belohnung nach dem Kalkrücken und klarere Treffer. Nach dem Test die ersten 15 Minuten, eigene Tasten, die Grundausstattung am Startbildschirm, ein Vorversuch für Steam und die Gefahren unter Wasser aus Teil 4b.
+   **Aus der Prüfung vom 1.1.2027** (`docs/pruefung/`, Aufgaben in `AUFGABEN.md`) kommt dazu: vor Daniels Test des ganzen Riffs die kleinen Fehler, Nachwachsen und Zweck der Stoffe, die Belohnung nach dem Kalkrücken und klarere Treffer. **Nach dem Test zuerst Craften und Tasche, neu gedacht** (Abschnitte 8 und 9), denn Daniel fand es am 1.1.2027 zu schnell, zu dünn und zu umständlich. Danach die ersten 15 Minuten, eigene Tasten, die Grundausstattung am Startbildschirm, ein Vorversuch für Steam und die Gefahren unter Wasser aus Teil 4b.
 3. **Zuerst das Ganze grob, dann zu zweit** (Reihenfolge von Daniel am 1.1.2027 entschieden):
    - **3a Der rote Faden bis zum Ende:** Die Hauptgeschichte aller Stufen wird grob begehbar gebaut, mit beiden Enden, einfacher Grafik und ohne Nebenquests. Nur das Team spielt sie, automatisch und von Hand. So zeigt sich früh, ob Tempo und Logik halten. Sie ist nie auf der öffentlichen Seite zu sehen, und **Daniel spielt sie nicht.** Er erfährt nur das Ergebnis, ohne Spoiler. Eine unabhängige Prüfung der Geschichte gehört dazu. Was dafür aus Schritt 4 nötig ist, wird nur so weit gebaut, wie die Geschichte es braucht.
    - **3b Koop im selben Riff:** alles aus Abschnitt 16, außer Klavier und Porträt. Dazu die eigene Figur in der ersten Fassung (Abschnitt 26). Daniel testet zu zweit.

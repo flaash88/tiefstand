@@ -9,6 +9,7 @@ function setup() {
   let time = 1000;
   let tick = 0;
   let right: Action = "build";
+  let rightAt: { x: number; y: number } | null = null;
   const turns: number[] = [];
   const events = new EventTarget();
   const presses = createActionPresses(() => time, () => {});
@@ -17,7 +18,7 @@ function setup() {
     presses,
     isWorld: (target) => target === world,
     tick: () => tick,
-    rightAction: () => right,
+    rightAction: () => ({ action: right, at: rightAt }),
     turnWheel: (direction) => turns.push(direction),
     onUse: () => {},
   });
@@ -32,7 +33,7 @@ function setup() {
     tick++;
     mouse.update();
   };
-  return { mouse, presses, turns, send, step, wait: (ms: number) => (time += ms) };
+  return { mouse, presses, turns, send, step, aside: (at: typeof rightAt) => (rightAt = at), wait: (ms: number) => (time += ms) };
 }
 
 describe("Mauszeiger", () => {
@@ -127,6 +128,16 @@ describe("Maustasten", () => {
     step();
     expect(presses.isDown("build")).toBe(false);
     expect(mouse.pointer()).toEqual({ x: 90, y: 20 });
+  });
+
+  it("wirken rechts auf dem Ding, dessen Bild man trifft, und danach wieder an der Maus", () => {
+    const { mouse, presses, send, step, aside } = setup();
+    aside({ x: 30, y: 40 });
+    send("pointerdown", { buttons: 2 });
+    step("interact");
+    expect([mouse.pointer(), presses.isDown("interact")]).toEqual([{ x: 30, y: 40 }, true]);
+    step();
+    expect(mouse.pointer()).toEqual({ x: 10, y: 20 });
   });
 
   it("folgen beim Halten der Maus, sobald der Klick gewirkt hat", () => {

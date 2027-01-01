@@ -37,9 +37,5 @@ jobs:
       - run: npm ci
       - run: python3 -m pip install --break-system-packages playwright==1.66.1
       - run: python3 -m playwright install --with-deps chromium
-      # Siehe tests/bildschirm.md. Bis M26 die bekannten Fehler behebt, zeigt er sie nur an. Danach fällt `continue-on-error` weg.
-      - id: test
-        continue-on-error: true
-        run: python3 tests/bildschirm.py
-      - if: steps.test.outcome == 'failure'
-        run: echo "::warning title=Bildschirmtest::Abgeschnittene Wörter oder überlappende Kästen, siehe Schritt davor"
+      # Siehe tests/bildschirm.md.
+      - run: python3 tests/bildschirm.py

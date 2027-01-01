@@ -3,12 +3,10 @@ import {
   type EquipmentSlot,
   type GameContent,
   type GameState,
-  type ItemDef,
   type ItemId,
   type MapFile,
   type PlayerId,
   type RemnantPool,
-  type SpeciesDef,
   type SpeciesId,
   type StrandedState,
   type TuningFile,
@@ -38,10 +36,6 @@ export interface RoomFile {
   /** Liegt in jeder Lage bereit. */
   readonly supplies: Readonly<Record<ItemId, number>>;
   readonly placeable: ItemId;
-  readonly combat: NonNullable<TuningFile["combat"]>;
-  readonly items: readonly ItemDef[];
-  readonly species: readonly SpeciesDef[];
-  readonly names: Readonly<Record<ItemId, string>>;
   readonly texts: {
     readonly title: string;
     readonly keys: readonly (readonly [string, string])[];
@@ -69,25 +63,16 @@ export const ROOM = import.meta.env.DEV ? chooseRoom() : plainRoom;
 /** Zeigt diese Adresse den Übungsraum? Er fängt bei jedem Öffnen neu an und berührt keinen Spielstand. */
 export const isPracticeRoom = (search: string) => new URLSearchParams(search).has("kampf");
 
-/** Was es in den echten Inhalten schon gibt, geht vor. */
-const addMissing = <T extends { readonly id: string }>(own: readonly T[], extra: readonly T[]): readonly T[] => [
-  ...own,
-  ...extra.filter(({ id }) => !own.some((known) => known.id === id)),
-];
-
 /** `?kampf` in der Adresse: ein eigener Raum zum Üben, ohne Geschichte und ohne Aufgaben. Nacht ist nur auf Wunsch. */
 export function withPracticeRoom(content: GameContent, search: string): GameContent {
   if (!isPracticeRoom(search)) return content;
-  const names = Object.fromEntries(Object.entries(ROOM.names).map(([id, name]) => [id, { name, description: "" }]));
   return {
     ...content,
     map: joinSections([ROOM.map], SKY_ROWS),
-    items: addMissing(content.items, ROOM.items),
-    species: addMissing(content.species ?? [], ROOM.species),
-    tuning: { ...content.tuning, combat: content.tuning.combat ?? ROOM.combat, time: ROOM.time },
+    tuning: { ...content.tuning, time: ROOM.time },
     quests: [],
     decisions: [],
-    texts: { ...content.texts, items: { ...names, ...content.texts.items }, quests: {}, voices: [], dialogs: [], messages: [] },
+    texts: { ...content.texts, quests: {}, voices: [], dialogs: [], messages: [] },
   };
 }
 

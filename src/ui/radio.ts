@@ -2,6 +2,7 @@ import { STEP_SECONDS, type GameHandle, type InputFrame, type MapObject, type Ra
 import type { SoundControls } from "../contracts/modules";
 import texts from "../../content/texte/oberflaeche.json";
 import { createCloseButton } from "./closing";
+import type { Calm } from "./calm";
 import { createDial } from "./dial";
 import { button, dropFocus, el, keepConfirmKeys, onTap, setText } from "./dom";
 import { noisyText, typingMs } from "./noise";
@@ -29,7 +30,7 @@ export interface Radio {
 }
 
 /** Spielt eingegangene Funksprüche nacheinander ab. Während einer Pause oder eines Gesprächs wartet auch der Funk. */
-export function createRadio(game: GameHandle, sound?: SoundControls): Radio {
+export function createRadio(game: GameHandle, calm: Pick<Calm, "isOn">, sound?: SoundControls): Radio {
   const speaker = el("strong", "speaker");
   const lines = el("div");
   lines.setAttribute("aria-hidden", "true");
@@ -38,7 +39,6 @@ export function createRadio(game: GameHandle, sound?: SoundControls): Radio {
   spoken.setAttribute("role", "status");
   const signal = el("div", "signal", el("i"), el("i"), el("i"), el("i"));
   const node = el("div", "radio framed hidden", signal, speaker, lines, spoken);
-  const isCalm = window.matchMedia("(prefers-reduced-motion: reduce)");
 
   const sea = seaMessagesOf(game.content.texts.messages);
   const queue = createQueue(sea);
@@ -99,7 +99,7 @@ export function createRadio(game: GameHandle, sound?: SoundControls): Radio {
         const since = elapsed - from;
         if (since > 0 && since < typingMs(text, message.noise)) isReceiving = true;
         const line = nodes[index];
-        if (line) setText(line, since <= 0 ? "" : isCalm.matches ? text : noisyText(text, message.noise, since));
+        if (line) setText(line, noisyText(text, message.noise, since, calm.isOn()));
       }
       node.classList.toggle("receiving", isReceiving);
       // Zwischen den Zeilen bleibt der Kanal offen, erst nach der letzten ist er still.
@@ -136,6 +136,7 @@ export interface RadioWindow {
 export function createRadioWindow(
   game: GameHandle,
   live: Radio,
+  calm: Pick<Calm, "isOn">,
   note: (text: string) => void,
   onToggle: (isOpen: boolean) => void,
 ): RadioWindow {
@@ -151,7 +152,7 @@ export function createRadioWindow(
   // Am Handy liegen die Knöpfe unter dem Fenster. Weiterfunken geht darum auch von hier.
   const again = button("choice main", texts.radio.again, el("span", "", texts.radio.again), el("kbd", "", texts.prompt.key));
   const recall = createRecall(game);
-  const dial = createDial((radio, frequency) => game.dispatch({ type: "tuneRadio", radio, frequency }));
+  const dial = createDial(calm, (radio, frequency) => game.dispatch({ type: "tuneRadio", radio, frequency }));
   onTap(again, () => {
     dropFocus();
     dial.goHome();
