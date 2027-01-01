@@ -1,5 +1,6 @@
 /** Ordnet die Rezepte: was gerade geht, Lieblinge, Gruppen, Suche. Ohne Browser, damit es sich testen lässt. */
 import type { GameContent, ItemId, PlayerState, RecipeDef, RecipeGroup, RecipeId, StationId } from "../contracts";
+import { benchFor, type Benches } from "./benches";
 import { itemDef, itemName, recipeView, type CostView, type RecipeView } from "./views";
 
 /** Gruppen für Tasche und Craften. `material`: Was nur in etwas anderem steckt, auch wenn man es selbst craftet. */
@@ -7,8 +8,8 @@ export type Group = RecipeGroup | "material";
 export const GROUPS: readonly Group[] = ["tool", "diving", "weapon", "building", "furniture", "food", "clothing", "material"];
 
 /** Wo man etwas macht: in der Hand, an der Werkbank oder an einem Werkplatz, den man aufbaut. */
-export type PlaceId = "hand" | "bench" | (StationId & {});
-export const placeOfRecipe = ({ station, needs }: RecipeDef): PlaceId => needs ?? (station === "harbor" ? "bench" : "hand");
+export type PlaceId = "hand" | (StationId & {});
+export const placeOfRecipe = (recipe: RecipeDef): PlaceId => benchFor(recipe) ?? "hand";
 /** Alles von einem Werkplatz. */
 export type AtPlace = `at:${string}`;
 
@@ -69,9 +70,9 @@ const FILTERS: readonly Filter[] = ["now", "favourites", ...GROUPS];
 /** Bis hierher sieht man die ganze Liste auf einen Blick. */
 const FEW = 6;
 
-function entriesOf(content: GameContent, player: PlayerState, inHarbor: boolean, favourites: ReadonlySet<RecipeId>, stations: readonly StationId[]) {
+function entriesOf(content: GameContent, player: PlayerState, benches: Benches, favourites: ReadonlySet<RecipeId>) {
   return content.recipes.map((recipe, index) => {
-    const { status, cost } = recipeView(content, recipe, player, inHarbor, stations);
+    const { status, cost } = recipeView(content, recipe, player, benches);
     const missing = cost.reduce((sum, { need, have }) => sum + Math.max(0, need - have), 0);
     // Was fast geht, steht oben. Werkzeug, das man schon hat, steht unten.
     const rank = status === "ready" ? -1 : status === "owned" ? Infinity : missing;
@@ -87,9 +88,9 @@ const belongsTo = (filter: Filter, { isReady, isFavourite, group, recipe }: Entr
   filter === "now" ? isReady : filter === "favourites" ? isFavourite : filter.startsWith("at:") ? `at:${placeOfRecipe(recipe)}` === filter : group === filter;
 
 /** Welche Zeichen über der Liste stehen. Leere Gruppen fehlen, und bei wenigen Rezepten braucht es gar keine. */
-export function filtersOf(content: GameContent, player: PlayerState, inHarbor: boolean, favourites: ReadonlySet<RecipeId>, stations: readonly StationId[] = []): readonly Filter[] {
+export function filtersOf(content: GameContent, player: PlayerState, benches: Benches, favourites: ReadonlySet<RecipeId>): readonly Filter[] {
   if (content.recipes.length <= FEW) return [];
-  const entries = entriesOf(content, player, inHarbor, favourites, stations);
+  const entries = entriesOf(content, player, benches, favourites);
   return FILTERS.filter((filter) => entries.some((entry) => belongsTo(filter, entry)));
 }
 
@@ -100,13 +101,12 @@ export function filtersOf(content: GameContent, player: PlayerState, inHarbor: b
 export function sectionsOf(
   content: GameContent,
   player: PlayerState,
-  inHarbor: boolean,
+  benches: Benches,
   favourites: ReadonlySet<RecipeId>,
   query = "",
   only: Filter | null = null,
-  stations: readonly StationId[] = [],
 ): readonly Section[] {
-  const entries = entriesOf(content, player, inHarbor, favourites, stations);
+  const entries = entriesOf(content, player, benches, favourites);
 
   if (query.trim()) {
     const named = entries.filter(({ recipe }) => finds(query, itemName(content, recipe.result.item)));
@@ -134,8 +134,8 @@ export interface PinView {
 }
 
 /** `null`: Es ist fertig, man hat es schon, und ein zweites braucht niemand. */
-export function pinView(content: GameContent, recipe: RecipeDef, player: PlayerState, inHarbor: boolean, stations: readonly StationId[] = []): PinView | null {
-  const { cost, status } = recipeView(content, recipe, player, inHarbor, stations);
+export function pinView(content: GameContent, recipe: RecipeDef, player: PlayerState, benches: Benches): PinView | null {
+  const { cost, status } = recipeView(content, recipe, player, benches);
   return status === "owned" ? null : { missing: cost.filter(({ need, have }) => have < need), status };
 }
 

@@ -1,5 +1,6 @@
 /** Die sechs Plätze um die Figur: was wohin passt und wie man zwischen ihnen und der Tasche wandert. Ohne Browser, damit es sich testen lässt. */
-import type { GameContent, ItemId, PlayerState, RecipeDef, StationId, WornSlot } from "../contracts";
+import type { GameContent, ItemId, PlayerState, RecipeDef, WornSlot } from "../contracts";
+import type { Benches } from "./benches";
 import type { Worn } from "../art/self";
 import { slotOf, wornAt } from "../core/clothes";
 import { fittingOf } from "../core/striking";
@@ -24,7 +25,7 @@ const ORDER: readonly Fitting["kind"][] = ["worn", "carried", "recipe"];
 const isAt = (content: GameContent, item: ItemId, slot: WearSlot) => shownAt(slotOf(itemDef(content, item))) === slot;
 
 /** Was auf einen Platz passt: zuerst, was man trägt, dann, was in der Tasche liegt, dann, was man craften könnte. */
-export function fittingsFor(content: GameContent, slot: WearSlot, player: PlayerState, crafter: PlayerState, inHarbor: boolean, stations: readonly StationId[]): readonly Fitting[] {
+export function fittingsFor(content: GameContent, slot: WearSlot, player: PlayerState, crafter: PlayerState, benches: Benches): readonly Fitting[] {
   const owned = content.items.filter(({ id }) => countOf(player.inventory, id) > 0 && isAt(content, id, slot));
   const recipes = content.recipes.filter(({ result }) => countOf(player.inventory, result.item) === 0 && isAt(content, result.item, slot));
   return [
@@ -33,7 +34,7 @@ export function fittingsFor(content: GameContent, slot: WearSlot, player: Player
       return { kind: at && wornAt(content, player, at)?.id === def.id ? "worn" : "carried", item: def.id };
     }),
     ...recipes.map((recipe): Fitting => {
-      const { cost, status } = recipeView(content, recipe, crafter, inHarbor, stations);
+      const { cost, status } = recipeView(content, recipe, crafter, benches);
       return { kind: "recipe", item: recipe.result.item, recipe, status, missing: cost.filter(({ need, have }) => have < need) };
     }),
   ].toSorted((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind));

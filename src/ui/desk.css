@@ -31,9 +31,6 @@
   font-size: var(--small);
 }
 /* Tasche und Craften sind immer gleich hoch. Sonst spränge das Fenster bei jedem Reiter und jedem Ding. */
-.desk:not(.cloth) { height: min(560px, calc(var(--vh) - var(--top) - var(--bottom) - 156px)); }
-.desk.on-left { right: auto; left: calc(var(--left) + 2px); }
-#ui.desk-left :is(.quests, .level) { visibility: hidden; }
 #ui[data-controls="touch"] .desk { display: none; }
 .desk kbd { padding: 0 4px; }
 /* Mit den Tasten gewählt: Die Linie liegt dort, wo auch der Rahmen liegt. Weiter außen schnitten die rollenden Teile sie ab. */
@@ -65,7 +62,6 @@
 #ui .search { text-overflow: ellipsis; }
 #ui .search::placeholder { color: var(--salt-dim); opacity: 1; }
 
-.desk .scale-line { flex: none; margin: 8px 0 10px; }
 .workspace { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: var(--list) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: var(--gap); }
 #ui .desk h2 { font: 700 var(--small)/1.2 var(--plain); }
 
@@ -174,11 +170,9 @@
 .desk .mark { flex: none; }
 .mark kbd { position: static; }
 #ui .mark[aria-pressed="true"] kbd { background: var(--brass); }
-#ui .first-place, .found { box-sizing: border-box; width: 100%; display: grid; grid-template-columns: var(--icon-width) minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 42px; padding: 4px 8px; text-align: left; background: var(--panel); }
-#ui .first-place:hover { background: var(--ink-soft); }
-:is(.first-place, .found) span { display: grid; }
-:is(.first-place, .found) strong { font-size: var(--name); font-weight: 600; line-height: 1.2; }
-.first-place .picture { --dot: var(--icon); }
+.found { box-sizing: border-box; width: 100%; display: grid; grid-template-columns: var(--icon-width) minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 42px; padding: 4px 8px; text-align: left; background: var(--panel); }
+.found span { display: grid; }
+.found strong { font-size: var(--name); font-weight: 600; line-height: 1.2; }
 .found .sign { justify-self: center; }
 
 .amounts-of { display: flex; align-items: center; gap: 3px; }
@@ -204,15 +198,8 @@
 .station .picture { --dot: var(--p2); flex: none; }
 .station > span { display: grid; min-width: 0; }
 .station strong { font-size: 12px; font-weight: 600; line-height: 1.15; }
-.station .line { flex-wrap: nowrap; gap: 2px; white-space: nowrap; }
-.station .line b { font-size: 12px; margin-right: 2px; }
-.station .line .picture { --dot: var(--p1); }
-#ui .station.open { --frame: var(--line-dim); background: transparent; }
-.station.open > .picture { opacity: 0.55; }
 #ui .station.wanted { --frame: var(--salt); }
 #ui .station[aria-pressed="true"] { --frame: var(--salt); background: var(--picked); }
-.station.later { white-space: nowrap; }
-#ui .station.later { --frame: #1d3a47; background: transparent; pointer-events: auto; }
 
 /* ---- Die eigene Figur ---- */
 
@@ -292,8 +279,6 @@ html.dragging #ui button:hover { filter: none; }
 
 /* ---- Was sonst noch dasteht, weicht in den freien Teil aus ---- */
 
-#ui[data-controls="keys"].desk-open:not(.cloth-open) .radio { --wide: min(560px, var(--vw) - var(--desk-width) - 31px - var(--from)); left: max((var(--vw) - var(--desk-width) + 186px) / 2, var(--from) + var(--wide) / 2); }
-#ui[data-controls="keys"].desk-left .radio { left: calc((var(--vw) + var(--desk-width) - 114px) / 2); width: min(560px, calc(var(--vw) - var(--desk-width) - 180px)); }
 
 /* Hier ist die Zeile oben zu kurz für das Wort. Die Taste und ein Kreuz sagen dasselbe. */
 @media (max-width: 1699px), (max-height: 899px) {
@@ -305,7 +290,6 @@ html.dragging #ui button:hover { filter: none; }
 
 /* size.ts misst dafür den Platz, der bei der gewählten Größe bleibt. */
 #ui[data-tight] .desk { --list: 190px; --row: 31px; --gap: 12px; --cell: 40px; --cell-gap: 7px; --name: 14.5px; padding: 10px 10px 8px 26px; }
-#ui[data-tight] .desk .scale-line { margin: 6px 0; }
 #ui[data-tight] .detail { gap: 6px; }
 #ui[data-tight] .detail .about { gap: 10px; }
 #ui[data-tight] .desk .make { height: 32px; }
@@ -322,8 +306,6 @@ html.dragging #ui button:hover { filter: none; }
   .desk { --name: 16px; --list: 236px; --row: 44px; --gap: 22px; --cell: 58px; --small: 14px; --icon: var(--p3); max-height: min(680px, calc(var(--vh) - var(--top) - var(--bottom) - 156px)); padding: 16px 20px 14px 36px; }
   .desk-tabs { gap: 18px; }
   .finder { height: 30px; }
-  .desk .scale-line { margin: 10px 0 14px; }
-  .desk:not(.cloth) { height: min(680px, calc(var(--vh) - var(--top) - var(--bottom) - 156px)); }
   .detail { gap: 12px; }
   .crafting { gap: 12px; }
   .marks { justify-content: flex-start; column-gap: 16px; margin-top: 0; }
@@ -340,7 +322,6 @@ html.dragging #ui button:hover { filter: none; }
   .bar { height: 10px; }
   #ui .station { min-height: 50px; gap: 9px; padding: 2px 8px; }
   .station strong { font-size: 14.5px; }
-  .station .line b { font-size: 13.5px; }
   .shape { width: 46px; height: 42px; }
   .shape .picture { --dot: var(--p3); }
   .stand .me { left: calc(50% - 40 * var(--dot)); }

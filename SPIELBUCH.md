@@ -537,9 +537,9 @@ Die Esse gehört schon ins trockene Riff: Dort verbessert man die ersten Waffen 
 
 **Ein Rezept lässt sich anheften:** Es steht klein am Bildschirmrand, mit dem, was noch fehlt, und verschwindet, wenn es fertig ist. H heftet das gewählte an und nimmt es wieder ab. Es ist immer nur eines, das nächste ersetzt es.
 
-**Werkplätze sieht man im Fenster:** welche in der Nähe stehen, ihre Stufe, was die nächste kostet und was sie öffnet. Ein Klick zeigt nur seine Rezepte. Gebaut wird ein neuer Werkplatz wie jedes andere Ding, dann stellt man ihn hin.
+**Werkplätze sieht man im Fenster:** welche in der Nähe stehen, ihre Stufe, was die nächste kostet und was sie öffnet. Ein Klick zeigt nur seine Rezepte, rechts steht sein Ausbau, U baut ihn aus. E am Werkplatz öffnet das Craften gleich so. Alles liegt auf einer Holzplatte unter der Figur, im Stil der Truhe. Gebaut wird ein neuer Werkplatz wie jedes andere Ding, dann stellt man ihn hin.
 
-**Man sieht, dass noch etwas kommt:** Je Gruppe stehen höchstens drei Rezepte als Schattenriss da, solange man einen Stoff dafür noch nie hatte und auf den offenen Stufen auch nicht finden kann. Beute kennt man erst, wenn man sie einmal hatte. Sie verraten weder Namen noch Zutaten und nie etwas aus der Geschichte. Baupläne aus der Welt füllen solche Plätze.
+**Man sieht, dass noch etwas kommt:** Je Gruppe stehen höchstens drei Rezepte als Schattenriss da, solange man einen Stoff dafür noch nie hatte und auf den offenen Stufen auch nicht finden kann. Beute kennt man erst, wenn man sie einmal hatte. Sie verraten weder Namen noch Zutaten und nie etwas aus der Geschichte, nur den Weg dorthin in zwei, drei Wörtern, etwa „Werkbank ausbauen“. Lernt man etwas, stehen Bild und Name kurz am Rand, ohne anzuhalten. Baupläne aus der Welt füllen solche Plätze.
 
 **×1, ×5 und so viele wie möglich** sind sichtbare Knöpfe. Per Knopf wird sofort gecraftet, ohne Wartezeit. Liegt ein Teil der Zutaten in Truhen, steht dabei, wie viel aus der Tasche und wie viel aus dem Lager kommt. Hat eine Truhe einen Namen, steht der da.
 

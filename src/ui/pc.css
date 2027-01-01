@@ -94,6 +94,15 @@ html[data-cursor="none"] { cursor: none; }
 .pinned .lacks { font-size: 14px; }
 .pinned .lacks b { color: var(--salt-dim); }
 .pinned p { font-size: 14px; line-height: 1.35; }
+/* Neue Rezepte, an derselben Stelle, unter dem angehefteten. */
+.learned { position: absolute; z-index: 5; right: calc(var(--right) + 2px); top: calc(var(--top) + 78px); box-sizing: border-box; width: 214px; padding: 9px 12px 10px; color: #2b1f16; background: #ecdfbd; box-shadow: 0 0 0 2px #a58b5c, 0 4px 0 2px rgb(0 0 0 / 0.3); pointer-events: none; }
+#ui.has-pin:not(.side-open) .learned { top: calc(var(--pinned, 0px) / var(--size) + 10px); }
+#ui[data-controls="keys"]:has(.learned:not(.hidden)) .gains { margin-right: 236px; }
+.learned strong { font: 400 var(--t2)/1 var(--pixel); }
+.learned ul { display: grid; gap: 4px; margin: 7px 0 0; padding: 0; list-style: none; }
+.learned li { display: grid; grid-template-columns: 24px minmax(0, 1fr); align-items: center; gap: 9px; font-size: 14px; font-weight: 600; }
+.learned.arrives { animation: arrives 0.28s ease-out; }
+@keyframes arrives { from { translate: 30px 0; opacity: 0; } }
 .pinned.done { animation: farewell 1.8s ease-in both; }
 @keyframes farewell { 0% { background: #1c4050; } 60% { opacity: 1; } 100% { opacity: 0; } }
 #ui[data-controls="keys"].has-pin .gains { margin-right: 82px; }

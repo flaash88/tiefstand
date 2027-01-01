@@ -223,6 +223,7 @@ describe("Rechtsklick", () => {
   it("benutzt, wenn man genau auf das Ding zeigt, denn dort ist kein Platz", () => {
     expect(rightClick({}, { ...plank("occupied"), aimedObject: "chessboard" }, onPicture)).toBe("interact");
     expect(rightClick({}, { ...plank("occupied"), nearbyStorage: { id: "1", isAimed: true } }, onPicture)).toBe("interact");
+    expect(rightClick({}, { ...plank("occupied"), nearbyStation: { id: "1", isAimed: true } }, onPicture)).toBe("interact");
   });
 
   it("benutzt ohne Bauteil wie bisher, was unter der Maus liegt oder darüber ragt", () => {

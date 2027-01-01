@@ -1,6 +1,7 @@
 import type { GameHandle, ItemId, PlayerState } from "../contracts";
 import { drawItem } from "../art/icons";
 import texts from "../../content/texte/oberflaeche.json";
+import type { Benches } from "./benches";
 import { createCloseButton } from "./closing";
 import { button, dropFocus, el, keepConfirmKeys, onTap, pixelArt, replay, setText } from "./dom";
 import { isHolding, toHold } from "./fight";
@@ -19,11 +20,11 @@ export interface Bag {
   toggle(tab: BagTab): void;
   /** Holt die Tastatur in das Fenster. */
   focus(): void;
-  update(player: PlayerState, inHarbor: boolean): void;
+  update(player: PlayerState, benches: Benches): void;
   destroy(): void;
 }
 
-type Refresh = (player: PlayerState, inHarbor: boolean) => void;
+type Refresh = (player: PlayerState, benches: Benches) => void;
 
 /**
  * Tasche mit drei Reitern: Dabei, Craften, Bauen. Sie deckt nur die rechte Hälfte ab, weil das Spiel weiterläuft:
@@ -127,9 +128,9 @@ export function createBag(game: GameHandle, onToggle: (open: boolean) => void): 
       row.dataset.recipe = recipe.id;
       return { recipe, costs, label, make, row };
     });
-    const refresh: Refresh = (player, inHarbor) => {
+    const refresh: Refresh = (player, benches) => {
       for (const { recipe, costs, label, make } of rows) {
-        const { cost, status } = recipeView(content, recipe, player, inHarbor, game.state.progress.stations);
+        const { cost, status } = recipeView(content, recipe, player, benches);
         cost.forEach(({ need, have }, index) => {
           const view = costs[index];
           if (!view) return;
@@ -179,12 +180,12 @@ export function createBag(game: GameHandle, onToggle: (open: boolean) => void): 
     isOpen: () => current !== null,
     focus: () => tabs[0]?.node.focus(),
     toggle: (tab) => (current === tab ? close() : show(tab)),
-    update(player, inHarbor) {
+    update(player, benches) {
       if (current === null) return;
-      const now = [player.inventory, player.selectedPlaceable, inHarbor, game.state.progress.stations];
+      const now = [player.inventory, player.selectedPlaceable, benches];
       if (now.every((value, index) => value === seen[index])) return;
       seen = now;
-      pages[current].refresh(player, inHarbor);
+      pages[current].refresh(player, benches);
     },
     destroy: stopListening,
   };

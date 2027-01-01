@@ -233,6 +233,7 @@
       "pin": "H",
       "amount": "X",
       "mark": "K",
+      "bench": "U",
       "search": "R"
     },
     "tool": "Wirkt von selbst, solange du es hast.",
@@ -259,22 +260,35 @@
     "unpin": "Abnehmen",
     "isNew": "neu",
     "harborOnly": "Geht nur im Haus.",
-    "stationMissing": "Dafür fehlt im Haus noch der Werkplatz.",
-    "buildStation": "{station} aufbauen",
+    "stationMissing": "Dafür fehlt noch: {bench}.",
+    "levelMissing": "Erst ausbauen: {bench}.",
+    "benchAway": "Zu weit weg: {bench}.",
     "places": {
-      "hand": { "name": "Hand", "stand": "überall" },
-      "bench": { "name": "Werkbank", "stand": "steht" },
-      "sewing-table": {
-        "name": "Nähtisch", "stand": "steht", "first": "Zuerst den Nähtisch", "opens": "Der Nähtisch öffnet",
-        "about": "Flickt, was das Meer aufgetrennt hat. Gerade Nähte kosten extra Geduld."
-      },
-      "kitchen": {
-        "name": "Küche", "stand": "steht", "first": "Zuerst die Küche", "opens": "Die Küche öffnet",
-        "about": "Ein Topf, eine Flamme und die Hoffnung, dass Algen gar werden."
-      }
+      "hand": { "name": "Hand", "about": "Geht überall. Man muss nur beide mithaben." },
+      "workbench": { "name": "Werkbank", "about": "Hier wird aus Treibgut etwas, das hält. Meistens." },
+      "sewing-table": { "name": "Nähtisch", "about": "Flickt, was das Meer aufgetrennt hat. Gerade Nähte kosten extra Geduld." },
+      "kitchen": { "name": "Küche", "about": "Ein Topf, eine Flamme und die Hoffnung, dass Algen gar werden." },
+      "forge": { "name": "Esse", "about": "Macht Blech weich und Widerworte leise." }
+    },
+    "bench": {
+      "now": "Jetzt",
+      "then": "Danach",
+      "opens": "Das kommt dazu",
+      "build": "Aufbauen",
+      "upgrade": "Ausbauen",
+      "make": "Zum Rezept",
+      "away": "Steht zu weit weg.",
+      "missing": "Steht noch nicht."
+    },
+    "ways": {
+      "upgrade": "{bench} ausbauen",
+      "place": "{bench} hinstellen",
+      "material": "neuer Stoff",
+      "loot": "von einem Tier",
+      "blueprint": "irgendwo aufgezeichnet",
+      "places": { "wreck": "irgendwo im Wrack", "cave": "irgendwo in den Höhlen", "chest": "irgendwo in einer Kiste" }
     },
     "onlyPlace": "Nur diesen Werkplatz zeigen",
-    "later": "später",
     "laterAbout": "Dafür kennst du den Stoff noch nicht.",
     "shade": "Noch unbekannt",
     "payable": "Alles beisammen",
@@ -287,7 +301,6 @@
     "amounts": { "one": "×1", "five": "×5", "most": "Max {count}" },
     "amountsLabel": "Wie oft",
     "makeMany": "{count} craften",
-    "stationDone": "Steht im Haus.",
     "leftOver": "Danach bleiben dir",
     "alsoFor": "{item} brauchst du auch für",
     "oneIsEnough": "Einmal genügt."
@@ -327,6 +340,8 @@
       "ready": "Alles beisammen",
       "harborOnly": "Alles beisammen, geht nur im Haus",
       "stationMissing": "Alles beisammen, der Werkplatz fehlt",
+      "levelMissing": "Alles beisammen, der Werkplatz ist noch nicht so weit",
+      "benchAway": "Alles beisammen, der Werkplatz steht woanders",
       "owned": "Hast du schon",
       "missing": "Es fehlt: {list}"
     },
@@ -376,7 +391,9 @@
   "pin": {
     "ready": "Alles beisammen. C öffnet das Craften.",
     "harborOnly": "Alles beisammen. Geht nur im Haus.",
-    "stationMissing": "Alles beisammen. Im Haus fehlt noch der Werkplatz.",
+    "stationMissing": "Alles beisammen. Nur der Werkplatz fehlt noch.",
+    "levelMissing": "Alles beisammen. Der Werkplatz muss erst ausgebaut sein.",
+    "benchAway": "Alles beisammen. Jetzt zum Werkplatz.",
     "done": "Fertig."
   },
   "readback": {
@@ -435,6 +452,7 @@
     "hold": "Halten, bis es nachgibt.",
     "arrows": { "left": "←", "right": "→", "up": "↑", "down": "↓" }
   },
+  "learned": { "one": "Neues Rezept", "more": "Neue Rezepte" },
   "prompt": {
     "key": "E"
   },
@@ -620,6 +638,7 @@
           { "key": "X", "does": "Aufnehmen, ablegen. Beim Craften: wie viele" },
           { "key": "1 bis 9", "does": "Auf die Leiste legen" },
           { "key": "Entf", "does": "Von der Leiste nehmen, vor die Füße legen" },
+          { "key": "U", "does": "Werkplatz ausbauen" },
           { "key": "G", "does": "Stern, Liebling" },
           { "key": "H", "does": "Hälfte aufnehmen. Beim Craften: anheften" },
           { "key": "K", "does": "Fundort auf den Kompass" },

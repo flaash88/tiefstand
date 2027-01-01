@@ -23,7 +23,6 @@ import type {
   RadioMessageId,
   RecipeDef,
   SluiceObject,
-  StationId,
   TuningFile,
   VoiceId,
   WorldView,
@@ -37,6 +36,7 @@ import { stockOf } from "../core/storage";
 import { afterLowering } from "../core/water";
 import { createWorld } from "../core/world";
 import labels from "../../content/texte/oberflaeche.json";
+import { benchLack, type Benches, type BenchLack } from "./benches";
 import { BUBBLES, shellOf, type Shell } from "./bubbles";
 
 export function ownPlayer({ state, localPlayer }: Pick<GameHandle, "state" | "localPlayer">): PlayerState {
@@ -185,22 +185,17 @@ export interface CostView {
 
 export interface RecipeView {
   readonly cost: readonly CostView[];
-  /** `stationMissing`: Der Werkplatz dafür steht noch nicht. */
-  readonly status: "ready" | "missingItems" | "harborOnly" | "stationMissing" | "owned";
+  /** Fehlt Material, geht das vor. Was am Werkplatz fehlt, steht in benches.ts. */
+  readonly status: "ready" | "missingItems" | BenchLack | "owned";
 }
 
 export const costView = (cost: readonly ItemStack[], { inventory }: PlayerState): CostView[] => cost.map(({ item, count }) => ({ item, need: count, have: countOf(inventory, item) }));
 export const isPayable = (cost: readonly ItemStack[], player: PlayerState) => costView(cost, player).every(({ need, have }) => have >= need);
 
-/** `stations`: Welche Werkplätze schon stehen, siehe `ProgressState`. */
-export function recipeView(content: GameContent, recipe: RecipeDef, player: PlayerState, inHarbor: boolean, stations: readonly StationId[] = []): RecipeView {
+export function recipeView(content: GameContent, recipe: RecipeDef, player: PlayerState, benches: Benches): RecipeView {
   const cost = costView(recipe.cost, player);
-  let status: RecipeView["status"] = "ready";
-  if (cost.some(({ need, have }) => have < need)) status = "missingItems";
-  else if (recipe.station === "harbor" && !inHarbor) status = "harborOnly";
-  else if (recipe.needs !== undefined && !stations.includes(recipe.needs)) status = "stationMissing";
-  if (isSingle(content, recipe.result.item) && countOf(player.inventory, recipe.result.item) > 0) status = "owned";
-  return { cost, status };
+  if (isSingle(content, recipe.result.item) && countOf(player.inventory, recipe.result.item) > 0) return { cost, status: "owned" };
+  return { cost, status: cost.some(({ need, have }) => have < need) ? "missingItems" : (benchLack(content, recipe, benches) ?? "ready") };
 }
 
 let priced: { readonly content: GameContent; readonly crafted: ProgressState["crafted"]; readonly learned: string; readonly player: PlayerId; readonly result: GameContent } | null = null;
@@ -209,7 +204,7 @@ let priced: { readonly content: GameContent; readonly crafted: ProgressState["cr
 export function pricedFor({ content, state, localPlayer: player }: Pick<GameHandle, "content" | "state" | "localPlayer">): GameContent {
   const { crafted } = state.progress;
   const known = content.recipes.filter((recipe) => isKnownRecipe(content, state, recipe));
-  const learned = known.flatMap(({ id, lesson }) => (lesson ? [id] : [])).join();
+  const learned = known.flatMap(({ id, lesson, learnedBy }) => (lesson || learnedBy ? [id] : [])).join();
   if (priced?.content === content && priced.crafted === crafted && priced.learned === learned && priced.player === player) return priced.result;
   const recipes = known.map((recipe) => {
     const cost = costFor(content, state, player, recipe);

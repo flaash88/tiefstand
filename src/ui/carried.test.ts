@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { houseBenches } from "./testBenches";
 import type { GameContent, StorageState } from "../contracts";
 import { loadWorld } from "../engine/content";
 import { createSoloSession } from "../core/soloSession";
@@ -12,8 +13,8 @@ const carrying = (counts: Record<string, number>) => ({ ...start, inventory: { c
 describe("Tasche", () => {
   const all = carrying({ driftwood: 6, "sluice-bracket": 2, ladder: 3, pickaxe: 1, "air-pouch": 1, "algae-soup": 1, "boat-hook": 1 });
   it("weiß, wofür man etwas braucht", () => {
-    expect(usesOf(content, "driftwood", all, true)).toContainEqual({ recipe: content.recipes.find(({ id }) => id === "ladder"), need: 1, status: "ready", missing: [] });
-    expect(usesOf(content, "ladder", all, true)).toEqual([]);
+    expect(usesOf(content, "driftwood", all, houseBenches(true))).toContainEqual({ recipe: content.recipes.find(({ id }) => id === "ladder"), need: 1, status: "ready", missing: [] });
+    expect(usesOf(content, "ladder", all, houseBenches(true))).toEqual([]);
   });
 });
 
@@ -27,7 +28,7 @@ const withLoot: GameContent = {
 };
 
 describe("Neue Beute", () => {
-  const ids = (counts: Record<string, number>, inHarbor = true) => usesOf(withLoot, "shell-shard", carrying(counts), inHarbor).map(({ recipe, status }) => [recipe.id, status]);
+  const ids = (counts: Record<string, number>, inHarbor = true) => usesOf(withLoot, "shell-shard", carrying(counts), houseBenches(inHarbor)).map(({ recipe, status }) => [recipe.id, status]);
 
   it("nennt zuerst, was gleich geht, auch wenn man dafür noch ins Haus muss", () => {
     expect(ids({ "shell-shard": 1, limestone: 2 })).toEqual([["deflector-wedge", "ready"], ["jacke", "missingItems"]]);
@@ -40,16 +41,16 @@ describe("Neue Beute", () => {
   });
 
   it("sagt, was noch fehlt", () => {
-    expect(usesOf(withLoot, "crab-claw", carrying({ "crab-claw": 1, "scrap-metal": 1 }), true)[0]?.missing).toEqual([{ item: "algae-fiber", need: 1, have: 0 }]);
+    expect(usesOf(withLoot, "crab-claw", carrying({ "crab-claw": 1, "scrap-metal": 1 }), houseBenches(true))[0]?.missing).toEqual([{ item: "algae-fiber", need: 1, have: 0 }]);
   });
 
   it("legt die Beute vor, aus der gleich etwas wird", () => {
     const player = carrying({ "crab-claw": 1, "shell-shard": 1, limestone: 2, salt: 3 });
-    expect(lootToShow(withLoot, new Set(["crab-claw", "shell-shard", "salt"]), player, false)).toBe("shell-shard");
-    expect(lootToShow(withLoot, new Set(["crab-claw", "salt"]), player, false)).toBe("crab-claw");
-    expect(lootToShow(withLoot, new Set(["salt"]), player, false)).toBeNull();
+    expect(lootToShow(withLoot, new Set(["crab-claw", "shell-shard", "salt"]), player, houseBenches(false))).toBe("shell-shard");
+    expect(lootToShow(withLoot, new Set(["crab-claw", "salt"]), player, houseBenches(false))).toBe("crab-claw");
+    expect(lootToShow(withLoot, new Set(["salt"]), player, houseBenches(false))).toBeNull();
     // Schon wieder ausgegeben.
-    expect(lootToShow(withLoot, new Set(["venom-sac"]), player, false)).toBeNull();
+    expect(lootToShow(withLoot, new Set(["venom-sac"]), player, houseBenches(false))).toBeNull();
   });
 });
 

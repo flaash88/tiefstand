@@ -1,6 +1,7 @@
 import type { GameHandle, ItemDef, ItemId, RecipeId, StationId } from "../contracts";
 import { drawItem } from "../art/icons";
 import texts from "../../content/texte/oberflaeche.json";
+import { benchesNow, type Benches } from "./benches";
 import { slotOf } from "../core/clothes";
 import { isPresent } from "../core/objects";
 import { isAtHand, usesOf, type Use } from "./carried";
@@ -69,7 +70,7 @@ export interface Tag {
   readonly node: HTMLElement;
   show(next: Tagged): void;
   /** Schreibt neu, was sich geändert haben kann. */
-  refresh(inHarbor: boolean): void;
+  refresh(benches: Benches): void;
   /** Welche Tasten gerade etwas tun. Trägt man das Ding gerade, gelten nur diese. */
   tell(keys: readonly (readonly [key: string, does: string])[], isCarried?: boolean): void;
   /** Wie weit es zu einem Fundort ist, ändert sich mit jedem Schritt. */
@@ -86,7 +87,7 @@ export function createTag(game: GameHandle, { hands, guide, sending, send, isAtC
   const { content } = game;
   let selected: ItemId | null = null;
   let chosen: WearSlot | null = null;
-  let inHarbor = false;
+  let benches: Benches = benchesNow(game);
   const icon = (id: ItemId) => itemArt(content, id);
   const known = () => guide.unveiled().content;
   const stations = () => game.state.progress.stations ?? NONE;
@@ -183,7 +184,7 @@ export function createTag(game: GameHandle, { hands, guide, sending, send, isAtC
       const recipe = recipes.find(({ result }) => result.item === item);
       const isCarried = countOf(player.inventory, item) > 0;
       if (!recipe) return [];
-      const view = recipeView(content, recipe, player, inHarbor, stations());
+      const view = recipeView(content, recipe, player, benches);
       const missing = view.cost.filter(({ need, have }) => have < need);
       const stand = def.kind === "weapon" && isCarried ? texts.carried.owned : view.status === "missingItems" ? lackText(content, missing) : view.status === "owned" ? texts.carried.uses.owned : texts.carried.uses[view.status];
       return [{ item, recipe: recipe.id, cost: recipe.cost, isCarried, stand, isReady: view.status === "ready" }];
@@ -218,7 +219,7 @@ export function createTag(game: GameHandle, { hands, guide, sending, send, isAtC
   const fitAct = el("div", "act", fitButton, fitHint);
   const slotDetail = el("div", "detail hidden", el("div", "about", slotPortrait, el("div", "", slotTitle, slotWords)), fitting, fitAct);
 
-  const fittings = (slot: WearSlot) => fittingsFor(known(), slot, ownPlayer(game), crafterOf(game), inHarbor, stations());
+  const fittings = (slot: WearSlot) => fittingsFor(known(), slot, ownPlayer(game), crafterOf(game), benches);
   /** E nimmt das Oberste: ablegen, anziehen oder nachsehen, was es kostet. */
   function useFitting(canLeave = true): void {
     const [first] = chosen === null ? [] : fittings(chosen);
@@ -332,7 +333,7 @@ export function createTag(game: GameHandle, { hands, guide, sending, send, isAtC
     }
     off.classList.toggle("hidden", !(player.hotbar?.places.includes(id) ?? false));
 
-    const asked = usesOf(known(), id, crafterOf(game), inHarbor, stations());
+    const asked = usesOf(known(), id, crafterOf(game), benches);
     const sluices = sluicesFor(id);
     const missingPlaces = (content.stations ?? []).flatMap(({ id: station, cost }) => {
       const need = cost.find(({ item }) => item === id)?.count;
@@ -341,7 +342,7 @@ export function createTag(game: GameHandle, { hands, guide, sending, send, isAtC
       return [{ station, need, missing }];
     });
     usedFor.classList.toggle("hidden", asked.length + sluices.length + missingPlaces.length === 0);
-    const wanted = JSON.stringify([id, sluices, missingPlaces, asked, inHarbor]);
+    const wanted = JSON.stringify([id, sluices, missingPlaces, asked, benches.isHome]);
     if (uses.dataset.shown === wanted) return;
     uses.dataset.shown = wanted;
     // Zur Schleuse führt kein Rezept, dort gibt es nichts zu drücken.
@@ -355,7 +356,7 @@ export function createTag(game: GameHandle, { hands, guide, sending, send, isAtC
         return row;
       }),
       ...missingPlaces.map(({ station, need, missing }) => {
-        const stand = missing.length > 0 ? lackText(content, missing) : texts.desk[inHarbor ? "payable" : "payableAtHome"];
+        const stand = missing.length > 0 ? lackText(content, missing) : texts.desk[benches.isHome ? "payable" : "payableAtHome"];
         const row = useRow(sizedArt(drawWorkplace(station), "picture"), placeName(station), need, () => showCraft.station(station), stand);
         row.classList.toggle("at-hand", missing.length === 0);
         return row;
@@ -373,8 +374,8 @@ export function createTag(game: GameHandle, { hands, guide, sending, send, isAtC
       chosen = next.slot;
       describe();
     },
-    refresh(isInHarbor) {
-      inHarbor = isInHarbor;
+    refresh(around) {
+      benches = around;
       describe();
     },
     tell(all, isCarried = false) {

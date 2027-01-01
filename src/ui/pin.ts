@@ -2,6 +2,7 @@ import type { GameHandle, PlayerState, RecipeId } from "../contracts";
 import type { LocateWorld } from "../contracts/modules";
 import { drawItem } from "../art/icons";
 import texts from "../../content/texte/oberflaeche.json";
+import type { Benches } from "./benches";
 import { el, pixelArt, replay, setVar } from "./dom";
 import type { Memory } from "./memory";
 import { createInTheWay } from "./place";
@@ -13,7 +14,7 @@ const DONE_MS = 1800;
 
 export interface Pin {
   readonly node: HTMLElement;
-  update(player: PlayerState, inHarbor: boolean): void;
+  update(player: PlayerState, benches: Benches): void;
   destroy(): void;
 }
 
@@ -47,10 +48,10 @@ export function createPin(game: GameHandle, memory: Memory, chipsBottom: () => n
 
   return {
     node,
-    update(player, inHarbor) {
+    update(player, benches) {
       const { pinned } = memory.now();
       const recipe = pricedFor(game).recipes.find(({ id }) => id === pinned);
-      const view = recipe ? pinView(content, recipe, player, inHarbor, game.state.progress.stations) : null;
+      const view = recipe ? pinView(content, recipe, player, benches) : null;
       if (!recipe || !view) {
         // Gefunden statt gecraftet, oder ein Rezept, das es nicht mehr gibt.
         if (pinned !== null) memory.change({ pinned: null });

@@ -44,11 +44,11 @@ export function createPictures(art: Pick<ArtProvider, "drawObject">) {
 export function sightBeside(
   { content, state, world }: Pick<GameHandle, "content" | "state" | "world">,
   player: PlayerState,
-  { aimedObject, nearbyObject, nearbyTile, nearbyStorage }: Pick<PlayerFocus, "aimedObject" | "nearbyObject" | "nearbyTile" | "nearbyStorage">,
+  { aimedObject, nearbyObject, nearbyTile, nearbyStorage, nearbyStation }: Pick<PlayerFocus, "aimedObject" | "nearbyObject" | "nearbyTile" | "nearbyStorage" | "nearbyStation">,
   isOnPicture: (object: MapObject, at: Vec2) => boolean,
 ): MapObject | null {
   const { aim } = player.control.lastInput;
-  if (!aim || player.blackout || player.sleep || aimedObject || nearbyTile?.isAimed || nearbyStorage?.isAimed) return null;
+  if (!aim || player.blackout || player.sleep || aimedObject || nearbyTile?.isAimed || nearbyStorage?.isAimed || nearbyStation?.isAimed) return null;
   if (state.placed?.some(({ x, y }) => x === Math.floor(aim.x) && y === Math.floor(aim.y))) return null;
   const { objects } = content.map;
   const nearby = objects.find(({ id }) => id === nearbyObject);

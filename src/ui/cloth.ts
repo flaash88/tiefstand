@@ -21,6 +21,8 @@ export const BESIDE = { left: 7, right: 59 } as const;
 const UNDER = 70;
 /** So viel der Bildhöhe nehmen Tuch und Leiste zusammen. Darüber steht die Figur. */
 const SHARE = 0.44;
+/** Breiter wird die Platte nie, in CSS-Bildpunkten bei normaler Größe. Sonst läge zu viel Leere zwischen den Spalten. */
+const WIDEST = 1380;
 /** Kleiner wird ein Punkt nie, in CSS-Bildpunkten. Sonst träfe man die Fächer schlecht. */
 const LEAST = 2.6;
 
@@ -46,6 +48,14 @@ export function dotFor(columns: number, rows: number, { width, height, density, 
   const room = height * SHARE - UNDER * zoom;
   const fitting = Math.floor(Math.min((room * density) / rows, ((width - 24) * density) / columns));
   return Math.max(Math.ceil(LEAST * density), fitting);
+}
+
+/** So viele Rasterpunkte hat die Platte zum Craften: so breit wie nötig, so hoch, dass die Figur darüber frei bleibt, und nie niedriger als die Tasche. */
+export function plateFor(dot: number, { width, height, density, zoom }: Parameters<typeof dotFor>[2]): { readonly columns: number; readonly rows: number } {
+  return {
+    columns: Math.floor((Math.min(width - 24, WIDEST * zoom) * density) / dot),
+    rows: Math.max(heightOf(3), Math.floor(((height * SHARE - UNDER * zoom) * density) / dot)),
+  };
 }
 
 type Rect = (color: number, x: number, y: number, width: number, height: number) => void;
@@ -133,35 +143,43 @@ const PLANKS = [0x8a613c, 0x94693f, 0x8a613c, 0x825a37] as const;
 const WOOD = { hi: 0xa97b4f, lo: 0x5f4129, dark: 0x3b2c1e, edge: 0x4a3325 } as const;
 const IRON = { base: 0x56666f, hi: 0x8fa3a5, lo: 0x333e4a } as const;
 
-/** Holz wie die Truhe draußen: Bretter mit Maserung, darum Eisenbänder, darin die Fächer. */
+/** Holz wie die Truhe draußen: Bretter mit Maserung, darum Eisenbänder. */
+function planked(rect: Rect, width: number, height: number): void {
+  rect(WOOD.dark, 0, 1, width, height - 2);
+  rect(WOOD.dark, 1, 0, width - 2, height);
+  const high = Math.ceil((height - 2) / PLANKS.length);
+  for (const [index, color] of PLANKS.entries()) {
+    const top = 1 + index * high;
+    const bottom = Math.min(height - 1, top + high);
+    rect(color, 1, top, width - 2, bottom - top);
+    rect(WOOD.hi, 1, top, width - 2, 1);
+    rect(WOOD.lo, 1, bottom - 1, width - 2, 1);
+    for (let y = top + 3; y < bottom - 2; y += 4) {
+      for (let x = 3 + Math.floor(grain(index, y) * 14); x < width - 8; x += 17 + Math.floor(grain(x, y) * 23)) rect(WOOD.lo, x, y, 3 + Math.floor(grain(y, x) * 8), 1);
+    }
+  }
+  for (const x of [2, width - 6]) {
+    rect(IRON.lo, x - 1, 0, 6, height);
+    rect(IRON.base, x, 0, 4, height);
+    rect(IRON.hi, x, 0, 1, height);
+    for (const y of [4, Math.floor(height / 2), height - 6]) {
+      rect(IRON.lo, x + 1, y, 2, 2);
+      rect(IRON.hi, x + 1, y, 1, 1);
+    }
+  }
+}
+
+/** Die Truhe: Holz und darin die Fächer. */
 export function drawWood(slots: number): PixelImage {
   const [width, height] = [widthOf(), heightOf(rowsFor(slots))];
   return painted(width, height, (rect) => {
-    rect(WOOD.dark, 0, 1, width, height - 2);
-    rect(WOOD.dark, 1, 0, width - 2, height);
-    const high = Math.ceil((height - 2) / PLANKS.length);
-    for (const [index, color] of PLANKS.entries()) {
-      const top = 1 + index * high;
-      const bottom = Math.min(height - 1, top + high);
-      rect(color, 1, top, width - 2, bottom - top);
-      rect(WOOD.hi, 1, top, width - 2, 1);
-      rect(WOOD.lo, 1, bottom - 1, width - 2, 1);
-      for (let y = top + 3; y < bottom - 2; y += 4) {
-        for (let x = 3 + Math.floor(grain(index, y) * 14); x < width - 8; x += 17 + Math.floor(grain(x, y) * 23)) rect(WOOD.lo, x, y, 3 + Math.floor(grain(y, x) * 8), 1);
-      }
-    }
-    for (const x of [2, width - 6]) {
-      rect(IRON.lo, x - 1, 0, 6, height);
-      rect(IRON.base, x, 0, 4, height);
-      rect(IRON.hi, x, 0, 1, height);
-      for (const y of [4, Math.floor(height / 2), height - 6]) {
-        rect(IRON.lo, x + 1, y, 2, 2);
-        rect(IRON.hi, x + 1, y, 1, 1);
-      }
-    }
+    planked(rect, width, height);
     for (let slot = 0; slot < slots; slot++) {
       const { x, y } = pocketAt(slot);
       pocket(rect, x, y, WOOD.edge, WOOD.hi);
     }
   });
 }
+
+/** Die Platte zum Craften: dasselbe Holz ohne Fächer. */
+export const drawPlate = (columns: number, rows: number): PixelImage => painted(columns, rows, (rect) => planked(rect, columns, rows));
