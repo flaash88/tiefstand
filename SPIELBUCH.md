@@ -40,7 +40,7 @@ Du lebst auf einer Felsnadel im Meer und senkst es Stufe für Stufe ab. Was eben
 | Essen | Q |
 | Tasche und Craften | C |
 | Karte | M |
-| Auf der Karte | Ziehen oder WASD verschiebt, Mausrad oder + und − ändert den Maßstab, Leertaste geht zur Figur. 1 bis 6 wählt ein Zeichen, Klick oder E setzt es, Rechtsklick oder Entf löscht es. P blendet frühere Wasserstände ein und aus, Tab geht durch die Knöpfe. |
+| Auf der Karte | Ziehen oder WASD verschiebt, Mausrad oder + und − ändert den Maßstab, Leertaste geht zur Figur. 1 bis 6 wählt ein Zeichen, Klick oder E setzt es, Rechtsklick oder Entf löscht es. P blendet frühere Wasserstände ein und aus, X wischt Eddas Strich weg und zieht ihn nach, Tab geht durch die Knöpfe. |
 | Schlafen bis zur anderen Zeit | R am Bett |
 | Pause | Esc |
 | Tauchlicht an und aus | L |
@@ -186,7 +186,8 @@ Wetter kündigt sich an: Möwen fliegen tiefer, Rosa holt die Wäsche herein, da
 - **Eddas Kreidestrich:** Wer eine Schleuse zum ersten Mal berührt hat, sieht am Fels einen feinen Strich, wo das Wasser danach steht. Auch auf der Karte lässt er sich einblenden, neben den früheren Wasserständen.
 - **Nur, wo man schon war.** Unentdecktes und Geheimes verrät der Strich nie. Bei der letzten Schleuse gibt es keinen.
 - **Man sieht den Strich, nicht die Folgen.** Was dort strandet oder verloren geht, sagt er nicht.
-- **Abschaltbar.** Wer sich überraschen lassen will, wischt ihn weg.
+- **Am Fels ist die Kreide dicht, über offenem Wasser nur gestrichelt.** Auf der Karte ist hell schraffiert, was danach trocken liegt. Links am Pegel steht eine zweite Marke für das Meer, denn in Mulden bleibt das Wasser höher stehen.
+- **Abschaltbar.** Wer sich überraschen lassen will, wischt ihn weg: mit X an der Schleuse oder auf der Karte. Ein Schalter gilt für beides.
 
 ### Tümpel, in denen jemand wohnt
 
@@ -473,6 +474,8 @@ Jedes gibt es je Figur einmal, es geht nie verloren und verbraucht sich nicht. *
 | **Prallkeil** | Werkbank | 1 Panzersplitter, 2 Kalk | aufstellen, wo man will. Für einen rollenden Igel zählt er einmal als Wand und klappt dann um. Zum Aufrichten geht man hin und bleibt eine halbe Sekunde daneben stehen, vorher lässt er sich nicht neu aufstellen. Liegt er weit weg außer Sicht, stellt man ihn einfach neu auf. Ein schwerer Schleuderschuss prallt daran ab. Andere Tiere hält er nicht auf. |
 | **Spuckbalg** | Werkbank | 1 Giftblase, 1 Segeltuch, 2 Algenfaser | einen Guss aus dem Eimer einfüllen und unter eine Decke hängen. Trifft ihn ein Schuss, fällt der Guss senkrecht herunter. |
 
+**Übungsraum, Lage 7 (`Alt + 7`):** Mit der Hangklemme kann man die Krabbe am Westhang festmachen. Rechts ist freier Boden für den Prallkeil gegen den Igel. Beide Hilfsmittel sind dabei.
+
 **Vorgemerkt, noch nicht beauftragt.** Jedes wird erst gebaut, wenn der Weg dort danach verlangt:
 
 - **Schere:** Tangschere, die den Stiel unten festhält oder aufsteigen lässt (Stufe 2)
@@ -551,6 +554,13 @@ Bett, Tisch, Stuhl, Bank, Regal, Teppich, Vorhang, Bild, Ofen, Kessel, Blumenkas
 | Jacke | 2 | 4 % | Auf dem Tauchweg zur Lotnische bei Qualle oder Muräne eine Sekunde Luft sparen |
 | Hose | 2 | 3 % | An der langen Leiter im Hafenschacht 25 % schneller klettern |
 | Stiefel | 1 | 1 % | Die Krabbe am Restsee hört Schritte auf sechs statt acht Feldern. Die Hörweite sinkt um ein Viertel, die Sicht bleibt gleich. |
+
+**Anziehen und Ablegen,** seit F19:
+
+- **Neues zieht sich von selbst an,** wenn sein Platz leer ist. Was man schon trägt, bleibt an, nur besseres Tauchzeug löst das alte ab. Was man ablegt, bleibt abgelegt. Es liegt weiter in der Tasche. In Truhen kommt Kleidung so wenig wie Waffen.
+- **Luft gibt es nur am Platz für Luft.** Wer die Lufttasche ablegt, taucht mit der eigenen Lunge. Legt man sie unter Wasser ab, reicht ihre Luft noch bis zum Auftauchen.
+- **Schutz wird nicht gerundet,** sonst merkte man ein einzelnes Teil bei kleinen Treffern gar nicht.
+- **Stiefel helfen beim Anschleichen:** Schaut ein Gegner her, sieht er einen so weit wie immer. Kehrt er einem den Rücken, hört er einen in Stiefeln erst auf drei Viertel der Strecke. Wer einen schon bemerkt hat, vergisst einen nicht.
 
 **Flossen** gehören zu den Füßen und liegen neben den Stiefeln bereit. **Luft** nimmt Lufttasche, Tanglunge, Kupferhelm und Tiefenanzug auf, **Licht** das Leuchtglas.
 

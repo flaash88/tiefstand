@@ -1,7 +1,8 @@
-import type { GameHandle, ItemDef, ItemId, PlayerState, RecipeId, StationId } from "../contracts";
+import type { GameHandle, ItemDef, ItemId, PlayerState, RecipeId, StationId, WornSlot } from "../contracts";
 import { art } from "../art";
 import { drawItem } from "../art/icons";
 import texts from "../../content/texte/oberflaeche.json";
+import { slotOf, wornAt } from "../core/clothes";
 import { isPresent } from "../core/objects";
 import { almostReady, carriedGroups, isAtHand, lootToShow, sorted, SORTS, stepped, usesOf, type Almost, type Sort, type Step, type Use } from "./carried";
 import { button, el, onRightClick, onTap, replay, setText, sizedArt } from "./dom";
@@ -25,6 +26,7 @@ const DOUBLE_MS = 400;
 const STEPS: Readonly<Record<string, Step>> = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", ArrowDown: "down", Home: "first", End: "last" };
 const LEFT: readonly WearSlot[] = ["helmet", "jacket"];
 const RIGHT: readonly WearSlot[] = ["air", "light"];
+const WORN: Readonly<Record<WearSlot, WornSlot>> = { helmet: "head", jacket: "chest", air: "air", light: "light" };
 /** So viele Felder stehen in einer Reihe. */
 const COLUMNS = 5;
 /** Höchstens so viel ist „fast beisammen“, wenn unten Platz dafür ist. */
@@ -37,9 +39,8 @@ type Verb = keyof typeof texts.carried.use;
 /** Was E mit einem Ding macht. `null`: Es liegt nur in der Tasche. */
 const verbOf = (def: ItemDef): Verb | null => {
   if (def.kind === "food") return "eat";
-  if (def.kind === "gadget") return "wear";
-  if (def.kind === "tool") return def.miningPower === undefined ? null : "hold";
-  return def.kind === "placeable" || def.kind === "fixture" || def.kind === "weapon" ? "hold" : null;
+  if (def.kind === "gadget" || slotOf(def)) return "wear";
+  return def.kind === "tool" || def.kind === "placeable" || def.kind === "fixture" || def.kind === "weapon" ? "hold" : null;
 };
 
 const placeName = (id: StationId) => (texts.desk.places as Readonly<Record<StationId, { readonly name: string }>>)[id]?.name ?? id;
@@ -60,7 +61,6 @@ export interface ShowCraft {
   station(id: StationId): void;
 }
 
-const airBonusOf = (item: ItemDef) => (item.kind === "tool" ? (item.airBonusSeconds ?? 0) : 0);
 const isCrowded = (list: HTMLElement) => list.scrollHeight > list.clientHeight + 1;
 
 const useRow = (picture: HTMLElement, name: string, need: number | null, open?: () => void, stand = "") => {
@@ -119,11 +119,6 @@ export function createBagPage(game: GameHandle, { tooltip, hands, hotbar, memory
 
   /* ---- Die eigene Figur ---- */
 
-  /** Was an diesem Platz steckt. Für Kopf, Schultern und Licht gibt es noch nichts. */
-  const wornAt = (slot: WearSlot, { inventory }: PlayerState): ItemId | null => {
-    if (slot !== "air") return null;
-    return content.items.filter((item) => airBonusOf(item) > 0 && countOf(inventory, item.id) > 0).toSorted((a, b) => airBonusOf(b) - airBonusOf(a))[0]?.id ?? null;
-  };
   const slots = [...LEFT, ...RIGHT].map((slot) => {
     const { name, empty } = texts.carried.wear[slot];
     const node = button("cell wear keyed", name);
@@ -389,19 +384,20 @@ export function createBagPage(game: GameHandle, { tooltip, hands, hotbar, memory
       detail.scrollTop = 0;
     }
     const isUsed = hands.isUsed(id);
-    const isWorn = def.kind === "gadget" && isUsed;
+    const isClothes = slotOf(def) !== null;
+    const isWorn = (def.kind === "gadget" || isClothes) && isUsed;
     const isAlone = isSingle(content, id);
     // Das Werkzeug lässt sich nicht weglegen. Ist es schon in der Hand, gibt es nichts zu drücken.
-    const isHeldTool = def.kind === "tool" && isUsed;
+    const isHeldTool = def.kind === "tool" && !isClothes && isUsed;
     const level = gadgetView(content, player, id);
     const inside = level ? (level.full > 0 ? texts.carried.level.replace("{full}", String(level.full)).replace("{total}", String(level.total)) : texts.carried.levelEmpty) : "";
     setText(amount, isAlone ? [isWorn ? texts.carried.worn : isHeldTool ? texts.carried.held : "", inside].filter(Boolean).join(" ") : texts.carried.count.replace("{count}", String(countOf(player.inventory, id))));
 
     const verb = verbOf(def);
     act.classList.toggle("hidden", verb === null && def.kind !== "tool");
-    useButton.classList.toggle("hidden", verb === null || isWorn);
+    useButton.classList.toggle("hidden", verb === null || (isWorn && !isClothes));
     if (verb) {
-      const label = isHeldTool ? texts.carried.alreadyHeld : texts.carried.use[verb === "hold" && isUsed ? "putAway" : verb];
+      const label = isHeldTool ? texts.carried.alreadyHeld : texts.carried.use[!isUsed ? verb : verb === "hold" ? "putAway" : isClothes ? "undress" : verb];
       setText(useLabel, label);
       useButton.setAttribute("aria-label", `${itemName(content, id)}: ${label}`);
       useButton.classList.toggle("ready", !isHeldTool);
@@ -557,7 +553,7 @@ export function createBagPage(game: GameHandle, { tooltip, hands, hotbar, memory
       life.parentElement?.classList.toggle("hidden", !player.fighter);
       setText(life, String(Math.ceil(player.fighter?.health ?? 0)));
       setText(air, texts.facts.units.seconds.replace("{count}", String(Math.round(player.maxAirSeconds))));
-      const now = [player.inventory, crafterOf(game).inventory, known(), memory.now().found, inHarbor, progress.stations, progress.crafted, player.selectedPlaceable, player.hotbar, player.fighter?.equipment, player.fighter?.hand, player.fighter?.charges, progress.repairedSluices, progress.openedSluices];
+      const now = [player.inventory, crafterOf(game).inventory, known(), memory.now().found, inHarbor, progress.stations, progress.crafted, player.selectedPlaceable, player.hotbar, player.worn, player.fighter?.equipment, player.fighter?.hand, player.fighter?.charges, progress.repairedSluices, progress.openedSluices];
       if (now.every((value, index) => value === seen[index])) return;
       const isFirst = seen.length === 0;
       seen = now;
@@ -566,9 +562,9 @@ export function createBagPage(game: GameHandle, { tooltip, hands, hotbar, memory
         setText(count, isSingle(content, id) ? "" : String(countOf(player.inventory, id)));
         setText(number, index === null ? "" : String(index + 1));
         number.classList.toggle("hidden", index === null);
-        cell.classList.toggle("in-hand", itemDef(content, id).kind !== "gadget" && hands.isUsed(id));
+        cell.classList.toggle("in-hand", itemDef(content, id).kind !== "gadget" && !slotOf(itemDef(content, id)) && hands.isUsed(id));
       }
-      for (const { slot, show } of slots) show(wornAt(slot, player));
+      for (const { slot, show } of slots) show(wornAt(content, player, WORN[slot])?.id ?? null);
       rearrange(isFirst);
       if (isShown()) tooltip.refresh();
     },

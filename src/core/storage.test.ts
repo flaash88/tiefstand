@@ -9,10 +9,12 @@ const club: ItemDef = { id: "club", kind: "gadget", use: { kind: "wedge", reach:
 const harbor: MapObject = { id: "h", kind: "harbor", x: 0, y: 0, width: 5, height: 3 };
 const chest = (id: string, x: number, counts: Record<string, number> = {}): StorageState => ({ id, kind: "storage", item: "chest", x, y: 2, inventory: { counts } });
 
+const jacket: ItemDef = { id: "jacket", kind: "clothing", slot: "chest", protectionPercent: 4, effect: {} };
+
 function yard(ids?: string[], objects: readonly MapObject[] = [harbor]) {
   const map = testMap(["............", "............", "............", "kkkkkkkkkkkk"], { x: 2, y: 2 }, 100, objects);
   const content = testContent(map, {
-    items: [...testItems, chestItem, club],
+    items: [...testItems, chestItem, club, jacket],
     stations: [{ id: "table", cost: [{ item: "chalk", count: 4 }] }],
   });
   return { ...testGame(content, ids), content };
@@ -111,15 +113,15 @@ describe("Truhe benutzen", () => {
 
   it("behält Werkzeug und Ausrüstung bei der Figur und lehnt Unsinn ab", () => {
     const g = yard();
-    g.give("a", { pickaxe: 1, club: 1, ore: 2 });
+    g.give("a", { pickaxe: 1, club: 1, jacket: 1, ore: 2 });
     g.patch({ placed: [chest("t", 3), chest("fern", 9)] });
-    for (const item of ["pickaxe", "club"]) g.command("a", { type: "storeItem", storage: "t", item, count: 1 });
+    for (const item of ["pickaxe", "club", "jacket"]) g.command("a", { type: "storeItem", storage: "t", item, count: 1 });
     for (const count of [0, -1, 0.5, NaN]) g.command("a", { type: "storeItem", storage: "t", item: "ore", count });
     g.command("a", { type: "storeItem", storage: "fern", item: "ore", count: 1 });
     g.command("a", { type: "storeItem", storage: "gibt es nicht", item: "ore", count: 1 });
     g.command("a", { type: "takeItem", storage: "t", item: "ore", count: 1 });
-    expect(g.rejections()).toEqual(["notReady", "notReady", "unknownId", "unknownId", "unknownId", "unknownId", "wrongPlace", "unknownId", "missingItems"]);
-    expect(g.counts()).toEqual({ pickaxe: 1, club: 1, ore: 2 });
+    expect(g.rejections()).toEqual(["notReady", "notReady", "notReady", "unknownId", "unknownId", "unknownId", "unknownId", "wrongPlace", "unknownId", "missingItems"]);
+    expect(g.counts()).toEqual({ pickaxe: 1, club: 1, jacket: 1, ore: 2 });
   });
 
   it("legt frisch Gefundenes mit weg, und das gewählte Bauteil auch aus der Hand", () => {

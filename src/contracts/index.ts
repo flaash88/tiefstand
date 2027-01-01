@@ -2,6 +2,7 @@ export type * from "./actors";
 export * from "./art";
 export type * from "./boss";
 export * from "./chart";
+export * from "./clothing";
 export type * from "./combat";
 export type * from "./content";
 export type * from "./events";

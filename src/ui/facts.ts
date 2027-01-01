@@ -28,8 +28,12 @@ export interface Facts {
 const FULL: Readonly<Record<ItemValueKind, number>> = {
   damage: 40, heavyDamage: 40, pace: 2.6, reach: 12, miningPower: 3, airSeconds: 120, heals: 100, damageFactor: 2,
   boostSeconds: 600, charges: 4, holdSeconds: 10, ropeLength: 12, light: 12,
+  protection: 20, climbFactor: 2, swimFactor: 2, stealth: 100, stormSightTiles: 6, hazardAirSeconds: 4,
 };
 
+const SHARES: ReadonlySet<ItemValueKind> = new Set(["protection", "stealth"]);
+const TIMES: ReadonlySet<ItemValueKind> = new Set(["airSeconds", "boostSeconds", "holdSeconds", "hazardAirSeconds"]);
+const FACTORS: ReadonlySet<ItemValueKind> = new Set(["damageFactor", "climbFactor", "swimFactor"]);
 const NUMBERS = new Intl.NumberFormat("de-AT", { maximumFractionDigits: 1 });
 const TWO = new Intl.NumberFormat("de-AT", { maximumFractionDigits: 2 });
 const { labels, units, traits: words } = texts.facts;
@@ -38,9 +42,10 @@ const { labels, units, traits: words } = texts.facts;
 function textOf(kind: ItemValueKind, value: number): string {
   if (kind === "pace") return units.seconds.replace("{count}", NUMBERS.format(1 / value));
   if (kind === "boostSeconds" && value >= 60) return units.minutes.replace("{count}", NUMBERS.format(value / 60));
-  if (kind === "airSeconds" || kind === "boostSeconds" || kind === "holdSeconds") return units.seconds.replace("{count}", NUMBERS.format(value));
-  if (kind === "reach" || kind === "ropeLength" || kind === "light") return (value === 1 ? units.tile : units.tiles).replace("{count}", NUMBERS.format(value));
-  return kind === "damageFactor" ? `×${TWO.format(value)}` : NUMBERS.format(value);
+  if (TIMES.has(kind)) return units.seconds.replace("{count}", NUMBERS.format(value));
+  if (kind === "reach" || kind === "ropeLength" || kind === "light" || kind === "stormSightTiles") return (value === 1 ? units.tile : units.tiles).replace("{count}", NUMBERS.format(value));
+  if (SHARES.has(kind)) return units.percent.replace("{count}", NUMBERS.format(value));
+  return FACTORS.has(kind) ? `×${TWO.format(value)}` : NUMBERS.format(value);
 }
 
 /** Bei Tempo sagt ein Wort mehr als eine Zahl. */
@@ -49,9 +54,8 @@ function differenceOf({ kind, difference }: ItemValue): Fact["difference"] {
   const isBetter = difference > 0;
   if (kind === "pace") return { text: texts.facts[isBetter ? "faster" : "slower"], isBetter };
   const size = Math.abs(difference);
-  // „1 Feld“ neben „2 Felder“ wäre doppelt. Nur bei Zeiten steht die Einheit noch einmal dabei.
-  const isTime = kind === "airSeconds" || kind === "boostSeconds" || kind === "holdSeconds";
-  return { text: `${isBetter ? "▲" : "▼"} ${isTime ? textOf(kind, size) : TWO.format(size)}`, isBetter };
+  // „1 Feld“ neben „2 Felder“ wäre doppelt. Nur bei Zeiten und Anteilen steht die Einheit noch einmal dabei.
+  return { text: `${isBetter ? "▲" : "▼"} ${TIMES.has(kind) || SHARES.has(kind) ? textOf(kind, size) : TWO.format(size)}`, isBetter };
 }
 
 /** Werkzeug für mehr Luft zeigt den ganzen Vorrat, denn danach taucht man. */

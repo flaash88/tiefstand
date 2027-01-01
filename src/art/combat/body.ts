@@ -92,6 +92,12 @@ export class Body {
     return this;
   }
 
+  /** Nimmt ein Stück heraus. Der Umriss des Tiers läuft danach um die Lücke herum. */
+  without(isGone: (spot: Spot) => boolean): this {
+    for (const [key, spot] of this.spots) if (isGone(spot)) this.spots.delete(key);
+    return this;
+  }
+
   /** Malt es und trennt es unten von dem, was dahinter liegt. Ohne diese Kante verschwimmen Teile derselben Farbe. */
   paint(canvas: Canvas, colorOf: (spot: Spot) => Color, seam = 0.7): void {
     for (const spot of this.spots.values()) {

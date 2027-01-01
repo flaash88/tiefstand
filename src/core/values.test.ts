@@ -57,6 +57,38 @@ describe("Werte der Dinge", () => {
     expect(short(valued("bucket"))).toEqual([["charges", 2, null], ["reach", 3, null]]);
   });
 
+  describe("bei Kleidung", () => {
+    const jacket: ItemDef = { id: "jacket", kind: "clothing", slot: "chest", protectionPercent: 4, effect: { jellyfishAndMorayAirSavedSeconds: 1 } };
+    const coat: ItemDef = { id: "coat", kind: "clothing", slot: "chest", protectionPercent: 7, effect: {} };
+    const boots: ItemDef = { id: "boots", kind: "clothing", slot: "feet", protectionPercent: 1, effect: { hearingRangeFactor: 0.75 } };
+    const closet = { ...content, items: [...content.items, jacket, coat, boots] };
+    const at = (item: string, counts: Record<string, number>, worn?: Record<string, string | null>) => {
+      const g = testGame(closet);
+      g.give("a", counts);
+      if (worn) g.patchPlayer("a", { worn });
+      return valuesOf(closet, g.player(), item);
+    };
+
+    it("vergleicht sie mit dem Teil am selben Platz", () => {
+      expect(at("coat", { jacket: 1, boots: 1 })).toEqual({ against: "jacket", isWorn: false, values: [{ kind: "protection", value: 7, worn: 4, difference: 3 }] });
+      expect(short(at("jacket", { coat: 1 }))).toEqual([["protection", 4, -3], ["hazardAirSeconds", 1, null]]);
+      expect(at("jacket", { jacket: 1 })).toMatchObject({ against: null, isWorn: true });
+      expect(short(at("boots", {}))).toEqual([["protection", 1, null], ["stealth", 25, null]]);
+    });
+
+    it("vergleicht nichts mit einem leeren Platz", () => {
+      expect(at("coat", { jacket: 1 }, { chest: null })).toMatchObject({ against: null, isWorn: false });
+      expect(at("jacket", { jacket: 1 }, { chest: null })).toMatchObject({ against: null, isWorn: false });
+    });
+  });
+
+  it("vergleicht Tauchzeug mit dem am Platz für Luft, auch wenn man Besseres dabeihat", () => {
+    const g = testGame(content);
+    g.give("a", { bottle: 1, tank: 1 });
+    g.command("a", { type: "wear", item: "bottle" });
+    expect(valuesOf(content, g.player(), "tank")).toMatchObject({ against: "bottle", values: [{ kind: "airSeconds", difference: 15 }] });
+  });
+
   it("kennt Essen und Licht, bei Material bleibt es leer", () => {
     expect(short(valued("soup"))).toEqual([["heals", 30, null], ["airSeconds", 10, null], ["damageFactor", 2, null], ["boostSeconds", 300, null]]);
     expect(short(valued("lamp"))).toEqual([["light", 6, null]]);

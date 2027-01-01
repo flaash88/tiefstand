@@ -16,6 +16,7 @@ import { advanceBosses } from "./bosses";
 import { bossFocus } from "./bossFate";
 import { drawChart, NO_CHART } from "./chart";
 import { advanceClock } from "./clock";
+import { outfitOf } from "./clothes";
 import { runCommand } from "./commands";
 import { buildPreview, currentTarget, miningProgress } from "./digging";
 import { worksWithTool } from "./fighter";
@@ -77,10 +78,12 @@ export function createSimulation(content: GameContent): Simulation {
 
     focusOf(state, id) {
       const player = findPlayer(state, id);
-      if (!player || player.presence === "gone" || player.blackout) return NO_FOCUS;
-      // Mit geschlossenen Augen greift man nach nichts. Jede Taste lässt einen aufstehen.
-      if (player.sleep) return { ...NO_FOCUS, inHarbor: isInHarbor(content, state, player) };
+      if (!player || player.presence === "gone") return NO_FOCUS;
       const world = worldOf(state);
+      const outfit = outfitOf(content, player, world);
+      if (player.blackout) return { ...NO_FOCUS, outfit };
+      // Mit geschlossenen Augen greift man nach nichts. Jede Taste lässt einen aufstehen.
+      if (player.sleep) return { ...NO_FOCUS, outfit, inHarbor: isInHarbor(content, state, player) };
       const { object: nearby, fitting, storage } = nearbyUsable(content, state, world, player);
       return {
         // Wer redet, arbeitet nicht. Ohne Rahmen gehört das Bild den beiden.
@@ -90,6 +93,7 @@ export function createSimulation(content: GameContent): Simulation {
         nearbyObject: nearby?.id ?? null,
         aimedObject: aimedObject(content, state, world, player)?.id ?? null,
         inHarbor: isInHarbor(content, state, player),
+        outfit,
         nearbyTile: fitting && { ...fitting.tile, isAimed: fitting.isAimed },
         nearbyStorage: storage && { id: storage.storage.id, isAimed: storage.isAimed },
         nearbyRestPlace: nearbyRestPlace(content, state, world, player)?.id ?? null,

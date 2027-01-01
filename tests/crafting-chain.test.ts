@@ -14,9 +14,10 @@ const fittings = ["limestone-wall", "wood-wall", "door", "railing", "lantern", "
 // Ein Durchgang mit leerer Tasche, ohne nachwachsende oder mehrfach gezählte Funde.
 const beforeSluice = ["ladder", "pickaxe", "air-pouch", "plank-platform", "sluice-bracket"];
 const beforeCombat = ["reef-block", "boat-hook", "salt-hammer", "harpoon", "bucket", "rest-place", "algae-soup"];
+/** Kleidung aus F19 und K14. Jeder braucht seine eigene. */
+const clothes = ["sailcloth-cap", "sailcloth-jacket", "sailcloth-trousers", "sailcloth-boots"];
+const afterCombat = ["ledge-clamp", "deflector-wedge"];
 const futureUses = {
-  "shell-shard": "Haken und Hammer verbessern, Panzerjacke braucht Eisen und ihre Rezepte",
-  "crab-claw": "Scharfer Krebs braucht Moorkraut, Klammern und Haken kommen mit der Einrichtung",
   "venom-sac": "Köder für große Fische braucht Angeln, später Verbesserung in der Esse",
 };
 
@@ -26,7 +27,7 @@ describe.each(players)("Materialkette im Riff, $mode", ({ ids }) => {
   it("bezahlt jedes Rezept und die Schleuse aus den Funden des richtigen Abschnitts", () => {
     const game = testGame(reef, ids);
     expect(game.counts()).toEqual({});
-    expect(reef.recipes.map(({ id }) => id).toSorted()).toEqual([...beforeSluice, ...beforeCombat, ...fittings].toSorted());
+    expect(reef.recipes.map(({ id }) => id).toSorted()).toEqual([...beforeSluice, ...beforeCombat, ...afterCombat, ...fittings, ...clothes].toSorted());
 
     const gathered = new Set<string>();
     const tiles = new Map(reef.tiles.map((tile) => [tile.id, tile]));
@@ -82,16 +83,27 @@ describe.each(players)("Materialkette im Riff, $mode", ({ ids }) => {
     for (const id of ids) game.patchPlayer(id, { position: harbor });
     game.run(reef.tuning.water.loweringSeconds + 8);
     expect(game.heard("waterLoweringFinished").at(-1)?.sluice).toBe(gate.id);
+    const salt = reef.map.objects.find(o => o.id === "salz-bei-veit");
+    if (salt?.kind !== "pickup") throw new Error("Salzfund fehlt");
+    expect(game.world().isWet(salt.x, salt.y)).toBe(false);
+    game.patchPlayer("a", { position: { x: salt.x + 0.5, y: salt.y + 1 } });
+    game.press("a", { interact: true, aim: { x: salt.x + 0.5, y: salt.y + 0.5 } });
+    expect(game.counts().salt).toBe(2);
+    expect(isPresent(game.state(), salt)).toBe(false);
+    game.patchPlayer("a", { position: harbor });
     collect(1);
-    expect(game.counts().salt).toBeUndefined();
+    expect(game.counts().salt).toBe(2);
 
     game.command("a", { type: "craft", recipe: "algae-soup" });
     expect(game.rejections().at(-1)).toBe("wrongPlace");
     setUp("kitchen");
-    // Eine Salz-Fundstelle braucht ein eigenes Bild. Nur diese Zutat kommt aus der Testvorgabe.
-    game.give("a", { ...game.counts(), salt: 1 });
     for (const id of beforeCombat) craft(id);
     for (const id of fittings) craft(id);
+    for (const id of clothes) craft(id);
+    expect(game.focus().outfit).toMatchObject({ head: "sailcloth-cap", chest: "sailcloth-jacket", legs: "sailcloth-trousers", feet: "sailcloth-boots" });
+    // K11 prüft separat, dass die beiden Stücke aus echten Begegnungen kommen.
+    game.give("a", { ...game.counts(), "crab-claw": 1, "shell-shard": 1 });
+    for (const id of afterCombat) craft(id);
     const beforeMealAir = game.player().airSeconds;
     game.command("a", { type: "eat", item: "algae-soup" });
     game.run(1.3 + reef.tuning.air.refillSeconds);
@@ -105,7 +117,7 @@ describe.each(players)("Materialkette im Riff, $mode", ({ ids }) => {
       const storage = game.state().placed?.find(({ kind }) => kind === "storage");
       if (!storage) throw new Error("Die Truhe steht noch nicht im Hafen");
       game.patchPlayer("a", { position: { x: chestTile.x - 0.5, y: harbor.y } });
-      const personal = ["pickaxe", "air-pouch", "boat-hook", "salt-hammer", "harpoon", "bucket"];
+      const personal = ["pickaxe", "air-pouch", "boat-hook", "salt-hammer", "harpoon", "bucket", ...clothes];
       const ingredients = new Set(reef.recipes.filter(({ id: recipe }) => personal.includes(recipe)).flatMap(({ cost }) => cost.map(({ item }) => item)));
       for (const item of ingredients) {
         const count = game.counts()[item] ?? 0;

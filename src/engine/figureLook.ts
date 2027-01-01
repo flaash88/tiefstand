@@ -1,10 +1,10 @@
-import type { ArtProvider, PixelImage, PlayerLook, PlayerPose, SwimGaze, SwimHeading } from "../contracts";
+import type { ArtProvider, PixelImage, PlayerLook, PlayerPose, SwimGaze, SwimHeading, WornClothes } from "../contracts";
 import type { LandscapeArt } from "../contracts/landscape";
 import { type Extent, extentOf } from "./landscape/swimming";
 
 const POSES: readonly PlayerPose[] = ["idle", "run", "jump", "fall", "climb", "swim"];
 const HEADINGS: readonly SwimHeading[] = ["level", "up", "down"];
-const GAZES: readonly SwimGaze[] = ["front", "front-up", "up", "back-up", "back", "back-down", "down", "front-down"];
+export const GAZES: readonly SwimGaze[] = ["front", "front-up", "up", "back-up", "back", "back-down", "down", "front-down"];
 
 /** Was die Figur zum Zeichnen braucht, damit Tests keine ganze Grafik liefern müssen. */
 export type FigureArt = Pick<ArtProvider, "drawPlayer"> & { readonly landscape?: Pick<LandscapeArt, "drawSwimmer" | "drawSwimTurn"> };
@@ -28,14 +28,18 @@ export interface FigureLook {
   turning(heading: SwimHeading, guise: Guise, progress: number): string;
   /** So lange dauern alle Zwischenbilder zusammen, in jeder Richtung gleich. */
   readonly turnSeconds: number;
-  /** Merkt vor, was bald gebraucht wird. Es kommt vor allem, was schon wartet. */
+  /** Merkt vor, was bald gebraucht wird. Es kommt vor allem, was schon wartet. Schwimmen heißt: aufrecht, in jeder Lage und beim Drehen. */
   prepare(soon: readonly { readonly pose: PlayerPose; readonly guise: Guise }[]): void;
   /** Malt das Nächste, was wartet. Einmal pro Bild, denn eine Haltung kostet einige Millisekunden. */
   paintNext(): void;
+  /** Wirft Bilder mit anderer Kleidung weg, auch vorgemerkte. Jeder Satz braucht viel Speicher. Ohne Kleidung bleiben sie immer. */
+  keepOnly(wears: WornClothes | undefined): void;
 }
 
-const keyOf = (kind: "standing" | "lying" | "turning", posture: PlayerPose | SwimHeading, { breathless, backward, gaze, holds, action }: Guise): string =>
-  [kind, posture, breathless && "breathless", backward && "backward", gaze, holds, action && Object.values(action).join("_")].filter(Boolean).join("-");
+const clothesKey = (wears: WornClothes | undefined): string => (wears ? [wears.head, wears.chest, wears.legs, wears.feet].filter(Boolean).join("+") : "");
+
+const keyOf = (kind: "standing" | "lying" | "turning", posture: PlayerPose | SwimHeading, { breathless, backward, gaze, holds, wears, soaked, action }: Guise): string =>
+  [kind, posture, breathless && "breathless", backward && "backward", gaze, holds, clothesKey(wears), soaked && "soaked", action && Object.values(action).join("_")].filter(Boolean).join("-");
 
 /**
  * Malt die Bilder einer Figur. Ohne Waffe und Blick sind alle gleich da, der Rest entsteht, sobald er gebraucht wird oder schon
@@ -46,14 +50,17 @@ export function createFigureLook(
   art: FigureArt,
   look: PlayerLook,
   addTexture: (key: string, image: PixelImage) => void,
+  removeTexture: (key: string) => void,
 ): FigureLook {
   const { landscape } = art;
   const painted = new Map<string, Pictures>();
+  /** Bilder mit Kleidung: Name, was sie trägt, und ihre Texturen. */
+  const dressed = new Map<string, { readonly clothes: string; readonly keys: readonly string[] }>();
   const extents = new Map<string, Extent>();
   let turnSeconds = 0;
-  let waiting: (() => boolean)[] = [];
+  let waiting: { readonly clothes: string; readonly paint: () => boolean }[] = [];
 
-  const store = (name: string, frames: readonly PixelImage[]): Pictures => {
+  const store = (name: string, frames: readonly PixelImage[], wears?: WornClothes): Pictures => {
     const keys = frames.map((image, frame) => {
       const key = `player-${look.slot}-${name}-${frame}`;
       addTexture(key, image);
@@ -61,30 +68,39 @@ export function createFigureLook(
     });
     const pictures = { count: keys.length, textureAt: (count: number) => keys[count % keys.length] ?? "" };
     painted.set(name, pictures);
+    const clothes = clothesKey(wears);
+    if (clothes) dressed.set(name, { clothes, keys });
     return pictures;
   };
 
   const standing = (pose: PlayerPose, guise: Guise) => {
     const name = keyOf("standing", pose, guise);
-    return painted.get(name) ?? store(name, art.drawPlayer(pose, { ...look, ...guise }));
+    return painted.get(name) ?? store(name, art.drawPlayer(pose, { ...look, ...guise }), guise.wears);
   };
   const lying = (heading: SwimHeading, guise: Guise) => {
     if (!landscape) return null;
     const name = keyOf("lying", heading, guise);
-    return painted.get(name) ?? store(name, landscape.drawSwimmer(heading, { ...look, ...guise }));
+    return painted.get(name) ?? store(name, landscape.drawSwimmer(heading, { ...look, ...guise }), guise.wears);
   };
   const turning = (heading: SwimHeading, guise: Guise) => {
     if (!landscape?.drawSwimTurn) return NOTHING;
     const name = keyOf("turning", heading, guise);
-    return painted.get(name) ?? store(name, landscape.drawSwimTurn(heading, { ...look, ...guise }).frames);
+    return painted.get(name) ?? store(name, landscape.drawSwimTurn(heading, { ...look, ...guise }).frames, guise.wears);
   };
 
-  /** `false`: Das gab es schon. */
-  const later = (kind: "standing" | "lying" | "turning", posture: PlayerPose | SwimHeading, guise: Guise, paint: () => void) => () => {
-    if (painted.has(keyOf(kind, posture, guise))) return false;
-    paint();
-    return true;
-  };
+  const later = (kind: "standing" | "lying" | "turning", posture: PlayerPose | SwimHeading, guise: Guise, paint: () => void) => ({
+    clothes: clothesKey(guise.wears),
+    /** `false`: Das gab es schon. */
+    paint: () => {
+      if (painted.has(keyOf(kind, posture, guise))) return false;
+      paint();
+      return true;
+    },
+  });
+  const laterFor = (pose: PlayerPose, guise: Guise) => [
+    later("standing", pose, guise, () => standing(pose, guise)),
+    ...(pose === "swim" && landscape ? HEADINGS : []).flatMap((heading) => [later("lying", heading, guise, () => lying(heading, guise)), later("turning", heading, guise, () => turning(heading, guise))]),
+  ];
   for (const breathless of [false, true]) {
     const guise = breathless ? { breathless } : {};
     for (const pose of POSES) standing(pose, guise);
@@ -98,12 +114,7 @@ export function createFigureLook(
       turnSeconds = turn.frames.length / turn.framesPerSecond;
     }
   }
-  for (const gaze of landscape ? GAZES : []) {
-    waiting.push(later("standing", "swim", { gaze }, () => standing("swim", { gaze })));
-    for (const heading of HEADINGS) {
-      waiting.push(later("lying", heading, { gaze }, () => lying(heading, { gaze })), later("turning", heading, { gaze }, () => turning(heading, { gaze })));
-    }
-  }
+  for (const gaze of landscape ? GAZES : []) waiting.push(...laterFor("swim", { gaze }));
 
   return {
     standing,
@@ -115,10 +126,20 @@ export function createFigureLook(
     },
     turnSeconds,
     prepare(soon) {
-      waiting = [...soon.map(({ pose, guise }) => later("standing", pose, guise, () => standing(pose, guise))), ...waiting];
+      waiting = [...soon.flatMap(({ pose, guise }) => laterFor(pose, guise)), ...waiting];
     },
     paintNext() {
-      for (let next = waiting.shift(); next; next = waiting.shift()) if (next()) return;
+      for (let next = waiting.shift(); next; next = waiting.shift()) if (next.paint()) return;
+    },
+    keepOnly(wears) {
+      const kept = clothesKey(wears);
+      waiting = waiting.filter(({ clothes }) => clothes === "" || clothes === kept);
+      for (const [name, { clothes, keys }] of dressed) {
+        if (clothes === kept) continue;
+        keys.forEach(removeTexture);
+        painted.delete(name);
+        dressed.delete(name);
+      }
     },
   };
 }

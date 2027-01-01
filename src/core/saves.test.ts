@@ -12,6 +12,7 @@ import {
   type ResidentState,
   type StrandedState,
 } from "../contracts";
+import { wornAt } from "./clothes";
 import { readSave, writeSave } from "./saves";
 import { joinSections } from "./sections";
 import { fightingItems } from "./testCombat";
@@ -151,7 +152,7 @@ const beaten = { ...fainted, blackout: { cause: "health", elapsedSeconds: 0.5, d
 /** Derselbe Stand, wie ihn Version 5 schreibt, mit allem, was zum Kampf gehört. */
 const fullToday = {
   ...fullFour,
-  players: [{ ...beaten, hotbar: { places: ["ladder", null, null, null, null, null], isArranged: true } }],
+  players: [{ ...beaten, worn: { air: null }, hotbar: { places: ["ladder", null, null, null, null, null], isArranged: true } }],
   actors: [{ ...crab, spawn: "bucht", steadySeconds: 2, isOutwitted: true, action: { ...crab.action, isExposed: true }, coverSeconds: 2, coverSide: -1, isRescued: false }, resident],
   projectiles: [
     { ...flying, id: "harpune-1", kind: "harpoon", player: "solo", weapon: "harpoon", heavy: false, isReturning: true, caught: "krabbe-1", outSeconds: 0.7, hasHit: true },
@@ -369,6 +370,18 @@ describe("Spielstand nach einem Update der Inhalte", () => {
     const withBar = (places: readonly (string | null)[]) => loaded({ ...full, players: [{ ...full.players[0], hotbar: { places, isArranged: true } }] }).players[0]?.hotbar;
     expect(withBar(["weg", "ladder", "ladder", "chalk"])).toEqual({ places: [null, "ladder", null, null, null, null], isArranged: true });
     expect(withBar([null, null, null, null, null, null, "ladder"])?.places).toEqual([null, null, null, null, null, null]);
+  });
+
+  it("nimmt einen Stand ohne Kleidung an, die Lufttasche steckt dort gleich am Platz für Luft", () => {
+    const old = loaded({ ...full, players: [{ ...full.players[0], inventory: { counts: { bottle: 1 } } }] }).players[0]!;
+    expect(old.worn).toBeUndefined();
+    expect(wornAt(content, old, "air")?.id).toBe("bottle");
+  });
+
+  it("behält, was man trägt und abgelegt hat, und vergisst Unbekanntes und Falsches", () => {
+    const withWorn = (worn: unknown) => loaded({ ...full, players: [{ ...full.players[0], worn }] }).players[0]?.worn;
+    expect(withWorn({ air: "tank", feet: null, head: "weg", chest: "tank", tail: null })).toEqual({ air: "tank", feet: null });
+    expect(load({ ...full, players: [{ ...full.players[0], worn: { air: 3 } }] })).toHaveProperty("problem");
   });
 
   it("vergisst Kacheln, die es nicht mehr gibt oder die außerhalb der Karte liegen", () => {
