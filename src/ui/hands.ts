@@ -98,6 +98,7 @@ export function createHands(game: GameHandle): Hands {
         }
         case "clothing":
         case "material":
+        case "bag":
           return null;
       }
     },
