@@ -39,6 +39,7 @@ const WOODEN: ReadonlySet<string> = new Set(["chest", "tilt-step", "limeback-mem
 /** Woraus ist, was hier aufgestellt ist? `null`: Hier steht nichts. */
 export function materialOfPlaced(state: GameState, at: TilePos): Material | null {
   const thing = placedAt(state, at);
+  if (thing?.kind === "station") return thing.station === "forge" ? "stone" : "wood";
   return thing ? (WOODEN.has(thing.item) ? "wood" : "stone") : null;
 }
 

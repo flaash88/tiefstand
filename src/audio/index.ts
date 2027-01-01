@@ -3,6 +3,7 @@ import type { MountAudio, SoundControls } from "../contracts/modules";
 import { bossObjects, findBoss } from "../core/bossState";
 import { watchPresence } from "../engine/presence";
 import { createAmbience, type Spot } from "./ambience";
+import { createBenchEars } from "./benches";
 import { createBossEars } from "./bossFight";
 import { BRITTLE, crumbleAfter } from "./crumble";
 import { createFight, weaknessOf } from "./fight";
@@ -323,6 +324,7 @@ export const mountAudio: MountAudio = (game) => {
   const boss = createBossEars(game, { at: playAt, own: play });
   const loot = createLootEars(game, play);
   const home = createHomeEars(game, playAt);
+  const benches = createBenchEars(game, playAt, random);
   const basins = createBasinEars(game, playAt);
   const spoils = createSpoilEars(game, playAt, play);
   /** Wie ernst es gerade ist. Danach richtet sich der Rhythmus. */
@@ -519,6 +521,7 @@ export const mountAudio: MountAudio = (game) => {
     boss.update();
     loot.update();
     home.update();
+    benches.update();
     basins.update();
     murmur(now, Math.min(1, (now - heardAt) / 1000));
     heardAt = now;
@@ -578,6 +581,7 @@ export const mountAudio: MountAudio = (game) => {
       fight.stop();
       boss.stop();
       home.destroy();
+      benches.destroy();
       basins.destroy();
       spoils.destroy();
       void context?.close().catch(() => {});

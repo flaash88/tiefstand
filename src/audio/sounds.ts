@@ -1,5 +1,6 @@
 import type { TileId } from "../contracts";
 import { BASIN_SOUNDS, type BasinSound } from "./basinSounds";
+import { BENCH_SOUNDS, type BenchSound } from "./benchSounds";
 import { BLOW_SOUNDS, type BlowSound } from "./blowSounds";
 import { BOSS_SOUNDS, type BossSound } from "./bossSounds";
 import { FIGHT_SOUNDS, type FightSound } from "./fightSounds";
@@ -78,6 +79,7 @@ export type SoundName =
   | HomeSound
   | BasinSound
   | SpoilSound
+  | BenchSound
   | BagSound;
 
 const RECIPES: Readonly<Record<SoundName, Recipe>> = {
@@ -866,6 +868,7 @@ const RECIPES: Readonly<Record<SoundName, Recipe>> = {
   ...HOME_SOUNDS,
   ...BASIN_SOUNDS,
   ...SPOIL_SOUNDS,
+  ...BENCH_SOUNDS,
   ...BAG_SOUNDS,
 };
 

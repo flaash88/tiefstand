@@ -1,55 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { TILE_SIZE } from "../../contracts";
 import { Canvas } from "../stilprobe/pixels";
 import { CAVE_HEIGHT, CAVE_WIDTH, paintCave } from "./cave";
 import { BEATS, BUCKET_AT, BUCKET_HALF, drawSmith, gripAt, paintHeat, pieceAt, SECONDS, smithAt } from "./smithing";
-import { ANVIL, BENCH_WIDTH, FORGE_WIDTH, paintBench, paintFire, paintForge, type Tier } from "./stations";
+import { ANVIL } from "../things/stations";
 import { glowOf, PIECE_KINDS, pieceCells, pieceGrip, pieceHeight, type PieceKind, pieceTarget, turnedCells } from "./workpiece";
-
-const TIERS: readonly Tier[] = [1, 2, 3];
-const paint = (draw: (canvas: Canvas) => void, width = 80, height = 90) => {
-  const canvas = new Canvas(width, height, -12, 1 - height);
-  draw(canvas);
-  return canvas.toImage();
-};
-/** Höchste und äußerste deckende Punkte, vom Boden und der linken Kante aus. */
-function boundsOf({ width, height, data }: ReturnType<typeof paint>) {
-  let [left, right, top] = [Infinity, -Infinity, 0];
-  for (let y = 0; y < height; y++) {
-    for (let x = 0; x < width; x++) {
-      if ((data[(y * width + x) * 4 + 3] ?? 0) === 0) continue;
-      [left, right, top] = [Math.min(left, x - 12), Math.max(right, x - 12), Math.max(top, height - y)];
-    }
-  }
-  return { left, right, top };
-}
-const benches = TIERS.map((tier) => boundsOf(paint((canvas) => paintBench(canvas, { x: 0, y: 0 }, tier))));
-const forges = TIERS.map((tier) => boundsOf(paint((canvas) => paintForge(canvas, { x: 0, y: 0 }, tier, { breath: 1 }))));
-
-describe("Entwurf M39: Werkplätze", () => {
-  it("passen in jeder Stufe auf dieselben Felder", () => {
-    expect([BENCH_WIDTH % TILE_SIZE, FORGE_WIDTH % TILE_SIZE]).toEqual([0, 0]);
-    // Umriss und Blasebalg dürfen ein paar Punkte überstehen, ein halbes Feld nicht.
-    for (const [bounds, width] of [[benches, BENCH_WIDTH], [forges, FORGE_WIDTH]] as const) {
-      for (const { left, right } of bounds) {
-        expect(left).toBeGreaterThanOrEqual(-4);
-        expect(right).toBeLessThan(width + TILE_SIZE / 2);
-      }
-    }
-  });
-
-  it("wachsen mit jeder Stufe sichtbar in die Höhe", () => {
-    for (const [first, second, third] of [benches, forges]) {
-      expect((second?.top ?? 0) - (first?.top ?? 0)).toBeGreaterThan(6);
-      expect((third?.top ?? 0) - (second?.top ?? 0)).toBeGreaterThan(4);
-    }
-  });
-
-  it("brennt höher, je heißer das Feuer ist", () => {
-    const top = (tier: Tier, heat: number) => boundsOf(paint((canvas) => paintFire(canvas, { x: 0, y: 0 }, tier, { heat, phase: 0.2 }))).top;
-    for (const tier of TIERS) expect(top(tier, 1)).toBeGreaterThan(top(tier, 0.3) + 2);
-  });
-});
 
 /** Wie ein Stück aussieht, Löcher mitgezählt. */
 const looksOf = (kind: PieceKind, progress: number) => new Set(pieceCells(kind, progress).filter(({ isHole }) => !isHole).map(({ x, y }) => `${x},${y}`));
