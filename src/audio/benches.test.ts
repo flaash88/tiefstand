@@ -9,7 +9,7 @@ import { SOUND_NAMES } from "./sounds";
 const fixture = (station: string, width: number) => ({ id: `${station}-item`, kind: "fixture", sets: "station", bench: { station, width, upgrades: [] } });
 const content = {
   items: [fixture("workbench", 2), fixture("forge", 3), fixture("kitchen", 2), { id: "chest", kind: "fixture", sets: "storage" }],
-  recipes: [{ id: "hook", needs: "workbench" }, { id: "blade", needs: "forge" }, { id: "ladder" }],
+  recipes: [{ id: "hook", station: "harbor" }, { id: "blade", station: "harbor", needs: "forge" }, { id: "ladder", station: "anywhere" }],
 } as unknown as GameContent;
 const station = (id: string, kind: string, x: number) => ({ id, kind: "station", station: kind, item: `${kind}-item`, x, y: 3, level: 1 });
 
