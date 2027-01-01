@@ -36,6 +36,8 @@ export const FLAT_AT = 0.36;
 
 /** Die ersten vier Töne der Titelmelodie, siehe `DRAFTS` in music/drafts.ts, hier rascher. Wann sie kommen, in Sekunden. */
 export const LESSON_TONES = [[493.88, 0], [523.25, 0.42], [783.99, 0.56], [659.26, 0.84]] as const;
+/** Danach ist Platz für den nächsten Ton, der letzte klingt nur noch aus. */
+export const LESSON_SECONDS = 1.5;
 
 /** Dicke Bretter an einem Gelenk. */
 const board = (hertz: number, seconds: number): readonly (readonly [number, number, number])[] => [
@@ -104,17 +106,11 @@ export const SPOIL_SOUNDS: Readonly<Record<SpoilSound, Recipe>> = {
         paint: (track) => {
           track.ring({ gain: 0.9, strike: 0.0015, modes: board(track.vary(215, 0.04), 0.12) });
           track.tone({ from: track.vary(150), to: 74, decay: 0.12, attack: 0.002, gain: 0.8 });
+          // Holz und Eisen in einem Schlag. Als eigener Teil läge der Zahn jedes Mal ein wenig daneben.
+          track.ring({ at: 0.006, gain: 0.5, strike: 0.0008, modes: tooth(track.vary(890, 0.03), 0.09) });
         },
       },
-      {
-        at: LATCH_AT + 0.012,
-        seconds: 0.4,
-        level: 0.5,
-        paint: (track) => {
-          track.ring({ gain: 1, strike: 0.0008, modes: tooth(track.vary(890, 0.03), 0.09) });
-          track.ring({ at: 0.07, gain: 0.4, strike: 0.001, modes: tooth(track.vary(1040, 0.04), 0.05) });
-        },
-      },
+      { at: LATCH_AT + 0.08, seconds: 0.2, level: 0.22, paint: (track) => track.ring({ gain: 1, strike: 0.001, modes: tooth(track.vary(1040, 0.04), 0.05) }) },
     ],
   },
   // Er gibt ein Stück nach und stößt an. Dumpf und ohne Nachklang, man hört das Nein.

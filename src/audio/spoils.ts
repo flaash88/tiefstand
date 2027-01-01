@@ -1,5 +1,6 @@
 import { STEP_SECONDS, type GameHandle, type PlacedId, type TilePos } from "../contracts";
 import type { SoundName } from "./sounds";
+import { LESSON_SECONDS } from "./spoilSounds";
 
 type PlayAt = (name: SoundName, at: { readonly x: number; readonly y: number }, how?: { readonly gain?: number }) => unknown;
 type Play = (name: SoundName, how?: { readonly direct?: "world" }) => unknown;
@@ -17,11 +18,13 @@ const NUDGE = 0.65;
 /** Mit so viel Schwung nach oben, in Feldern pro Sekunde, ist es der lauteste. */
 const HARDEST_BOUNCE = 3;
 
+const middle = ({ x, y }: TilePos) => ({ x: x + 0.5, y: y + 0.5 });
+
 /** Was nach einem Boss bleibt, klingt, wo es steht. Jeder in der Nähe hört es. Gelerntes gilt für alle, darum hören es alle gleich. */
 export function createSpoilEars(game: Pick<GameHandle, "events" | "state">, playAt: PlayAt, play: Play) {
   const { events } = game;
-  const middle = ({ x, y }: TilePos) => ({ x: x + 0.5, y: y + 0.5 });
   const rung = new Map<PlacedId, { readonly tick: number; readonly gain: number }>();
+  let learnedAt = -Infinity;
   const stops = [
     events.on("mementoRung", ({ placed, x, y }) => {
       const { tick } = game.state;
@@ -40,7 +43,14 @@ export function createSpoilEars(game: Pick<GameHandle, "events" | "state">, play
     events.on("tiltStepTipped", (step) => playAt("tilt-tip", middle(step))),
     events.on("tiltStepStuck", (step) => playAt("tilt-stuck", middle(step))),
     events.on("tiltStepRaised", (step) => playAt("tilt-raise", middle(step))),
-    events.on("lessonLearned", () => play("lesson", { direct: "world" })),
+    events.on("lessonLearned", () => {
+      learnedAt = game.state.tick;
+      play("lesson", { direct: "world" });
+    }),
   ];
-  return { destroy: () => stops.forEach((stop) => stop()) };
+  return {
+    /** Wer etwas lernt, bekommt im selben Augenblick sein Stück. Das klingt erst nach der Melodie, in so vielen Sekunden. */
+    giftDelay: () => (game.state.tick === learnedAt ? LESSON_SECONDS : 0),
+    destroy: () => stops.forEach((stop) => stop()),
+  };
 }

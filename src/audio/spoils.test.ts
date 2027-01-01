@@ -10,7 +10,7 @@ import { DRAFTS, melodyOf } from "./music/drafts";
 import { levelOf, partsOf, renderPart, takesOf, type SoundName } from "./sounds";
 import { hertzOf } from "./music/score";
 import { createSpoilEars } from "./spoils";
-import { FLAT_AT, LATCH_AT, LESSON_TONES, MEMENTO_TONES } from "./spoilSounds";
+import { FLAT_AT, LATCH_AT, LESSON_SECONDS, LESSON_TONES, MEMENTO_TONES } from "./spoilSounds";
 import { createBand, type Samples } from "./synth";
 
 const RATE = 44_100;
@@ -45,11 +45,11 @@ const strengthAt = (samples: Samples, hertz: number) => {
 function shelf() {
   const events = createEventBus();
   let tick = 500;
-  let placed: GameState["placed"] = [];
+  let things: GameState["placed"] = [];
   const heard: { readonly name: string; readonly x: number; readonly y: number; readonly gain: number }[] = [];
   const everywhere: [string, unknown][] = [];
   const ears = createSpoilEars(
-    { events, get state() { return { tick, placed } as GameState; } },
+    { events, get state() { return { tick, placed: things } as GameState; } },
     (name, { x, y }, how) => heard.push({ name, x, y, gain: how?.gain ?? 1 }),
     (name, how) => everywhere.push([name, how?.direct]),
   );
@@ -58,7 +58,7 @@ function shelf() {
     everywhere,
     ears,
     emit: <K extends keyof GameEventMap>(name: K, payload: GameEventMap[K]) => events.emit({ name, payload } as GameEvent),
-    lie: (things: GameState["placed"]) => void (placed = things),
+    lie: (placed: GameState["placed"]) => void (things = placed),
     ring: (placed = "m", x = 8) => events.emit({ name: "mementoRung", payload: { player: "a", x, y: 4, placed, from: 1 } } as GameEvent),
     wait: (seconds: number) => void (tick += Math.round(seconds * TICKS_PER_SECOND)),
   };
@@ -233,5 +233,15 @@ describe("Etwas gelernt", () => {
     emit("lessonLearned", { player: "b", boss: "shellback", option: "released" });
     expect(everywhere).toEqual([["lesson", "world"]]);
     expect(heard).toEqual([]);
+  });
+
+  it("das Stück dazu klingt erst nach der Melodie, ein Geschenk sonst sofort", () => {
+    const { ears, emit, wait } = shelf();
+    expect(ears.giftDelay()).toBe(0);
+    emit("lessonLearned", { player: "b", boss: "shellback", option: "released" });
+    expect(ears.giftDelay()).toBe(LESSON_SECONDS);
+    expect(LESSON_SECONDS).toBeGreaterThan(LESSON_TONES[3][1] + 0.5);
+    wait(0.1);
+    expect(ears.giftDelay()).toBe(0);
   });
 });

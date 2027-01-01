@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { GameEvent, GameEventMap, GameState } from "../contracts";
 import { createEventBus } from "../core/eventBus";
 import { loadContent } from "../engine/content";
-import { createHomeEars, setSound, turnSound } from "./home";
+import { createHomeEars, materialOfPlaced, setSound, turnSound } from "./home";
 import { HOME_SOUNDS } from "./homeSounds";
 import { SOUND_NAMES } from "./sounds";
 
@@ -54,6 +54,15 @@ describe("Was man selbst gebaut hat, klingt", () => {
       h.emit("fixtureTaken", { player: "a", x: 1, y: 1, placed: "k", item });
       expect(h.heard.map(([name]) => name)).toEqual([sets === "lureStone" ? "hit-stone" : "hit-wood", "home-pack"]);
     }
+  });
+
+  it("beim Abbauen klopft es auf das, woraus es ist, am Steg auf jedem seiner Felder", () => {
+    const at = { id: "k", x: 4, y: 2 };
+    const state = (thing: object) => ({ placed: [thing] }) as unknown as GameState;
+    const step = state({ ...at, kind: "tiltStep", item: "tilt-step", side: 1, fields: 3, drop: 0 });
+    for (const x of [4, 5, 6]) expect(materialOfPlaced(step, { x, y: 2 })).toBe("wood");
+    expect(materialOfPlaced(step, { x: 7, y: 2 })).toBeNull();
+    expect(materialOfPlaced(state({ ...at, kind: "lureStone", item: "lure-stone" }), at)).toBe("stone");
   });
 
   it("nach dem Ende ist Ruhe", () => {

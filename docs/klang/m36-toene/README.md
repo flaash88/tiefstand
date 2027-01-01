@@ -16,7 +16,7 @@ Gerechnet mit dem Mischpult des Spiels, samt Meer, Schritten und Zügen, insgesa
 | 0:08 | er kippt und rastet ein |
 | 0:10 | zurückgestellt |
 | 0:11 | er klemmt |
-| 0:13 | etwas gelernt |
+| 0:13 | etwas gelernt, danach das Stück dazu |
 | 0:17 | unter Wasser: der Stein schlägt oben auf |
 | 0:19 | unter Wasser: der Kipptritt rastet ein |
 

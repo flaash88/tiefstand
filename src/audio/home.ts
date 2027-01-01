@@ -1,6 +1,7 @@
-import type { GameHandle, PlacedId, TileId } from "../contracts";
+import type { GameHandle, GameState, PlacedId, TileId, TilePos } from "../contracts";
 import { createLids } from "../art/things/lids";
-import type { SoundName } from "./sounds";
+import { placedAt } from "../core/placed";
+import type { Material, SoundName } from "./sounds";
 
 type PlayAt = (name: SoundName, at: { readonly x: number; readonly y: number }, how?: { readonly gain?: number; readonly pitch?: number }) => unknown;
 
@@ -32,6 +33,14 @@ const FURNITURE: Readonly<Record<string, SetDown>> = {
   "lure-stone": { name: "hit-stone", pitch: 0.8, gain: 1.1 },
   "limeback-memento": wooden,
 };
+
+/** Beim Abbauen klopft es auf Holz. Alles andere klingt nach Fels. */
+const WOODEN: ReadonlySet<string> = new Set(["chest", "tilt-step", "limeback-memento"]);
+/** Woraus ist, was hier aufgestellt ist? `null`: Hier steht nichts. */
+export function materialOfPlaced(state: GameState, at: TilePos): Material | null {
+  const thing = placedAt(state, at);
+  return thing ? (WOODEN.has(thing.item) ? "wood" : "stone") : null;
+}
 
 const middle = (x: number, y: number) => ({ x: x + 0.5, y: y + 0.5 });
 
