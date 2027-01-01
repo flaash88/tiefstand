@@ -446,7 +446,7 @@ export class WorldScene extends Phaser.Scene {
     const standing = targetTile && placedAt(this.session.state, targetTile);
     const isTaken = targetTile !== null && (standing !== undefined || world.tileAt(targetTile.x, targetTile.y) !== null);
     const built = preview && (preview.tiles || !isTaken) ? preview : null;
-    const width = built ? built.width : standing?.kind === "station" ? standing.width : 1;
+    const width = built ? built.width : standing?.kind === "station" && standing.x === targetTile?.x ? standing.width : 1;
     this.stations.showPreview(built !== null && markedTile(focus, true) !== null);
     // Wie der Steg läge, zeigt `SpoilsLayer`.
     if (preview?.step) this.target.hide();

@@ -2,7 +2,7 @@
 import { WORKBENCH, type FixtureDef, type GameContent, type GameState, type ItemId, type SlotStack, type TilePos } from "../contracts";
 import { benchesOf, stationAt } from "./benches";
 import { isInHarborAt, occupiesTile, spawnPoint } from "./objects";
-import { reachesPlaced, spread } from "./placed";
+import { benchOf, holdsPlaced, reachesPlaced, spread, standingOn } from "./placed";
 import type { World } from "./world";
 
 export function unusedId(name: string, others: readonly { readonly id: string }[]): string {
@@ -48,14 +48,35 @@ function isSomewhere({ players, placed = [], drops = [] }: GameState, item: Item
 }
 
 /**
+ * Passt ein Werkplatz nach einem Update nicht mehr an seinen Ort, kommt er in den Hafen. Ist auch dort kein Platz, liegt er mit
+ * seiner Stufe da, wo man aufwacht.
+ */
+export function withRoomForBenches(content: GameContent, before: GameState, world: World): GameState {
+  let state = before;
+  for (const thing of benchesOf(before)) {
+    const { placed = [] } = state;
+    const rest = { ...state, placed: placed.filter(({ id }) => id !== thing.id) };
+    const fits = standingOn(thing).every((at) => world.isInside(at.x, at.y) && !world.isSolid(at.x, at.y) && !holdsPlaced(rest, at));
+    if (fits || !benchOf(content, thing.item)) continue;
+    const at = harborTile(content, rest, world, thing.width);
+    const upgrades = thing.level - 1;
+    state = at
+      ? { ...state, placed: placed.map((other) => (other.id === thing.id ? { ...thing, ...at } : other)) }
+      : layAtSpawn(content, rest, [{ item: thing.item, count: 1, ...(upgrades > 0 && { piece: { upgrades } }) }]);
+  }
+  return state;
+}
+
+/**
  * Jede Welt hat von Anfang an eine Werkbank. Ein Stand aus der Zeit davor findet sie vor. Verloren gehen kann sie nicht, also fehlt sie
- * nur dort.
+ * nur dort. Ein Übungsraum ohne Hafen hat keine.
  */
 export function withWorkbench(content: GameContent, state: GameState, world: World): GameState {
+  const { workbench, objects } = content.map;
+  if (!workbench && !objects.some(({ kind }) => kind === "harbor")) return state;
   const def = content.items.find((item): item is FixtureDef => item.kind === "fixture" && item.bench?.station === WORKBENCH);
   if (!def?.bench || benchesOf(state).some(({ station }) => station === WORKBENCH) || isSomewhere(state, def.id)) return state;
   const { bench, id: item } = def;
-  const { workbench } = content.map;
   const at = workbench && spread(workbench, bench.width).every((field) => isFree(content, state, world, field)) ? workbench : harborTile(content, state, world, bench.width);
   if (!at) return layAtSpawn(content, state, [{ item, count: 1 }]);
   const { placed = [] } = state;

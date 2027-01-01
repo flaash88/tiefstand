@@ -8,6 +8,7 @@ const benches: readonly ItemDef[] = [
   { id: "workbench", kind: "fixture", sets: "station", takeSeconds: 0.5, bench: { station: WORKBENCH, width: 2, upgrades: [{ cost: [{ item: "chalk", count: 3 }] }, { cost: [{ item: "chalk", count: 9 }] }] } },
   { id: "forge", kind: "fixture", sets: "station", takeSeconds: 0.5, bench: { station: "forge", width: 3, upgrades: [] } },
   { id: "chest", kind: "fixture", sets: "storage", takeSeconds: 0.5 },
+  { id: "stone", kind: "fixture", sets: "lureStone", takeSeconds: 0.5, lure: { pushSpeed: 2.6, hearing: 10, seconds: 6 } },
   { id: "camp", kind: "fixture", sets: "restPlace" },
   { id: "hook", kind: "weapon", slot: "melee", light: { kind: "strike", windupSeconds: 0.1, activeSeconds: 0.1, recoverSeconds: 0.2, damage: 10, reach: 3, knockback: 6 }, heavy: { kind: "strike", windupSeconds: 0.1, activeSeconds: 0.1, recoverSeconds: 0.2, damage: 10, reach: 3, knockback: 6 } },
 ];
@@ -84,6 +85,22 @@ describe("Werkplatz aufstellen", () => {
     expect(g.focus().buildPreview).toMatchObject({ at: { x: 21, y: 3 }, problem: null });
   });
 
+  const WALLS = "................###......###............";
+  const between = (x: number) => yard({ x, y: 4 }, content([WALLS, WALLS, WALLS, WALLS, GROUND]));
+
+  it("weicht auch einer Wand links aus und steht nie im Fels", () => {
+    const g = between(20.5);
+    g.patchPlayer("a", { inventory: bag({ item: "forge", count: 1 }) });
+    put(g, "forge", { x: 19.5, y: 3.5 });
+    expect(stations(g.state())[1]).toMatchObject({ x: 19, width: 3 });
+  });
+
+  it.each([[19.5, "left"], [20.5, "left"], [23.5, "right"], [24.5, "right"]] as const)("nennt auch ohne Maus den Grund vor einer Wand: %s %s", (x, facing) => {
+    const g = between(x);
+    g.patchPlayer("a", { facing, inventory: bag({ item: "forge", count: 1 }), selectedPlaceable: "forge" });
+    expect(g.focus().buildPreview?.problem).toBe("occupied");
+  });
+
   it.each([
     ["ohne festen Boden unter jedem Feld", "noSupport", ["######################..################"], 100],
     ["nur im Trockenen", "wet", [GROUND], 1],
@@ -128,6 +145,20 @@ describe("Werkplatz versetzen und ausbauen", () => {
     g.patchPlayer("a", { position: { x: 20.5, y: 4 } });
     put(g, "workbench");
     expect(stations(g.state())).toEqual([expect.objectContaining({ x: 21, level: 2 })]);
+  });
+
+  it("kommt weg, wenn man auf ihn zeigt, auch wenn vorn auf ihm ein Stein liegt", () => {
+    const g = yard({ x: 19.5, y: 4 });
+    g.patchPlayer("a", { inventory: bag({ item: "stone", count: 1 }, { item: "forge", count: 1 }) });
+    put(g, "stone", { x: 21.5, y: 3.5 });
+    put(g, "forge", { x: 25.5, y: 3.5 });
+    const isShort = () => (g.state().placed ?? []).some((thing) => thing.kind === "lureStone" && thing.position.x < 23.3);
+    for (let n = 0; n < 600 && isShort(); n++) g.step({ a: { moveX: 1 } });
+    g.run(1.5, {});
+    expect((g.state().placed ?? []).find(({ kind }) => kind === "lureStone")?.x).toBe(24);
+    g.patchPlayer("a", { position: { x: 27.6, y: 4 }, facing: "left" });
+    g.run(0.6, { a: { mine: true, aim: { x: 26.5, y: 3.5 } } });
+    expect(g.counts()).toEqual({ forge: 1 });
   });
 
   it("nimmt von zweien zuerst den besseren aus der Tasche", () => {
@@ -280,5 +311,48 @@ describe("Alte Stände", () => {
   it("richten sich nach den heutigen Inhalten, wenn sich Breite oder Stufen geändert haben", () => {
     const [bench] = stations(reload(content(), ({ placed = [] }) => ({ placed: placed.map((thing) => ({ ...thing, level: 9, width: 1 })) })));
     expect(bench).toMatchObject({ level: 3, width: 2 });
+  });
+
+  const update = (placed: readonly PlacedState[], before: GameContent, now = before) => {
+    const state = testGame(before, ["solo"]).state();
+    const loaded = readSave(writeSave({ ...state, placed: [...placed] }, ""), now);
+    return "state" in loaded ? loaded.state : state;
+  };
+  const bench = (x: number, more: Partial<StationState> = {}): StationState => ({ id: "bank", kind: "station", item: "workbench", station: WORKBENCH, x, y: 3, width: 2, level: 1, ...more });
+  const wider = (used: GameContent): GameContent => ({
+    ...used,
+    items: used.items.map((item) => (item.kind === "fixture" && item.id === "workbench" && item.bench ? { ...item, bench: { ...item.bench, width: 3 } } : item)),
+  });
+
+  it("rücken einen Werkplatz an einen freien Ort, wenn er nicht mehr passt, und nie in die Wand", () => {
+    const walled = content([AIR, AIR, AIR, "..#...#.................................", GROUND]);
+    expect(stations(update([bench(4)], walled, wider(walled)))).toEqual([bench(3, { width: 3 })]);
+  });
+
+  it("rücken ihn auch weg, wenn er breiter wird und daneben schon etwas steht", () => {
+    const chest: PlacedState = { id: "c", kind: "storage", item: "chest", x: 6, y: 3, inventory: { counts: { chalk: 5 } } };
+    const { placed = [] } = update([bench(4), chest], content(), wider(content()));
+    expect(placed.find(({ id }) => id === "c")).toMatchObject({ x: 6 });
+    const [moved] = stations({ placed });
+    expect(moved).toMatchObject({ id: "bank", width: 3 });
+    expect([0, 1, 2, 3]).toContain(moved?.x);
+  });
+
+  it("legen ihn mit seiner Stufe hin, wenn nirgends Platz ist", () => {
+    const cramped = content([AIR, AIR, AIR, "..#..#.#................................", GROUND]);
+    const state = update([bench(3, { level: 3 })], cramped, wider(cramped));
+    expect(stations(state)).toEqual([]);
+    expect(state.drops?.map(({ stack }) => stack)).toEqual([{ item: "workbench", count: 1, piece: { upgrades: 2 } }]);
+  });
+
+  it("halten eine unsinnige Breite aus", () => {
+    const state = update([bench(4), bench(12, { id: "x", item: "gone", width: 9e15 })], content());
+    expect(stations(state).map(({ id, x, width }) => [id, x, width])).toEqual([["bank", 4, 2], ["x", 12, 1]]);
+  });
+
+  it("bekommen keine Werkbank, wo es keinen Hafen gibt", () => {
+    const { workbench: _, ...map } = content().map;
+    const state = testGame({ ...content(), map: { ...map, objects: map.objects.filter(({ kind }) => kind !== "harbor") } }).state();
+    expect([stations(state), state.drops ?? []]).toEqual([[], []]);
   });
 });

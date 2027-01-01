@@ -14,7 +14,6 @@
     "reach": 2,
     "buildReach": 6
   },
-  "stationReach": 8,
   "bag": {
     "slots": 24,
     "storageSlots": 24,

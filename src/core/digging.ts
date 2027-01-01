@@ -114,10 +114,11 @@ function mineTarget(content: GameContent, state: GameState, world: World, player
     // Mit dem Boden geht auch der Bewuchs, also darf er ebenfalls nicht geschützt sein.
     return [{ at, def }, ...growthOn(world, at)].every((loosened) => mayChange(content.map, loosened.at, loosened.def.id));
   };
-  /** Was mehrere Felder breit ist, gilt überall als dasselbe Ziel. */
+  /** Was mehrere Felder breit ist, gilt überall als dasselbe Ziel. Liegt vorn noch ein Stein darauf, zählt das gezeigte Feld. */
   const wholeOf = (at: TilePos): TilePos => {
     const thing = placedAt(state, at);
-    return thing?.kind === "station" ? { x: thing.x, y: thing.y } : baseOf(world, at);
+    if (thing?.kind !== "station") return baseOf(world, at);
+    return placedAt(state, thing) === thing ? { x: thing.x, y: thing.y } : at;
   };
   const aimed = aimedTile(content, world, player, content.tuning.player.reach);
   if (aimed !== undefined) return aimed && isMineable(aimed) ? { at: wholeOf(aimed), needsPress: isFitted(aimed) } : null;
@@ -186,7 +187,9 @@ export function buildPreview(content: GameContent, state: GameState, world: Worl
   }
   // Nach links reicht es von der Figur weg, nicht durch sie hindurch.
   const shift = player.facing === "left" ? width - 1 : 0;
-  const open = ownChoices(content, player, buildReach).map(({ x, y }) => ({ x: x - shift, y })).filter((at) => world.isInside(at.x, at.y) && world.tileAt(at.x, at.y) === null);
+  const open = ownChoices(content, player, buildReach)
+    .filter((at) => world.isInside(at.x, at.y) && world.tileAt(at.x, at.y) === null)
+    .map(({ x, y }) => ({ x: x - shift, y }));
   const line = player.control.building ? open.filter((at) => continues(player, at)) : open;
   // Ein Steg geht von der Wand unter den Füßen aus. Erst wenn dort keiner hält, nimmt man die gegenüber.
   const ahead = player.facing === "left" ? -1 : 1;
@@ -202,7 +205,7 @@ function continues({ control: { building, lastInput } }: PlayerState, at: TilePo
   return stickDirection(lastInput.moveY) === 0 ? dy === 0 && dx === 1 : dx === 0 && dy === 1;
 }
 
-/** Prüft ein offenes Feld. `null`: Dort lässt sich bauen. Der wichtigste Grund kommt zuerst. */
+/** Prüft ein Feld und alle, die das Bauteil sonst noch braucht. `null`: Dort lässt sich bauen. Der wichtigste Grund kommt zuerst. */
 function problemsOf(content: GameContent, state: GameState, world: World, player: PlayerState): ((at: TilePos) => BuildProblem | null) | null {
   const item = content.items.find(({ id }) => id === player.selectedPlaceable);
   const tile = placedTile(content, player);
@@ -224,7 +227,9 @@ function problemsOf(content: GameContent, state: GameState, world: World, player
   };
   const tilt = item && tiltOf(content, item.id);
   const width = benchOf(content, player.selectedPlaceable)?.width ?? 1;
+  const isTaken = ({ x, y }: TilePos) => !world.isInside(x, y) || world.tileAt(x, y) !== null;
   return (at) => {
+    if (isTaken(at)) return "occupied";
     const problem = problemAt(at, tile);
     if (problem) return problem;
     // Nur sein Ende muss man sehen, den Rest schiebt man zur Wand.
@@ -232,13 +237,13 @@ function problemsOf(content: GameContent, state: GameState, world: World, player
     const upper = tile?.carries === undefined ? undefined : content.tiles.find(({ id }) => id === tile.carries);
     if (upper) {
       const above = { x: at.x, y: at.y - 1 };
-      if (!world.isInside(above.x, above.y) || world.tileAt(above.x, above.y) !== null) return "occupied";
+      if (isTaken(above)) return "occupied";
       const obstacle = problemAt(above, upper);
       if (obstacle) return obstacle;
     }
     const fields = spread(at, width);
     for (const field of fields.slice(1)) {
-      if (!world.isInside(field.x, field.y) || world.tileAt(field.x, field.y) !== null) return "occupied";
+      if (isTaken(field)) return "occupied";
       const obstacle = problemAt(field, undefined, true);
       if (obstacle) return obstacle;
     }

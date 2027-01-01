@@ -75,7 +75,7 @@ import { fitBundles } from "./bundles";
 import { fitDrops } from "./drops";
 import { stationAt } from "./benches";
 import { fitBags } from "./fitBags";
-import { withWorkbench } from "./harborRoom";
+import { withRoomForBenches, withWorkbench } from "./harborRoom";
 import { withKnownRecipes } from "./learning";
 import { benchOf, standingOn } from "./placed";
 import { fitFighter } from "./fighter";
@@ -120,7 +120,8 @@ export function readSave(text: string, content: GameContent): LoadResult {
     strand(step, "loaded");
     giveMarks(step);
     moveIn(step, true);
-    const state = withKnownRecipes(content, withWorkbench(content, step.state, simulation.worldOf(step.state)));
+    const world = simulation.worldOf(step.state);
+    const state = withKnownRecipes(content, withWorkbench(content, withRoomForBenches(content, step.state, world), world));
     // Was trotz allem nicht spielbar ist, soll hier auffallen und nicht mitten im Spiel.
     simulation.step(state, { inputs: [], commands: [] });
     simulation.focusOf(state, SOLO_PLAYER);
@@ -179,7 +180,9 @@ function fitToContent(state: GameState, content: GameContent, worldOf: (state: G
   /** Nichts Aufgestelltes geht verloren, schon gar kein volles Lager. */
   const fitPlaced = (before: PlacedState): PlacedState => {
     const bench = benchOf(content, before.item);
-    const thing = before.kind === "station" && bench ? stationAt({ ...before, bench }, before, before.level) : before;
+    // Ob ein Werkplatz hier noch passt, prüft `withRoomForBenches`.
+    if (before.kind === "station" && bench) return stationAt({ ...before, bench }, before, before.level);
+    const thing: PlacedState = before.kind === "station" ? { ...before, width: 1 } : before;
     const isFree = thing.kind === "lureStone" ? !overlapsSolid(thing.position, world, { width: 1, height: 1 }) : standingOn(thing).every(({ x, y }) => isOpen(x, y));
     const at = { x: Math.floor(harbor.x), y: lastTile(harbor.y) };
     return {

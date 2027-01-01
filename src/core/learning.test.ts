@@ -7,6 +7,8 @@ import { testGame } from "./testGame";
 const benches: readonly ItemDef[] = [
   { id: "workbench", kind: "fixture", sets: "station", takeSeconds: 0.5, bench: { station: WORKBENCH, width: 2, upgrades: [{ cost: [{ item: "chalk", count: 1 }] }] } },
   { id: "forge", kind: "fixture", sets: "station", takeSeconds: 0.5, bench: { station: "forge", width: 3, upgrades: [] } },
+  { id: "chest", kind: "fixture", sets: "storage", takeSeconds: 0.5 },
+  { id: "sack", kind: "bag", slots: 30 },
 ];
 const recipe = (id: string, learnedBy?: RecipeWay, more: Partial<RecipeDef> = {}): RecipeDef => ({ id, station: "anywhere", cost: [{ item: "chalk", count: 1 }], result: { item: id, count: 1 }, ...(learnedBy && { learnedBy }), ...more });
 const plan: MapObject = { id: "plan", kind: "blueprint", look: "plan", x: 9, y: 3 };
@@ -64,12 +66,40 @@ describe("Rezepte lernen", () => {
     expect(g.counts("a")).toEqual({ ore: 1, rail: 1 });
   });
 
-  it("nie mehr als sechs auf einmal", () => {
-    const g = testGame(content(["ladder", "block", "hatch", "plank", "door", "sign", "rail"].map((id) => recipe(id, { by: "material", item: "ore" }))));
+  const SEVEN = ["ladder", "block", "hatch", "plank", "door", "sign", "rail"];
+
+  it("meldet nie mehr als sechs auf einmal, gelernt ist aber gleich alles", () => {
+    const g = testGame(content(SEVEN.map((id) => recipe(id, { by: "material", item: "ore" }))));
     g.give("a", { ore: 1 });
     g.step();
-    g.step();
     expect(g.heard("recipesLearned").map(({ recipes }) => recipes.length)).toEqual([6, 1]);
+    expect(learned(g.state())).toEqual(SEVEN);
+  });
+
+  it("auch von einem Stoff, der im selben Schritt wieder weg ist", () => {
+    const g = testGame(content([recipe("ladder"), recipe("sign", undefined, { cost: [{ item: "ladder", count: 1 }] }), recipe("rail", { by: "material", item: "ladder" })]));
+    g.give("a", { chalk: 1 });
+    g.step({}, ["ladder", "sign"].map((id) => ({ player: "a", command: { type: "craft", recipe: id } as const })));
+    expect(g.counts()).toEqual({ sign: 1 });
+    expect(learned(g.state())).toEqual(["rail"]);
+  });
+
+  it("nennt den, der den Werkplatz ausgebaut hat, auch wenn jemand zugleich etwas anderes hinstellt", () => {
+    const g = testGame(content([recipe("rail", { by: "station" }, { level: 2 })]), ["a", "b"]);
+    g.give("a", { chalk: 1 });
+    g.give("b", { chest: 1 });
+    g.patchPlayer("b", { position: { x: 10.5, y: 4 } });
+    g.command("b", { type: "selectPlaceable", item: "chest" });
+    g.step({ b: { build: true } }, [{ player: "a", command: { type: "upgradeStation", placed: g.state().placed?.[0]?.id ?? "", level: 2 } }]);
+    expect(g.heard("fixtureBuilt")).toHaveLength(1);
+    expect(g.heard("recipesLearned")).toEqual([{ player: "a", recipes: ["rail"], by: "station" }]);
+  });
+
+  it("mit einer Tasche, die man gleich trägt", () => {
+    const g = testGame(content([recipe("sack", { by: "blueprint", object: "plan", place: "cave" })], [plan]));
+    g.patchPlayer("a", { bag: "sack" });
+    g.step();
+    expect(learned(g.state())).toEqual(["sack"]);
   });
 
   it("vom Bauplan an der Wand, und danach bietet er nichts mehr an", () => {
@@ -105,5 +135,21 @@ describe("Rezepte in alten Ständen", () => {
     const state = "state" in loaded ? loaded.state : before;
     expect(learned(state)).toEqual(["plank", "rail", "sign"]);
     expect(testGame(used).simulation.step(state, { inputs: [], commands: [] }).events).toEqual([]);
+  });
+
+  it("kennt auch, was schon dasteht, verbaut ist oder getragen wird", () => {
+    const way: RecipeWay = { by: "material", item: "ore" };
+    const used = content(["chest", "ladder", "sack", "rail"].map((id) => recipe(id, way)));
+    const before = testGame(used, ["solo"]).state();
+    const { learned: _, ...progress } = before.progress;
+    const old: GameState = {
+      ...before,
+      progress,
+      placed: [...(before.placed ?? []), { id: "c", kind: "storage", item: "chest", x: 7, y: 3, inventory: { counts: {} } }],
+      tileChanges: [{ x: 12, y: 3, tile: "ladder" }],
+      players: before.players.map((player) => ({ ...player, bag: "sack" })),
+    };
+    const loaded = readSave(writeSave(old, ""), used);
+    expect("state" in loaded && learned(loaded.state)).toEqual(["chest", "ladder", "sack"]);
   });
 });

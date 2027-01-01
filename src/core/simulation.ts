@@ -76,6 +76,12 @@ export interface Simulation {
 
 const NO_FOCUS: PlayerFocus = { targetTile: null, miningProgress: 0, nearbyObject: null, aimedObject: null, inHarbor: false };
 
+/** Was ein Befehl bringt, kann der nächste schon verbrauchen. Gelernt ist es trotzdem. */
+function obeyAndLearn(step: Step, command: PlayerCommand): void {
+  runCommand(step, command);
+  learnRecipes(step);
+}
+
 export function createSimulation(content: GameContent): Simulation {
   const { map, tiles, tuning } = content;
   const worldOf = createWorld(map, tiles);
@@ -157,14 +163,13 @@ export function createSimulation(content: GameContent): Simulation {
 
     obey(state, commands) {
       const step: Step = { content, worldOf, events: [], state: unpack(content, state) };
-      for (const command of commands) runCommand(step, command);
-      learnRecipes(step);
+      for (const command of commands) obeyAndLearn(step, command);
       return step;
     },
 
     step(before, { inputs, commands }) {
       const step: Step = { content, worldOf, events: [], state: unpack(content, before) };
-      for (const command of commands) runCommand(step, command);
+      for (const command of commands) obeyAndLearn(step, command);
 
       const inputOf = new Map(inputs.map(({ player, input }) => [player, input]));
       for (const player of step.state.players) {
