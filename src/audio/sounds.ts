@@ -10,6 +10,7 @@ import { LOOT_SOUNDS, type LootSound } from "./lootSounds";
 import { bubble, chime, clink, debris, groanWood, shimmer, type Part, type Recipe } from "./matter";
 import { OAR_SOUNDS, type OarSound } from "./oarSounds";
 import { OPENING_RECIPES, type OpeningSound } from "./openingSounds";
+import { SMITH_SOUNDS, type SmithSound } from "./smithSounds";
 import { SPOIL_SOUNDS, type SpoilSound } from "./spoilSounds";
 import { render, type Samples } from "./synth";
 
@@ -78,7 +79,8 @@ export type SoundName =
   | HomeSound
   | BasinSound
   | SpoilSound
-  | BenchSound;
+  | BenchSound
+  | SmithSound;
 
 const RECIPES: Readonly<Record<SoundName, Recipe>> = {
   // Schritte: Ferse, Ballen, und was darunter nachgibt. Weich angesetzt, nie wie ein Schlag.
@@ -867,6 +869,7 @@ const RECIPES: Readonly<Record<SoundName, Recipe>> = {
   ...BASIN_SOUNDS,
   ...SPOIL_SOUNDS,
   ...BENCH_SOUNDS,
+  ...SMITH_SOUNDS,
 };
 
 export const SOUND_NAMES = Object.keys(RECIPES) as SoundName[];

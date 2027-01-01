@@ -22,6 +22,7 @@ import { isMourning } from "./mourning";
 import { createOpening, createOpeningDesk, MELODY, type Opening, type OpeningPlayer } from "./opening";
 import { OPENING_RECIPES, type OpeningSound } from "./openingSounds";
 import { materialOf, type SoundName } from "./sounds";
+import { createSmithEars } from "./smith";
 import { createSpoilEars } from "./spoils";
 import { createStage, type Placement, type Sounding, type Stage } from "./stage";
 import { listen, type Surroundings } from "./surroundings";
@@ -295,7 +296,8 @@ export const mountAudio: MountAudio = (game) => {
     }),
     // Alles auf einmal wieder da, das klingt wie ein Geschenk.
     events.on("bundleCollected", ({ player }) => player === game.localPlayer && collected("gift")),
-    events.on("itemCrafted", ({ player }) => player === game.localPlayer && play("craft")),
+    // Wer selbst schmiedet, hört am Ende sein Stück. Der Knopf hat seinen eigenen Ton.
+    events.on("itemCrafted", ({ player }) => player === game.localPlayer && !smithing.isAtWork(player) && play("craft")),
     events.on("stationBuilt", ({ player }) => player === game.localPlayer && play("station-built")),
     events.on("waterLoweringStarted", ({ sluice }) => {
       const gate = game.content.map.objects.find(({ id }) => id === sluice);
@@ -323,7 +325,8 @@ export const mountAudio: MountAudio = (game) => {
   const boss = createBossEars(game, { at: playAt, own: play });
   const loot = createLootEars(game, play);
   const home = createHomeEars(game, playAt);
-  const benches = createBenchEars(game, playAt, random);
+  const smithing = createSmithEars(game, playAt);
+  const benches = createBenchEars(game, playAt, random, smithing.isAtWork);
   const basins = createBasinEars(game, playAt);
   const spoils = createSpoilEars(game, playAt, play);
   /** Wie ernst es gerade ist. Danach richtet sich der Rhythmus. */
@@ -521,6 +524,7 @@ export const mountAudio: MountAudio = (game) => {
     loot.update();
     home.update();
     benches.update();
+    smithing.update();
     basins.update();
     murmur(now, Math.min(1, (now - heardAt) / 1000));
     heardAt = now;
@@ -581,6 +585,7 @@ export const mountAudio: MountAudio = (game) => {
       boss.stop();
       home.destroy();
       benches.destroy();
+      smithing.destroy();
       basins.destroy();
       spoils.destroy();
       void context?.close().catch(() => {});
