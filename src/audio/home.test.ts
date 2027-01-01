@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { GameEvent, GameEventMap, GameState } from "../contracts";
 import { createEventBus } from "../core/eventBus";
-import { createHomeEars, setSound, turnSound } from "./home";
+import { loadContent } from "../engine/content";
+import { createHomeEars, materialOfPlaced, setSound, turnSound } from "./home";
 import { HOME_SOUNDS } from "./homeSounds";
 import { SOUND_NAMES } from "./sounds";
 
@@ -36,12 +37,32 @@ describe("Was man selbst gebaut hat, klingt", () => {
     expect(h.heard.map(([name]) => name)).toEqual(["chest-open", "chest-store", "chest-shut"]);
   });
 
-  it("Aufstellen und Abbauen hört man, aber nur bei Truhe und Rastplatz", () => {
+  it("Aufstellen und Abbauen hört man, der Keil hat dafür sein eigenes Ereignis", () => {
     const h = house();
     h.emit("fixtureBuilt", { player: "a", x: 1, y: 1, placed: "t", item: "chest" });
     h.emit("fixtureTaken", { player: "a", x: 1, y: 1, placed: "t", item: "rest-place" });
     h.emit("fixtureBuilt", { player: "a", x: 1, y: 1, placed: "k", item: "deflector-wedge" });
     expect(h.heard.map(([name]) => name)).toEqual(["chest-shut", "home-pack"]);
+  });
+
+  it("was nach einem Boss dazukommt, hört man beim Hinstellen und beim Einpacken, jedes nach seinem Material", () => {
+    const { items } = loadContent();
+    for (const sets of ["tiltStep", "lureStone", "memento"] as const) {
+      const item = items.find((def) => def.kind === "fixture" && def.sets === sets)?.id;
+      const h = house();
+      h.emit("fixtureBuilt", { player: "a", x: 1, y: 1, placed: "k", item });
+      h.emit("fixtureTaken", { player: "a", x: 1, y: 1, placed: "k", item });
+      expect(h.heard.map(([name]) => name)).toEqual([sets === "lureStone" ? "hit-stone" : "hit-wood", "home-pack"]);
+    }
+  });
+
+  it("beim Abbauen klopft es auf das, woraus es ist, am Steg auf jedem seiner Felder", () => {
+    const at = { id: "k", x: 4, y: 2 };
+    const state = (thing: object) => ({ placed: [thing] }) as unknown as GameState;
+    const step = state({ ...at, kind: "tiltStep", item: "tilt-step", side: 1, fields: 3, drop: 0 });
+    for (const x of [4, 5, 6]) expect(materialOfPlaced(step, { x, y: 2 })).toBe("wood");
+    expect(materialOfPlaced(step, { x: 7, y: 2 })).toBeNull();
+    expect(materialOfPlaced(state({ ...at, kind: "lureStone", item: "lure-stone" }), at)).toBe("stone");
   });
 
   it("nach dem Ende ist Ruhe", () => {

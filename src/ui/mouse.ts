@@ -17,8 +17,11 @@ export interface MouseOptions {
   isWorld(target: EventTarget | null): boolean;
   /** Rechenschritte des Spiels. Erst nach dem nächsten weiß es, was an einer neuen Stelle liegt. */
   tick(): number;
-  /** Was ein Rechtsklick an der Stelle heißt, auf die das Spiel zuletzt gezielt hat. */
-  rightAction(): Action;
+  /**
+   * Was ein Rechtsklick an der Stelle heißt, auf die das Spiel zuletzt gezielt hat. Mit `at` wirkt er dort statt am Mauszeiger, etwa
+   * auf dem Feld des Dings, dessen Bild daneben hinausragt.
+   */
+  rightAction(): { readonly action: Action; readonly at?: Vec2 | null };
   turnWheel(direction: 1 | -1): void;
   /** Jemand spielt mit der Maus. */
   onUse(): void;
@@ -122,10 +125,10 @@ export function createMouse(target: Window, { now, presses, isWorld, tick, right
       if (!click || tick() === click.tick) return;
       const isHeld = (working & RIGHT.bit) !== 0;
       if (click.action === null) {
-        const action = rightAction();
+        const { action, at: spot } = rightAction();
         presses.press(action, RIGHT.source);
         if (!isHeld) presses.lift(RIGHT.source);
-        click = { ...click, action, tick: tick() };
+        click = { at: spot ?? click.at, action, tick: tick() };
       } else if (isHeld || !presses.isDown(click.action)) {
         // Der Klick hat gewirkt. Beim Halten zieht man von hier an weiter.
         click = null;

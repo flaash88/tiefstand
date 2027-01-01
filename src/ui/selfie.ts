@@ -2,7 +2,7 @@ import type { GameHandle, Outfit, PixelImage, PlayerLook, PlayerState } from "..
 import { drawSelfAt, SELF_FRAMES, SELF_SIZE } from "../art/self";
 import { wornAt } from "../core/clothes";
 import { sizedArt } from "./dom";
-import { gearOf } from "./wardrobe";
+import { fittedOn, gearOf } from "./wardrobe";
 
 /** So lange steht ein Bild. Sie atmet ruhig, auch wenn es draußen nicht so aussieht. */
 const FRAME_MS = 250;
@@ -26,13 +26,14 @@ export function createSelfie(game: GameHandle) {
       const { pose, position } = player;
       const soaked = isDressed && (pose === "swim" || game.world.isWet(Math.floor(position.x), Math.floor(position.y - content.tuning.player.height)));
       const gear = gearOf(player, wornAt(content, player, "air") !== null);
-      const wanted = JSON.stringify([head, chest, legs, feet, soaked, gear]);
+      const fitted = fittedOn(content, player, gear);
+      const wanted = JSON.stringify([head, chest, legs, feet, soaked, gear, fitted]);
       if (wanted !== painted) {
         painted = wanted;
         frames = [];
       }
       const index = calm.matches ? 0 : Math.floor(performance.now() / FRAME_MS) % SELF_FRAMES;
-      const look: PlayerLook = { slot: Math.max(0, state.players.findIndex(({ id }) => id === localPlayer)), local: true, wears: { head, chest, legs, feet }, soaked };
+      const look: PlayerLook = { slot: Math.max(0, state.players.findIndex(({ id }) => id === localPlayer)), local: true, wears: { head, chest, legs, feet }, soaked, ...(fitted && { fitted }) };
       const frame = (frames[index] ??= drawSelfAt(look, gear, index));
       if (frame === shown) return;
       shown = frame;

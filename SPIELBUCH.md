@@ -159,6 +159,22 @@ Wetter kündigt sich an: Möwen fliegen tiefer, Rosa holt die Wäsche herein, da
 
 **Eine zusammenhängende Welt, rund 1200 Felder breit und 300 tief.** Von Rand zu Rand läuft man etwa dreieinhalb Minuten. Das Riff aus dem Prototyp ist die Mitte davon.
 
+**Das Riff wächst** (Daniel, 1.1.2027). Der Prototyp war für 20 bis 25 Minuten gedacht, man lief in 17 Sekunden hindurch. Für zwei Stunden wird es rund dreimal so breit und doppelt so tief. Das Bisherige bleibt, wie und wo es ist, Neues schließt daran an.
+
+| Ort | Wo | Was es nur dort gibt |
+|---|---|---|
+| Kalkhöhlen | unter der Mitte | abbaubarer Fels, dunkel, ein eigener Stein für Mörtel und Beschläge |
+| Alter Kutter | im Westen | Blech und ein Bauplan |
+| Korallengarten | flach, westlich vom Hafen | Essen und Schmuck fürs Haus |
+| Steilhang | im Osten | tief, seltene Funde |
+| Kluft | ganz unten | nur mit viel Luft, der beste Bauplan |
+| Salzpfannen | im Osten, erst trocken | Salz im Überfluss, dafür viele Krabben |
+
+- Namen und Lage sind Startwerte. **Jeder Ort lohnt sich zweimal,** nass und trocken, und hat etwas, das es nur dort gibt.
+- **Besseres Zeug öffnet Orte:** Licht die Höhlen, Luft die Kluft, Leitern und Klemme den Steilhang.
+- **Abbaubarer Fels** kommt nur in den Höhlen und in einzelnen Adern vor. So gräbt sich niemand an der Geschichte vorbei.
+- Was unter dem neuen Wasserstand liegt, bleibt auch nach der ersten Schleuse zum Tauchen da.
+
 - **Von Hand gebaut:** Hafen, Schleusen, Wohnorte, Quest-Orte, Arenen, sieben besondere Orte je Stufe
 - **Aus dem Startwert der Welt:** Höhlen, Vorkommen, Pflanzen, kleine Fundstellen dazwischen
 - **Man sieht immer etwas, das man noch nicht erreicht:** ein Licht in der Tiefe, ein Mast am Horizont.
@@ -404,7 +420,7 @@ Das meiste baut man ab. Je Stufe verlangt mindestens ein Stoff einen eigenen Han
 | Rückentrage | 40 | Riff oder Algenwald, Nähtisch Stufe 2 |
 | später | bis 56 | eine je zwei Stufen |
 
-- **Stapel:** Material und Bauteile bis 50, Essen bis 10, Werkzeug, Waffen und Kleidung einzeln.
+- **Voll nach einem langen Ausflug,** rund 20 Minuten (Daniel, 1.1.2027). Dafür gehen Material und Bauteile bis 20 auf einen Stapel, Essen bis 10, Werkzeug, Waffen und Kleidung einzeln. Ein Testspieler misst nach, ob das stimmt.
 - **Was keinen Platz braucht:** was man am Körper trägt, und alles, was zu einer Aufgabe, einer Schleuse oder einem Boss gehört. Davon kann man nichts verlieren und nichts wegwerfen.
 - **Umräumen wie man will:** Ding ziehen und loslassen. Auf ein leeres Fach legt es ab, auf gleiches stapelt es, auf anderes tauscht es. Umschalt-Klick schickt es dorthin, wo es hingehört: an die Figur, in die offene Truhe, zurück in die Tasche. Rechts ziehen nimmt die Hälfte. Dasselbe geht zwischen Tasche, Figur, Schnellleiste und Truhe. Eigene Ordnung bleibt, auch nach dem Laden.
 - **Sortieren ist ein Knopf,** keine Ansicht: Er räumt einmal auf. Was einen Stern hat, bleibt liegen.
@@ -491,10 +507,29 @@ Die Esse gehört schon ins trockene Riff: Dort verbessert man die ersten Waffen 
 | 90 bis 120 | Esse, erste Verbesserungen, Dinge aus Beute, Baupläne | der Kalkrücken |
 
 - **Die Zeit kommt aus Wegen und Funden, nicht aus Wiederholung.** Kein Rezept verlangt mehr als 12 Stück von einem Stoff. Niemand wartet darauf, dass etwas nachwächst.
-- **Kisten geben weniger, dafür gibt es mehr Stellen.** Keine einzelne Fundstelle deckt ein Viertel von dem, was das ganze Riff an diesem Stoff verlangt.
+- **Dafür wächst das Riff** (Abschnitt 6). **Kisten geben weniger, dafür gibt es mehr Stellen.** Keine einzelne Fundstelle deckt ein Viertel von dem, was das ganze Riff an diesem Stoff verlangt.
 - **Zwischenteile machen Stoffe wertvoller:** Seil, Brett, Blechplatte, Beschlag, Mörtel. Höchstens zwei Schritte vom Rohstoff bis zum Ding, und jedes Teil steckt in mindestens drei Rezepten.
 - **Mehr, das sich lohnt:** Am 1.1.2027 gab es 41 verschiedene Dinge, Material und Bossbelohnungen mitgezählt. Ziel sind rund 80, im ganzen Spiel 150 bis 200. Neu kommt zuerst, was man benutzt, aufstellt oder anzieht. Kein Füllmaterial.
 - **Vor dem ersten Gegner** hatte jeder Gelegenheit, den Bootshaken zu bauen.
+
+### Handwerk
+
+**Wichtiges macht man beim ersten Mal selbst, danach geht es auch per Knopf** (Daniel, 1.1.2027). Waffen, Werkzeug und Aufwertungen entstehen am Werkplatz mit ein paar Handgriffen, 10 bis 20 Sekunden lang. Leitern, Seil, Bauteile und Möbel gehen immer per Knopf.
+
+| Werkplatz | Handgriff |
+|---|---|
+| Esse | Das Blech glüht. Man schlägt, solange es heiß ist und im richtigen Moment. Wird es kalt, kommt es noch einmal ins Feuer. |
+| Werkbank | Stein und Holz mit ein paar gezielten Schlägen in Form bringen |
+| Nähtisch | die Naht mit der Maus nachziehen |
+| Küche | Zutaten frei in den Topf legen und Speisen selbst entdecken |
+
+- **Misslingen gibt es nicht.** Material geht nie verloren, wer es nicht trifft, bekommt das normale Stück.
+- **Gut gelungen** heißt: Das Stück trägt das eigene Zeichen und kann eine Kleinigkeit mehr, höchstens ein Zehntel, für jedes Ding fest vorgegeben. Zufall gibt es keinen.
+- **Nachbessern geht immer,** für wenig Material. Niemand sitzt auf einem schlechten Stück fest. Einmal gut gelungen gilt auch für jedes weitere dieser Art.
+- **Einmal gemacht, für immer gekonnt:** Ab dann steht der Knopf daneben.
+- **Abschaltbar** in den Einstellungen. Dann geht alles per Knopf und wird das normale Stück.
+- Geht mit Maus oder nur mit Tastatur, ohne schnelles Drücken. Treffer sieht, hört und spürt man.
+- **Ob ein Schlag sitzt, entscheidet der Kern,** nicht die Oberfläche, sonst stimmt es zu zweit nicht. Zu zweit kann der andere zuschauen und weiterspielen, die Welt hält nicht an. Wer angegriffen wird, hört einfach auf und macht später weiter.
 
 ### Das Fenster
 
@@ -506,7 +541,7 @@ Die Esse gehört schon ins trockene Riff: Dort verbessert man die ersten Waffen 
 
 **Man sieht, dass noch etwas kommt:** Je Gruppe stehen höchstens drei Rezepte als Schattenriss da, solange man einen Stoff dafür noch nie hatte und auf den offenen Stufen auch nicht finden kann. Beute kennt man erst, wenn man sie einmal hatte. Sie verraten weder Namen noch Zutaten und nie etwas aus der Geschichte. Baupläne aus der Welt füllen solche Plätze.
 
-**×1, ×5 und so viele wie möglich** sind sichtbare Knöpfe. Gecraftet wird sofort, ohne Wartezeit. Liegt ein Teil der Zutaten in Truhen, steht dabei, wie viel aus der Tasche und wie viel aus dem Lager kommt. Hat eine Truhe einen Namen, steht der da.
+**×1, ×5 und so viele wie möglich** sind sichtbare Knöpfe. Per Knopf wird sofort gecraftet, ohne Wartezeit. Liegt ein Teil der Zutaten in Truhen, steht dabei, wie viel aus der Tasche und wie viel aus dem Lager kommt. Hat eine Truhe einen Namen, steht der da.
 
 **Zu jeder fehlenden Zutat steht da, wo man sie zuletzt gefunden hat.** Kennt man sie noch nicht, steht dort, im Gebiet welcher Schleuse es sie gibt.
 
@@ -836,7 +871,7 @@ Unter Wasser: Ohrenqualle, Strömungsloch, Muräne im Loch, Klappmuschel, Tinten
 - **Beide Wege bringen gleich viel,** nur anderes: Das eine Stück bekommt man, das andere wird einem gelassen.
 - **Ein Bossstück wird nie verbraucht.** Es öffnet an der Werkbank eine eigene Seite mit drei Einträgen, die es sonst nirgends gibt: zwei, die davon abhängen, ob man erlegt oder heimgebracht hat, und einen für den Hafen. Gebaut wird aus gewöhnlichen Stoffen. **Sie eröffnen etwas Neues,** statt nur mehr Schaden zu machen, und kein Weg setzt sie voraus.
 - **Nichts ist für immer verpasst:** Nach der nächsten Schleuse lernt man die Einträge des anderen Wegs am Hafen nach, für 1 Beute nach Wahl. Wer den Boss ausgelassen hat, lernt dort beide Wege. Nur das Original und seine Spur in der Welt gehören zur eigenen Entscheidung. Der Händler führt keine Bossstücke.
-- Nach drei Niederlagen gibt ein Bewohner einen Tipp, beim ersten Boss Veit. Ein Satz beim Aufwachen schickt einen hin, und er redet nur über das, was man schon gesehen hat. Vor der Arena steht immer ein Rastplatz.
+- Nach drei Niederlagen gibt ein Bewohner einen Tipp, beim ersten Boss Veit. Ein Satz beim Aufwachen schickt einen hin, und er redet nur über das, was man schon gesehen hat. Die Antwort zum Abschnitt, in dem es weitergeht, steht oben. Auf „Rau“ ist das immer der erste. Vor der Arena steht immer ein Rastplatz.
 
 ## 12. Menschen
 
@@ -1075,7 +1110,7 @@ Zwei Spieler, Geschwister. Alles aus `KONZEPT.md` gilt. Jeder spielt seine eigen
 | Luft | +50 % | normal | normal |
 | Bündel | alles behalten | wie beschrieben | alles Material fällt |
 
-Jederzeit umstellbar, ohne Kommentar des Spiels. Dazu: Schriftgröße in drei Stufen, Wackeln und Blitze aus (ohne eigene Wahl gilt die Einstellung des Betriebssystems, Warnungen vor Angriffen bleiben gleich gut sichtbar), Farben für Farbfehlsichtige, alle Tasten belegbar, Untertitel für Geräusche, stärkerer Kontrast, Ton in fünf Reglern (Gesamt, Musik, Geräusche, Funk, Stimmen), dazu „leise Nacht“ ohne laute Spitzen. **Größe der Anzeige:** klein, normal und groß. Sie gilt für alle Fenster und Anzeigen, gehört zum Gerät und nicht zum Spielstand, und Bilder bleiben dabei scharf. In kleinen Fenstern wächst „groß“ nur so weit, wie Platz ist. **Weiterschlagen durch Halten** für alle, die nicht schnell klicken können, der schwere Angriff liegt dann auf einer eigenen Taste. **Gespräche und Funk nachlesen** kann man im Pausenmenü, das Neueste oben, samt den eigenen Antworten. Wer nach langer Pause weiterspielt, bekommt auf Wunsch drei Sätze: „Was bisher geschah.“ Große Tiere lassen sich weniger unheimlich zeigen. Im Prototyp genügt ein Gesamtregler, die übrigen kommen im Feinschliff.
+Jederzeit umstellbar, ohne Kommentar des Spiels. Dazu: Schriftgröße in drei Stufen, Wackeln und Blitze aus (gilt auch für Kompass, Funk, Peilung und Karte; ohne eigene Wahl gilt die Einstellung des Betriebssystems, auch wenn man sie mitten im Spiel ändert; Warnungen vor Angriffen bleiben gleich gut sichtbar), Farben für Farbfehlsichtige, alle Tasten belegbar, Untertitel für Geräusche, stärkerer Kontrast, Ton in fünf Reglern (Gesamt, Musik, Geräusche, Funk, Stimmen), dazu „leise Nacht“ ohne laute Spitzen. **Größe der Anzeige:** klein, normal und groß. Sie gilt für alle Fenster und Anzeigen, gehört zum Gerät und nicht zum Spielstand, und Bilder bleiben dabei scharf. In kleinen Fenstern wächst „groß“ nur so weit, wie Platz ist. **Weiterschlagen durch Halten** für alle, die nicht schnell klicken können, der schwere Angriff liegt dann auf einer eigenen Taste. **Gespräche und Funk nachlesen** kann man im Pausenmenü, das Neueste oben, samt den eigenen Antworten. Wer nach langer Pause weiterspielt, bekommt auf Wunsch drei Sätze: „Was bisher geschah.“ Große Tiere lassen sich weniger unheimlich zeigen. Im Prototyp genügt ein Gesamtregler, die übrigen kommen im Feinschliff.
 
 ## 18. Aussehen
 

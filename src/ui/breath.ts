@@ -4,6 +4,7 @@ import { TILE_SIZE } from "../contracts";
 import texts from "../../content/texte/oberflaeche.json";
 import { pulseAt } from "../audio/heartbeat";
 import { BUBBLES_SIZE, drawBubbles, POP_SECONDS, reachOf, type Shell } from "./bubbles";
+import type { Calm } from "./calm";
 import { el, replay, setVar } from "./dom";
 import { figureOnScreen, snap, type Box } from "./place";
 import { airView } from "./views";
@@ -42,7 +43,7 @@ export interface Breath {
  * Luft an der Figur: zehn Blasen im Bogen hinter ihr, und der Bildrand, der sich schließt, wenn sie ausgeht.
  * `radio` ist das Fenster oben in der Mitte. Reicht es am Handy bis zum Satz, steht der unter der Figur.
  */
-export function createBreath(game: GameHandle, isTouch: () => boolean, radio: HTMLElement, locate?: LocateWorld): Breath {
+export function createBreath(game: GameHandle, calm: Pick<Calm, "isOn">, isTouch: () => boolean, radio: HTMLElement, locate?: LocateWorld): Breath {
   const { tuning } = game.content;
   const canvas = el("canvas", "pixels");
   canvas.width = canvas.height = BUBBLES_SIZE;
@@ -53,7 +54,6 @@ export function createBreath(game: GameHandle, isTouch: () => boolean, radio: HT
   canvas.setAttribute("role", "img");
   canvas.setAttribute("aria-label", texts.hud.air);
   const vignette = el("div", "vignette");
-  const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
 
   const firstDive = rememberDive(game.state.tick === 0);
   let at: { x: number; y: number } | null = null;
@@ -94,7 +94,7 @@ export function createBreath(game: GameHandle, isTouch: () => boolean, radio: HT
       box = { left: Math.min(box.left, left), right: Math.max(box.right, right), top: Math.min(box.top, top), bottom: box.bottom };
     }
     const side = player.facing === "right" ? 1 : -1;
-    facing = calm.matches ? side : side + (facing - side) * 0.5 ** (delta / TURN_MS);
+    facing = calm.isOn() ? side : side + (facing - side) * 0.5 ** (delta / TURN_MS);
   };
 
   return {
@@ -106,7 +106,7 @@ export function createBreath(game: GameHandle, isTouch: () => boolean, radio: HT
       const delta = Math.min(MAX_FRAME_MS, now - last);
       last = now;
       const view = airView(player, game.content);
-      const pulse = calm.matches ? 0 : pulseAt(player.airSeconds, tuning.air.warningSeconds);
+      const pulse = calm.isOn() ? 0 : pulseAt(player.airSeconds, tuning.air.warningSeconds);
 
       // In Hundertsteln, sonst rechnet der Browser jedes Bild neu, obwohl sich nichts ändert.
       const danger = Math.round(view.danger * (1 + 0.12 * pulse) * 100);
@@ -128,7 +128,7 @@ export function createBreath(game: GameHandle, isTouch: () => boolean, radio: HT
       follow(player, delta, view.shell);
 
       const count = view.bubbles.filter((fill) => fill > 0).length;
-      if (count === filled - 1 && !calm.matches) pops.push({ index: count, since: now });
+      if (count === filled - 1 && !calm.isOn()) pops.push({ index: count, since: now });
       filled = count;
       pops = pops.filter(({ since }) => now - since < POP_SECONDS * 1000);
 
@@ -149,7 +149,7 @@ export function createBreath(game: GameHandle, isTouch: () => boolean, radio: HT
         facing,
         low: view.danger > 0,
         pulse,
-        seconds: calm.matches ? 0 : now / 1000,
+        seconds: calm.isOn() ? 0 : now / 1000,
         pops: pops.map(({ index, since }) => ({ index, age: (now - since) / 1000 })),
       });
       context?.putImageData(new ImageData(data, width, height), 0, 0);
