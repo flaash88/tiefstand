@@ -66,13 +66,9 @@ export function aimedObject(content: GameContent, state: GameState, world: World
   );
 }
 
-/** Was `interact` auslöst: das Objekt unter dem Zielpunkt, sonst das nächste. Aufheben geht vor Ansehen: Danach ist es weg, ansehen kann man weiter. */
-export function nearbyObject(content: GameContent, state: GameState, world: World, player: PlayerState): MapObject | null {
-  const aimed = aimedObject(content, state, world, player);
-  if (aimed) return aimed;
-  const near = content.map.objects.filter((object) => canUse(content, state, world, player, object));
-  const nearest = nearestOf(content, player, near);
-  return (nearest?.kind === "prop" ? nearestOf(content, player, near.filter(({ kind }) => kind === "pickup")) : null) ?? nearest;
+/** Das nächste benutzbare Objekt, auf Wunsch nur von dieser Art. */
+export function nearestObject(content: GameContent, state: GameState, world: World, player: PlayerState, kind?: MapObject["kind"]): MapObject | null {
+  return nearestOf(content, player, content.map.objects.filter((object) => (kind === undefined || object.kind === kind) && canUse(content, state, world, player, object)));
 }
 
 function nearestOf(content: GameContent, player: PlayerState, objects: readonly MapObject[]): MapObject | null {
