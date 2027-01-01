@@ -125,6 +125,35 @@ export function marksOf({ state, localPlayer, content }: Pick<GameHandle, "state
   ];
 }
 
+/** Felder nebeneinander in einer Reihe. `right` gehört nicht mehr dazu. */
+export interface Run {
+  readonly left: number;
+  readonly right: number;
+  readonly y: number;
+}
+/** Alles Gesehene, das nach dem Absenken trocken liegt, Reihe für Reihe zusammengefasst, je Block der Karte. */
+export function dryRows(seen: ChartState["seen"], dries: (x: number, y: number) => boolean): ReadonlyMap<string, readonly Run[]> {
+  const blocks = new Map<string, readonly Run[]>();
+  for (const key of Object.keys(seen)) {
+    const runs: Run[] = [];
+    const [column = 0, row = 0] = key.split(",").map(Number);
+    const [from, to] = [column * INK_BLOCK, (column + 1) * INK_BLOCK];
+    for (let y = row * INK_BLOCK; y < (row + 1) * INK_BLOCK; y++) {
+      let left: number | null = null;
+      for (let x = from; x <= to; x++) {
+        const isDry = x < to && dries(x, y);
+        if (isDry) left ??= x;
+        else if (left !== null) {
+          runs.push({ left, right: x, y });
+          left = null;
+        }
+      }
+    }
+    if (runs.length > 0) blocks.set(key, runs);
+  }
+  return blocks;
+}
+
 export interface LevelLine {
   readonly surfaceY: number;
   /** „Heute“ oder der Tag. */
