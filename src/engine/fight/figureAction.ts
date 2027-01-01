@@ -1,7 +1,7 @@
-import { STEP_SECONDS, type AimDirection, type FigureAction, type GameContent, type GameState, type ItemId, type PlayerId, type PlayerPose, type PlayerState, type Vec2, type WeaponDef, type WorldView } from "../../contracts";
+import { STEP_SECONDS, type AimDirection, type FigureAction, type GameContent, type GameState, type ItemId, type PlayerId, type PlayerPose, type PlayerState, type Vec2, type WeaponDef, type WornClothes, type WorldView } from "../../contracts";
 import { weaponInHand } from "../../core/fighter";
 import { harpoonOf } from "../../core/striking";
-import type { Guise } from "../figureLook";
+import { GAZES, type Guise } from "../figureLook";
 
 /** So lange sieht sie nach einem Treffer getroffen aus. */
 export const HURT_SECONDS = 0.18;
@@ -146,8 +146,8 @@ export function guiseOf({ holds, act }: FigureNow, { breathless, backward, pose 
   return { action, ...(KEEPS.has(action.kind) && holds !== undefined && { holds }) };
 }
 
-/** Alles, was mit dieser Ausrüstung gleich vorkommen kann, das Wichtigste zuerst. So ist es gemalt, bevor es jemand braucht. */
-export function likelyGuises({ items }: GameContent, { fighter }: PlayerState): readonly { readonly pose: PlayerPose; readonly guise: Guise }[] {
+/** Alles, was mit dieser Ausrüstung und Kleidung gleich vorkommen kann, das Wichtigste zuerst. So ist es gemalt, bevor es jemand braucht. */
+export function likelyGuises({ items }: GameContent, { fighter }: PlayerState, wears?: WornClothes): readonly { readonly pose: PlayerPose; readonly guise: Guise }[] {
   if (!fighter) return [];
   const { melee, ranged, gadget } = fighter.equipment;
   const defs = [melee, ranged].flatMap((id) => items.flatMap((item) => (item.id === id && item.kind === "weapon" ? [item] : [])));
@@ -173,7 +173,7 @@ export function likelyGuises({ items }: GameContent, { fighter }: PlayerState): 
   const pours = (aim: AimDirection) =>
     gadget === null || use !== "pour" ? [] : (["windup", "recover"] as const).flatMap((phase) => (["idle", "run"] as const).map((pose) => now(pose, { kind: "pour", gadget, phase, aim })));
   const hands = [undefined, ...defs.map(({ id }) => id)];
-  return [
+  const onLand = [
     ...hands.flatMap((holds) => [
       ...(["idle", "run", "jump", "fall"] as const).map((pose) => now(pose, null, holds)),
       ...(["run", "jump", "fall"] as const).map((pose) => now(pose, null, holds, true)),
@@ -186,5 +186,12 @@ export function likelyGuises({ items }: GameContent, { fighter }: PlayerState): 
     ...(use === "wedge" ? [false, true].map((behind) => now("idle", { kind: "raise", behind })) : []),
     ...(use === "clamp" ? hands.flatMap((holds) => [true, false].flatMap((moving) => [true, false].map((wall) => now("climb", { kind: "rope", moving, wall }, holds)))) : []),
     ...(["up", "down"] as const).flatMap((aim) => [...attacks(aim), ...pours(aim)]),
+  ];
+  if (!wears) return onLand;
+  // Ohne Kleidung ist Schwimmen schon gemalt, und nass sähe gleich aus.
+  return [
+    ...onLand.map(({ pose, guise }) => ({ pose, guise: { ...guise, wears } })),
+    ...hands.flatMap((holds) => (["idle", "run", "jump", "fall", "climb"] as const).map((pose) => ({ pose, guise: { ...now(pose, null, holds).guise, wears, soaked: true } }))),
+    ...[undefined, ...GAZES].map((gaze) => ({ pose: "swim" as const, guise: { ...(gaze && { gaze }), wears } })),
   ];
 }
