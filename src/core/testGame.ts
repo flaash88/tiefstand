@@ -13,6 +13,7 @@ import {
   type PlayerInput,
   type PlayerState,
 } from "../contracts";
+import { slotOf } from "./clothes";
 import { createSimulation } from "./simulation";
 
 type Inputs = Readonly<Record<string, Partial<InputFrame>>>;
@@ -76,6 +77,12 @@ export function testGame(content: GameContent, ids: readonly string[] = ["a"]) {
         players: state.players.map((other) => (other.id === id ? { ...other, inventory: { counts } } : other)),
       };
     },
+    /** Wie `give`, und was sich tragen lässt, hat sie gleich an. Bei zwei Teilen für einen Platz ist es das letzte. */
+    dress(id: string, counts: Readonly<Record<ItemId, number>>) {
+      const worn = Object.fromEntries(Object.keys(counts).flatMap((item) => [slotOf(content.items.find((known) => known.id === item))].flatMap((slot) => (slot ? [[slot, item]] : []))));
+      state = { ...state, players: state.players.map((other) => (other.id === id ? { ...other, inventory: { counts }, worn } : other)) };
+    },
+    events: (): readonly GameEvent[] => events,
     counts: (id = "a") => player(id).inventory.counts,
     rejections: () => heard("commandRejected").map(({ reason }) => reason),
   };

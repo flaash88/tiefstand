@@ -1,6 +1,6 @@
 import { TICKS_PER_SECOND, type DialogId, type Effect, type PlayerId, type QuestId, type RadioMessageId } from "../contracts";
-import { useUp } from "./bundles";
-import { addItems, hasItems } from "./inventory";
+import { find, useUp } from "./carrying";
+import { hasItems } from "./inventory";
 import { emit, findPlayer, updatePlayer, updateProgress, type Step } from "./step";
 
 /**
@@ -26,10 +26,9 @@ function applyEffect(step: Step, effect: Effect, actor: PlayerId | null, togethe
     }
     case "giveItems": {
       const { item, count } = effect;
-      for (const { id, inventory } of step.state.players) {
+      for (const { id } of step.state.players) {
         if (actor !== null && id !== actor) continue;
-        updatePlayer(step, id, { inventory: addItems(inventory, { item, count }) });
-        emit(step, "itemCollected", { player: id, item, count, source: "gift" });
+        find(step, id, { item, count }, { source: "gift" }, { isSafe: true });
       }
       return;
     }

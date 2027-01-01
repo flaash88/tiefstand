@@ -15,15 +15,16 @@ import {
   type TuneRadioCommand,
 } from "../contracts";
 import { chooseFate, withdrawFates } from "./bossFate";
-import { putOnNew, takeOff, wear } from "./clothes";
-import { useUp } from "./bundles";
+import { give, useUp } from "./carrying";
 import { removeMapSign, setMapSign } from "./chart";
 import { handleDialogCommand, withdrawVotes } from "./dialogs";
 import { eat, equip, fillEmptySlot, setDifficulty, takeInHand } from "./fighting";
+import { craftProblem } from "./craftable";
 import { costFor, noteCrafted } from "./crafting";
-import { addItems, hasItems } from "./inventory";
+import { hasItems } from "./inventory";
+import { dropItem, moveItem, sendItem, sortItems, starItem, takeOff, wear } from "./moving";
 import { isInHarbor, isInReach, isPresent } from "./objects";
-import { isKnownRecipe, learnLesson } from "./spoils";
+import { learnLesson } from "./spoils";
 import { chooseSleep } from "./sleeping";
 import { emit, findPlayer, updatePlayer, updateProgress, type Step } from "./step";
 import { labelStorage, pay, storeItem, storeMatching, takeItem } from "./storage";
@@ -94,12 +95,17 @@ function execute(step: Step, player: PlayerState, command: GameCommand): Command
       return learnLesson(step, player, command);
     case "buildStation":
       return buildStation(step, player, command.station);
-    // Die Verträge stehen schon, die Logik kommt mit F27 (Tasche), F28 (Werkplätze) und F29 (Handwerk).
     case "moveItem":
+      return moveItem(step, player, command);
     case "sendItem":
+      return sendItem(step, player, command);
     case "sortItems":
+      return sortItems(step, player, command);
     case "starItem":
+      return starItem(step, player, command);
     case "dropItem":
+      return dropItem(step, player, command);
+    // Die Verträge stehen schon, die Logik kommt mit F28 (Werkplätze) und F29 (Handwerk).
     case "upgradeStation":
     case "upgradeItem":
     case "startWork":
@@ -114,20 +120,14 @@ function execute(step: Step, player: PlayerState, command: GameCommand): Command
 function craft(step: Step, player: PlayerState, id: RecipeId): CommandFailure | null {
   const recipe = step.content.recipes.find((candidate) => candidate.id === id);
   if (!recipe) return "unknownId";
-  if (!isKnownRecipe(step.content, step.state, recipe)) return "notReady";
-  if (recipe.station === "harbor" && !isInHarbor(step.content, step.state, player)) return "wrongPlace";
-  if (recipe.needs !== undefined && !(step.state.progress.stations ?? []).includes(recipe.needs)) return "wrongPlace";
+  const problem = craftProblem(step.content, step.state, player, recipe);
+  if (problem) return problem;
   const made = step.content.items.find((item) => item.id === recipe.result.item);
-  const isGear = made?.kind === "weapon" || made?.kind === "gadget";
-  // Ein zweites gleiches Werkzeug bringt nichts und könnte Material kosten, das man noch braucht.
-  if ((isGear || made?.kind === "tool" || made?.kind === "clothing") && hasItems(player.inventory, { item: recipe.result.item, count: 1 })) return "alreadyDone";
   if (!pay(step, player.id, costFor(step.content, step.state, player.id, recipe))) return "missingItems";
   noteCrafted(step, player.id, recipe);
-  const { inventory } = findPlayer(step.state, player.id) ?? player;
-  updatePlayer(step, player.id, { inventory: addItems(inventory, recipe.result) });
-  if (made) putOnNew(step, findPlayer(step.state, player.id) ?? player, made);
+  give(step, player.id, recipe.result);
   emit(step, "itemCrafted", { player: player.id, recipe: id, result: recipe.result });
-  if (isGear) fillEmptySlot(step, player.id, made);
+  if (made?.kind === "weapon" || made?.kind === "gadget") fillEmptySlot(step, player.id, made);
   return null;
 }
 

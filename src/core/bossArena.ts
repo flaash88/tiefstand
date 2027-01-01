@@ -1,7 +1,7 @@
 import type { BossObject, GameContent, ItemStack, PlayerId, RemnantPool, TileChange, TilePos } from "../contracts";
 import { arenaAt, isInArea } from "./bossState";
-import { emit, findPlayer, updatePlayer, type Step } from "./step";
-import { addItems } from "./inventory";
+import { give } from "./carrying";
+import { emit, findPlayer, type Step } from "./step";
 import { changeTiles } from "./water";
 
 /** Nur in Boss-Arenen merkt sich die Welt, wer etwas gebaut hat. Dort bekommt er es zurück. */
@@ -24,9 +24,8 @@ export function returnBuildings(step: Step, buildings: readonly TileChange[]): v
       if (item !== undefined) counts.set(item, (counts.get(item) ?? 0) + 1);
     }
     const items: ItemStack[] = [...counts].map(([item, count]) => ({ item, count }));
-    const inventory = findPlayer(step.state, player)?.inventory;
-    if (!inventory) continue;
-    updatePlayer(step, player, { inventory: items.reduce(addItems, inventory) });
+    if (!findPlayer(step.state, player)) continue;
+    for (const stack of items) give(step, player, stack);
     emit(step, "buildingsReturned", { player, items, cells: own.map(({ x, y }) => ({ x, y })) });
   }
 }

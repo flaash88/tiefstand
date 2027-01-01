@@ -20,7 +20,7 @@ describe("Plätze um die Figur", () => {
   });
   it("nennt zuerst, was man trägt, dann die Tasche, dann was sich craften lässt", () => {
     const second: GameContent = { ...content, items: [...content.items, { id: "südwester", kind: "clothing", slot: "head", protectionPercent: 3, effect: {} }, { id: "helm", kind: "clothing", slot: "head", protectionPercent: 9, effect: {} }], recipes: [{ id: "helm", station: "harbor", cost: [{ item: "salt", count: 1 }], result: { item: "helm", count: 1 } }, ...content.recipes] };
-    expect(at("head", carrying({ "sailcloth-cap": 1, südwester: 1 }), second)).toEqual([["worn", "südwester"], ["carried", "sailcloth-cap"], ["recipe", "helm"]]);
+    expect(at("head", carrying({ "sailcloth-cap": 1, südwester: 1 }, { head: "südwester" }), second)).toEqual([["worn", "südwester"], ["carried", "sailcloth-cap"], ["recipe", "helm"]]);
   });
   it("sagt beim Craftbaren, was fehlt", () => {
     const [cap] = fittingsFor(content, "head", carrying({ sailcloth: 1 }), carrying({ sailcloth: 1 }), true, ["sewing-table"]);
@@ -31,8 +31,8 @@ describe("Plätze um die Figur", () => {
   });
   it("zählt Flossen zu den Füßen und die Lufttasche zur Luft, für Licht gibt es noch nichts", () => {
     const fins: GameContent = { ...content, items: [...content.items, { id: "flossen", kind: "clothing", slot: "fins", protectionPercent: 0, effect: { swimSpeedFactor: 1.2 } }] };
-    expect(at("feet", carrying({ "sailcloth-boots": 1, flossen: 1 }), fins)).toEqual([["worn", "sailcloth-boots"], ["worn", "flossen"]]);
-    expect(at("air", carrying({ "air-pouch": 1 }))).toEqual([["worn", "air-pouch"]]);
+    expect(at("feet", carrying({ "sailcloth-boots": 1, flossen: 1 }, { feet: "sailcloth-boots", fins: "flossen" }), fins)).toEqual([["worn", "sailcloth-boots"], ["worn", "flossen"]]);
+    expect(at("air", carrying({ "air-pouch": 1 }, { air: "air-pouch" }))).toEqual([["worn", "air-pouch"]]);
     expect(at("light", carrying({}))).toEqual([]);
   });
   it("weiß, wo noch etwas im Dunkeln liegt", () => {

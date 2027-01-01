@@ -7,6 +7,7 @@ import {
   type FighterState,
   type GameContent,
   type GameState,
+  type InventoryState,
   type MapFile,
   type PlayerState,
   type ResidentState,
@@ -23,7 +24,7 @@ import { changeTiles, fillWithRain } from "./water";
 
 const map = testMap(["........", "........", "........", "...##...", "########"], { x: 1, y: 3 });
 const content = testContent(map, {
-  items: [...testItems, ...fightingItems],
+  items: [...testItems, ...fightingItems, { id: "sack", kind: "bag", slots: 32 }],
   quests: [{ id: "suche", steps: [{ id: "erst", done: { on: { on: "gameStart" } } }, { id: "dann", done: { on: { on: "gameStart" } } }] }],
   texts: {
     items: {},
@@ -149,10 +150,19 @@ const fighter = {
 } satisfies FighterState;
 const flying = { position: { x: 5.5, y: 1.5 }, velocity: { x: -9, y: 2 }, flown: 1.5 } as const;
 const beaten = { ...fainted, blackout: { cause: "health", elapsedSeconds: 0.5, durationSeconds: 1 }, fighter, restPlace: "rast-1", control: { ...fainted.control, lastInput: { ...fainted.control.lastInput, dodge: true } } } satisfies PlayerState;
-/** Derselbe Stand, wie ihn Version 5 schreibt, mit allem, was zum Kampf gehört. */
+/** So sieht ein Stand ohne Fächer nach dem Laden aus: Das Tauchzeug, das früher von selbst am Platz war, trägt sie weiter. */
+const inventory = { counts: { chalk: 3, bottle: 1 }, slots: [{ item: "chalk", count: 3 }], aside: [{ item: "bottle", count: 1 }] } satisfies InventoryState;
+const shelf = { counts: { ore: 5 }, slots: [{ item: "ore", count: 5 }], aside: [] } satisfies InventoryState;
+const withSlots = (state: GameState): GameState => ({
+  ...state,
+  players: state.players.map((player) => ({ ...player, inventory, worn: { air: "bottle" } })),
+  ...(state.placed && { placed: state.placed.map((thing) => (thing.kind === "storage" ? { ...thing, inventory: shelf } : thing)) }),
+});
+/** Derselbe Stand, wie ihn das Spiel heute schreibt, mit allem, was zu Kampf und Tasche gehört. */
 const fullToday = {
   ...fullFour,
-  players: [{ ...beaten, worn: { air: null }, hotbar: { places: ["ladder", null, null, null, null, null], isArranged: true } }],
+  players: [{ ...beaten, inventory, worn: { air: "bottle" }, hotbar: { places: ["ladder", null, null, null, null, null], isArranged: true } }],
+  placed: fullFour.placed.map((thing) => (thing.kind === "storage" ? { ...thing, inventory: shelf } : thing)),
   actors: [{ ...crab, spawn: "bucht", steadySeconds: 2, isOutwitted: true, action: { ...crab.action, isExposed: true }, coverSeconds: 2, coverSide: -1, isRescued: false }, resident],
   projectiles: [
     { ...flying, id: "harpune-1", kind: "harpoon", player: "solo", weapon: "harpoon", heavy: false, isReturning: true, caught: "krabbe-1", outSeconds: 0.7, hasHit: true },
@@ -164,7 +174,9 @@ const fullToday = {
 /** Was mit F27 bis F29 dazukommt: Fächer, Liegengebliebenes, Werkplätze zum Hinstellen, Gelerntes und Handwerk. */
 const smith = {
   ...beaten,
-  bag: "bottle",
+  bag: "sack",
+  isBagFull: true,
+  worn: { air: "bottle" },
   inventory: { counts: { chalk: 3, bottle: 1 }, slots: [{ item: "chalk", count: 3, isStarred: true }, null], aside: [{ item: "bottle", count: 1, piece: { upgrades: 1, isFine: true } }] },
   handiwork: { kind: "forge", work: { kind: "upgrade", upgrade: "hook-1", at: { at: "bag", slot: 0 } }, placed: "esse-1", phase: "working", heat: 0.4, momentInSeconds: -0.05, blows: ["good", "late"], blowsNeeded: 5 },
   skill: { made: ["fitting"], fine: ["hook"], byButton: false },
@@ -200,7 +212,7 @@ describe("Spielstand", () => {
   });
 
   it("lädt einen alten Stand ohne Bündel, und danach kann eines entstehen", () => {
-    expect(loaded(full)).toEqual(full);
+    expect(loaded(full)).toEqual(withSlots(full));
     const wet = testContent(testMap(["......", "#.....", "#.....", "#.....", "######"], { x: 0, y: 0 }, 1));
     const old = { ...full, players: [{ ...diver, position: { x: 3.5, y: 4 }, airSeconds: 2 }], tileChanges: [], dialogs: [] };
     const g = testGame(wet, ["solo"]);
@@ -213,7 +225,7 @@ describe("Spielstand", () => {
   });
 
   it("lädt einen Stand aus Version 2 unverändert und rechnet damit weiter", () => {
-    expect(load(fullTwo, content, { version: 2 })).toEqual({ state: fullTwo, savedAt: SAVED_AT });
+    expect(load(fullTwo, content, { version: 2 })).toEqual({ state: withSlots(fullTwo), savedAt: SAVED_AT });
     const g = testGame(content, ["solo"]);
     g.patch(loaded(fullTwo));
     g.run(1);
@@ -221,7 +233,7 @@ describe("Spielstand", () => {
   });
 
   it("lädt einen Stand aus Version 4 unverändert", () => {
-    expect(load(fullFour, content, { version: 4 })).toEqual({ state: fullFour, savedAt: SAVED_AT });
+    expect(load(fullFour, content, { version: 4 })).toEqual({ state: withSlots(fullFour), savedAt: SAVED_AT });
   });
 
   const aim = { x: 0, y: -1 };
@@ -232,7 +244,7 @@ describe("Spielstand", () => {
     { kind: "eat", food: "soup", elapsedSeconds: 0.3 },
     { kind: "dodge", direction: "left", elapsedSeconds: 0.1 },
   ])("lädt mitten in einer Handlung, aber keine verdorbene: $kind", (action) => {
-    const during = (change: object) => ({ ...fullToday, players: [{ ...beaten, fighter: { ...fighter, action: { ...action, ...change } } }] });
+    const during = (change: object) => ({ ...fullToday, players: [{ ...beaten, inventory, worn: { air: "bottle" }, fighter: { ...fighter, action: { ...action, ...change } } }] });
     expect(loaded(during({}))).toEqual(during({}));
     for (const field of Object.keys(action)) expect(load(during({ [field]: [true] }))).toEqual({ problem: "damaged" });
   });
@@ -298,8 +310,7 @@ describe("Spielstand", () => {
 
   it("nimmt an, was mit F27 bis F29 dazukommt", () => {
     const { players, drops, placed, progress } = loaded(fullPlanned);
-    const { inventory, ...player } = smith;
-    expect(players).toMatchObject([{ ...player, inventory: { counts: inventory.counts } }]);
+    expect(players).toEqual([{ ...smith, inventory: { ...smith.inventory, slots: smith.inventory.slots.slice(0, 1) } }]);
     expect({ drops, placed, progress }).toMatchObject({ drops: fullPlanned.drops, placed: fullPlanned.placed, progress: fullPlanned.progress });
   });
 
@@ -376,7 +387,7 @@ describe("Spielstand nach einem Update der Inhalte", () => {
 
   it("stellt eine Figur, die jetzt im Fels stecken würde, zurück in den Hafen", () => {
     const state = loaded(full, withRows(["........", "........", "......#.", "...##.#.", "########"]));
-    expect(state.players[0]).toMatchObject({ position: { x: 1.5, y: 4 }, velocity: { x: 0, y: 0 }, inventory: full.players[0]?.inventory });
+    expect(state.players[0]).toMatchObject({ position: { x: 1.5, y: 4 }, velocity: { x: 0, y: 0 }, inventory: { counts: full.players[0]?.inventory.counts } });
   });
 
   it("wer dabei mitten im Gespräch war, läuft vom Hafen nicht allein los", () => {
@@ -412,13 +423,14 @@ describe("Spielstand nach einem Update der Inhalte", () => {
 
   it("nimmt einen Stand ohne Kleidung an, die Lufttasche steckt dort gleich am Platz für Luft", () => {
     const old = loaded({ ...full, players: [{ ...full.players[0], inventory: { counts: { bottle: 1 } } }] }).players[0]!;
-    expect(old.worn).toBeUndefined();
+    expect(old.worn).toEqual({ air: "bottle" });
     expect(wornAt(content, old, "air")?.id).toBe("bottle");
   });
 
   it("behält, was man trägt und abgelegt hat, und vergisst Unbekanntes und Falsches", () => {
-    const withWorn = (worn: unknown) => loaded({ ...full, players: [{ ...full.players[0], worn }] }).players[0]?.worn;
-    expect(withWorn({ air: "tank", feet: null, head: "weg", chest: "tank", tail: null })).toEqual({ air: "tank", feet: null });
+    const withWorn = (worn: unknown) => loaded({ ...full, players: [{ ...full.players[0], inventory: { counts: { bottle: 1, tank: 1 } }, worn }] }).players[0]?.worn;
+    expect(withWorn({ air: "bottle", feet: null, head: "weg", chest: "tank", tail: null })).toEqual({ air: "bottle" });
+    expect([withWorn({}), withWorn({ air: null })]).toEqual([{ air: "tank" }, {}]);
     expect(load({ ...full, players: [{ ...full.players[0], worn: { air: 3 } }] })).toHaveProperty("problem");
   });
 

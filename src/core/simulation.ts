@@ -12,6 +12,8 @@ import {
 } from "../contracts";
 import { advanceActors } from "./actors";
 import { advanceBundles } from "./bundles";
+import { unpack } from "./carrying";
+import { advanceDrops } from "./drops";
 import { advanceBosses } from "./bosses";
 import { bossFocus } from "./bossFate";
 import { drawChart, NO_CHART } from "./chart";
@@ -149,13 +151,13 @@ export function createSimulation(content: GameContent): Simulation {
     },
 
     obey(state, commands) {
-      const step: Step = { content, worldOf, events: [], state };
+      const step: Step = { content, worldOf, events: [], state: unpack(content, state) };
       for (const command of commands) runCommand(step, command);
       return step;
     },
 
     step(before, { inputs, commands }) {
-      const step: Step = { content, worldOf, events: [], state: before };
+      const step: Step = { content, worldOf, events: [], state: unpack(content, before) };
       for (const command of commands) runCommand(step, command);
 
       const inputOf = new Map(inputs.map(({ player, input }) => [player, input]));
@@ -172,6 +174,7 @@ export function createSimulation(content: GameContent): Simulation {
       advanceWheels(step);
       advanceWater(step);
       advanceBundles(step);
+      advanceDrops(step);
       collectGifts(step);
       strand(step);
       moveIn(step);

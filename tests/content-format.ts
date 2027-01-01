@@ -216,7 +216,7 @@ export const formats: Readonly<Record<string, Check>> = {
     fixture: { sets: oneOf("restPlace", "pump", "storage", "tiltStep", "lureStone", "memento") },
     weapon: { slot: oneOf("melee", "ranged"), light: attack, heavy: attack },
     gadget: { use: gadgetUse }, food: { heals: positive, eatSeconds: positive },
-  }, { id: checkId }, {}, { tool: { miningPower: zeroOrMore, airBonusSeconds: zeroOrMore, fits: shape({ weapon: checkId, throwFactor: positive }) }, placeable: { mirrored: checkId }, fixture: {
+  }, { id: checkId }, { stack: count, isImportant: bool }, { tool: { miningPower: zeroOrMore, airBonusSeconds: zeroOrMore, fits: shape({ weapon: checkId, throwFactor: positive }) }, placeable: { mirrored: checkId }, fixture: {
     takeSeconds: positive, tilt: shape({ fields: numberIn(1, 3, true), steepness: ratio }), lure: shape({ pushSpeed: positive, hearing: positive, seconds: positive }),
   }, food: { boost: foodBoost } }), 1) }),
   "rezepte.json": shape({
@@ -271,7 +271,9 @@ export const formats: Readonly<Record<string, Check>> = {
       firstEvening: shape({ until: positive, seconds: positive }),
       sleep: shape({ morning: positive, evening: positive, dutyEnds: positive, fallAsleepSeconds: positive }),
     }),
-  }, { combat }),
+  }, {
+    combat, bag: shape({ slots: count, storageSlots: count, stacks: shape({}, { material: count, placeable: count, fixture: count, food: count }) }),
+  }),
   "quests.json": shape({ quests: list(shape({
     id: checkId, steps: list(shape({ id: checkId, done: cue }, { effects, target: questTarget, waitsFor: questWait }), 1),
   }, { start: cue, onDone: effects, missed: shape({ cue }, { effects }) })) }),

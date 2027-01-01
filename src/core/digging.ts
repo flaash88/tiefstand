@@ -15,10 +15,12 @@ import {
 } from "../contracts";
 import { builderOf } from "./bossArena";
 import { isBossContested } from "./bossState";
-import { gather, holdsBundle } from "./bundles";
+import { emptyStorage } from "./bag";
+import { find, give, useUp } from "./carrying";
+import { holdsLoose } from "./falling";
 import { baseOf, holdsPlayer, partsOf, reachesInto } from "./fittings";
 import { EPSILON, firstTile, lastTile, stickDirection } from "./geometry";
-import { addItems, bestTool, payItems } from "./inventory";
+import { bestTool } from "./inventory";
 import { occupiesTile, spawnPoint } from "./objects";
 import { holdsPlaced, placedAt, reachesPlaced, takingSeconds } from "./placed";
 import { holdsStranded, isContested } from "./stranded";
@@ -201,7 +203,7 @@ function problemsOf(content: GameContent, state: GameState, world: World, player
   const problemAt = (at: TilePos, part: TileDef | undefined, isInSight = canReachTo(world, player, at, content.tuning.player)): BuildProblem | null => {
     if (!isInSight) return "blocked";
     if (reachesPlaced(state, at) || content.map.objects.some((object) => object.x === at.x && object.y === at.y && occupiesTile(state, object))) return "occupied";
-    if (isSolid && holdsBundle(state, at)) return "occupied";
+    if (isSolid && holdsLoose(state, at)) return "occupied";
     if (isSolid && (isKeptFree(at) || holdsStranded(content, state, at))) return "someoneThere";
     if (isContested(state, at, CONTESTED) || isBossContested(content, state, at, CONTESTED)) return "enemyNear";
     if (at.y >= world.saltY || (part ? !mayChange(content.map, at, part.id) : isReserved(content.map, at))) return "protected";
@@ -305,8 +307,7 @@ export function mine(step: Step, id: PlayerId, input: InputFrame, isNewPress: bo
   for (const { at, def } of loosened) {
     emit(step, "tileMined", { player: id, ...at, tile: def.id });
     for (const drop of def.mining?.drops ?? []) {
-      gather(step, id, drop);
-      emit(step, "itemCollected", { player: id, ...drop, source: "mined" });
+      find(step, id, drop, { source: "mined" }, { place: middleOf(at) });
     }
   }
 }
@@ -315,9 +316,12 @@ function takeDown(step: Step, id: PlayerId, { id: placed, item, x, y }: PlacedSt
   const player = findPlayer(step.state, id);
   if (!player) return;
   step.state = { ...step.state, placed: (step.state.placed ?? []).filter((thing) => thing.id !== placed) };
-  updatePlayer(step, id, { inventory: addItems(player.inventory, { item, count: 1 }) });
+  give(step, id, { item, count: 1 }, middleOf({ x, y }));
   emit(step, "fixtureTaken", { player: id, x, y, placed, item });
 }
+
+/** Hier liegt, was nicht mehr in die Tasche passt: dort, wo es herkam. */
+const middleOf = ({ x, y }: TilePos) => ({ x: x + 0.5, y: y + 1 });
 
 /** Bewuchs verliert mit seinem Boden den Halt, auch wenn er mehrere Felder hoch steht. Ebenso eine Tür oder ein Geländer. */
 function growthOn(world: World, ground: TilePos): { at: TilePos; def: TileDef }[] {
@@ -365,11 +369,11 @@ function build(step: Step, id: PlayerId): TilePos | null {
     return target;
   }
   const tile = placedTile(step.content, player);
-  const inventory = payItems(player.inventory, [{ item, count: 1 }]);
-  if (!target || !tile || !inventory) return null;
+  const paid = useUp(player, [{ item, count: 1 }]);
+  if (!target || !tile || !paid) return null;
 
   changeTiles(step, partsOf(tile, target).map((part) => ({ ...part, day: step.state.clock.day, ...builderOf(step, part, id) })));
-  updatePlayer(step, id, { inventory, selectedPlaceable: inventory.counts[item] === undefined ? null : item });
+  updatePlayer(step, id, paid);
   emit(step, "tileBuilt", { player: id, ...target, tile: tile.id });
   return target;
 }
@@ -377,13 +381,13 @@ function build(step: Step, id: PlayerId): TilePos | null {
 /** Stellt etwas mit eigenem Zustand auf. Am eigenen Rastplatz wacht man auch auf, ohne sich erst hinzusetzen. */
 function setUp(step: Step, player: PlayerState, def: FixtureDef, at: TilePos): void {
   const { id: item, sets } = def;
-  const paid = payItems(player.inventory, [{ item, count: 1 }]);
+  const paid = useUp(player, [{ item, count: 1 }]);
   // Die Pumpe kommt mit ihrer eigenen Aufgabe.
   const thing = paid && thingFrom(step, player, `${sets}-${player.id}-${step.state.tick}`, def, at);
   if (!paid || !thing) return;
   const { id } = thing;
   step.state = { ...step.state, placed: [...(step.state.placed ?? []), thing] };
-  updatePlayer(step, player.id, { inventory: paid, ...(sets === "restPlace" && { restPlace: id }), selectedPlaceable: paid.counts[item] === undefined ? null : item });
+  updatePlayer(step, player.id, { ...paid, ...(sets === "restPlace" && { restPlace: id }) });
   emit(step, "fixtureBuilt", { player: player.id, ...at, placed: id, item });
 }
 
@@ -393,7 +397,7 @@ function thingFrom(step: Step, player: PlayerState, id: string, { id: item, sets
     case "restPlace":
       return { ...base, kind: sets, isUpgraded: false };
     case "storage":
-      return { ...base, kind: sets, inventory: { counts: {} } };
+      return { ...base, kind: sets, inventory: emptyStorage(step.content) };
     case "lureStone":
       return stoneBefore(step, player, { ...base, kind: sets, ...stoneAt(at) });
     case "memento":

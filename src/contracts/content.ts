@@ -4,7 +4,7 @@ import type { SpeciesId } from "./actors";
 import type { Area, BossArena, BossDef, BossLesson, BossSpoils } from "./boss";
 import type { ClothingDef } from "./clothing";
 import type { CombatTuning, FoodDef, GadgetDef, SpeciesDef, WeaponDef } from "./combat";
-import type { BenchDef, FineDef, HandiworkKind, HandiworkTuning, RecipeWay, UpgradeDef } from "./crafting";
+import type { BenchDef, HandiworkKind, ItemBase, HandiworkTuning, RecipeWay, UpgradeDef } from "./crafting";
 import type { ItemStack } from "./inventory";
 import type { PlacedKind } from "./placed";
 import type { Facing } from "./player";
@@ -81,19 +81,6 @@ export interface ItemFile {
 }
 
 export type ItemDef = MaterialDef | ToolDef | PlaceableDef | FixtureDef | WeaponDef | GadgetDef | FoodDef | ClothingDef | BagDef;
-
-export interface ItemBase {
-  readonly id: ItemId;
-  /** So viele gehen in ein Fach. Fehlt es, gilt `BagTuning.stacks`. */
-  readonly stack?: number;
-  /**
-   * Gehört zu einer Aufgabe, einer Schleuse oder einem Boss: Es braucht keinen Platz, bleibt immer bei der Figur und lässt sich weder
-   * wegwerfen noch in eine Truhe legen.
-   */
-  readonly isImportant?: boolean;
-  /** So wird es, wenn es gut gelingt. Fehlt es, gibt es davon keine gut gelungenen Stücke. */
-  readonly fine?: FineDef;
-}
 
 /** Eine größere Tasche. Wer sie craftet, trägt sie sofort statt der alten, siehe `PlayerState.bag`. Sie liegt nie in einem Fach. */
 export interface BagDef extends ItemBase {
