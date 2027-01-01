@@ -98,7 +98,13 @@ Vier Hauptfiguren ziehen ein, dazu vier Menschen, die man am Funk ruft. Jeder Be
 
 ## Spielzeit (Schätzung)
 
-Der Hauptweg dauert rund 7 Stunden, mit allen Nebenquests und Bossen rund 10. Die Rechnung steht in `SPIELBUCH.md`, Abschnitt 15. Begebenheiten und Nebenaktivitäten kommen dazu.
+| Wer spielt wie | Ziel |
+|---|---|
+| Nur der Hauptweg | 7 bis 10 Stunden |
+| Ein üblicher erster Durchgang, mit Umwegen | 15 bis 20 Stunden |
+| Alles, samt zweiter Welle | 25 bis 30 Stunden |
+
+**Das sind Ziele, keine Messwerte.** Gerechnet sind bisher rund 7 Stunden Hauptweg und rund 10 mit allen Nebenquests und Bossen (`SPIELBUCH.md`, Abschnitt 15). Gemessen wird im roten Faden. Reicht der Inhalt nicht, wird die Zeit kürzer und nicht der Weg länger.
 
 ## Aussehen und Klang
 
