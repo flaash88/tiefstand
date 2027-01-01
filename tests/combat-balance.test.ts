@@ -11,7 +11,8 @@ const soup = reef.items.find(({ id }) => id === "algae-soup");
 if (!combat || bucket?.kind !== "gadget" || bucket.use.kind !== "pour" || soup?.kind !== "food") throw new Error("Kampfwerte für das Riff fehlen");
 const tuning = combat;
 const pour = bucket.use;
-const weapons = reef.items.filter((item): item is WeaponDef => item.kind === "weapon");
+/** Die Rumpfplatte ist ein Schild. Sie soll niemanden besiegen und wird darum nicht verglichen. */
+const weapons = reef.items.filter((item): item is WeaponDef => item.kind === "weapon" && item.id !== "hull-plate");
 const species = reef.species ?? [];
 const runSpeed = reef.tuning.player.runSpeed;
 const profiles = [
@@ -130,6 +131,30 @@ describe("K7: Kampfprobe", () => {
     // Beim reinen Angriff bleiben die drei bisherigen Waffen je einmal vorn.
     // Den Vorteil des Ruderblatts gegen einen angekündigten Angriff prüft k10-oar.test.ts mit Gegner-KI.
     expect(new Set(winners)).toEqual(new Set(["boat-hook", "harpoon", "salt-hammer"]));
+  });
+
+  it("gibt jeder Angriffswaffe schon im Riff einen eigenen Vorteil", () => {
+    const basic = profiles[0];
+    const crab = species.find(e => e.id === "salt-crab");
+    if (!crab) throw new Error("Salzkrabbe fehlt");
+    const fastest = (water: Water) => weapons.map(weapon => ({
+      id: weapon.id, seconds: probe(weapon, crab, basic, water).seconds,
+    })).toSorted((a, b) => a.seconds - b.seconds);
+    for (const [water, winner] of [["none", "salt-hammer"], ["carried", "boat-hook"]] as const) {
+      const [best, next] = fastest(water);
+      expect(best?.id).toBe(winner);
+      expect(best?.seconds).toBeLessThan(next?.seconds ?? 0);
+    }
+    // Freie Schussbahn über eine fünf Felder breite Lücke, keine Kante für den Nahkampf.
+    expect(weapons.filter(w => Math.max(w.light.reach, w.heavy.reach) >= 5).map(w => w.id)).toEqual(["harpoon"]);
+  });
+
+  it("zählt auf Normal ohne Rüstung den Treffer, der die Figur umwirft", () => {
+    const health = tuning.health;
+    expect(health).toBe(100);
+    expect(Object.fromEntries(species.map(e => [e.id, Math.ceil(health / e.attack.damage)]))).toEqual({
+      "salt-crab": 9, "spitting-star": 10, "lime-urchin": 8,
+    });
   });
 
   it("behält schnelle Waffen und halbiert den Schaden an intakter Kruste", () => {

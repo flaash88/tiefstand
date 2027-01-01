@@ -1,9 +1,10 @@
 import type { GameState, MapFile, RemnantPool, TileChange, TileDef, TileId, TilePos, WorldView } from "../contracts";
 import { isSeenIn } from "./chart";
+import { rampTop, tiltStepsOf } from "./ramps";
 import { saltLevel } from "./salt";
 
 /** So viel vom Zustand bestimmt, wie die Welt aussieht. Ohne `progress` gelten alle Schleusen als geschlossen. */
-type Ground = Pick<GameState, "water" | "tileChanges"> & Partial<Pick<GameState, "progress" | "chart">>;
+type Ground = Pick<GameState, "water" | "tileChanges"> & Partial<Pick<GameState, "progress" | "chart" | "placed">>;
 
 /** Der Blick der Spiellogik: wie `WorldView`, dazu die Eigenschaften der Kacheln. */
 export interface World extends WorldView {
@@ -12,6 +13,11 @@ export interface World extends WorldView {
   isClimbable(x: number, y: number): boolean;
   /** Trägt es die Figur nur von oben? Siehe `TileDef.oneWay`. */
   isOneWay(x: number, y: number): boolean;
+  /**
+   * Oberkante eines Stegs an der Wand, der hier zwischen den Höhen `high` und `low` liegt, die höchste zuerst. Er trägt nur von oben und
+   * hält sonst nichts auf. `null`: keiner da.
+   */
+  rampTop(x: number, high: number, low: number): number | null;
   /** Eigenschaften der Kachel, undefined für offenen Raum. */
   defAt(x: number, y: number): TileDef | undefined;
   /** Hält das Feld Wasser auf? Meist dasselbe wie `isSolid`, siehe `TileDef.holdsWater`. */
@@ -130,7 +136,8 @@ export function createWorld(
   const basins = new Map(map.objects.flatMap((object) => (object.kind === "wheel" ? [[object.id, object.basin] as const] : [])));
   const isInside = (x: number, y: number) => x >= left && y >= top && x < width && y < height;
 
-  return ({ water, tileChanges, progress, chart }) => {
+  return ({ water, tileChanges, progress, chart, placed }) => {
+    const ramps = tiltStepsOf(placed);
     const changed = changedTiles(tileChanges);
     const originalAt = (x: number, y: number) => (isInside(x, y) ? (original[indexOf(x, y)] ?? null) : null);
     const tileAt = (x: number, y: number) => {
@@ -196,6 +203,7 @@ export function createWorld(
       holdsWater,
       isClimbable: (x, y) => defAt(x, y)?.climbable === true,
       isOneWay: (x, y) => defAt(x, y)?.oneWay === true,
+      rampTop: (x, high, low) => rampTop(ramps, x, high, low),
       isWet,
       isUnderWater,
       isWetBehind,

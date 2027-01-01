@@ -88,8 +88,8 @@ step(Zustand, { Eingaben und Befehle mit Spieler-ID }) → { neuer Zustand, Erei
   nach dem Absenken ein See stehen. Ein Test in `testWorld.test.ts` prüft, ob an der Oberfläche überall Wasser ist.
 - **Übungsraum:** `?kampf` hinter der Adresse öffnet einen kleinen Raum mit sechs Kämpfen gegen die Gestrandeten. Alt und 1 bis 6
   wählt den Kampf, R beginnt ihn neu, N macht Nacht. Nach jedem Kampf steht oben, wie lange er gedauert hat, wie oft man
-  getroffen wurde und was man benutzt hat. Er fängt bei jedem Öffnen neu an und berührt keinen Spielstand. Solange `content/`
-  noch keine Kampfwerte hat, kommen sie aus `src/engine/practice/raum.json`.
+  getroffen wurde und was man benutzt hat. Er fängt bei jedem Öffnen neu an und berührt keinen Spielstand. Waffen, Tiere und
+  Werte sind dieselben wie im Riff.
 - **Testkarte:** `?testkarte` hinter der Adresse zeigt das Riff in einer Welt, so groß wie die fertige: 1248 × 330 Felder. Die
   Schleuse kostet dort nichts. Sie fängt bei jedem Öffnen neu an. Die Sicherungen vor der Schleuse gelten bis dahin, die echten
   Spielstände bleiben unberührt.

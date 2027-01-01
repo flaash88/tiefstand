@@ -2,13 +2,10 @@ import { describe, expect, it } from "vitest";
 import { STEP_SECONDS, type FighterAction, type GameEventMap, type GameEventName, type GameHandle, type GameState, type StrandedState } from "../contracts";
 import { createSoloSession } from "../core/soloSession";
 import { loadContent } from "../engine/content";
-import { ROOM } from "../engine/practice/practiceRoom";
 import { createFight, weaknessOf } from "./fight";
 import type { SoundName } from "./sounds";
 
-const real = loadContent();
-/** Das Ruderblatt gibt es bis zu seinem Fundort nur im Übungsraum. */
-const content = { ...real, items: [...real.items, ...ROOM.items.filter(({ id }) => id === "oar-blade" && !real.items.some((item) => item.id === id))] };
+const content = loadContent();
 const session = createSoloSession(content, { seed: 1 });
 const me = session.localPlayer;
 

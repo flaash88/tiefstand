@@ -104,6 +104,50 @@
       ]
     },
     {
+      "id": "kalkruecken-rumpfplatte",
+      "kind": "pickup",
+      "forEach": true,
+      "x": 11,
+      "y": 29,
+      "contents": {
+        "item": "hull-plate",
+        "count": 1
+      },
+      "when": [
+        {
+          "is": "decided",
+          "decision": "limeback",
+          "option": "slain"
+        },
+        {
+          "is": "bossSettled",
+          "boss": "limeback"
+        }
+      ]
+    },
+    {
+      "id": "kalkruecken-schere",
+      "kind": "pickup",
+      "forEach": true,
+      "x": 42,
+      "y": 29,
+      "contents": {
+        "item": "limeback-claw",
+        "count": 1
+      },
+      "when": [
+        {
+          "is": "decided",
+          "decision": "limeback",
+          "option": "released"
+        },
+        {
+          "is": "bossSettled",
+          "boss": "limeback"
+        }
+      ]
+    },
+    {
       "id": "kalkruecken",
       "kind": "boss",
       "boss": "limeback",

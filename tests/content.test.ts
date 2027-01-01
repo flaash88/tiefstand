@@ -296,9 +296,9 @@ describe("Inhaltsverweise", () => {
   });
 
   it("ordnet Texte ihren Gegenständen und Questschritten zu", () => {
-    // Die Belohnungen haben ihre Namen schon, bevor F21 sie zu Gegenständen macht.
     const rewardIds = [...rewards.outcomes.flatMap(({ piece, device }) => [piece.item, device.id]), rewards.memento.id];
-    expect(Object.keys(content.texts.items).toSorted()).toEqual([...new Set([...itemIds, ...rewardIds])].toSorted());
+    expect(Object.keys(content.texts.items).toSorted()).toEqual([...itemIds].toSorted());
+    for (const id of rewardIds) ref(itemIds, id, "Belohnungen");
     for (const id of Object.keys(content.texts.quests)) ref(questIds, id, "Questtexte");
     for (const quest of content.quests) {
       const text = content.texts.quests[quest.id];
