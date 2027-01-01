@@ -3,6 +3,7 @@ import { INK } from "../stilprobe/palette";
 import { Canvas, mix } from "../stilprobe/pixels";
 import { Silhouette } from "../stilprobe/life";
 import { BUCKET, carried, type Held, paintHeld } from "../combat/gear";
+import { dressArm, dressHips, dressLeg, type Limb, outfitOf, paintCap, paintDrips, trimChest, trimLeg } from "./clothes";
 import { headShift, paintMask } from "./gaze";
 
 /** Licht auf der Kante, damit man die Figur bei jedem Licht sieht. Links und rechts gleich, weil die Engine spiegelt. */
@@ -84,23 +85,35 @@ export function drawStanding({ bob = 0, lean = 0, legs, arms, scarf, phase, held
     else paintHeld(canvas, { ...held, angle: held.isStowed ? held.angle : -1.15, behind: Math.max(held.behind, held.isStowed ? 0 : 16) }, at(-3, top + 13));
   }
   const figure = new Silhouette();
-  for (const [knee, foot] of legs) {
-    const [k, f] = [at(hip.x + knee.x, hip.y + knee.y), at(hip.x + foot.x, hip.y + foot.y)];
+  const outfit = outfitOf(look, rim === WET_RIM);
+  const limbs = legs.map(([knee, foot]): Limb => ({ hip, knee: at(hip.x + knee.x, hip.y + knee.y), foot: at(hip.x + foot.x, hip.y + foot.y), toes: at(2.2, 0) }));
+  for (const [i, limb] of limbs.entries()) {
+    const { knee: k, foot: f } = limb;
     figure.limb(hip, k, 2, 1.6);
     figure.limb(k, f, 1.6, 1.1);
     figure.limb(f, at(f.x + 1.6, f.y), 1, 0.9);
+    dressLeg(figure, limb, outfit, i === 0);
   }
   figure.stamp(-4 + Math.round(lean * 1.3), top, HEAD);
-  for (const [i, row] of TORSO.entries()) figure.stamp(-6 + Math.round(lean * (1 - i / TORSO.length)), top + 9 + i, [row]);
+  for (const [i, row] of TORSO.entries()) {
+    const left = -6 + Math.round(lean * (1 - i / TORSO.length));
+    figure.stamp(left, top + 9 + i, [row], outfit.chest);
+    // Der Tornister sitzt über der Jacke.
+    figure.stamp(left, top + 9 + i, [row.slice(0, 3)]);
+  }
   figure.stamp(-3 + Math.round(lean), top + 8, ["iiiiii"]);
   figure.limb(at(-0.5, top + 14), hip, 3.4, 2.8);
+  dressHips(figure, hip, at(0, 1), outfit);
   figure.drawRimmed(canvas, INK, rim);
+  limbs.forEach((limb, i) => trimLeg(canvas, limb, outfit, i === 0));
+  trimChest(canvas, at(Math.round(lean) + 1, top + 10), at(1, top + 17), outfit);
   // Arme liegen vor dem Körper. Ohne eigene Kante gingen sie darin verloren.
   const drawArm = ([elbow, wrist]: Stance["arms"][number]) => {
     const arm = new Silhouette();
     const [e, h] = [at(shoulder.x + elbow.x, shoulder.y + elbow.y), at(shoulder.x + wrist.x, shoulder.y + wrist.y)];
     arm.limb(shoulder, e, 1.4, 1.2);
     arm.limb(e, h, 1.2, 0.9);
+    dressArm(arm, shoulder, e, h, outfit);
     arm.drawRimmed(canvas, INK, mix(INK, rim, 0.7));
   };
   if (held && !isStowed) paintHeld(canvas, held, at(shoulder.x + hand.x, shoulder.y + hand.y));
@@ -114,6 +127,8 @@ export function drawStanding({ bob = 0, lean = 0, legs, arms, scarf, phase, held
   if (look.breathless) CLUTCHING.forEach(drawArm);
   if (gaze) paintMask(canvas, gaze, at(Math.round(lean * 1.3), top + 3.5), 0x2f4c55, rim);
   else canvas.sprite(Math.round(lean * 1.3), top + 1, [".ssr", "sghr", ".gg."], { g: 0x82c9b5, h: 0xe8fbe4, s: 0x2f4c55, r: rim });
+  paintCap(canvas, at(Math.round(lean * 1.3), top + 4), at(1, 0), at(0, -1), outfit, rim, gaze);
+  paintDrips(canvas, look, [at(-4, hip.y + 3), at(Math.round(shoulder.x + (arms[0]?.[0].x ?? 0)), shoulder.y + 6), at(3, hip.y + 3)], phase);
   paint.after?.(canvas);
   return canvas.toImage();
 }
@@ -269,25 +284,36 @@ export function drawSwimmer(heading: SwimHeading, look: PlayerLook): readonly Pi
   const shift = headShift(look.gaze, at(cos, sin), turned(0, -1));
   const head = turned(12.2, -0.8);
   const [skull, brow] = [at(head.x + shift.x, head.y + shift.y), turned(12.5, -0.8)];
+  const outfit = outfitOf(look, true);
   return cycle(8, (phase) => {
     const canvas = new Canvas(SWIM_SIZE, SWIM_SIZE, -SWIM_SIZE / 2, -SWIM_SIZE / 2);
     const figure = new Silhouette();
+    const limbs: Limb[] = [];
     // Die Beine schlagen gegengleich, die Flossen folgen einen Moment später.
     for (const offset of [0, 0.5]) {
       const [kick, late] = [swing(phase, offset), swing(phase, offset - 0.18)];
-      figure.limb(turned(-4, 0.5), turned(-11, kick * 2.4), 2.4, 1.7);
-      figure.limb(turned(-11, kick * 2.4), turned(-17, late * 3.6), 1.6, 1.1);
-      figure.limb(turned(-17, late * 3.6), turned(-22, late * 5.4), 1.3, 0.8);
+      const [knee, foot, toes] = [turned(-11, kick * 2.4), turned(-17, late * 3.6), turned(-22, late * 5.4)];
+      figure.limb(turned(-4, 0.5), knee, 2.4, 1.7);
+      figure.limb(knee, foot, 1.6, 1.1);
+      // Mit Stiefeln schlägt keine Flosse nach.
+      if (!outfit.feet) figure.limb(foot, toes, 1.3, 0.8);
+      limbs.push({ hip: turned(-4, 0.5), knee, foot, toes: at((toes.x - foot.x) * 0.5, (toes.y - foot.y) * 0.5) });
     }
+    limbs.forEach((limb, i) => dressLeg(figure, limb, outfit, i === 1));
     figure.limb(turned(6, 0), turned(-5, 0.5), 3.6, 2.9);
+    dressHips(figure, turned(-5, 0.5), at(-cos, -sin), outfit);
+    if (outfit.chest) figure.limb(turned(6, 0), turned(1, 0.2), 3.6, 3.5, outfit.chest);
     figure.limb(turned(4, -3.4), turned(-3, -3), 1.9, 1.7);
     const pull = swing(phase, 0.25);
     if (!look.breathless) {
       figure.limb(turned(6, 1), turned(12, 4 + pull), 1.5, 1.1);
       figure.limb(turned(12, 4 + pull), turned(18, 3 + pull * 1.6), 1.1, 0.9);
+      dressArm(figure, turned(6, 1), turned(12, 4 + pull), turned(18, 3 + pull * 1.6), outfit);
     }
     figure.limb(look.gaze ? skull : turned(12, -0.8), look.gaze ? skull : brow, look.gaze ? 3.85 : 3.7, 3.7);
     figure.drawRimmed(canvas, INK, WET_RIM);
+    limbs.forEach((limb, i) => trimLeg(canvas, limb, outfit, i === 1));
+    trimChest(canvas, turned(7, 1.5), turned(-3, 1.5), outfit);
 
     const colors = scarfOf(look);
     const neck = turned(8, -2.5);
@@ -299,14 +325,17 @@ export function drawSwimmer(heading: SwimHeading, look: PlayerLook): readonly Pi
       const arm = new Silhouette();
       arm.limb(turned(4, 1.5), turned(7.5, 7 + pull * 0.6), 1.5, 1.2);
       arm.limb(turned(7.5, 7 + pull * 0.6), turned(9.5, 1.5), 1.2, 1.1);
+      dressArm(arm, turned(4, 1.5), turned(7.5, 7 + pull * 0.6), turned(9.5, 1.5), outfit);
       arm.drawRimmed(canvas, INK, mix(INK, WET_RIM, 0.85));
     }
     if (look.gaze) {
       paintMask(canvas, look.gaze, skull, 0x16303a, WET_RIM);
+      paintCap(canvas, skull, at(cos, sin), turned(0, -1), outfit, WET_RIM, look.gaze);
       return canvas.toImage();
     }
     const eye = turned(14.5, -0.5);
     canvas.sprite(Math.round(eye.x) - 2, Math.round(eye.y) - 2, ["iiir", "ighr", "iggr", "iiir"], { g: 0x82c9b5, h: 0xe8fbe4, i: 0x16303a, r: WET_RIM });
+    paintCap(canvas, turned(12.2, -0.4), at(cos, sin), turned(0, -1), outfit, WET_RIM);
     return canvas.toImage();
   });
 }

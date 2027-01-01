@@ -1,3 +1,4 @@
+import { loadWorld } from "../../engine/content";
 import { describe, expect, it, vi } from "vitest";
 import { BLOCK_TILES, TILE_SIZE, type GameState, type PixelImage, type PlayerPose, type SwimHeading, type TerrainPatch } from "../../contracts";
 import { allHold } from "../../core/conditions";
@@ -177,7 +178,7 @@ describe("Ebenen", () => {
   });
 
   it("die Ferne ist breit genug, dass ihre Naht nie ins Bild kommt", () => {
-    const [width, widest] = [(map.rows[0]?.length ?? 0) * TILE_SIZE, 54 * TILE_SIZE];
+    const [width, widest] = [(loadWorld().map.rows[0]?.length ?? 0) * TILE_SIZE, 54 * TILE_SIZE];
     expect((width - widest) * FAR_FOLLOW + widest).toBeLessThanOrEqual(FAR_WIDTH);
   });
 
