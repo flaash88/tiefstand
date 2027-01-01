@@ -111,18 +111,15 @@ describe("Was ein Boss lehrt", () => {
   });
 });
 
-describe("Bedingungen zum Boss", () => {
-  it("kennt den Ausgang und drei Niederlagen, solange er noch steht", () => {
+describe("Bedingung zum Boss", () => {
+  it("gilt erst, wenn alles vorbei ist", () => {
     const g = game();
-    const holds = (is: "settled" | "unbeaten") =>
-      conditionHolds(g.state(), is === "settled" ? { is: "bossSettled", boss: "boss-1" } : { is: "bossUnbeaten", boss: "boss-1", times: 3 }, null);
-    const change = (next: Partial<BossState>) => g.patch({ bosses: (g.state().bosses ?? []).map((boss) => ({ ...boss, ...next })) });
-    change({ losses: 2 });
-    expect([holds("settled"), holds("unbeaten")]).toEqual([false, false]);
-    change({ losses: 3 });
-    expect(holds("unbeaten")).toBe(true);
-    change({ mode: "settled" });
-    expect([holds("settled"), holds("unbeaten")]).toEqual([true, false]);
+    const holds = () => conditionHolds(g.state(), { is: "bossSettled", boss: "boss-1" }, null);
+    expect(holds()).toBe(false);
+    g.settle("slain", "leading");
+    expect(holds()).toBe(false);
+    g.settle("slain");
+    expect(holds()).toBe(true);
   });
 });
 

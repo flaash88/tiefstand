@@ -90,7 +90,7 @@ const behavior = oneOf("scuttle", "cling", "roll");
 
 const trigger = tagged("on", {
   gameStart: {}, hour: { hour }, itemCollected: { item: checkId }, itemCrafted: { recipe: checkId },
-  objectUsed: { object: checkId }, sluiceRepaired: { sluice: checkId }, waterLoweringStarted: { sluice: checkId }, bossWaits: { boss: checkId },
+  objectUsed: { object: checkId }, sluiceRepaired: { sluice: checkId }, waterLoweringStarted: { sluice: checkId },
   waterLoweringFinished: { sluice: checkId }, voiceFound: { voice: checkId }, messageReceived: { message: checkId }, dialogEnded: { dialog: checkId },
   radioTuned: { radio: checkId, frequency: count }, strandedSettled: {},
 }, {}, {}, { strandedSettled: { behavior, outcome: oneOf("defeated", "rescued") } });
@@ -102,7 +102,7 @@ const conditions = list(condition);
 const conditionCheck = tagged("is", {
   decided: { decision: checkId }, quest: { quest: checkId, status: oneOf("active", "done", "missed") }, sluiceRepaired: { sluice: checkId },
   sluiceOpened: { sluice: checkId }, stationBuilt: { station: checkId }, basin: { wheel: checkId, stands: oneOf("full", "empty") }, collected: { pickup: checkId }, voiceFound: { voice: checkId }, messageReceived: { message: checkId },
-  dialogEnded: { dialog: checkId }, hasItems: stackFields, playersAtLeast: { count }, bossSettled: { boss: checkId }, bossUnbeaten: { boss: checkId, times: count }, not: { condition }, any: { conditions },
+  dialogEnded: { dialog: checkId }, hasItems: stackFields, playersAtLeast: { count }, bossSettled: { boss: checkId }, not: { condition }, any: { conditions },
 }, {}, {}, { decided: { option: checkId } });
 
 const cueFields = shape({}, { on: trigger, when: conditions });

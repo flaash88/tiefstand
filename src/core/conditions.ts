@@ -29,8 +29,6 @@ export function conditionHolds(state: GameState, condition: Condition, actor: Pl
       return progress.endedDialogs.includes(condition.dialog);
     case "bossSettled":
       return state.bosses?.some(({ id, mode }) => id === condition.boss && mode === "settled") ?? false;
-    case "bossUnbeaten":
-      return state.bosses?.some(({ id, mode, losses }) => id === condition.boss && losses >= condition.times && (mode === "waiting" || mode === "fighting" || mode === "resting")) ?? false;
     case "hasItems":
       return players.some(
         ({ id, presence, inventory }) =>

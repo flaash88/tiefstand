@@ -59,23 +59,6 @@ describe("Nach dem Kalkrücken, in der echten Welt", () => {
     expect(names).toEqual([["tilt-step", "limeback-memento"], ["lure-stone", "limeback-memento"]]);
   });
 
-  it("gibt Veit nach der dritten Niederlage einen Tipp, einmal und nicht früher", () => {
-    const g = testGame(world);
-    g.step();
-    g.patch({ progress: { ...g.state().progress, openedSluices: ["riffschleuse"] }, water: { ...g.state().water, surfaceY: 30 } });
-    g.step();
-    const heard = () => g.heard("radioMessageReceived").filter(({ message }) => message === "veit-kalkruecken-tipp").length;
-    const lose = () => {
-      g.patch({ bosses: (g.state().bosses ?? []).map((boss): BossState => ({ ...boss, mode: "fighting", hunts: ["a"], lost: { fromStart: false } })) });
-      g.run(10);
-    };
-    for (const expected of [0, 0, 1, 1]) {
-      lose();
-      expect(heard()).toBe(expected);
-    }
-    expect(g.state().bosses?.[0]?.losses).toBe(4);
-  });
-
   it("schützt die Platte allein: Sie fängt ab, was die einfache Hand nicht hält", () => {
     const plate = world.items.find(({ id }) => id === "hull-plate");
     const blade = world.items.find(({ id }) => id === "oar-blade");
