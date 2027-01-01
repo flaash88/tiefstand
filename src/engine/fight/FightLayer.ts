@@ -486,7 +486,7 @@ export class FightLayer {
   /** Holt sie gleich zum nächsten Feld aus, geht das dem letzten Hieb vor. */
   private swingOf(player: PlayerState, feet: Vec2): Swing | null {
     const hit = this.figures.get(player.id)?.hit;
-    const lift = liftOf(this.session.world, player);
+    const lift = liftOf(this.content, this.session.state, this.session.world, player);
     const { at, age } = lift ? { at: { x: lift.tile.x + 0.5, y: lift.tile.y + 0.5 }, age: lift.age } : (hit ?? { at: feet, age: Infinity });
     const hand = handOf({ ...player, position: feet }, this.content);
     return player.fighter?.action || player.blackout ? null : swingAt(age, { x: at.x - hand.x, y: at.y - hand.y });

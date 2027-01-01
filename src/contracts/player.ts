@@ -139,6 +139,8 @@ export interface PlayerControl {
   readonly building?: { readonly at: TilePos; readonly seconds: number } | null;
   /** So lange schaut die Figur noch zur Maus. Fehlt es, schaut sie dorthin, wohin sie läuft. */
   readonly lookSeconds?: number;
+  /** Die Hand vom letzten Schlag: Linke und rechte Maustaste und E tun nichts, bis alle losgelassen sind. Fehlt es, gilt jede Taste. */
+  readonly untilReleased?: boolean;
 }
 
 /**

@@ -1,5 +1,5 @@
 import * as Phaser from "phaser";
-import { TILE_SIZE, type ArtProvider, type PlacedId, type StationId, type StationPicture, type StationState } from "../contracts";
+import { TILE_SIZE, type ArtProvider, type PlacedId, type PlayerId, type StationId, type StationPicture, type StationState } from "../contracts";
 import type { GameSession } from "../core/soloSession";
 import { DEPTH } from "./depth";
 import type { Lamp } from "./landscape/lamps";
@@ -37,9 +37,18 @@ export class StationLayer {
     private readonly session: GameSession,
     private readonly art: ArtProvider,
   ) {
-    this.busy = createBusy(session.content.recipes);
-    const stop = session.events.on("itemCrafted", ({ player, recipe }) => this.busy.crafted(player, recipe, session.state, this.seconds));
-    scene.events.once(Phaser.Scenes.Events.SHUTDOWN, stop);
+    this.busy = createBusy(session.content.recipes, session.content.upgrades);
+    const workers = new Map<PlayerId, PlacedId>();
+    const stops = [
+      session.events.on("workStarted", ({ player, placed }) => void workers.set(player, placed)),
+      session.events.on("workFinished", ({ player }) => {
+        const placed = workers.get(player);
+        if (placed !== undefined) this.busy.worked(placed, this.seconds, player);
+      }),
+      session.events.on("itemCrafted", ({ player, recipe }) => this.busy.crafted(player, recipe, session.state, this.seconds)),
+      session.events.on("itemUpgraded", ({ player, item, upgrades }) => this.busy.upgraded(player, item, upgrades, session.state, this.seconds)),
+    ];
+    scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => stops.forEach((stop) => stop()));
     this.ghost = stage.put(scene.add.image(0, 0, "__DEFAULT").setOrigin(0, 1).setVisible(false), DEPTH.target);
   }
 

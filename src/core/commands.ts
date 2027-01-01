@@ -9,19 +9,17 @@ import {
   type PlayerCommand,
   type PlayerId,
   type PlayerState,
-  type RecipeId,
   type SluiceObject,
   type StationId,
   type TuneRadioCommand,
 } from "../contracts";
 import { upgradeStation } from "./benches";
 import { chooseFate, withdrawFates } from "./bossFate";
-import { give, useUp } from "./carrying";
+import { useUp } from "./carrying";
 import { removeMapSign, setMapSign } from "./chart";
 import { handleDialogCommand, withdrawVotes } from "./dialogs";
-import { eat, equip, fillEmptySlot, setDifficulty, takeInHand } from "./fighting";
-import { craftProblem } from "./craftable";
-import { costFor, noteCrafted } from "./crafting";
+import { eat, equip, setDifficulty, takeInHand } from "./fighting";
+import { craft, craftByButton, heatWork, startWork, stopWork, strikeWork, upgradeItem } from "./handiwork";
 import { hasItems } from "./inventory";
 import { dropItem, moveItem, sendItem, sortItems, starItem, takeOff, wear } from "./moving";
 import { isInHarbor, isInReach, isPresent } from "./objects";
@@ -50,7 +48,7 @@ function execute(step: Step, player: PlayerState, command: GameCommand): Command
   if (player.presence === "away" || player.blackout) return "away";
   switch (command.type) {
     case "craft":
-      return craft(step, player, command.recipe);
+      return craft(step, player, command);
     case "selectPlaceable":
       return selectPlaceable(step, player, command.item);
     case "arrangeHotbar":
@@ -108,29 +106,19 @@ function execute(step: Step, player: PlayerState, command: GameCommand): Command
       return dropItem(step, player, command);
     case "upgradeStation":
       return upgradeStation(step, player, command);
-    // Die Verträge stehen schon, die Logik kommt mit F29 (Handwerk).
     case "upgradeItem":
+      return upgradeItem(step, player, command);
     case "startWork":
+      return startWork(step, player, command.work);
     case "strikeWork":
+      return strikeWork(step, player);
     case "heatWork":
+      return heatWork(step, player);
     case "stopWork":
+      return stopWork(step, player);
     case "craftByButton":
-      return "notImplemented";
+      return craftByButton(step, player, command.isOn);
   }
-}
-
-function craft(step: Step, player: PlayerState, id: RecipeId): CommandFailure | null {
-  const recipe = step.content.recipes.find((candidate) => candidate.id === id);
-  if (!recipe) return "unknownId";
-  const problem = craftProblem(step.content, step.state, player, recipe);
-  if (problem) return problem;
-  const made = step.content.items.find((item) => item.id === recipe.result.item);
-  if (!pay(step, player.id, costFor(step.content, step.state, player.id, recipe))) return "missingItems";
-  noteCrafted(step, player.id, recipe);
-  give(step, player.id, recipe.result);
-  emit(step, "itemCrafted", { player: player.id, recipe: id, result: recipe.result });
-  if (made?.kind === "weapon" || made?.kind === "gadget") fillEmptySlot(step, player.id, made);
-  return null;
 }
 
 /** Einmal für alle, und wer es bezahlt, ist egal. */

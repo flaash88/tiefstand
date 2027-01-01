@@ -26,6 +26,30 @@ describe("Wer arbeitet wo", () => {
     expect([busy.isBusy("near", state([bench("near", 4)]), 1.5), busy.isBusy("far", state(placed), 1.5)]).toEqual([false, false]);
   });
 
+  it("nach dem Verbessern genauso, sonst ginge das Feuer mit dem letzten Schlag aus", () => {
+    const busy = createBusy(recipes, [{ id: "hook-1", item: "hook", step: 1, needs: "forge", cost: [], gives: {} }]);
+    const placed = [bench("near", 4), bench("forge", 7, "forge")];
+    busy.upgraded("a", "hook", 1, state(placed), 20);
+    expect(placed.map(({ id }) => busy.isBusy(id, state(placed), 21))).toEqual([false, true]);
+  });
+
+  it("von zwei nebeneinander nur die, an der geschmiedet wurde", () => {
+    const busy = createBusy(recipes);
+    const placed = [bench("links", 6, "forge"), bench("rechts", 2, "forge")];
+    busy.worked("rechts", 20, "a");
+    busy.crafted("a", "hook", state(placed), 20);
+    expect(["links", "rechts"].map((id) => busy.isBusy(id, state(placed), 21))).toEqual([false, true]);
+    busy.crafted("a", "hook", state(placed), 30);
+    expect(["links", "rechts"].map((id) => busy.isBusy(id, state(placed), 31))).toEqual([true, false]);
+  });
+
+  it("nach jedem Handgriff noch zwei Sekunden, auch wenn das Nachbessern nicht gelang", () => {
+    const busy = createBusy(recipes);
+    const placed = [bench("forge", 7, "forge")];
+    busy.worked("forge", 20, "a");
+    expect([21.9, 22.1].map((seconds) => busy.isBusy("forge", state(placed), seconds))).toEqual([true, false]);
+  });
+
   it("solange jemand dort von Hand arbeitet", () => {
     const placed = [bench("near", 4)];
     expect(createBusy(recipes).isBusy("near", state(placed, { placed: "near" }), 99)).toBe(true);

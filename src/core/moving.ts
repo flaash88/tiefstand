@@ -22,8 +22,8 @@ interface Desk {
 
 const isSamePlace = (a: ItemPlace, b: ItemPlace) => a.at === b.at && a.slot === b.slot && (a.at !== "storage" || b.at !== "storage" || a.storage === b.storage);
 
-const withSlot = (inventory: InventoryState, slot: number, stack: SlotStack | null) => composed(inventory, (inventory.slots ?? []).with(slot, stack), inventory.aside);
-const slotAt = ({ slots = [] }: InventoryState, slot: number) => (Number.isInteger(slot) ? slots[slot] : undefined);
+export const withSlot = (inventory: InventoryState, slot: number, stack: SlotStack | null) => composed(inventory, (inventory.slots ?? []).with(slot, stack), inventory.aside);
+export const slotAt = ({ slots = [] }: InventoryState, slot: number) => (Number.isInteger(slot) ? slots[slot] : undefined);
 
 function openDesk(step: Step, player: PlayerState, storages: readonly PlacedId[]): Desk | CommandFailure {
   const { content } = step;

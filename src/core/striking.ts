@@ -18,6 +18,7 @@ import { findBoss } from "./bossState";
 import { boostOf, handOf, updateFighter } from "./fighter";
 import { clamp, stickDirection } from "./geometry";
 import { hasItems } from "./inventory";
+import { weaponOf } from "./pieces";
 import { isLineOpen } from "./sight";
 import { haulStones } from "./lureStones";
 import { emit, findPlayer, type Step } from "./step";
@@ -182,7 +183,7 @@ function counterBoss(step: Step, player: PlayerState, attacker: string, weapon: 
   return true;
 }
 
-/** Ein Treffer: Grundschaden mal Essen, dann Schwachstelle, dann Kruste. Gerundet wird erst der Rest an Leben. */
+/** Ein Treffer: Grundschaden mal Verbesserung mal Essen, dann Schwachstelle, dann Kruste. Gerundet wird erst der Rest an Leben. */
 function hitStranded(step: Step, player: PlayerState, actor: StrandedState, attack: AttackDef, { weapon, heavy, factor, isCounter }: Blow): void {
   const { combat } = step.content.tuning;
   const def = speciesOf(step.content, actor);
@@ -273,8 +274,7 @@ function updateShot(step: Step, id: string, change: Partial<HarpoonState> | null
 /** Lässt sie fliegen, halten und zurückkommen. */
 export function advanceHarpoon(step: Step, before: HarpoonState): void {
   const player = findPlayer(step.state, before.player);
-  const weapon = step.content.items.find(({ id }) => id === before.weapon);
-  const attack = weapon?.kind === "weapon" ? weapon[before.heavy ? "heavy" : "light"] : undefined;
+  const attack = player && weaponOf(step.content, player.inventory, before.weapon)?.[before.heavy ? "heavy" : "light"];
   // Wer sie weglegt, holt auch die Leine nicht mehr ein: Die Harpune liegt dann schon vor den Füßen.
   const isOwned = player !== undefined && hasItems(player.inventory, { item: before.weapon, count: 1 });
   if (!isOwned || player.presence === "gone" || player.blackout || attack?.kind !== "shot") return endShot(step, before);

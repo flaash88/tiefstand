@@ -23,6 +23,7 @@ import { baseOf, holdsPlayer, partsOf, reachesInto } from "./fittings";
 import { EPSILON, firstTile, lastTile, stickDirection } from "./geometry";
 import { bestTool, lift, sourcesOf, stackAt, worthOf } from "./inventory";
 import { occupiesTile, spawnPoint } from "./objects";
+import { miningSpeedOf } from "./pieces";
 import { benchOf, holdsPlaced, placedAt, reachesPlaced, spread, standingOn, takingSeconds } from "./placed";
 import { holdsStranded, isContested } from "./stranded";
 import { holdsTiltStep, tiltStepsOf } from "./ramps";
@@ -286,15 +287,16 @@ export function currentTarget(content: GameContent, state: GameState, world: Wor
   return building ? buildTarget(content, state, world, player) : (mineTarget(content, state, world, player)?.at ?? null);
 }
 
-/** So viel Arbeit steckt in diesem Feld. `null`: Hier gibt es nichts abzubauen. */
-function workAt(content: GameContent, state: GameState, world: World, at: TilePos): { readonly seconds: number; readonly power: number } | null {
-  const seconds = takingSeconds(content, state, at);
-  return seconds === null ? (world.defAt(at.x, at.y)?.mining ?? null) : { seconds, power: 0 };
+/** So viel Arbeit steckt für diese Figur in diesem Feld. `null`: Hier gibt es nichts abzubauen. */
+export function workAt(content: GameContent, state: GameState, world: World, { inventory }: PlayerState, at: TilePos): { readonly seconds: number; readonly power: number } | null {
+  const taking = takingSeconds(content, state, at);
+  const work = taking === null ? world.defAt(at.x, at.y)?.mining : { seconds: taking, power: 0 };
+  return work ? { seconds: work.seconds / miningSpeedOf(content, inventory, work.power), power: work.power } : null;
 }
 
 export function miningProgress(content: GameContent, state: GameState, world: World, player: PlayerState): number {
   const { mining } = player.control;
-  const seconds = mining && workAt(content, state, world, mining.tile)?.seconds;
+  const seconds = mining && workAt(content, state, world, player, mining.tile)?.seconds;
   return mining && seconds ? Math.min(1, mining.seconds / seconds) : 0;
 }
 
@@ -310,7 +312,7 @@ export function mine(step: Step, id: PlayerId, input: InputFrame, isNewPress: bo
   const before = player.control.mining;
   const same = found !== null && before?.tile.x === found.at.x && before.tile.y === found.at.y;
   const target = found && (same || isNewPress || !found.needsPress) ? found.at : null;
-  const work = target && workAt(step.content, step.state, world, target);
+  const work = target && workAt(step.content, step.state, world, player, target);
   if (!target || !work || bestTool(step.content, player.inventory, "miningPower") < work.power) {
     setMining(null);
     return;

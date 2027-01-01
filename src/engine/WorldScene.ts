@@ -8,6 +8,7 @@ import {
   type InputSource,
   type Moment,
   type PlayerId,
+  type PlayerLook,
   type PlayerState,
   type SwimGaze,
   type TileDef,
@@ -45,6 +46,7 @@ import { createLoweringCamera } from "./loweringCamera";
 import { ObjectLayer } from "./ObjectLayer";
 import { lyingAt } from "./sleeper";
 import { createSleepShade } from "./sleepShade";
+import { SmithLayer } from "./SmithLayer";
 import { Stage } from "./Stage";
 import { createStepClock } from "./stepClock";
 import { StationLayer } from "./StationLayer";
@@ -64,6 +66,7 @@ const TELEPORT_DISTANCE = 2;
 interface Figure {
   readonly sprite: Phaser.GameObjects.Image;
   readonly look: FigureLook;
+  readonly who: Pick<PlayerLook, "slot" | "local">;
   /** Mitte der Trefferfläche in Bildpunkten der Welt, zuletzt gezeichnet. */
   middle: Vec2 | null;
   /** Für diese Ausrüstung ist schon alles zum Malen vorgemerkt. */
@@ -100,6 +103,7 @@ export class WorldScene extends Phaser.Scene {
   private drops!: DropLayer;
   private placed!: PlacedLayer;
   private stations!: StationLayer;
+  private smiths!: SmithLayer;
   private lamps!: LampLayer;
   private water!: WaterLayer;
   private target!: TargetMarker;
@@ -155,6 +159,7 @@ export class WorldScene extends Phaser.Scene {
     this.lamps = new LampLayer(this, this.stage, this.isCalm);
     this.placed = new PlacedLayer(this, this.stage, this.session);
     this.stations = new StationLayer(this, this.stage, this.session, this.art);
+    this.smiths = new SmithLayer(this, this.stage, this.session, this.art, (value) => this.snap(value));
     this.bundles = new BundleLayer(this, this.stage, this.session, this.art.drawBundle?.(), (value) => this.snap(value));
     this.drops = new DropLayer(this, this.stage, this.session, this.art, (value) => this.snap(value));
     this.water = new WaterLayer(this, this.stage, (value) => this.snap(value), isPiece);
@@ -376,7 +381,10 @@ export class WorldScene extends Phaser.Scene {
       const swimming = { ...(breathless && { breathless }), ...(gaze && { gaze }), ...(clothes.wears && { wears: clothes.wears }) };
       const bed = lyingAt(this.session.content.map.objects, player);
       sprite.setAngle(bed ? -90 : 0).setCrop();
-      if (bed) {
+      const isForging = this.smiths.pose(player, sprite, { ...figure.who, ...clothes }, this.seconds);
+      if (isForging) {
+        // Die Figur steht schon an der Esse.
+      } else if (bed) {
         // Auf dem Rücken: aufrecht gemalt, mit dem Gesicht nach oben hingelegt.
         const pictures = look.standing("idle", clothes);
         sprite.setFlipX(false).setOrigin(0.5, 1).setPosition(this.snap(bed.x * TILE_SIZE), this.snap(bed.y * TILE_SIZE)).setTexture(pictures.textureAt(0));
@@ -384,12 +392,15 @@ export class WorldScene extends Phaser.Scene {
         const hidden = Math.max(0, sprite.width / 2 - Math.round((bed.floor - bed.y) * TILE_SIZE));
         sprite.setCrop(hidden, 0, sprite.width - hidden, sprite.height);
       } else if (posture.kind === "standing") {
-        const { pose } = posture;
-        const guise = pose === "swim" ? swimming : { ...guiseOf(now, { breathless, backward: isMovingBackward(player), pose }), ...clothes };
+        const offset = this.smiths.offsetOf(player.id, this.seconds);
+        // Den Schritt vom Eimer zurück geht sie, sie rutscht nicht.
+        const isSteppingBack = offset !== 0 && posture.pose === "idle";
+        const pose = isSteppingBack ? "run" : posture.pose;
+        const guise = pose === "swim" ? swimming : { ...guiseOf(now, { breathless, backward: isSteppingBack ? offset > 0 === (player.facing === "right") : isMovingBackward(player), pose }), ...clothes };
         const pictures = look.standing(pose, guise);
         sprite
           .setOrigin(0.5, 1)
-          .setPosition(this.snap(feet.x * TILE_SIZE + this.fight.recoilOf(player.id) + this.fight.lungeOf(player)), this.snap(feet.y * TILE_SIZE))
+          .setPosition(this.snap(feet.x * TILE_SIZE + offset + this.fight.recoilOf(player.id) + this.fight.lungeOf(player)), this.snap(feet.y * TILE_SIZE))
           .setTexture(pictures.textureAt(pose !== "swim" && now.act ? frameOf(now.act.share, pictures.count) : animation));
       } else {
         const texture = posture.kind === "lying" ? look.lying(posture.heading, swimming)?.textureAt(animation) : look.turning(posture.heading, swimming, posture.progress);
@@ -436,7 +447,14 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private showTarget(): void {
-    const { localPlayer, world } = this.session;
+    const { localPlayer, world, state } = this.session;
+    const own = state.players.find(({ id }) => id === localPlayer);
+    // Mit dem Hammer in der Hand baut man nichts ab und stellt nichts hin.
+    if (own && this.smiths.hasHandsFull(own)) {
+      this.target.hide();
+      this.fight.hidePreview();
+      return this.stations.hidePreview();
+    }
     const focus = this.session.focusOf(localPlayer);
     // Auf freiem Feld wird gebaut, sonst abgebaut.
     const preview = focus.buildPreview;
@@ -457,9 +475,10 @@ export class WorldScene extends Phaser.Scene {
   private createFigures(): void {
     const { state, localPlayer } = this.session;
     state.players.forEach(({ id }, slot) => {
-      const look = createFigureLook(this.art, { slot, local: id === localPlayer }, (key, image) => addTexture(this.textures, key, image), (key) => this.textures.remove(key));
+      const who = { slot, local: id === localPlayer };
+      const look = createFigureLook(this.art, who, (key, image) => addTexture(this.textures, key, image), (key) => this.textures.remove(key));
       const sprite = this.stage.put(this.add.image(0, 0, look.standing("idle", {}).textureAt(0)).setOrigin(0.5, 1), DEPTH.figures);
-      this.figures.set(id, { sprite, look, middle: null, prepared: null, wears: undefined });
+      this.figures.set(id, { sprite, look, who, middle: null, prepared: null, wears: undefined });
     });
     this.placeFigures(1, 0);
   }

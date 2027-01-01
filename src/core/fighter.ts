@@ -13,6 +13,7 @@ import type {
 } from "../contracts";
 import { hasItems } from "./inventory";
 import { findPlayer, updatePlayer, type Step } from "./step";
+import { weaponOf } from "./pieces";
 
 /** Aus dieser Höhe schlägt, wirft und schießt die Figur, als Anteil ihrer Größe über den Füßen. */
 const HAND_LINE = 0.55;
@@ -111,7 +112,7 @@ function carried(content: GameContent, { fighter, inventory }: PlayerState, slot
 export function weaponInHand(content: GameContent, player: PlayerState): WeaponDef | null {
   const hand = player.fighter?.hand ?? "tool";
   const item = hand === "tool" ? undefined : carried(content, player, hand);
-  return item?.kind === "weapon" ? item : null;
+  return item?.kind === "weapon" ? weaponOf(content, player.inventory, item.id) : null;
 }
 
 export function gadgetOf(content: GameContent, player: PlayerState): GadgetDef | null {

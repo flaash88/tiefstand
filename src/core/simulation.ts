@@ -43,7 +43,7 @@ import { strand } from "./strandings";
 import { moveIn } from "./reunion";
 import { advanceProjectiles } from "./projectiles";
 import { advanceWater } from "./water";
-import { nearbyStep, tipSteps } from "./tiltSteps";
+import { isStepAimed, nearbyStep, tipSteps } from "./tiltSteps";
 import { raiseWedges } from "./wedge";
 import { advanceWheels, fillNewBasins } from "./wheels";
 import { createWorld, type World } from "./world";
@@ -123,7 +123,8 @@ export function createSimulation(content: GameContent): Simulation {
         stations: stationsInReach(content, state, player),
         nearbyStep: nearby || fitting || storage || bench ? null : (nearbyStep(content, state, player)?.id ?? null),
         pushes: pushedBy(content, state, world, player)?.id ?? null,
-        nearbyRestPlace: nearbyRestPlace(content, state, world, player)?.id ?? null,
+        // Zeigt man auf den Steg, nimmt E den. Dann soll auch dort stehen, was geschieht.
+        nearbyRestPlace: isStepAimed(content, state, player) ? null : (nearbyRestPlace(content, state, world, player)?.id ?? null),
         sleepsUntil: nearby && nearby.kind !== "bed" ? null : sleepsUntil(content, state, player, nearby !== null),
         isThreatened: isThreatened(state, id),
         boss: bossFocus({ content, worldOf, events: [] }, state, player),

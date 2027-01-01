@@ -1,5 +1,6 @@
 import { STEP_SECONDS, type AimDirection, type FigureAction, type GameContent, type GameState, type ItemId, type PlayerId, type PlayerPose, type PlayerState, type Vec2, type WeaponDef, type WornClothes, type WorldView } from "../../contracts";
 import { weaponInHand } from "../../core/fighter";
+import { weaponOf } from "../../core/pieces";
 import { fittingOf, harpoonOf } from "../../core/striking";
 import { GAZES, type Guise } from "../figureLook";
 
@@ -94,7 +95,7 @@ function doingOf(content: GameContent, player: PlayerState, weapon: WeaponDef | 
   if (hurtSeconds > 0 && isFree && pose !== "climb" && !isStriking) return { ...holds, act: { look: { kind: "hurt" }, share: 1 - hurtSeconds / HURT_SECONDS } };
   // Im Stehen hält sie die Leine, unterwegs braucht sie ihre Beine.
   if (isWaiting && pose !== "idle") return { ...holds, act: null };
-  if (action) return { ...holds, act: actOf(content, action, hasCaught) };
+  if (action) return { ...holds, act: actOf(content, player, action, hasCaught) };
   if (ropes && isFree) return { ...holds, act: { look: { kind: "rope", moving: ropes.moving, wall: ropes.wall }, share: ropes.share } };
   if (placed && placed.age < (pose === "idle" ? PLACE_SECONDS : PLACE_RUNNING) && (pose === "idle" || pose === "run")) {
     return { ...holds, act: { look: { kind: "place", gadget: placed.gadget }, share: placed.age / PLACE_SECONDS } };
@@ -110,12 +111,13 @@ function doingOf(content: GameContent, player: PlayerState, weapon: WeaponDef | 
   return { ...holds, act: null };
 }
 
-function actOf({ items, tuning }: GameContent, action: NonNullable<NonNullable<PlayerState["fighter"]>["action"]>, hasCaught: boolean): FigureNow["act"] {
+function actOf(content: GameContent, { inventory }: PlayerState, action: NonNullable<NonNullable<PlayerState["fighter"]>["action"]>, hasCaught: boolean): FigureNow["act"] {
+  const { items, tuning } = content;
   const share = (seconds: number) => action.elapsedSeconds / seconds;
   switch (action.kind) {
     case "attack": {
-      const weapon = items.find(({ id }) => id === action.weapon);
-      if (weapon?.kind !== "weapon") return null;
+      const weapon = weaponOf(content, inventory, action.weapon);
+      if (!weapon) return null;
       const { heavy, phase } = action;
       const caught = hasCaught && heavy && phase === "recover";
       return { look: { kind: "attack", weapon: weapon.id, heavy, phase, aim: weapon.id === SHIELD ? shieldedOf(directionOf(action.aim), heavy || phase === "windup") : directionOf(action.aim), ...(caught && { caught }) }, share: share(secondsOf(weapon, heavy, phase)) };

@@ -1,12 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { WORKBENCH, type GameContent, type ItemDef, type MapObject, type PlacedState, type RecipeDef, type SlotStack, type StationState } from "../contracts";
 import { readSave, writeSave } from "./saves";
+import { testCombat } from "./testCombat";
 import { testContent, testItems, testMap } from "./testContent";
 import { testGame } from "./testGame";
 
 const benches: readonly ItemDef[] = [
   { id: "workbench", kind: "fixture", sets: "station", takeSeconds: 0.5, bench: { station: WORKBENCH, width: 2, upgrades: [{ cost: [{ item: "chalk", count: 3 }] }, { cost: [{ item: "chalk", count: 9 }] }] } },
-  { id: "forge", kind: "fixture", sets: "station", takeSeconds: 0.5, bench: { station: "forge", width: 3, upgrades: [] } },
+  { id: "forge", kind: "fixture", sets: "station", takeSeconds: 0.5, bench: { station: "forge", width: 3, upgrades: [], needsFire: true } },
+  { id: "stove", kind: "fixture", sets: "station", takeSeconds: 0.5, bench: { station: "stove", width: 2, upgrades: [] } },
   { id: "chest", kind: "fixture", sets: "storage", takeSeconds: 0.5 },
   { id: "stone", kind: "fixture", sets: "lureStone", takeSeconds: 0.5, lure: { pushSpeed: 2.6, hearing: 10, seconds: 6 } },
   { id: "camp", kind: "fixture", sets: "restPlace" },
@@ -241,6 +243,9 @@ describe("Craften an Werkplätzen", () => {
     expect(g.focus().stations).toEqual([]);
     g.patch({ placed: [...placed, camp(true)] });
     expect(g.focus().stations).toEqual([{ station: WORKBENCH, level: 2, placed: null }, { station: "table", level: 1, placed: null }]);
+    const stove: PlacedState = { id: "s", kind: "station", item: "stove", station: "stove", level: 1, width: 2, x: 6, y: 3 };
+    g.patch({ placed: [...placed, stove, { ...stove, id: "outside", station: "elsewhere", x: 35 }, camp(true)] });
+    expect(g.focus().stations?.map(({ station }) => station)).toEqual([WORKBENCH, "stove", "table"]);
   });
 });
 
@@ -279,6 +284,29 @@ describe("E am Werkplatz", () => {
     expect([g.focus().nearbyStation, g.focus().nearbyStorage]).toEqual([null, { id: "c", isAimed: false }]);
     g.step({ a: { aim: { x: 5.5, y: 3.5 } } });
     expect([g.focus().nearbyStation, g.focus().nearbyStorage]).toEqual([{ id: bench?.id, isAimed: true }, null]);
+  });
+
+  it("nimmt den Rastplatz oder den gekippten Steg, auf den man zeigt, auch wenn ein Werkplatz näher ist", () => {
+    const base = content();
+    const g = yard(undefined, { ...base, tuning: { ...base.tuning, combat: testCombat } });
+    const forge: PlacedState = { id: "f", kind: "station", item: "forge", station: "forge", level: 1, width: 3, x: 18, y: 3 };
+    const camp: PlacedState = { id: "camp", kind: "restPlace", item: "camp", x: 22, y: 3, isUpgraded: false };
+    const plank: PlacedState = { id: "plank", kind: "tiltStep", item: "plank", x: 23, y: 2, side: -1, fields: 3, drop: 1.5 };
+    g.patch({ placed: [forge, camp] });
+    expect(g.focus()).toMatchObject({ nearbyStation: { id: "f" } });
+    const atCamp = { aim: { x: 22.5, y: 3.5 } };
+    g.step({ a: atCamp });
+    expect(g.focus().nearbyStation).toBeNull();
+    g.press("a", { interact: true, ...atCamp });
+    expect(g.player().resting).toBe("camp");
+
+    g.patchPlayer("a", { resting: null, position: { x: 21, y: 4 } });
+    g.patch({ placed: [forge, { ...camp, x: 20 }, plank] });
+    const atPlank = { aim: { x: 22.5, y: 2.5 } };
+    g.step({ a: atPlank });
+    expect(g.focus()).toMatchObject({ nearbyStation: null, nearbyStep: "plank", nearbyRestPlace: null });
+    g.press("a", { interact: true, ...atPlank });
+    expect([g.heard("tiltStepRaised").length, g.player().resting ?? null]).toEqual([1, null]);
   });
 });
 

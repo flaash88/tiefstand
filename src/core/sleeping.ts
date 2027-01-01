@@ -7,6 +7,7 @@ import { nearbyRestPlace } from "./resting";
 import { emit, updatePlayer, type Step } from "./step";
 import { isThreatened } from "./stranded";
 import type { World } from "./world";
+import { endWork } from "./workEnd";
 
 /** So viel vom ganzen Leben bringt eine Nacht am Rastplatz. */
 const DOZE_SHARE = 0.5;
@@ -50,11 +51,13 @@ export function chooseSleep(step: Step, player: PlayerState, until: SleepUntil):
   const world = step.worldOf(step.state);
   const bed = nearbyBed(step.content, step.state, world, player);
   if (bed) {
+    endWork(step, player.id, "left");
     lieDown(step, player.id, bed.id, true, until);
     return null;
   }
   const place = until === "morning" ? nearbyRestPlace(step.content, step.state, world, player) : null;
   if (!place) return "wrongPlace";
+  endWork(step, player.id, "left");
   updatePlayer(step, player.id, { restPlace: place.id });
   lieDown(step, player.id, place.id, false, until);
   return null;
