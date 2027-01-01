@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import { TILE_SIZE } from "../../contracts";
 import { Canvas } from "../stilprobe/pixels";
 import { CAVE_HEIGHT, CAVE_WIDTH, paintCave } from "./cave";
-import { BEATS, drawSmith, paintHeat, SECONDS, smithAt } from "./smithing";
+import { BEATS, BUCKET_AT, BUCKET_HALF, drawSmith, gripAt, paintHeat, pieceAt, SECONDS, smithAt } from "./smithing";
 import { ANVIL, BENCH_WIDTH, FORGE_WIDTH, paintBench, paintFire, paintForge, type Tier } from "./stations";
-import { glowOf, PIECE_KINDS, pieceCells, pieceTarget } from "./workpiece";
+import { glowOf, PIECE_KINDS, pieceCells, pieceGrip, pieceHeight, type PieceKind, pieceTarget, turnedCells } from "./workpiece";
 
 const TIERS: readonly Tier[] = [1, 2, 3];
 const paint = (draw: (canvas: Canvas) => void, width = 80, height = 90) => {
@@ -51,6 +51,10 @@ describe("Entwurf M39: Werkplätze", () => {
   });
 });
 
+/** Wie ein Stück aussieht, Löcher mitgezählt. */
+const looksOf = (kind: PieceKind, progress: number) => new Set(pieceCells(kind, progress).filter(({ isHole }) => !isHole).map(({ x, y }) => `${x},${y}`));
+const changes = (one: ReadonlySet<string>, other: ReadonlySet<string>) => [...one].filter((cell) => !other.has(cell)).length + [...other].filter((cell) => !one.has(cell)).length;
+
 describe("Entwurf M39: Schmieden", () => {
   it("dauert 10 bis 20 Sekunden, wie es im Spielbuch steht", () => {
     expect(SECONDS).toBeGreaterThanOrEqual(10);
@@ -78,43 +82,84 @@ describe("Entwurf M39: Schmieden", () => {
     }
   });
 
-  it("setzt den Hammer mitten auf das Stück, nicht daneben und nicht in den Amboss", () => {
+  it("setzt den Hammer mitten auf das Stück, egal wie dick es ist", () => {
     for (const kind of PIECE_KINDS) {
       for (const { beat, from } of strikes) {
-        const { feet, head } = drawSmith(smithAt(from + beat.seconds + 0.001, kind));
-        expect(Math.abs(feet + (head?.x ?? 99) - ANVIL.x)).toBeLessThanOrEqual(1);
-        // Der Kopf reicht fünf Bildpunkte weit nach unten, das Stück ist drei bis acht hoch.
-        expect((head?.y ?? 99) + 5).toBeLessThanOrEqual(ANVIL.y);
-        expect((head?.y ?? -99) + 5).toBeGreaterThan(ANVIL.y - 9);
+        const moment = smithAt(from + beat.seconds + 0.001, kind);
+        const { feet, head } = drawSmith(moment);
+        expect(Math.abs(feet + head.x - ANVIL.x)).toBeLessThanOrEqual(1);
+        // Der Kopf reicht fünf Bildpunkte weit nach unten, ganz unten ist die Kontur.
+        const top = ANVIL.y - pieceHeight(kind, moment.progress);
+        expect(Math.abs(head.y + 5 - top)).toBeLessThanOrEqual(1.5);
       }
     }
   });
 
   it("macht aus demselben Stab fünf verschiedene Dinge, die man schon auf halbem Weg unterscheidet", () => {
-    const shapes = (progress: number) => PIECE_KINDS.map((kind) => new Set(pieceCells(kind, progress).map(({ x, y }) => `${x},${y}`)));
+    const shapes = (progress: number) => PIECE_KINDS.map((kind) => looksOf(kind, progress));
     const start = shapes(0);
     for (const shape of start) expect([...shape]).toEqual([...(start[0] ?? [])]);
     const half = shapes(0.6);
-    for (const [i, one] of half.entries()) for (const other of half.slice(i + 1)) expect([...one].filter((cell) => !other.has(cell)).length + [...other].filter((cell) => !one.has(cell)).length).toBeGreaterThan(10);
+    for (const [i, one] of half.entries()) for (const other of half.slice(i + 1)) expect(changes(one, other)).toBeGreaterThan(10);
   });
 
-  it("lässt den Hammer nirgends springen, nur im Schlag ist er schnell", () => {
+  it.each(PIECE_KINDS)("zeigt nach jedem Schlag, dass sich etwas getan hat (%s)", (kind) => {
+    for (const blows of [3, 4, 5, 6]) {
+      for (let i = 1; i <= blows; i++) expect(changes(looksOf(kind, (i - 1) / blows), looksOf(kind, i / blows)), `Schlag ${i} von ${blows}`).toBeGreaterThanOrEqual(4);
+    }
+  });
+
+  /** Jede Zwanzigstelsekunde. */
+  const ticks = Array.from({ length: Math.floor(SECONDS / 0.05) }, (_, i) => i * 0.05);
+
+  it("lässt Hammer und Stück nirgends springen, nur im Schlag ist er schnell", () => {
     const step = 0.02;
-    const heads = Array.from({ length: Math.floor(SECONDS / step) }, (_, i) => ({ moment: smithAt(i * step), picture: drawSmith(smithAt(i * step)) }));
-    const jumps = heads.slice(1).filter(({ moment, picture }, i) => {
-      const last = heads[i];
-      if (!last?.picture.head || !picture.head || moment.phase === "strike" || last.moment.phase === "strike") return false;
-      return Math.hypot(picture.feet + picture.head.x - last.picture.feet - last.picture.head.x, picture.head.y - last.picture.head.y) > 4.5;
+    const moments = Array.from({ length: Math.floor(SECONDS / step) }, (_, i) => smithAt(i * step));
+    const places = moments.map((moment) => {
+      const { feet, head } = drawSmith(moment);
+      return { moment, head: { x: feet + head.x, y: head.y }, grip: gripAt(moment), turn: pieceAt(moment).turn };
+    });
+    const jumps = places.slice(1).filter(({ moment, head, grip, turn }, i) => {
+      const last = places[i];
+      if (!last || moment.phase === "strike" || last.moment.phase === "strike") return false;
+      return Math.hypot(head.x - last.head.x, head.y - last.head.y) > 5 || Math.hypot(grip.x - last.grip.x, grip.y - last.grip.y) > 5 || Math.abs(turn - last.turn) > 0.2;
     });
     expect(jumps.map(({ moment }) => `${moment.phase} ${moment.seconds.toFixed(2)}`)).toEqual([]);
   });
 
-  it("malt jedes Stück in jedem Augenblick", () => {
+  it("führt den Hammer außen herum statt durch das Eisen auf dem Amboss", () => {
+    const through = ticks.map((seconds) => smithAt(seconds)).filter((moment) => {
+      if (moment.phase !== "raise" && moment.phase !== "recover") return false;
+      const { feet, head } = drawSmith(moment);
+      const isOver = Math.abs(feet + head.x - ANVIL.x) < 13;
+      return isOver && head.y + 5 > ANVIL.y - pieceHeight(moment.kind, moment.progress) + 1.5;
+    });
+    expect(through.map(({ phase, seconds }) => `${phase} ${seconds.toFixed(2)}`)).toEqual([]);
+  });
+
+  it.each(PIECE_KINDS)("hält das Stück immer am Metall und taucht es in den Eimer, nicht daneben (%s)", (kind) => {
+    for (const progress of [0, 0.2, 0.4, 0.6, 0.8, 1]) {
+      const grip = pieceGrip(kind, progress);
+      expect(pieceCells(kind, progress).some(({ x, y }) => x === grip.x && y === grip.y)).toBe(true);
+    }
+    const dipping = ticks.map((seconds) => smithAt(seconds, kind)).filter(({ phase, along }) => (phase === "quench" && along > 0.3) || (phase === "show" && along < 0.2));
+    expect(dipping.length).toBeGreaterThan(10);
+    for (const moment of dipping) {
+      const { at, turn } = pieceAt(moment);
+      for (const { x, y } of turnedCells(kind, 1, turn)) expect(Math.round(at.y) + y < -9 || Math.abs(Math.round(at.x) + x - BUCKET_AT.x) <= BUCKET_HALF).toBe(true);
+    }
+  });
+
+  it("zeigt das Stück in jedem Augenblick", () => {
     for (const kind of PIECE_KINDS) {
       for (let seconds = 0; seconds <= SECONDS; seconds += 0.25) {
         const moment = smithAt(seconds, kind);
-        expect(drawSmith(moment).figure.data.some((value) => value > 0)).toBe(true);
-        paintHeat(new Canvas(150, 120, -60, -110), { x: 0, y: 0 }, moment);
+        const canvas = new Canvas(150, 120, -60, -110);
+        if (moment.phase !== "show") paintHeat(canvas, { x: 0, y: 0 }, moment);
+        const grip = gripAt(moment);
+        const figure = drawSmith(moment);
+        const [image, x, y] = moment.phase === "show" ? [figure.figure, 68 - figure.feet + grip.x, 72 + grip.y] : [canvas.toImage(), grip.x + 60, grip.y + 110];
+        expect(image.data[(Math.round(y) * image.width + Math.round(x)) * 4 + 3], `${kind} ${seconds}`).toBe(255);
       }
     }
   });

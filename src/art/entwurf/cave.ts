@@ -65,7 +65,7 @@ function bandAt(x: number, y: number): number {
   return (hash(layer, 0, 2003) - 0.5) * 0.2 + (within < 0.16 ? -0.13 : within > 0.84 ? 0.07 : 0);
 }
 
-/** Abstand zur nächsten Ader in der Karte, 0 mitten in ihr bis 1 am Rand ihres Felds, darüber ist man draußen. */
+/** Abstand zur nächsten Ader in der Karte, 0 mitten in ihr, rund 0,7 am Rand ihres Felds. */
 function veinAt(ground: Relief, x: number, y: number): number {
   let nearest = Infinity;
   const [column, row] = [Math.floor(x / TILE_SIZE), Math.floor(y / TILE_SIZE)];
@@ -93,7 +93,7 @@ const GRID = 7.5;
  * Was an dieser Stelle vom Spat zu sehen ist, `null` für gewöhnlichen Fels. Kantige Kristalle stecken einzeln im Kalk, in der Mitte
  * des Felds groß und dicht, nach außen kleiner, am Ende bleibt nur ein Riss.
  */
-function sparAt(ground: Relief, x: number, y: number): SparCell | null {
+function sparFor(ground: Relief, x: number, y: number): SparCell | null {
   if (!ground.isSolid(x, y)) return null;
   const far = veinAt(ground, x, y);
   if (far > 2.1) return null;
@@ -124,6 +124,15 @@ function sparAt(ground: Relief, x: number, y: number): SparCell | null {
   const bent = (noise(x / 8, y / 8, 2015) - 0.5) * 8;
   const isCrack = Math.abs(noise((x * 0.75 + y * 0.66 + bent) / 13, (y * 0.75 - x * 0.66 + bent) / 7, 2017) - 0.5) < 0.035 * (2.1 - far);
   return isCrack ? { part: "crack", level: 0.42 - far * 0.08, isSheen: false } : null;
+}
+
+/** Fels und Adern sind nass und trocken gleich, darum wird beides nur einmal gerechnet. */
+let veins: { readonly far: Float32Array; readonly spar: readonly (SparCell | null)[] } | null = null;
+function veinsOf(ground: Relief): NonNullable<typeof veins> {
+  const at = (i: number) => [i % CAVE_WIDTH, Math.floor(i / CAVE_WIDTH)] as const;
+  const size = { length: CAVE_WIDTH * CAVE_HEIGHT };
+  veins ??= { far: Float32Array.from(size, (_, i) => veinAt(ground, ...at(i))), spar: Array.from(size, (_, i) => sparFor(ground, ...at(i))) };
+  return veins;
 }
 
 /** Zapfen und Säulen: oben breit, unten spitz, mit einem Lichtstreifen. */
@@ -186,6 +195,7 @@ function paintBackWall(canvas: Canvas, ground: Relief): void {
 }
 
 function paintRock(canvas: Canvas, ground: Relief, tide: CaveTide): void {
+  const { far, spar: spars } = veinsOf(ground);
   canvas.each((x, y) => {
     if (!ground.isSolid(x, y)) return;
     const depth = ground.depth(x, y);
@@ -199,8 +209,9 @@ function paintRock(canvas: Canvas, ground: Relief, tide: CaveTide): void {
     else if (normal.y < -0.5 && depth < 4.2) level = 0.2;
     // Rundum eine helle Kante: Hier hört die Luft auf.
     else if (depth < 1.6) level = 0.66 - clamp(normal.y) * 0.1;
-    const far = veinAt(ground, x, y);
-    const spar = sparAt(ground, x, y);
+    const index = y * CAVE_WIDTH + x;
+    const near = smooth(2.2, 0.3, far[index] ?? Infinity);
+    const spar = spars[index];
     if (spar) {
       // Die Trittkante läuft über die Ader weiter, sonst bräche der Boden dort ab.
       const color = spar.part === "socket" ? pick(STONE, isTread ? 0.6 : spar.level, x, y, 0.1) : pick(spar.isSheen ? SHEEN : SPAR, spar.level + (isTread ? 0.1 : 0), x, y, 0.05);
@@ -209,7 +220,7 @@ function paintRock(canvas: Canvas, ground: Relief, tide: CaveTide): void {
     }
     const stone = pick(STONE, level, x, y, 0.22);
     // Um die Ader färbt sich der Kalk. So wächst sie aus dem Fels und klebt nicht darauf.
-    canvas.set(x, y, mix(stone, SPAR[2] ?? 0, smooth(2.2, 0.3, far) * 0.4));
+    canvas.set(x, y, mix(stone, SPAR[2] ?? 0, near * 0.4));
     // Nasser Stein glänzt noch, lange nachdem das Wasser weg ist.
     if (tide === "dry" && depth < 5 && facing > 0.25 && noise(x / 3, y / 8, 2032) > 0.74) canvas.wash(x, y, FOAM, 0.35);
   });
@@ -242,11 +253,12 @@ function paintDryDetails(canvas: Canvas, ground: Relief): void {
 function shade(lit: Canvas, dark: Canvas, ground: Relief, water: number): void {
   const image = lit.toImage();
   const isFlooded = water < 0;
+  const { spar: spars } = veinsOf(ground);
   lit.each((x, y) => {
     const at = (y * CAVE_WIDTH + x) * 4;
     const color = ((image.data[at] ?? 0) << 16) | ((image.data[at + 1] ?? 0) << 8) | (image.data[at + 2] ?? 0);
     const isOpen = !ground.isSolid(x, y);
-    const part = sparAt(ground, x, y)?.part;
+    const part = spars[y * CAVE_WIDTH + x]?.part;
     const isSparHere = part === "crystal" || part === "crack";
     const day = smooth(110, 20, Math.abs(x - 142 - y * 0.28)) * smooth(230, 20, y) * (isOpen ? 1 : Math.exp(-ground.depth(x, y) / 5));
     // Tief im Fels ist kein Wasser. Ohne das liefe der Pegel als gerade Linie durch den Stein.

@@ -11,7 +11,7 @@ Drei Punkte nach Daniels Wahl („Nach der Glut“): das Werkstück, die Esse in
 | `esse-stufen.webp` | Die Esse in Stufe 1 bis 3. Neu ist nur Stufe 1 |
 | `kalkhoehlen-nass.webp`, `kalkhoehlen-trocken.webp` | Dieselbe Höhle mit den neuen Adern |
 
-**Echt** sind Hafen, Himmel, Figur, Farben und Schrift. **Ausgedacht** sind wie beim ersten Entwurf Steg, Licht, Ablauf und die ganze Höhle. Die Form hängt am Anteil der Schläge, nicht an der Zahl fünf. Sie passt darum zu jedem `blowsNeeded` aus dem Kern.
+**Echt** sind Hafen, Himmel, Figur, Farben und Schrift. **Ausgedacht** sind wie beim ersten Entwurf Steg, Licht, Ablauf und die ganze Höhle. Die Form hängt am Anteil der Schläge, nicht an der Zahl fünf. Mit drei bis sechs Schlägen ändert jeder einzelne sichtbar etwas, das prüft ein Test. Bei mehr Schlägen sieht man es nicht jedes Mal.
 
 ## Quelltext der Bilder
 
@@ -30,13 +30,13 @@ export async function setup(load,{minute=1265,view={x:768,y:-70,width:640,height
  const WARM=[255,176,96],LAMP=[255,205,130];
  const lights0=[{x:824+68,y:58,r:95,power:.95,color:LAMP},{x:792,y:53,r:60,power:.6,color:LAMP}];
  const base=st;{const P=draw(180,165,0,0,c=>{const W=[0x1d1a20,0x35272a,0x553a34,0x7a5541,0xa27a55];for(const [x,h] of [[40,58],[104,112],[160,160]]){for(let y=0;y<h;y++){c.rect(x,y,5,1,W[1]);c.rect(x+1,y,3,1,W[2]);c.set(x+1,y,W[3]);}}for(const [x0,x1] of [[44,62],[104,86],[108,126],[160,142]])c.line(x0,18,x1,0,W[2],2)});put(base,P,66*16,9*16)}const base0=base.clone();put(base,draw(44,70,-6,-69,c=>A.paintBench(c,{x:0,y:0},bench)),BX,GROUND);
- const frame=(t,version,live=true)=>{const s=base.clone();const m=M.smithAt(t,process.env.KIND||"hook");const busy=m.phase==="heat";const ph=(t*1.1)%1;const breath=busy?.5+.5*Math.sin(t*5):.15;const heat=busy?.55+.45*Math.sin(t*5-1)**2:.38;
+ const frame=(t,_name,live=true)=>{const s=base.clone();const m=M.smithAt(t,process.env.KIND||"hook");const busy=m.phase==="heat";const ph=(t*1.1)%1;const breath=busy?.5+.5*Math.sin(t*5):.15;const heat=busy?.55+.45*Math.sin(t*5-1)**2:.38;
   put(s,draw(70,90,-8,-88,c=>A.paintForge(c,{x:0,y:0},tier,{breath})),FX,GROUND);
   if(live){const b=draw(20,14,10,-12,c=>M.paintQuenchBucket(c,M.BUCKET_AT));put(s,b,FX,GROUND)}
   const gl=[];const fire=draw(70,60,-8,-59,c=>A.paintFire(c,{x:0,y:0},tier,{heat,phase:ph}));gl.push({im:fire.im,x:FX+fire.l,y:GROUND+fire.t});
   const lights=[...lights0,{x:FX+33,y:GROUND-22,r:92+heat*26+Math.sin(t*23)*3,power:.75+heat*.35,color:WARM}];
   const L=A.benchLampAt(bench);if(L)lights.push({x:BX+L.x,y:GROUND+L.y+6,r:60,power:.9,color:LAMP});
-  if(live){const f=M.drawSmith(m);s.stamp(f.figure,FX+f.feet-68,GROUND-72);const p=M.pieceAt(m);
+  if(live){const f=M.drawSmith(m);s.stamp(f.figure,FX+f.feet-68,GROUND-72);const p=M.pieceAt(m).at;
    lights.push({x:FX+p.x,y:GROUND+p.y,r:24+m.heat*26,power:m.heat*.8,color:WARM});if(m.since&&m.since.good&&m.since.seconds<.25)lights.push({x:FX+p.x,y:GROUND-14,r:m.since.last?150:100,power:(1-m.since.seconds*4)*.9,color:LAMP});
    const h=draw(150,120,-60,-110,c=>M.paintHeat(c,{x:0,y:0},m));gl.push({im:h.im,x:FX+h.l,y:GROUND+h.t});if(tier===1){const q=draw(70,60,-8,-59,c=>A.paintFrontCoals(c,{x:0,y:0},{heat,phase:ph}));gl.push({im:q.im,x:FX+q.l,y:GROUND+q.t})}}
   return {px:s.render(lights,gl),m,s,lights,gl}};
@@ -44,11 +44,11 @@ export async function setup(load,{minute=1265,view={x:768,y:-70,width:640,height
 const WARM=[255,176,96],LAMP=[255,205,130];
 export default async(load,[mode,...rest])=>{const k=await setup(load);const {view}=k;const S=process.env.S;
  if(mode==="still"){for(const spec of rest){const [v,t]=spec.split(":");const {px}=k.frame(+t,v);save(`${S}/sm-${v}-${t}.png`,px,640,360,{scale:3});}}
- if(mode==="near"){for(const t of rest){const {px}=k.frame(+t,"glow");save(`${S}/near-${t}.png`,px,640,360,{scale:6,crop:NEAR(view)})}}
+ if(mode==="near"){for(const t of rest){const {px}=k.frame(+t);save(`${S}/near-${t}.png`,px,640,360,{scale:6,crop:NEAR(view)})}}
  if(mode==="strip6"){const [v,...ts]=rest;const W=100,H=60,n=ts.length,cols=3;const o=new Uint8Array(W*cols*H*Math.ceil(n/cols)*4);ts.forEach((t,i)=>{const {px}=k.frame(+t,v);const ox=FX-view.x-32,oy=GROUND-view.y-50;for(let y=0;y<H;y++)for(let x=0;x<W;x++){const q=((oy+y)*640+ox+x)*4,p=(((i/cols|0)*H+y)*W*cols+(i%cols)*W+x)*4;for(let c=0;c<4;c++)o[p+c]=px[q+c]}});save(`${S}/strip6-${v}.png`,o,W*cols,H*Math.ceil(n/cols),{scale:5})}
  if(mode==="panels"){for(const spec of rest){const [v,t,z]=spec.split(":");const {px}=k.frame(+t,v);const near=z==="6",w=near?80:160,h=near?67:134;save(`${S}/pn-${v}-${t}.png`,px,640,360,{scale:+z,crop:{x:FX-view.x+(near?-26:-66),y:GROUND-view.y-(near?58:104),w,h}})}}
  if(mode==="seq"){const [v,from,to,n]=rest;const W=100,H=66,cols=6;const N=+n;const o=new Uint8Array(W*cols*H*Math.ceil(N/cols)*4);for(let i=0;i<N;i++){const t=+from+(+to-+from)*i/(N-1);const {px}=k.frame(t,v);const ox=FX-view.x-34,oy=GROUND-view.y-56;for(let y=0;y<H;y++)for(let x=0;x<W;x++){const q=((oy+y)*640+ox+x)*4,p=(((i/cols|0)*H+y)*W*cols+(i%cols)*W+x)*4;for(let c=0;c<4;c++)o[p+c]=px[q+c]}}save(`${S}/seq-${v}-${from}.png`,o,W*cols,H*Math.ceil(N/cols),{scale:3})}
- if(mode==="small"){for(const [v,t,sc] of [["swing",3.4,3],["glow",3.5,6]]){const {px}=k.frame(t,v);const w=Math.ceil(1280/sc),h=Math.ceil(800/sc);save(`${S}/klein-${v}.png`,px,640,360,{scale:sc,crop:{x:Math.round(FX-view.x+10-w/2),y:Math.max(0,Math.round(GROUND-view.y-18-h/2)),w,h}})}}
+ if(mode==="small"){for(const [v,t,sc] of [["glow",3.5,6]]){const {px}=k.frame(t,v);const w=Math.ceil(1280/sc),h=Math.ceil(800/sc);save(`${S}/klein-${v}.png`,px,640,360,{scale:sc,crop:{x:Math.round(FX-view.x+10-w/2),y:Math.max(0,Math.round(GROUND-view.y-18-h/2)),w,h}})}}
  if(mode==="tiers"){const {A,put,draw,lights0,art}=k;const {Canvas}=await load("/src/art/stilprobe/pixels.ts");
   for(const [what,y] of [["werkbank"],["esse"]]){const s=k.base0.clone();const lights=[...lights0],gl=[];const w=what==="esse"?48:32;
    [1,2,3].forEach((t,i)=>{const x=66*16+(what==="esse"?2+i*59:16+i*52);
@@ -69,9 +69,8 @@ export default async(load,[mode,...rest])=>{const k=await setup(load);const {vie
 
 ```js
 const {chromium}=require('playwright');const fs=require('fs');const S=process.env.S;
-const T={swing:['swing','Fassung 1: Im Takt. Die Kamera bleibt, wo sie ist.',['1  Das Blech liegt in der Glut.','2  Die Figur holt von selbst aus.','3  Der Hammer leuchtet: zuschlagen.','4  Sitzt. Das Blech wird flacher.','5  Zu spät: dumpf, kaum Funken.','6  Zu kalt: noch einmal ins Feuer.','7  Der letzte Schlag.','8  Vier von fünf saßen: eigenes Zeichen.']],
-glow:['glow','Schmieden, „Nach der Glut“: Aus einem Stab wird ein Haken.',['1  So fängt es an. Dann rückt das Bild heran.','2  Eine helle Stelle wandert durchs Eisen.','3  Sie liegt unter dem Hammer: zuschlagen.','4  Sitzt. Die Spitze biegt sich auf.','5  Zu spät: dumpf, kaum Funken.','6  Zu kalt: noch einmal ins Feuer.','7  Der letzte Schlag.','8  Fertig, mit eigenem Zeichen.']]};
-const TM={swing:[1.35,3,3.4,3.77,5.42,7.5,12.92,15.8],glow:[0.3,2.95,3.5,3.77,5.42,7.5,12.92,15.8]};
+const T={glow:['glow','Schmieden, „Nach der Glut“: Aus einem Stab wird ein Haken.',['1  So fängt es an. Dann rückt das Bild heran.','2  Eine helle Stelle wandert durchs Eisen.','3  Sie liegt unter dem Hammer: zuschlagen.','4  Sitzt. Die Spitze biegt sich auf.','5  Zu spät: dumpf, kaum Funken.','6  Zu kalt: noch einmal ins Feuer.','7  Der letzte Schlag.','8  Fertig, mit eigenem Zeichen.']]};
+const TM={glow:[0.3,2.95,3.5,3.8,5.42,7.7,13.06,16.1]};
 (async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:1970,height:1010}});await p.goto('http://localhost:5173/src/art/stilprobe/index.html');
 for(const v of ['glow']){const [,title,caps]=T[v];const im=TM[v].map(t=>'data:image/png;base64,'+fs.readFileSync(`${S}/pn-${v}-${t}.png`).toString('base64'));
 await p.evaluate(async([title,caps,im])=>{const L=await import('/src/ui/lettering.ts');L.mountLettering(document.documentElement,new AbortController().signal);await document.fonts.load('22px Pegel');await document.fonts.ready;

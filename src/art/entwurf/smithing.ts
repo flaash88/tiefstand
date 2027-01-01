@@ -3,7 +3,7 @@ import { drawStanding, RIM, type Stance } from "../landscape/figure";
 import { AMBER, GLOW, HOT, INK, IRON, WOOD } from "../stilprobe/palette";
 import { type Canvas, clamp, hash, smooth } from "../stilprobe/pixels";
 import { ANVIL, FIRE } from "./stations";
-import { glowOf, paintPiece, pieceCells, pieceHeight, type PieceKind, pieceTarget } from "./workpiece";
+import { paintPiece, pieceCells, pieceGrip, pieceHeight, type PieceKind, pieceTarget } from "./workpiece";
 
 /**
  * Entwurf für M39: das Schmieden nach Daniels Wahl, „Nach der Glut“. Nur Bilder. Im Spiel entscheidet der Kern, ob ein Schlag sitzt.
@@ -20,11 +20,12 @@ interface Beat {
   readonly last?: boolean;
 }
 
-const blow = (good: boolean, heat: number, last = false): readonly Beat[] => [
+/** `after`: So lange dauert es, bis es weitergeht. Den Hammer wegzuhängen braucht länger, als neu auszuholen. */
+const blow = (good: boolean, heat: number, after = 0.35, last = false): readonly Beat[] => [
   { phase: "raise", seconds: 0.35, heat: heat + 0.1 },
   { phase: "hold", seconds: last ? 0.95 : 0.8, heat: heat + 0.05, good },
   { phase: "strike", seconds: 0.1, heat: heat + 0.04, good, last },
-  { phase: "recover", seconds: last ? 0.7 : 0.35, heat, good, last },
+  { phase: "recover", seconds: after, heat, good, last },
 ];
 /** Erst drei Schläge, einer davon daneben. Dann ist das Eisen zu kalt und kommt noch einmal ins Feuer. */
 export const BEATS: readonly Beat[] = [
@@ -32,12 +33,12 @@ export const BEATS: readonly Beat[] = [
   { phase: "carry", seconds: 0.45, heat: 0.98 },
   ...blow(true, 0.84),
   ...blow(false, 0.66),
-  ...blow(true, 0.46),
+  ...blow(true, 0.46, 0.5),
   { phase: "carry", seconds: 0.45, heat: 0.3 },
   { phase: "heat", seconds: 1.7, heat: 1 },
   { phase: "carry", seconds: 0.45, heat: 0.98 },
   ...blow(true, 0.82),
-  ...blow(true, 0.6, true),
+  ...blow(true, 0.6, 0.7, true),
   { phase: "quench", seconds: 1.4, heat: 0 },
   { phase: "show", seconds: 1.7, heat: 0 },
 ];
@@ -90,18 +91,6 @@ export function smithAt(seconds: number, kind: PieceKind = "hook"): Moment {
 /** Wie weit das Eisen beim Ausholen zurücktritt, damit die helle Stelle auffällt. Kommt und geht weich. */
 const focusOf = ({ phase, along }: Moment) => (phase === "raise" ? smooth(0, 1, along) : phase === "hold" || phase === "strike" ? 1 : phase === "recover" ? smooth(0.5, 0, along) : 0);
 
-/** Beim Abschrecken: hochkant gedreht und unter dem Wasserrand des Eimers verschwunden. */
-function paintTurned(canvas: Canvas, { x, y }: Vec2, turn: number, { kind, progress, heat }: Moment, water: number): void {
-  const [cos, sin] = [Math.cos(turn), Math.sin(turn)];
-  const cells = new Map(pieceCells(kind, progress).map((cell) => [`${cell.x},${cell.y}`, cell]));
-  for (let dy = -16; dy <= 16; dy++) {
-    for (let dx = -16; dx <= 16; dx++) {
-      const cell = cells.get(`${Math.round(dx * cos + dy * sin)},${Math.round(dy * cos - dx * sin)}`);
-      if (cell && y + dy < water) canvas.set(x + dx, y + dy, glowOf(heat - (cell.across > 0.4 ? 0.1 : 0)));
-    }
-  }
-}
-
 /** Zange: zwei Schenkel, vorn das Maul. */
 function paintTongs(canvas: Canvas, hand: Vec2, mouth: Vec2): void {
   canvas.line(hand.x, hand.y, mouth.x, mouth.y, INK, 3);
@@ -126,10 +115,13 @@ function paintForgeHammer(canvas: Canvas, hand: Vec2, angle: number): Vec2 {
 const at = (x: number, y: number): Vec2 => ({ x, y });
 const LOOK: PlayerLook = { slot: 0, local: true };
 const SHOULDER = { x: 2, y: -17 };
-/** Der Hammer in drei Haltungen. `hand` und `elbow` zählen von der Schulter aus. */
-const REST = { angle: 0.9, hand: at(3, 6.5), elbow: at(1, 5) } as const;
+/**
+ * Der Hammer in drei Haltungen. `hand` und `elbow` zählen von der Schulter aus. In Ruhe hängt er am Bein. Der Winkel ist eine ganze Drehung
+ * kleiner, darum schwingt er hinter dem Rücken hoch und nicht durch das Eisen.
+ */
+const REST = { angle: 1.6 - 2 * Math.PI, hand: at(-1, 3.5), elbow: at(-2, 2) } as const;
 /** So liegt er mitten auf dem Stück auf, je dicker es ist, desto höher. */
-const downOn = (height: number): Hold => ({ angle: 0.12, hand: at(5, -2 - height), elbow: at(1, 1) });
+const downOn = (height: number): Hold => ({ angle: 0.12, hand: at(9, -3.2 - height), elbow: at(3, 0) });
 /** Vor dem Visier statt daneben, sonst verdeckt der Helm den Arm. */
 const UP = { angle: -1.75, hand: at(10, -9), elbow: at(7, -1) } as const;
 type Hold = { readonly angle: number; readonly hand: Vec2; readonly elbow: Vec2 };
@@ -148,7 +140,7 @@ function holdOf({ phase, along, good, before, after, kind, progress }: Moment): 
   if (phase !== "recover") return REST;
   // Ein guter Schlag federt zurück, ein schlechter bleibt liegen.
   const sprung = between(down, ready, good ? smooth(0, 0.35, along) : smooth(0.45, 1, along));
-  return after === "carry" || after === "quench" ? between(sprung, REST, smooth(0.45, 1, along)) : sprung;
+  return after === "carry" || after === "quench" ? between(sprung, REST, smooth(0.3, 1, along)) : sprung;
 }
 /** Ellbogen auf halbem Weg, etwas nach unten gedrückt. */
 const armTo = (hand: Vec2): readonly [Vec2, Vec2] => [at(hand.x * 0.5 - 0.5, hand.y * 0.5 + 2), hand];
@@ -157,8 +149,8 @@ export interface SmithPicture {
   readonly figure: PixelImage;
   /** Füße der Figur, von der linken Kante der Esse aus. */
   readonly feet: number;
-  /** Mitte des Hammerkopfs, von den Füßen aus. Am Ende hängt er nicht mehr im Bild. */
-  readonly head: Vec2 | null;
+  /** Mitte des Hammerkopfs, von den Füßen aus. */
+  readonly head: Vec2;
 }
 
 /** Wie weit die Figur vor der Esse nach rechts gerückt ist, 0 am Amboss, 1 am Feuer. */
@@ -169,19 +161,63 @@ function reachOf({ phase, along, after }: Moment): number {
   return phase === "quench" ? smooth(0, 0.3, along) / 2 : phase === "show" ? 0.5 : 0;
 }
 
+/** Füße der Figur am Amboss und am Feuer. Am Amboss steht sie so weit weg, dass man die Zange sieht. */
+const feetOf = (moment: Moment) => -11 + reachOf(moment) * 16;
+
+interface Lie {
+  /** Mitte der Unterkante, von der linken Kante der Esse aus. */
+  readonly at: Vec2;
+  readonly turn: number;
+}
+const mixAt = (from: Vec2, to: Vec2, along: number): Vec2 => at(from.x + (to.x - from.x) * along, from.y + (to.y - from.y) * along);
+
+/** Wo das Werkstück gerade ist. Beim Abschrecken und Zeigen hängt es an der Zange, darum zählt dort der Griff. */
+export function pieceAt(moment: Moment): Lie {
+  const { phase, along, kind, progress } = moment;
+  if (phase !== "quench" && phase !== "show") {
+    const near = reachOf(moment);
+    return { at: at(ANVIL.x + (FIRE.x - 2 - ANVIL.x) * near, ANVIL.y + (FIRE.y - ANVIL.y) * near - Math.sin(near * Math.PI) * 5), turn: 0 };
+  }
+  const grip = pieceGrip(kind, progress);
+  const cells = pieceCells(kind, progress);
+  // Hochkant hängt es mit dem gehaltenen Ende nach oben, mitten über dem Eimer.
+  const overX = BUCKET_AT.x + Math.min(...cells.map(({ y }) => y)) / 2 - grip.y;
+  const lifted = at(overX, WATER_LINE - 3 - (Math.max(...cells.map(({ x }) => x)) - grip.x));
+  const dipped = at(overX, WATER_LINE - 4);
+  const shown = at(feetOf(moment) + 12, -23);
+  const held =
+    phase === "quench"
+      ? along < 0.3
+        ? mixAt(at(ANVIL.x + grip.x, ANVIL.y + grip.y), lifted, smooth(0, 0.3, along))
+        : mixAt(lifted, dipped, smooth(0.3, 0.5, along))
+      : along < 0.2
+        ? mixAt(dipped, lifted, smooth(0, 0.2, along))
+        : mixAt(lifted, shown, smooth(0.2, 0.42, along));
+  const turn = (Math.PI / 2) * (phase === "quench" ? smooth(0.05, 0.3, along) : smooth(0.42, 0.2, along));
+  const [cos, sin] = [Math.cos(turn), Math.sin(turn)];
+  return { at: at(held.x - (grip.x * cos - grip.y * sin), held.y - (grip.x * sin + grip.y * cos)), turn };
+}
+
+/** Wo die Zange zupackt, auch wenn das Stück gedreht ist. */
+export function gripAt(moment: Moment): Vec2 {
+  const { at: piece, turn } = pieceAt(moment);
+  const grip = pieceGrip(moment.kind, moment.progress);
+  return at(piece.x + grip.x * Math.cos(turn) - grip.y * Math.sin(turn), piece.y + grip.x * Math.sin(turn) + grip.y * Math.cos(turn));
+}
+
 /** Alles, was das Licht der Esse trifft: die Figur samt Hammer und Zange. Der Ort zählt von ihren Füßen aus. */
 export function drawSmith(moment: Moment): SmithPicture {
   const { phase, along, seconds } = moment;
-  const near = reachOf(moment);
-  const feet = -7 + near * 12;
-  const piece = pieceAt(moment);
+  const feet = feetOf(moment);
   const isShown = phase === "show";
   const bob = phase === "strike" || (phase === "recover" && along < 0.3) ? 2 : phase === "hold" ? 0 : 1;
   const shoulder = at(SHOULDER.x, SHOULDER.y + bob);
   const { angle, hand, elbow } = holdOf(moment);
-  const turn = turnOf(moment);
-  const mouth = at(piece.x - feet - 8 * Math.cos(turn), piece.y - 1 - 8 * Math.sin(turn));
-  const other = isShown ? at(piece.x - feet - 11, piece.y - 1 - shoulder.y) : at(Math.min(9, mouth.x - shoulder.x - 6), clamp(mouth.y - shoulder.y - 1, -3, 6));
+  const grip = gripAt(moment);
+  const mouth = at(grip.x - feet, grip.y);
+  const held = at(Math.min(9, mouth.x - shoulder.x - 7), clamp(mouth.y - shoulder.y, -8, 6));
+  // Zum Zeigen rutscht die Hand an der Zange entlang bis ans kalte Stück.
+  const other = isShown ? mixAt(held, at(mouth.x - shoulder.x, mouth.y - shoulder.y + 1), smooth(0.42, 0.55, along)) : held;
   const isWalking = phase === "carry" || (phase === "quench" && along < 0.3);
   const step = Math.sin((phase === "quench" ? along / 0.3 : along * 2) * Math.PI);
   const stance: Stance = {
@@ -192,75 +228,71 @@ export function drawSmith(moment: Moment): SmithPicture {
     scarf: phase === "strike" ? at(-10, 3) : at(-8, 10),
     phase: (seconds * 0.9) % 1,
   };
-  let head: Vec2 | null = null;
+  let head: Vec2 = at(0, 0);
   const figure = drawStanding(stance, LOOK, RIM, {
     after: (canvas) => {
-      if (!isShown) paintTongs(canvas, at(shoulder.x + other.x, shoulder.y + other.y), mouth);
-      if (!isShown) head = paintForgeHammer(canvas, at(shoulder.x + hand.x, shoulder.y + hand.y), angle);
-      if (isShown) paintPiece(canvas, at(piece.x - feet, piece.y), { kind: moment.kind, progress: 1, heat: 0, isMarked: true });
+      const tongs = at(shoulder.x + other.x, shoulder.y + other.y);
+      if (!isShown || along < 0.53) paintTongs(canvas, tongs, mouth);
+      head = paintForgeHammer(canvas, at(shoulder.x + hand.x, shoulder.y + hand.y), angle);
+      if (!isShown) return;
+      const { at: piece, turn } = pieceAt(moment);
+      paintPiece(canvas, at(piece.x - feet, piece.y), { kind: moment.kind, progress: 1, heat: 0, isMarked: true, turn, water: along < 0.2 ? WATER_LINE : Infinity, shine: along > 0.6 && along < 0.95 ? (along - 0.6) / 0.35 : -1 });
+      // Die Finger liegen vorn um das Metall.
+      if (along > 0.53) canvas.rect(Math.round(mouth.x), Math.round(mouth.y), 2, 2, 0xd8b48c);
     },
   });
   return { figure, feet, head };
 }
 
-/** Wo das Werkstück gerade ist, von der linken Kante der Esse aus. */
-export function pieceAt(moment: Moment): Vec2 {
-  const { phase, along } = moment;
-  const near = reachOf(moment);
-  const [hoisted, sunk] = [smooth(0, 0.3, along), smooth(0.3, 0.5, along)];
-  // Der fertige Beschlag kommt aus dem Eimer nach oben.
-  if (phase === "show") return at(19 - hoisted * 3, -9 - hoisted * 12);
-  if (phase === "quench") return at(ANVIL.x + (BUCKET_AT.x - ANVIL.x) * hoisted, ANVIL.y - hoisted * 11 + sunk * 17);
-  return at(ANVIL.x + (FIRE.x - 2 - ANVIL.x) * near, ANVIL.y + (FIRE.y - ANVIL.y) * near - Math.sin(near * Math.PI) * 5);
-}
-
-/** Über dem Eimer wird das Eisen hochkant gedreht, das gehaltene Ende nach oben. */
-const turnOf = ({ phase, along }: Moment) => (phase === "quench" ? (smooth(0.05, 0.3, along) * Math.PI) / 2 : 0);
-
-/** Der Eimer zum Abschrecken steht vor dem Amboss, von der linken Kante der Esse aus. */
-export const BUCKET_AT = { x: 21, y: 0 } as const;
+/** Der Eimer zum Abschrecken steht vor dem Amboss, von der linken Kante der Esse aus. Er ist so weit, dass auch der Haken hineinpasst. */
+export const BUCKET_AT = { x: 22, y: 0 } as const;
+/** So weit reicht das Wasser im Eimer nach links und rechts von seiner Mitte, und so hoch steht es. */
+export const BUCKET_HALF = 6;
+const WATER_LINE = -8;
 export function paintQuenchBucket(canvas: Canvas, { x, y }: Vec2): void {
-  canvas.sprite(x - 5, y - 9, ["kkkkkkkkkk", "kwwwwwwwwk", "klmmmmmmdk", "ksssssssdk", ".klmmmmdk.", ".klmmmmdk.", ".ksssssdk.", ".klmmmmdk.", "..kkkkkk.."], { k: INK, w: 0x82c9b5, l: WOOD[5] ?? 0, m: WOOD[4] ?? 0, d: WOOD[2] ?? 0, s: 0x8aa099 });
+  const rows = ["kkkkkkkkkkkkkkk", "kwwwwwwwwwwwwwk", "klmmmmmmmmmmmdk", "ksssssssssssssk", ".klmmmmmmmmmdk.", ".klmmmmmmmmmdk.", ".ksssssssssssk.", ".klmmmmmmmmmdk.", "..kkkkkkkkkkk.."];
+  canvas.sprite(x - 7, y - 9, rows, { k: INK, w: 0x82c9b5, l: WOOD[5] ?? 0, m: WOOD[4] ?? 0, d: WOOD[2] ?? 0, s: 0x8aa099 });
 }
 
 /** Was selbst leuchtet: Eisen, Funken, der Blitz des Treffers. Liegt über dem Licht. `x`, `y`: linke Kante und Boden der Esse. */
 export function paintHeat(canvas: Canvas, { x, y }: Vec2, moment: Moment): void {
   const { phase, along, since, kind, progress, heat, spot } = moment;
-  const piece = pieceAt(moment);
-  if (phase === "quench") paintTurned(canvas, at(x + piece.x, y + piece.y), turnOf(moment), moment, along > 0.3 ? y - 8 : y);
-  else if (phase !== "show") paintPiece(canvas, at(x + piece.x, y + piece.y), { kind, progress, heat, spot, focus: focusOf(moment) });
-  const hit = at(x + ANVIL.x, y + ANVIL.y - 1);
+  const { at: piece, turn } = pieceAt(moment);
+  if (phase !== "show") {
+    paintPiece(canvas, at(x + piece.x, y + piece.y), { kind, progress, heat, spot, focus: focusOf(moment), turn, water: phase === "quench" && along > 0.3 ? y + WATER_LINE : Infinity });
+    // Die Backen der Zange liegen vorn. So sieht man, dass sie zugreift.
+    const grip = gripAt(moment);
+    for (const d of [-1, 0]) canvas.set(x + grip.x + d * Math.cos(turn), y + grip.y + d * Math.sin(turn), 0x9fb0aa);
+  }
+  // Die Funken springen aus der Fuge zwischen Hammer und Stück.
+  const hit = at(x + ANVIL.x, y + ANVIL.y);
   if (phase === "raise" || phase === "hold") {
     // Zwei Kerben am Amboss sagen, wo der Hammer hinkommt. Sie werden hell, wenn die Stelle stimmt.
     const isRight = Math.abs(spot - pieceTarget(kind, progress)) < 0.1;
-    for (const dx of [-4, 3]) canvas.rect(hit.x + dx, hit.y + 2, 2, 2, isRight ? HOT : 0x8a6236);
+    for (const dx of [-4, 3]) canvas.rect(hit.x + dx, hit.y + 1, 2, 2, isRight ? HOT : 0x8a6236);
   }
-  if (since && since.seconds < 0.8) paintSparks(canvas, hit, since);
+  if (since && since.seconds < 0.8) paintSparks(canvas, at(hit.x, hit.y - pieceHeight(kind, progress)), since);
   if (phase === "quench" && along > 0.4) paintSteam(canvas, at(x + BUCKET_AT.x, y - 10), along);
-  if (phase === "show" && along > 0.35 && along < 0.75) {
-    // Ein Glanz läuft einmal über das fertige Stück.
-    const far = Math.round(-9 + ((along - 0.35) / 0.4) * 20);
-    for (let i = 0; i < 6; i++) if (far - i > -7 && far - i < 7) canvas.set(x + piece.x + far - i, y + Math.round(piece.y) - 7 + i, HOT);
-  }
 }
 
 function paintSparks(canvas: Canvas, { x, y }: Vec2, { seconds, good, last, count }: NonNullable<Moment["since"]>): void {
-  if (seconds < 0.1 && good) {
-    for (let i = -7; i <= 7; i++) canvas.set(x + i * (last ? 1.6 : 1), y - Math.round((1 - Math.abs(i) / 7) * 2), HOT);
-  }
+  // Der Blitz ist nur ein Strich in der Fuge. Das Stück bleibt immer zu sehen.
+  if (seconds < 0.08 && good) canvas.rect(x - (last ? 8 : 6), y, last ? 17 : 13, 1, HOT);
   const amount = last ? 90 : good ? 48 : 7;
   for (let i = 0; i < amount; i++) {
-    const [turn, speed, life] = [hash(i, count, 1971), hash(i, count, 1972), 0.22 + hash(i, count, 1973) * (last ? 0.58 : 0.38)];
-    if (seconds > life) continue;
+    const [turn, speed, life] = [hash(i, count, 1971), hash(i, count, 1972), 0.22 + hash(i, count, 1973) * (last ? 0.48 : 0.34)];
+    // Sie kommen nacheinander, auf einmal wäre es ein gelber Klumpen.
+    const age = (seconds - hash(i, count, 1974) * 0.14) / life;
+    if (age < 0 || age > 1) continue;
+    const flown = age * life;
     // Gute Schläge sprühen flach zu beiden Seiten, ein schlechter lässt nur ein paar Brocken fallen.
     const side = i % 2 === 0 ? 1 : -1;
     const [vx, vy] = good ? [side * (28 + speed * 62), -(12 + turn * (last ? 95 : 66))] : [side * (8 + speed * 18), -(10 + turn * 18)];
-    const [px, py] = [x + vx * seconds, y + vy * seconds + 130 * seconds ** 2];
-    if (py > y + 13) continue;
-    const age = seconds / life;
+    const [px, py] = [x + side * 2 + vx * flown, y + vy * flown + 130 * flown ** 2];
+    if (py > y + 16 || (good && Math.hypot(px - x, py - y) < 8)) continue;
     canvas.set(px, py, good ? (age < 0.3 ? HOT : age < 0.65 ? AMBER : 0xc84a22) : 0x8c4a3a);
     // Ein kurzer Schweif, sonst sähe man nur Punkte.
-    if (good && age < 0.6) canvas.line(px - vx * 0.03, py - (vy + 260 * seconds) * 0.03, px, py, age < 0.3 ? GLOW : AMBER);
+    if (good && age < 0.6) canvas.line(px - vx * 0.03, py - (vy + 260 * flown) * 0.03, px, py, age < 0.3 ? GLOW : AMBER);
   }
 }
 
