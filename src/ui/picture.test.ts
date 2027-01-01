@@ -61,6 +61,12 @@ describe("Rechtsklick am Kielbogen, daneben liegt Treibholz", () => {
     expect(standing({ x: 6.5, y: 34.5 }).sight).toBeNull();
   });
 
+  it("lässt auch dem den Vortritt, was jemand davor hingestellt hat", () => {
+    const { game, player } = standing({ x: 4.7, y: 34.5 });
+    const state = { ...game.state(), placed: [{ id: "1", kind: "restPlace", item: "rest-place", x: 4, y: 34, isUpgraded: false } as const] };
+    expect(sightBeside({ content, state, world: game.world() }, player, game.focus(), isOnPicture)).toBeNull();
+  });
+
   it("gilt weder daneben noch von weit weg", () => {
     expect(standing({ x: 8.5, y: 33.5 }).sight).toBeNull();
     expect(standing({ x: 5.5, y: 33.5 }, { position: { x: 20, y: 34 } }).sight).toBeNull();

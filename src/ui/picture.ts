@@ -40,7 +40,7 @@ export function createPictures(art: Pick<ArtProvider, "drawObject">) {
 
 /**
  * Der Ort zum Ansehen, auf dessen Bild die Maus zeigt, während E etwas anderes nähme, etwa das Treibholz daneben. Zeigt sie auf
- * etwas, das sich ohnehin benutzen lässt, geht das vor.
+ * etwas, das sich ohnehin benutzen lässt, geht das vor, und was jemand davor hingestellt hat, auch.
  */
 export function sightBeside(
   { content, state, world }: Pick<GameHandle, "content" | "state" | "world">,
@@ -50,6 +50,7 @@ export function sightBeside(
 ): MapObject | null {
   const { aim } = player.control.lastInput;
   if (!aim || player.blackout || player.sleep || aimedObject || nearbyTile?.isAimed || nearbyStorage?.isAimed) return null;
+  if (state.placed?.some(({ x, y }) => x === Math.floor(aim.x) && y === Math.floor(aim.y))) return null;
   const { objects } = content.map;
   // Für die Reichweite fragt der Kern nur, was fest ist. Das weiß auch `WorldView`.
   const solid = world as World;

@@ -576,7 +576,8 @@ kbd {
 
 /* „Wackeln und Blitze“ aus: Alles andere bewegt sich weiter. */
 #ui[data-calm] :is(.obstacle.refuses, .hint.nod, .candle.hit .pixels, .made, .quest.news) { animation: none; }
-#ui[data-calm] .level.sinking .reading strong { animation: none; }
+#ui[data-calm] :is(.level.sinking .reading strong, .goal, .effect.ending .ring) { animation: none; }
+#ui[data-calm] .next::after { animation: none; }
 /* Dass jemand funkt, sieht man auch ohne Flackern: Die Balken stehen dann hoch. */
 #ui[data-calm] .receiving .signal i { height: 14px; animation: none; }
 
@@ -588,6 +589,7 @@ kbd {
   #ui:not([data-calm]) .candle.hit .pixels { animation-duration: 0.32s !important; }
   #ui:not([data-calm]) .made { animation-duration: 0.45s !important; }
   #ui:not([data-calm]) .quest.news { animation-duration: 1.4s !important; }
+  #ui:not([data-calm]) :is(.goal, .effect.ending .ring) { animation-duration: 1.2s !important; animation-iteration-count: infinite !important; }
   #ui:not([data-calm]) .receiving .signal i { animation-duration: 0.42s !important; animation-iteration-count: infinite !important; }
   /* Das ist zum Lesen da, nicht zur Zierde. */
   #ui .first-dive.told { animation-duration: 6s !important; }
