@@ -98,7 +98,8 @@ export function createIntro({ game, root, onDone, sound, locate, worldShown }: I
 
   function follow(seconds: number): void {
     if (isOver) return;
-    node.classList.remove("waiting");
+    // Das allererste Bild ist gemeldet, bevor der Browser es zeigt. Es ist genauso dunkel, also wartet der Hintergrund eines länger.
+    if (seconds > 0) node.classList.remove("waiting");
     isReady?.();
     sound?.opening?.(seconds);
     const shown = subtitleAt(lines, seconds);

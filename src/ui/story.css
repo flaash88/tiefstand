@@ -196,8 +196,10 @@ html:has(> body > #ui.no-world) { cursor: var(--cursor-arrow); }
 /* Bis zum letzten Bild gehört der Bildschirm der Eröffnung. */
 #ui.opening > :not(.intro, .loading, .rotate) { visibility: hidden !important; }
 .intro { position: absolute; inset: 0; overflow: hidden; pointer-events: auto; touch-action: none; cursor: var(--cursor-arrow); }
-/* Bis zum ersten Bild steht die Ladeanzeige. Danach darf die Welt nicht durchblitzen, sie ist das Ende der Geschichte. */
-#ui:not(.no-world) .intro.waiting { background: #08131b; }
+/* Der Film kommt aus dem Dunkeln. Bis er läuft, ist es dunkel: Die Welt darunter ist das Ende der Geschichte und oft früher fertig. */
+.intro.waiting { background: #08131b; }
+/* Solange steigen die Blasen vor dem Dunkel auf. Danach liegen sie unter dem Film. */
+.loading:has(~ .intro.waiting) { z-index: 1; }
 .intro.leaving { pointer-events: none; }
 .intro-film { position: absolute; inset: 0; width: 100%; height: 100%; }
 /* Der dunkle Streifen hält die Zeile auch vor Meer und Fels lesbar. */

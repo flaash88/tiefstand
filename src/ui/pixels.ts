@@ -67,6 +67,37 @@ const HAND = [
   "...oooooooo..",
 ];
 
+const OPEN_HAND = [
+  "....ooooo....",
+  "..oobbobbooo.",
+  ".obbobbobbobo",
+  ".obbobbobbobo",
+  "..obbbbbbbobo",
+  "oo.obbbbbbbbo",
+  "obbobbbbbbbbo",
+  "obbbbbbbbbbbo",
+  ".obbbbbbbbbo.",
+  "..obbbbbbbbo.",
+  "...obbbbbbo..",
+  "...obbbbbbo..",
+  "...oooooooo..",
+];
+const FIST = [
+  ".............",
+  ".............",
+  ".............",
+  "...oooooooo..",
+  "..obbobbobboo",
+  "..obbobbobbbo",
+  ".oobbbbbbbbbo",
+  "obbbbbbbbbbbo",
+  "obbbbbbbbbbo.",
+  ".obbbbbbbbbo.",
+  "..obbbbbbbo..",
+  "...obbbbbbo..",
+  "...oooooooo..",
+];
+
 const MENU = draw([
   "oooooooooooo",
   "xxxxxxxxxxxx",
@@ -146,6 +177,8 @@ export function defineCursors(node: HTMLElement): void {
   node.style.setProperty("--cursor-far", cursor(cross("f", "s", "."), [6, 6], "crosshair"));
   node.style.setProperty("--cursor-aim", cursor(cross("x", "o", "x"), [6, 6], "crosshair"));
   node.style.setProperty("--cursor-use", cursor(HAND, [5, 0], "pointer"));
+  node.style.setProperty("--cursor-grab", cursor(OPEN_HAND, [6, 6], "grab"));
+  node.style.setProperty("--cursor-grabbing", cursor(FIST, [6, 6], "grabbing"));
 }
 
 /** Ein Eimer mit Deckel, zum Löschen. */
