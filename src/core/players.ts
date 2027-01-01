@@ -3,7 +3,7 @@ import { blackOut, comeRound } from "./blackout";
 import { gather, secure } from "./bundles";
 import { slide } from "./clamp";
 import { keepBuilding, mine } from "./digging";
-import { bestTool } from "./inventory";
+import { airBonusOf, effectsOf } from "./clothes";
 import { airFactorOf, boostOf, createFighter, worksWithTool } from "./fighter";
 import { act, paceOf, prepareFighter } from "./fighting";
 import { look } from "./looking";
@@ -54,8 +54,9 @@ export function stepPlayer(step: Step, before: PlayerState, input: InputFrame): 
   const ready = findPlayer(step.state, id) ?? before;
   // Bremst das Tempo, nicht die Eingabe: Sonst hielte sich auf der Leiter niemand mehr fest.
   const pace = paceOf(step.content, ready);
-  const slowed = pace === 1 ? tuning : { ...tuning, runSpeed: tuning.runSpeed * pace, climbSpeed: tuning.climbSpeed * pace };
-  const move = hanging ?? movePlayer(ready, isOut ? IDLE_INPUT : wanted, world, slowed, STEP_SECONDS, drive);
+  const { climbSpeedFactor, swimSpeedFactor } = effectsOf(step.content, ready, isSwimming(ready, world, tuning));
+  const paced = { ...tuning, runSpeed: tuning.runSpeed * pace, climbSpeed: tuning.climbSpeed * pace * climbSpeedFactor, swimSpeed: tuning.swimSpeed * swimSpeedFactor };
+  const move = hanging ?? movePlayer(ready, isOut ? IDLE_INPUT : wanted, world, paced, STEP_SECONDS, drive);
   // Die echte Eingabe merken: Wer beim Aufwachen noch eine Taste hält, hat sie nicht neu gedrückt.
   updatePlayer(step, id, { ...move.player, control: { ...move.player.control, lastInput: input } });
   if (move.jumped) emit(step, "playerJumped", { player: id });
@@ -91,7 +92,7 @@ function breathe(step: Step, id: PlayerId): void {
   if (!player) return;
   const { air, player: tuning } = step.content.tuning;
   if (isInHarbor(step.content, step.state, player)) secure(step, player);
-  const bonusSeconds = bestTool(step.content, player.inventory, "airBonusSeconds") + (boostOf(step.content, player)?.airBonusSeconds ?? 0);
+  const bonusSeconds = airBonusOf(step.content, player) + (boostOf(step.content, player)?.airBonusSeconds ?? 0);
   const maxAirSeconds = (air.baseSeconds + bonusSeconds) * airFactorOf(step.content, player);
 
   if (!isHeadUnderWater(player, step.worldOf(step.state), tuning)) {
@@ -104,7 +105,8 @@ function breathe(step: Step, id: PlayerId): void {
 
   const airSeconds = player.airSeconds - STEP_SECONDS;
   if (airSeconds > 0) {
-    updatePlayer(step, id, { maxAirSeconds, airSeconds });
+    // Was man unter Wasser ablegt oder was dort nachlässt, reicht noch bis zum Auftauchen.
+    updatePlayer(step, id, { maxAirSeconds: Math.max(player.maxAirSeconds, maxAirSeconds), airSeconds });
     if (player.airSeconds >= air.warningSeconds && airSeconds < air.warningSeconds) emit(step, "airLow", { player: id, airSeconds });
     return;
   }

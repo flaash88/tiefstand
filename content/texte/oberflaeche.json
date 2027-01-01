@@ -270,7 +270,7 @@
     "searchFor": "Suchen",
     "nothing": "So etwas trägst du nicht mit dir herum.",
     "count": "{count} in der Tasche",
-    "use": { "hold": "In die Hand", "putAway": "Weglegen", "wear": "Tragen", "eat": "Essen" },
+    "use": { "hold": "In die Hand", "putAway": "Weglegen", "wear": "Tragen", "undress": "Ablegen", "eat": "Essen" },
     "worn": "Trägst du.",
     "held": "Hältst du.",
     "build": "Rechtsklick: gleich losbauen.",
@@ -319,9 +319,10 @@
     "slower": "langsamer",
     "labels": {
       "damage": "Schaden", "heavyDamage": "Schwer", "pace": "Tempo", "reach": "Reichweite", "miningPower": "Härte", "airSeconds": "Luft", "heals": "Leben",
-      "damageFactor": "Schaden", "boostSeconds": "Wirkt", "charges": "Güsse", "holdSeconds": "Hält", "ropeLength": "Leine", "light": "Licht"
+      "damageFactor": "Schaden", "boostSeconds": "Wirkt", "charges": "Güsse", "holdSeconds": "Hält", "ropeLength": "Leine", "light": "Licht",
+      "protection": "Schutz", "climbFactor": "Klettern", "swimFactor": "Schwimmen", "stealth": "Leise", "stormSightTiles": "Sicht im Sturm", "hazardAirSeconds": "Spart Luft"
     },
-    "units": { "seconds": "{count} s", "minutes": "{count} Min.", "tile": "{count} Feld", "tiles": "{count} Felder" },
+    "units": { "seconds": "{count} s", "minutes": "{count} Min.", "tile": "{count} Feld", "tiles": "{count} Felder", "percent": "{count} %" },
     "traits": {
       "pulls": "zieht heran", "breaksCrust": "bricht Krusten", "knocksDown": "wirft um", "around": "trifft ringsum", "wide": "trifft breit",
       "counters": "fängt einen Angriff ab", "leash": "hält an der Leine fest", "close": "ganz nah nur halb so stark"

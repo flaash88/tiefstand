@@ -157,4 +157,16 @@ describe("Vorher malen", () => {
     const { fighter: _, ...peaceful } = g.player("a");
     expect(likelyGuises(content, peaceful)).toEqual([]);
   });
+
+  it("trägt überall die Kleidung, schwimmt darin und kommt nass heraus", () => {
+    const player = fight().player("a");
+    const wears = { chest: "jacket" };
+    const bare = likelyGuises(content, player);
+    const dressed = likelyGuises(content, player, wears);
+    expect(bare.some(({ guise }) => guise.wears || guise.soaked)).toBe(false);
+    expect(dressed.every(({ guise }) => guise.wears === wears)).toBe(true);
+    expect(new Set(dressed.filter(({ pose }) => pose === "swim").map(({ guise }) => guise.gaze)).size).toBe(9);
+    expect(new Set(dressed.filter(({ guise }) => guise.soaked).map(({ pose }) => pose))).toEqual(new Set(["idle", "run", "jump", "fall", "climb"]));
+    expect(new Set(dressed.map((guise) => JSON.stringify(guise))).size).toBe(dressed.length);
+  });
 });

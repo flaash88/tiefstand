@@ -26,6 +26,33 @@ const holding = (hand: FighterState["hand"], selectedPlaceable: string | null = 
   return { hands: createHands(game as unknown as GameHandle), sent };
 };
 
+describe("Kleidung und Tauchzeug", () => {
+  const coat: ItemDef = { id: "coat", kind: "clothing", slot: "chest", protectionPercent: 4, effect: {} };
+  const closet: GameContent = { ...content, items: [...content.items, coat] };
+  const wearing = (worn: PlayerState["worn"]) => {
+    const sent: GameCommand[] = [];
+    const player: PlayerState = { ...solo, inventory: { counts: { coat: 1, "air-pouch": 1 } }, ...(worn && { worn }) };
+    const game = { content: closet, localPlayer: player.id, state: { ...state, players: [player] }, dispatch: (command: GameCommand) => sent.push(command) };
+    return { hands: createHands(game as unknown as GameHandle), sent };
+  };
+
+  it("legt ab, was man trägt", () => {
+    const { hands, sent } = wearing(undefined);
+    expect([hands.isUsed("coat"), hands.isUsed("air-pouch")]).toEqual([true, true]);
+    hands.use("coat");
+    hands.use("air-pouch");
+    expect(sent).toEqual([{ type: "takeOff", slot: "chest" }, { type: "takeOff", slot: "air" }]);
+  });
+
+  it("zieht an, was in der Tasche liegt", () => {
+    const { hands, sent } = wearing({ chest: null, air: null });
+    expect([hands.isUsed("coat"), hands.isUsed("air-pouch")]).toEqual([false, false]);
+    hands.use("coat");
+    hands.use("air-pouch");
+    expect(sent).toEqual([{ type: "wear", item: "coat" }, { type: "wear", item: "air-pouch" }]);
+  });
+});
+
 describe("Hände von der Schnellleiste aus", () => {
   it("behält die Waffe, wenn man ihre Zahl noch einmal drückt", () => {
     const { hands, sent } = holding("melee");

@@ -1,4 +1,5 @@
 import type { BossFate } from "./boss";
+import type { WornSlot } from "./clothing";
 import type { Difficulty, Hand } from "./combat";
 import type { GameContent } from "./content";
 import type { GameEvents } from "./events";
@@ -27,6 +28,10 @@ export type GameCommand =
   | { readonly type: "selectPlaceable"; readonly item: ItemId | null }
   /** Waffe oder Hilfsmittel an seinen Platz stecken. Was dort war, bleibt in der Tasche. */
   | { readonly type: "equip"; readonly item: ItemId }
+  /** Kleidung oder Tauchzeug an seinen Platz ziehen. Was dort war, bleibt in der Tasche. Geht überall und jederzeit. */
+  | { readonly type: "wear"; readonly item: ItemId }
+  /** Einen Platz leeren. Das Teil bleibt in der Tasche, und der Platz bleibt leer, bis man etwas anzieht oder etwas Neues dafür craftet. */
+  | { readonly type: "takeOff"; readonly slot: WornSlot }
   /** Belegt die eigenen Plätze der Schnellleiste neu, immer alle auf einmal. Man darf auch hinlegen, was man noch nicht hat. */
   | { readonly type: "arrangeHotbar"; readonly hotbar: HotbarState }
   /** Geht jederzeit. Das Nachschwingen des letzten Schlags bleibt. */
@@ -50,8 +55,8 @@ export type GameCommand =
   /** Werkplatz im Hafen aufbauen, einmal für alle. */
   | { readonly type: "buildStation"; readonly station: StationId }
   /**
-   * Etwas aus der Tasche in eine Truhe in Reichweite legen. Ist weniger da als `count`, zählt, was da ist. Werkzeug, Waffen und
-   * Hilfsmittel bleiben in der Tasche (`notReady`).
+   * Etwas aus der Tasche in eine Truhe in Reichweite legen. Ist weniger da als `count`, zählt, was da ist. Werkzeug, Waffen,
+   * Hilfsmittel und Kleidung bleiben in der Tasche (`notReady`).
    */
   | { readonly type: "storeItem"; readonly storage: PlacedId; readonly item: ItemId; readonly count: number }
   /** Aus einer Truhe in Reichweite nehmen. Ist weniger da als `count`, zählt, was da ist. */

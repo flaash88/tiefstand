@@ -1,4 +1,5 @@
 import type { AttackDef, GameContent, ItemDef, ItemId, ItemValueKind, ItemValues, PlayerState } from "../contracts";
+import { slotOf, wornAt } from "./clothes";
 
 type Numbers = readonly (readonly [ItemValueKind, number | undefined])[];
 
@@ -21,20 +22,30 @@ function numbersOf({ tiles }: GameContent, item: ItemDef): Numbers {
       if (item.use.kind === "pour") return [["charges", item.use.charges], ["reach", item.use.reach]];
       if (item.use.kind === "clamp") return [["holdSeconds", item.use.holdSeconds], ["ropeLength", item.use.ropeLength]];
       return [["reach", item.use.reach]];
+    case "clothing":
+      return [
+        ["protection", item.protectionPercent],
+        ["climbFactor", item.effect.climbSpeedFactor],
+        ["swimFactor", item.effect.swimSpeedFactor],
+        ["stealth", item.effect.hearingRangeFactor === undefined ? undefined : (1 - item.effect.hearingRangeFactor) * 100],
+        ["stormSightTiles", item.effect.saltStormSightTiles],
+        ["hazardAirSeconds", item.effect.jellyfishAndMorayAirSavedSeconds],
+      ];
     default:
       return [];
   }
 }
 
-/** Was an diesem Platz gerade zählt. Werkzeug wirkt, sobald man es hat, also gilt dort das beste, das dasselbe kann. */
+/** Was an diesem Platz gerade zählt. Werkzeug wirkt, sobald man es hat, also gilt dort das beste. */
 function wornInstead(content: GameContent, player: PlayerState, item: ItemDef): ItemId | null {
   if (item.kind === "weapon") return player.fighter?.equipment[item.slot] ?? null;
   if (item.kind === "gadget") return player.fighter?.equipment.gadget ?? null;
+  const slot = slotOf(item);
+  if (slot) return wornAt(content, player, slot)?.id ?? null;
   if (item.kind !== "tool") return null;
-  const skill = item.miningPower === undefined ? "airBonusSeconds" : "miningPower";
   let best: { readonly id: ItemId; readonly value: number } | null = null;
   for (const other of content.items) {
-    const value = other.kind === "tool" && (player.inventory.counts[other.id] ?? 0) > 0 ? other[skill] : undefined;
+    const value = other.kind === "tool" && (player.inventory.counts[other.id] ?? 0) > 0 ? other.miningPower : undefined;
     if (value !== undefined && value > (best?.value ?? 0)) best = { id: other.id, value };
   }
   return best?.id ?? null;

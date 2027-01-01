@@ -1,5 +1,6 @@
 import type { EquipmentSlot, GameHandle, Hand, ItemId } from "../contracts";
 import texts from "../../content/texte/oberflaeche.json";
+import { slotOf, wornAt } from "../core/clothes";
 import { foodFor, isHolding, isRefusal, toHold, weaponOf, whyNotEat, type Grip } from "./fight";
 import { itemAt, wear } from "./places";
 import { countOf, itemDef, itemName, ownPlayer } from "./views";
@@ -54,7 +55,10 @@ export function createHands(game: GameHandle): Hands {
     const player = ownPlayer(game);
     const weapon = weaponOf(content, item);
     if (weapon) return player.fighter?.hand === weapon.slot && player.fighter.equipment[weapon.slot] === item;
-    const { kind } = itemDef(content, item);
+    const def = itemDef(content, item);
+    const { kind } = def;
+    const slot = slotOf(def);
+    if (slot) return wornAt(content, player, slot)?.id === item;
     if (kind === "tool") return itemAt(content, player, 0) === item && (player.fighter?.hand ?? "tool") === "tool" && player.selectedPlaceable === null;
     return kind === "gadget" ? player.fighter?.equipment.gadget === item : isHolding(player, item);
   };
@@ -69,6 +73,11 @@ export function createHands(game: GameHandle): Hands {
       const isHeld = isUsed(item);
       // Weglegen geht auch, wenn das letzte Stück schon verbaut ist.
       if (countOf(player.inventory, item) === 0 && !((def.kind === "placeable" || def.kind === "fixture") && isHeld)) return `${itemName(content, item)}: ${noneOf(item)}`;
+      const slot = slotOf(def);
+      if (slot) {
+        game.dispatch(isHeld ? { type: "takeOff", slot } : { type: "wear", item });
+        return null;
+      }
       switch (def.kind) {
         case "tool":
           if (def.miningPower !== undefined) grip({ hand: "tool", placeable: null });
@@ -87,6 +96,7 @@ export function createHands(game: GameHandle): Hands {
           game.dispatch({ type: "eat", item });
           return null;
         }
+        case "clothing":
         case "material":
           return null;
       }
