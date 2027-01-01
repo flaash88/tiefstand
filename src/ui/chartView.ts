@@ -125,6 +125,35 @@ export function marksOf({ state, localPlayer, content }: Pick<GameHandle, "state
   ];
 }
 
+/** Felder nebeneinander in einer Reihe. `right` gehört nicht mehr dazu. */
+export interface Run {
+  readonly left: number;
+  readonly right: number;
+  readonly y: number;
+}
+/** Alles Gesehene, das nach dem Absenken trocken liegt, Reihe für Reihe zusammengefasst, je Block der Karte. */
+export function dryRows(seen: ChartState["seen"], dries: (x: number, y: number) => boolean): ReadonlyMap<string, readonly Run[]> {
+  const blocks = new Map<string, readonly Run[]>();
+  for (const key of Object.keys(seen)) {
+    const runs: Run[] = [];
+    const [column = 0, row = 0] = key.split(",").map(Number);
+    const [from, to] = [column * INK_BLOCK, (column + 1) * INK_BLOCK];
+    for (let y = row * INK_BLOCK; y < (row + 1) * INK_BLOCK; y++) {
+      let left: number | null = null;
+      for (let x = from; x <= to; x++) {
+        const isDry = x < to && dries(x, y);
+        if (isDry) left ??= x;
+        else if (left !== null) {
+          runs.push({ left, right: x, y });
+          left = null;
+        }
+      }
+    }
+    if (runs.length > 0) blocks.set(key, runs);
+  }
+  return blocks;
+}
+
 export interface LevelLine {
   readonly surfaceY: number;
   /** „Heute“ oder der Tag. */
@@ -140,6 +169,17 @@ export function levelLines({ state: { water }, world }: Pick<GameHandle, "state"
     { surfaceY: water.surfaceY, name: texts.chart.today, level: level(water.surfaceY), isNow: true },
     ...(water.former ?? []).toReversed().map(({ surfaceY, day }) => ({ surfaceY, name: texts.chart.day.replace("{day}", String(day)), level: level(surfaceY), isNow: false })),
   ];
+}
+
+/**
+ * Steht an dieser Spalte (mit Nachkommastellen) wirklich das Meer? Ein Becken oder eine trockene Höhle auf derselben Höhe gehört nicht dazu.
+ * Am Ufer ist das Wasser auf der Karte weich gemalt, darum zählt auch das nächste Feld daneben.
+ */
+export function seaAt({ state: { water }, world }: Pick<GameHandle, "state" | "world">): (x: number) => boolean {
+  const row = Math.ceil(water.surfaceY);
+  const pooled = new Set(water.pools.flatMap(({ cells }) => cells.filter(({ y }) => y === row).map(({ x }) => x)));
+  const isSea = (x: number) => world.isWet(x, row) && !pooled.has(x);
+  return (x) => isSea(Math.floor(x)) || (world.isSolid(Math.floor(x), row) && (isSea(Math.floor(x - 0.5)) || isSea(Math.floor(x + 0.5))));
 }
 
 export interface Wording {

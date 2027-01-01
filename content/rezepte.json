@@ -16,6 +16,8 @@
     {"id": "salt-hammer", "station": "harbor", "group": "weapon", "cost": [{"item": "limestone", "count": 4}, {"item": "driftwood", "count": 2}], "result": {"item": "salt-hammer", "count": 1}},
     {"id": "harpoon", "station": "harbor", "group": "weapon", "cost": [{"item": "scrap-metal", "count": 2}, {"item": "algae-fiber", "count": 2}], "result": {"item": "harpoon", "count": 1}},
     {"id": "bucket", "station": "harbor", "group": "tool", "cost": [{"item": "scrap-metal", "count": 1}, {"item": "driftwood", "count": 1}], "result": {"item": "bucket", "count": 1}},
+    {"id": "ledge-clamp", "station": "harbor", "group": "tool", "cost": [{"item": "crab-claw", "count": 1}, {"item": "scrap-metal", "count": 1}, {"item": "algae-fiber", "count": 1}], "result": {"item": "ledge-clamp", "count": 1}},
+    {"id": "deflector-wedge", "station": "harbor", "group": "tool", "cost": [{"item": "shell-shard", "count": 1}, {"item": "limestone", "count": 2}], "result": {"item": "deflector-wedge", "count": 1}},
     {"id": "rest-place", "station": "anywhere", "group": "building", "cost": [{"item": "limestone", "count": 3}, {"item": "sailcloth", "count": 1}], "result": {"item": "rest-place", "count": 1}},
     {"id": "chest", "station": "anywhere", "group": "furniture", "cost": [{"item": "driftwood", "count": 4}], "result": {"item": "chest", "count": 1}},
     {"id": "algae-soup", "station": "harbor", "group": "food", "cost": [{"item": "algae-fiber", "count": 2}, {"item": "salt", "count": 1}], "result": {"item": "algae-soup", "count": 1}, "needs": "kitchen"}

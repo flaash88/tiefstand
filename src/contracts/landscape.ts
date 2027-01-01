@@ -91,6 +91,12 @@ export interface SceneryDef {
   readonly floats?: boolean;
   /** Pendelt sanft um seine Stelle. Ausschlag in Feldern. */
   readonly sway?: { readonly x: number; readonly y: number; readonly seconds: number };
+  /**
+   * Hängt am Becken dieses Handrads. `surface`: Die Oberkante des Bilds liegt auf dem Wasser und sinkt mit ihm. Was dabei unter die
+   * Stelle geriete, an der das volle Becken endet, fällt weg. `turn`: Die Einzelbilder laufen einmal durch, während es sich leert,
+   * und zurück, während es sich füllt. Das erste gilt für voll, das letzte für leer.
+   */
+  readonly basin?: { readonly wheel: ObjectId; readonly shows: "surface" | "turn" };
 }
 
 export interface ParticleDef {
