@@ -41,7 +41,7 @@ describe("K17: Antworten auf die Ansagen", () => {
         }
         f.runUntil(() => f.heard("bossAttacked").length > 0);
         f.run(attack === "hammer" ? 1.1 : 0.7);
-        expect(f.heard("playerHurt").length, String(delay)).toBe(delay === null ? 1 : 0);
+        expect(f.heard("playerHurt").length).toBe(delay === null ? 1 : 0);
       }
     });
 });

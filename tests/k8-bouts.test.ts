@@ -167,10 +167,21 @@ it("vergleicht Ausweichen und Durchhauen auf Normal in denselben sechs Lagen", (
     const rash = playBout(index).result;
     const wary = playBout(index, true).result;
     if (import.meta.env.VITE_TIEFSTAND_KAMPFPROBE === "1") console.warn("Vergleich", id, rash.hits, wary.hits, rash.damage, wary.damage, rash.seconds, wary.seconds);
-    expect([rash.isWon, wary.isWon], id).toEqual([true, true]);
-    expect(wary.damage, id).toBeLessThanOrEqual(rash.damage);
+    expect([rash.isWon, wary.isWon]).toEqual([true, true]);
+    expect(wary.damage).toBeLessThanOrEqual(rash.damage);
     return { rash, wary };
   });
   expect(pairs.filter(({ rash, wary }) => wary.hits < rash.hits).length).toBeGreaterThan(3);
   expect(pairs.reduce((sum, { rash, wary }) => sum + rash.damage - 2 * wary.damage, 0)).toBeGreaterThanOrEqual(0);
+});
+
+it("verwendet im Übungsraum genau die Kampfwerte, Ausrüstung und Tiere aus dem Riff", () => {
+  const reef = loadWorld();
+  expect(content.tuning.combat).toEqual(reef.tuning.combat);
+  expect(content.items).toEqual(reef.items);
+  expect(content.species).toEqual(reef.species);
+  for (const bout of ROOM.bouts) {
+    for (const item of bout.gear) expect(reef.items.some(def => def.id === item)).toBe(true);
+    for (const actor of bout.actors) expect(reef.species?.some(def => def.id === actor.species)).toBe(true);
+  }
 });

@@ -125,6 +125,11 @@ describe("K7: Kampfprobe", () => {
       const seconds = Math.min(duel.fight, duel.withWater?.fight ?? Infinity);
       requireContent(duel.fight >= 3 && seconds <= 7, `${context}: trocken ${duel.fight.toFixed(2)} s, beste Vorbereitung ${seconds.toFixed(2)} s`);
     }
+    const winners = profiles.flatMap(({ name }) => species.map(({ id }) =>
+      duels.filter(({ profile, enemy }) => profile === name && enemy === id).toSorted((a, b) => a.seconds - b.seconds)[0]?.weapon));
+    // Beim reinen Angriff bleiben die drei bisherigen Waffen je einmal vorn.
+    // Den Vorteil des Ruderblatts gegen einen angekündigten Angriff prüft k10-oar.test.ts mit Gegner-KI.
+    expect(new Set(winners)).toEqual(new Set(["boat-hook", "harpoon", "salt-hammer"]));
   });
 
   it("gibt jeder Angriffswaffe schon im Riff einen eigenen Vorteil", () => {
@@ -133,7 +138,7 @@ describe("K7: Kampfprobe", () => {
     if (!crab) throw new Error("Salzkrabbe fehlt");
     const fastest = (water: Water) => weapons.map(weapon => ({
       id: weapon.id, seconds: probe(weapon, crab, basic, water).seconds,
-    })).sort((a, b) => a.seconds - b.seconds);
+    })).toSorted((a, b) => a.seconds - b.seconds);
     for (const [water, winner] of [["none", "salt-hammer"], ["carried", "boat-hook"]] as const) {
       const [best, next] = fastest(water);
       expect(best?.id).toBe(winner);
