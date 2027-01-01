@@ -5,6 +5,7 @@ export * from "./chart";
 export * from "./clothing";
 export type * from "./combat";
 export type * from "./content";
+export * from "./crafting";
 export type * from "./events";
 export type * from "./game";
 export * from "./input";
