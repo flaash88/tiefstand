@@ -3,7 +3,7 @@ import { drawItem } from "../art/icons";
 import { drawStationPicture } from "../art/things/stations";
 import { isLearned } from "../core/spoils";
 import texts from "../../content/texte/oberflaeche.json";
-import { benchDef, benchFor, levelIn, type Benches } from "./benches";
+import { benchDef, benchFor, growing, levelIn, type Benches } from "./benches";
 import { button, el, onTap, replay, setText, sizedArt as art } from "./dom";
 import type { Guide } from "./guide";
 import { fill, itemArt, partTitle } from "./sheet";
@@ -86,8 +86,8 @@ export function createBenchPane(game: GameHandle, guide: Guide, tooltip: Tooltip
   const hint = el("p", "hint");
   const node = el("section", "bench hidden", el("header", "", title, level), el("div", "grows", stages, el("div", "", about, opens)), el("div", "price", costs, go, hint));
 
-  function nextOf(id: StationId, { reach, standing }: Benches): Next {
-    const best = standing.get(id) ?? 0;
+  function nextOf(id: StationId, around: Benches): Next {
+    const best = around.standing.get(id) ?? 0;
     const movable = benchDef(content, id);
     const player = crafterOf(game);
     if (best === 0) {
@@ -97,7 +97,7 @@ export function createBenchPane(game: GameHandle, guide: Guide, tooltip: Tooltip
       if (!recipe) return { kind: "done" };
       return guide.unveiled().content.recipes.some((known) => known.id === recipe.id) ? { kind: "make", recipe: recipe.id } : { kind: "learn", way: wayOf(recipe) };
     }
-    const near = reach.find((bench) => bench.station === id);
+    const near = growing(around, id);
     const now = near?.level ?? best;
     const cost = movable?.bench.upgrades[now - 1]?.cost;
     return cost ? { kind: "upgrade", cost: costView(cost, player), level: now + 1, placed: near?.placed ?? null } : { kind: "done" };
@@ -153,7 +153,7 @@ export function createBenchPane(game: GameHandle, guide: Guide, tooltip: Tooltip
     const id = station;
     const next = nextOf(id, benches);
     const best = benches.standing.get(id) ?? 0;
-    const now = levelIn(benches, id) || best;
+    const now = growing(benches, id)?.level ?? best;
     const most = 1 + (benchDef(content, id)?.bench.upgrades.length ?? 0);
     const text = placeText(id);
     node.classList.toggle("grown-up", next.kind === "done");
@@ -166,7 +166,8 @@ export function createBenchPane(game: GameHandle, guide: Guide, tooltip: Tooltip
         ? [el("figure", "", picture(id, now), el("figcaption", "", words.now)), el("i", "arrow"), el("figure", "grown", picture(id, target), el("figcaption", "", words.then))]
         : [el("figure", now === 0 ? "missing" : "", picture(id, Math.max(1, now)))],
     );
-    const fresh = next.kind === "done" || next.kind === "learn" ? [] : openedBy(id, target);
+    // Am Rastplatz zählt vielleicht schon eine bessere von daheim. Dann käme nichts Neues dazu.
+    const fresh = next.kind === "done" || next.kind === "learn" || levelIn(benches, id) >= target ? [] : openedBy(id, target);
     fill(opens, [id, target, fresh], () => (fresh.length === 0 ? [] : [partTitle(words.opens), el("div", "line", ...fresh.map(pieceOf))]));
     const cost = next.kind === "build" || next.kind === "upgrade" ? next.cost : [];
     fill(costs, cost.map((part) => [part, isNamed(part.item)]), () => cost.map(costRow));

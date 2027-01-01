@@ -1,4 +1,4 @@
-import type { GameEventMap, GameHandle, PlayerState, RecipeId } from "../contracts";
+import type { GameEventMap, GameHandle, ItemId, KeptItems, PlayerState, RecipeId } from "../contracts";
 import { drawItem } from "../art/icons";
 import texts from "../../content/texte/oberflaeche.json";
 import { el, pixelArt, replay } from "./dom";
@@ -21,36 +21,66 @@ export function queued(waiting: readonly Learned[], next: Learned): readonly Lea
   return [...(isSame ? waiting.slice(0, -1) : waiting), ...notes];
 }
 
+/** So lange steht da, was beim Laden in den Hafen kam. Das liest man nur einmal und soll es finden. */
+const KEPT_MS = 9000;
+
+/** Wohin es kam, in einem Satz. */
+export function whereKept({ storages, drops }: Pick<KeptItems, "storages" | "drops">): string {
+  const words = texts.kept;
+  if (storages.length === 0) return words.ground;
+  if (drops.length > 0) return words.both;
+  return storages.length === 1 ? words.chest : words.chests;
+}
+
 /** Neue Rezepte, kurz am rechten Rand, ohne anzuhalten: Bild und Name. Im Koop sehen es alle, denn das Wissen gehört allen. */
 export function createLearnedNote(game: GameHandle) {
   const { content } = game;
+  const line = (item: ItemId, count = 1) => el("li", "", pixelArt(drawItem(itemDef(content, item)), 2), el("span", "", itemName(content, item)), count > 1 ? el("small", "", `×${count}`) : "");
   const row = (id: RecipeId) => {
     const item = content.recipes.find((recipe) => recipe.id === id)?.result.item;
-    return item === undefined ? [] : [el("li", "", pixelArt(drawItem(itemDef(content, item)), 2), el("span", "", itemName(content, item)))];
+    return item === undefined ? [] : [line(item)];
   };
   const title = el("strong");
+  const about = el("p");
   const list = el("ul");
-  const node = el("div", "learned hidden", title, list);
+  const node = el("div", "learned hidden", title, about, list);
   node.setAttribute("role", "status");
   let waiting: readonly Learned[] = [];
   let until = 0;
-  const stopListening = game.events.on("recipesLearned", (learned) => (waiting = queued(waiting, learned)));
+  let kept: KeptItems | null = null;
+  const stopListening = [
+    game.events.on("recipesLearned", (learned) => (waiting = queued(waiting, learned))),
+    // Kommt gleich nach dem Laden und nur einmal. Darum steht es vor allem anderen.
+    game.events.on("itemsKept", (items) => (kept = items)),
+  ];
+  const show = (name: string, text: string, rows: readonly HTMLElement[], ms: number) => {
+    until = performance.now() + ms;
+    title.textContent = name;
+    about.textContent = text;
+    about.classList.toggle("hidden", text === "");
+    list.replaceChildren(...rows);
+    node.classList.remove("hidden");
+    replay(node, "arrives");
+  };
 
   return {
     node,
     /** Im Gespräch, auf der Karte und beim Aufwachen wartet der Zettel. */
     update(player: PlayerState, isBusy: boolean) {
-      const now = performance.now();
-      if (now < until) return;
-      const [next, ...rest] = isBusy || player.blackout || player.sleep ? [] : waiting;
+      if (performance.now() < until) return;
+      const isWaiting = isBusy || Boolean(player.blackout || player.sleep);
+      if (kept && !isWaiting) {
+        const { items } = kept;
+        const rows = items.slice(0, MOST).map(({ item, count }) => line(item, count));
+        show(texts.kept.title, whereKept(kept), items.length > MOST ? [...rows, el("li", "more", texts.kept.more.replace("{count}", String(items.length - MOST)))] : rows, KEPT_MS);
+        kept = null;
+        return;
+      }
+      const [next, ...rest] = isWaiting ? [] : waiting;
       if (!next) return void node.classList.add("hidden");
       waiting = rest;
-      until = now + READ_MS + EACH_MS * next.recipes.length;
-      title.textContent = next.recipes.length === 1 ? texts.learned.one : texts.learned.more;
-      list.replaceChildren(...next.recipes.flatMap(row));
-      node.classList.remove("hidden");
-      replay(node, "arrives");
+      show(next.recipes.length === 1 ? texts.learned.one : texts.learned.more, "", next.recipes.flatMap(row), READ_MS + EACH_MS * next.recipes.length);
     },
-    destroy: stopListening,
+    destroy: () => stopListening.forEach((stop) => stop()),
   };
 }

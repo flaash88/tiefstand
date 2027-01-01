@@ -1,5 +1,5 @@
 /** Welche Werkplätze gerade gelten und was einem Rezept dazu noch fehlt. Ohne Browser, damit es sich testen lässt. */
-import { WORKBENCH, type BenchDef, type GameContent, type GameHandle, type GameState, type ItemId, type PlayerFocus, type RecipeDef, type StationId, type StationInReach } from "../contracts";
+import { WORKBENCH, type BenchDef, type GameContent, type GameHandle, type GameState, type ItemId, type PlacedId, type PlayerFocus, type RecipeDef, type StationId, type StationInReach } from "../contracts";
 import { bestLevel } from "../core/benches";
 
 export interface Benches {
@@ -9,6 +9,12 @@ export interface Benches {
   readonly reach: readonly StationInReach[];
   /** So weit ist jeder irgendwo in der Welt ausgebaut. Fehlt er, steht er nirgends. */
   readonly standing: ReadonlyMap<StationId, number>;
+}
+
+/** Der, um den es hier geht, wenn man ausbaut: der nächste, der steht. Am Rastplatz zählt beim Craften oft ein besserer von daheim. */
+export function growing({ reach }: Benches, station: StationId): { readonly level: number; readonly placed: PlacedId | null } | undefined {
+  const found = reach.find((bench) => bench.station === station);
+  return found?.standing ?? found;
 }
 
 export const levelIn = ({ reach }: Benches, station: StationId): number => reach.find((bench) => bench.station === station)?.level ?? 0;
@@ -21,7 +27,7 @@ let latest: { readonly on: readonly unknown[]; readonly benches: Benches } | nul
 
 /** Jedes Mal dasselbe, solange sich daran nichts ändert. */
 export function benchesFor({ content, state }: { readonly content: GameContent; readonly state: GameState }, { inHarbor: isHome, stations: reach = [] }: Pick<PlayerFocus, "inHarbor" | "stations">): Benches {
-  const near = reach.map(({ station, level, placed }) => `${station} ${level} ${placed}`).join();
+  const near = reach.map(({ station, level, placed, standing }) => `${station} ${level} ${placed} ${standing?.placed} ${standing?.level}`).join();
   const on = [content, state.placed, state.progress.stations, isHome, near];
   if (latest?.on.every((value, index) => value === on[index])) return latest.benches;
   const all = new Set([WORKBENCH, ...(content.stations ?? []).map(({ id }) => id), ...movable(content).map(({ bench }) => bench.station)]);
