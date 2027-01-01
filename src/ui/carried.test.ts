@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { GameContent, StorageState } from "../contracts";
 import { loadWorld } from "../engine/content";
 import { createSoloSession } from "../core/soloSession";
-import { almostReady, carriedGroups, lootToShow, sorted, storedText, stepped, usesOf } from "./carried";
+import { almostReady, lootToShow, storedText, stepped, usesOf } from "./carried";
 import { ownPlayer, pricedFor } from "./views";
 
 const content = loadWorld();
@@ -11,21 +11,6 @@ const carrying = (counts: Record<string, number>) => ({ ...start, inventory: { c
 
 describe("Tasche", () => {
   const all = carrying({ driftwood: 6, "sluice-bracket": 2, ladder: 3, pickaxe: 1, "air-pouch": 1, "algae-soup": 1, "boat-hook": 1 });
-  it("ordnet in denselben Gruppen wie das Craften, Halterungen beim Material", () => {
-    expect(carriedGroups(content, all).map(({ id, items }) => [id, ...items])).toEqual([
-      ["tool", "pickaxe"],
-      ["diving", "air-pouch"],
-      ["weapon", "boat-hook"],
-      ["building", "ladder"],
-      ["food", "algae-soup"],
-      ["material", "driftwood", "sluice-bracket"],
-    ]);
-    expect(carriedGroups(content, carrying({}))).toEqual([]);
-  });
-  it("sucht im Namen", () => {
-    expect(carriedGroups(content, all, "HOLZ")).toEqual([{ id: "material", items: ["driftwood"] }]);
-    expect(carriedGroups(content, all, "wolke")).toEqual([]);
-  });
   it("weiß, wofür man etwas braucht", () => {
     expect(usesOf(content, "driftwood", all, true)).toContainEqual({ recipe: content.recipes.find(({ id }) => id === "ladder"), need: 1, status: "ready", missing: [] });
     expect(usesOf(content, "ladder", all, true)).toEqual([]);
@@ -109,19 +94,6 @@ describe("Mit den Pfeiltasten durch die Felder", () => {
   it("bleibt an den Enden stehen und beginnt vorn", () => {
     expect([stepped(spots, 0, "left"), stepped(spots, 0, "up"), stepped(spots, 6, "right"), stepped(spots, 6, "down")]).toEqual([0, 0, 6, 6]);
     expect([stepped(spots, -1, "down"), stepped(spots, 3, "first"), stepped(spots, 3, "last")]).toEqual([0, 0, 6]);
-  });
-});
-
-describe("Sortieren", () => {
-  const all = carrying({ driftwood: 6, ladder: 3, pickaxe: 1, limestone: 9 });
-  it("nach Name, Menge und Neuem", () => {
-    expect(sorted(content, all, "name", [])).toEqual(["limestone", "ladder", "pickaxe", "driftwood"]);
-    expect(sorted(content, all, "amount", [])).toEqual(["limestone", "driftwood", "ladder", "pickaxe"]);
-    expect(sorted(content, all, "new", ["pickaxe", "limestone", "ladder", "driftwood"])).toEqual(["driftwood", "ladder", "limestone", "pickaxe"]);
-  });
-  it("lässt nichts weg und findet auch hier", () => {
-    for (const by of ["name", "amount", "new"] as const) expect(sorted(content, all, by, []).toSorted()).toEqual(["driftwood", "ladder", "limestone", "pickaxe"]);
-    expect(sorted(content, all, "amount", [], "holz")).toEqual(["driftwood"]);
   });
 });
 

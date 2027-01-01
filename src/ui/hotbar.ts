@@ -2,13 +2,14 @@ import type { EquipmentSlot, GameCommand, GameHandle, ItemId, PixelImage, Player
 import { drawGlyph, drawItem } from "../art/icons";
 import texts from "../../content/texte/oberflaeche.json";
 import { button, el, onTap, pixelArt, replay, setText, setVar } from "./dom";
-import { createDrags } from "./drag";
+import { createDrags, type Cargo, type DropZone } from "./drag";
 import { boostText, createEffect } from "./effect";
 import { biteWait, foodFor, gadgetView, isRefusal, leftView, nextGrip, rightView, type LeftView, type RightView } from "./fight";
 import type { Hands } from "./hands";
 import { drawMouse } from "./pixels";
 import { clear, FIXED, itemAt, placeOf, PLACES, put, settled, shift, takes } from "./places";
 import { drawPlace } from "./signs";
+import { holding, toBar, type Load } from "./stowing";
 import type { Tooltip } from "./tooltip";
 import { countOf, itemDef, itemName, ownPlayer } from "./views";
 
@@ -26,10 +27,11 @@ export interface Hotbar {
   turn(direction: 1 | -1): void;
   /** Q. */
   eat(): void;
-  /** Von hier lässt sich ein Ding auf die Leiste ziehen. */
-  attachDrag(source: HTMLElement, item: () => ItemId | null): void;
-  /** Legt ein Ding auf einen Platz. Liefert `false`, wenn es dort nicht hingehört oder schon liegt. */
-  put(item: ItemId, place: number): boolean;
+  /** Von hier lässt sich etwas wegziehen, auf die Leiste oder auf einen Teil, den `addZone` kennt. */
+  attachDrag(source: HTMLElement, cargo: (isHalf: boolean) => Cargo | null): void;
+  addZone(zone: DropZone): void;
+  /** Legt ein Ding auf einen Platz. Liefert `false`, wenn es dort nicht hingehört oder schon liegt. `load`: Wo es herkommt, etwa aus einer Truhe. */
+  put(item: ItemId, place: number, load?: Load | null): boolean;
   /** Nimmt ein Ding von der Leiste. Liefert `false`, wenn es dort nicht oder fest liegt. */
   clear(item: ItemId): boolean;
   /** Der Platz unter der Maus, ab 0. `null`: Sie ist nicht auf der Leiste. */
@@ -52,6 +54,9 @@ interface Slot {
 const WORN = ["melee", "ranged", "gadget"] as const;
 /** So viele Rechenschritte bekommt die Spiellogik, Neues einzuordnen, bevor die Leiste noch einmal fragt. */
 const PATIENCE = 30;
+
+/** Was an der Maus hängt und aus einem Fach kommt. */
+const loaded = ({ item, count, from }: Cargo): Load | null => from && { item, count, from };
 
 /** Volle und leere Tropfen. Eine Zahl müsste man lesen, die sieht man. */
 const drops = (full: number, total: number) => Array.from({ length: total }, (_, index) => el("i", index < full ? "drop full" : "drop"));
@@ -174,36 +179,46 @@ export function createHotbar(game: GameHandle, tooltip: Tooltip, hands: Hands, n
     for (const command of commands) game.dispatch(command);
     return commands.length > 0;
   };
-  const drags = createDrags({
-    draw: (item) => drawItem(itemDef(content, item)),
-    onMove(item, target) {
+  const putCommands = (item: ItemId, place: number, load: Load | null) => (load ? toBar(content, ownPlayer(game), load, place) : put(content, ownPlayer(game), item, place));
+  const drags = createDrags((item) => drawItem(itemDef(content, item)));
+  drags.addZone({
+    over(cargo, target) {
       tooltip.hide();
+      const load = loaded(cargo);
+      const owner = load ? holding(ownPlayer(game), load) : ownPlayer(game);
       const over = placeUnder(target);
       numbered.forEach(({ node: slot }, place) => {
-        const isFitting = takes(content, ownPlayer(game), item, place);
+        const isFitting = takes(content, owner, cargo.item, place);
         slot.classList.toggle("takes", isFitting);
         slot.classList.toggle("refuses", !isFitting);
         slot.classList.toggle("over", isFitting && place === over);
       });
+      return null;
     },
-    onDrop(item, from, target) {
+    drop(cargo, target) {
+      const { item, bar } = cargo;
       const to = placeUnder(target);
       const player = ownPlayer(game);
       if (to < 0) {
-        // Daneben auf der Leiste ist kein Wegwerfen, nur verfehlt.
-        if (from !== null && !node.contains(target)) order(clear(player, from));
-        return;
+        // Daneben auf der Leiste ist kein Wegwerfen, nur verfehlt, und außerhalb des Fensters auch.
+        return node.contains(target);
       }
       const slot = numbered[to]?.node;
-      if (order(from === null ? put(content, player, item, to) : shift(content, player, from, to)) && slot) replay(slot, "landed");
+      if (order(bar === null ? putCommands(item, to, loaded(cargo)) : shift(content, player, bar, to)) && slot) replay(slot, "landed");
+      return true;
     },
-    onEnd() {
+    end() {
       for (const { node: slot } of numbered) slot.classList.remove("takes", "refuses", "over");
     },
   });
   // Geordnet wird mit offenem Fenster. Im Kampf soll ein verrutschter Klick nichts umräumen.
   const isOpen = () => node.parentElement?.classList.contains("desk-open") ?? false;
-  numbered.forEach((slot, place) => drags.attach(slot.node, () => (isOpen() && place > 0 ? itemAt(content, ownPlayer(game), place) : null), place));
+  numbered.forEach((slot, place) =>
+    drags.attach(slot.node, (isHalf) => {
+      const item = isHalf || !isOpen() || place === 0 ? null : itemAt(content, ownPlayer(game), place);
+      return item === null ? null : { item, count: 1, from: null, bar: place };
+    }),
+  );
 
   /* ---- Was die beiden Maustasten tun ---- */
 
@@ -333,10 +348,11 @@ export function createHotbar(game: GameHandle, tooltip: Tooltip, hands: Hands, n
       if (next) hands.grip(next);
     },
     eat,
-    attachDrag: (source, item) => drags.attach(source, item),
-    put: (item, place) => {
+    attachDrag: drags.attach,
+    addZone: drags.addZone,
+    put: (item, place, load = null) => {
       const slot = numbered[place]?.node;
-      const isPut = order(put(content, ownPlayer(game), item, place));
+      const isPut = order(putCommands(item, place, load));
       if (isPut && slot) replay(slot, "landed");
       return isPut;
     },

@@ -1,32 +1,9 @@
-/** Was in der Tasche liegt, in Gruppen, und wofür man es braucht. Ohne Browser, damit es sich testen lässt. */
+/** Wofür man braucht, was in der Tasche liegt. Ohne Browser, damit es sich testen lässt. */
 import type { GameContent, GameHandle, ItemId, PlayerState, RecipeDef, StationId, StorageState } from "../contracts";
 import texts from "../../content/texte/oberflaeche.json";
 import { isInHarborAt } from "../core/objects";
 import { bonusOf } from "../core/stranded";
-import { finds, groupOfItem, GROUPS, type Group } from "./recipes";
-import { costView, countOf, itemName, recipeView, type CostView, type RecipeView } from "./views";
-
-export interface CarriedGroup {
-  readonly id: Group;
-  readonly items: readonly ItemId[];
-}
-
-/** Alles, was man dabeihat, in denselben Gruppen wie beim Craften. Leere Gruppen fehlen. */
-export function carriedGroups(content: GameContent, { inventory }: PlayerState, query = ""): readonly CarriedGroup[] {
-  const found = content.items.filter(({ id }) => countOf(inventory, id) > 0 && finds(query, itemName(content, id))).map(({ id }) => id);
-  return GROUPS.map((group) => ({ id: group, items: found.filter((id) => groupOfItem(content, id) === group) })).filter(({ items }) => items.length > 0);
-}
-
-export const SORTS = ["group", "new", "name", "amount"] as const;
-export type Sort = (typeof SORTS)[number];
-
-/** Alles in einer einzigen Reihe, ohne Gruppen. `owned`: in der Reihenfolge, in der man es zum ersten Mal hatte. */
-export function sorted(content: GameContent, { inventory }: PlayerState, by: Exclude<Sort, "group">, owned: readonly ItemId[], query = ""): readonly ItemId[] {
-  const found = content.items.filter(({ id }) => countOf(inventory, id) > 0 && finds(query, itemName(content, id))).map(({ id }) => id);
-  if (by === "name") return found.toSorted((a, b) => itemName(content, a).localeCompare(itemName(content, b), "de"));
-  if (by === "amount") return found.toSorted((a, b) => countOf(inventory, b) - countOf(inventory, a));
-  return found.toSorted((a, b) => owned.indexOf(b) - owned.indexOf(a));
-}
+import { costView, countOf, recipeView, type CostView, type RecipeView } from "./views";
 
 /** Etwas, wofür nicht mehr viel fehlt: ein Rezept oder ein Werkplatz. */
 export interface Almost {

@@ -28,7 +28,7 @@ const TAP_SLACK = 10;
  * Tipp auf einen Knopf. `click` reicht nicht: Steuert der andere Daumen gerade, schickt der Browser für den
  * zweiten Finger keines. Wer woanders aufkommt und hier loslässt, löst nichts aus.
  */
-export function onTap(node: HTMLElement, handler: () => void): void {
+export function onTap(node: HTMLElement, handler: (isShift: boolean) => void): void {
   let finger: number | null = null;
   const isDisabled = () => node instanceof HTMLButtonElement && node.disabled;
   const end = () => {
@@ -40,13 +40,13 @@ export function onTap(node: HTMLElement, handler: () => void): void {
     finger = pointerId;
     node.classList.add("down");
   });
-  node.addEventListener("pointerup", ({ pointerId, clientX, clientY }) => {
+  node.addEventListener("pointerup", ({ pointerId, clientX, clientY, shiftKey }) => {
     if (pointerId !== finger) return;
     end();
     const { left, right, top, bottom } = node.getBoundingClientRect();
     const isInside =
       clientX > left - TAP_SLACK && clientX < right + TAP_SLACK && clientY > top - TAP_SLACK && clientY < bottom + TAP_SLACK;
-    if (isInside && !isDisabled()) handler();
+    if (isInside && !isDisabled()) handler(shiftKey);
   });
   // Kommt auch, wenn aus dem Tippen ein Scrollen wird.
   node.addEventListener("pointercancel", end);
@@ -54,8 +54,8 @@ export function onTap(node: HTMLElement, handler: () => void): void {
   // Die Maus soll dem Knopf keinen Fokus geben, sonst drückt ihn danach die Leertaste, statt zu springen.
   node.addEventListener("mousedown", (event) => event.preventDefault());
   // Tastatur: `detail` ist nur dann 0, wenn kein Zeiger im Spiel war.
-  node.addEventListener("click", ({ detail }) => {
-    if (detail === 0) handler();
+  node.addEventListener("click", ({ detail, shiftKey }) => {
+    if (detail === 0) handler(shiftKey);
   });
 }
 
@@ -117,6 +117,17 @@ export const onRightClick = (node: HTMLElement, act: () => void) =>
   node.addEventListener("pointerdown", (event) => {
     if (event.button === 2) act();
   });
+
+/** Ein kurzer Rechtsklick. Er zählt erst beim Loslassen, denn mit der rechten Taste zieht man auch. */
+export function onRightTap(node: HTMLElement, act: () => void): void {
+  let isDown = false;
+  node.addEventListener("pointerdown", (event) => void (isDown = event.button === 2));
+  for (const type of ["pointercancel", "pointerleave"]) node.addEventListener(type, () => void (isDown = false));
+  node.addEventListener("pointerup", (event) => {
+    if (event.button === 2 && isDown) act();
+    isDown = false;
+  });
+}
 
 /** Schreibt nur, wenn sich etwas geändert hat. So darf die Anzeige jedes Bild nachsehen, ohne den Browser zu beschäftigen. */
 export function setText(node: HTMLElement, text: string): void {
