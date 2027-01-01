@@ -11,6 +11,7 @@ import {
   type PlayerState,
   type TileDef,
   type TilePos,
+  type TiltDef,
 } from "../contracts";
 import { builderOf } from "./bossArena";
 import { isBossContested } from "./bossState";
@@ -21,8 +22,11 @@ import { addItems, bestTool, payItems } from "./inventory";
 import { occupiesTile, spawnPoint } from "./objects";
 import { holdsPlaced, placedAt, takingSeconds } from "./placed";
 import { holdsStranded, isContested } from "./stranded";
+import { holdsTiltStep, tiltStepsOf } from "./ramps";
 import { canReachTo } from "./sight";
 import { emit, findPlayer, updatePlayer, type Step } from "./step";
+import { stoneAt } from "./lureStones";
+import { stepProblem, stepTo } from "./tiltSteps";
 import { changeTiles } from "./water";
 import type { World } from "./world";
 import { isReserved, mayChange } from "./zones";
@@ -85,7 +89,9 @@ interface MineTarget {
 /** Das nächste abbaubare Feld in Zielrichtung. Fels dazwischen versperrt den Weg. */
 function mineTarget(content: GameContent, state: GameState, world: World, player: PlayerState): MineTarget | null {
   const { column, headRow, footRow, forward, vertical, lean, reach } = aimOf(content, player);
+  const steps = tiltStepsOf(state.placed);
   const carriesObject = ({ x, y }: TilePos) =>
+    holdsTiltStep(steps, { x, y }) ||
     holdsPlaced(state, { x, y: y - 1 }) ||
     content.map.objects.some((object) => object.x === x && object.y === y - 1 && occupiesTile(state, object));
   const isLadder = ({ x, y }: TilePos) => world.isClimbable(x, y);
@@ -150,7 +156,11 @@ export function buildPreview(content: GameContent, state: GameState, world: Worl
   const problemAt = problemsOf(content, state, world, player);
   if (!problemAt) return null;
   const tile = placedTile(content, player);
-  const shownAt = (at: TilePos, problem: BuildProblem | null): BuildPreview => ({ at, item, problem, ...(tile && { tiles: partsOf(tile, at) }) });
+  const tilt = tiltOf(content, item);
+  const shownAt = (at: TilePos, problem: BuildProblem | null): BuildPreview => {
+    const step = tilt && stepTo(world, tilt, at);
+    return { at, item, problem, ...(tile && { tiles: partsOf(tile, at) }), ...(step && { step }) };
+  };
   const { aim } = player.control.lastInput;
   const { buildReach = content.tuning.player.reach } = content.tuning.player;
   if (aim) {
@@ -194,9 +204,11 @@ function problemsOf(content: GameContent, state: GameState, world: World, player
     if (at.y >= world.saltY || (part ? !mayChange(content.map, at, part.id) : isReserved(content.map, at))) return "protected";
     return isDryOnly && world.isWet(at.x, at.y) ? "wet" : null;
   };
+  const tilt = item && tiltOf(content, item.id);
   return (at) => {
     const problem = problemAt(at, tile);
     if (problem) return problem;
+    if (tilt) return stepProblem(stepTo(world, tilt, at), (part) => problemAt(part, undefined));
     const upper = tile?.carries === undefined ? undefined : content.tiles.find(({ id }) => id === tile.carries);
     if (upper) {
       const above = { x: at.x, y: at.y - 1 };
@@ -209,6 +221,12 @@ function problemsOf(content: GameContent, state: GameState, world: World, player
   };
 }
 
+/** Nur ein Steg an der Wand hat das. */
+function tiltOf({ items }: GameContent, item: string): TiltDef | undefined {
+  const def = items.find(({ id }) => id === item);
+  return def?.kind === "fixture" ? def.tilt : undefined;
+}
+
 /** Diese Felder nimmt die Figur ohne freien Zielpunkt, das liebste zuerst. */
 function ownChoices(content: GameContent, player: PlayerState, buildReach: number): TilePos[] {
   const isSolid = placedTile(content, player)?.solid ?? false;
@@ -218,6 +236,9 @@ function ownChoices(content: GameContent, player: PlayerState, buildReach: numbe
   const edge = player.position.x + (forward * width) / 2;
   const front = isSolid ? (forward > 0 ? lastTile(edge) + 1 : firstTile(edge) - 1) : column + forward;
   const own = isSolid ? [] : rowsBetween(footRow, headRow).map((y) => ({ x: column, y }));
+  const tilt = player.selectedPlaceable !== null && tiltOf(content, player.selectedPlaceable);
+  // Ein Steg schließt an den Boden unter den Füßen an, so lang es geht.
+  if (tilt && vertical === 0) return rowsBetween(tilt.fields, 1).map((fields) => ({ x: column + forward * fields, y: footRow + 1 }));
 
   if (vertical < 0) return [...own, ...rowsBetween(headRow - 1, headRow - reach).map((y) => ({ x: column + lean, y }))];
   if (vertical > 0) return rowsBetween(footRow + 1, footRow + reach).map((y) => ({ x: column + lean, y }));
@@ -350,15 +371,36 @@ function build(step: Step, id: PlayerId): TilePos | null {
 }
 
 /** Stellt etwas mit eigenem Zustand auf. Am eigenen Rastplatz wacht man auch auf, ohne sich erst hinzusetzen. */
-function setUp(step: Step, player: PlayerState, { id: item, sets }: FixtureDef, at: TilePos): void {
+function setUp(step: Step, player: PlayerState, def: FixtureDef, at: TilePos): void {
+  const { id: item, sets } = def;
   const paid = payItems(player.inventory, [{ item, count: 1 }]);
   // Die Pumpe kommt mit ihrer eigenen Aufgabe.
-  if (!paid || (sets !== "restPlace" && sets !== "storage")) return;
-  const id = `${sets}-${player.id}-${step.state.tick}`;
-  const thing: PlacedState = sets === "storage" ? { id, kind: sets, item, ...at, inventory: { counts: {} } } : { id, kind: sets, item, ...at, isUpgraded: false };
+  const thing = paid && thingFrom(step, `${sets}-${player.id}-${step.state.tick}`, def, at);
+  if (!paid || !thing) return;
+  const { id } = thing;
   step.state = { ...step.state, placed: [...(step.state.placed ?? []), thing] };
   updatePlayer(step, player.id, { inventory: paid, ...(sets === "restPlace" && { restPlace: id }), selectedPlaceable: paid.counts[item] === undefined ? null : item });
   emit(step, "fixtureBuilt", { player: player.id, ...at, placed: id, item });
+}
+
+function thingFrom(step: Step, id: string, { id: item, sets, tilt }: FixtureDef, at: TilePos): PlacedState | null {
+  const base = { id, item, ...at };
+  switch (sets) {
+    case "restPlace":
+      return { ...base, kind: sets, isUpgraded: false };
+    case "storage":
+      return { ...base, kind: sets, inventory: { counts: {} } };
+    case "lureStone":
+      return { ...base, kind: sets, ...stoneAt(at) };
+    case "memento":
+      return { ...base, kind: sets };
+    case "tiltStep": {
+      const lie = tilt && stepTo(step.worldOf(step.state), tilt, at);
+      return lie ? { ...base, ...lie, kind: sets, drop: 0 } : null;
+    }
+    default:
+      return null;
+  }
 }
 
 function placedTile(content: GameContent, player: PlayerState): TileDef | undefined {

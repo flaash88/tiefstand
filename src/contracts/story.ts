@@ -58,6 +58,10 @@ export type Condition =
   | { readonly is: "voiceFound"; readonly voice: VoiceId }
   | { readonly is: "messageReceived"; readonly message: RadioMessageId }
   | { readonly is: "dialogEnded"; readonly dialog: DialogId }
+  /** Der Kampf gegen diesen Boss und alles, was danach kam, ist vorbei. */
+  | { readonly is: "bossSettled"; readonly boss: ObjectId }
+  /** Mindestens `times` Mal sind alle in seiner Arena gefallen, und er steht noch. */
+  | { readonly is: "bossUnbeaten"; readonly boss: ObjectId; readonly times: number }
   /** Zählt beim auslösenden Spieler. Gibt es keinen, genügt es, wenn irgendeiner genug davon hat. */
   | { readonly is: "hasItems"; readonly item: ItemId; readonly count: number }
   /** So viele Spieler gehören gerade dazu (`here` oder `away`). Für Texte, die zu zweit anders klingen. */

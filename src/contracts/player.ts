@@ -5,7 +5,7 @@ import type { FighterState } from "./combat";
 import type { ItemDef } from "./content";
 import type { InputFrame } from "./input";
 import type { InventoryState } from "./inventory";
-import type { PlacedId } from "./placed";
+import type { PlacedId, TiltStepState } from "./placed";
 import type { SleepUntil } from "./time";
 import type { ItemId, ObjectId, PlayerId, TileId, TilePos, Vec2 } from "./world";
 
@@ -156,6 +156,8 @@ export interface BuildPreview {
   readonly problem: BuildProblem | null;
   /** Diese Kacheln entstünden, `at` zuerst. Bei einem Ding mit eigenem Zustand fehlt es. */
   readonly tiles?: readonly BuiltTile[];
+  /** Nur beim Steg an der Wand: So läge er. */
+  readonly step?: Pick<TiltStepState, "x" | "y" | "side" | "fields">;
 }
 
 export interface Rope {
@@ -205,6 +207,10 @@ export interface PlayerFocus {
    * darauf, ein Klick darf sie also öffnen.
    */
   readonly nearbyStorage?: { readonly id: PlacedId; readonly isAimed: boolean } | null;
+  /** Gekippter Steg in Reichweite, den `interact` zurückstellt. Alles andere geht vor. */
+  readonly nearbyStep?: PlacedId | null;
+  /** Diesen Stein schiebt die Figur gerade vor sich her. */
+  readonly pushes?: PlacedId | null;
   /** Rastplatz in Reichweite, an dem `interact` ausruhen lässt. Solange `isThreatened` gilt, ist es keiner. */
   readonly nearbyRestPlace?: PlacedId | null;
   /**

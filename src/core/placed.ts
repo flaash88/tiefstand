@@ -1,6 +1,9 @@
 import type { GameContent, GameState, PlacedState, TilePos } from "../contracts";
+import { coversTile } from "./ramps";
 
-export const placedAt = ({ placed = [] }: GameState, { x, y }: TilePos): PlacedState | undefined => placed.find((thing) => thing.x === x && thing.y === y);
+/** Was auf diesem Feld steht. Ein Steg an der Wand belegt alle Felder, über die er reicht. */
+export const placedAt = ({ placed = [] }: GameState, at: TilePos): PlacedState | undefined =>
+  placed.find((thing) => (thing.kind === "tiltStep" ? coversTile(thing, at) : thing.x === at.x && thing.y === at.y));
 
 /** Steht hier etwas Aufgestelltes? Dann ist das Feld besetzt, und der Boden darunter bleibt. */
 export const holdsPlaced = (state: GameState, at: TilePos): boolean => placedAt(state, at) !== undefined;

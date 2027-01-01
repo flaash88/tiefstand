@@ -1,0 +1,166 @@
+import { describe, expect, it } from "vitest";
+import type { TiltStepState } from "../contracts";
+import { readSave, writeSave } from "./saves";
+import { fightContent, stranded, testSpecies } from "./testCombat";
+import { asSolo, spoilsGame, withSpoils } from "./testSpoils";
+
+/** Links ein Absatz, dessen Oberkante bei y = 4 liegt, rechts unten der Boden bei y = 6, tiefer bei x ab 14. */
+const ROWS = [
+  "....................",
+  "....................",
+  "....................",
+  "....................",
+  "######..............",
+  "######..............",
+  "##############......",
+  "##############......",
+  "####################",
+];
+const start = (x = 4, options = {}) => spoilsGame(ROWS, { x, y: 3 }, options);
+const flat: TiltStepState = { id: "t", kind: "tiltStep", item: "step", x: 6, y: 4, side: 1, fields: 3, drop: 0 };
+
+describe("Kipptritt", () => {
+  it("reicht von der Wand bis zum gewählten Feld und höchstens drei Felder weit", () => {
+    for (const fields of [1, 2, 3] as const) {
+      const g = start();
+      g.set("step", 5 + fields, 4);
+      expect(g.tilt()).toMatchObject({ x: 6, y: 4, side: 1, fields, drop: 0 });
+      expect(g.counts().step).toBeUndefined();
+    }
+    const g = start();
+    g.command("a", { type: "selectPlaceable", item: "step" });
+    g.step({ a: { aim: { x: 9.5, y: 4.5 } } });
+    expect(g.focus().buildPreview).toMatchObject({ problem: "noSupport" });
+  });
+
+  it("zeigt vorher, wie er läge, und geht an beiden Seiten", () => {
+    const g = start();
+    g.command("a", { type: "selectPlaceable", item: "step" });
+    g.step({ a: { aim: { x: 7.5, y: 4.5 } } });
+    expect(g.focus().buildPreview).toMatchObject({ problem: null, step: { x: 6, y: 4, side: 1, fields: 2 } });
+    const mirrored = spoilsGame(ROWS.map((row) => [...row].toReversed().join("")), { x: 15, y: 3 });
+    mirrored.set("step", 12, 4);
+    expect(mirrored.tilt()).toMatchObject({ x: 13, y: 4, side: -1, fields: 2 });
+  });
+
+  it("trägt auf der inneren Hälfte und kippt unter der äußeren", () => {
+    const g = start();
+    g.patch({ placed: [flat] });
+    g.runUntil(() => g.player().position.x > 7, { a: { moveX: 1 } });
+    g.run(0.5);
+    expect(g.player().position.y).toBeCloseTo(4, 3);
+    expect(g.tilt()?.drop).toBe(0);
+    g.runUntil(() => (g.tilt()?.drop ?? 0) > 0, { a: { moveX: 1 } });
+    // Der Boden liegt zwei Felder unter der Oberkante.
+    expect(g.tilt()?.drop).toBe(2);
+    expect(g.heard("tiltStepTipped")).toHaveLength(1);
+  });
+
+  it("führt ohne Sprung hinunter und wieder hinauf", () => {
+    const g = start();
+    g.patch({ placed: [{ ...flat, drop: 2 }] });
+    let isAlwaysDown = true;
+    const walk = (moveX: number, until: () => boolean) =>
+      g.runUntil(() => {
+        isAlwaysDown &&= g.player().pose === "run" || g.player().pose === "idle";
+        return until();
+      }, { a: { moveX } });
+    walk(1, () => g.player().position.x > 10);
+    expect(g.player().position.y).toBeCloseTo(6, 3);
+    walk(-1, () => g.player().position.x < 5);
+    expect(g.player().position.y).toBeCloseTo(4, 3);
+    expect(isAlwaysDown).toBe(true);
+  });
+
+  it("wird nicht steiler als erlaubt und endet über tiefem Boden in der Luft", () => {
+    const g = start();
+    g.patch({ placed: [{ ...flat, fields: 1 }] });
+    g.runUntil(() => (g.tilt()?.drop ?? 0) > 0, { a: { moveX: 1 } });
+    expect(g.tilt()?.drop).toBeCloseTo(0.8, 6);
+  });
+
+  it("lässt einen mit S und Springen hindurch und hält von unten nicht auf", () => {
+    const g = start();
+    g.patch({ placed: [flat] });
+    g.patchPlayer("a", { position: { x: 7, y: 4 }, pose: "idle" });
+    g.step();
+    g.step({ a: { moveY: 1, jump: true } });
+    g.run(0.6, { a: { moveY: 1 } });
+    expect(g.player().position.y).toBeCloseTo(6, 3);
+    g.patchPlayer("a", { position: { x: 7, y: 4.8 }, velocity: { x: 0, y: -8 }, pose: "jump" });
+    g.run(1);
+    expect(g.player().position.y).toBeCloseTo(4, 3);
+  });
+
+  it("bleibt flach, solange unten jemand steht", () => {
+    const g = start(4, { actors: [stranded("crab", 8.2, 6)] });
+    g.patch({ placed: [flat] });
+    g.runUntil(() => g.player().position.x > 8.3, { a: { moveX: 1 } });
+    g.run(0.5);
+    expect(g.tilt()?.drop).toBe(0);
+    expect(g.player().position.y).toBeCloseTo(4, 3);
+    expect(g.heard("tiltStepStuck")).toHaveLength(1);
+  });
+
+  it("lässt sich unten zurückstellen, aber nicht, solange jemand darauf steht", () => {
+    const g = start(4, { ids: ["a", "b"] });
+    g.patch({ placed: [{ ...flat, drop: 2 }] });
+    g.patchPlayer("a", { position: { x: 9.6, y: 6 } });
+    g.patchPlayer("b", { position: { x: 7.5, y: 5 } });
+    g.step();
+    g.press("a", { interact: true });
+    expect(g.tilt()?.drop).toBe(2);
+    g.patchPlayer("b", { position: { x: 2, y: 4 } });
+    g.step();
+    expect(g.focus().nearbyStep).toBe("t");
+    g.press("a", { interact: true });
+    expect(g.tilt()?.drop).toBe(0);
+    expect(g.heard("tiltStepRaised")).toHaveLength(1);
+  });
+
+  it("trägt auch Tiere: über die Rampe kommen sie zwei Felder hoch", () => {
+    const climb = (placed: readonly TiltStepState[]) => {
+      const g = start(1, { actors: [stranded("crab", 12, 6)], species: testSpecies.map((def) => ({ ...def, sight: 1 })) });
+      g.patch({ placed });
+      // Es hört etwas dort oben und geht ihm nach.
+      for (let i = 0; i < 300; i++) {
+        const now = g.actor();
+        if (now) g.patch({ actors: [{ ...now, lured: { x: 4, secondsLeft: 5 } }] });
+        g.step();
+      }
+      return g.actor()?.position;
+    };
+    expect(climb([{ ...flat, drop: 2 }])?.y).toBeCloseTo(4, 2);
+    expect(climb([])?.y).toBeCloseTo(6, 2);
+  });
+
+  it("belegt seine Felder, hält seine Wand und kommt beim Abbauen ganz zurück", () => {
+    const g = start(4);
+    g.patch({ placed: [flat] });
+    for (const x of [6, 7, 8]) {
+      g.command("a", { type: "selectPlaceable", item: "stone" });
+      g.step({ a: { aim: { x: x + 0.5, y: 4.5 } } });
+      expect(g.focus().buildPreview).toMatchObject({ problem: "occupied" });
+    }
+    g.command("a", { type: "takeInHand", hand: "tool" });
+    g.run(0.7, { a: { mine: true, aim: { x: 6.5, y: 4.5 } } });
+    expect(g.tilt()).toBeUndefined();
+    expect(g.counts().step).toBe(2);
+  });
+
+  it("liegt nach dem Laden noch genauso da", () => {
+    const g = start();
+    g.patch({ placed: [{ ...flat, drop: 2 }] });
+    const loaded = readSave(writeSave(asSolo(g.state()), "2027-01-01T00:00:00.000Z"), withSpoils(fightContent(ROWS, { x: 4, y: 3 })));
+    expect("state" in loaded && loaded.state.placed).toEqual([{ ...flat, drop: 2 }]);
+  });
+
+  it("liegt nach einer Änderung an der Karte in der Tasche, wenn seine Wand fehlt", () => {
+    const g = start();
+    g.give("a", { chalk: 1 });
+    g.patch({ placed: [flat] });
+    const open = ROWS.map((row, y) => (y === 4 ? `#####.${row.slice(6)}` : row));
+    const loaded = readSave(writeSave(asSolo(g.state()), "2027-01-01T00:00:00.000Z"), withSpoils(fightContent(open, { x: 3, y: 3 })));
+    expect("state" in loaded && [loaded.state.placed, loaded.state.players[0]?.inventory.counts]).toEqual([[], { chalk: 1, step: 1 }]);
+  });
+});
