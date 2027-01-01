@@ -39,10 +39,10 @@ export function wayOf({ learnedBy, level = 1, station, needs }: RecipeDef): stri
   }
 }
 
-/** Ein Kästchen je Stufe, gefüllt so weit, wie er ausgebaut ist. */
 /** Kommt mehr dazu, stehen im engen Fenster nur die Bilder da, die Namen beim Überfahren. */
 const ROOM_FOR_NAMES = 3;
 
+/** Ein Kästchen je Stufe, gefüllt so weit, wie er ausgebaut ist. */
 export const pips = (level: number, most: number) => el("span", "pips", ...Array.from({ length: most }, (_, index) => el("i", index < level ? "on" : "")));
 
 /** So steht er auf dieser Stufe in der Welt. Hat er dort kein Bild, steht sein Zeichen da. */
