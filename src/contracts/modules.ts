@@ -5,7 +5,7 @@
 import type { GameHandle } from "./game";
 import type { InputSource } from "./input";
 import type { SaveProblem } from "./save";
-import type { RadioMessageId } from "./world";
+import type { PlayerId, RadioMessageId } from "./world";
 
 /** Ein Stück Bildschirm in CSS-Bildpunkten. Ein `DOMRect` passt. */
 export interface ScreenRect {
@@ -147,6 +147,12 @@ export interface WorldPlace {
 export type LocateWorld = () => WorldPlace | null;
 
 /**
+ * Ist der Stoff dieser Figur gerade nass gemalt? Im Wasser immer, danach noch rund zehn Sekunden, auch wenn sie nichts anhat.
+ * Nur Anschein, darum steht es nicht im Zustand. So sieht die Figur in der Tasche aus wie die in der Welt.
+ */
+export type IsSoaked = (player: PlayerId) => boolean;
+
+/**
  * Erfüllt sich einmal, sobald die Welt zu sehen ist, also mit dem ersten Bild, in dem der Vorhang aufgeht. Bis dahin zeigt
  * das Spielbild nur eine Farbe, und die Zeit im Spiel steht. Danach ist nichts mehr zu melden, auch nicht beim Pausieren.
  */
@@ -164,6 +170,7 @@ export type MountUi = (
   sound?: SoundControls,
   locate?: LocateWorld,
   worldShown?: WorldShown,
+  isSoaked?: IsSoaked,
 ) => MountedUi;
 
 export interface MountedStart {

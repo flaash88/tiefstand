@@ -5,11 +5,12 @@ import { Canvas, clamp, hash, pick, type Ramp } from "../stilprobe/pixels";
 import { point, SALT, TURN } from "./beast";
 
 /**
- * Vier Treffer, die man an der Form erkennt, nicht erst an der Farbe: Auf der Kruste staubt es nur flach und matt. Bricht sie,
+ * Sechs Treffer, die man an der Form erkennt, nicht erst an der Farbe: Auf der Kruste staubt es nur flach und matt. Bricht sie,
  * fliegen Platten nach allen Seiten. Das weiche Tier gibt rund und warm nach. Ein voll ausgeholter Schlag schiebt eine Druckwelle
- * hinter dem Tier hinaus. Fängt das Ruderblatt etwas ab, springt das Licht nur nach vorn vom Holz weg. Rechts ist vom Schlag weg, links steht, wer schlägt.
+ * hinter dem Tier hinaus. Fängt das Ruderblatt etwas ab, springt das Licht nur nach vorn vom Holz weg. An der Schwachstelle
+ * springt um den Treffer eine Schale auf. Rechts ist vom Schlag weg, links steht, wer schlägt.
  */
-export type BlowKind = Extract<EffectKind, "crust" | "shatter" | "flesh" | "heavy" | "caught">;
+export type BlowKind = Extract<EffectKind, "crust" | "shatter" | "flesh" | "heavy" | "caught" | "weak">;
 
 interface Blow {
   readonly frames: number;
@@ -230,6 +231,37 @@ function paintCaught(canvas: Canvas, age: number): void {
   canvas.outline(INK, true);
 }
 
+// ---- Die Schwachstelle ----
+
+/** Zwei Hälften einer Schale: Mitte und halbe Länge als Winkel, wohin sie springen und wie sie sich dabei drehen. Nach unten bleibt es offen, dort liegt meist der Boden. */
+const HALVES = [
+  // Links steht, wer zuschlägt. Dorthin springt nichts, nur hinauf, und es ist früher vorbei.
+  { middle: -2.66, half: 0.8, to: [-2, -7], turn: -0.5, life: 0.6 },
+  { middle: -0.46, half: 0.9, to: [11, -6], turn: 0.7, life: 1 },
+] as const;
+const SHELL_RADIUS = 13;
+
+/** Die Schale steht um den Klatscher herum und lässt ihn frei. Kein anderer Treffer ist hohl und rund, das trägt auch ohne Farbe. */
+function paintSplit(canvas: Canvas, age: number): void {
+  const out = easeOut(age);
+  for (const { middle, half, to, turn, life } of HALVES) {
+    if (age >= life) continue;
+    const thick = 4.4 * (1 - age / life) ** 0.7;
+    canvas.each((x, y) => {
+      const [dx, dy] = [x - to[0] * out, y - to[1] * out];
+      const far = Math.hypot(dx, dy) - SHELL_RADIUS;
+      const along = Math.abs(((Math.atan2(dy, dx) - middle - turn * out + 3 * Math.PI) % TURN) - Math.PI) / half;
+      // Innen hell, außen warm wie das Fleisch darunter.
+      if (along < 1 && Math.abs(far) <= (thick * Math.sqrt(1 - along ** 2)) / 2) canvas.set(x, y, far <= 0.5 ? RIM : (FLESH[1] ?? 0));
+    });
+  }
+}
+
+function paintWeak(canvas: Canvas, age: number): void {
+  paintSplit(canvas, age);
+  canvas.outline(INK, true);
+}
+
 export const BLOWS: Readonly<Record<BlowKind, Blow>> = {
   crust: { frames: 5, size: [76, 60], paint: paintCrustDust, shine: { frames: 2, paint: paintPuffs } },
   shatter: { frames: 8, size: [108, 104], paint: paintShatter, shine: {
@@ -250,6 +282,7 @@ export const BLOWS: Readonly<Record<BlowKind, Blow>> = {
     },
   },
   caught: { frames: 7, size: [120, 108], paint: paintCaught, shine: { frames: 4, paint: paintPrall } },
+  weak: { frames: 4, size: [60, 60], paint: paintWeak, shine: { frames: 3, paint: paintSplit } },
 };
 
 export const isBlow = (kind: EffectKind): kind is BlowKind => kind in BLOWS;

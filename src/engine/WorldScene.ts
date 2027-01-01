@@ -14,7 +14,7 @@ import {
   type Vec2,
   type WornClothes,
 } from "../contracts";
-import type { LocateWorld, ScreenRect } from "../contracts/modules";
+import type { IsSoaked, LocateWorld, ScreenRect } from "../contracts/modules";
 import { isHeadUnderWater } from "../core/movement";
 import type { GameSession } from "../core/soloSession";
 import { outfitOf } from "../core/clothes";
@@ -267,6 +267,8 @@ export class WorldScene extends Phaser.Scene {
   /** Wo die Welt am Bildschirm liegt. `null`, solange noch nichts gezeichnet ist. */
   readonly locate: LocateWorld = () =>
     this.stage ? placeOf(this.game.canvas.getBoundingClientRect(), this.currentView(), this.corner) : null;
+
+  readonly isSoaked: IsSoaked = (player) => this.dressing.isSoaked(player, this.seconds);
 
   /** Die Felder unter einem offenen Fenster. */
   private readonly coverOf = () => {
