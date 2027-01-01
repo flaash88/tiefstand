@@ -119,10 +119,13 @@ describe("Was der Kalkigel gleich tut, erkennt man ohne Farbe", () => {
     expect(outside({}).behind).toBeLessThanOrEqual(1);
   });
 
-  it("mit jedem Merkmal steht er dabei auf dem Boden", () => {
+  it("mit jedem Merkmal, auch getroffen, steht er dabei auf dem Boden und ist seitlich ganz im Bild", () => {
     for (const mark of [undefined, "missing-spine", "pale-spine", "broken-spines", "crack"]) {
-      for (const look of [{ crust: "whole" }, {}, { wet: true }] as const) {
-        for (const image of frames({ ...look, ...(mark !== undefined && { mark }) })) expect(row(image, image.height - 1).some((alpha) => alpha === 255)).toBe(true);
+      for (const look of [{ crust: "whole" }, {}, { wet: true }, { crust: "whole", hurt: true }, { hurt: true }, { wet: true, hurt: true }] as const) {
+        for (const image of frames({ ...look, ...(mark !== undefined && { mark }) })) {
+          expect(row(image, image.height - 1).some((alpha) => alpha === 255)).toBe(true);
+          expect(Math.max(...column(image, 0), ...column(image, image.width - 1))).toBe(0);
+        }
       }
     }
   });

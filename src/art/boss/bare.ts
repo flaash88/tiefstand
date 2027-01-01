@@ -38,7 +38,7 @@ const BARE: BareState = {
 /** Geduckt, die offene Schere flach nach vorn. Wie beim Hieb am Boden: Wer das sieht, springt. */
 const DRAWN: BareState = {
   body: at(-12, -13),
-  claw: { elbow: at(-2, 6), wrist: at(5, 0), angle: -0.02, open: 1.35 },
+  claw: { elbow: at(-2, 6), wrist: at(5, -2), angle: -0.02, open: 1.3 },
   small: { elbow: at(6, 0), wrist: at(11, -6), angle: -0.6, open: 0.9 },
   feet: [at(-10, 0), at(16, 0), at(-22, 0), at(8, 0)],
   face: { ...FACE, stalk: 12, lean: -0.25, gaze: at(0.8, 0), mood: "wild", feelers: 0 },

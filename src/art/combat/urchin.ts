@@ -68,9 +68,9 @@ interface Pose {
 
 const REST: Pose = { center: at(0, -11), roll: 0, squash: 0, spines: 6.5, droop: 0, sweep: 0.25, eyes: "open", danger: 0 };
 /** Zurückgekippt wie ein Rad, das man aufzieht: vorn fast blank, hinten ein hoher Kamm. So rollt er gleich los. */
-const WOUND: Pose = { center: at(-3, -14), roll: -0.7, squash: 0, spines: 12, droop: 0, sweep: 0, comb: 1, eyes: "tucked", danger: 1 };
+const WOUND: Pose = { center: at(-2, -13.5), roll: -0.7, squash: 0, spines: 11.5, droop: 0, sweep: 0, comb: 1, eyes: "tucked", danger: 1 };
 /** Hoch auf den Spitzen, genau über seinem Platz, nach allen Seiten gleich. So sticht er gleich ringsum zu. */
-const PLANTED: Pose = { center: at(0, -19), roll: 0, squash: 0, spines: 9, droop: 0, sweep: 0, crown: 1, eyes: "wild", danger: 1 };
+const PLANTED: Pose = { center: at(0, -17), roll: 0, squash: 0, spines: 9, droop: 0, sweep: 0, crown: 1, eyes: "wild", danger: 1 };
 /** Vom Aufprall umgekippt, der Bauch liegt frei. */
 const TIPPED: Pose = { center: at(-1, -9), roll: -1.95, squash: 0.08, spines: 6.5, droop: 1, sweep: 0, eyes: "tucked", danger: 0, belly: 1 };
 
@@ -113,7 +113,7 @@ function poseOf({ phase, moving, wet, mark }: StrandedLook, t: number): Pose {
       const wound = smooth(0.25, 1, t);
       // Hinten sind sie ihm abgebrochen, darum kippt er tiefer.
       const sunk = mark === "broken-spines" ? 3 * smooth(0.02, 0.22, t) : 0;
-      return { ...back, center: at(back.center.x - wound * 3 + shiver, back.center.y + sunk), roll: back.roll - wound * 0.7, spines: back.spines + shiver * 0.8, danger: Math.max(0.6, back.danger), glint, glints: [at(14, 1)] };
+      return { ...back, center: at(back.center.x - wound * 2 + shiver, back.center.y + sunk), roll: back.roll - wound * 0.7, spines: back.spines + shiver * 0.8, danger: Math.max(0.6, back.danger), glint, glints: [at(14, 1)] };
     }
     case "attack":
       // Eine ganze Drehung je Durchgang, das passt zu rund vier Feldern Weg.
