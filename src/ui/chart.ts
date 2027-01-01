@@ -2,7 +2,7 @@ import { MAP_SIGN_KINDS, MAX_MAP_SIGN_TEXT, type GameHandle, type MapSign, type 
 import texts from "../../content/texte/oberflaeche.json";
 import type { Chalk } from "./chalk";
 import { createRegions, type Region } from "./bearing";
-import { INK_BLOCK, inkBlock, noiseAt } from "./chartInk";
+import { INK_BLOCK, inkBlock, noiseAt, SEA_LINE, waveAt } from "./chartInk";
 import { paintBoat, paintHouse, paintMark, paintPaper, paintSign, pictureOf, pictureSize } from "./chartPictures";
 import { dryRows, drawnArea, FIRST_ZOOM, goalText, keepNear, levelLines, marksOf, nextZoom, onSheet, originOf, placeWords, signAt, startAt, startZoom, tileAt, zoomAt, type Frame, type Run, type Wording } from "./chartView";
 import type { Compass } from "./compass";
@@ -39,7 +39,7 @@ const TITLE_BOTTOM = 48;
 /** Abstand der hellen Striche, wo das Meer weichen wird, in Bildpunkten der Karte. */
 const HATCH = 6;
 
-const SEA_LINE = "#1e5c66";
+const SEA = `rgb(${SEA_LINE.join(" ")})`;
 const PEN = "#c9700f";
 const CHALK = "#fffaf0";
 
@@ -482,13 +482,13 @@ export function createChart(game: GameHandle, compass: Compass, chalk: Chalk, on
     let place: Vec2 | null = null;
     for (let x = 0; x < frame.width; x++) {
       const px = x - from.x;
-      const py = level + Math.round(Math.sin(px / 5) * 0.8);
+      const py = level + waveAt(px);
       const isFree = isOpenAt(px, py);
       free = isFree && isOpenAt(px, py - 9) ? free + 1 : 0;
       if (free === 28 && !place) place = { x: x - 27, y: from.y + level };
       if (!isFree) continue;
       if (isNow) {
-        target.fillStyle = SEA_LINE;
+        target.fillStyle = SEA;
         target.fillRect(x, from.y + py, 1, 2);
         if (((px % 23) + 23) % 23 < 13) {
           target.fillStyle = "rgb(240 244 226 / 0.8)";
@@ -600,13 +600,13 @@ export function createChart(game: GameHandle, compass: Compass, chalk: Chalk, on
       if (isTen && Math.abs(y - sea) > 9 && !isNearChalk(y)) found.push({ text: texts.chart.meters.replace("{meters}", String(meters)), y, isSea: false });
     }
     if (sea >= top && sea <= bottom) {
-      target.fillStyle = SEA_LINE;
+      target.fillStyle = SEA;
       target.fillRect(3, Math.round(sea), 26, 2);
       found.push({ text: texts.chart.sea, y: Math.round(sea) + 1, isSea: true });
     }
     const later = after && Math.round(onSheet(frame, { x: 0, y: after.surfaceY }).y);
     if (later !== null && later >= top && later <= bottom && later - sea > 9) {
-      target.fillStyle = SEA_LINE;
+      target.fillStyle = SEA;
       target.fillRect(3, later, 26, 3);
       target.fillStyle = CHALK;
       target.fillRect(4, later + 1, 24, 1);

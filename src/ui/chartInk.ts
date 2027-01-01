@@ -14,6 +14,8 @@ const WOOD: Color = [126, 84, 48];
 const WEED: Color = [52, 104, 74];
 const STRAW: Color = [150, 128, 70];
 const CORAL: Color = [150, 72, 66];
+/** Strich an der Oberfläche von Meer und Restseen. */
+export const SEA_LINE: Color = [30, 92, 102];
 
 /** So breit ist die Schraffur höchstens, in Bildpunkten. So weit muss man über den Block hinausschauen. */
 const HATCH = 10;
@@ -56,6 +58,9 @@ export function noiseAt(px: number, py: number, size: number): number {
   const [u, v] = [f * f * (3 - 2 * f), g * g * (3 - 2 * g)];
   return (hashAt(a, b) * (1 - u) + hashAt(a + 1, b) * u) * (1 - v) + (hashAt(a, b + 1) * (1 - u) + hashAt(a + 1, b + 1) * u) * v;
 }
+
+/** So weit liegt die Wasserlinie an dieser Stelle über oder unter dem Pegel, in Bildpunkten. */
+export const waveAt = (px: number) => Math.round(Math.sin(px / 5) * 0.8);
 
 const inStep = (value: number, step: number) => ((value % step) + step) % step;
 
@@ -174,12 +179,29 @@ export function inkBlock({ world, tiles, surfaceY }: Terrain, column: number, ro
         continue;
       }
       open[j * size + i] = 1;
-      if (watery[cell] !== 1 || py < surface) continue;
-      const dark = Math.min(1, (py - surface) / (DARKENS * scale));
+      if (watery[cell] !== 1) continue;
+      // Restseen liegen oft über dem Meer. Sie sind flach und bleiben hell.
+      const dark = Math.max(0, Math.min(1, (py - surface) / (DARKENS * scale)));
       const tone: Color = [SHALLOW[0] + (DEEP[0] - SHALLOW[0]) * dark, SHALLOW[1] + (DEEP[1] - SHALLOW[1]) * dark, SHALLOW[2] + (DEEP[2] - SHALLOW[2]) * dark];
       lay(at, tone, 0.5 + 0.22 * dark);
       const isCrest = py > surface + 6 && inStep(py, 11) === 5 && inStep(px + inStep(py, 2) * 9 + Math.floor(noiseAt(px, py, 30) * 6), 34) < 6;
       if (isCrest && hashAt(Math.floor(px / 34), py) > 0.55) lay(at, FOAM, 0.5);
+    }
+  }
+
+  /* ---- Wasserlinien der Restseen. Die des Meeres wandert und kommt darum in `chart.ts` dazu. ---- */
+
+  const isAir = (x: number, y: number) => seen[cellOf(x, y)] === 1 && rock[cellOf(x, y)] !== 1 && wet[cellOf(x, y)] !== 1;
+  for (let y = top - 1; y <= top + INK_BLOCK; y++) {
+    if (y >= surfaceY && y < surfaceY + 1) continue;
+    for (let x = left - 1; x <= left + INK_BLOCK; x++) {
+      if (wet[cellOf(x, y)] !== 1 || !isAir(x, y - 1)) continue;
+      for (let px = x * scale; px < (x + 1) * scale; px++) {
+        for (let line = 0; line < 2; line++) {
+          const [i, j] = [px - left * scale, y * scale + waveAt(px) + line - top * scale];
+          if (i >= 0 && j >= 0 && i < size && j < size && open[j * size + i] === 1) lay((j * size + i) * 4, SEA_LINE, 1);
+        }
+      }
     }
   }
 
