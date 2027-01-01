@@ -2,7 +2,7 @@ import type { ActorState } from "./actors";
 import type { BossId, BossState } from "./boss";
 import type { EncounterState, ProjectileState } from "./combat";
 import type { ChartState } from "./chart";
-import type { ItemStack } from "./inventory";
+import type { DropState, ItemStack } from "./inventory";
 import type { PlacedState } from "./placed";
 import type { PlayerState } from "./player";
 import type { DecisionMemory, DialogState, PendingMessage, QuestState } from "./story";
@@ -81,6 +81,8 @@ export interface ProgressState {
   readonly memories?: readonly DecisionMemory[];
   /** Aufgebaute Werkplätze. Fehlt in Ständen aus der Zeit davor. */
   readonly stations?: readonly StationId[];
+  /** Gelernte Rezepte, in der Reihenfolge, in der sie dazukamen. Was man von Anfang an kennt, steht nicht dabei. Fehlt es, noch nichts. */
+  readonly learned?: readonly RecipeId[];
   /** Besiegte und gerettete Gestrandete, je Kartenobjekt höchstens ein Eintrag. Fehlt in Ständen aus der Zeit davor. */
   readonly encounters?: readonly EncounterState[];
   /** Wer was schon gebaut hat, je Rezept, das Tierbeute kostet. Fehlt es, noch niemand. */
@@ -118,6 +120,8 @@ export interface GameState {
   readonly tileChanges: readonly TileChange[];
   /** Ältestes zuerst. Fehlt in Ständen aus der Zeit davor. */
   readonly bundles?: readonly BundleState[];
+  /** Was einzeln in der Welt liegt, Ältestes zuerst. Fehlt es, nichts. */
+  readonly drops?: readonly DropState[];
   /** Gegner und Bewohner. Fehlt in Ständen aus der Zeit davor. */
   readonly actors?: readonly ActorState[];
   /** Gestrandete Bosse. Fehlt in Ständen aus der Zeit davor. */

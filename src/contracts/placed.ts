@@ -1,5 +1,5 @@
 import type { InventoryState } from "./inventory";
-import type { ItemId, PlayerId, TilePos, Vec2 } from "./world";
+import type { ItemId, PlayerId, StationId, TilePos, Vec2 } from "./world";
 
 export type PlacedId = string;
 
@@ -7,7 +7,7 @@ export type PlacedId = string;
  * Ein aufgestelltes Ding mit eigenem Zustand. Alles ohne Zustand bleibt eine gewöhnliche Kachel.
  * Es gehört allen, steht in einem offenen Feld, und sein Boden lässt sich nicht wegbauen, solange es dort steht.
  */
-export type PlacedState = PumpState | StorageState | RestPlaceState | WedgeState | TiltStepState | LureStoneState | MementoState;
+export type PlacedState = PumpState | StorageState | RestPlaceState | WedgeState | TiltStepState | LureStoneState | MementoState | StationState;
 export type PlacedKind = PlacedState["kind"];
 
 interface PlacedBase extends TilePos {
@@ -72,6 +72,14 @@ export interface LureStoneState extends PlacedBase {
   /** Mitte der Unterkante. */
   readonly position: Vec2;
   readonly velocity: Vec2;
+}
+
+/** Werkplatz zum Hinstellen. (x,y) ist sein linkes unteres Feld, wie breit er ist, steht in `BenchDef.width`. */
+export interface StationState extends PlacedBase {
+  readonly kind: "station";
+  readonly station: StationId;
+  /** Ab 1. Beim Abbauen geht sie in `PieceState.upgrades` mit in die Tasche. */
+  readonly level: number;
 }
 
 /** Andenken an einen Boss. Es klingt, wenn es jemand berührt, siehe `mementoRung`. */

@@ -3,6 +3,7 @@ import type { BossFocus } from "./boss";
 import type { Outfit, WornState } from "./clothing";
 import type { FighterState } from "./combat";
 import type { ItemDef } from "./content";
+import type { CraftSkill, HandiworkState, StationInReach } from "./crafting";
 import type { InputFrame } from "./input";
 import type { InventoryState } from "./inventory";
 import type { PlacedId, TiltStepState } from "./placed";
@@ -83,6 +84,8 @@ export interface PlayerState {
   /** Höchster Luftvorrat, inklusive Boni aus Gegenständen. */
   readonly maxAirSeconds: number;
   readonly inventory: InventoryState;
+  /** Die Tasche, die sie trägt, siehe `BagDef`. Fehlt es, ist es die vom Anfang. */
+  readonly bag?: ItemId;
   /**
    * Der Teil von `inventory`, der bei einer Ohnmacht als Bündel liegen bliebe: Material, das seit dem letzten sicheren Moment
    * gefunden wurde. Fehlt in Ständen aus der Zeit davor, dann ist es nichts.
@@ -92,12 +95,16 @@ export interface PlayerState {
   readonly blackout?: Blackout | null;
   /** Fehlt in Ständen aus der Zeit davor: volles Leben, nichts ausgerüstet, Werkzeug in der Hand. */
   readonly fighter?: FighterState;
-  /** Fehlt es, hat der Spieler noch an keinem Platz etwas entschieden. */
+  /** Fehlt es, trägt sie nichts. */
   readonly worn?: WornState;
   /** Rastplatz, an dem die Figur nach einer Ohnmacht aufwacht. Fehlt er oder steht er nicht mehr, ist es der Hafen. */
   readonly restPlace?: PlacedId | null;
   /** Ruht sich gerade an diesem Rastplatz aus und heilt. Jede Bewegung und jeder Treffer beendet es. Fehlt oder `null`: nein. */
   readonly resting?: PlacedId | null;
+  /** Was sie gerade mit der Hand macht. Fehlt oder `null`: nichts. */
+  readonly handiwork?: HandiworkState | null;
+  /** Fehlt es, hat sie noch nichts selbst gemacht, und der Schalter ist aus. */
+  readonly skill?: CraftSkill;
   /** Jede Bewegung, jeder Treffer und jeder Verfolger beendet es. Fehlt oder `null`: Die Figur ist auf. */
   readonly sleep?: SleepState | null;
   /** Seilt sich gerade mit der Hangklemme ab. `at` ist die Kante, an der sie sitzt. Fehlt oder `null`: nein. */
@@ -156,6 +163,8 @@ export interface BuildPreview {
   readonly problem: BuildProblem | null;
   /** Diese Kacheln entstünden, `at` zuerst. Bei einem Ding mit eigenem Zustand fehlt es. */
   readonly tiles?: readonly BuiltTile[];
+  /** So viele Felder breit, von `at` nach rechts. Fehlt es, eines. */
+  readonly width?: number;
   /** Nur beim Steg an der Wand: So läge er. */
   readonly step?: Pick<TiltStepState, "x" | "y" | "side" | "fields">;
 }
@@ -207,6 +216,10 @@ export interface PlayerFocus {
    * darauf, ein Klick darf sie also öffnen.
    */
   readonly nearbyStorage?: { readonly id: PlacedId; readonly isAimed: boolean } | null;
+  /** Werkplatz in Reichweite, dessen Craften `interact` öffnet. `isAimed` wie bei `nearbyStorage`. */
+  readonly nearbyStation?: { readonly id: PlacedId; readonly isAimed: boolean } | null;
+  /** Alle Werkplätze, die beim Craften gerade gelten. */
+  readonly stations?: readonly StationInReach[];
   /** Gekippter Steg in Reichweite, den `interact` zurückstellt. Alles andere geht vor. */
   readonly nearbyStep?: PlacedId | null;
   /** Diesen Stein schiebt die Figur gerade vor sich her. */

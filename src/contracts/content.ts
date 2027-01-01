@@ -4,6 +4,7 @@ import type { SpeciesId } from "./actors";
 import type { Area, BossArena, BossDef, BossLesson, BossSpoils } from "./boss";
 import type { ClothingDef } from "./clothing";
 import type { CombatTuning, FoodDef, GadgetDef, SpeciesDef, WeaponDef } from "./combat";
+import type { BenchDef, FineDef, HandiworkKind, HandiworkTuning, RecipeWay, UpgradeDef } from "./crafting";
 import type { ItemStack } from "./inventory";
 import type { PlacedKind } from "./placed";
 import type { Facing } from "./player";
@@ -79,10 +80,25 @@ export interface ItemFile {
   readonly items: readonly ItemDef[];
 }
 
-export type ItemDef = MaterialDef | ToolDef | PlaceableDef | FixtureDef | WeaponDef | GadgetDef | FoodDef | ClothingDef;
+export type ItemDef = MaterialDef | ToolDef | PlaceableDef | FixtureDef | WeaponDef | GadgetDef | FoodDef | ClothingDef | BagDef;
 
-interface ItemBase {
+export interface ItemBase {
   readonly id: ItemId;
+  /** So viele gehen in ein Fach. Fehlt es, gilt `BagTuning.stacks`. */
+  readonly stack?: number;
+  /**
+   * Gehört zu einer Aufgabe, einer Schleuse oder einem Boss: Es braucht keinen Platz, bleibt immer bei der Figur und lässt sich weder
+   * wegwerfen noch in eine Truhe legen.
+   */
+  readonly isImportant?: boolean;
+  /** So wird es, wenn es gut gelingt. Fehlt es, gibt es davon keine gut gelungenen Stücke. */
+  readonly fine?: FineDef;
+}
+
+/** Eine größere Tasche. Wer sie craftet, trägt sie sofort statt der alten, siehe `PlayerState.bag`. Sie liegt nie in einem Fach. */
+export interface BagDef extends ItemBase {
+  readonly kind: "bag";
+  readonly slots: number;
 }
 
 export interface MaterialDef extends ItemBase {
@@ -123,6 +139,8 @@ export interface FixtureDef extends ItemBase {
   readonly tilt?: TiltDef;
   /** Nur bei `lureStone`. */
   readonly lure?: LureDef;
+  /** Nur bei `station`. */
+  readonly bench?: BenchDef;
 }
 
 export interface TiltDef {
@@ -145,9 +163,10 @@ export interface LureDef {
 export interface RecipeFile {
   readonly recipes: readonly RecipeDef[];
   readonly stations?: readonly StationDef[];
+  readonly upgrades?: readonly UpgradeDef[];
 }
 
-/** Werkplatz, den man im Hafen einmal aufbaut. Die Werkbank steht schon da und gehört nicht dazu. */
+/** Werkplatz, der fest im Haus steht und den man einmal aufbaut. Werkplätze zum Hinstellen sind Gegenstände, siehe `BenchDef`. */
 export interface StationDef {
   readonly id: StationId;
   readonly cost: readonly ItemStack[];
@@ -164,6 +183,12 @@ export interface RecipeDef {
   readonly station: "anywhere" | "harbor";
   /** Dazu muss dieser Werkplatz stehen. Dann ist `station` immer `harbor`. */
   readonly needs?: StationId;
+  /** Nötige Stufe dieses Werkplatzes, ohne `needs` die der Werkbank. Fehlt sie, genügt jede. */
+  readonly level?: number;
+  /** So lernt man es. Fehlt es, kennt man es von Anfang an. */
+  readonly learnedBy?: RecipeWay;
+  /** Beim ersten Mal macht man es selbst. Fehlt es, geht es immer per Knopf. */
+  readonly handiwork?: HandiworkKind;
   readonly cost: readonly ItemStack[];
   readonly result: ItemStack;
   /** Das kann erst jemand bauen, wenn die Gruppe es gelernt hat, siehe `isLearned` in src/core. Bis dahin zeigt es auch niemand an. */
@@ -204,6 +229,12 @@ export interface TuningFile {
   };
   /** Fehlt es, gibt es keinen Kampf. */
   readonly combat?: CombatTuning;
+  /** Fehlt es, hat alles in der Tasche Platz. */
+  readonly bag?: BagTuning;
+  /** Fehlt es, geht alles per Knopf. */
+  readonly handiwork?: HandiworkTuning;
+  /** So weit weg darf ein Werkplatz oder eine Truhe höchstens sein, um beim Craften zu zählen. */
+  readonly stationReach?: number;
   readonly time: {
     /** Echte Dauer eines ganzen Spieltags. */
     readonly dayLengthSeconds: number;
@@ -214,6 +245,15 @@ export interface TuningFile {
     /** Fehlt es, kann niemand schlafen. Uhrzeiten in Minuten seit Mitternacht. */
     readonly sleep?: SleepTuning;
   };
+}
+
+export interface BagTuning {
+  /** Fächer der Tasche, mit der man anfängt. Größere stehen bei den Gegenständen, siehe `BagDef`. */
+  readonly slots: number;
+  /** Fächer einer Truhe. */
+  readonly storageSlots: number;
+  /** So viele gehen je Art auf einen Stapel. Was fehlt, liegt einzeln. */
+  readonly stacks: Readonly<Partial<Record<ItemDef["kind"], number>>>;
 }
 
 export interface SleepTuning {
@@ -362,6 +402,13 @@ export interface WheelObject extends MapObjectBase {
   readonly seconds: number;
 }
 
+/** Bauplan: `interact` zeichnet ihn ins Skizzenbuch, und alle lernen die Rezepte, deren `learnedBy` auf ihn zeigt. */
+export interface BlueprintObject extends MapObjectBase {
+  readonly kind: "blueprint";
+  /** Aussehen wie bei `PropObject`. */
+  readonly look: string;
+}
+
 /** Alles andere, was herumsteht: Schachbrett, Becken, Bank. Was beim Benutzen passiert, steht in Quests und Dialogen. */
 export interface PropObject extends MapObjectBase {
   readonly kind: "prop";
@@ -382,6 +429,7 @@ export type MapObject =
   | BossObject
   | BedObject
   | WheelObject
+  | BlueprintObject
   | PropObject;
 export type MapObjectKind = MapObject["kind"];
 
@@ -458,6 +506,7 @@ export interface GameContent {
   readonly items: readonly ItemDef[];
   readonly recipes: readonly RecipeDef[];
   readonly stations?: readonly StationDef[];
+  readonly upgrades?: readonly UpgradeDef[];
   readonly species?: readonly SpeciesDef[];
   readonly bosses?: readonly BossDef[];
   readonly spoils?: readonly BossSpoils[];

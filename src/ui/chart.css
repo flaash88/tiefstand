@@ -24,8 +24,11 @@
 }
 .chart-desk { min-width: 0; min-height: 0; overflow: visible; }
 .sheet { position: relative; overflow: hidden; box-shadow: 0 0 0 3px #2a2418, 0 12px 0 rgb(0 0 0 / 0.35); }
-.sheet > canvas { cursor: crosshair; }
-.sheet > canvas.on-sign { cursor: pointer; }
+/* Eine Hand zum Verschieben, ein Finger auf einem Zeichen. Mit einem Zeichen in der Hand zeigt die Spitze, wohin es kommt. */
+.sheet > canvas { cursor: var(--cursor-grab); }
+.sheet > canvas[data-doing="sign"] { cursor: var(--cursor-use); }
+.sheet > canvas[data-doing="held"] { cursor: var(--cursor-arrow); }
+.sheet > canvas:is([data-doing="pan"], [data-doing="carry"]) { cursor: var(--cursor-grabbing); }
 #ui .chart-title { position: absolute; left: 50px; top: 18px; margin: 0; pointer-events: none; color: var(--page-ink); font: 400 var(--t3)/1 var(--pixel); }
 #ui .chart-when { position: absolute; left: 51px; top: 58px; pointer-events: none; color: #4b5a5c; font-size: calc(13px * var(--size)); font-weight: 600; }
 
@@ -98,7 +101,6 @@
 .chart-foot { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; min-height: 26px; color: var(--salt-dim); font-size: 12.5px; }
 .chart-foot > div { display: flex; flex-wrap: wrap; gap: 4px 17px; }
 .chart-foot kbd { margin-right: 7px; }
-.chart[data-hand="mouse"] .by-keys, .chart[data-hand="keys"] .by-mouse { display: none; }
 #ui .chart-close { display: flex; align-items: center; min-height: var(--click); color: var(--salt); font-weight: 700; }
 #ui .chart.hidden { display: none; }
 

@@ -161,6 +161,22 @@ const fullToday = {
   progress: { ...fullFour.progress, stations: ["kitchen"], crafted: [{ recipe: "steg", players: ["a"] }], encounters: [{ spawn: "bucht", outcome: "defeated", day: 1 }, { spawn: "hang", outcome: "rescued", day: 2, gifts: { count: 1, day: 5 } }] },
 } satisfies GameState;
 
+/** Was mit F27 bis F29 dazukommt: Fächer, Liegengebliebenes, Werkplätze zum Hinstellen, Gelerntes und Handwerk. */
+const smith = {
+  ...beaten,
+  bag: "bottle",
+  inventory: { counts: { chalk: 3, bottle: 1 }, slots: [{ item: "chalk", count: 3, isStarred: true }, null], aside: [{ item: "bottle", count: 1, piece: { upgrades: 1, isFine: true } }] },
+  handiwork: { kind: "forge", work: { kind: "upgrade", upgrade: "hook-1", at: { at: "bag", slot: 0 } }, placed: "esse-1", phase: "working", heat: 0.4, momentInSeconds: -0.05, blows: ["good", "late"], blowsNeeded: 5 },
+  skill: { made: ["fitting"], fine: ["hook"], byButton: false },
+} satisfies PlayerState;
+const fullPlanned = {
+  ...fullToday,
+  players: [smith],
+  drops: [{ id: "liegt-1", position: { x: 6.5, y: 4 }, stack: { item: "ore", count: 2 }, leftBy: "solo" }],
+  placed: [...fullToday.placed, { id: "esse-1", kind: "station", item: "bottle", x: 1, y: 3, station: "forge", level: 2 }],
+  progress: { ...fullToday.progress, learned: ["ladder"] },
+} satisfies GameState;
+
 const SAVED_AT = "2026-12-25T13:00:00.000Z";
 const load = (state: unknown, into: GameContent = content, change: object = {}) =>
   readSave(JSON.stringify({ game: "tiefstand", version: 1, savedAt: SAVED_AT, state, ...change }), into);
@@ -278,6 +294,28 @@ describe("Spielstand", () => {
   it.each(places(fullToday).map((path) => [path.join(".") || "alles", path] as const))("lehnt ab, wenn %s verdorben ist", (_, path) => {
     // Kein Feld im Zustand ist eine Liste mit einem Wahrheitswert.
     expect(load(spoil(fullToday, path, [true]))).toEqual({ problem: "damaged" });
+  });
+
+  it("nimmt an, was mit F27 bis F29 dazukommt", () => {
+    const { players, drops, placed, progress } = loaded(fullPlanned);
+    const { inventory, ...player } = smith;
+    expect(players).toMatchObject([{ ...player, inventory: { counts: inventory.counts } }]);
+    expect({ drops, placed, progress }).toMatchObject({ drops: fullPlanned.drops, placed: fullPlanned.placed, progress: fullPlanned.progress });
+  });
+
+  const added = places(fullPlanned).filter((path) => /inventory|bag|handiwork|skill|drops|placed\.3|learned/.test(path.join(".")));
+  it.each(added.map((path) => [path.join("."), path] as const))("lehnt auch davon ab, was verdorben ist: %s", (_, path) => {
+    expect(load(spoil(fullPlanned, path, [true]))).toEqual({ problem: "damaged" });
+  });
+
+  it.each([
+    { kind: "recipe", recipe: "fitting" },
+    { kind: "refine", item: "hook", at: { at: "storage", storage: "lager-1", slot: 3 } },
+    { kind: "refine", item: "hook", at: { at: "worn", slot: "light" } },
+  ])("lädt mitten in jeder Handarbeit, aber keiner verdorbenen: $kind", (work) => {
+    const during = (change: object) => ({ ...fullPlanned, players: [{ ...smith, handiwork: { ...smith.handiwork, work: { ...work, ...change } } }] });
+    expect(loaded(during({})).players[0]?.handiwork?.work).toEqual(work);
+    for (const field of Object.keys(work)) expect(load(during({ [field]: [true] }))).toEqual({ problem: "damaged" });
   });
 
   it("lehnt Zahlen ab, mit denen sich nicht rechnen lässt", () => {

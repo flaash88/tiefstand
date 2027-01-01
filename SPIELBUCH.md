@@ -421,7 +421,7 @@ Das meiste baut man ab. Je Stufe verlangt mindestens ein Stoff einen eigenen Han
 | später | bis 56 | eine je zwei Stufen |
 
 - **Voll nach einem langen Ausflug,** rund 20 Minuten (Daniel, 1.1.2027). Dafür gehen Material und Bauteile bis 20 auf einen Stapel, Essen bis 10, Werkzeug, Waffen und Kleidung einzeln. Ein Testspieler misst nach, ob das stimmt.
-- **Was keinen Platz braucht:** was man am Körper trägt, und alles, was zu einer Aufgabe, einer Schleuse oder einem Boss gehört. Davon kann man nichts verlieren und nichts wegwerfen.
+- **Was keinen Platz braucht:** was man am Körper trägt, also auf den sechs Plätzen um die Figur, und alles, was zu einer Aufgabe, einer Schleuse oder einem Boss gehört. Davon kann man nichts verlieren und nichts wegwerfen. Waffen, Hilfsmittel und Werkzeug liegen in einem Fach, auch das, was man gerade in der Hand hat. So wandert beim Wechseln nichts durch die Tasche.
 - **Umräumen wie man will:** Ding ziehen und loslassen. Auf ein leeres Fach legt es ab, auf gleiches stapelt es, auf anderes tauscht es. Umschalt-Klick schickt es dorthin, wo es hingehört: an die Figur, in die offene Truhe, zurück in die Tasche. Rechts ziehen nimmt die Hälfte. Dasselbe geht zwischen Tasche, Figur, Schnellleiste und Truhe. Eigene Ordnung bleibt, auch nach dem Laden.
 - **Sortieren ist ein Knopf,** keine Ansicht: Er räumt einmal auf. Was einen Stern hat, bleibt liegen.
 - **Voll:** Das Spiel sagt es ruhig und rechtzeitig. Was nicht passt, bleibt liegen und verschwindet nie. Wer craftet, sieht vorher, ob Platz ist. Ein Bündel nach einer Ohnmacht kann man in Teilen einsammeln.
