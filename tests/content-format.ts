@@ -272,7 +272,7 @@ export const formats: Readonly<Record<string, Check>> = {
       sleep: shape({ morning: positive, evening: positive, dutyEnds: positive, fallAsleepSeconds: positive }),
     }),
   }, {
-    combat, bag: shape({ slots: count, storageSlots: count, stacks: shape({}, { material: count, placeable: count, fixture: count, food: count }) }),
+    combat, stationReach: positive, bag: shape({ slots: count, storageSlots: count, stacks: shape({}, { material: count, placeable: count, fixture: count, food: count }) }),
   }),
   "quests.json": shape({ quests: list(shape({
     id: checkId, steps: list(shape({ id: checkId, done: cue }, { effects, target: questTarget, waitsFor: questWait }), 1),
