@@ -1,0 +1,38 @@
+import { describe, expect, it } from "vitest";
+import { WORKBENCH, type GameContent, type StationState } from "../contracts";
+import { createBusy, stationLamp } from "./stationPlay";
+
+const bench = (id: string, x: number, station: string = WORKBENCH): StationState => ({ id, kind: "station", station, item: station, x, y: 3, width: 2, level: 1 });
+const recipes = [{ id: "pickaxe", station: "harbor" }, { id: "hook", station: "harbor", needs: "forge" }, { id: "ladder", station: "anywhere" }] as unknown as GameContent["recipes"];
+const near = { id: "a", position: { x: 6, y: 4 } };
+const state = (placed: readonly StationState[], handiwork: object | null = null) => ({ placed, players: [{ ...near, handiwork }] }) as never;
+
+describe("Wer arbeitet wo", () => {
+  it("nach dem Craften ist am nächsten passenden Werkplatz zwei Sekunden lang Leben", () => {
+    const busy = createBusy(recipes);
+    const placed = [bench("far", 20), bench("near", 4), bench("forge", 7, "forge")];
+    busy.crafted("a", "pickaxe", state(placed), 10);
+    const working = (seconds: number) => placed.filter(({ id }) => busy.isBusy(id, state(placed), seconds)).map(({ id }) => id);
+    expect([working(10.1), working(11.9), working(12.1)]).toEqual([["near"], ["near"], []]);
+    busy.crafted("a", "hook", state(placed), 20);
+    expect(working(20.5)).toEqual(["forge"]);
+  });
+
+  it("nicht bei dem, was überall geht, und nicht, wenn gar kein Werkplatz in der Nähe ist", () => {
+    const busy = createBusy(recipes);
+    const placed = [bench("far", 40)];
+    busy.crafted("a", "ladder", state([bench("near", 4)]), 1);
+    busy.crafted("a", "pickaxe", state(placed), 1);
+    expect([busy.isBusy("near", state([bench("near", 4)]), 1.5), busy.isBusy("far", state(placed), 1.5)]).toEqual([false, false]);
+  });
+
+  it("solange jemand dort von Hand arbeitet", () => {
+    const placed = [bench("near", 4)];
+    expect(createBusy(recipes).isBusy("near", state(placed, { placed: "near" }), 99)).toBe(true);
+  });
+});
+
+it("das Licht sitzt in dem Feld, in dem die Lampe hängt", () => {
+  expect(stationLamp(bench("w", 4), { x: 0.9, y: -2.3, reach: 3 })).toEqual({ x: 4, y: 1, reach: 3 });
+  expect(stationLamp(bench("w", 4), { x: 2.1, y: -1.3, reach: 5 })).toEqual({ x: 6, y: 2, reach: 5 });
+});

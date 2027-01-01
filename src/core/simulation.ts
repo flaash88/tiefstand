@@ -11,6 +11,7 @@ import {
   type PlayerInput,
 } from "../contracts";
 import { advanceActors } from "./actors";
+import { stationsInReach } from "./benches";
 import { advanceBundles } from "./bundles";
 import { unpack } from "./carrying";
 import { advanceDrops } from "./drops";
@@ -26,6 +27,8 @@ import { trajectoryOf } from "./fighting";
 import { nearbyUsable } from "./fittings";
 import { pushedBy, rollStones } from "./lureStones";
 import { ringMementos } from "./mementos";
+import { withWorkbench } from "./harborRoom";
+import { learnRecipes, withKnownRecipes } from "./learning";
 import { handOutPieces } from "./spoils";
 import { gadgetPreview } from "./gadgets";
 import { collectGifts } from "./gifts";
@@ -73,6 +76,12 @@ export interface Simulation {
 
 const NO_FOCUS: PlayerFocus = { targetTile: null, miningProgress: 0, nearbyObject: null, aimedObject: null, inHarbor: false };
 
+/** Was ein Befehl bringt, kann der nächste schon verbrauchen. Gelernt ist es trotzdem. */
+function obeyAndLearn(step: Step, command: PlayerCommand): void {
+  runCommand(step, command);
+  learnRecipes(step);
+}
+
 export function createSimulation(content: GameContent): Simulation {
   const { map, tiles, tuning } = content;
   const worldOf = createWorld(map, tiles);
@@ -90,7 +99,7 @@ export function createSimulation(content: GameContent): Simulation {
       if (player.blackout) return { ...NO_FOCUS, outfit };
       // Mit geschlossenen Augen greift man nach nichts. Jede Taste lässt einen aufstehen.
       if (player.sleep) return { ...NO_FOCUS, outfit, inHarbor: isInHarbor(content, state, player) };
-      const { object: nearby, fitting, storage } = nearbyUsable(content, state, world, player);
+      const { object: nearby, fitting, storage, bench } = nearbyUsable(content, state, world, player);
       return {
         // Wer redet, arbeitet nicht. Ohne Rahmen gehört das Bild den beiden.
         targetTile: worksWithTool(player) && !player.talk ? currentTarget(content, state, world, player) : null,
@@ -102,7 +111,9 @@ export function createSimulation(content: GameContent): Simulation {
         outfit,
         nearbyTile: fitting && { ...fitting.tile, isAimed: fitting.isAimed },
         nearbyStorage: storage && { id: storage.storage.id, isAimed: storage.isAimed },
-        nearbyStep: nearby || fitting || storage ? null : (nearbyStep(content, state, player)?.id ?? null),
+        nearbyStation: bench && { id: bench.bench.id, isAimed: bench.isAimed },
+        stations: stationsInReach(content, state, player),
+        nearbyStep: nearby || fitting || storage || bench ? null : (nearbyStep(content, state, player)?.id ?? null),
         pushes: pushedBy(content, state, world, player)?.id ?? null,
         nearbyRestPlace: nearbyRestPlace(content, state, world, player)?.id ?? null,
         sleepsUntil: nearby && nearby.kind !== "bed" ? null : sleepsUntil(content, state, player, nearby !== null),
@@ -147,18 +158,18 @@ export function createSimulation(content: GameContent): Simulation {
       const step: Step = { content, worldOf, events: [], state };
       fillNewBasins(step);
       strand(step, "start");
-      return step.state;
+      return withKnownRecipes(content, withWorkbench(content, step.state, worldOf(step.state)));
     },
 
     obey(state, commands) {
       const step: Step = { content, worldOf, events: [], state: unpack(content, state) };
-      for (const command of commands) runCommand(step, command);
+      for (const command of commands) obeyAndLearn(step, command);
       return step;
     },
 
     step(before, { inputs, commands }) {
       const step: Step = { content, worldOf, events: [], state: unpack(content, before) };
-      for (const command of commands) runCommand(step, command);
+      for (const command of commands) obeyAndLearn(step, command);
 
       const inputOf = new Map(inputs.map(({ player, input }) => [player, input]));
       for (const player of step.state.players) {
@@ -183,6 +194,7 @@ export function createSimulation(content: GameContent): Simulation {
       advanceBosses(step);
       advanceClock(step);
       drawChart(step, before.players);
+      learnRecipes(step);
       advanceStory(step);
       return { state: { ...step.state, tick: step.state.tick + 1 }, events: step.events };
     },

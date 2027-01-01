@@ -23,6 +23,8 @@ export interface LampLight {
 
 type LampWorld = Pick<World, "defAt" | "isInside" | "isSolid">;
 
+export const shinesInto = ({ x, y, reach }: Lamp, { left, top, right, bottom }: TileArea): boolean => x >= left - reach && x <= right + reach && y >= top - reach && y <= bottom + reach;
+
 /** Alles, was in diesen Ausschnitt leuchtet. */
 export function lampsIn(world: LampWorld, { left, top, right, bottom }: TileArea): Lamp[] {
   const lamps: Lamp[] = [];
@@ -30,8 +32,8 @@ export function lampsIn(world: LampWorld, { left, top, right, bottom }: TileArea
     for (let x = left - FARTHEST; x <= right + FARTHEST; x++) {
       const light = world.isInside(x, y) ? world.defAt(x, y)?.light : undefined;
       if (light === undefined) continue;
-      const reach = Math.min(light, FARTHEST);
-      if (x >= left - reach && x <= right + reach && y >= top - reach && y <= bottom + reach) lamps.push({ x, y, reach });
+      const lamp = { x, y, reach: Math.min(light, FARTHEST) };
+      if (shinesInto(lamp, { left, top, right, bottom })) lamps.push(lamp);
     }
   }
   return lamps;

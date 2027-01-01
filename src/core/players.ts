@@ -11,6 +11,7 @@ import { act, paceOf, prepareFighter } from "./fighting";
 import { look } from "./looking";
 import { isHeadUnderWater, isSwimming, movePlayer } from "./movement";
 import { nearbyUsable, turnFitting } from "./fittings";
+import { copyBlueprint } from "./learning";
 import { isInHarbor, spawnPoint } from "./objects";
 import { isThreatened } from "./stranded";
 import { keepResting, nearbyRestPlace, rest } from "./resting";
@@ -123,9 +124,10 @@ function interact(step: Step, id: PlayerId, rested: PlacedId | null): void {
   // Wer gerade ein Gespräch führt, tippt sich durch den Text und will nichts anderes auslösen.
   if (!player || step.state.dialogs.some(({ startedBy }) => startedBy === id)) return;
   const world = step.worldOf(step.state);
-  const { object, fitting, storage } = nearbyUsable(step.content, step.state, world, player);
+  const { object, fitting, storage, bench } = nearbyUsable(step.content, step.state, world, player);
   if (fitting) return turnFitting(step, id, fitting.tile);
   if (storage) return emit(step, "storageOpened", { player: id, storage: storage.storage.id });
+  if (bench) return emit(step, "stationOpened", { player: id, placed: bench.bench.id, station: bench.bench.station });
   if (!object) {
     const place = nearbyRestPlace(step.content, step.state, world, player);
     const tipped = nearbyStep(step.content, step.state, player);
@@ -148,6 +150,7 @@ function interact(step: Step, id: PlayerId, rested: PlacedId | null): void {
     const { knownSluices = [] } = step.state.progress;
     if (!knownSluices.includes(object.id)) updateProgress(step, { knownSluices: [...knownSluices, object.id] });
   }
+  if (object.kind === "blueprint") copyBlueprint(step, id, object.id);
   if (object.kind === "wheel") turnWheel(step, id, object);
   if (object.kind === "bed") lieDown(step, id, object.id, true);
   if (object.kind === "voice") startTalk(step, id, object);

@@ -3,6 +3,7 @@ import { updateFighter } from "./fighter";
 import { EPSILON, lastTile } from "./geometry";
 import { hasItems } from "./inventory";
 import { occupiesTile } from "./objects";
+import { standingOn } from "./placed";
 import { canReachTo } from "./sight";
 import { emit, type Step } from "./step";
 import { nameOf, updateStranded } from "./stranded";
@@ -40,7 +41,7 @@ export function wedgePreview(content: GameContent, state: GameState, world: Worl
   const { x, y } = player.position;
   const isFallen = own?.isFlat === true && Math.hypot(own.x + 0.5 - x, own.y + 1 - y) <= FORGOTTEN;
   const isTaken =
-    (state.placed ?? []).some((thing) => thing !== own && thing.x === at.x && thing.y === at.y) ||
+    (state.placed ?? []).some((thing) => thing !== own && standingOn(thing).some(({ x: column, y: row }) => column === at.x && row === at.y)) ||
     content.map.objects.some((object) => object.x === at.x && object.y === at.y && occupiesTile(state, object));
   const problem =
     Math.hypot(at.x + 0.5 - x, at.y + 1 - y) > reach + 0.5

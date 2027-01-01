@@ -19,6 +19,9 @@ interface Part {
   /** Zählt von der Unterkante. Sonst von oben, und seitlich wächst es mit, wenn das Ziel zwei Felder hoch ist. */
   readonly isLow?: boolean;
   readonly grows?: boolean;
+  /** Ist das Ziel mehrere Felder breit: bleibt am rechten Rand, oder zieht sich mit in die Breite. */
+  readonly isRight?: boolean;
+  readonly widens?: boolean;
 }
 
 /**
@@ -47,6 +50,8 @@ export class TargetMarker {
       dy,
       isLow: dy >= far,
       grows: height > CORNER && height >= TILE_SIZE - 2,
+      isRight: dx >= far,
+      widens: width === TILE_SIZE,
     });
 
     this.fill = put(scene.add.rectangle(0, 0, TILE_SIZE, TILE_SIZE, MINING, 0.35));
@@ -64,7 +69,7 @@ export class TargetMarker {
     ];
     this.refused = [
       // Schräg von Ecke zu Ecke, aus kleinen Stücken, damit es im Raster der Pixel bleibt.
-      ...Array.from({ length: TILE_SIZE / 2 }, (_, i) => ({ ...bar(REFUSED, 1, i * 2, TILE_SIZE - 2 - i * 2, 2, 2), isLow: true })),
+      ...Array.from({ length: TILE_SIZE / 2 }, (_, i) => ({ ...bar(REFUSED, 1, i * 2, TILE_SIZE - 2 - i * 2, 2, 2), isLow: true, isRight: false, widens: true })),
       bar(REFUSED, 0.9, 0, 0, TILE_SIZE, 1),
       bar(REFUSED, 0.9, 0, last, TILE_SIZE, 1),
       bar(REFUSED, 0.9, 0, 1, 1, TILE_SIZE - 2),
@@ -78,26 +83,30 @@ export class TargetMarker {
     for (const { shape } of [...this.mining, ...this.building, ...this.refused]) shape.setVisible(false);
   }
 
-  /** `building` sind die Kacheln, die dort entstünden. `null`: Es wird abgebaut, und zwar mit `isTall` auch das Feld darüber. */
+  /**
+   * `building` sind die Kacheln, die dort entstünden, leer bei allem, was kein Bauteil ist. `null`: Es wird abgebaut, und zwar mit `isTall`
+   * auch das Feld darüber. `width`: so viele Felder nach rechts.
+   */
   update(
     focus: PlayerFocus,
     building: { readonly tiles: readonly BuiltTile[]; readonly isWet: boolean } | null,
     isTall: boolean,
+    width = 1,
   ): void {
     this.hide();
     const { buildPreview, miningProgress } = focus;
     const target = markedTile(focus, building !== null);
     if (!target) return;
     const [left, bottom] = [target.x * TILE_SIZE, (target.y + 1) * TILE_SIZE];
-    const rows = building ? building.tiles.length : isTall ? 2 : 1;
+    const rows = building ? Math.max(1, building.tiles.length) : isTall ? 2 : 1;
     const height = rows * TILE_SIZE;
     const isRefused = building !== null && Boolean(buildPreview?.problem);
-    for (const { shape, dx, dy, isLow, grows } of building ? (isRefused ? this.refused : this.building) : this.mining) {
+    for (const { shape, dx, dy, isLow, grows, isRight, widens } of building ? (isRefused ? this.refused : this.building) : this.mining) {
       const barHeight = shape.height + (grows ? height - TILE_SIZE : 0);
       shape
         .setVisible(true)
-        .setPosition(left + dx, isLow ? bottom - TILE_SIZE + dy : bottom - height + dy)
-        .setScale(1, barHeight / shape.height);
+        .setPosition(left + (widens ? dx * width : dx + (isRight ? (width - 1) * TILE_SIZE : 0)), isLow ? bottom - TILE_SIZE + dy : bottom - height + dy)
+        .setScale(widens ? width : 1, barHeight / shape.height);
     }
     building?.tiles.forEach(({ x, y, tile }, i) =>
       this.ghosts[i]
@@ -110,13 +119,13 @@ export class TargetMarker {
     this.fill
       .setVisible(filled > 0)
       .setPosition(left, bottom - filled)
-      .setScale(1, filled / TILE_SIZE);
+      .setScale(width, filled / TILE_SIZE);
   }
 }
 
-/** Dieses Feld bekommt den Rahmen. Trifft die Hand ein Objekt, eine Tür oder eine Truhe, benutzt der Klick sie und baut nichts. */
-export function markedTile({ targetTile, buildPreview, aimedObject, nearbyTile, nearbyStorage }: PlayerFocus, isBuilding: boolean): TilePos | null {
+/** Dieses Feld bekommt den Rahmen. Trifft die Hand ein Objekt, eine Tür, eine Truhe oder einen Werkplatz, benutzt der Klick sie und baut nichts. */
+export function markedTile({ targetTile, buildPreview, aimedObject, nearbyTile, nearbyStorage, nearbyStation }: PlayerFocus, isBuilding: boolean): TilePos | null {
   if (aimedObject) return null;
   if (!isBuilding) return targetTile;
-  return nearbyTile?.isAimed || nearbyStorage?.isAimed ? null : (buildPreview?.at ?? null);
+  return nearbyTile?.isAimed || nearbyStorage?.isAimed || nearbyStation?.isAimed ? null : (buildPreview?.at ?? null);
 }

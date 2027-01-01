@@ -13,6 +13,11 @@ it("streicht beim Bauen nichts durch, was der Rechtsklick benutzt: Objekt, Tür 
   expect(markedTile({ ...focus, nearbyStorage: { id: "truhe", isAimed: false } }, true)).toEqual(at);
 });
 
+it("auch einen Werkplatz benutzt der Rechtsklick", () => {
+  expect(markedTile({ ...focus, nearbyStation: { id: "bank", isAimed: true } }, true)).toBeNull();
+  expect(markedTile({ ...focus, nearbyStation: { id: "bank", isAimed: false } }, true)).toEqual(at);
+});
+
 it("zeigt beim Abbauen das Feld, auch an einer Truhe", () => {
   expect(markedTile({ ...focus, nearbyStorage: { id: "truhe", isAimed: true } }, false)).toEqual({ x: 1, y: 1 });
 });

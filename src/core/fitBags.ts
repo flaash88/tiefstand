@@ -1,11 +1,11 @@
 /** Passt Taschen, Truhen und Getragenes eines geladenen Stands an die heutigen Inhalte an. Was nicht mehr hineinpasst, steht am Hafen. */
-import type { FixtureDef, GameContent, GameState, InventoryState, ItemId, PlayerState, SlotStack, StorageState, TilePos, WornSlot, WornState } from "../contracts";
+import type { FixtureDef, GameContent, GameState, InventoryState, ItemId, PlayerState, SlotStack, StorageState, WornSlot, WornState } from "../contracts";
 import { bagSize, emptyStorage, heaps, isImportant, onto, putIn, shelved, stackLimit, storageSize } from "./bag";
 import { withBag } from "./carrying";
 import { formerlyWorn, slotOf } from "./clothes";
 import { composed, unstarred } from "./inventory";
-import { isInHarborAt, occupiesTile, spawnPoint } from "./objects";
-import { reachesPlaced } from "./placed";
+import { harborTile, layAtSpawn, unusedId } from "./harborRoom";
+import { isInHarborAt } from "./objects";
 import type { World } from "./world";
 
 interface Fitted {
@@ -144,38 +144,4 @@ function fillChests(content: GameContent, state: GameState, open: readonly SlotS
     return { ...thing, inventory };
   });
   return { state: { ...state, placed }, left };
-}
-
-function unusedId(name: string, others: readonly { readonly id: string }[]): string {
-  let number = 0;
-  while (others.some(({ id }) => id === `${name}-${number}`)) number++;
-  return `${name}-${number}`;
-}
-
-/** Ein freies Feld auf festem Boden im Hafen, so nah wie möglich an der Stelle, an der man aufwacht. */
-function harborTile(content: GameContent, state: GameState, world: World): TilePos | null {
-  const spawn = spawnPoint(content.map);
-  const tiles: TilePos[] = [];
-  for (const harbor of content.map.objects) {
-    if (harbor.kind !== "harbor") continue;
-    for (let y = harbor.y; y < harbor.y + harbor.height; y++) for (let x = harbor.x; x < harbor.x + harbor.width; x++) tiles.push({ x, y });
-  }
-  const isFree = ({ x, y }: TilePos) =>
-    isInHarborAt(content, state, { x: x + 0.5, y: y + 0.5 }) &&
-    world.isInside(x, y) &&
-    world.tileAt(x, y) === null &&
-    world.isSolid(x, y + 1) &&
-    !reachesPlaced(state, { x, y }) &&
-    !content.map.objects.some((object) => object.x === x && object.y === y && occupiesTile(state, object));
-  // Bett und Werkbank sind breiter als ihr Feld. Dazwischen steht eine Truhe nur, wenn sonst nirgends Platz ist.
-  const neighbors = ({ x, y }: TilePos) =>
-    [x - 1, x + 1].filter((side) => content.map.objects.some((object) => object.y === y && object.x === side && occupiesTile(state, object))).length;
-  const distance = (at: TilePos) => Math.abs(at.x + 0.5 - spawn.x) + 3 * Math.abs(at.y + 1 - spawn.y) + 1000 * neighbors(at);
-  return tiles.filter(isFree).toSorted((a, b) => distance(a) - distance(b))[0] ?? null;
-}
-
-function layAtSpawn(content: GameContent, state: GameState, left: readonly SlotStack[]): GameState {
-  let drops = state.drops ?? [];
-  for (const stack of left) drops = [...drops, { id: unusedId(`kept-${state.tick}`, drops), position: spawnPoint(content.map), stack }];
-  return { ...state, drops };
 }
