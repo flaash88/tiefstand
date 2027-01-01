@@ -118,6 +118,11 @@ export function fight(actors: readonly StrandedState[] = [], content = fightCont
       const found = g.state().actors?.find((other) => id === undefined || other.id === id);
       return found?.kind === "stranded" ? found : undefined;
     },
+    /** Legt ein Stück davon vor die Füße. */
+    throwAway(item: string, id = "a") {
+      const slot = g.player(id).inventory.slots?.findIndex((stack) => stack?.item === item) ?? -1;
+      g.command(id, { type: "dropItem", from: { at: "bag", slot }, item, count: 1 });
+    },
     patchFighter: (change: Partial<ReturnType<typeof fighter>>, id = "a") => g.patchPlayer(id, { fighter: { ...fighter(id), ...change } }),
     /** Kurz drücken und warten, bis alles vorbei ist. */
     tap(aim?: { x: number; y: number }) {
