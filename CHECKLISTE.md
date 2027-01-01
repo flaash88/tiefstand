@@ -149,6 +149,7 @@ Die Aufgaben dazu entstehen mit Schritt 4.
 
 ## Wenn das Spiel fertig ist
 
+- [ ] Ein Mensch mit Deutsch als Muttersprache hat alle Texte gelesen, auch die geheimen, und nur dem Team geantwortet
 - [ ] Englische Fassung. Erst danach, sonst wird jeder geänderte Text doppelt übersetzt.
 
 ## Von Daniel entschieden am 31.12.2026

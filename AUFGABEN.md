@@ -14,8 +14,9 @@ Ziel: ein Riff, eine Schleuse, eine Stimme. Zuerst allein, dann zu zweit. Regeln
    - **5c Aus der Prüfung vom 1.1.2027, Teil 1:** zuerst F20, M26, M27, M28, K15, K16, K18 (kleine Fehler und Beute), dann F21, F22, M31, K17 (Kampf fertig). **Daniel testet das ganze Riff.**
    - **5d Aus der Prüfung, Teil 2:** M29, M30, K20 (die ersten 15 Minuten), M32 (Tasten), F23, M33, M34, K19 (Grundausstattung), F24 (Vorversuch für Steam). Daniel testet die erste Viertelstunde mit jemandem, der das Spiel nicht kennt.
    - **5e Gefahren unter Wasser:** F25, K21, M35. Daniel testet.
-6. **Koop:** F5, dann M6, M5 und K4
-7. **Daniel testet zu zweit** und gibt frei. Danach geht es nach `SPIELBUCH.md`, Abschnitt 22, weiter.
+6. **Der rote Faden** bis zum Ende, nur fürs Team. Die Aufgaben schreibt der Planer, sobald Daniel das Riff freigegeben hat.
+7. **Koop:** F5, dann M6, M5 und K4
+8. **Daniel testet zu zweit** und gibt frei. Danach geht es nach `SPIELBUCH.md`, Abschnitt 22, weiter.
 
 ## Startaufträge
 
@@ -48,11 +49,8 @@ Nichts davon beginnen. Die Fragen stehen in `docs/pruefung/2027-01-01/03_ENTSCHE
 
 | Frage | Worum es geht | Wartet darauf |
 |---|---|---|
-| ENT-01 | Stundenziel | `KONZEPT.md`, E-02 |
 | ENT-02, ENT-26 | Zweite Welle zum Start oder später, Bossstücke zu zweit | Inhalt der Stufen |
-| ENT-03 | Wie viel Gewicht hat der Kampf? | mehr Gegner im Riff, zweites Angriffsmuster (D-07, D-12) |
-| ENT-05 | Roter Faden vor Koop? | Reihenfolge ab Schritt 6, Füllung zwischen den Orten (E-08) |
-| ENT-06 | Welcher Mensch liest die geheimen Texte? | H-04 |
+| ENT-03, nach dem Test des Riffs | Wie viel Gewicht hat der Kampf? | mehr Gegner im Riff, zweites Angriffsmuster (D-07, D-12) |
 | ENT-07, ENT-08 | Nebenquests bündeln, Nebenaktivitäten ausbauen | E-04, E-06, E-09 |
 | ENT-09 | Österreichische Wörter in den Texten | Stilblatt, H-01 |
 | ENT-12 | Schwierigkeit mit einzelnen Reglern | D-14 |
@@ -69,6 +67,10 @@ Nichts davon beginnen. Die Fragen stehen in `docs/pruefung/2027-01-01/03_ENTSCHE
 - **P2, ja:** In der Eröffnung heißt es künftig „Es stand immer auf derselben Frequenz.“ (M28).
 - **P3:** „Wackeln und Blitze aus“ wird vorgezogen (F22, M27). „Weiterschlagen durch Halten“ bleibt im Feinschliff.
 - **ENT-04, ja:** Die Gefahren unter Wasser kommen nach seinem Test des Riffs (F25, K21, M35). „Kein Kampf unter Wasser“ bleibt, und der erste Tauchgang bleibt ruhig.
+- **ENT-05, ja:** Der rote Faden kommt vor dem Koop.
+- **ENT-01, ja:** Hauptweg 7 bis 10 Stunden, üblicher Durchgang 15 bis 20, alles 25 bis 30 (`KONZEPT.md`).
+- **ENT-06:** Kurz vor der Veröffentlichung liest ein bezahlter Mensch alle Texte, auch die geheimen. Er antwortet nur dem Team. Die Kosten entscheidet Daniel dann.
+- **ENT-03, später:** Daniel entscheidet nach seinem Test des Riffs.
 
 **Schon vorher beantwortet:** ENT-29 (Eröffnung, freigegeben am 30.12.2026), ENT-13 (versprochen sind zwei Spieler, `KONZEPT.md`), der erste Teil von ENT-09 (Erzähltext bleibt stumm, `SPIELBUCH.md`, Abschnitt 19). ENT-14 entscheidet Daniel, wenn er den Kalkrücken gespielt hat: Die fünf Minuten sind inzwischen eingebaut.
 
@@ -876,6 +878,6 @@ Voraussetzung: F5
 ## Vorgemerkt, noch ohne Termin
 
 - Gamepad (Mira, Ferdl), baut auf M32 auf, wartet auf ENT-22
-- Höhlen und Vorkommen aus dem Startwert der Welt (Ferdl, Kodo). Vorschlag des Planers: vor Stufe 2, hängt an ENT-05
+- Höhlen und Vorkommen aus dem Startwert der Welt (Ferdl, Kodo). Termin: vor Stufe 2, nach dem Leben im Hafen
 - Dateischicht für Spielstände und Mindestgröße des Fensters (Ferdl), nach F24
 - Aus der Prüfung mit Schritt 4: eigene Tätigkeiten der zwei gebauten Nebenquests (E-05), fehlende Zwischenteile gleich mitcraften (G-17)
