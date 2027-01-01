@@ -187,7 +187,8 @@
   "bag": {
     "close": "Schließen",
     "tabs": { "carried": "Dabei", "craft": "Craften", "build": "Bauen" },
-    "keys": { "carried": "I", "craft": "C", "build": "B" },
+    "closeKey": "Esc",
+    "keys": { "craft": "C" },
     "nothingCarried": "Nichts dabei. Man reist leichter so.",
     "nothingToBuild": "Noch nichts zum Hinstellen. Unter „Craften“ ändert sich das.",
     "make": "Craften",
@@ -401,7 +402,7 @@
       "stillChewing": "Du kaust noch.",
       "notHungry": "Du bist satt.",
       "boost": "{food} wirkt noch, etwa {minutes} Min.",
-      "boostSeconds": "{food} wirkt noch {seconds} Sek."
+      "boostSeconds": "{food} wirkt noch {seconds} s"
     }
   },
   "hints": {
@@ -479,6 +480,7 @@
     "resume": "Weiterspielen",
     "sections": { "quests": "Aufgabe", "readback": "Nachlesen", "settings": "Einstellungen", "controls": "Steuerung", "saves": "Spielstand" },
     "fullscreen": "Vollbild",
+    "fullscreenKey": "Alt + Enter",
     "window": "Zurück ins Fenster",
     "sound": "Ton",
     "size": {
@@ -512,32 +514,12 @@
     },
     "volumes": { "all": "Gesamt", "world": "Geräusche", "radio": "Funk", "music": "Musik" },
     "muted": "stumm",
+    "musicSwitch": "Musik an oder aus",
+    "shake": "Wackeln und Blitze",
+    "switch": { "on": "An", "off": "Aus" },
     "controls": [
       {
-        "title": "Maus",
-        "keys": [
-          { "key": "Links halten", "does": "Abbauen" },
-          { "key": "Rechts", "does": "Benutzen oder bauen" },
-          { "key": "Rad", "does": "In die Hand nehmen" }
-        ]
-      },
-      {
-        "title": "Tasche und Craften",
-        "keys": [
-          { "key": "Tab", "does": "Tasche oder Craften" },
-          { "key": "Pfeile", "does": "Wählen" },
-          { "key": "E", "does": "Craften, in die Hand" },
-          { "key": "Rechtsklick", "does": "Mehrere craften, losbauen" },
-          { "key": "1 bis 9", "does": "Auf die Leiste legen" },
-          { "key": "Entf", "does": "Von der Leiste nehmen" },
-          { "key": "N", "does": "Zum nächsten Knopf" },
-          { "key": "G", "does": "Liebling" },
-          { "key": "H", "does": "An den Bildschirmrand heften" },
-          { "key": "R", "does": "Suchen" }
-        ]
-      },
-      {
-        "title": "Tastatur",
+        "title": "Unterwegs",
         "keys": [
           { "key": "WASD, Pfeile", "does": "Laufen, klettern, tauchen" },
           { "key": "Leertaste", "does": "Springen" },
@@ -546,7 +528,75 @@
           { "key": "J, K", "does": "Abbauen, bauen" },
           { "key": "1 bis 9", "does": "In die Hand nehmen" },
           { "key": "C", "does": "Tasche und Craften" },
-          { "key": "M", "does": "Karte" }
+          { "key": "I", "does": "Tasche" },
+          { "key": "M", "does": "Karte" },
+          { "key": "R", "does": "Am Bett: andere Zeit" },
+          { "key": "Esc", "does": "Pause, Fenster schließen" },
+          { "key": "Alt + Enter", "does": "Vollbild" },
+          { "key": "F3", "does": "Bilder pro Sekunde" }
+        ]
+      },
+      {
+        "title": "Maus",
+        "keys": [
+          { "key": "Links halten", "does": "Abbauen" },
+          { "key": "Rechts", "does": "Bauen oder benutzen" },
+          { "key": "Rad", "does": "In die Hand nehmen" }
+        ]
+      },
+      {
+        "title": "Tasche und Craften",
+        "keys": [
+          { "key": "Tab", "does": "Tasche oder Craften" },
+          { "key": "Pfeile", "does": "Wählen" },
+          { "key": "Pos1, Ende", "does": "Zum Anfang, zum Ende" },
+          { "key": "E, Enter", "does": "Craften, in die Hand" },
+          { "key": "Rechtsklick", "does": "Mehrere craften, losbauen" },
+          { "key": "X", "does": "Wie viele auf einmal" },
+          { "key": "1 bis 9", "does": "Auf die Leiste legen" },
+          { "key": "Entf", "does": "Von der Leiste nehmen" },
+          { "key": "G", "does": "Liebling" },
+          { "key": "H", "does": "An den Bildschirmrand heften" },
+          { "key": "K", "does": "Fundort auf den Kompass" },
+          { "key": "O", "does": "Tasche anders ordnen" },
+          { "key": "R", "does": "Suchen" },
+          { "key": "N", "does": "Zum nächsten Knopf" }
+        ]
+      },
+      {
+        "title": "Truhe",
+        "keys": [
+          { "key": "Pfeile", "does": "Wählen" },
+          { "key": "Pos1, Ende", "does": "Zum Anfang, zum Ende" },
+          { "key": "Tab", "does": "Andere Seite" },
+          { "key": "E", "does": "Alles davon hinüber" },
+          { "key": "Rechtsklick", "does": "Nur die Hälfte" },
+          { "key": "R", "does": "Gleiches einräumen" }
+        ]
+      },
+      {
+        "title": "Karte",
+        "keys": [
+          { "key": "WASD, Pfeile", "does": "Verschieben, auch mit Ziehen" },
+          { "key": "+ und −, Rad", "does": "Näher und weiter" },
+          { "key": "Leertaste", "does": "Zu dir" },
+          { "key": "1 bis 6", "does": "Zeichen wählen" },
+          { "key": "E, Klick", "does": "Zeichen setzen" },
+          { "key": "Entf, Rechtsklick", "does": "Zeichen löschen" },
+          { "key": "P", "does": "Frühere Wasserstände" },
+          { "key": "X", "does": "Eddas Strich" },
+          { "key": "Tab", "does": "Zum nächsten Knopf" },
+          { "key": "M", "does": "Schließen" }
+        ]
+      },
+      {
+        "title": "Gespräch, Schleuse, Funk",
+        "keys": [
+          { "key": "E, Leertaste", "does": "Weiter" },
+          { "key": "1 bis 9, Pfeile", "does": "Antworten" },
+          { "key": "1, 2", "does": "An der Schleuse wählen" },
+          { "key": "X", "does": "Eddas Strich" },
+          { "key": "Tab, Pfeile", "does": "Frequenz suchen" }
         ]
       }
     ]

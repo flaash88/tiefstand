@@ -52,10 +52,10 @@
 #ui .desk-tab[aria-selected="true"] { color: var(--salt); box-shadow: inset 0 calc(-1 * var(--px)) 0 var(--brass); }
 .desk-tab[aria-selected="true"] kbd { display: none; }
 .desk-tab kbd { position: static; }
-#ui .desk .leave { flex: none; display: flex; gap: 6px; width: auto; height: max(26px, var(--click)); padding: 0 2px; font-size: var(--small); background: none; box-shadow: none; }
-#ui .desk .leave:is(:hover, :focus-visible) { box-shadow: var(--edge); }
-.desk .leave kbd { position: static; }
-.desk .leave .pixels { display: none; }
+#ui .side .leave { flex: none; display: flex; gap: 6px; width: auto; height: max(26px, var(--click)); padding: 0 2px; font-size: var(--small); background: none; box-shadow: none; }
+#ui .side .leave:is(:hover, :focus-visible) { box-shadow: var(--edge); }
+.side .leave kbd { position: static; }
+#ui .side .leave .pixels { display: none; }
 .desk .sign { --dot: var(--p2); flex: none; }
 
 .finder { flex: 1; min-width: 0; margin-left: auto; max-width: 230px; display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 6px; background: #07161f; box-shadow: 0 0 0 2px var(--line-dim); pointer-events: auto; cursor: text; }
@@ -282,8 +282,10 @@
 #ui .chest-name { all: unset; flex: 1; min-width: 0; height: 28px; padding: 0 4px; font: 400 var(--t2)/1 var(--pixel); color: var(--salt); border-bottom: 2px solid var(--line-dim); cursor: text; pointer-events: auto; user-select: text; -webkit-user-select: text; }
 #ui .chest-name:focus { border-color: var(--salt); }
 #ui .chest-name::placeholder { color: var(--salt); opacity: 1; }
-.swatches { flex: none; display: flex; gap: 8px; }
-#ui .swatch { --frame: var(--line-dim); width: var(--click); height: var(--click); min-height: 0; background: var(--paint); box-shadow: var(--edge); }
+.swatches { flex: none; display: flex; gap: max(9px, calc(var(--click) - 18px)); }
+#ui .swatch { --frame: var(--line-dim); position: relative; width: 18px; height: 18px; min-height: 0; background: var(--paint); box-shadow: var(--edge); }
+/* Klein zu sehen und trotzdem leicht zu treffen. So bleibt der Platz dem Namen. */
+.swatch::after { content: ""; position: absolute; inset: calc((18px - var(--click)) / 2); }
 #ui .swatch[aria-pressed="true"] { --frame: var(--salt); }
 .chest .workspace { --gap: 20px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .chest-side { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
@@ -301,7 +303,10 @@
 /* ---- Ziehen ---- */
 
 /* Sonst fiele, was in einer Lücke landet, durch die Leiste in die Welt. */
-html.dragging .belt { pointer-events: auto; }
+html.dragging :is(.belt, .plate) { pointer-events: auto; }
+/* Auch der Abstand zu den Schildern daneben gehört dazu. */
+.belt { position: relative; }
+.belt::before { content: ""; position: absolute; inset: 0 -17px; }
 
 .carried-along { position: absolute; left: 0; top: 0; z-index: 9; pointer-events: none; filter: drop-shadow(0 6px 0 rgb(0 0 0 / 0.35)); }
 html.dragging .tooltip { display: none; }
@@ -319,8 +324,8 @@ html.dragging #ui button:hover { filter: none; }
 
 /* Hier ist die Zeile oben zu kurz für das Wort. Die Taste und ein Kreuz sagen dasselbe. */
 @media (max-width: 1699px), (max-height: 899px) {
-  #ui .desk .leave { font-size: 0; }
-  .desk .leave .pixels { display: block; }
+  #ui .side .leave { font-size: 0; }
+  #ui .side .leave .pixels { display: block; }
 }
 
 /* ---- Auf kleinen Bildschirmen, auch bei starker Vergrößerung ---- */
@@ -376,7 +381,7 @@ html.dragging #ui button:hover { filter: none; }
   .desk .slot-of small { font-size: 12.5px; }
   .numbers-of b { font-size: 16px; }
   .sorting { margin: 10px 0 6px; }
-  #ui .sort { min-height: 26px; padding: 0 9px; }
+  #ui .sort { min-height: max(26px, var(--click)); padding: 0 9px; }
   #ui .amount-of { min-height: 30px; padding: 0 9px; font-size: 15px; }
   .pegs i { width: 9px; height: 9px; }
   #ui .desk .make { height: 45px; }

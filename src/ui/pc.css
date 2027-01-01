@@ -36,7 +36,9 @@ html[data-cursor="none"] { cursor: none; }
 #ui[data-controls="touch"] .chart-button, #ui.talking .chart-button { display: none; }
 /* Im schmalen Fenster reicht der Funk bis unter das Material. Was man bekommt, steht dort unter den Knöpfen. */
 @media (max-width: 1500px) {
-  #ui[data-controls="keys"]:not(.has-pin, :has(.save-warning:not(.hidden))) .gains { position: absolute; top: max(calc(100% + 6px), 68px); right: -210px; }
+  #ui[data-controls="keys"] .gains { position: absolute; top: max(calc(100% + 6px), 68px); right: -210px; }
+  #ui[data-controls="keys"]:has(.save-warning:not(.hidden)) .gains { top: 156px; }
+  #ui[data-controls="keys"].has-pin .materials .gains { top: calc(var(--pinned, 0px) / var(--size) - var(--top) + 8px); margin-right: 0; }
 }
 /* Im Craften-Fenster steht das Material selbst. */
 #ui[data-controls="keys"].side-open:not(.desk-open) .materials { display: grid; }
@@ -216,7 +218,7 @@ html[data-cursor="none"] { cursor: none; }
 }
 
 /* Wirkt ein Gericht, steht sein Zeichen im engen Fenster noch mit in der Reihe. */
-#ui[data-tight] .flank-right:has(.effect:not(.hidden)) .plate { grid-template-columns: auto minmax(0, 1fr); min-width: 0; }
+#ui[data-tight] .flank-right:has(.effect:not(.hidden)) .plate { grid-template-columns: auto minmax(0, 1fr); min-width: 0; gap: 4px; padding: 0 5px; font-size: 13px; }
 #ui[data-tight] .flank-right:has(.effect:not(.hidden)) .plate .picture { display: none; }
 #ui[data-tight] .effect { margin-left: 10px; }
 
@@ -300,3 +302,5 @@ html[data-cursor="none"] { cursor: none; }
   #ui[data-controls="keys"][data-size="large"] :is(.quests.led .quest:not(.chosen), .quests:not(.led) .quest ~ .quest) p { display: none; }
 }
 #ui[data-controls="keys"] .volume { min-height: 38px; }
+/* Der Maus genügt weniger Höhe als einem Finger. So passt auch der letzte Knopf noch ins Bild. */
+#ui[data-controls="keys"] .volume input { margin-block: -6px; }

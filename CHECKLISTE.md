@@ -59,7 +59,7 @@ Diese Liste sorgt dafür, dass nichts Übliches vergessen wird. Sie stammt vom 2
 - [x] Karte mit Bündeln und eigenen Zeichen, Schlafen (F14, M15)
 - [x] Erste gefundene Waffe: das Ruderblatt (F15, M19, K10)
 - [x] Hangklemme und Prallkeil in Lage 7 benutzt, Beuterezepte mit leerem Lager geprüft (K11)
-- [ ] „Musik aus“ neben dem Regler (M17)
+- [x] „Musik aus“ neben dem Regler (M17, M27)
 
 ### Vor dem großen Absenken, von Daniel am 31.12.2026 beschlossen
 
@@ -76,21 +76,22 @@ Diese Liste sorgt dafür, dass nichts Übliches vergessen wird. Sie stammt vom 2
 ### Tasche und Craften, von Daniel am 31.12.2026 gewünscht
 
 - [x] Werte und Vergleich mit dem, was man trägt (F17, M22)
-- [ ] Figur und Ausrüstung in der Tasche, „Gebraucht für“, Sortieren (M22, M23)
+- [x] Figur und Ausrüstung in der Tasche, „Brauchst du für“, Sortieren (M22, M23)
 - [x] Werkplätze im Fenster, Schattenrisse für Unbekanntes, ×1, ×5 und Max als Knöpfe (M22)
 - [x] Nähtisch, Wände, Tür, Geländer, Laterne und Wegzeichen lassen sich bauen und benutzen (F17, erster Teil)
 - [x] Truhe allein: aufstellen, füllen, Gleiches einräumen, Name und Farbe, im Hafen daraus craften (F17, zweiter Teil)
 - [x] Rastplatz und Truhe lassen sich aus Tasche und Leiste in die Hand nehmen und hinstellen (F17, zweiter Teil)
-- [ ] Rund 21 Rezepte im Riff, mit Nähtisch und Truhe (F17, M23, K12)
+- [x] 21 Rezepte im Riff, mit Nähtisch und Truhe (F17, M23, K12)
 
 ### Aus der Prüfung vom 1.1.2027
 
 - [x] Kein abgeschnittenes Wort und kein verdeckter Kasten ab 1280 × 800, ein Test schaut nach (M26, K15)
-- [ ] Esc öffnet die Pause auch im Gespräch (M27)
-- [ ] Die Seite „Steuerung“ nennt jede Taste (M27)
-- [ ] Mit einem Bauteil in der Hand baut der Rechtsklick (M27)
+- [x] Esc öffnet die Pause auch im Gespräch (M27)
+- [x] Die Seite „Steuerung“ nennt jede Taste (M27)
+- [x] Mit einem Bauteil in der Hand baut der Rechtsklick (M27)
 - [ ] Der erste Pegeldienst kommt nach dem ersten Tauchgang (F20)
-- [ ] Pflanzen und Treibgut wachsen nach (K16)
+- [x] Algen nach zwei Tagen und Vorkommen nach drei, ohne die geöffnete Kalkrippe zu schließen (K16)
+- [ ] Loses Treibgut nach drei Tagen wieder anspülen (K16, #193)
 - [ ] Belohnung und Tipp beim Kalkrücken (F21, M31)
 - [ ] Treffer an der Schwachstelle erkennt man im Bild (F22, M31)
 - [ ] Nie zwei Treffer aus einer Ansage (F22, K17)

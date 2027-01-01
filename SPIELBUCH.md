@@ -33,20 +33,23 @@ Du lebst auf einer Felsnadel im Meer und senkst es Stufe für Stufe ab. Was eben
 | Springen | Leertaste |
 | Ausweichen | Umschalt oder zweimal kurz in eine Richtung |
 | Angreifen, Abbauen | linke Maustaste |
-| Benutzen, Bauen | rechte Maustaste oder E. Mit einer Waffe in der Hand gehört die rechte Maustaste dem Hilfsmittel, E benutzt immer. |
+| Benutzen, Bauen | rechte Maustaste oder E. Steht irgendwo die Bauvorschau, baut die rechte Maustaste dort oder sagt, warum nicht, auch wenn daneben etwas zum Benutzen steht. Zeigt man genau auf ein Ding, benutzt sie es. Mit einer Waffe in der Hand gehört sie dem Hilfsmittel. E benutzt immer. |
 | Zweites Hilfsmittel | X wechselt zwischen zweien, sobald man zwei hat |
 | Durch einen Steg fallen | S und Leertaste |
 | Werkzeug, Waffe, Bauteil wählen | Mausrad, 1 bis 9 |
 | Essen | Q |
-| Tasche und Craften | C |
+| Tasche und Craften | C öffnet, was zuletzt vorn war, I immer die Tasche |
 | Karte | M |
 | Auf der Karte | Ziehen oder WASD verschiebt, Mausrad oder + und − ändert den Maßstab, Leertaste geht zur Figur. 1 bis 6 wählt ein Zeichen, Klick oder E setzt es, Rechtsklick oder Entf löscht es. P blendet frühere Wasserstände ein und aus, X wischt Eddas Strich weg und zieht ihn nach, Tab geht durch die Knöpfe. |
 | Schlafen bis zur anderen Zeit | R am Bett |
-| Pause | Esc |
+| Pause | Esc, auch mitten im Gespräch. Allein steht dann die Welt, danach geht das Gespräch an derselben Stelle weiter. Nach einem Wechsel des Fensters bleibt das Pausenmenü offen, bis man weiterspielt. |
+| Fenster schließen | Esc. Diese Taste steht an jedem Knopf zum Schließen. |
+| Vollbild | Alt+Enter |
 | Tauchlicht an und aus | L |
 | Im Fenster | Tab wechselt zwischen Tasche und Craften, Pfeile wählen, E craftet oder nimmt in die Hand, 1 bis 9 legt auf die Schnellleiste, Entf nimmt herunter, G merkt einen Liebling, H heftet ein Rezept an, X wählt beim Craften die Menge, O ordnet die Tasche, K legt einen Fundort auf den Kompass, R sucht, N geht durch die Knöpfe. Die Figur läuft solange mit WASD. |
 
-- **Strg und Alt bleiben frei.** Im Browser schließt Strg+W das Fenster, und W hält man ständig. Fünfmal Umschalt ruft unter Windows eine Rückfrage auf, darum geht Ausweichen auch ohne diese Taste, und jede Taste ist umlegbar.
+- **Die Seite „Steuerung“ im Pausenmenü nennt jede Taste.** Ein Test vergleicht sie mit dem Code. Wer eine Taste einbaut, trägt sie dort ein.
+- **Strg und Alt bleiben frei,** nur Alt+Enter schaltet das Vollbild. Im Browser schließt Strg+W das Fenster, und W hält man ständig. Fünfmal Umschalt ruft unter Windows eine Rückfrage auf, darum geht Ausweichen auch ohne diese Taste, und jede Taste ist umlegbar.
 - **Leicht und schwer:** Beim Drücken holt die Figur aus. Früh loslassen schlägt leicht, halten schlägt schwer. So fühlt sich beides sofort an.
 - **Die Figur schaut zur Maus,** im Stehen, Laufen und Springen. Wer nach links läuft und nach rechts zielt, geht rückwärts, gleich schnell. Sie dreht sich erst, wenn die Maus deutlich auf der anderen Seite ist, damit sie nicht zappelt.
   - Wird die Maus 3 Sekunden nicht bewegt und keine Maustaste gehalten, schaut sie wieder dorthin, wohin sie läuft. Hat es ein Gegner auf sie abgesehen, bleibt der Blick bei der Maus. Wer nur mit Tastatur spielt, merkt also nichts davon.

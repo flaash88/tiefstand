@@ -4,10 +4,11 @@ import { dressArm, dressHips, dressLeg, type Limb, outfitOf, paintCap, trimChest
 import { Silhouette } from "../stilprobe/life";
 import { INK } from "../stilprobe/palette";
 import { Canvas, mix, smooth } from "../stilprobe/pixels";
+import { HULL_PLATE } from "../boss/trophies";
 import { BOAT_HOOK, HOOK_LENGTH } from "./boatHook";
 import { BUCKET, carried, HARPOON, OAR_BLADE, paintHeld, SALT_HAMMER } from "./gear";
-import { drawPlacing, drawRaising, drawRoping } from "./gadgetMoves";
-import { drawEating, drawFilling, drawHammer, drawHarpoon, drawOar, drawPouring } from "./moves";
+import { drawPlacing, drawPushing, drawRaising, drawRoping } from "./gadgetMoves";
+import { drawEating, drawFilling, drawHammer, drawHarpoon, drawOar, drawPlate, drawPouring } from "./moves";
 
 /**
  * Was die Figur im Kampf tut. Der Haken wird nicht geschwungen, sondern gestoßen: Beim Ausholen wandert er nach hinten, beim
@@ -174,7 +175,7 @@ function drawDash(look: PlayerLook, { hip, angle, legs, ghost, scarf }: Dash, ph
   const hand = turned(9, 5);
   const carry = carried(look.holds, "run", phase);
   // Der Eimer fliegt am Bügel waagrecht nach hinten, Hammer und Ruderblatt schleifen hinterher, alles andere zeigt nach vorn.
-  if (carry) paintHeld(canvas, { ...carry.held, ...(carry.held.item === BUCKET ? { angle: 1.75 } : carry.held.item === SALT_HAMMER || carry.held.item === OAR_BLADE ? { angle: 3.3, behind: 5 } : { angle: angle * 0.35, behind: carry.held.behind + 2 }) }, hand);
+  if (carry) paintHeld(canvas, { ...carry.held, ...(carry.held.item === BUCKET ? { angle: 1.75 } : carry.held.item === SALT_HAMMER || carry.held.item === OAR_BLADE ? { angle: 3.3, behind: 5 } : { angle: angle * 0.35, behind: carry.held.behind + 2 }) }, hand, look.fitted);
   const arm = new Silhouette();
   arm.limb(turned(7.5, 1), turned(6, 5), 1.4, 1.2);
   arm.limb(turned(6, 5), hand, 1.2, 0.9);
@@ -214,7 +215,7 @@ function drawHurt(look: PlayerLook): readonly PixelImage[] {
   });
 }
 
-const ATTACKS: Readonly<Record<ItemId, (action: Attack, look: PlayerLook, pose: PlayerPose) => readonly PixelImage[]>> = { [BOAT_HOOK]: drawAttack, [SALT_HAMMER]: drawHammer, [HARPOON]: drawHarpoon, [OAR_BLADE]: drawOar };
+const ATTACKS: Readonly<Record<ItemId, (action: Attack, look: PlayerLook, pose: PlayerPose) => readonly PixelImage[]>> = { [BOAT_HOOK]: drawAttack, [SALT_HAMMER]: drawHammer, [HARPOON]: drawHarpoon, [OAR_BLADE]: drawOar, [HULL_PLATE]: drawPlate };
 
 /** Bilder für `look.action`. `null`: Dafür gibt es noch keine eigene Haltung. */
 export function drawAction(pose: PlayerPose, look: PlayerLook): readonly PixelImage[] | null {
@@ -236,6 +237,8 @@ export function drawAction(pose: PlayerPose, look: PlayerLook): readonly PixelIm
       return drawRaising(action, { ...look, breathless: false });
     case "rope":
       return drawRoping(action, { ...look, breathless: false });
+    case "push":
+      return drawPushing(action, { ...look, breathless: false });
     case "dodge":
       return DASH.map((dash, i) => drawDash(look, dash, i / DASH.length));
     case "hurt":

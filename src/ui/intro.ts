@@ -30,7 +30,6 @@ export interface Intro {
 export interface IntroOptions {
   readonly game: GameHandle;
   readonly root: HTMLElement;
-  toggleFullscreen(): void;
   /** Genau einmal, egal ob zu Ende geschaut oder übersprungen. */
   readonly onDone: () => void;
   readonly sound?: SoundControls | undefined;
@@ -39,7 +38,7 @@ export interface IntroOptions {
 }
 
 /** Die Eröffnung, nur bei einem neuen Spiel. Sie endet genau in der Spielansicht, die unter ihr schon läuft. */
-export function createIntro({ game, root, toggleFullscreen, onDone, sound, locate, worldShown }: IntroOptions): Intro | null {
+export function createIntro({ game, root, onDone, sound, locate, worldShown }: IntroOptions): Intro | null {
   if (game.state.tick > 0) return null;
   // Ohne eigene Zeichenfläche für den Worker geht es gleich im Hafen los.
   if (!("transferControlToOffscreen" in HTMLCanvasElement.prototype)) return null;
@@ -47,7 +46,7 @@ export function createIntro({ game, root, toggleFullscreen, onDone, sound, locat
   const canvas = el("canvas", "intro-film");
   const line = el("p", "intro-line");
   line.style.opacity = "0";
-  const skipButton = button("skip", skip, skip, el("kbd", "", "Esc"));
+  const skipButton = button("skip", skip, skip, el("kbd", "", texts.bag.closeKey));
   const node = el("div", "intro waiting", canvas, line, skipButton);
   node.setAttribute("aria-label", lines.flat().join(" "));
   onTap(skipButton, finish);
@@ -157,8 +156,6 @@ export function createIntro({ game, root, toggleFullscreen, onDone, sound, locat
       if (code === "Tab") skipButton.focus();
       else if (code === "Escape" || isOnSkip) {
         if (!repeat) finish();
-      } else if (code === "KeyF") {
-        if (!repeat) toggleFullscreen();
       } else return PLAYS.test(code);
       return true;
     },

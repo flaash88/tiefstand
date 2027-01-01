@@ -80,9 +80,11 @@ export function dropFocus(): void {
 export function keepFocusIn(box: HTMLElement, isBack: boolean): boolean {
   const stops = [...box.querySelectorAll<HTMLElement>("button:enabled, input:enabled")].filter((part) => part.offsetParent !== null && part.tabIndex >= 0);
   const { activeElement } = document;
-  const [first, last] = isBack ? [stops.at(-1), stops[0]] : [stops[0], stops.at(-1)];
-  if (box.contains(activeElement) && activeElement !== last) return false;
-  first?.focus();
+  const ahead = isBack ? Node.DOCUMENT_POSITION_PRECEDING : Node.DOCUMENT_POSITION_FOLLOWING;
+  // Den Fokus kann auch ein Stück Text haben, das sich rollen lässt. Kommt danach kein Knopf mehr, geht es vorn weiter.
+  const isNextInside = activeElement !== null && box.contains(activeElement) && stops.some((stop) => (activeElement.compareDocumentPosition(stop) & ahead) !== 0 && !stop.contains(activeElement));
+  if (isNextInside) return false;
+  (isBack ? stops.at(-1) : stops[0])?.focus();
   return true;
 }
 

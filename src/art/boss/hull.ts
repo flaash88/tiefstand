@@ -9,7 +9,7 @@ import { at, TURN } from "../combat/beast";
  */
 
 /** Alte Farbe auf dem Holz, von Salz und Sonne fast weggewaschen. */
-const PAINT: Ramp = [0x16262c, 0x274148, 0x3f6163, 0x67857c, 0x9aac97];
+export const PAINT: Ramp = [0x16262c, 0x274148, 0x3f6163, 0x67857c, 0x9aac97];
 const soaked = (ramp: Ramp): Ramp => ramp.map((color) => mix(color, 0x0f3d46, 0.3));
 const WET_PAINT = soaked(PAINT);
 const WET_WOOD = soaked(WOOD);

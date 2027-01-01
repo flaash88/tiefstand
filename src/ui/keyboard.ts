@@ -11,7 +11,7 @@ const MOVE = {
 } as const;
 
 const ACTIONS: Readonly<Record<string, Action>> = { Space: "jump", KeyJ: "mine", KeyK: "build", KeyE: "interact", ShiftLeft: "dodge", ShiftRight: "dodge" };
-const TABS: Readonly<Record<string, BagTab>> = { KeyI: "carried", KeyC: "craft", KeyB: "build" };
+const TABS: Readonly<Record<string, BagTab>> = { KeyI: "carried", KeyC: "craft" };
 
 /** Wer diese Tasten nimmt, hat die rechte Hand nicht an der Maus. */
 const AUTO_AIM = new Set(["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "KeyJ", "KeyK"]);
@@ -30,7 +30,6 @@ export interface KeyboardOptions {
   close(): void;
   /** Taste 1 bis 9, gezählt ab 0. */
   pickSlot(index: number): void;
-  toggleFullscreen(): void;
   /** Q. */
   eat(): void;
   now(): number;
@@ -49,7 +48,7 @@ export interface Keyboard {
 }
 
 export function createKeyboard(target: Window, options: KeyboardOptions): Keyboard {
-  const { presses, talk, toggleBag, toggleChart, close, pickSlot, toggleFullscreen, eat, now, onUse, onAutoAim, onSteer } = options;
+  const { presses, talk, toggleBag, toggleChart, close, pickSlot, eat, now, onUse, onAutoAim, onSteer } = options;
   const isSecondTap = createDoubleTap(now);
   const held = new Set<string>();
   /** Losgelaufen, während noch etwas anderes die Tasten hatte, etwa die Eröffnung. Danach muss man nicht neu drücken. */
@@ -68,7 +67,7 @@ export function createKeyboard(target: Window, options: KeyboardOptions): Keyboa
     const action = ACTIONS[code];
     const tab = TABS[code];
     const slot = /^(?:Digit|Numpad)([1-9])$/.exec(code)?.[1];
-    if (!MOVE_KEYS.has(code) && !action && !tab && !slot && code !== "Escape" && code !== "KeyF" && code !== "KeyQ" && code !== "KeyM") return;
+    if (!MOVE_KEYS.has(code) && !action && !tab && !slot && code !== "Escape" && code !== "KeyQ" && code !== "KeyM") return;
     event.preventDefault();
     // Beim Halten schickt der Browser den Druck immer wieder. Es zählt nur der erste.
     if (event.repeat) {
@@ -79,7 +78,6 @@ export function createKeyboard(target: Window, options: KeyboardOptions): Keyboa
     if (AUTO_AIM.has(code)) onAutoAim();
     if (action) presses.press(action, code);
     else if (slot) pickSlot(Number(slot) - 1);
-    else if (code === "KeyF") toggleFullscreen();
     else if (code === "KeyQ") eat();
     else if (code === "KeyM") toggleChart();
     else if (tab) toggleBag(tab);

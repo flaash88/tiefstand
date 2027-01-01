@@ -100,6 +100,8 @@ function createMaterials(game: GameHandle, tooltip: Tooltip) {
   const rest = el("span", "chip hidden", el("span", "", texts.hud.rest.sign));
   tooltip.attach(rest, () => [el("strong", "", texts.hud.rest.title), el("p", "", texts.hud.rest.where)]);
   const strip = el("div", "chips", ...entries.map(({ chip }) => chip), rest);
+  // Ein Schild, das seinen Platz wechselt, spielte sonst sein altes Hüpfen noch einmal ab.
+  strip.addEventListener("animationend", ({ target }) => target instanceof Element && target.classList.remove("bump"));
   const gains = el("div", "gains");
   const node = el("div", "materials", strip, gains);
   let seen: PlayerState["inventory"] | null = null;

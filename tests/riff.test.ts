@@ -706,6 +706,11 @@ describe("Frühes Öffnen der Schleuse", () => {
     expect(status(resumed, director)).toMatchObject({ status: "done", step: null });
     expect(isPresent(resumed.state(), object("direktor-im-hafen"))).toBe(true);
 
+    use(resumed, "direktor-im-hafen");
+    resumed.command("a", { type: "chooseInDialog", dialog: "direktor-im-hafen", node: "becken", choice: "beleidigen" });
+    expect(resumed.state().progress.decisions["direktor-beleidigt"]).toBe("ja");
+    endDialogs(resumed);
+
     const message = reef.texts.messages.find(({ id }) => id === `gegenzug-auf-${choice}`);
     if (!message) throw new Error("Gegenzug fehlt in den Funksprüchen");
     expect(chessWait).toEqual({ on: "hour", hour: 19 });
@@ -812,5 +817,28 @@ describe("Kleine Veränderung im Pegelhaus", () => {
     const game = testGame(reef);
     game.run(untilMorning + 2);
     expect(isPresent(game.state(), stool)).toBe(false);
+  });
+});
+
+describe("Herr Direktor erinnert sich", () => {
+  it.each(["gruessen", "weiter", "beleidigen"])("speichert die Bemerkung nur bei der passenden Wahl: %s", choice => {
+    const game = testGame(reef, [SOLO_PLAYER]);
+    const talk = (answer: string) => {
+      const { x, y } = object("direktor-riffbecken");
+      game.patchPlayer(SOLO_PLAYER, { position: { x: x + 0.5, y: y + 1 } });
+      game.press(SOLO_PLAYER, { interact: true });
+      game.command(SOLO_PLAYER, { type: "chooseInDialog", dialog: "direktor-nass", node: "becken", choice: answer });
+      const reply = game.state().dialogs[0];
+      if (reply) game.command(SOLO_PLAYER, { type: "advanceDialog", dialog: reply.dialog, node: reply.node });
+      expect(game.rejections()).toEqual([]);
+    };
+    talk(choice);
+    expect(game.state().progress.decisions["direktor-beleidigt"]).toBe(choice === "beleidigen" ? "ja" : undefined);
+    talk("beleidigen");
+    talk("gruessen");
+    const loaded = readSave(writeSave(game.state(), "2027-01-01T10:00:00.000Z"), reef);
+    if (!("state" in loaded)) throw new Error(loaded.problem);
+    expect(loaded.state.progress.decisions["direktor-beleidigt"]).toBe("ja");
+    expect(loaded.state.progress.memories?.filter(m => m.decision === "direktor-beleidigt")).toHaveLength(1);
   });
 });
