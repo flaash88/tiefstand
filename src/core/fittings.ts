@@ -2,7 +2,7 @@ import type { BuiltTile, GameContent, GameState, MapObject, PlayerId, PlayerStat
 import { builderOf } from "./bossArena";
 import { holdsBundle } from "./bundles";
 import { EPSILON } from "./geometry";
-import { aimedObject, gapTo, middleDistance, nearbyObject } from "./objects";
+import { aimedObject, gapTo, middleDistance, nearestObject } from "./objects";
 import { reachesPlaced } from "./placed";
 import { nearbyRestPlace } from "./resting";
 import { canReachTo } from "./sight";
@@ -73,11 +73,12 @@ export interface Usable {
 
 /** Was `interact` gerade benutzt, höchstens eines davon: worauf man zeigt, sonst was am nächsten ist. */
 export function nearbyUsable(content: GameContent, state: GameState, world: World, player: PlayerState): Usable {
-  const object = nearbyObject(content, state, world, player);
+  const aimed = aimedObject(content, state, world, player);
+  const object = aimed ?? nearestObject(content, state, world, player);
   const fitting = nearbyFitting(content, world, player);
   const storage = nearbyStorage(content, state, world, player);
   const none: Usable = { object: null, fitting: null, storage: null };
-  if (object && aimedObject(content, state, world, player)) return { ...none, object };
+  if (aimed) return { ...none, object: aimed };
   if (storage?.isAimed) return { ...none, storage };
   if (fitting?.isAimed) return { ...none, fitting };
   const far = Infinity;
@@ -87,6 +88,9 @@ export function nearbyUsable(content: GameContent, state: GameState, world: Worl
   if (toFitting === nearest && toObject !== nearest) return { ...none, fitting };
   const isObject = toObject === nearest;
   if (isObject && object?.kind !== "prop") return { ...none, object };
+  // Aufheben geht vor Ansehen: Danach ist es weg, ansehen kann man weiter.
+  const pickup = isObject ? nearestObject(content, state, world, player, "pickup") : null;
+  if (pickup) return { ...none, object: pickup };
   // Ein Rastplatz gleich neben der Truhe oder etwas zum Ansehen soll erreichbar bleiben, auch ohne Maus.
   const place = nearbyRestPlace(content, state, world, player);
   if (place && middleDistance(player, place, content.tuning.player) < nearest) return none;
