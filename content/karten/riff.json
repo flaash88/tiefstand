@@ -23,10 +23,10 @@
     "................................................H..==========H===..H....................................",
     "................................................H############H.##..H....................................",
     "...............................................##############H.####H....................................",
-    "............................#H......H#.........##############H.####H....................................",
-    "............................#H......H#.......################H.#####K...................................",
-    "............................#H......H#.......################H.######aa.................................",
-    "............................##########.....KK################H.######KC.................................",
+    "..................................#H..H#.......##############H.####H....................................",
+    "..................................#H..H#.....################H.#####K...................................",
+    "..................................######.....################H.######aa.................................",
+    "...........................................KK################H.######KC.................................",
     "........................................aaa##################H.########.................................",
     "........................................KKK##################H.########.K...............................",
     "........................................#####################H.#######..K......########.................",
@@ -78,9 +78,9 @@
     {"id": "warmer-stein", "kind": "prop", "x": 84, "y": 25, "look": "warm-stone", "usable": true, "when": [{"is": "sluiceOpened", "sluice": "riffschleuse"}]},
     {"id": "kalk-an-der-rippe-west", "kind": "pickup", "x": 55, "y": 22, "contents": {"item": "limestone", "count": 1}},
     {"id": "kalk-an-der-rippe-ost", "kind": "pickup", "x": 56, "y": 22, "contents": {"item": "limestone", "count": 1}},
-    {"id": "eddas-handrad", "kind": "wheel", "x": 28, "y": 10, "basin": {"x": 29, "y": 11, "width": 8, "height": 3}, "seconds": 4},
-    {"id": "eddas-fund", "kind": "pickup", "x": 32, "y": 13, "contents": {"item": "limestone", "count": 2}, "when": [{"is": "basin", "wheel": "eddas-handrad", "stands": "empty"}]},
-    {"id": "eddas-grundel", "kind": "prop", "x": 34, "y": 13, "look": "stranded-goby", "usable": false, "when": [{"is": "basin", "wheel": "eddas-handrad", "stands": "empty"}]},
+    {"id": "eddas-handrad", "kind": "wheel", "x": 34, "y": 10, "basin": {"x": 35, "y": 11, "width": 4, "height": 2}, "seconds": 4},
+    {"id": "eddas-fund", "kind": "pickup", "x": 36, "y": 12, "contents": {"item": "limestone", "count": 2}, "when": [{"is": "basin", "wheel": "eddas-handrad", "stands": "empty"}]},
+    {"id": "eddas-grundel", "kind": "prop", "x": 37, "y": 12, "look": "stranded-goby", "usable": false, "when": [{"is": "basin", "wheel": "eddas-handrad", "stands": "empty"}]},
     {"id": "kiste", "kind": "pickup", "x": 45, "y": 11, "contents": {"item": "driftwood", "count": 6}},
     {"id": "treibholz-ost", "kind": "pickup", "x": 72, "y": 15, "contents": {"item": "driftwood", "count": 19}},
     {"id": "wrackblech-west", "kind": "pickup", "x": 33, "y": 19, "contents": {"item": "scrap-metal", "count": 4}},
@@ -99,7 +99,7 @@
 
   ],
   "zones": [
-    {"id": "eddas-becken", "kind": "core", "x": 28, "y": 10, "width": 10, "height": 5, "keepsWater": true},
+    {"id": "eddas-becken", "kind": "core", "x": 34, "y": 10, "width": 6, "height": 4, "keepsWater": true},
     {"id": "kalkruecken-baugrund", "kind": "work", "x": 116, "y": 18, "width": 49, "height": 12, "tiles": ["limestone", "planks", "ladder"]}
   ]
 }

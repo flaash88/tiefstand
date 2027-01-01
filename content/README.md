@@ -169,3 +169,16 @@ dass sie für jede bereits spielbare Art und die ersten beiden Beuterezepte der 
 Der Schutz wird in Prozentpunkten addiert. Ein Satz kostet sechs Segeltuch und vier Algenfasern.
 Die Rechnung für zwei enthält auch zwei Suppen und zwei Hangklemmen. Die Mütze und die Jacke
 brauchen für die Probe im Spiel noch Salzsturm und Unterwassergefahren.
+
+## Eddas Becken und Vorbereitung im Riff (K13)
+
+Westlich der Hafenkiste schwimmt man durch Eddas Becken zum Handrad. Die Leitern an beiden
+Seiten führen auch nach dem Leeren hinaus. Ganz unten kommen zwei Kalk und ein kleiner Fisch
+zum Vorschein. Der Fisch verschwindet beim Füllen. Der Fund lässt sich nur einmal aufheben.
+Die Öffnung unter dem Becken bleibt zwei Felder hoch, damit man das Wrackblech auch trocken erreicht.
+
+Drei Bauproben vor dem Absenken, jeweils mit demselben Weg ohne Vorbereitung verglichen:
+
+- Drei Planken über dem Restsee am Kielbogen (x 14 bis 16, y 27) halten die Füße trocken.
+- Fünf Leitern an der Westkante der Stufe (x 18, y 25 bis 21) sparen den Umweg zur anderen Seite.
+- Zwei Planken östlich der Algen (x 71, y 14 und 13) schließen die Mulde. Die Algen bleiben grün.

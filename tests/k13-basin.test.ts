@@ -27,8 +27,8 @@ it("lässt am selben Grund schwimmen und laufen, ohne Gegner oder doppelte Funde
     g.run(wheel.seconds);
   };
   const cross = (wet: boolean) => {
-    stand(g, 35, find.y + 1);
-    g.runUntil(() => g.player().position.x < 31, { a: { moveX: -1 } });
+    stand(g, wheel.basin.x + wheel.basin.width - 1, find.y + 1);
+    g.runUntil(() => g.player().position.x < find.x + 0.1, { a: { moveX: -1 } });
     expect(isSwimming(g.player(), g.world(), reef.tuning.player)).toBe(wet);
     expect(g.world().isWet(find.x, find.y)).toBe(wet);
   };
@@ -43,7 +43,7 @@ it("lässt am selben Grund schwimmen und laufen, ohne Gegner oder doppelte Funde
   stand(g, find.x, find.y + 1);
   g.press("a", { interact: true });
   expect(g.counts().limestone).toBe(2);
-  for (const x of [29, 36]) {
+  for (const x of [wheel.basin.x, wheel.basin.x + wheel.basin.width - 1]) {
     stand(g, x, find.y + 1);
     g.runUntil(() => g.player().position.y <= 11.1, { a: { moveY: -1 } });
   }

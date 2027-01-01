@@ -472,9 +472,7 @@ describe("Pflichtmaterial und Fortschritt", () => {
     expect(game.counts()).toEqual({});
     const cache = object("wrackblech-west");
     if (cache.kind !== "pickup") throw new Error("Wrackblech-Fund fehlt");
-    follow(game, "Am Becken vorbei", { moveX: -1 }, () => xOf(game) <= 27.5);
-    follow(game, "Unter die Beckenmauer", { moveY: 1 }, () => yOf(game) >= 18);
-    follow(game, "Über das Wrackblech", { moveX: 1 }, () => xOf(game) >= cache.x + 0.3);
+    follow(game, "Westlich an Eddas Becken vorbei", { moveX: -1 }, () => xOf(game) <= cache.x + 0.55);
     follow(game, "Wrackblech am Riffhang", { moveY: 1 }, () => game.focus().nearbyObject === cache.id);
     game.press("a", { interact: true });
     expect(game.counts()[cache.contents.item]).toBe(cache.contents.count);

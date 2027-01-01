@@ -12,6 +12,7 @@ import { art } from "../index";
 import { HOUSE, LEVER_COLUMN } from "../stilprobe/harbor";
 import { SUN } from "../stilprobe/palette";
 import funk from "../../../content/texte/funk.json";
+import { basinScenery } from "./basin";
 import { isPouring } from "./draining";
 import { FAR_FOLLOW, FAR_WIDTH } from "./layers";
 import { loopClouds } from "./loops";
@@ -413,7 +414,10 @@ describe("Kulissen", () => {
   });
 
   it("Kulissen dieser Karte tauchen auf keiner anderen auf", () => {
-    expect(landscape.scenery({ ...map, id: "woanders" })).toEqual([]);
+    // Nur die Handräder der übergebenen Karte bringen ihre eigenen Kulissen mit.
+    const other = { ...map, id: "woanders" };
+    expect(landscape.scenery(other)).toEqual(basinScenery(other));
+    expect(landscape.scenery({ ...other, objects: [] })).toEqual([]);
   });
 
   it("alles, was man benutzen oder aufheben kann, hat ein eigenes Bild oder eine Kulisse an seiner Stelle", () => {
