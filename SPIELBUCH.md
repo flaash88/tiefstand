@@ -393,6 +393,9 @@ Das meiste baut man ab. Je Stufe verlangt mindestens ein Stoff einen eigenen Han
 - **C öffnet ein Fenster mit zwei Reitern:** Tasche und Craften. Die Tasche zeigt alles, was man dabei hat, in denselben Gruppen wie das Craften und dazu Material, mit Menge, Beschreibung und wofür man es braucht.
 - **Was nur in etwas anderem steckt, ist Material,** auch wenn man es craftet, etwa die Halterung für die Schleuse. Bauteile sind nur Dinge, die man hinstellt.
 - **Sechs Plätze um die Figur,** von Anfang an sichtbar und leer: Kopf, Brust, Beine und Füße, dazu Luft und Licht. Was wohin gehört, steht in Abschnitt 9 unter „Rüstung“.
+  - *Ein Klick auf einen Platz* zeigt, was hineinpasst: zuerst, was man trägt, dann, was in der Tasche liegt, dann, was man craften könnte und was dafür fehlt. Was man noch nicht kennt, steht als „Noch unbekannt“ da.
+  - *E oder Rechtsklick* zieht das Oberste an oder legt es ab. Trägt und hat man nichts, führt E zum Rezept.
+  - *Nur mit Tastatur:* Von der ersten Reihe der Tasche geht es mit dem Pfeil hinauf zu den Plätzen.
 - **Die Schnellleiste füllt man selbst:** Ding aus Tasche oder Craften auf einen Platz ziehen, oder darüberfahren und die Zahl drücken. Zeigt die Maus auf nichts, gilt das gewählte Ding, so geht es auch nur mit Tastatur. Entf nimmt es wieder herunter. Plätze tauscht man durch Ziehen, hinausziehen leert den Platz, das Ding bleibt in der Tasche. Platz 1 bis 3 nehmen nur Werkzeug, Nahkampf und Fernwaffe, 4 bis 9 alles, was man in die Hand nehmen, bauen oder essen kann.
 - **Neues legt sich selbst in den ersten freien Platz,** bis man die Leiste einmal selbst geordnet hat.
 - **Ordnung ohne Arbeit:** Suchfeld in Tasche und Truhe. Zu zweit und an Truhen dazu: Umschalt-Klick verschiebt, Rechtsklick nimmt die Hälfte. Ein **Stern** schützt ein Ding davor, eingeräumt oder zugeworfen zu werden. Ab der dritten Truhe gibt es „In alle nahen Truhen einräumen“.
@@ -660,7 +663,7 @@ Bett, Tisch, Stuhl, Bank, Regal, Teppich, Vorhang, Bild, Ofen, Kessel, Blumenkas
 
 **Moll** hängt auf Wunsch ein Glöckchen ans Stolpertau, dann hört man es auch von weit weg. Ohne ihn liegt der Bauplan in Stufe 3.
 
-**Abfangen, genauer:** Linke Maustaste halten, nach 0,3 s steht das Ruderblatt quer. Es fängt genau einen Angriff ab, auch Spucke, und nur von vorn. Der Gegenschlag kommt im selben Augenblick und trifft nur den Angreifer, wenn er in Reichweite ist. Der Angriff ist damit vorbei, und der Gegner steht so offen da, als hätte er danebengeschlagen. Kommt nichts, hat man umsonst gewartet und schwingt 0,35 s nach. Der zweite Angreifer trifft immer.
+**Abfangen, genauer:** Linke Maustaste halten, nach 0,18 s steht das Ruderblatt quer. Bei der trockenen Krabbe bleiben rund 0,32 s zum Reagieren. Es fängt genau einen Angriff ab, auch Spucke, und nur von vorn. Der Gegenschlag kommt im selben Augenblick und trifft nur den Angreifer, wenn er in Reichweite ist. Der Angriff ist damit vorbei, und der Gegner steht so offen da, als hätte er danebengeschlagen. Kommt nichts, hat man umsonst gewartet und schwingt 0,35 s nach. Der zweite Angreifer trifft immer.
 
 **Fünf Waffen und Hilfsmittel findet man, statt sie zu craften:** Ruderblatt, Nietzange, Rettungsring, Nebelhorn und Kippkübel. Jeder Fund ist sicher da, hängt nicht vom Zufall ab und bleibt nach jeder Schleuse erreichbar. Zu zweit bekommt ihn jeder. Niemand sagt, wo er liegt.
 

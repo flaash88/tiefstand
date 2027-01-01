@@ -10,7 +10,7 @@ import { loadWorld } from "./engine/content";
 import { withDayLength } from "./engine/dayLength";
 import { createDisplay } from "./engine/display";
 import { startEngine, type Engine } from "./engine/engine";
-import { createPainter } from "./engine/landscape/painter";
+import { brushOf, createPainter } from "./engine/landscape/painter";
 import { watchPresence } from "./engine/presence";
 import { listenForPractice } from "./engine/practice/practiceKeys";
 import { showPracticePanel } from "./engine/practice/practicePanel";
@@ -35,11 +35,11 @@ function element(id: string): HTMLElement {
 // Ganz am Anfang: Bis die Maler bereit sind, dauert es, und auf ihr erstes Bild wartet alles.
 /** Einer reicht oft, aber nach dem Abbauen sollen mehrere Blöcke zugleich fertig werden. Ein Kern bleibt fürs Spiel frei. */
 const painters = Math.min(3, Math.max(1, navigator.hardwareConcurrency - 1));
-const { landscape } = art;
+const brush = brushOf(art);
 const painter =
-  landscape &&
+  brush &&
   createPainter(
-    landscape,
+    brush,
     Array.from({ length: painters }, () => new Worker(new URL("./painter.worker.ts", import.meta.url), { type: "module" })),
   );
 

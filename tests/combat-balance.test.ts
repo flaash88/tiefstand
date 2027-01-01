@@ -116,9 +116,9 @@ if (import.meta.env.VITE_TIEFSTAND_KAMPFPROBE === "1") {
 }
 
 describe("K7: Kampfprobe", () => {
-  it("spielt drei Waffen gegen drei Gegner in jeder Ausrüstung durch", () => {
+  it("spielt vier Waffen gegen drei Gegner in jeder Ausrüstung durch", () => {
     expect(species).toHaveLength(3);
-    expect(weapons).toHaveLength(3);
+    expect(weapons.map(({ id }) => id).toSorted()).toEqual(["boat-hook", "harpoon", "oar-blade", "salt-hammer"]);
     for (const duel of duels) {
       const context = `${duel.profile}: ${duel.weapon} / ${duel.enemy}`;
       // Gegen eine intakte Kruste braucht eine ungeeignete Waffe Zeit. Mit dem Eimer im Gepäck bleibt sie brauchbar.
@@ -127,7 +127,9 @@ describe("K7: Kampfprobe", () => {
     }
     const winners = profiles.flatMap(({ name }) => species.map(({ id }) =>
       duels.filter(({ profile, enemy }) => profile === name && enemy === id).toSorted((a, b) => a.seconds - b.seconds)[0]?.weapon));
-    expect(new Set(winners)).toEqual(new Set(weapons.map(({ id }) => id)));
+    // Beim reinen Angriff bleiben die drei bisherigen Waffen je einmal vorn.
+    // Den Vorteil des Ruderblatts gegen einen angekündigten Angriff prüft k10-oar.test.ts mit Gegner-KI.
+    expect(new Set(winners)).toEqual(new Set(["boat-hook", "harpoon", "salt-hammer"]));
   });
 
   it("behält schnelle Waffen und halbiert den Schaden an intakter Kruste", () => {

@@ -1,4 +1,4 @@
-import type { GameState, LandscapeArt, MapFile, MapObject, SceneryDef, Vec2 } from "../../contracts";
+import { TILE_SIZE, type GameState, type LandscapeArt, type MapFile, type MapObject, type SceneryDef, type Vec2 } from "../../contracts";
 import { gazeOf } from "../../core/talks";
 import type { World } from "../../core/world";
 
@@ -35,4 +35,23 @@ export function isSceneryShown(
   if (only === undefined) return true;
   // Was schwimmt, liegt beim Absenken zwischen den Feldern. Dort zählt der genaue Punkt, sonst das ganze Feld.
   return world.isWetBehind(x, floats ? y + surfaceY - 0.01 : Math.ceil(y) - 1) === (only === "wet");
+}
+
+/** Wo das Wasser im Becken dieser Kulisse steht. `share`: 0 ist voll, 1 ist leer. `null`: Sie hängt an keinem. */
+export function basinOf({ basin }: SceneryDef, state: GameState, objects: readonly MapObject[], world: Pick<World, "isWet">): { readonly drop: number; readonly share: number } | null {
+  const wheel = basin && objects.find(({ id }) => id === basin.wheel);
+  if (wheel?.kind !== "wheel") return null;
+  const { x, y, width, height } = wheel.basin;
+  const known = state.water.basins?.find(({ wheel: id }) => id === wheel.id)?.surfaceY ?? y;
+  // Steht das Wasser still, zählt, was wirklich da ist: Es kann ausgelaufen sein, oder es hat geregnet.
+  const isWetRow = (row: number) => Array.from({ length: width }, (_, i) => x + i).some((column) => world.isWet(column, row));
+  const still = Array.from({ length: height }, (_, i) => y + i).find(isWetRow) ?? y + height;
+  const drop = (Number.isInteger(known) ? still : known) - y;
+  return { drop, share: drop / height };
+}
+
+/** Das Bild sinkt mit dem Wasser. Unten bleibt weg, was unter das Becken hinausragt. */
+export function sinkWith(drop: number, height: number, snap: (value: number) => number): { readonly down: number; readonly visible: number } {
+  const down = snap(drop * TILE_SIZE);
+  return { down, visible: Math.max(0, height - down) };
 }

@@ -1,10 +1,9 @@
-import type { GameHandle, ItemDef, ItemId, PlayerState, RecipeId, StationId, WornSlot } from "../contracts";
-import { art } from "../art";
+import type { GameHandle, ItemDef, ItemId, PlayerState, RecipeId, StationId } from "../contracts";
 import { drawItem } from "../art/icons";
 import texts from "../../content/texte/oberflaeche.json";
 import { slotOf, wornAt } from "../core/clothes";
 import { isPresent } from "../core/objects";
-import { almostReady, carriedGroups, isAtHand, lootToShow, sorted, SORTS, stepped, usesOf, type Almost, type Sort, type Step, type Use } from "./carried";
+import { almostReady, carriedGroups, isAtHand, lootToShow, sorted, SORTS, usesOf, type Almost, type Sort, type Step, type Use } from "./carried";
 import { button, el, onRightClick, onTap, replay, setText, sizedArt } from "./dom";
 import { createDot } from "./dot";
 import { factsOf, hardnessOf } from "./facts";
@@ -14,9 +13,11 @@ import { NOTE_MS } from "./note";
 import type { Page, PageTools } from "./page";
 import { fits, placeOf, PLACES } from "./places";
 import type { Group } from "./recipes";
+import { createSelfie } from "./selfie";
 import { createSpots, factNodes, fill, itemArt, lackText, markButton, partTitle, piece, trim } from "./sheet";
-import { drawPlace, drawSign, drawWorkplace, shadeOf, type WearSlot } from "./signs";
+import { drawPlace, drawSign, drawWorkplace, shadeOf } from "./signs";
 import { costView, countOf, crafterOf, isSingle, itemDef, itemName, ownPlayer, recipeView } from "./views";
+import { fittingsFor, hasVeiled, LEFT, RIGHT, wandered, WEAR_SLOTS, type Fitting, type WearSlot } from "./wardrobe";
 
 /** Immer dieselbe leere Liste, sonst sähe es in jedem Bild nach einer Änderung aus. */
 const NONE: readonly StationId[] = [];
@@ -24,9 +25,8 @@ const DULL = [203, 178, 135] as const;
 /** Der zweite Klick auf dasselbe Ding nimmt es in die Hand, wenn er so schnell kommt. */
 const DOUBLE_MS = 400;
 const STEPS: Readonly<Record<string, Step>> = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", ArrowDown: "down", Home: "first", End: "last" };
-const LEFT: readonly WearSlot[] = ["helmet", "jacket"];
-const RIGHT: readonly WearSlot[] = ["air", "light"];
-const WORN: Readonly<Record<WearSlot, WornSlot>> = { helmet: "head", jacket: "chest", air: "air", light: "light" };
+/** Hält Wort, Zahl und Einheit in einer Zeile. */
+const HARD_SPACE = "\u00a0";
 /** So viele Felder stehen in einer Reihe. */
 const COLUMNS = 5;
 /** Höchstens so viel ist „fast beisammen“, wenn unten Platz dafür ist. */
@@ -61,6 +61,10 @@ export interface ShowCraft {
   station(id: StationId): void;
 }
 
+const middleOf = (spot: HTMLElement | undefined) => {
+  const { left, top, width, height } = spot?.getBoundingClientRect() ?? new DOMRect();
+  return { x: left + width / 2, y: top + height / 2 };
+};
 const isCrowded = (list: HTMLElement) => list.scrollHeight > list.clientHeight + 1;
 
 const useRow = (picture: HTMLElement, name: string, need: number | null, open?: () => void, stand = "") => {
@@ -76,6 +80,8 @@ const useRow = (picture: HTMLElement, name: string, need: number | null, open?: 
 export function createBagPage(game: GameHandle, { tooltip, hands, hotbar, memory, guide, news, search, close, isShown }: PageTools, showCraft: ShowCraft): Page {
   const { content } = game;
   let selected: ItemId | null = null;
+  /** Dieser Platz um die Figur ist gewählt. Dann gilt `selected` erst wieder, wenn man in die Tasche zurückgeht. */
+  let chosen: WearSlot | null = null;
   let shown: readonly ItemId[] = [];
   let seen: readonly unknown[] = [];
   let arranged = "";
@@ -119,29 +125,36 @@ export function createBagPage(game: GameHandle, { tooltip, hands, hotbar, memory
 
   /* ---- Die eigene Figur ---- */
 
-  const slots = [...LEFT, ...RIGHT].map((slot) => {
+  const slots = WEAR_SLOTS.map((slot) => {
     const { name, empty } = texts.carried.wear[slot];
-    const node = button("cell wear keyed", name);
+    const node = button("cell wear", name);
+    node.tabIndex = -1;
     let item: ItemId | null = null;
-    onTap(node, () => item !== null && select(item));
-    tooltip.attach(node, () => [el("strong", "", name), el("p", "", item === null ? empty : itemName(content, item))]);
+    onTap(node, () => choose(slot));
+    onRightClick(node, () => {
+      choose(slot);
+      useFitting(false);
+    });
+    // Beim gewählten Platz steht rechts schon alles. Der Hinweis läge nur über dem Nachbarn.
+    tooltip.attach(node, () => (slot === chosen ? [] : [el("strong", "", name), el("p", "", item === null ? empty : itemName(content, item))]));
     const show = (next: ItemId | null) => {
       if (next === item && node.childElementCount > 0) return;
       item = next;
       node.replaceChildren(next === null ? sizedArt(drawPlace(slot), "picture") : icon(next));
       node.classList.toggle("free", next === null);
+      node.setAttribute("aria-label", next === null ? name : `${name}: ${itemName(content, next)}`);
     };
-    return { slot, show, node: el("div", "slot-of", node, el("small", "", name)) };
+    return { slot, show, button: node, node: el("div", "slot-of", node, el("small", "", name)) };
   });
   const flank = (side: readonly WearSlot[]) => el("div", "flank", ...slots.filter(({ slot }) => side.includes(slot)).map(({ node }) => node));
   const life = el("b");
   const air = el("b");
-  const [figure] = art.drawPlayer("idle", { slot: Math.max(0, game.state.players.findIndex(({ id }) => id === game.localPlayer)), local: true });
+  const selfie = createSelfie(game);
   const who = el(
     "div",
     "who",
     flank(LEFT),
-    el("div", "stand", ...(figure ? [sizedArt(figure, "me")] : []), el("div", "ground")),
+    el("div", "stand", selfie.node, el("div", "ground")),
     flank(RIGHT),
     el("div", "numbers-of", el("span", "", life, ` ${texts.carried.life}`), el("span", "", air, ` ${texts.carried.air}`)),
   );
@@ -237,6 +250,7 @@ export function createBagPage(game: GameHandle, { tooltip, hands, hotbar, memory
 
   /** Gewählt ist immer etwas, das zu sehen ist. Ist das Letzte davon weg, rückt das Nächste nach. */
   function settle(before: readonly ItemId[], isRevealed: boolean): void {
+    if (chosen !== null) return choose(chosen);
     // Wer nur zusieht oder weiterblättert, dem rutscht die Liste nicht weg.
     if (selected !== null && shown.includes(selected)) {
       const wasGuess = isGuess;
@@ -367,8 +381,69 @@ export function createBagPage(game: GameHandle, { tooltip, hands, hotbar, memory
     );
   }
 
+  /* ---- Der gewählte Platz ---- */
+
+  const slotPortrait = el("div", "portrait");
+  const slotTitle = el("strong", "name");
+  const slotWords = el("p");
+  const fitting = el("div", "used-for");
+  const fitLabel = el("span");
+  const fitButton = button("make keyed ready", "", el("kbd", "", texts.desk.keys.use), fitLabel);
+  onTap(fitButton, () => useFitting());
+  const fitHint = el("p", "hint", texts.carried.sameByClick);
+  const fitAct = el("div", "act", fitButton, fitHint);
+  const slotDetail = el("div", "detail hidden", el("div", "about", slotPortrait, el("div", "", slotTitle, slotWords)), fitting, fitAct);
+
+  const fittings = (slot: WearSlot) => fittingsFor(known(), slot, ownPlayer(game), crafterOf(game), inHarbor, stations());
+  /** E nimmt das Oberste: ablegen, anziehen oder nachsehen, was es kostet. */
+  function useFitting(canLeave = true): void {
+    const [first] = chosen === null ? [] : fittings(chosen);
+    if (!first) return;
+    if (first.kind !== "recipe") hands.use(first.item);
+    else if (canLeave) showCraft.recipe(first.recipe.id);
+  }
+  const fittingStand = (fit: Fitting) => {
+    if (fit.kind !== "recipe") return texts.carried[fit.kind === "worn" ? "worn" : "owned"];
+    return fit.status === "missingItems" ? lackText(content, fit.missing) : texts.carried.uses[fit.status];
+  };
+  function describeSlot(slot: WearSlot): void {
+    const all = fittings(slot);
+    const [first] = all;
+    const worn = first?.kind === "worn" ? first.item : null;
+    const isVeiled = hasVeiled(content, slot, guide.unveiled().veiled);
+    const { name, empty } = texts.carried.wear[slot];
+    setText(slotTitle, name);
+    setText(slotWords, worn === null ? empty : (content.texts.items[worn]?.description ?? ""));
+    const pictured = `${slot} ${worn}`;
+    if (slotPortrait.dataset.shown !== pictured) {
+      slotPortrait.dataset.shown = pictured;
+      slotPortrait.classList.toggle("free", worn === null);
+      slotPortrait.replaceChildren(worn === null ? sizedArt(drawPlace(slot), "picture") : icon(worn));
+      slotDetail.scrollTop = 0;
+    }
+    const rows = all.map((fit) => ({ ...fit, stand: fittingStand(fit), does: factsOf(content, ownPlayer(game), fit.item).rows.map(({ label, text }) => `${label}${HARD_SPACE}${text.replace(" ", HARD_SPACE)}`).join(", ") }));
+    fill(fitting, [slot, isVeiled, rows], () => [
+      partTitle(texts.carried.fits, ...(rows.length > 0 ? [el("kbd", "", texts.desk.keys.next)] : [])),
+      ...rows.map((fit) => {
+        const row = useRow(icon(fit.item), itemName(content, fit.item), null, () => (fit.kind === "recipe" ? showCraft.recipe(fit.recipe.id) : reveal(fit.item)), fit.does);
+        row.children[1]?.append(el("small", fit.kind === "worn" || (fit.kind === "recipe" && isAtHand(fit)) ? "bright" : "", fit.stand));
+        return row;
+      }),
+      ...(isVeiled ? [useRow(sizedArt(shadeOf(drawPlace(slot)), "picture"), texts.desk.shade, null, undefined, texts.desk.laterAbout)] : []),
+      ...(rows.length === 0 && !isVeiled ? [el("p", "none", texts.carried.nothingFits)] : []),
+    ]);
+    fitAct.classList.toggle("hidden", !first);
+    if (!first) return;
+    const label = first.kind === "recipe" ? texts.carried.showRecipe : texts.carried.use[first.kind === "worn" ? "undress" : "wear"];
+    setText(fitLabel, label);
+    fitButton.setAttribute("aria-label", `${itemName(content, first.item)}: ${label}`);
+    fitHint.classList.toggle("hidden", first.kind === "recipe");
+  }
+
   function describe(): void {
-    detail.classList.toggle("hidden", selected === null);
+    slotDetail.classList.toggle("hidden", chosen === null);
+    detail.classList.toggle("hidden", chosen !== null || selected === null);
+    if (chosen !== null) return describeSlot(chosen);
     if (selected === null) return;
     describeThing(selected);
     trim(detail, [others]);
@@ -454,19 +529,47 @@ export function createBagPage(game: GameHandle, { tooltip, hands, hotbar, memory
     );
   }
 
+  /** Rahmt ein, was gewählt ist: ein Ding oder einen Platz. */
+  function frame(): void {
+    for (const [item, { node }] of cells) {
+      const isSelected = chosen === null && item === selected;
+      node.classList.toggle("selected", isSelected);
+      node.setAttribute("aria-selected", String(isSelected));
+    }
+    for (const { slot, button: node } of slots) {
+      node.classList.toggle("selected", slot === chosen);
+      node.setAttribute("aria-pressed", String(slot === chosen));
+    }
+    for (const reader of [list, search]) {
+      if (chosen !== null || selected === null) reader.removeAttribute("aria-activedescendant");
+      else reader.setAttribute("aria-activedescendant", `ding-${selected}`);
+    }
+    const at = slots.find(({ slot }) => slot === chosen);
+    setText(spoken, at ? [at.button.getAttribute("aria-label"), at.button.classList.contains("free") ? texts.carried.wear[at.slot].empty : ""].filter(Boolean).join(". ") : "");
+    describe();
+    tooltip.refresh();
+  }
+  /** Zeigt ein Ding, auch wenn die Suche es gerade ausblendet. */
+  function reveal(id: ItemId): void {
+    if (!shown.includes(id)) {
+      search.value = "";
+      arrange();
+      showAlmost();
+    }
+    select(id);
+  }
+  function choose(slot: WearSlot): void {
+    said = null;
+    chosen = slot;
+    isGuess = false;
+    frame();
+  }
   function select(id: ItemId | null, isRevealed = true): void {
     if (said && said.item !== id) said = null;
     selected = id;
+    chosen = null;
     isGuess = false;
-    for (const [item, { node }] of cells) {
-      node.classList.toggle("selected", item === id);
-      node.setAttribute("aria-selected", String(item === id));
-    }
-    for (const reader of [list, search]) {
-      if (id === null) reader.removeAttribute("aria-activedescendant");
-      else reader.setAttribute("aria-activedescendant", `ding-${id}`);
-    }
-    describe();
+    frame();
     if (!isRevealed || id === null) return;
     const cell = cells.get(id)?.node;
     // Erst die Überschrift, dann das Feld: Passt beides nicht zugleich ins Bild, zählt das Feld.
@@ -474,13 +577,16 @@ export function createBagPage(game: GameHandle, { tooltip, hands, hotbar, memory
     cell?.scrollIntoView({ block: "nearest" });
   }
 
-  const node = el("div", "page carrying", el("div", "workspace", el("div", "shelf", who, sortRow, list, soon), detail));
+  /** Die Pfeile lassen den Fokus in der Liste. Vorlesehilfen erfahren nur hier, auf welchem Platz man steht. */
+  const spoken = el("p", "spoken");
+  spoken.setAttribute("role", "status");
+  const node = el("div", "page carrying", spoken, el("div", "workspace", el("div", "shelf", who, sortRow, list, soon), detail, slotDetail));
 
   /** Beim Tippen huscht mancher Treffer nur durch. Angesehen ist er erst, wenn man das Suchfeld verlässt oder selbst wählt.
    * Ein Druck in die Liste ist noch keins von beiden: Was er wählt, steht erst beim Loslassen fest. */
   let isGuess = false;
   const noteSeen = () => {
-    if (selected === null || !news().items.has(selected) || !isShown() || (isGuess && (document.activeElement === search || list.matches(":active")))) return;
+    if (selected === null || chosen !== null || !news().items.has(selected) || !isShown() || (isGuess && (document.activeElement === search || list.matches(":active")))) return;
     memory.change({ items: [...memory.now().items, selected] });
   };
 
@@ -512,15 +618,15 @@ export function createBagPage(game: GameHandle, { tooltip, hands, hotbar, memory
       isGuess = true;
       showAlmost();
     },
-    pointed: (byKeys) => (byKeys ? undefined : shown.find((id) => cells.get(id)?.node.matches(":hover"))) ?? selected,
+    pointed: (byKeys) => (byKeys ? undefined : shown.find((id) => cells.get(id)?.node.matches(":hover"))) ?? (chosen === null ? selected : null),
     handleKey({ code, repeat }) {
       const step = STEPS[code];
       if (step) {
-        const middles = shown.map((id) => {
-          const { left, top, width, height } = cells.get(id)?.node.getBoundingClientRect() ?? new DOMRect();
-          return { x: left + width / 2, y: top + height / 2 };
-        });
-        select(shown[stepped(middles, selected === null ? -1 : shown.indexOf(selected), step)] ?? null);
+        const at = chosen === null ? { zone: "things" as const, index: selected === null ? -1 : shown.indexOf(selected) } : { zone: "slots" as const, index: WEAR_SLOTS.indexOf(chosen) };
+        const { zone, index } = wandered(slots.map((slot) => middleOf(slot.button)), shown.map((id) => middleOf(cells.get(id)?.node)), at, step);
+        const slot = zone === "slots" ? WEAR_SLOTS[index] : undefined;
+        if (slot) choose(slot);
+        else select(shown[index] ?? null);
         return true;
       }
       if (code === "KeyO") {
@@ -528,13 +634,13 @@ export function createBagPage(game: GameHandle, { tooltip, hands, hotbar, memory
         return true;
       }
       if (code === "KeyK") {
-        if (!repeat && selected !== null && itemDef(content, selected).kind === "material" && guide.hasSpot(selected)) guide.toggle(selected);
+        if (!repeat && chosen === null && selected !== null && itemDef(content, selected).kind === "material" && guide.hasSpot(selected)) guide.toggle(selected);
         return true;
       }
       if (code === "KeyE" || code === "Enter" || code === "NumpadEnter") {
         // Steht der Fokus auf einem Knopf außerhalb, drückt Enter diesen Knopf.
         if (code !== "KeyE" && document.activeElement instanceof HTMLButtonElement) return false;
-        if (!repeat) use();
+        if (!repeat) (chosen === null ? use : useFitting)();
         return true;
       }
       return false;
@@ -544,11 +650,13 @@ export function createBagPage(game: GameHandle, { tooltip, hands, hotbar, memory
       // Frische Beute liegt beim Öffnen schon vorn, samt dem, was man daraus gleich bauen kann.
       if (seen.length === 0) {
         const fresh = new Set([...news().items].filter((id) => countOf(player.inventory, id) > 0));
-        selected = lootToShow(known(), fresh, crafterOf(game), inHarbor, stations()) ?? selected;
+        const loot = lootToShow(known(), fresh, crafterOf(game), inHarbor, stations());
+        if (loot !== null) [selected, chosen] = [loot, null];
       }
       noteSeen();
       markNew();
       spots.refresh();
+      selfie.refresh(player);
       const { progress } = game.state;
       life.parentElement?.classList.toggle("hidden", !player.fighter);
       setText(life, String(Math.ceil(player.fighter?.health ?? 0)));
@@ -564,7 +672,7 @@ export function createBagPage(game: GameHandle, { tooltip, hands, hotbar, memory
         number.classList.toggle("hidden", index === null);
         cell.classList.toggle("in-hand", itemDef(content, id).kind !== "gadget" && !slotOf(itemDef(content, id)) && hands.isUsed(id));
       }
-      for (const { slot, show } of slots) show(wornAt(content, player, WORN[slot])?.id ?? null);
+      for (const { slot, show } of slots) show(wornAt(content, player, slot)?.id ?? null);
       rearrange(isFirst);
       if (isShown()) tooltip.refresh();
     },

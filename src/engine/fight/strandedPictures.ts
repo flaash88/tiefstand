@@ -1,4 +1,4 @@
-import { TILE_SIZE, type PixelImage, type SpeciesDef, type StrandedLook } from "../../contracts";
+import { TILE_SIZE, type ArtProvider, type PixelImage, type SpeciesDef, type StrandedLook } from "../../contracts";
 
 /** Übergangsbilder, bis src/art die Art malt (M13): schlichte Körper, an denen man Haltung, Kruste, Nässe und Gefahr erkennt. */
 
@@ -26,7 +26,10 @@ class Sketch {
   ) {
     this.data = new Uint8ClampedArray(width * height * 4);
   }
-  isSet = (x: number, y: number) => x >= 0 && y >= 0 && x < this.width && y < this.height && (this.data[(y * this.width + x) * 4 + 3] ?? 0) > 0;
+  /** Als Feld ließe sich das Bild nicht aus dem Worker zurückschicken. */
+  isSet(x: number, y: number): boolean {
+    return x >= 0 && y >= 0 && x < this.width && y < this.height && (this.data[(y * this.width + x) * 4 + 3] ?? 0) > 0;
+  }
   set(x: number, y: number, color: Color, alpha = 255): void {
     const [column, row] = [Math.round(x), Math.round(y)];
     if (column >= 0 && row >= 0 && column < this.width && row < this.height) this.data.set([...color, alpha], (row * this.width + column) * 4);
@@ -166,4 +169,18 @@ function paint(sketch: Sketch, behavior: SpeciesDef["behavior"], look: StrandedL
 function eye(sketch: Sketch, x: number, y: number): void {
   sketch.set(x, y, [240, 236, 220]);
   sketch.set(x + 1, y, INK);
+}
+
+/** Alle Bilder eines Zustands. */
+export interface StrandedImages {
+  readonly frames: readonly PixelImage[];
+  /** Leer: Hier droht gerade nichts. */
+  readonly danger: readonly PixelImage[];
+}
+
+export function drawStranded(art: Pick<ArtProvider, "drawStranded" | "drawDanger">, def: SpeciesDef, look: StrandedLook): StrandedImages {
+  const frames = art.drawStranded?.(def, look) ?? [];
+  if (frames.length > 0) return { frames, danger: art.drawDanger?.(def, look) ?? [] };
+  const outlines = drawOutline(def, look);
+  return { frames: outlines.map(({ picture }) => picture), danger: outlines.flatMap(({ danger }) => danger ?? []) };
 }

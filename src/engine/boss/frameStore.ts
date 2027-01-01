@@ -15,8 +15,8 @@ export interface StoredFrame {
 export interface FrameStore {
   /** Was gerade zu sehen ist. Fehlt es noch, entsteht es sofort. */
   show(look: BossLook, index: number): StoredFrame;
-  /** Einmal je Spielbild: malt höchstens ein Bild voraus, in dieser Reihenfolge. */
-  paintNext(wishes: readonly BossPicture[]): void;
+  /** Einmal je Spielbild: malt höchstens ein Bild voraus, in dieser Reihenfolge. `false`: Es ist alles da. */
+  paintNext(wishes: readonly BossPicture[]): boolean;
 }
 
 const keyOf = (name: string, { pose, inSea, crust, wet, hurt, damage, after, impactFrame }: BossLook, index: number) =>
@@ -70,21 +70,22 @@ export function createFrameStore(name: string, art: BossArt, textures: Textures,
     paintNext(wishes) {
       const isBusy = hasPainted;
       hasPainted = false;
-      if (isBusy) return;
+      if (isBusy) return true;
       if (!isPrepared) {
         isPrepared = preparing.next().done === true;
-        if (!isPrepared) return;
+        if (!isPrepared) return true;
       }
       const next = wishes.find(({ look, index }) => !kept.has(keyOf(name, look, index)));
-      if (!next) return;
+      if (!next) return false;
       if (kept.size >= limit) {
         const wanted = new Set(wishes.map(({ look, index }) => keyOf(name, look, index)));
         const newest = [...kept.keys()].slice(-SHOWN);
         const useless = [...kept.keys()].find((key) => !wanted.has(key) && !newest.includes(key));
-        if (useless === undefined) return;
+        if (useless === undefined) return false;
         drop(useless);
       }
       paint(keyOf(name, next.look, next.index), next.look, next.index);
+      return true;
     },
   };
 }

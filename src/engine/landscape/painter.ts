@@ -1,4 +1,5 @@
-import type { LandscapeArt, PixelImage, SurfaceArt, TerrainPatch } from "../../contracts";
+import type { ArtProvider, LandscapeArt, PixelImage, SpeciesDef, StrandedLook, SurfaceArt, TerrainPatch } from "../../contracts";
+import { drawStranded, type StrandedImages } from "../fight/strandedPictures";
 import { cutBlock, type CutBlock, cutRows, type Cutout } from "./cutout";
 
 /** `later`: Davon ist noch nichts zu sehen, alles andere geht vor. */
@@ -13,14 +14,21 @@ export interface Painter {
   layer(id: string, urgency?: Urgency): Promise<Cutout | null>;
   scenery(id: string, urgency?: Urgency): Promise<readonly PixelImage[]>;
   surface(): Promise<SurfaceArt>;
+  /** Ein Zustand eines Gestrandeten. Hat immer Zeit. */
+  stranded(def: SpeciesDef, look: StrandedLook): Promise<StrandedImages>;
 }
 
-type Brush = Pick<LandscapeArt, "drawBlock" | "drawLayer" | "drawScenery" | "drawSurface">;
+export type Brush = Pick<LandscapeArt, "drawBlock" | "drawLayer" | "drawScenery" | "drawSurface"> & Pick<ArtProvider, "drawStranded" | "drawDanger">;
+
+/** `null`: Die Grafik malt keine Landschaft, dann gibt es für die Helfer nichts zu tun. */
+export const brushOf = ({ landscape, drawStranded: stranded, drawDanger }: ArtProvider): Brush | null =>
+  landscape ? { ...landscape, ...(stranded && { drawStranded: stranded }), ...(drawDanger && { drawDanger }) } : null;
 
 type Job =
   | { readonly kind: "block"; readonly patch: TerrainPatch }
   | { readonly kind: "layer" | "scenery"; readonly id: string }
-  | { readonly kind: "surface" };
+  | { readonly kind: "surface" }
+  | { readonly kind: "stranded"; readonly def: SpeciesDef; readonly look: StrandedLook };
 
 interface Request {
   readonly ticket: number;
@@ -51,6 +59,8 @@ function perform(art: Brush, job: Job): unknown {
       return art.drawScenery(job.id);
     case "surface":
       return art.drawSurface();
+    case "stranded":
+      return drawStranded(art, job.def, job.look);
   }
 }
 
@@ -160,5 +170,6 @@ export function createPainter(art: Brush, workers: readonly PaintWorker[]): Pain
     layer: (id, urgency) => paint({ kind: "layer", id }, urgency) as Promise<Cutout | null>,
     scenery: (id, urgency) => paint({ kind: "scenery", id }, urgency) as Promise<readonly PixelImage[]>,
     surface: () => paint({ kind: "surface" }) as Promise<SurfaceArt>,
+    stranded: (def, look) => paint({ kind: "stranded", def, look }, "later") as Promise<StrandedImages>,
   };
 }
