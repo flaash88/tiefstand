@@ -32,6 +32,7 @@ const PROPS: Readonly<Record<string, Picture>> = {
   }),
   chessboard: picture(32, 20, (canvas) => paintChess(canvas, FIELD)),
   "chessboard-replied": picture(32, 20, (canvas) => paintChess(canvas, FIELD, true)),
+  "stranded-goby": picture(16, 12, paintDirector),
   "harbor-basin": picture(32, 20, (canvas) => paintBasin(canvas)),
   "director-in-harbor": picture(32, 20, (canvas) => {
     paintBasin(canvas);
