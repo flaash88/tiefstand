@@ -216,8 +216,8 @@
 .slot-of { display: grid; justify-items: center; gap: 5px; }
 .desk .slot-of small { font-size: 11.5px; line-height: 1; overflow-wrap: normal; }
 .stand { --frame: var(--line-dim); position: relative; overflow: hidden; margin: 3px; background: linear-gradient(#1d4a59 0 34%, #245a66 34% 62%, #2f6d72 62%); box-shadow: var(--edge); }
-/* Ihr Bild ist breiter als der Rahmen. Was übersteht, ist Luft, oder die Spitze von etwas Langem. */
-.stand .me { --dot: var(--p2); position: absolute; z-index: 1; left: calc(50% - 40 * var(--dot)); bottom: 9px; }
+/* Ihr Bild ist breiter als der Rahmen, was übersteht, ist leer. Sie steht etwas links, damit vor ihr auch der Hammer Platz hat. */
+.stand .me { --dot: var(--p2); position: absolute; z-index: 1; left: calc(50% - 43 * var(--dot)); bottom: 9px; }
 .ground { position: absolute; left: 0; right: 0; bottom: 0; height: 12px; background: #7d5838; box-shadow: inset 0 3px 0 #a97b4f, inset 0 -3px 0 #4a3325; }
 .numbers-of { grid-column: 1 / -1; display: flex; justify-content: center; gap: 18px; color: var(--salt-dim); }
 .numbers-of b { color: var(--salt); font-size: 14px; }
@@ -368,6 +368,7 @@ html.dragging #ui button:hover { filter: none; }
   .shape { width: 46px; height: 42px; }
   .shape .picture { --dot: var(--p3); }
   .who { grid-template-columns: 54px minmax(0, 1fr) 54px; column-gap: 8px; }
+  .stand .me { left: calc(50% - 40 * var(--dot)); }
   .desk .slot-of small { font-size: 12.5px; }
   .numbers-of b { font-size: 16px; }
   .sorting { margin: 10px 0 6px; }

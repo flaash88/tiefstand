@@ -135,7 +135,8 @@ export function createBagPage(game: GameHandle, { tooltip, hands, hotbar, memory
       choose(slot);
       useFitting(false);
     });
-    tooltip.attach(node, () => [el("strong", "", name), el("p", "", item === null ? empty : itemName(content, item))]);
+    // Beim gewählten Platz steht rechts schon alles. Der Hinweis läge nur über dem Nachbarn.
+    tooltip.attach(node, () => (slot === chosen ? [] : [el("strong", "", name), el("p", "", item === null ? empty : itemName(content, item))]));
     const show = (next: ItemId | null) => {
       if (next === item && node.childElementCount > 0) return;
       item = next;
@@ -546,6 +547,7 @@ export function createBagPage(game: GameHandle, { tooltip, hands, hotbar, memory
     const at = slots.find(({ slot }) => slot === chosen);
     setText(spoken, at ? [at.button.getAttribute("aria-label"), at.button.classList.contains("free") ? texts.carried.wear[at.slot].empty : ""].filter(Boolean).join(". ") : "");
     describe();
+    tooltip.refresh();
   }
   /** Zeigt ein Ding, auch wenn die Suche es gerade ausblendet. */
   function reveal(id: ItemId): void {
