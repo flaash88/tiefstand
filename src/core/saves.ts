@@ -76,7 +76,7 @@ import { SOLO_PLAYER } from "./soloSession";
 import type { Step } from "./step";
 import { giveMarks, moveIn } from "./reunion";
 import { strand } from "./strandings";
-import { isWall, tilesOf } from "./tiltSteps";
+import { isWall, mostDrop, tilesOf } from "./tiltSteps";
 import { TRAIL_LENGTH } from "./unstick";
 import { fitBasins, fillNewBasins } from "./wheels";
 import type { World } from "./world";
@@ -173,6 +173,7 @@ function fitToContent(state: GameState, content: GameContent, worldOf: (state: G
       ...thing,
       ...(!isFree && at),
       ...(!isFree && thing.kind === "lureStone" && stoneAt(at)),
+      ...(thing.kind === "tiltStep" && { drop: Math.min(thing.drop, mostDrop(content, thing)) }),
       ...(thing.kind === "storage" && { inventory: fitItems(thing.inventory) }),
     };
   };

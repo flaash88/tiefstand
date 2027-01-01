@@ -58,11 +58,15 @@ function standsOn(lie: TiltStepState, { x, y }: { readonly x: number; readonly y
 const weighsOn = (lie: TiltStepState, player: PlayerState | undefined): boolean =>
   player !== undefined && isHere(player) && standsOn(lie, player.position) && alongStep(lie, player.position.x) > TIPS_AT;
 
+/** So tief darf er höchstens kippen. */
+export function mostDrop({ items }: GameContent, { item, fields }: Pick<TiltStepState, "item" | "fields">): number {
+  const def = items.find(({ id }) => id === item);
+  return ((def?.kind === "fixture" && def.tilt?.steepness) || 0) * fields;
+}
+
 /** Wie tief er hier kippen könnte: bis zum Boden unter seinem Ende, aber nie steiler als erlaubt. */
-function dropOf({ items }: GameContent, world: World, lie: TiltStepState): number {
-  const def = items.find(({ id }) => id === lie.item);
-  const steepness = (def?.kind === "fixture" && def.tilt?.steepness) || 0;
-  const most = steepness * lie.fields;
+function dropOf(content: GameContent, world: World, lie: TiltStepState): number {
+  const most = mostDrop(content, lie);
   for (let drop = 1; drop < most; drop++) {
     const column = lie.x + lie.side * (Math.ceil(reachOf({ ...lie, drop })) - 1);
     if (world.isSolid(column, lie.y + drop)) return drop;

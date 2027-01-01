@@ -47,6 +47,16 @@ describe("Kipptritt", () => {
     expect(ahead(5, [flat])).toMatchObject({ problem: "occupied" });
   });
 
+  it("nimmt ohne Maus die Wand auf der eigenen Seite, auch über einer schmalen Lücke", () => {
+    for (const gap of [3, 4, 5, 6]) {
+      const rows = ROWS.map((row, y) => (y > 3 && y < 6 ? `######${".".repeat(gap)}${"#".repeat(14 - gap)}` : row));
+      const g = spoilsGame(rows, { x: 5, y: 3 });
+      g.command("a", { type: "selectPlaceable", item: "step" });
+      g.step();
+      expect([gap, g.focus().buildPreview]).toMatchObject([gap, { problem: null, step: { x: 6, side: 1 } }]);
+    }
+  });
+
   it("legt sich nicht über etwas, das schon an der Wand steht", () => {
     const g = start(3);
     g.patch({ placed: [{ id: "m", kind: "memento", item: "keepsake", x: 6, y: 4 }] });
@@ -92,6 +102,29 @@ describe("Kipptritt", () => {
     walk(-1, () => g.player().position.x < 5);
     expect(g.player().position.y).toBeCloseTo(4, 3);
     expect(isAlwaysDown).toBe(true);
+  });
+
+  it("führt auch hinunter, wenn darunter eine Stufe an der Wand liegt", () => {
+    // Direkt an der Wand liegt der Boden ein Feld höher als draußen.
+    const ledge = ROWS.map((row, y) => (y === 5 ? `#######${row.slice(7)}` : y > 5 ? "#".repeat(row.length) : row));
+    const stuck: number[] = [];
+    for (const mirrored of [false, true]) {
+      const rows = mirrored ? ledge.map((row) => [...row].toReversed().join("")) : ledge;
+      const side = mirrored ? -1 : 1;
+      const at = (x: number) => (mirrored ? rows[0]!.length - x : x);
+      for (let from = 4; from < 8; from += 0.2) {
+        const g = spoilsGame(rows, { x: Math.floor(at(4)), y: 3 });
+        g.patch({ placed: [{ ...flat, x: mirrored ? at(6) - 1 : 6, side, drop: 2 }] });
+        g.patchPlayer("a", { position: { x: at(from), y: from < 6 ? 4 : 4 + (2 * (from - 6)) / Math.sqrt(5) - 0.2 }, velocity: { x: 0, y: 0 }, pose: "fall" });
+        g.run(0.4);
+        g.run(2, { a: { moveX: side } });
+        const isDown = (g.player().position.x - at(10)) * side > 0 && Math.abs(g.player().position.y - 6) < 0.01;
+        g.run(2.5, { a: { moveX: -side } });
+        const isUp = (g.player().position.x - at(5)) * side < 0 && Math.abs(g.player().position.y - 4) < 0.01;
+        if (!isDown || !isUp) stuck.push(from * side);
+      }
+    }
+    expect(stuck).toEqual([]);
   });
 
   it("behält beim Kippen seine Länge: Sein Ende rückt zur Wand, und dahinter steht man am Boden", () => {
@@ -241,6 +274,17 @@ describe("Kipptritt", () => {
     g.patch({ placed: [{ ...flat, drop: 2 }] });
     const loaded = readSave(writeSave(asSolo(g.state()), "2027-01-01T00:00:00.000Z"), withSpoils(fightContent(ROWS, { x: 4, y: 3 })));
     expect("state" in loaded && loaded.state.placed).toEqual([{ ...flat, drop: 2 }]);
+  });
+
+  it("liegt nach dem Laden nie steiler als erlaubt, auch wenn der Stand etwas anderes sagt", () => {
+    const content = withSpoils(fightContent(ROWS, { x: 4, y: 3 }));
+    for (const [fields, most] of [[1, 0.8], [3, 2.4]] as const) {
+      const g = start();
+      g.patch({ placed: [{ ...flat, fields, drop: 1e9 }] });
+      const loaded = readSave(writeSave(asSolo(g.state()), "2027-01-01T00:00:00.000Z"), content);
+      const [step] = ("state" in loaded && loaded.state.placed) || [];
+      expect(step?.kind === "tiltStep" && step.drop).toBeCloseTo(most, 6);
+    }
   });
 
   it("liegt nach einer Änderung an der Karte in der Tasche, wenn seine Wand fehlt", () => {

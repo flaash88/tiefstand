@@ -34,6 +34,23 @@ const stonesOf = ({ placed = [] }: GameState): readonly LureStoneState[] => plac
 export const tileOfStone = ({ x, y }: Vec2): TilePos => ({ x: Math.floor(x), y: Math.floor(y - BODY.height / 2) });
 export const stoneAt = ({ x, y }: TilePos): Pick<LureStoneState, "position" | "velocity"> => ({ position: { x: x + 0.5, y: y + 1 }, velocity: { x: 0, y: 0 } });
 
+/**
+ * Neben die Füße gestellt läge er halb in der Figur, und sie ginge durch ihn hindurch. Er rückt darum so weit ab, dass sie ihn gleich
+ * schieben kann. Ist dort kein Platz oder kein Boden, bleibt er auf seinem Feld.
+ */
+export function stoneBefore({ content, state, worldOf }: Step, player: PlayerState, stone: LureStoneState): LureStoneState {
+  const { x, y } = stone.position;
+  const apart = x - player.position.x;
+  const side = Math.abs(apart) > EPSILON ? Math.sign(apart) : player.facing === "left" ? -1 : 1;
+  const near = (content.tuning.player.width + BODY.width) / 2 + ARM;
+  const isLevel = Math.abs(player.position.y - y) < BODY.height;
+  if (!isLevel || Math.abs(apart) >= near) return stone;
+  const world = worldOf(state);
+  const position = { x: player.position.x + side * near, y };
+  const isFree = !overlapsSolid(position, world, BODY) && overlapsSolid({ x: position.x, y: y + CONTACT }, world, { width: 0.1, height: BODY.height });
+  return isFree ? { ...stone, ...tileOfStone(position), position } : stone;
+}
+
 function updateStone(step: Step, id: PlacedId, change: Pick<LureStoneState, "position" | "velocity">): void {
   const placed = (step.state.placed ?? []).map((thing) => (thing.id === id && thing.kind === "lureStone" ? { ...thing, ...change, ...tileOfStone(change.position) } : thing));
   step.state = { ...step.state, placed };
@@ -112,7 +129,8 @@ function roll(step: Step, stone: LureStoneState): void {
   else if (isStanding && (world.rampTop(x, y - CONTACT, y + CONTACT) !== null || overlapsSolid({ x, y: y + CONTACT }, world, BODY))) vy = 0;
   else vy = Math.min(vy + gravity * STEP_SECONDS, maxFallSpeed);
   y += vy * STEP_SECONDS;
-  const caught = vy > 0 ? world.rampTop(x, fromY - Math.abs(x - fromX) - CONTACT, y + CONTACT) : null;
+  const slant = vy > 0 ? world.rampTop(x, fromY - Math.abs(x - fromX) - CONTACT, y + CONTACT) : null;
+  const caught = slant !== null && !overlapsSolid({ x, y: slant }, world, BODY) ? slant : null;
   if (caught !== null || (vy !== 0 && overlapsSolid({ x, y }, world, BODY))) {
     const isLanding = vy > 0;
     y = caught ?? (isLanding ? lastTile(y) : firstTile(y - BODY.height) + 1 + BODY.height);

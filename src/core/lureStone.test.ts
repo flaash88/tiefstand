@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { LureStoneState, MementoState, SpeciesDef } from "../contracts";
+import { overlapsSolid } from "./movement";
 import { readSave, writeSave } from "./saves";
 import { fightContent, stranded, testSpecies } from "./testCombat";
 import { asSolo, spoilsGame, withSpoils } from "./testSpoils";
@@ -43,6 +44,42 @@ describe("Hohler Stein", () => {
     g.run(0.7, { a: { mine: true, aim: { x: 7.5, y: 4.5 } } });
     expect(g.stone()).toBeUndefined();
     expect(g.counts().stone).toBe(1);
+  });
+
+  it("liegt gleich griffbereit: Wer ihn vor sich hinstellt und losgeht, schiebt ihn", () => {
+    const passed: string[] = [];
+    for (const side of [1, -1] as const) {
+      for (let part = 0.05; part < 1; part += 0.1) {
+        for (const away of [0, 1, 2]) {
+          const g = start(7);
+          const x = 7 + part;
+          g.patchPlayer("a", { position: { x, y: 5 }, facing: side > 0 ? "right" : "left" });
+          g.set("stone", 7 + side * away, 4);
+          const before = g.player().position.x;
+          g.step({ a: { moveX: side } });
+          // Der Anfang darf sie nicht zurücksetzen.
+          const isJolted = (g.player().position.x - before) * side < -0.01;
+          g.run(0.8, { a: { moveX: side } });
+          const isAhead = ((g.stone()?.position.x ?? 0) - g.player().position.x) * side > 0.8;
+          // Ist er im Rücken gelandet, geht man von ihm weg.
+          const isBehind = away === 0 && (7.5 - x) * side < 0;
+          if (isJolted || (!isAhead && !isBehind)) passed.push(`${side * away} von ${x.toFixed(2)}`);
+        }
+      }
+    }
+    expect(passed).toEqual([]);
+  });
+
+  it("bleibt beim Hinstellen auf festem Boden und aus der Wand", () => {
+    const g = start(14);
+    g.patchPlayer("a", { position: { x: 14.95, y: 5 } });
+    g.set("stone", 15, 4);
+    expect(g.stone()?.position.y).toBe(5);
+    expect(overlapsSolid({ x: g.stone()?.position.x ?? 0, y: 5.01 }, g.world(), { width: 0.1, height: 1 })).toBe(true);
+    const wall = start(28);
+    wall.patchPlayer("a", { position: { x: 28.95, y: 7 } });
+    wall.set("stone", 29, 6);
+    expect(wall.stone()?.position).toEqual({ x: 29.5, y: 7 });
   });
 
   it("rollt vor der Figur her, sie geht dabei langsamer, und danach rollt er aus", () => {

@@ -235,8 +235,11 @@ export function movePlayer(
     if (ramp !== null && ramp < y && !blocked(x, ramp)) y = ramp;
     else if (wasOnRamp && walled(x) && y - ledge <= RAMP_SNAP && !blocked(x, ledge)) y = ledge;
     else if (ramp !== null && !blocked(x, y + CONTACT) && !isOnPlank({ x, y }, world, tuning)) {
+      const floor = Math.floor(ramp);
       if (ramp < y) [x, vx] = [fromX, 0];
-      else y = ramp;
+      else if (!blocked(x, ramp)) y = ramp;
+      // Unter der Schräge liegt noch eine Stufe. Bis man an ihr vorbei ist, trägt sie.
+      else if (!blocked(x, floor)) y = floor;
     }
     // Sein Ende liegt selten genau auf einer Feldkante. Das letzte Stück ist kein Sturz.
     else if (ramp === null && wasOnRamp && Math.ceil(y) - y <= RAMP_SNAP && !blocked(x, Math.ceil(y)) && blocked(x, Math.ceil(y) + CONTACT)) y = Math.ceil(y);

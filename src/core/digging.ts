@@ -25,7 +25,7 @@ import { holdsStranded, isContested } from "./stranded";
 import { holdsTiltStep, tiltStepsOf } from "./ramps";
 import { canReachTo } from "./sight";
 import { emit, findPlayer, updatePlayer, type Step } from "./step";
-import { stoneAt } from "./lureStones";
+import { stoneAt, stoneBefore } from "./lureStones";
 import { stepProblem, stepTo } from "./tiltSteps";
 import { changeTiles } from "./water";
 import type { World } from "./world";
@@ -173,7 +173,10 @@ export function buildPreview(content: GameContent, state: GameState, world: Worl
   }
   const open = ownChoices(content, player, buildReach).filter((at) => world.isInside(at.x, at.y) && world.tileAt(at.x, at.y) === null);
   const line = player.control.building ? open.filter((at) => continues(player, at)) : open;
-  const at = line.find((candidate) => problemAt(candidate) === null) ?? (tilt && line.find((candidate) => stepTo(world, tilt, candidate))) ?? line[0];
+  // Ein Steg geht von der Wand unter den Füßen aus. Erst wenn dort keiner hält, nimmt man die gegenüber.
+  const ahead = player.facing === "left" ? -1 : 1;
+  const starts = tilt ? line.toSorted((a, b) => Number(stepTo(world, tilt, b)?.side === ahead) - Number(stepTo(world, tilt, a)?.side === ahead)) : line;
+  const at = starts.find((candidate) => problemAt(candidate) === null) ?? (tilt && starts.find((candidate) => stepTo(world, tilt, candidate))) ?? starts[0];
   return at ? shownAt(at, problemAt(at)) : null;
 }
 
@@ -376,7 +379,7 @@ function setUp(step: Step, player: PlayerState, def: FixtureDef, at: TilePos): v
   const { id: item, sets } = def;
   const paid = payItems(player.inventory, [{ item, count: 1 }]);
   // Die Pumpe kommt mit ihrer eigenen Aufgabe.
-  const thing = paid && thingFrom(step, `${sets}-${player.id}-${step.state.tick}`, def, at);
+  const thing = paid && thingFrom(step, player, `${sets}-${player.id}-${step.state.tick}`, def, at);
   if (!paid || !thing) return;
   const { id } = thing;
   step.state = { ...step.state, placed: [...(step.state.placed ?? []), thing] };
@@ -384,7 +387,7 @@ function setUp(step: Step, player: PlayerState, def: FixtureDef, at: TilePos): v
   emit(step, "fixtureBuilt", { player: player.id, ...at, placed: id, item });
 }
 
-function thingFrom(step: Step, id: string, { id: item, sets, tilt }: FixtureDef, at: TilePos): PlacedState | null {
+function thingFrom(step: Step, player: PlayerState, id: string, { id: item, sets, tilt }: FixtureDef, at: TilePos): PlacedState | null {
   const base = { id, item, ...at };
   switch (sets) {
     case "restPlace":
@@ -392,7 +395,7 @@ function thingFrom(step: Step, id: string, { id: item, sets, tilt }: FixtureDef,
     case "storage":
       return { ...base, kind: sets, inventory: { counts: {} } };
     case "lureStone":
-      return { ...base, kind: sets, ...stoneAt(at) };
+      return stoneBefore(step, player, { ...base, kind: sets, ...stoneAt(at) });
     case "memento":
       return { ...base, kind: sets };
     case "tiltStep": {
