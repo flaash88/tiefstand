@@ -116,7 +116,7 @@ function play(saves: Saves): void {
   const stage = element("game");
   const display = createDisplay(stage);
   let engine: Engine | null = null;
-  const ui = mountUi(root, session, saves, display, mountAudio(session).sound, () => engine?.locate() ?? null, worldShown);
+  const ui = mountUi(root, session, saves, display, mountAudio(session).sound, () => engine?.locate() ?? null, worldShown, (player) => engine?.isSoaked(player) ?? false);
   // Nur in der Entwicklung: Zustand ansehen, Befehle geben und Spielstände laden, solange Fenster dafür fehlen.
   if (import.meta.env.DEV) Object.assign(window, { session, saves });
 

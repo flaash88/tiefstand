@@ -20,7 +20,10 @@ const isSame = (a: WornClothes | undefined, b: WornClothes | undefined) => a?.he
 /** Merkt sich je Figur, was sie anhat und wie lange es noch nass ist. */
 export function createDressing() {
   const known = new Map<PlayerId, Worn>();
+  const isSoaked = (id: PlayerId, seconds: number) => seconds < (known.get(id)?.soakedUntil ?? -Infinity);
   return {
+    /** Im Wasser immer, danach noch eine Weile, mit und ohne Kleidung. Gilt ab dem ersten `of`. */
+    isSoaked,
     of(id: PlayerId, { head, chest, legs, feet }: Outfit, where: Whereabouts, seconds: number): Clothes {
       const last = known.get(id);
       const now = head ?? chest ?? legs ?? feet ? { head, chest, legs, feet } : undefined;
@@ -29,7 +32,7 @@ export function createDressing() {
       known.set(id, { wears, soakedUntil });
       if (!wears) return {};
       // Beim Schwimmen ist der Stoff ohnehin nass gemalt.
-      return where !== "swims" && seconds < soakedUntil ? { wears, soaked: true } : { wears };
+      return where !== "swims" && isSoaked(id, seconds) ? { wears, soaked: true } : { wears };
     },
   };
 }
