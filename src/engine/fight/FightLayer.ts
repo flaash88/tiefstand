@@ -15,8 +15,10 @@ import { BossLayer } from "../boss/BossLayer";
 import { EffectLayer } from "./EffectLayer";
 import { IncomingLayer } from "./IncomingLayer";
 import { bounceAt, bouncesOff, clearOf, headingOf, poseOf, type Pose } from "./bounce";
+import { createHitStops, HIT_STOP_SECONDS, type Hit, type HitStops } from "./hitStop";
 import { LootLayer } from "./LootLayer";
 import { DUST, GAIN, PAIN, SALT, SHELL, SLIME, STONE, WATER } from "./colors";
+import { jitterAt, paleness, SHAKE_SECONDS } from "./motion";
 import { Particles, type Burst } from "./Particles";
 import { figureOf, HURT_SECONDS, raisingBy, ropesOf, watchHarpoon, type FigureNow } from "./figureAction";
 import { drawGlow, drawPickaxe } from "./pictures";
@@ -34,13 +36,9 @@ const REACH = 9;
 const TIP = 0.85;
 /** So weit vor der Schulter hält sie die Spitzhacke, in Bildpunkten der Welt. */
 const GRIP = 4;
-/** So lange zittert das Bild nach einem schweren Schlag. */
-const SHAKE_SECONDS = 0.2;
-/** Ein Treffer hält das Bild so lange an, der letzte doppelt. Siehe SPIELBUCH.md, Abschnitt 4. */
-const HIT_STOP_SECONDS = 0.05;
 
 /** Was ein Treffer auf ein Tier zeigt. */
-const BLOWS = ["crust", "shatter", "flesh", "heavy", "caught"] as const;
+const BLOWS = ["crust", "shatter", "flesh", "heavy", "caught", "weak"] as const;
 
 interface Shot {
   readonly image: Phaser.GameObjects.Image;
@@ -90,6 +88,7 @@ export class FightLayer {
   private readonly gifts: GiftLayer;
   private readonly gadgets: GadgetLayer;
   private readonly incoming: IncomingLayer;
+  private readonly stops: HitStops;
   private shakeLeft = 0;
   private shakeStrength = 0;
   private readonly content: GameContent;
@@ -99,15 +98,16 @@ export class FightLayer {
     private readonly stage: Stage,
     private readonly session: GameSession,
     private readonly snap: (value: number) => number,
-    private readonly wantsLessMotion: () => boolean,
+    private readonly isCalm: () => boolean,
     private readonly art: ArtProvider,
     private readonly hold: (seconds: number) => void,
     painter: Painter | null,
   ) {
     this.content = session.content;
+    this.stops = createHitStops(this.content.items, session.localPlayer);
     this.particles = new Particles(scene, stage, snap);
-    this.effects = new EffectLayer(scene, stage, art, snap);
-    this.stranded = new StrandedLayer(scene, stage, session, snap, art, (actor, feet, hasLanded) => this.showDragged(actor, feet, hasLanded), painter);
+    this.effects = new EffectLayer(scene, stage, art, snap, isCalm);
+    this.stranded = new StrandedLayer(scene, stage, session, snap, art, (actor, feet, hasLanded) => this.showDragged(actor, feet, hasLanded), isCalm, painter);
     this.bosses = new BossLayer(scene, stage, session, snap, art.bosses ?? {}, (burst) => this.particles.burst(burst));
     this.loot = new LootLayer(scene, stage, this.content, snap, art, (at) =>
       this.particles.burst({ at, count: 4, colors: GAIN, velocity: { x: 0, y: -1.2 }, spread: 1.6, seconds: 0.3, weight: 0 }),
@@ -124,8 +124,7 @@ export class FightLayer {
 
   /** Ausschlag des Bilds nach einem schweren Schlag, in Bildpunkten der Welt. */
   get shake(): Vec2 {
-    const strength = this.wantsLessMotion() ? 0 : this.shakeStrength * (this.shakeLeft / SHAKE_SECONDS) ** 2;
-    return { x: strength * 0.6 * Math.sin(this.shakeLeft * 170), y: strength * Math.cos(this.shakeLeft * 210) };
+    return jitterAt(this.shakeLeft, this.shakeStrength, this.isCalm());
   }
 
   /** So weit schiebt ein Treffer die Figur gerade zurück, in Bildpunkten der Welt. */
@@ -247,10 +246,11 @@ export class FightLayer {
       show: (kind, side, burst) => this.show(kind, side, burst),
       burst: (burst) => particles.burst(burst),
       rattle: (strength) => this.rattle(strength),
-      hold: (hits) => this.hold(HIT_STOP_SECONDS * hits),
+      hold: (seconds) => this.hold(seconds),
+      blow: (hit) => this.blow(hit),
     });
     events.on("playerHurt", ({ player, from }) => {
-      this.hold(HIT_STOP_SECONDS);
+      this.holdFor(player);
       const shown = this.figures.get(player);
       const feet = this.feetOf(player);
       if (!feet) return;
@@ -262,12 +262,13 @@ export class FightLayer {
       particles.burst({ at, count: 12, colors: PAIN, velocity: { x: Math.sign(at.x - from.x) * 5, y: -2 }, spread: 4, seconds: 0.35 });
       this.rattle(2);
     });
-    events.on("attackSwung", ({ player }) => {
+    events.on("attackSwung", ({ player, weapon }) => {
+      this.stops.swung(player, weapon);
       const shown = this.figures.get(player);
       if (shown) shown.hasCaught = false;
     });
     events.on("attackCaught", ({ player, from }) => {
-      this.hold(HIT_STOP_SECONDS);
+      this.holdFor(player);
       const shown = this.figures.get(player);
       if (shown) shown.hasCaught = true;
       const feet = this.feetOf(player);
@@ -319,9 +320,9 @@ export class FightLayer {
     const hideOf = (species: string) => this.content.species?.find(({ id }) => id === species)?.hide ?? "shell";
     const widthOf = (species: string) => this.content.species?.find(({ id }) => id === species)?.width ?? 1;
     const middleOf = (actor: string, at: Vec2) => this.stranded.middleOf(actor) ?? at;
-    events.on("strandedHit", ({ actor, species, at, player, weapon, heavy, crusted, isLast, damage, tug, isCounter }) => {
+    events.on("strandedHit", ({ actor, species, at, player, weapon, heavy, crusted, weakSpot, isLast, damage, tug, isCounter }) => {
       const force = isLast ? 2 : 1;
-      this.hold(HIT_STOP_SECONDS * force);
+      this.blow({ player, weapon, heavy, isLast });
       const side = (this.feetOf(player)?.x ?? at.x) > at.x ? -1 : 1;
       // Am Haken geht es zur Figur hin, nicht von ihr weg.
       if (tug) this.stranded.tug(actor, -side, tug);
@@ -340,6 +341,7 @@ export class FightLayer {
       const [kind, colors] = crusted ? (["crust", SALT] as const) : damage === 0 ? (["dust", DUST] as const) : (["flesh", hideOf(species) === "soft" ? SLIME : SHELL] as const);
       const count = damage === 0 ? 3 : (heavy ? 18 : 12) * force;
       this.show(kind, side, { at: contact, count, colors, velocity: { x: -side * 2, y: -5 }, spread: 5 * Math.sqrt(force), seconds: 0.5, size: isLast || heavy ? 2 : 1 });
+      if (weakSpot && !crusted && damage > 0) this.show("weak", side, { at: contact, count: 8, colors: GAIN, velocity: { x: 0, y: -1 }, spread: 5, seconds: 0.35, size: 2, weight: 0 });
       // Beim Gegenschlag zeigt das schon `caught`, beides zugleich wäre nur ein Knäuel.
       if (heavy && !isCounter && (damage > 0 || crusted)) this.show("heavy", side, { at: middle, count: 10, colors: DUST, velocity: { x: 0, y: -0.6 }, spread: 5, seconds: 0.45, size: 2, weight: 0 });
       if (heavy || isLast) this.rattle(isLast ? 3 : 2);
@@ -414,6 +416,16 @@ export class FightLayer {
     this.particles.burst({ at: { x: hand.x + this.sideOf(id) * 0.5, y: hand.y }, count, colors: WATER, velocity: { x: 0, y: -3 }, spread: 2, seconds: 0.4 });
   }
 
+  /** Hält das Bild so lange an, wie dieser Treffer wiegt. */
+  private blow(hit: Hit): void {
+    this.hold(this.stops.of(hit, this.session.state.tick));
+  }
+
+  /** Was einem anderen geschieht, hält das eigene Bild nicht an. */
+  private holdFor(player: PlayerId): void {
+    if (player === this.session.localPlayer) this.hold(HIT_STOP_SECONDS);
+  }
+
   private rattle(strength: number): void {
     this.shakeLeft = SHAKE_SECONDS;
     this.shakeStrength = strength;
@@ -454,7 +466,7 @@ export class FightLayer {
     else sprite.clearTint();
     const { graceSeconds = 0 } = player.fighter ?? {};
     const isBlinking = graceSeconds > 0 && !player.blackout && shown.hurtSeconds === 0;
-    sprite.setAlpha(isBlinking && Math.floor(graceSeconds * 14) % 2 === 0 ? 0.45 : 1);
+    sprite.setAlpha(isBlinking ? paleness(graceSeconds, this.isCalm()) : 1);
   }
 
   /** Holt sie gleich zum nächsten Feld aus, geht das dem letzten Hieb vor. */

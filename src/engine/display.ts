@@ -6,7 +6,9 @@ const KEY = "F3";
 /** So oft wechseln die Zahlen, in Millisekunden. Öfter lässt sich nicht lesen. */
 const REFRESH_MS = 500;
 
-export interface Display extends DisplayControls {
+export interface Display extends Required<DisplayControls> {
+  /** Ohne Wackeln und Blitze. Kann jederzeit wechseln, darum bei jedem Bild neu fragen. */
+  readonly isCalm: boolean;
   /** Einmal je gezeichnetem Bild. */
   frameDrawn(now: number): void;
 }
@@ -46,7 +48,15 @@ export function createDisplay(parent: HTMLElement): Display {
     } catch {}
   };
 
+  // Die Wahl merkt sich die Oberfläche. Bis sie sich meldet, gilt das System.
+  let isCalm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const controls: Display = {
+    get isCalm() {
+      return isCalm;
+    },
+    keepCalm(next) {
+      isCalm = next;
+    },
     get frameRateShown() {
       return shown;
     },

@@ -3,6 +3,7 @@ import { TILE_SIZE, type ArtProvider, type EffectKind, type Vec2 } from "../../c
 import { DEPTH } from "../depth";
 import type { Stage } from "../Stage";
 import { addTexture } from "../textures";
+import { isMuted, MUTED_ALPHA } from "./motion";
 
 const FRAME_SECONDS = 0.06;
 
@@ -28,6 +29,7 @@ export class EffectLayer {
     private readonly stage: Stage,
     private readonly art: Pick<ArtProvider, "drawEffect" | "drawEffectLight">,
     private readonly snap: (value: number) => number,
+    private readonly isCalm: () => boolean,
   ) {}
 
   /** Malt sie, solange noch niemand zusieht. Beim ersten Schlag hielte das Malen sonst das Bild an. */
@@ -37,10 +39,13 @@ export class EffectLayer {
 
   /** `false`: Dafür gibt es noch kein Bild. */
   play(kind: EffectKind, { x, y }: Vec2, side: number): boolean {
-    const layers = this.framesOf(kind).flatMap((frames, i) => {
+    const all = this.framesOf(kind);
+    // Was leuchtet, blitzt auch am Tag auf: Es steckt genauso im Bild darunter. Gedämpft fällt das Leuchten weg, der Rest ist blasser.
+    const isPale = (all[1]?.length ?? 0) > 0 && isMuted(kind, this.isCalm());
+    const layers = all.flatMap((frames, i) => {
       const [first] = frames;
-      if (first === undefined) return [];
-      const image = this.scene.add.image(this.snap(x * TILE_SIZE), this.snap(y * TILE_SIZE), first).setFlipX(side < 0);
+      if (first === undefined || (i === 1 && isPale)) return [];
+      const image = this.scene.add.image(this.snap(x * TILE_SIZE), this.snap(y * TILE_SIZE), first).setFlipX(side < 0).setAlpha(isPale ? MUTED_ALPHA : 1);
       return [{ image: this.stage.put(image, i === 0 ? DEPTH.particles : DEPTH.danger), frames }];
     });
     if (layers.length === 0) return false;

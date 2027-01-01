@@ -644,6 +644,7 @@ Fertig, wenn man ohne Nachdenken zum Bündel zurückfindet.
 Voraussetzung: keine für die Bilder. Gehört zu F21 und F22.
 
 - **Grafik-Chat:** Zeichen für den Treffer an der Schwachstelle, auch nachts lesbar. Die Stücke und Geräte aus F21 in der Welt, in der Hand und als Symbole. Die Ansagen, die K17 als unklar meldet.
+- **Grafik-Chat, Klang:** Eines der neuen Dinge klingt bei Berührung, leise und kurz, auch nass gut zu hören und nie lästig, wenn man öfter daran vorbeigeht. Welches, steht in #198 unter „Spoiler“, Abschnitt „Ton“. F21 schließt es an.
 - **Fenster-Chat:** Namen und Beschreibungen dazu, der Tipp nach drei Niederlagen
 - Bilder der Belohnung stehen im PR nur unter „Spoiler“.
 
