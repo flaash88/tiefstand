@@ -95,7 +95,7 @@ export interface PlayerState {
   readonly blackout?: Blackout | null;
   /** Fehlt in Ständen aus der Zeit davor: volles Leben, nichts ausgerüstet, Werkzeug in der Hand. */
   readonly fighter?: FighterState;
-  /** Fehlt es, hat der Spieler noch an keinem Platz etwas entschieden. */
+  /** Fehlt es, trägt sie nichts. */
   readonly worn?: WornState;
   /** Rastplatz, an dem die Figur nach einer Ohnmacht aufwacht. Fehlt er oder steht er nicht mehr, ist es der Hafen. */
   readonly restPlace?: PlacedId | null;

@@ -9,7 +9,10 @@ export interface ItemStack {
   readonly count: number;
 }
 
-/** Was ein einzelnes Stück von anderen seiner Art unterscheidet. Es geht überallhin mit, auch in eine Truhe und zum anderen Spieler. */
+/**
+ * Was ein einzelnes Stück von anderen seiner Art unterscheidet. Es geht überallhin mit, auch in eine Truhe und zum anderen Spieler.
+ * Hat jemand zwei gleiche Waffen oder Werkzeuge bei sich, gilt immer das beste: erst das öfter verbesserte, dann das gut gelungene.
+ */
 export interface PieceState {
   /** So oft verbessert, siehe `UpgradeDef.step`. Bei einem Werkplatz: so oft ausgebaut, 1 ist also Stufe 2. Fehlt es, noch nie. */
   readonly upgrades?: number;

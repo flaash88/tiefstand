@@ -31,7 +31,7 @@ export interface StationInReach {
 
 /**
  * Auf diesem Weg lernt man ein Rezept. Gelerntes steht in `ProgressState.learned`, gehört allen und geht nie verloren.
- * - `station`: sobald in der Welt zum ersten Mal der Werkplatz aus `needs` in der Stufe `level` steht
+ * - `station`: sobald in der Welt zum ersten Mal der Werkplatz aus `needs` in der Stufe `level` steht, ohne `needs` die Werkbank
  * - `material`: mit dem ersten Fund dieses Stoffs
  * - `loot`: mit dem ersten Stück dieser Beute
  * - `blueprint`: `interact` am Bauplan `object` auf der Karte. `place` ist der Schlüssel für das Wort am Schattenriss („irgendwo im Wrack“)
