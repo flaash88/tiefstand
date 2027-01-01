@@ -12,6 +12,10 @@
       "options": ["ja"]
     },
     {
+      "id": "direktor-beleidigt",
+      "options": ["ja"]
+    },
+    {
       "id": "limeback",
       "options": ["slain", "released"]
     }

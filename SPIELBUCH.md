@@ -436,7 +436,7 @@ Die Esse lohnt sich sofort: Dort verbessert man die ersten Waffen mit Beute aus 
 
 **×1, ×5 und so viele wie möglich** sind sichtbare Knöpfe. Gecraftet wird sofort, ohne Wartezeit. Liegt ein Teil der Zutaten in Truhen, steht dabei, wie viel aus der Tasche und wie viel aus dem Lager kommt. Hat eine Truhe einen Namen, steht der da.
 
-**Zu jeder fehlenden Zutat steht da, wo man sie zuletzt gefunden hat.** Kennt man sie noch nicht, steht dort die Stufe.
+**Zu jeder fehlenden Zutat steht da, wo man sie zuletzt gefunden hat.** Kennt man sie noch nicht, steht dort, im Gebiet welcher Schleuse es sie gibt.
 
  Rezepte lernt man durch Finden des Materials, von Bewohnern oder aus Notizen. Was man fast craften kann, steht oben.
 
@@ -924,7 +924,7 @@ Seltene Ereignisse (Abschnitt 23) bestaunt man. In Begebenheiten greift man ein.
 - **Vor jeder Öffnung sichert das Spiel** von selbst einen eigenen Spielstand. Im Pausenmenü heißt er „Bevor das Meer sank“, mit Schleuse und Datum. Er wird nie überschrieben.
 - **Vor dem Umlegen** sagt ein Bewohner von sich aus, was er davon hält. Die anderen fragt man, wenn man will. Man sieht, was unwiederbringlich verloren geht, soweit man es entdeckt hat.
 
-**Sprachregel:** Oberfläche und Bewohner zählen „Schleusen“ hinauf, von 1 bis 5. „Stufe“ sagt im Spiel nur der Pegeldienst.
+**Sprachregel:** Oberfläche und Bewohner zählen „Schleusen“ hinauf, von 1 bis 5. „Stufe“ sagt im Spiel nur der Pegeldienst, ein Test achtet darauf.
 
 ### Speichern
 

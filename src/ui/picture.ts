@@ -1,7 +1,19 @@
 import { TILE_SIZE, type ArtProvider, type MapObject, type Vec2 } from "../contracts";
 
-/** Den Hebel malt das Haus, er hat kein eigenes Bild. So weit reicht er von der linken oberen Ecke seines Felds, in Feldern. */
-const LEVER = { look: "tide-lever", left: 0.3, right: 1.2, top: -0.8, bottom: 1 };
+interface Area {
+  readonly left: number;
+  readonly right: number;
+  readonly top: number;
+  readonly bottom: number;
+}
+
+/** Das malt das Haus oder die Kulisse, es hat kein eigenes Bild. So weit reicht es von der linken oberen Ecke seines Felds, in Feldern. */
+const AREAS: Readonly<Record<string, Area>> = {
+  "tide-lever": { left: 0.3, right: 1.2, top: -0.8, bottom: 1 },
+  "salt-window": { left: -0.7, right: 1.7, top: -2, bottom: 1 },
+  // Nur das Stück ums Feld. Das ganze Schiff nähme auch Klicke an, die daneben etwas meinen.
+  "wreck-keel": { left: -1, right: 2, top: -1.5, bottom: 1 },
+};
 
 /**
  * Trifft der Zielpunkt das Bild eines Dings? Das Spiel kennt nur sein Feld, manches ragt aber darüber hinaus oder hängt
@@ -10,9 +22,10 @@ const LEVER = { look: "tide-lever", left: 0.3, right: 1.2, top: -0.8, bottom: 1 
 export function createPictures(art: Pick<ArtProvider, "drawObject">) {
   const images = new Map<string, ReturnType<ArtProvider["drawObject"]>>();
   return (object: MapObject, at: Vec2): boolean => {
-    if (object.kind === "prop" && object.look === LEVER.look) {
+    const area = object.kind === "prop" ? AREAS[object.look] : undefined;
+    if (area) {
       const [dx, dy] = [at.x - object.x, at.y - object.y];
-      return dx >= LEVER.left && dx < LEVER.right && dy >= LEVER.top && dy < LEVER.bottom;
+      return dx >= area.left && dx < area.right && dy >= area.top && dy < area.bottom;
     }
     let image = images.get(object.id);
     if (image === undefined) images.set(object.id, (image = art.drawObject(object, "default")));

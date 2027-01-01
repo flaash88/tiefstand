@@ -8,7 +8,7 @@ interface Cue {
 /** Zu den Zeilen in `intro.lines`, der Reihe nach. Kommt eine Aufnahme, richten sich die Funkzeilen nach ihr. */
 export const CUES: readonly Cue[] = [
   { from: [0.4], until: 4.1 },
-  { from: [5.1], until: 8.6 },
+  { from: [5.1], until: 8.9 },
   { from: [9], until: 11.6 },
   { from: [13.5, 15.3, 16.9], until: 18.1, isRadio: true },
   { from: [18.7], until: 20.9, isRadio: true },
