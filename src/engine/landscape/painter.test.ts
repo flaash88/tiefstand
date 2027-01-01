@@ -25,11 +25,15 @@ const art: Brush = {
 };
 
 /** Ein Worker im selben Speicher. Nachrichten kommen wie im Browser erst später an. */
-function fakeWorker(jobs: number[] = []) {
-  const send = (to: EventTarget) => (data: unknown) => void queueMicrotask(() => to.dispatchEvent(new MessageEvent("message", { data })));
+function fakeWorker(jobs: number[] = [], brush = art) {
+  // Wie im Browser kommt nur an, was sich kopieren lässt.
+  const send = (to: EventTarget) => (sent: unknown) => {
+    const data: unknown = structuredClone(sent);
+    queueMicrotask(() => to.dispatchEvent(new MessageEvent("message", { data })));
+  };
   const outside = new EventTarget();
   const inside: PaintScope = Object.assign(new EventTarget(), { postMessage: send(outside) });
-  servePainter(inside, art);
+  servePainter(inside, brush);
   const postMessage = (data: unknown) => {
     jobs.push(1);
     send(inside)(data);
@@ -58,6 +62,14 @@ describe("Malen nebenher", () => {
     const painter = createPainter(art, [fakeWorker()]);
     const { frames, danger } = await painter.stranded({ id: "krabbe" } as SpeciesDef, { phase: "idle", moving: false, crust: "none", wet: false, clinging: false, hurt: false, rescued: false });
     expect([...frames, ...danger].map(({ data }) => data[0])).toEqual([5, 6, 7]);
+  });
+
+  it("schickt auch die Umrisse einer Art, die noch niemand gemalt hat", async () => {
+    const { drawStranded: _, ...without } = art;
+    const painter = createPainter(without, [fakeWorker([], without)]);
+    const def = { id: "neu", behavior: "roll", width: 1, height: 1 } as SpeciesDef;
+    const { frames, danger } = await painter.stranded(def, { phase: "attack", moving: false, crust: "whole", wet: false, clinging: false, hurt: false, rescued: false });
+    expect([frames.length > 0, danger.length]).toEqual([true, frames.length]);
   });
 
   it("verteilt die Arbeit auf alle Worker", async () => {

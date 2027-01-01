@@ -26,7 +26,10 @@ class Sketch {
   ) {
     this.data = new Uint8ClampedArray(width * height * 4);
   }
-  isSet = (x: number, y: number) => x >= 0 && y >= 0 && x < this.width && y < this.height && (this.data[(y * this.width + x) * 4 + 3] ?? 0) > 0;
+  /** Als Feld ließe sich das Bild nicht aus dem Worker zurückschicken. */
+  isSet(x: number, y: number): boolean {
+    return x >= 0 && y >= 0 && x < this.width && y < this.height && (this.data[(y * this.width + x) * 4 + 3] ?? 0) > 0;
+  }
   set(x: number, y: number, color: Color, alpha = 255): void {
     const [column, row] = [Math.round(x), Math.round(y)];
     if (column >= 0 && row >= 0 && column < this.width && row < this.height) this.data.set([...color, alpha], (row * this.width + column) * 4);
