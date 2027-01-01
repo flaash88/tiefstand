@@ -17,6 +17,7 @@ import { aimPoint, bossTargets, hitBoss } from "./bossHits";
 import { findBoss } from "./bossState";
 import { boostOf, handOf, updateFighter } from "./fighter";
 import { clamp, stickDirection } from "./geometry";
+import { hasItems } from "./inventory";
 import { isLineOpen } from "./sight";
 import { haulStones } from "./lureStones";
 import { emit, findPlayer, type Step } from "./step";
@@ -274,7 +275,9 @@ export function advanceHarpoon(step: Step, before: HarpoonState): void {
   const player = findPlayer(step.state, before.player);
   const weapon = step.content.items.find(({ id }) => id === before.weapon);
   const attack = weapon?.kind === "weapon" ? weapon[before.heavy ? "heavy" : "light"] : undefined;
-  if (!player || player.presence === "gone" || player.blackout || attack?.kind !== "shot") return endShot(step, before);
+  // Wer sie weglegt, holt auch die Leine nicht mehr ein: Die Harpune liegt dann schon vor den Füßen.
+  const isOwned = player !== undefined && hasItems(player.inventory, { item: before.weapon, count: 1 });
+  if (!isOwned || player.presence === "gone" || player.blackout || attack?.kind !== "shot") return endShot(step, before);
 
   const outSeconds = (before.outSeconds ?? 0) + STEP_SECONDS;
   const shot = { ...before, outSeconds };

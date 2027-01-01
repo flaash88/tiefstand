@@ -1,6 +1,7 @@
 import { STEP_SECONDS, type ClampDef, type GadgetPreview, type GameContent, type GameState, type InputFrame, type ItemId, type PlayerId, type PlayerState, type Rope, type StrandedState } from "../contracts";
 import { gadgetOf, updateFighter } from "./fighter";
 import { approach, EPSILON, lastTile } from "./geometry";
+import { hasItems } from "./inventory";
 import { isStuckAt, isSwimming, type MovementResult } from "./movement";
 import { emit, findPlayer, updatePlayer, type Step } from "./step";
 import { countDown, letLoose, strandedOf, updateStranded } from "./stranded";
@@ -67,6 +68,10 @@ export function holdFast(step: Step, player: PlayerState): boolean {
   return true;
 }
 
+/** Ob sie noch ihm gehört. Wer sie weglegt, hält damit auch nichts mehr. */
+const hasGadget = ({ state }: Step, { player, gadget }: NonNullable<StrandedState["leash"]>) =>
+  state.players.some(({ id, inventory }) => id === player && hasItems(inventory, { item: gadget, count: 1 }));
+
 /** Lässt die Zeit am Haken und an der Klemme laufen. */
 export function wearOff(step: Step, actor: StrandedState): void {
   const { hooked, leash } = actor;
@@ -76,7 +81,7 @@ export function wearOff(step: Step, actor: StrandedState): void {
   }
   if (!leash) return;
   const secondsLeft = countDown(leash.secondsLeft);
-  if (secondsLeft === 0) letLoose(step, actor);
+  if (secondsLeft === 0 || !hasGadget(step, leash)) letLoose(step, actor);
   else updateStranded(step, actor.id, { leash: { ...leash, secondsLeft } });
 }
 
@@ -110,7 +115,7 @@ export function slide(step: Step, id: PlayerId, input: InputFrame): MovementResu
   const letsGo = input.jump && !control.lastInput.jump;
   // Wer inzwischen ganz woanders ist, etwa nach „Ich stecke fest“, hängt auch nicht mehr daran.
   const isAway = Math.abs(position.x - rope.to.x) > EDGE_WITHIN + 1 || position.y < rope.at.y - EPSILON || position.y > rope.to.y + EPSILON;
-  if (gadget?.kind !== "gadget" || gadget.use.kind !== "clamp" || letsGo || isAway || player.blackout || player.fighter?.shove) {
+  if (gadget?.kind !== "gadget" || gadget.use.kind !== "clamp" || letsGo || isAway || !hasItems(player.inventory, { item: rope.gadget, count: 1 }) || player.blackout || player.fighter?.shove) {
     pullFree(step, player);
     return null;
   }

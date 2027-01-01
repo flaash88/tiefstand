@@ -1,6 +1,6 @@
 /** Passt Taschen, Truhen und Getragenes eines geladenen Stands an die heutigen Inhalte an. Was nicht mehr hineinpasst, steht am Hafen. */
 import type { FixtureDef, GameContent, GameState, InventoryState, ItemId, PlayerState, SlotStack, StorageState, TilePos, WornSlot, WornState } from "../contracts";
-import { bagSize, emptyStorage, isImportant, onto, putIn, shelved, stackLimit, storageSize } from "./bag";
+import { bagSize, emptyStorage, heaps, isImportant, onto, putIn, shelved, stackLimit, storageSize } from "./bag";
 import { withBag } from "./carrying";
 import { formerlyWorn, slotOf } from "./clothes";
 import { composed, unstarred } from "./inventory";
@@ -65,7 +65,7 @@ function fitPlayer(content: GameContent, before: PlayerState, more: readonly Slo
   // Vor den Fächern trug die Figur von selbst das Beste. Das behält sie an.
   const wanted = isOld ? formerlyWorn(content, before) : (before.worn ?? {});
   // Zuerst, was man in die Hand nimmt: Reicht der Platz nicht, kommt Material in die Truhe und nicht der Haken.
-  const all = isOld ? (shelved(content, before.inventory, 0).slots ?? []) : (before.inventory.slots ?? []);
+  const all = isOld ? heaps(content, before.inventory) : (before.inventory.slots ?? []);
   const aside: SlotStack[] = [];
   const open: SlotStack[] = [];
   const worn: Partial<Record<WornSlot, ItemId>> = {};
@@ -106,7 +106,8 @@ function fitPlayer(content: GameContent, before: PlayerState, more: readonly Slo
 function keepAtHarbor(content: GameContent, before: GameState, world: World, left: readonly SlotStack[]): GameState {
   const def = content.items.find((item): item is FixtureDef => item.kind === "fixture" && item.sets === "storage");
   let state = before;
-  let open = left;
+  // Gleiches zusammen, wie jeder Haufen in der Welt.
+  let open: readonly SlotStack[] = left.reduce<readonly SlotStack[]>(onto, []);
   while (open.length > 0) {
     const at = def && harborTile(content, state, world);
     if (!at) {
@@ -117,7 +118,7 @@ function keepAtHarbor(content: GameContent, before: GameState, world: World, lef
     const size = inventory.slots?.length || Infinity;
     const rest: SlotStack[] = [];
     for (const stack of open) {
-      const put = putIn(content, inventory, unstarred(stack), size);
+      const put = putIn(content, inventory, stack, size);
       inventory = put.inventory;
       if (put.left > 0) rest.push({ ...stack, count: put.left });
     }
@@ -136,7 +137,7 @@ function fillChests(content: GameContent, state: GameState, open: readonly SlotS
     const size = storageSize(content, thing.inventory);
     let { inventory } = thing;
     left = left.flatMap((stack) => {
-      const put = putIn(content, inventory, unstarred(stack), size);
+      const put = putIn(content, inventory, stack, size);
       inventory = put.inventory;
       return put.left > 0 ? [{ ...stack, count: put.left }] : [];
     });
@@ -175,7 +176,6 @@ function harborTile(content: GameContent, state: GameState, world: World): TileP
 
 function layAtSpawn(content: GameContent, state: GameState, left: readonly SlotStack[]): GameState {
   let drops = state.drops ?? [];
-  // Gleiches zusammen, wie jeder Haufen in der Welt.
-  for (const stack of left.reduce<readonly SlotStack[]>(onto, [])) drops = [...drops, { id: unusedId(`kept-${state.tick}`, drops), position: spawnPoint(content.map), stack }];
+  for (const stack of left) drops = [...drops, { id: unusedId(`kept-${state.tick}`, drops), position: spawnPoint(content.map), stack }];
   return { ...state, drops };
 }

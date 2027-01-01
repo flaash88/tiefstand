@@ -130,7 +130,11 @@ export function sendItem(step: Step, player: PlayerState, command: Command<"send
   if (to.at === "worn") {
     const def = step.content.items.find((known) => known.id === item);
     // Eine Waffe steckt man an ihren Platz, ihr Fach behält sie.
-    if (from.at === "bag" && (def?.kind === "weapon" || def?.kind === "gadget")) return equip(step, player, item);
+    if (from.at === "bag" && (def?.kind === "weapon" || def?.kind === "gadget")) {
+      const desk = openDesk(step, player, []);
+      const armed = typeof desk === "string" ? desk : seenAt(desk, command);
+      return typeof armed === "string" ? armed : equip(step, player, item);
+    }
     const slot = slotOf(def);
     return slot ? moveItem(step, player, { type: "moveItem", from, to: { at: "worn", slot }, item, count: 1 }) : "wrongPlace";
   }
