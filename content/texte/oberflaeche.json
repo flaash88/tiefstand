@@ -98,7 +98,7 @@
     "skip": "Überspringen",
     "lines": [
       ["Deine Großmutter Edda ist vor drei Wochen gestorben."],
-      ["Geerbt hast du ein Funkgerät, fest auf eine Frequenz gestellt."],
+      ["Geerbt hast du ein Funkgerät. Es stand immer auf derselben Frequenz."],
       ["Gestern um 19 Uhr hast du es eingeschaltet."],
       ["Pegeldienst.", "Stufe fünf.", "Unverändert."],
       ["Nebel bis in die Früh."],
@@ -344,9 +344,9 @@
     "left": "links",
     "right": "rechts",
     "unknown": "Unbekannt.",
-    "stage": "Stufe {stage}",
-    "wet": "nass",
-    "dry": "trocken",
+    "stage": "Im Gebiet von Schleuse {stage}",
+    "wet": "unter Wasser",
+    "dry": "an Land",
     "mark": "{item} auf den Kompass"
   },
   "pin": {
