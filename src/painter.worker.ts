@@ -1,6 +1,7 @@
 import { art } from "./art";
-import { servePainter, type PaintScope } from "./engine/landscape/painter";
+import { brushOf, servePainter, type PaintScope } from "./engine/landscape/painter";
 
-/** Malt Gelände und Hintergrund neben dem Spiel. Läuft ohne `document`. */
+/** Malt Gelände, Hintergrund und Gestrandete neben dem Spiel. Läuft ohne `document`. */
+const brush = brushOf(art);
 // TypeScript hält `self` hier für ein Fenster, es ist aber der Worker.
-if (art.landscape) servePainter(self as unknown as PaintScope, art.landscape);
+if (brush) servePainter(self as unknown as PaintScope, brush);
