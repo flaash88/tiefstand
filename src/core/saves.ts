@@ -72,11 +72,11 @@ import {
 } from "../contracts";
 import { fullHealth, homeOf, sectionOf, setupOf } from "./bossState";
 import { fitBundles } from "./bundles";
-import { fitWorn } from "./clothes";
+import { fitDrops } from "./drops";
+import { fitBags } from "./fitBags";
 import { fitFighter } from "./fighter";
 import { isBlock } from "./chart";
 import { clamp, lastTile } from "./geometry";
-import { addItems } from "./inventory";
 import { stoneAt } from "./lureStones";
 import { isStuckAt, overlapsSolid } from "./movement";
 import { spawnPoint } from "./objects";
@@ -136,7 +136,6 @@ function fitToContent(state: GameState, content: GameContent, worldOf: (state: G
   const tileChanges = state.tileChanges.filter(({ x, y, tile }) => isInside(x, y) && (tile === null || tiles.has(tile)));
   const world = worldOf({ ...state, tileChanges });
 
-  // Bis der Kern Fächer füllt (F27), zählt nur `counts`.
   const fitItems = ({ counts }: InventoryState): InventoryState => ({
     counts: Object.fromEntries(Object.entries(counts).filter(([item]) => items.has(item))),
   });
@@ -155,9 +154,7 @@ function fitToContent(state: GameState, content: GameContent, worldOf: (state: G
     return {
       ...player,
       ...(isStuck(player) && { position: spawnPoint(content.map), velocity: { x: 0, y: 0 }, talk: null, trail: [] }),
-      inventory: fitItems(player.id === state.players[0]?.id ? loose.reduce((bag, { item }) => addItems(bag, { item, count: 1 }), player.inventory) : player.inventory),
       ...(player.fighter && { fighter: fitFighter(content, player.fighter) }),
-      ...(player.worn && { worn: fitWorn(content, player.worn) }),
       ...(player.hotbar && { hotbar: fitHotbar(player.hotbar) }),
       ...(player.gathered && { gathered: fitItems(player.gathered) }),
       selectedPlaceable: player.selectedPlaceable !== null && items.has(player.selectedPlaceable) ? player.selectedPlaceable : null,
@@ -184,7 +181,6 @@ function fitToContent(state: GameState, content: GameContent, worldOf: (state: G
       ...(!isFree && at),
       ...(!isFree && thing.kind === "lureStone" && stoneAt(at)),
       ...(thing.kind === "tiltStep" && { drop: Math.min(thing.drop, mostDrop(content, thing)) }),
-      ...(thing.kind === "storage" && { inventory: fitItems(thing.inventory) }),
     };
   };
   /** Ein Steg ohne Wand oder mit Fels in seinem Weg käme nirgends mehr unter. Er liegt dann in der Tasche. */
@@ -192,10 +188,11 @@ function fitToContent(state: GameState, content: GameContent, worldOf: (state: G
   const loose = (state.placed ?? []).filter(isLoose);
   const canBeWet = (x: number, y: number) => !world.holdsWater(x, y);
 
-  return {
+  const fitted: GameState = {
     ...state,
     tileChanges,
     ...(state.bundles && { bundles: fitBundles(state.bundles, world, content) }),
+    ...(state.drops && { drops: fitDrops(state.drops, world, content) }),
     ...(state.actors && { actors: state.actors.filter(isKnownActor).map(fitActor) }),
     ...(state.bosses && { bosses: state.bosses.flatMap((boss) => fitBoss(content, boss) ?? []) }),
     ...(state.projectiles && {
@@ -231,6 +228,7 @@ function fitToContent(state: GameState, content: GameContent, worldOf: (state: G
       }),
     },
   };
+  return fitBags(content, fitted, worldOf(fitted), loose.map(({ item }) => ({ item, count: 1 })));
 }
 
 /** Zwischen zwei Fassungen des Spiels können Arena und Abschnitte anders geworden sein. Was entschieden ist, bleibt entschieden. */
@@ -385,6 +383,7 @@ const isPlayer = shape<PlayerState>({
   maxAirSeconds: isNumber,
   inventory: isInventory,
   bag: orMissing(isText),
+  isBagFull: orMissing(isFlag),
   gathered: orMissing(isInventory),
   blackout: orMissing(
     orNull(

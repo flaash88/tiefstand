@@ -5,7 +5,9 @@ import { testGame } from "../src/core/testGame";
 import { loadContent } from "../src/engine/content";
 import { requireContent } from "./content-format";
 
-const reef = loadContent();
+const loadedReef = loadContent();
+/** Hier geht es nur ums Material. Die Funde des ganzen Riffs trägt sonst niemand auf einmal, dafür gibt es Truhen. */
+const reef = { ...loadedReef, tuning: { ...loadedReef.tuning, bag: { storageSlots: 24, stacks: {}, ...loadedReef.tuning.bag, slots: 500 } } };
 const gate = reef.map.objects.find(({ id }) => id === "riffschleuse");
 if (gate?.kind !== "sluice") throw new Error("Die erste Schleuse fehlt");
 /** Alles, was F17 zum Bauen dazubringt. */
@@ -98,7 +100,10 @@ describe.each(players)("Materialkette im Riff, $mode", ({ ids }) => {
     setUp("kitchen");
     for (const id of beforeCombat) craft(id);
     for (const id of fittings) craft(id);
-    for (const id of clothes) craft(id);
+    for (const id of clothes) {
+      craft(id);
+      game.command("a", { type: "wear", item: id });
+    }
     expect(game.focus().outfit).toMatchObject({ head: "sailcloth-cap", chest: "sailcloth-jacket", legs: "sailcloth-trousers", feet: "sailcloth-boots" });
     // K11 prüft separat, dass die beiden Stücke aus echten Begegnungen kommen.
     game.give("a", { ...game.counts(), "crab-claw": 1, "shell-shard": 1 });

@@ -1,5 +1,5 @@
 import type { BossId, BossLesson, BossSpoils, CommandFailure, DecisionOptionId, GameCommand, GameContent, GameState, PlayerState, RecipeDef } from "../contracts";
-import { gather } from "./bundles";
+import { find } from "./carrying";
 import { bossObjects, findBoss } from "./bossState";
 import { isLoot } from "./crafting";
 import { isInHarbor } from "./objects";
@@ -69,8 +69,7 @@ export function handOutPieces(step: Step): void {
     for (const { id, presence, finds = [] } of step.state.players) {
       if (!piece || presence === "gone" || finds.includes(mark)) continue;
       updatePlayer(step, id, { finds: [...finds, mark] });
-      gather(step, id, piece);
-      emit(step, "itemCollected", { player: id, ...piece, source: "gift" });
+      find(step, id, piece, { source: "gift" });
     }
   }
 }

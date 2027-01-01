@@ -31,8 +31,10 @@ function momentOf({ name, payload }: GameEvent, { species = [] }: GameContent): 
   switch (name) {
     case "hourStruck":
       return { trigger: { on: "hour", hour: payload.hour }, actor: null };
+    // Was erst am Boden lag, ist beim Aufheben gefunden.
     case "itemCollected":
-      return { trigger: { on: name, item: payload.item }, actor: payload.player };
+    case "dropCollected":
+      return { trigger: { on: "itemCollected", item: payload.item }, actor: payload.player };
     case "itemCrafted":
       return { trigger: { on: name, recipe: payload.recipe }, actor: payload.player };
     case "objectUsed":

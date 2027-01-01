@@ -118,9 +118,9 @@ describe("Zwei Spieler in einer Welt", () => {
 
   it("behalten je eigene Luft und eigenes Inventar", () => {
     const { state } = two();
-    expect(state().players.map(({ id, presence, airSeconds, inventory }) => ({ id, presence, airSeconds, inventory }))).toEqual([
-      { id: "a", presence: "here", airSeconds: 30, inventory: { counts: {} } },
-      { id: "b", presence: "here", airSeconds: 30, inventory: { counts: {} } },
+    expect(state().players.map(({ id, presence, airSeconds, inventory }) => ({ id, presence, airSeconds, counts: inventory.counts }))).toEqual([
+      { id: "a", presence: "here", airSeconds: 30, counts: {} },
+      { id: "b", presence: "here", airSeconds: 30, counts: {} },
     ]);
   });
 

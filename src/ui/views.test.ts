@@ -24,7 +24,7 @@ const content: GameContent = testContent(map, {
 });
 const session = createSoloSession(content, { seed: 1 });
 const player = (change: Partial<PlayerState> = {}): PlayerState => ({ ...ownPlayer(session), ...change });
-const carrying = (counts: Record<string, number>) => player({ inventory: { counts } });
+const carrying = (counts: Record<string, number>, worn?: PlayerState["worn"]) => player({ inventory: { counts }, ...(worn && { worn }) });
 const recipe = (id: string) => {
   const found = content.recipes.find((entry) => entry.id === id);
   if (!found) throw new Error(id);
@@ -63,7 +63,7 @@ describe("Luft", () => {
 
   it("wechselt die Hülle mit der Ausrüstung, nicht mit Bauteilen oder Material", () => {
     expect(airView(carrying({ holz: 5, hacke: 1 }), content).shell).toBe("skin");
-    expect(airView(carrying({ tasche: 1 }), content).shell).toBe("kelp");
+    expect(airView(carrying({ tasche: 1 }, { air: "tasche" }), content).shell).toBe("kelp");
   });
 
   it("warnt erst ab der Schwelle, am Ende voll", () => {

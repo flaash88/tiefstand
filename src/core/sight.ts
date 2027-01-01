@@ -7,8 +7,11 @@ const BODY = [0.1, 0.5, 0.9];
 /** Die Mitte des Feldes und seine Ecken, knapp innen. Ein sichtbarer Zipfel genügt. */
 const TILE_POINTS = [[0.5, 0.5], [0.1, 0.1], [0.9, 0.1], [0.1, 0.9], [0.9, 0.9]] as const;
 
+/** Hier zählt nur, was fest ist. Darum genügt auch die `WorldView` der Oberfläche. */
+export type Solid = Pick<World, "isSolid">;
+
 /** Kommt die Figur an das Feld heran, ohne durch etwas Festes zu greifen? Die Entfernung spielt hier keine Rolle. */
-export function canReachTo(world: World, { position }: PlayerState, tile: TilePos, { height }: TuningFile["player"]): boolean {
+export function canReachTo(world: Solid, { position }: PlayerState, tile: TilePos, { height }: TuningFile["player"]): boolean {
   return BODY.some((part) => {
     const from = { x: position.x, y: position.y - height * part };
     return TILE_POINTS.some(([dx, dy]) => isLineOpen(world, from, { x: tile.x + dx, y: tile.y + dy }));
@@ -16,7 +19,7 @@ export function canReachTo(world: World, { position }: PlayerState, tile: TilePo
 }
 
 /** Geht die Linie Feld für Feld ab. Das Zielfeld selbst darf fest sein. */
-export function isLineOpen(world: World, from: Vec2, to: Vec2): boolean {
+export function isLineOpen(world: Solid, from: Vec2, to: Vec2): boolean {
   const dx = to.x - from.x;
   const dy = to.y - from.y;
   const stepX = Math.sign(dx);

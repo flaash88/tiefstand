@@ -36,7 +36,9 @@ export class BundleLayer {
   ) {
     addTexture(scene.textures, PICTURE, picture);
     addTexture(scene.textures, GLOW, drawGlow());
-    session.events.on("bundleCollected", ({ bundle, player }) => {
+    session.events.on("bundleCollected", ({ bundle, player, left }) => {
+      // Passte nicht alles hinein, bleibt es mit dem Rest liegen.
+      if (left) return;
       const found = this.shown.get(bundle);
       if (found) found.flight = { to: player, from: { x: found.image.x, y: found.image.y }, seconds: 0 };
     });

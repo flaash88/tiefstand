@@ -73,7 +73,7 @@ export interface GameEventMap {
   /** Volle Stunde, `hour` von 0 bis 23. */
   hourStruck: { day: number; hour: number };
 
-  /** Material ist im Inventar gelandet. `at`: Mitte des Tiers, aus dem es kommt, nur bei `loot`. `mark`: dessen Merkmal. */
+  /** Gefunden und im Inventar gelandet. Was nicht hineinpasst, zählt nicht mit, es kommt als `itemDropped`. `at`: Mitte des Tiers, aus dem es kommt, nur bei `loot`. `mark`: dessen Merkmal. */
   itemCollected: ByPlayer & ItemStack & { source: "mined" | "pickup" | "gift" | "loot"; at?: Vec2; mark?: string };
   /** `isFine`: gut gelungen. */
   itemCrafted: ByPlayer & { recipe: RecipeId; result: ItemStack; isFine?: boolean };
@@ -84,7 +84,7 @@ export interface GameEventMap {
   itemDropped: ByPlayer & ItemStack & { drop: DropId; at: Vec2; noSpace: boolean };
   /** Jemand hat etwas aufgehoben, das schon in der Welt lag. Dafür kommt kein `itemCollected`. `left`: So viel blieb liegen. */
   dropCollected: ByPlayer & ItemStack & { drop: DropId; left: number };
-  /** Etwas passt nicht mehr hinein. Kommt erst wieder, wenn dazwischen Platz war. */
+  /** Etwas passt nicht mehr hinein. Kommt erst wieder, wenn dazwischen Platz war, außer jemand versucht mit der Taste, einen Fund zu nehmen: dann jedes Mal. */
   bagFull: ByPlayer & { item: ItemId };
   tileMined: ByPlayer & TilePos & { tile: TileId };
   /** „Ich stecke fest“ hat die Figur versetzt. */
