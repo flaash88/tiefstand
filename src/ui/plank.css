@@ -112,6 +112,12 @@
 .opens .line { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 3px 6px; }
 .opened { display: flex; align-items: center; gap: 5px; font-size: 13px; min-width: 0; }
 .opened .picture { --dot: var(--p2); flex: none; }
+#ui[data-tight] .opens .many { display: flex; flex-wrap: wrap; gap: 4px 8px; }
+#ui[data-tight] .opens .many .opened:not(.dark) span { display: none; }
+@media (max-height: 880px) {
+  .opens .many { display: flex; flex-wrap: wrap; gap: 4px 8px; }
+  .opens .many .opened:not(.dark) span { display: none; }
+}
 .price { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px; }
 #ui .price .costs { flex: 1 1 0; display: flex; flex-wrap: wrap; gap: 4px 10px !important; }
 #ui .price .costs li { display: flex; width: auto; flex: none; align-items: center; gap: 4px; min-height: 0; }
@@ -123,3 +129,46 @@
 #ui .price .make.hidden { display: none; }
 .price .hint { flex: 1 0 100%; color: #ffdf8f; }
 .price .hint:empty { display: none; }
+
+/* ---- Schmieden ---- */
+
+#ui .plank .act .amount-of { padding: 0 5px; flex: 1 1 auto; }
+#ui .plank .make.other { height: 28px; font-size: 14px; }
+#ui .plank .make.other.hidden { display: none; }
+#ui .plank .make.other.ready { --frame: #76633f; color: #2b1f16; background: #ddcda3; }
+
+/* Am Fach: ein Strich je Verbesserung, ein Viereck mit Lücke für „gut gelungen“. */
+.pocket .better { position: absolute; left: calc(1.6 * var(--u)); bottom: calc(1.6 * var(--u)); display: flex; align-items: flex-end; gap: 2px; pointer-events: none; }
+.pocket .better::before { width: 8px; height: 3px; background: #ffce70; box-shadow: 0 0 0 1px #17100b; }
+.pocket .better[data-upgrades="1"]::before { content: ""; }
+.pocket .better[data-upgrades="2"]::before { content: ""; height: 2px; box-shadow: 0 0 0 1px #17100b, 0 -4px 0 #ffce70, 0 -4px 0 1px #17100b; }
+.pocket .better.fine::after { content: ""; width: 6px; height: 6px; background: #ffce70; box-shadow: 0 0 0 1px #17100b, inset 0 0 0 2px #ffce70, inset 0 0 0 4px #17100b; }
+
+/* In der Welt steht nur das Nötigste, und nie auf dem Eisen. */
+.smithing > div { position: absolute; left: 0; top: 0; z-index: 4; pointer-events: none; }
+.smithing > .hidden { display: none; }
+.working { display: grid; justify-items: center; gap: 5px; color: var(--salt); text-shadow: 0 1px 0 #0b1e2a, 1px 0 0 #0b1e2a, -1px 0 0 #0b1e2a, 0 -1px 0 #0b1e2a; }
+.working .answer { min-height: 20px; font: 400 var(--t2)/1.25 var(--pixel); padding: 3px 10px 4px; color: var(--salt); background: rgb(11 30 42 / 0.86); text-shadow: none; transition: opacity 0.2s; }
+.working .answer[data-blow="good"] { color: #ffce70; }
+.working .answer.silent { opacity: 0; }
+.working .answer.said { animation: arrives 0.14s ease-out; }
+.working .how { display: grid; justify-items: center; gap: 7px; padding: 7px 12px 8px; background: rgb(11 30 42 / 0.86); text-shadow: none; }
+.working p { margin: 0; font-size: 15px; font-weight: 600; white-space: nowrap; }
+.working .keys-of { display: flex; gap: 14px; font-size: 14px; white-space: nowrap; }
+.working .keys-of span { display: inline-flex; align-items: center; gap: 6px; }
+.working .keys-of .idle { opacity: 0.45; }
+.working kbd { position: static; }
+.forged { display: grid; justify-items: center; gap: 4px; padding: 9px 16px 10px; white-space: nowrap; }
+.forged strong { font: 400 var(--t2)/1.2 var(--pixel); }
+.forged.fine strong { color: #ffce70; }
+.forged span { font-weight: 700; }
+.forged small { display: flex; gap: 14px; font-size: 14px; color: var(--salt-dim); }
+.forged small span { font-weight: 600; }
+.forged small:empty { display: none; }
+.by-hand .pending { margin: 0 3px 8px; }
+
+/* Im engen Fenster zählen beim Verbessern die Werte. Die Beschreibung kennt man von dem Ding, das man schon hat. */
+#ui[data-tight] .plank .improving .about p:first-of-type { display: none; }
+@media (max-height: 880px) {
+  .plank .improving .about p:first-of-type { display: none; }
+}

@@ -1,4 +1,4 @@
-import type { CommandFailure, GameHandle, PlayerState, RecipeId } from "../contracts";
+import type { CommandFailure, GameHandle, ItemId, PlayerState, RecipeId } from "../contracts";
 import type { LocateWorld } from "../contracts/modules";
 import texts from "../../content/texte/oberflaeche.json";
 import type { Benches } from "./benches";
@@ -29,6 +29,7 @@ export interface Desk extends Bag {
   handleKey(event: KeyboardEvent): boolean;
   /** Eine Ablehnung beim Craften, siehe `CraftPage`. */
   refuse(id: RecipeId, reason: CommandFailure): void;
+  refuseWork(item: ItemId, reason: CommandFailure): void;
   /** Führt zu einem Rezept oder Werkplatz, auch wenn das Fenster noch zu ist. */
   readonly showCraft: ShowCraft;
 }
@@ -191,6 +192,7 @@ export function createDesk(game: GameHandle, { tooltip, hands, hotbar, mover, me
       else switchTo("carried");
     },
     refuse: craftPage.refuse,
+    refuseWork: craftPage.refuseWork,
     showCraft,
     focus: () => search.focus(),
     handleKey(event) {

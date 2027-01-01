@@ -32,8 +32,10 @@ export function createPocket(content: GameContent, id: string): Pocket {
   const key = el("kbd", "hidden");
   const star = sizedArt(drawSign("favourites", STAR), "star-of hidden");
   const dot = createDot();
+  /** Ein Strich je Verbesserung, ein Zeichen für „gut gelungen“. */
+  const better = el("span", "better");
   const picture = el("span", "holds");
-  const node = button("cell pocket", texts.pockets.empty, picture, count, key, star, dot.node);
+  const node = button("cell pocket", texts.pockets.empty, picture, count, better, key, star, dot.node);
   node.id = id;
   node.tabIndex = -1;
   node.setAttribute("role", "option");
@@ -50,6 +52,8 @@ export function createPocket(content: GameContent, id: string): Pocket {
       // Eine kleine 1 sagt nichts, was das Bild nicht schon sagt.
       setText(count, stack && !isOne && stack.count > 1 ? String(stack.count) : "");
       count.classList.toggle("full", stack !== null && !isOne && stack.count >= stackLimit(content, stack.item));
+      better.dataset.upgrades = String(stack?.piece?.upgrades ?? 0);
+      better.classList.toggle("fine", stack?.piece?.isFine === true);
       setText(key, number === null ? "" : String(number));
       key.classList.toggle("hidden", number === null);
       star.classList.toggle("hidden", stack?.isStarred !== true);

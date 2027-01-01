@@ -1,13 +1,14 @@
-import type { GameHandle, PlayerState, RecipeId } from "../contracts";
+import type { GameHandle, ItemId, PlayerState } from "../contracts";
 import type { LocateWorld } from "../contracts/modules";
 import { drawItem } from "../art/icons";
 import texts from "../../content/texte/oberflaeche.json";
 import type { Benches } from "./benches";
 import { el, pixelArt, replay, setVar } from "./dom";
 import type { Memory } from "./memory";
+import { pinnedAs } from "./improving";
 import { createInTheWay } from "./place";
 import { pinView } from "./recipes";
-import { itemDef, itemName, pricedFor } from "./views";
+import { itemDef, itemName, ownPlayer, pricedFor } from "./views";
 
 /** So lange steht es nach dem Craften noch da. */
 const DONE_MS = 1800;
@@ -32,25 +33,28 @@ export function createPin(game: GameHandle, memory: Memory, chipsBottom: () => n
   let isWaiting = false;
 
   const icon = (item: string, scale: number) => pixelArt(drawItem(itemDef(content, item)), scale);
-  const head = (id: RecipeId) => {
-    const item = content.recipes.find((recipe) => recipe.id === id)?.result.item ?? id;
+  const head = (item: ItemId) => {
     return el("div", "head", icon(item, 2), el("strong", "", itemName(content, item)));
   };
 
-  const stopListening = game.events.on("itemCrafted", ({ player, recipe }) => {
-    if (player !== game.localPlayer || recipe !== memory.now().pinned) return;
+  const finished = (player: string, id: string | undefined, item: ItemId) => {
+    if (player !== game.localPlayer || id !== memory.now().pinned) return;
     memory.change({ pinned: null });
     isWaiting = true;
     shown = "";
-    node.replaceChildren(head(recipe), el("p", "", words.done));
+    node.replaceChildren(head(item), el("p", "", words.done));
     node.classList.remove("hidden", "done");
-  });
+  };
+  const stops = [
+    game.events.on("itemCrafted", ({ player, recipe, result }) => finished(player, recipe, result.item)),
+    game.events.on("itemUpgraded", ({ player, item, upgrades }) => finished(player, content.upgrades?.find((upgrade) => upgrade.item === item && upgrade.step === upgrades)?.id, item)),
+  ];
 
   return {
     node,
     update(player, benches) {
       const { pinned } = memory.now();
-      const recipe = pricedFor(game).recipes.find(({ id }) => id === pinned);
+      const recipe = pinnedAs(pricedFor(game), game.state, ownPlayer(game), pinned);
       const view = recipe ? pinView(content, recipe, player, benches) : null;
       if (!recipe || !view) {
         // Gefunden statt gecraftet, oder ein Rezept, das es nicht mehr gibt.
@@ -70,7 +74,7 @@ export function createPin(game: GameHandle, memory: Memory, chipsBottom: () => n
           isWaiting = false;
           node.classList.remove("hidden", "done");
           node.replaceChildren(
-            head(recipe.id),
+            head(recipe.result.item),
             ...view.missing.map(({ item, need, have }) => el("div", "lacks", icon(item, 2), el("span", "", itemName(content, item)), el("b", "", `${have}/${need}`))),
             ...(view.missing.length === 0 ? [el("p", "", view.status === "missingItems" ? "" : words[view.status])] : []),
           );
@@ -87,6 +91,8 @@ export function createPin(game: GameHandle, memory: Memory, chipsBottom: () => n
       if (root) setVar(root, "--pinned", `${Math.round(box.bottom)}px`);
       node.classList.toggle("yielding", isInTheWay(box, player));
     },
-    destroy: stopListening,
+    destroy() {
+      for (const stop of stops) stop();
+    },
   };
 }

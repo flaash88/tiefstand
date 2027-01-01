@@ -4,6 +4,8 @@ import type { MountUi } from "../contracts/modules";
 import { art } from "../art";
 import { drawGlyph, drawItem } from "../art/icons";
 import texts from "../../content/texte/oberflaeche.json";
+import { createByHandPanel } from "./byHand";
+import { itemOfWork } from "./improving";
 import { benchesFor } from "./benches";
 import { placeText } from "./benchPane";
 import { createLearnedNote } from "./learned";
@@ -62,6 +64,7 @@ import { createSavedSign } from "./savedsign";
 import { createSavePanel } from "./saves";
 import { createSizePanel } from "./size";
 import { restView, whyAwake, type RestView } from "./sleep";
+import { createSmithing } from "./smithing";
 import { createSluice } from "./sluice";
 import { stuckAnswer } from "./stuck";
 import { createTooltip } from "./tooltip";
@@ -162,6 +165,7 @@ export const mountUi: MountUi = (root, game, saves, display, sound, locate, worl
   const guide = createGuide(game, memory, () => compass);
   const desk = createDesk(game, { tooltip, hands, hotbar, mover, memory, guide, news, onToggle: (isOpen) => sideToggled(isOpen ? desk : null), release: releaseAll, locate });
   const learned = createLearnedNote(game);
+  const smithing = createSmithing(game, notes.show, locate);
   const chest = createChest(game, { tooltip, hands, hotbar, mover, guide, showCraft: desk.showCraft, onToggle: (isOpen) => sideToggled(isOpen ? chest : null), release: releaseAll, say: notes.show, locate });
   const sluice = createSluice(game, hud, chalk, notes.show, (isOpen) => sideToggled(isOpen ? sluice : null));
   const radio = createRadio(game, calm, sound);
@@ -202,7 +206,7 @@ export const mountUi: MountUi = (root, game, saves, display, sound, locate, worl
   /** Was das Spiel anhält und sich dabei selbst zeigt. Solange hier noch gebaut wird, ist offen, ob die Eröffnung kommt. */
   const isHeld = () => chart.isOpen() || rotate === undefined || rotate.isCovering() || Boolean(intro?.isOpen());
   const volume = sound ? createVolumePanel(sound) : null;
-  const pause = createPauseMenu(game, quests.pauseNode, createReadback(game, memory, radio.unheard), savePanel, volume, createSizePanel(root, signal), createCalmPanel(root, calm, display), isHeld, () => {
+  const pause = createPauseMenu(game, quests.pauseNode, createReadback(game, memory, radio.unheard), savePanel, volume, createSizePanel(root, signal), createCalmPanel(root, calm, display), createByHandPanel(game), isHeld, () => {
     tooltip.hide();
     releaseAll();
   });
@@ -263,6 +267,7 @@ export const mountUi: MountUi = (root, game, saves, display, sound, locate, worl
     presses,
     talk: (event) => {
       if (intro?.handleKey(event) || loading.handleKey(event) || (pause.isOpen() ? pause.handleKey(event) : chart.handleKey(event) || dialog.handleKey(event) || sluice.handleKey(event) || chest.handleKey(event) || desk.handleKey(event))) return true;
+      if (!isSideOpen() && smithing.handleKey(event)) return true;
       if (event.code === "KeyR" && rest?.other && !isTouch() && !isSideOpen()) {
         if (!event.repeat) sleepOther();
         return true;
@@ -336,6 +341,7 @@ export const mountUi: MountUi = (root, game, saves, display, sound, locate, worl
     bagButton,
     bag.node,
     learned.node,
+    smithing.node,
     desk.node,
     chest.node,
     sluice.node,
@@ -358,6 +364,8 @@ export const mountUi: MountUi = (root, game, saves, display, sound, locate, worl
   // Rechtsklick gehört dem Spiel, auch auf dem Spielbild selbst.
   window.addEventListener("contextmenu", (event) => event.preventDefault(), { signal });
 
+  /** Diesen Druck auf die Leertaste hat schon der Hammer bekommen. */
+  let isJumpSpent = false;
   /** Jemand hat eben „Abbauen“ gedrückt und noch keine Antwort bekommen. */
   let minedAt: number | null = null;
   const answerMining = (player: PlayerState, focus: PlayerFocus) => {
@@ -389,6 +397,12 @@ export const mountUi: MountUi = (root, game, saves, display, sound, locate, worl
   function pressed(action: Action): void {
     if (loading.isOpen()) return;
     const player = ownPlayer(game);
+    if (player.handiwork) {
+      // Auf die Leertaste haut man beim Hämmern von selbst. Sie springt erst wieder, wenn man sie neu drückt.
+      if (action === "jump") isJumpSpent = true;
+      if (action !== "build" && action !== "dodge") smithing.strike();
+      return;
+    }
     if (action === "interact" && !player.sleep && isAtBed(game.focusOf(player.id))) layDownAt = game.state.tick;
     if (player.fighter && player.fighter.hand !== "tool") {
       if (action === "build" && !usesGadget(player.fighter)) notes.show(texts.hotbar.places.gadget.empty);
@@ -440,6 +454,8 @@ export const mountUi: MountUi = (root, game, saves, display, sound, locate, worl
     // Der Kern meldet es nur einmal, bis wieder etwas hineinpasst.
     game.events.on("bagFull", ({ player }) => player === game.localPlayer && notes.show(texts.pockets.full)),
     game.events.on("timeSlept", () => (wokeAt = performance.now())),
+    // Geschmiedet wird in der Welt, nicht im Fenster.
+    game.events.on("workStarted", ({ player }) => player === game.localPlayer && closeSide()),
     // E am Werkplatz öffnet sein Craften.
     game.events.on("stationOpened", ({ player, station }) => player === game.localPlayer && desk.showCraft.station(station)),
     game.events.on("playerUnstuck", ({ player }) => {
@@ -455,6 +471,10 @@ export const mountUi: MountUi = (root, game, saves, display, sound, locate, worl
       if (player !== game.localPlayer) return;
       // Wer craftet, schaut auf den Knopf. Alles andere steht über der Figur.
       if (command.type === "craft" && desk.isOpen()) desk.refuse(command.recipe, reason);
+      else if (command.type === "startWork" && desk.isOpen()) desk.refuseWork(itemOfWork(content, command.work) ?? "", reason);
+      else if (command.type === "upgradeItem" && desk.isOpen()) desk.refuseWork(content.upgrades?.find(({ id }) => id === command.upgrade)?.item ?? "", reason);
+      // Das Stück war gerade fertig, oder das Eisen eben kalt. Das sieht man.
+      else if (command.type === "strikeWork" || command.type === "heatWork" || command.type === "stopWork") return;
       else if (command.type === "setMapSign") chart.refuse();
       // Es lag inzwischen schon woanders. Das sieht man.
       else if (MOVES.has(command.type) && reason === "missingItems") return;
@@ -504,7 +524,7 @@ export const mountUi: MountUi = (root, game, saves, display, sound, locate, worl
     const isUnder = player.maxAirSeconds - player.airSeconds > UNDER_SECONDS;
     const inTheWay = [isUnder ? breath.box() : null, ...hints.boxes()];
     rest = restView(game, player, focus);
-    if (isSideOpen() || dialogView(game) || performance.now() - wokeAt < WAKING_MS) prompt.update(null);
+    if (isSideOpen() || player.handiwork || dialogView(game) || performance.now() - wokeAt < WAKING_MS) prompt.update(null);
     else if (rest) prompt.update({ object: rest.at, label: rest.label, other: rest.other?.label ?? null, isAimed }, inTheWay);
     else prompt.update(nearby && label !== null ? { object: nearby, isPerson: objects.get(nearby.id)?.kind === "voice", label, isAimed } : null, inTheWay);
   };
@@ -551,10 +571,11 @@ export const mountUi: MountUi = (root, game, saves, display, sound, locate, worl
       if (recall) return recall;
       const thumb = stick.direction();
       const keys = keyboard.direction();
+      if (!presses.isDown("jump")) isJumpSpent = false;
       return {
         moveX: thumb.x || keys.x,
         moveY: thumb.y || keys.y,
-        jump: presses.isDown("jump"),
+        jump: presses.isDown("jump") && !isJumpSpent,
         mine: presses.isDown("mine"),
         build: presses.isDown("build"),
         interact: presses.isDown("interact"),
@@ -595,22 +616,23 @@ export const mountUi: MountUi = (root, game, saves, display, sound, locate, worl
     updateUse(player, focus, isUse && !sight);
     loot.update(player);
     notes.update(player);
-    obstacle.update(player, focus, dialogView(game) !== null || intro?.isOpen() === true || isUse);
+    obstacle.update(player, focus, dialogView(game) !== null || intro?.isOpen() === true || isUse || Boolean(player.handiwork));
     updatePad(player, focus);
     updateCursor(player, focus, isUse);
     giveWay();
-    hints.update(player, focus, input.read(), intro?.isOpen() || isFighting || isSideOpen() || Boolean(player.sleep) || performance.now() - wokeAt < WAKING_MS || dialogView(game) !== null);
+    hints.update(player, focus, input.read(), intro?.isOpen() || isFighting || isSideOpen() || Boolean(player.sleep || player.handiwork) || performance.now() - wokeAt < WAKING_MS || dialogView(game) !== null);
     // Zu zweit läuft die Welt unter der Karte weiter.
     if (chart.isOpen() && (dialogView(game) || player.blackout)) chart.close();
     chart.update();
     sluice.update(player);
     radio.update();
     radioWindow.update();
-    quests.update(intro?.isOpen() || isFighting || dialogView(game) !== null || breath.isTelling() || !radio.node.classList.contains("hidden"));
+    quests.update(intro?.isOpen() || isFighting || dialogView(game) !== null || breath.isTelling() || !radio.node.classList.contains("hidden"), openWindow()?.getBoundingClientRect());
     bag.update(player, benches);
     desk.update(player, benches);
     learned.update(player, dialogView(game) !== null || chart.isOpen() || performance.now() - wokeAt < WAKING_MS);
     chest.update(player, benches);
+    smithing.update(player, isSideOpen() || chart.isOpen() || dialogView(game) !== null || loading.isOpen());
   }
   update();
 
@@ -628,6 +650,7 @@ export const mountUi: MountUi = (root, game, saves, display, sound, locate, worl
       bag.destroy();
       desk.destroy();
       learned.destroy();
+      smithing.destroy();
       mover.destroy();
       chest.destroy();
       hotbar.destroy();

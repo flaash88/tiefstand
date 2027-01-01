@@ -47,6 +47,8 @@ export function createPauseMenu(
   size: HTMLElement,
   /** „Wackeln und Blitze“. */
   shake: HTMLElement,
+  /** „Selbst schmieden“. */
+  byHand: { readonly node: HTMLElement; refresh(): void },
   /** Hält gerade etwas anderes das Spiel an, etwa die Karte? Dann bleibt das Menü zu. */
   isHeld: () => boolean,
   onToggle: (isOpen: boolean) => void,
@@ -68,7 +70,7 @@ export function createPauseMenu(
   const contents: Readonly<Record<PauseSection, readonly HTMLElement[]>> = {
     quests: [quests],
     readback: [readback.node],
-    settings: [difficulty.node, ...(volume ? [volume] : []), size, shake, el("div", "choices", fullscreen.node)],
+    settings: [difficulty.node, ...(volume ? [volume] : []), size, shake, byHand.node, el("div", "choices", fullscreen.node)],
     controls: [el("div", "controls", ...keys)],
     saves: saves ? [difficulty.reminder, saves.node] : [],
   };
@@ -170,6 +172,7 @@ export function createPauseMenu(
     if (isOpen) {
       saves?.reset();
       difficulty.refresh();
+      byHand.refresh();
       readback.refresh();
       stuck.refresh();
       fight.classList.toggle("hidden", !ownPlayer(game).fighter);

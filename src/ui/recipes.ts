@@ -1,6 +1,7 @@
 /** Ordnet die Rezepte: was gerade geht, Lieblinge, Gruppen, Suche. Ohne Browser, damit es sich testen lässt. */
 import type { GameContent, ItemId, PlayerState, RecipeDef, RecipeGroup, RecipeId, StationId } from "../contracts";
 import { benchFor, type Benches } from "./benches";
+import type { Listed } from "./improving";
 import { itemDef, itemName, recipeView, type CostView, type RecipeView } from "./views";
 
 /** Gruppen für Tasche und Craften. `material`: Was nur in etwas anderem steckt, auch wenn man es selbst craftet. */
@@ -134,7 +135,7 @@ export interface PinView {
 }
 
 /** `null`: Es ist fertig, man hat es schon, und ein zweites braucht niemand. */
-export function pinView(content: GameContent, recipe: RecipeDef, player: PlayerState, benches: Benches): PinView | null {
+export function pinView(content: GameContent, recipe: Listed, player: PlayerState, benches: Benches): PinView | null {
   const { cost, status } = recipeView(content, recipe, player, benches);
   return status === "owned" ? null : { missing: cost.filter(({ need, have }) => have < need), status };
 }

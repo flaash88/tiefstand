@@ -8,6 +8,7 @@ import { button, el, onRightClick, onTap, replay, setText, sizedArt as art } fro
 import { createDot } from "./dot";
 import { factsOf } from "./facts";
 import { createFavourites } from "./favourites";
+import { bestOf, commandFor, pieceAfter, pieceWords, waysFor, withImprovements, type Listed, type Step as Improving } from "./improving";
 import type { News } from "./news";
 import { NOTE_MS } from "./note";
 import type { Page, PageTools } from "./page";
@@ -51,11 +52,16 @@ export interface CraftPage extends Page {
   reveal(id: RecipeId): void;
   /** Sagt unter dem Knopf, warum es gerade nicht geht. Wer schon weitergeblättert hat, hört nichts mehr davon. */
   refuse(id: RecipeId, reason: CommandFailure): void;
+  /** Dasselbe, wenn es um ein Ding geht, das man schon hat oder mit der Hand machen wollte. */
+  refuseWork(item: ItemId, reason: CommandFailure): void;
   /** Nur die Rezepte von diesem Werkplatz, rechts steht sein Ausbau. */
   revealStation(id: StationId): void;
 }
 
 /** Craften auf der Holzplatte: oben die Werkplätze, links die Rezepte, in der Mitte das gewählte auf einem Zettel, rechts sein Werkplatz. */
+/** So merkt sich der Zettel am Rand, worum es geht. */
+const pinOf = (recipe: Listed | null) => recipe?.improves?.upgrade?.id ?? recipe?.id ?? null;
+
 export function createCraftPage(game: GameHandle, { tooltip, search, hotbar, memory, guide, news, locate, isShown }: PageTools): CraftPage {
   const { content } = game;
   const favourites = createFavourites();
@@ -70,6 +76,15 @@ export function createCraftPage(game: GameHandle, { tooltip, search, hotbar, mem
   let lastTap: { readonly recipe: RecipeId; readonly at: number } | null = null;
 
   const icon = (id: ItemId) => itemArt(content, id);
+
+  /* ---- Was man schon hat, lässt sich vielleicht verbessern ---- */
+
+  /** Nur gemerkt, wo jemand umgeschaltet hat. */
+  const steps = new Map<RecipeId, Improving>();
+  let offered = guide.unveiled().content as ReturnType<typeof withImprovements>;
+  const learnWhatIsKnown = () => (offered = withImprovements(guide.unveiled().content, game.state, ownPlayer(game), steps));
+  const asListed = (recipe: RecipeDef): Listed => offered.recipes.find(({ id }) => id === recipe.id) ?? recipe;
+  const isForged = () => !(ownPlayer(game).skill?.byButton ?? false);
 
   /* ---- Rezepte ---- */
 
@@ -91,11 +106,11 @@ export function createCraftPage(game: GameHandle, { tooltip, search, hotbar, mem
         const isSecond = lastTap?.recipe === recipe.id && now - lastTap.at < DOUBLE_MS;
         lastTap = isSecond ? null : { recipe: recipe.id, at: now };
         select(recipe.id, false);
-        if (isSecond) craft(recipe);
+        if (isSecond) craft(asListed(recipe));
       });
       onRightClick(node, () => {
         select(recipe.id, false);
-        craftMany(recipe);
+        craftMany(asListed(recipe));
       });
       hotbar.attachDrag(node, (isHalf) => (isHalf ? null : { item, count: 1, from: null, bar: null }));
       return [recipe.id, { recipe, node, star, dot, label }] as const;
@@ -187,17 +202,30 @@ export function createCraftPage(game: GameHandle, { tooltip, search, hotbar, mem
     if (isListed(selected)) reveal();
     else select(isListed(before) ? before : moved(sections, null, "first"));
   };
-  const craft = (recipe: RecipeDef, times = 1) => {
-    // Auch wenn etwas fehlt: Die Spiellogik lehnt ab, und der Hinweis sagt, warum.
-    for (let left = Math.max(1, times); left > 0; left--) game.dispatch({ type: "craft", recipe: recipe.id });
+  /** Womit der große Knopf es macht: mit der Hand, solange es einen Handgriff dafür gibt und der Schalter dafür an ist. */
+  const isByHand = (recipe: Listed) => {
+    const { byHand, byButton } = waysFor(content, ownPlayer(game), recipe);
+    return byHand && (isForged() || !byButton);
   };
-  const craftMany = (recipe: RecipeDef) => craft(recipe, Math.min(FIVE, timesFor(recipe, crafterOf(game))));
+  const craft = (recipe: Listed, times = 1, isWorked = isByHand(recipe)) => {
+    // Auch wenn etwas fehlt: Die Spiellogik lehnt ab, und der Hinweis sagt, warum.
+    for (let left = isWorked ? 1 : Math.max(1, times); left > 0; left--) game.dispatch(commandFor(recipe, isWorked));
+  };
+  /** Q: der andere Weg, wenn es zwei gibt. */
+  const actOtherwise = () => {
+    const recipe = chosen();
+    if (recipe && !other.classList.contains("hidden")) craft(recipe, times(recipe), !isByHand(recipe));
+  };
+  const craftMany = (recipe: Listed) => craft(recipe, Math.min(FIVE, timesFor(recipe, crafterOf(game))));
   /** Was Knopf und Taste tun. */
   function act(): void {
     const recipe = chosen();
     if (recipe) craft(recipe, times(recipe));
   }
-  const chosen = () => (selected === null ? null : (rows.get(selected)?.recipe ?? null));
+  const chosen = (): Listed | null => {
+    const recipe = selected === null ? undefined : rows.get(selected)?.recipe;
+    return recipe ? asListed(recipe) : null;
+  };
 
   /* ---- Die Werkplätze ---- */
 
@@ -209,7 +237,7 @@ export function createCraftPage(game: GameHandle, { tooltip, search, hotbar, mem
     const dot = createDot();
     const node = button("station", name, art(drawWorkplace(id), "picture"), el("strong", "", name), level, dot.node);
     onTap(node, () => show(only === `at:${id}` ? null : `at:${id}`));
-    tooltip.attach(node, () => [el("strong", "", name), ...(standOfPlace(id) ? [el("p", "", standOfPlace(id))] : []), el("small", "", texts.desk.onlyPlace)]);
+    tooltip.attach(node, () => [el("strong", "", name), ...(standOfPlace(id) ? [el("p", "", standOfPlace(id))] : []), el("small", "", texts.desk.onlyPlace)], true);
     return { id, node, level, dot };
   });
   const placeRow = el("div", "stations", ...places.map(({ node }) => node));
@@ -258,6 +286,24 @@ export function createCraftPage(game: GameHandle, { tooltip, search, hotbar, mem
     const recipe = chosen();
     if (recipe) craftMany(recipe);
   });
+  const otherLabel = el("span", "", texts.desk.smith.button);
+  const other = button("make other keyed hidden", texts.desk.smith.button, el("kbd", "", texts.desk.keys.button), otherLabel);
+  onTap(other, actOtherwise);
+  const stepNodes = (["upgrade", "refine"] as const).map((id) => {
+    const node = button("amount-of keyed", texts.desk.smith[id], texts.desk.smith[id]);
+    onTap(node, () => takeStep(id));
+    return { id, node };
+  });
+  const stepRow = el("div", "amounts-of hidden", el("kbd", "", texts.desk.keys.amount), ...stepNodes.map(({ node }) => node));
+  stepRow.setAttribute("role", "group");
+  stepRow.setAttribute("aria-label", texts.desk.smith.steps);
+  function takeStep(step: Improving): void {
+    if (selected === null) return;
+    steps.set(selected, step);
+    arrange();
+    markPlaces();
+    describe();
+  }
   const amounts = (["one", "five", "most"] as const).map((id) => {
     const node = button("amount-of keyed", texts.desk.amounts[id]);
     onTap(node, () => choose(id));
@@ -269,7 +315,7 @@ export function createCraftPage(game: GameHandle, { tooltip, search, hotbar, mem
   const hint = el("p", "hint");
   const leftOver = el("div", "left-over");
   const others = el("div", "others");
-  const detail = el("div", "detail", el("div", "told", el("div", "about", portrait, el("div", "", title, words, amountLine)), facts, marks), el("div", "made-of", costs, el("div", "act", amountRow, make, hint)));
+  const detail = el("div", "detail", el("div", "told", el("div", "about", portrait, el("div", "", title, words, amountLine)), facts, marks), el("div", "made-of", costs, el("div", "act", amountRow, stepRow, make, other, hint)));
   const bench = createBenchPane(game, guide, tooltip, isShown, (id) => page.reveal(id));
   const aside = el("div", "aside", bench.node, leftOver, others);
   const spots = createSpots(guide);
@@ -284,6 +330,7 @@ export function createCraftPage(game: GameHandle, { tooltip, search, hotbar, mem
   function nextAmount(): void {
     const recipe = chosen();
     if (!recipe) return;
+    if (recipe.improves?.hasOther) return takeStep(recipe.improves.step === "upgrade" ? "refine" : "upgrade");
     const all = amountsFor(possibleOf(recipe));
     choose(all[(all.indexOf(amount) + 1) % all.length] ?? "one");
   }
@@ -309,7 +356,8 @@ export function createCraftPage(game: GameHandle, { tooltip, search, hotbar, mem
   /** Angeheftet ist höchstens eines. Was man schon hat und nur einmal braucht, lässt sich nicht anheften. */
   function togglePin(): void {
     if (selected === null || pin.classList.contains("hidden")) return;
-    memory.change({ pinned: memory.now().pinned === selected ? null : selected });
+    const key = pinOf(chosen());
+    memory.change({ pinned: memory.now().pinned === key ? null : key });
     describe();
   }
 
@@ -327,7 +375,8 @@ export function createCraftPage(game: GameHandle, { tooltip, search, hotbar, mem
   };
 
   /** Was dieses Rezept einen selbst kostet, siehe `pricedFor`. */
-  const pricedOf = (recipe: RecipeDef) => pricedFor(game).recipes.find(({ id }) => id === recipe.id) ?? recipe;
+  const pricedOf = (recipe: Listed): Listed => (recipe.improves ? recipe : priced(recipe));
+  const priced = (recipe: RecipeDef) => pricedFor(game).recipes.find(({ id }) => id === recipe.id) ?? recipe;
   const viewOf = (recipe: RecipeDef, player: PlayerState) => recipeView(content, pricedOf(recipe), player, benches);
   /** So oft geht es auf einmal. Ein geschenkter Preis gilt nur für das erste. */
   const timesFor = (recipe: RecipeDef, player: PlayerState) => (isSingle(content, recipe.result.item) || pricedOf(recipe) !== recipe ? 1 : timesFitting(content, ownPlayer(game), recipe, timesCraftable(recipe, player)));
@@ -346,7 +395,9 @@ export function createCraftPage(game: GameHandle, { tooltip, search, hotbar, mem
     const recipe = chosen();
     if (recipe?.id !== id) return;
     const isOwned = viewOf(recipe, crafterOf(game)).status === "owned";
-    say(isOwned ? texts.desk.oneIsEnough : (lackOf(recipe) || texts.notes[reason]));
+    const { busy, noWay } = texts.desk.smith;
+    const why = !isByHand(recipe) ? null : reason === "wrongPlace" ? noWay : reason === "notReady" && game.state.players.some((player) => player.id !== game.localPlayer && player.handiwork) ? busy : null;
+    say(isOwned ? texts.desk.oneIsEnough : lackOf(recipe) || (why ?? texts.notes[reason]));
   }
   function say(text: string): void {
     said = { stand: standNow(), text };
@@ -389,11 +440,10 @@ export function createCraftPage(game: GameHandle, { tooltip, search, hotbar, mem
   }
   /** Wofür die knappste Zutat sonst noch gut wäre. Wer daran denkt, craftet vielleicht zuerst das andere. */
   function showOthers(recipe: RecipeDef, cost: readonly CostView[]): void {
-    const { content: known } = guide.unveiled();
     const player = crafterOf(game);
     const usable = cost
       .toSorted((a, b) => a.have / a.need - b.have / b.need)
-      .map(({ item }) => ({ item, uses: known.recipes.filter((other) => other.id !== recipe.id && other.cost.some((part) => part.item === item) && viewOf(other, player).status !== "owned").slice(0, OTHERS) }))
+      .map(({ item }) => ({ item, uses: offered.recipes.filter((another) => another.id !== recipe.id && another.cost.some((part) => part.item === item) && viewOf(another, player).status !== "owned").slice(0, OTHERS) }))
       .find(({ uses }) => uses.length > 0);
     fill(others, usable ? [usable.item, usable.uses.map(({ id }) => id)] : null, () =>
       usable
@@ -412,8 +462,10 @@ export function createCraftPage(game: GameHandle, { tooltip, search, hotbar, mem
     if (recipe) describeRecipe(recipe);
     trim(aside, [others, leftOver]);
   }
-  function describeRecipe(recipe: RecipeDef): void {
+  function describeRecipe(recipe: Listed): void {
     const { item } = recipe.result;
+    const { improves } = recipe;
+    const held = improves?.piece ?? bestOf(content, game.state, ownPlayer(game), item)?.piece;
     const name = itemName(content, item);
     introduce(recipe.id, () => icon(item), name, content.texts.items[item]?.description ?? "");
     const player = crafterOf(game);
@@ -423,8 +475,8 @@ export function createCraftPage(game: GameHandle, { tooltip, search, hotbar, mem
     const isOwned = status === "owned";
     const count = countOf(own.inventory, item);
     const { none, some, single } = texts.desk.have;
-    setText(amountLine, count === 0 ? none : isSingle(content, item) ? single : some.replace("{count}", String(count)));
-    const values = factsOf(content, own, item);
+    setText(amountLine, held && pieceWords(held) ? pieceWords(held) : count === 0 ? none : isSingle(content, item) ? single : some.replace("{count}", String(count)));
+    const values = improves ? factsOf(content, own, item, pieceAfter(improves), improves.piece) : factsOf(content, own, item);
     fill(facts, values, () => factNodes(values));
 
     const many = times(recipe);
@@ -439,10 +491,22 @@ export function createCraftPage(game: GameHandle, { tooltip, search, hotbar, mem
       node.setAttribute("aria-pressed", String(choices.includes(amount) ? id === amount : id === "one"));
       setText(node, texts.desk.amounts[id].replace("{count}", String(timesOf("most", possible))));
     }
-    const label = isOwned ? (countOf(own.inventory, item) > 0 || Object.values(own.worn ?? {}).includes(item) ? texts.bag.owned : texts.pockets.inChest) : many > 1 ? texts.desk.makeMany.replace("{count}", String(many)) : texts.bag.make;
+    detail.classList.toggle("improving", improves !== undefined);
+    stepRow.classList.toggle("hidden", !improves?.hasOther);
+    for (const { id, node } of stepNodes) node.setAttribute("aria-pressed", String(id === improves?.step));
+    const ways = waysFor(content, own, recipe);
+    const isWorked = isByHand(recipe);
+    const { smith } = texts.desk;
+    const handLabel = improves ? smith[improves.step] : smith.forge;
+    other.classList.toggle("hidden", isOwned || !ways.byHand || !ways.byButton);
+    setText(otherLabel, isWorked ? smith.button : smith.byHand);
+    const label = !isOwned && (isWorked || improves) ? handLabel : isOwned ? (countOf(own.inventory, item) > 0 || Object.values(own.worn ?? {}).includes(item) ? texts.bag.owned : texts.pockets.inChest) : many > 1 ? texts.desk.makeMany.replace("{count}", String(many)) : texts.bag.make;
     // Sonst merkt man erst nach dem Drücken, dass es nicht in die Tasche passt.
-    const isCramped = status === "ready" && craftProblem(content, game.state, own, recipe) === "noSpace";
-    offer(label, name, status === "ready" && !isCramped, isOwned ? "" : isCramped ? texts.pockets.noRoom : lackOf(recipe));
+    const isCramped = status === "ready" && !improves && craftProblem(content, game.state, own, recipe) === "noSpace";
+    offer(label, name, status === "ready" && !isCramped, isOwned ? "" : isCramped ? texts.pockets.noRoom : lackOf(recipe) || aboutWork(recipe, isWorked && !ways.byButton));
+    other.classList.toggle("ready", make.classList.contains("ready"));
+    other.setAttribute("aria-disabled", make.getAttribute("aria-disabled") ?? "false");
+    other.setAttribute("aria-label", `${name}: ${otherLabel.textContent}`);
 
     const rest = status === "ready" ? cost.map(({ item: part, need, have }) => ({ part, left: have - need })) : [];
     fill(leftOver, rest, () => (rest.length === 0 ? [] : [partTitle(texts.desk.leftOver), el("div", "line", ...rest.map(({ part, left }) => piece(drawItem(itemDef(content, part)), `${left} ${itemName(content, part)}`)))]));
@@ -450,14 +514,21 @@ export function createCraftPage(game: GameHandle, { tooltip, search, hotbar, mem
 
     const isFavourite = favourites.all().has(recipe.id);
     star.setAttribute("aria-pressed", String(isFavourite));
-    const isPinned = memory.now().pinned === recipe.id;
-    pin.classList.toggle("hidden", isOwned);
+    const isPinned = memory.now().pinned === pinOf(recipe);
+    pin.classList.toggle("hidden", isOwned || improves?.step === "refine");
     pin.setAttribute("aria-pressed", String(isPinned));
     pin.setAttribute("aria-label", isPinned ? texts.desk.unpin : texts.desk.pin);
     setText(pinLabel, isPinned ? texts.desk.unpin : texts.desk.pin);
     setText(starLabel, texts.desk.favourite);
     star.firstElementChild?.replaceChildren(art(isFavourite ? drawSign("favourites", AMBER) : drawSign("star", INK), "sign"));
   }
+
+  /** Was man vor dem ersten Schlag wissen will. */
+  const aboutWork = ({ improves, result }: Listed, isFirst: boolean) => {
+    const { smith } = texts.desk;
+    if (improves?.step === "refine") return smith.refineFree;
+    return isFirst ? smith.first : ownPlayer(game).skill?.fine.includes(result.item) ? smith.fineKnown : "";
+  };
 
   function select(id: RecipeId | null, isRevealed = true): void {
     if (id !== selected) amount = "one";
@@ -502,7 +573,7 @@ export function createCraftPage(game: GameHandle, { tooltip, search, hotbar, mem
     const player = crafterOf(game);
     const liked = favourites.all();
     for (const [id, { recipe, node, star: sign }] of rows) {
-      node.classList.toggle("ready", viewOf(recipe, player).status === "ready");
+      node.classList.toggle("ready", viewOf(asListed(recipe), player).status === "ready");
       sign.classList.toggle("hidden", !liked.has(id));
     }
   }
@@ -521,18 +592,19 @@ export function createCraftPage(game: GameHandle, { tooltip, search, hotbar, mem
 
   /** Stellt Zeichen und Liste neu zusammen. Liefert, ob sich in der Liste etwas verschoben hat. */
   function arrange(): boolean {
+    learnWhatIsKnown();
     mark();
     const player = crafterOf(game);
     const liked = favourites.all();
-    const { content: known, veiled } = guide.unveiled();
-    const shown = filtersOf(known, player, benches, liked);
+    const { veiled } = guide.unveiled();
+    const shown = filtersOf(offered, player, benches, liked);
     // Ist die gezeigte Gruppe leer geworden, steht wieder alles da. Ein Werkplatz bleibt, auch wenn man dort noch nichts kennt.
     if (only && !isAtPlace(only) && !shown.includes(only)) only = null;
     strip.classList.toggle("hidden", shown.length === 0);
     const nodes: readonly Element[] = [...shown.map(filterOf), nextKey];
     if (nodes.length !== strip.childElementCount || nodes.some((node, index) => strip.children[index] !== node)) strip.replaceChildren(...nodes);
     for (const [id, node] of filters) node.setAttribute("aria-pressed", String(only === id));
-    sections = withShades(content, sectionsOf(known, player, benches, liked, search.value, only), veiled, search.value, only);
+    sections = withShades(content, sectionsOf(offered, player, benches, liked, search.value, only), veiled, search.value, only);
     const order = JSON.stringify(sections.map(({ id, recipes, shades: unknown }) => [id, recipes.map((recipe) => recipe.id), unknown.map((recipe) => recipe.id)]));
     if (order === arranged) return false;
     arranged = order;
@@ -550,16 +622,24 @@ export function createCraftPage(game: GameHandle, { tooltip, search, hotbar, mem
   /** Mit den Tasten gewählt, sonst unter der Maus. */
   const pointed = (byKeys: boolean): ItemId | null => (byKeys ? chosen() : [...rows.values()].find(isUnder)?.recipe)?.result.item ?? null;
 
-  const stopListening = game.events.on("itemCrafted", ({ player, recipe }) => {
-    if (!isShown() || player !== game.localPlayer || recipe !== selected) return;
-    replay(portrait, "made");
-  });
+  const stops = [
+    game.events.on("itemCrafted", ({ player, recipe }) => {
+      if (isShown() && player === game.localPlayer && recipe === selected) replay(portrait, "made");
+    }),
+    game.events.on("itemUpgraded", ({ player, item }) => {
+      if (isShown() && player === game.localPlayer && item === chosen()?.result.item) replay(portrait, "made");
+    }),
+  ];
 
   const page: CraftPage = {
     node,
     list,
     head: [placeRow],
     refuse,
+    refuseWork(item, reason) {
+      const recipe = chosen();
+      if (recipe?.result.item === item) refuse(recipe.id, reason);
+    },
     revealStation: (id) => show(`at:${id}`),
     pointed,
     searched,
@@ -574,6 +654,7 @@ export function createCraftPage(game: GameHandle, { tooltip, search, hotbar, mem
       seen = [];
       said = null;
       only = null;
+      steps.clear();
       amount = "one";
       portrait.classList.remove("made");
     },
@@ -593,6 +674,10 @@ export function createCraftPage(game: GameHandle, { tooltip, search, hotbar, mem
         // Steht der Fokus auf einem Knopf außerhalb, drückt Enter diesen Knopf.
         if (code !== "KeyE" && document.activeElement instanceof HTMLButtonElement) return false;
         if (!repeat) act();
+        return true;
+      }
+      if (code === "KeyQ") {
+        if (!repeat) actOtherwise();
         return true;
       }
       if (code === "KeyG") {
@@ -620,20 +705,23 @@ export function createCraftPage(game: GameHandle, { tooltip, search, hotbar, mem
       markNew();
       spots.refresh();
       // Solange man geht, ändert sich nur, wie weit es ist. Alles andere hängt an diesen Dingen.
-      const now = [player.inventory, crafterOf(game).inventory, around, player.fighter?.equipment, player.fighter?.hand, memory.now().pinned, memory.now().found, guide.unveiled().content, game.state.progress.openedSluices];
+      const now = [player.inventory, crafterOf(game).inventory, around, player.fighter?.equipment, player.fighter?.hand, memory.now().pinned, memory.now().found, guide.unveiled().content, game.state.progress.openedSluices, player.skill];
       if (now.every((value, index) => value === seen[index])) return;
       const isFirst = seen.length === 0;
       seen = now;
       benches = around;
       if (isFirst || !isHeld()) arrange();
-      else mark();
+      else {
+        learnWhatIsKnown();
+        mark();
+      }
       markPlaces();
       describe();
       if (isFirst || !isHeld() || selected === null) settle();
       tooltip.refresh();
     },
     destroy() {
-      stopListening();
+      for (const stop of stops) stop();
       bench.destroy();
       window.clearTimeout(saidTimer);
     },
