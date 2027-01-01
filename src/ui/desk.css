@@ -48,10 +48,10 @@
 #ui .desk-tab[aria-selected="true"] { color: var(--salt); box-shadow: inset 0 calc(-1 * var(--px)) 0 var(--brass); }
 .desk-tab[aria-selected="true"] kbd { display: none; }
 .desk-tab kbd { position: static; }
-#ui .desk .leave { flex: none; display: flex; gap: 6px; width: auto; height: 26px; padding: 0 2px; font-size: var(--small); background: none; box-shadow: none; }
-#ui .desk .leave:is(:hover, :focus-visible) { box-shadow: var(--edge); }
-.desk .leave kbd { position: static; }
-.desk .leave .pixels { display: none; }
+#ui .side .leave { flex: none; display: flex; gap: 6px; width: auto; height: 26px; padding: 0 2px; font-size: var(--small); background: none; box-shadow: none; }
+#ui .side .leave:is(:hover, :focus-visible) { box-shadow: var(--edge); }
+.side .leave kbd { position: static; }
+#ui .side .leave .pixels { display: none; }
 .desk .sign { --dot: var(--p2); flex: none; }
 
 .finder { flex: 1; min-width: 0; margin-left: auto; max-width: 230px; display: flex; align-items: center; gap: 7px; height: 28px; padding: 0 7px; background: #07161f; box-shadow: 0 0 0 2px var(--line-dim); pointer-events: auto; cursor: text; }
@@ -314,8 +314,8 @@ html.dragging #ui button:hover { filter: none; }
 
 /* Hier ist die Zeile oben zu kurz für das Wort. Die Taste und ein Kreuz sagen dasselbe. */
 @media (max-width: 1699px), (max-height: 899px) {
-  #ui .desk .leave { font-size: 0; }
-  .desk .leave .pixels { display: block; }
+  #ui .side .leave { font-size: 0; }
+  #ui .side .leave .pixels { display: block; }
 }
 
 /* ---- Auf kleinen Bildschirmen, auch bei starker Vergrößerung ---- */

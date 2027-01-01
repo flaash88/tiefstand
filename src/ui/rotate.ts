@@ -7,6 +7,8 @@ const UPRIGHT = "(orientation: portrait) and (pointer: coarse)";
 
 export interface RotateHint {
   readonly node: HTMLElement;
+  /** Liegt der Hinweis gerade über dem Spiel? */
+  isCovering(): boolean;
   destroy(): void;
 }
 
@@ -45,6 +47,7 @@ export function createRotateHint(game: GameHandle, onCover: () => void): RotateH
 
   return {
     node,
+    isCovering: () => upright.matches,
     destroy() {
       upright.removeEventListener("change", check);
       stopListening();

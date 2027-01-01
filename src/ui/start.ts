@@ -5,7 +5,7 @@ import { button, el, keepConfirmKeys, onTap, pixelArt, setVar } from "./dom";
 import { createHarbor, type Tide } from "./harbor";
 import { mountLettering } from "./lettering";
 import { createLogo } from "./logo";
-import { createFullscreenButton, toggleFullscreen } from "./fullscreen";
+import { createFullscreenButton, listenForFullscreen } from "./fullscreen";
 import pcStyles from "./pc.css?inline";
 import { defineCursors, drawBin } from "./pixels";
 import { firstFree, neighbour, playTime, sameSlots } from "./slots";
@@ -228,7 +228,6 @@ export const mountStart: MountStart = (root, slots) => {
       KeyA: () => sideways(-1),
       Delete: () => !notice && !repeat && askRemove(selected),
       Escape: () => notice && !repeat && dismiss(notice.slot),
-      KeyF: () => !repeat && toggleFullscreen(),
       // Liegt der Fokus nirgends, etwa nach einem Klick daneben, gilt der gewählte Platz.
       Enter: () => !notice && !repeat && playSelected(),
       Space: () => !notice && !repeat && playSelected(),
@@ -258,6 +257,7 @@ export const mountStart: MountStart = (root, slots) => {
   const style = el("style", "", styles, pcStyles, startStyles);
   root.append(style, node);
   window.addEventListener("resize", measure, { signal });
+  listenForFullscreen(window, signal);
   window.addEventListener("keydown", handleKey, { signal });
   window.addEventListener("contextmenu", (event) => event.preventDefault(), { signal });
   // In einem anderen Reiter kann inzwischen jemand gespielt haben.
