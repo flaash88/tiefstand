@@ -89,7 +89,7 @@ Diese Liste sorgt dafür, dass nichts Übliches vergessen wird. Sie stammt vom 2
 - [x] Esc öffnet die Pause auch im Gespräch (M27)
 - [x] Die Seite „Steuerung“ nennt jede Taste (M27)
 - [x] Mit einem Bauteil in der Hand baut der Rechtsklick (M27)
-- [ ] Der erste Pegeldienst kommt nach dem ersten Tauchgang (F20)
+- [x] Der erste Pegeldienst kommt nach dem ersten Tauchgang (F20)
 - [x] Algen nach zwei Tagen und Vorkommen nach drei, ohne die geöffnete Kalkrippe zu schließen (K16)
 - [ ] Loses Treibgut nach drei Tagen wieder anspülen (K16, #193)
 - [x] Belohnung und Tipp beim Kalkrücken (F21, M31)

@@ -209,6 +209,8 @@ export interface TuningFile {
     readonly dayLengthSeconds: number;
     /** Uhrzeit am ersten Tag, Minuten seit Mitternacht. */
     readonly startMinuteOfDay: number;
+    /** Nur am ersten Tag läuft die Uhr langsamer: bis zur Uhrzeit `until`, in Minuten seit Mitternacht, braucht sie so viele Sekunden. */
+    readonly firstEvening?: { readonly until: number; readonly seconds: number };
     /** Fehlt es, kann niemand schlafen. Uhrzeiten in Minuten seit Mitternacht. */
     readonly sleep?: SleepTuning;
   };
