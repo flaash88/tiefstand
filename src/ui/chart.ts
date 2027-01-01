@@ -2,6 +2,7 @@ import { MAP_SIGN_KINDS, MAX_MAP_SIGN_TEXT, type GameHandle, type MapSign, type 
 import texts from "../../content/texte/oberflaeche.json";
 import type { Calm } from "./calm";
 import type { Chalk } from "./chalk";
+import { createChartHand, type Deed } from "./chartHand";
 import { createRegions, type Region } from "./bearing";
 import { INK_BLOCK, inkBlock, noiseAt, SEA_LINE, waveAt } from "./chartInk";
 import { paintBoat, paintHouse, paintMark, paintPaper, paintSign, pictureOf, pictureSize } from "./chartPictures";
@@ -20,8 +21,6 @@ const LEVELS_KEY = "tiefstand.karte.pegel";
 const DOT = 2;
 /** So schnell schieben Tasten das Blatt, in Bildpunkten der Karte pro Sekunde. */
 const PAN = 320;
-/** Kürzer bewegt ist es noch ein Klick, in CSS-Bildpunkten. */
-const DRAG_FROM = 5;
 /** So weit neben einem Zeichen trifft man es noch, in Bildpunkten der Karte. */
 const SIGN_REACH = 11;
 /** So lange darf Tinte je Bild brauchen. Der Rest kommt im nächsten, das sieht aus wie Zeichnen. */
@@ -29,6 +28,8 @@ const INK_MS = 7;
 /** So lange zieht Neues ein. */
 const FADE_MS = 650;
 const NOTE_MS = 3500;
+/** So lange darf es dauern, bis ein umgesetztes Zeichen auch in der Welt dort steht. Danach gilt, was sie sagt. */
+const LANDING_MS = 1000;
 const MAX_FRAME_SECONDS = 0.05;
 
 /** So viele Felder vor dem Pegelhaus liegt das Boot. */
@@ -120,7 +121,6 @@ export function createChart(game: GameHandle, calm: Pick<Calm, "isOn">, compass:
   const desk = el("div", "chart-desk", sheet);
 
   const choice = createQuestChoice(game, compass);
-  let kind: MapSignKind = MAP_SIGN_KINDS[0] ?? "cross";
   const signs = MAP_SIGN_KINDS.map((id, index) => {
     const picture = el("canvas", "pixels");
     paintSign(picture, id);
@@ -148,7 +148,8 @@ export function createChart(game: GameHandle, calm: Pick<Calm, "isOn">, compass:
   );
   const closeButton = button("chart-close", texts.chart.keys.close, el("kbd", "", texts.bag.closeKey), texts.chart.keys.close);
   onTap(closeButton, close);
-  const foot = el("footer", "chart-foot", hintsOf(texts.chart.keys.mouse, "by-mouse"), hintsOf(texts.chart.keys.letters, "by-keys"), closeButton);
+  const hints = el("div", "");
+  const foot = el("footer", "chart-foot", hints, closeButton);
   const node = el("section", "chart hidden", desk, rail, foot);
   node.setAttribute("role", "dialog");
   node.setAttribute("aria-label", texts.chart.open);
@@ -165,7 +166,10 @@ export function createChart(game: GameHandle, calm: Pick<Calm, "isOn">, compass:
   /** Zuletzt mit Tasten bedient. Dann steht in der Mitte ein Kreuz, dort landet das Zeichen. */
   let byKeys = false;
   let hover: Vec2 | null = null;
-  let drag: { readonly id: number; readonly from: Vec2; readonly center: Vec2; readonly isClick: boolean } | null = null;
+  const hand = createChartHand((at) => signAt(signsNow(), frame, at, SIGN_REACH));
+  let drag: { readonly id: number; readonly center: Vec2 } | null = null;
+  /** Eben umgesetzt. Bis die Welt es weiß, steht das Zeichen schon am neuen Platz. */
+  let landed: { readonly from: TilePos; readonly to: TilePos; readonly until: number } | null = null;
   const held = new Set<string>();
   /** Hier soll gleich ein Wort stehen. Im Koop dauert es einen Moment, bis das Zeichen da ist. */
   let wanted: TilePos | null = null;
@@ -200,11 +204,10 @@ export function createChart(game: GameHandle, calm: Pick<Calm, "isOn">, compass:
     isDirty = true;
   }
   function choose(id: MapSignKind): void {
-    kind = id;
+    finishWord(true);
+    hand.take(id);
     isDirty = true;
-    for (const { id: other, node: option } of signs) option.setAttribute("aria-pressed", String(other === id));
   }
-  choose(kind);
 
   const useKeys = (next: boolean) => {
     if (byKeys === next) return;
@@ -251,12 +254,14 @@ export function createChart(game: GameHandle, calm: Pick<Calm, "isOn">, compass:
     frame = { ...next, center: startAt(area, figure(), next) };
     last = performance.now();
     hover = null;
+    isDirty = true;
   }
   function close(): void {
     if (!isShown) return;
     finishWord(true);
     wanted = null;
-    drag = null;
+    drag = landed = null;
+    hand.putAway();
     held.clear();
     node.classList.add("hidden");
     note.classList.add("hidden");
@@ -284,19 +289,38 @@ export function createChart(game: GameHandle, calm: Pick<Calm, "isOn">, compass:
 
   /* ---- Zeichen ---- */
 
-  const setAt = (at: Vec2) => {
-    const sign = signAt(signsNow(), frame, at, SIGN_REACH);
-    if (sign) return startWord(sign);
-    const tile = tileAt(frame, at);
-    if (!isInWorld(tile)) return;
-    wanted = tile;
-    game.dispatch({ type: "setMapSign", at: tile, kind, text: "" });
+  const centerOf = (): Vec2 => ({ x: frame.width / 2, y: frame.height / 2 });
+  /** Worauf man gerade zeigt: mit der Maus, sonst das Kreuz in der Mitte. */
+  const aimed = () => (byKeys ? centerOf() : hover);
+  const signOn = (at: TilePos) => signsNow().find((sign) => isSameTile(sign, at));
+  /** Wohin ein gezogenes Zeichen käme. `null`, wo es nicht hinkann. */
+  const landing = (sign: MapSign, by: Vec2): TilePos | null => {
+    const { x, y } = onSheet(frame, { x: sign.x + 0.5, y: sign.y + 0.5 });
+    const tile = tileAt(frame, { x: x + by.x, y: y + by.y });
+    const other = signOn(tile);
+    return isInWorld(tile) && (!other || isSameTile(other, sign)) ? tile : null;
   };
-  const removeAt = (at: Vec2) => {
-    const sign = signAt(signsNow(), frame, at, SIGN_REACH);
-    if (!sign) return;
-    if (naming && isSameTile(naming, sign)) finishWord(false);
-    game.dispatch({ type: "removeMapSign", at: { x: sign.x, y: sign.y } });
+  const act = (deed: Deed | null) => {
+    isDirty = true;
+    if (!deed) return;
+    if (deed.does === "name") return startWord(deed.sign);
+    if (deed.does === "set") {
+      const tile = tileAt(frame, deed.at);
+      if (!isInWorld(tile)) return;
+      // Wer gleich noch eines setzt, will dazwischen nichts tippen.
+      wanted = deed.isMore ? null : tile;
+      game.dispatch({ type: "setMapSign", at: tile, kind: deed.kind, text: signOn(tile)?.text ?? "" });
+      return;
+    }
+    const { sign } = deed;
+    const from = { x: sign.x, y: sign.y };
+    const to = deed.does === "move" ? landing(sign, deed.by) : null;
+    // Hat der andere das Zeichen inzwischen gelöscht, kommt es nicht zurück.
+    if (deed.does === "move" && (!to || isSameTile(to, from) || !signOn(from))) return;
+    game.dispatch({ type: "removeMapSign", at: from });
+    if (!to) return;
+    game.dispatch({ type: "setMapSign", at: to, kind: sign.kind, text: sign.text });
+    landed = { from, to, until: performance.now() + LANDING_MS };
   };
   function startWord(sign: MapSign): void {
     finishWord(true);
@@ -341,10 +365,11 @@ export function createChart(game: GameHandle, calm: Pick<Calm, "isOn">, compass:
     event.preventDefault();
     useKeys(false);
     if (naming) return finishWord(true);
-    if (event.button === 2) return removeAt(pointOf(event));
+    if (event.button === 2) return act(hand.rightClick(pointOf(event)));
     if (event.button !== 0) return;
     canvas.setPointerCapture(event.pointerId);
-    drag = { id: event.pointerId, from: { x: event.clientX, y: event.clientY }, center: frame.center, isClick: true };
+    hand.press({ x: event.clientX, y: event.clientY }, pointOf(event));
+    drag = { id: event.pointerId, center: frame.center };
   });
   canvas.addEventListener("pointermove", (event) => {
     const at = pointOf(event);
@@ -352,18 +377,19 @@ export function createChart(game: GameHandle, calm: Pick<Calm, "isOn">, compass:
     hover = at;
     isDirty = true;
     if (drag?.id !== event.pointerId) return;
-    const [dx, dy] = [event.clientX - drag.from.x, event.clientY - drag.from.y];
-    if (drag.isClick && Math.hypot(dx, dy) < DRAG_FROM) return;
-    drag = { ...drag, isClick: false };
-    goTo({ x: drag.center.x - dx / dot / frame.zoom, y: drag.center.y - dy / dot / frame.zoom });
+    const way = hand.drag({ x: event.clientX, y: event.clientY }, at);
+    if (way) goTo({ x: drag.center.x - way.x / dot / frame.zoom, y: drag.center.y - way.y / dot / frame.zoom });
   });
   canvas.addEventListener("pointerup", (event) => {
     if (drag?.id !== event.pointerId) return;
-    if (drag.isClick) setAt(pointOf(event));
     drag = null;
+    act(hand.release(pointOf(event), event.shiftKey));
+  });
+  canvas.addEventListener("pointercancel", () => {
+    drag = null;
+    hand.drop();
     isDirty = true;
   });
-  canvas.addEventListener("pointercancel", () => (drag = null));
   canvas.addEventListener("pointerleave", () => {
     hover = null;
     isDirty = true;
@@ -372,7 +398,7 @@ export function createChart(game: GameHandle, calm: Pick<Calm, "isOn">, compass:
   canvas.addEventListener(
     "wheel",
     (event) => {
-      if (event.ctrlKey || naming) return;
+      if (event.ctrlKey || naming || drag) return;
       const direction = wheel(event);
       if (direction !== 0) zoom(direction > 0 ? -1 : 1, pointOf(event));
     },
@@ -683,18 +709,26 @@ export function createChart(game: GameHandle, calm: Pick<Calm, "isOn">, compass:
       wordings.push({ box: { ...around, bottom: around.bottom + 4 }, isBelow: true, ...wordFor("quest", chosen === null ? "" : goalText(game, chosen), "of-quest") });
     }
 
-    const pointed = !drag && !naming && hover && !byKeys ? signAt(signsNow(), frame, hover, SIGN_REACH) : null;
+    const aim = aimed();
+    const doing = hand.doing(aim);
+    const pointed = doing === "sign" && !naming && aim ? signAt(signsNow(), frame, aim, SIGN_REACH) : null;
+    const carried = hand.carried();
+    if (landed && (landed.until < now || signOn(landed.to))) landed = null;
     for (const mark of marksOf(game)) {
       const isCompanion = mark.kind === "figure" && mark.id !== `figure ${localPlayer}`;
       const rows = pictureOf(mark.kind, isCompanion);
       const { width, height } = pictureSize(rows);
-      const { x, y } = onSheet(frame, mark.at);
+      const isLanding = landed !== null && mark.id === `sign ${landed.from.x},${landed.from.y}`;
+      const { x, y } = onSheet(frame, isLanding && landed ? { x: landed.to.x + 0.5, y: landed.to.y + 0.5 } : mark.at);
       if (x < -width || y < -height || x > frame.width + width || y > frame.height + height) continue;
       if (pointed && mark.id === `sign ${pointed.x},${pointed.y}`) {
         context.fillStyle = "rgb(201 112 15 / 0.28)";
         context.fillRect(Math.round(x - width / 2) - 4, Math.round(y - height / 2) - 4, width + 8, height + 8);
       }
+      // Was gerade an der Maus hängt, bleibt am alten Platz nur blass stehen.
+      context.globalAlpha = carried && mark.id === `sign ${carried.sign.x},${carried.sign.y}` ? 0.3 : 1;
       paintMark(context, rows, x, y);
+      context.globalAlpha = 1;
       const box = { left: x - width / 2, right: x + width / 2, top: y - height / 2, bottom: y + height / 2 };
       // Ragt das Bild nur noch herein, wäre sein Wort abgeschnitten.
       if (!mark.text || x < 0 || y < 0 || x > frame.width || y > frame.height) taken.push(box);
@@ -711,16 +745,14 @@ export function createChart(game: GameHandle, calm: Pick<Calm, "isOn">, compass:
       words.delete(name);
     }
 
-    // Womit man gleich zeichnet, liegt schon blass unter der Maus.
-    const aim = byKeys ? { x: frame.width / 2, y: frame.height / 2 } : hover;
-    if (aim && !drag && !naming && !pointed && !signAt(signsNow(), frame, aim, SIGN_REACH)) {
-      const tile = tileAt(frame, aim);
-      if (isInWorld(tile)) {
-        const { x, y } = onSheet(frame, { x: tile.x + 0.5, y: tile.y + 0.5 });
-        context.globalAlpha = 0.5;
-        paintMark(context, pictureOf(kind), x, y);
-        context.globalAlpha = 1;
-      }
+    // Nur was jemand gewählt oder gegriffen hat, hängt an der Maus: gewählt blass, gegriffen kräftig.
+    const kind = carried?.sign.kind ?? (doing === "held" ? hand.kind() : null);
+    const tile = carried ? landing(carried.sign, carried.by) : aim && tileAt(frame, aim);
+    if (kind && tile && !naming && isInWorld(tile)) {
+      const { x, y } = onSheet(frame, { x: tile.x + 0.5, y: tile.y + 0.5 });
+      context.globalAlpha = carried ? 1 : 0.5;
+      paintMark(context, pictureOf(kind), x, y);
+      context.globalAlpha = 1;
     }
     if (byKeys) {
       const [x, y] = [Math.round(frame.width / 2), Math.round(frame.height / 2)];
@@ -728,7 +760,8 @@ export function createChart(game: GameHandle, calm: Pick<Calm, "isOn">, compass:
       for (const [dx, dy, w, h] of [[-20, -1, 7, 2], [13, -1, 7, 2], [-1, -20, 2, 7], [-1, 13, 2, 7]] as const) context.fillRect(x + dx, y + dy, w, h);
     }
     if (naming) placeWordBox(naming);
-    canvas.classList.toggle("on-sign", pointed !== null);
+    canvas.dataset.doing = doing;
+    showHints(byKeys ? texts.chart.keys.letters[doing] : texts.chart.keys.mouse[doing]);
   }
 
   /** Das Feld für das Wort steht neben dem Zeichen und immer ganz auf dem Blatt. */
@@ -741,9 +774,17 @@ export function createChart(game: GameHandle, calm: Pick<Calm, "isOn">, compass:
     word.style.transform = `translate(${Math.round(Math.max(12, left))}px, ${Math.round(top)}px)`;
   }
 
+  let hinted: readonly Hint[] = [];
+  const showHints = (next: readonly Hint[]) => {
+    if (next === hinted) return;
+    hinted = next;
+    hints.replaceChildren(...next.map(({ key, does }) => el("span", "", el("kbd", "", key), does)));
+  };
+
   let railFor: readonly unknown[] = [];
   const updateRail = () => {
     choice.update();
+    for (const { id, node: option } of signs) option.setAttribute("aria-pressed", String(id === hand.kind()));
     const { water, clock } = game.state;
     setText(when, texts.chart.when.replace("{day}", String(clock.day)).replace("{time}", clockText(clock.minuteOfDay)));
     const drawn = chalk.drawn();
@@ -811,7 +852,10 @@ export function createChart(game: GameHandle, calm: Pick<Calm, "isOn">, compass:
       if (!isShown) return false;
       const { code, key, repeat, shiftKey } = event;
       if (code === "Escape" || code === "KeyM") {
-        if (!repeat) close();
+        // Esc legt erst weg, was in der Hand ist.
+        if (!repeat && !(code === "Escape" && hand.putAway())) close();
+        drag = null;
+        isDirty = true;
         return true;
       }
       if (code === "Tab") return keepFocusIn(node, shiftKey);
@@ -824,20 +868,25 @@ export function createChart(game: GameHandle, calm: Pick<Calm, "isOn">, compass:
         zoom(key === "+" ? 1 : -1);
         return true;
       }
-      const middle = { x: frame.width / 2, y: frame.height / 2 };
       const index = Number(/^(?:Digit|Numpad)([1-9])$/.exec(code)?.[1]) - 1;
       const picked = MAP_SIGN_KINDS[index];
       if (repeat) return RESTING.test(code) || code === "Enter";
-      if (picked) choose(picked);
+      if (picked) {
+        choose(picked);
+        // Ohne Maus auf dem Blatt zeigt das Kreuz in der Mitte, wohin das Zeichen kommt.
+        if (!aimed()) useKeys(true);
+      }
       else if (code === "KeyP") showLevels(!areLevelsShown);
       else if (code === "KeyX" && chalk.drawn()) wipe();
       else if (code === "Space") goTo(figure());
       else if (code === "KeyE" || code === "Enter") {
-        useKeys(true);
-        setAt(middle);
+        // Wer noch nirgends hinzeigt, bekommt erst das Kreuz zu sehen.
+        const at = aimed();
+        if (!at) useKeys(true);
+        else if (!hand.isPressed()) act(hand.click(at, shiftKey));
       } else if (code === "Delete" || code === "Backspace") {
-        useKeys(true);
-        removeAt(middle);
+        const at = aimed();
+        if (at && !hand.isPressed()) act(hand.rightClick(at));
       } else return RESTING.test(code);
       return true;
     },
@@ -850,7 +899,10 @@ export function createChart(game: GameHandle, calm: Pick<Calm, "isOn">, compass:
 
 const isSameTile = (a: TilePos, b: TilePos) => a.x === b.x && a.y === b.y;
 
-const hintsOf = (keys: readonly { readonly key: string; readonly does: string }[], className: string) => el("div", className, ...keys.map(({ key, does }) => el("span", "", el("kbd", "", key), does)));
+interface Hint {
+  readonly key: string;
+  readonly does: string;
+}
 
 function readLevels(): boolean {
   try {
