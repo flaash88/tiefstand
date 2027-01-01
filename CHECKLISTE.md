@@ -37,6 +37,8 @@ Diese Liste sorgt dafür, dass nichts Übliches vergessen wird. Sie stammt vom 2
   Treffermengen und die Krustenprobe stehen im Spielbuch, Abschnitt 11. Bootshaken und
   schwerer Hammer behalten ihren ursprünglichen Takt. Der Weg an den drei Gestrandeten
   vorbei bis zu Veit wurde geprüft.
+- **Ruderblatt:** Fund mit E und Abfangen im Übungsraum in Chromium mit vorbereiteter Position geprüft.
+  Die Simulation prüft beide Pegel, den persönlichen Fund zu zweit und die Reaktion nach 0,27 Sekunden.
 - **Tasche:** In Chromium bei 1366 × 768 wurden Reiterwechsel, Suche und das Belegen der
   Schnellleiste mit Maus und Zahlen geprüft.
 - **Wege:** Die geprüften Rifftauchgänge lassen auch mit acht Sekunden Umweg mindestens
@@ -55,7 +57,7 @@ Diese Liste sorgt dafür, dass nichts Übliches vergessen wird. Sie stammt vom 2
 - [x] Gespräche und Funk nachlesen (M19)
 - [x] „Ich stecke fest“ (F15, M19)
 - [x] Karte mit Bündeln und eigenen Zeichen, Schlafen (F14, M15)
-- [ ] Erste gefundene Waffe: das Ruderblatt (F15, M19, K10)
+- [x] Erste gefundene Waffe: das Ruderblatt (F15, M19, K10)
 - [x] Hangklemme und Prallkeil in Lage 7 benutzt, Beuterezepte mit leerem Lager geprüft (K11)
 - [ ] „Musik aus“ neben dem Regler (M17)
 

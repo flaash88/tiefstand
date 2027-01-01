@@ -34,13 +34,12 @@ it("malt jedes Bild nur einmal, mit dem Leuchtbild dazu", () => {
 it("bereitet erst alles vor und malt dann je Spielbild höchstens eines, was bald gebraucht wird", () => {
   const { log, frames } = store(100, 2);
   const wishes = [0, 1, 2].map((index) => ({ look: look("walk"), index }));
-  for (let i = 0; i < 4; i++) frames.paintNext(wishes);
+  for (let i = 0; i < 4; i++) expect(frames.paintNext(wishes)).toBe(true);
   expect(log).toEqual(["prepare", "prepare", "walk0", "walk1"]);
   frames.show(look("roll"), 0);
   frames.paintNext(wishes);
   expect(log.slice(4)).toEqual(["roll0"]);
-  frames.paintNext(wishes);
-  frames.paintNext(wishes);
+  expect([frames.paintNext(wishes), frames.paintNext(wishes)]).toEqual([true, false]);
   expect(log.slice(5)).toEqual(["walk2"]);
 });
 

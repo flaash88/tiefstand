@@ -88,6 +88,7 @@
     {"id": "lotnische", "kind": "prop", "x": 69, "y": 22, "look": "sounding-niche", "usable": false},
     {"id": "salz-bei-veit", "kind": "pickup", "x": 88, "y": 26, "contents": {"item": "salt", "count": 2}, "when": [{"is": "sluiceOpened", "sluice": "riffschleuse"}]},
     {"id": "salzfenster", "kind": "prop", "x": 96, "y": 30, "look": "salt-window", "usable": false},
+    {"id": "ruderblatt-kielbogen", "kind": "pickup", "x": 5, "y": 28, "contents": {"item": "oar-blade", "count": 1}, "forEach": true},
     {"id": "treibholz-kielbogen", "kind": "pickup", "x": 6, "y": 34, "contents": {"item": "driftwood", "count": 3}},
     {"id": "segel-lotnische", "kind": "pickup", "x": 67, "y": 22, "contents": {"item": "sailcloth", "count": 4}},
     {"id": "salzkrabbe-restsee", "kind": "stranded", "species": "salt-crab", "x": 71, "y": 18, "when": [{"is": "sluiceOpened", "sluice": "riffschleuse"}]},
