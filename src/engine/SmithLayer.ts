@@ -9,6 +9,10 @@ import { LiveTexture } from "./textures";
 /** Öfter neu zu malen sähe man nicht. */
 const PICTURES_PER_SECOND = 20;
 
+interface Spot {
+  readonly offset: number;
+  readonly seconds: number;
+}
 interface Shown {
   readonly figure: LiveTexture;
   readonly lights: LiveTexture;
@@ -19,8 +23,12 @@ interface Shown {
   /** Das wievielte Bild seit Beginn der Zeit. Nach einem Schlag gilt es nicht mehr. */
   drawn: number | null;
   /** Zuletzt so weit neben ihrem Platz, in Bildpunkten, und wann das war. */
-  last: { readonly offset: number; readonly seconds: number };
+  last: Spot;
+  /** Dort stand sie, als dieses Stück anfing. */
+  from: Spot;
 }
+
+const NOWHERE: Spot = { offset: 0, seconds: -Infinity };
 
 /** Die Figur an der Esse. Ihre Bilder entstehen beim Zusehen, denn jeder Schlag kommt anders. */
 export class SmithLayer {
@@ -40,7 +48,10 @@ export class SmithLayer {
         this.smithing.hear(name, payload, session.state.tick * STEP_SECONDS);
         // Ein Schlag soll im selben Bild zu sehen sein.
         const shown = this.shown.get(payload.player);
-        if (shown) shown.drawn = null;
+        if (!shown) return;
+        shown.drawn = null;
+        // Fängt sie gleich das nächste an, geht sie dafür erst an den Amboss.
+        if (name === "workStarted") shown.from = shown.last;
       }),
     );
     scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => stops.forEach((stop) => stop()));
@@ -70,14 +81,16 @@ export class SmithLayer {
     }
     shown.drawn = number;
     shown.last = { offset: smith.station.x * TILE_SIZE + picture.feet - player.position.x * TILE_SIZE, seconds };
+    const late = stepBack(shown.from.offset, seconds - shown.from.seconds);
     const [left, floor] = [smith.station.x * TILE_SIZE, (smith.station.y + 1) * TILE_SIZE];
     // Mit Blick nach rechts gemalt, auch wenn die Maus links steht.
-    sprite.setFlipX(false).setOrigin(0.5, 1).setPosition(this.snap(left + picture.feet), floor).setTexture(shown.figure.key);
+    sprite.setFlipX(false).setOrigin(0.5, 1).setPosition(this.snap(left + picture.feet + late), floor).setTexture(shown.figure.key);
     for (const image of [shown.light, shown.hole]) image?.setVisible(true).setPosition(left + picture.lightsLeft, floor);
     return true;
   }
 
-  isForging = (id: PlayerId): boolean => Boolean(this.shown.get(id)?.picture);
+  /** Nach dem letzten Schlag nur noch, solange die Maus ruht. Wer weiterzielt, will etwas Neues. */
+  hasHandsFull = ({ id, handiwork, control }: PlayerState): boolean => Boolean(this.shown.get(id)?.picture) && (Boolean(handiwork) || (control.lookSeconds ?? 0) === 0);
 
   /** So viele Bildpunkte steht sie gleich nach der Arbeit noch neben ihrem Platz. */
   offsetOf(id: PlayerId, seconds: number): number {
@@ -102,7 +115,8 @@ export class SmithLayer {
       hole: this.stage.hasVeil ? this.stage.openVeil(create()) : null,
       picture: null,
       drawn: null,
-      last: { offset: 0, seconds: -Infinity },
+      last: NOWHERE,
+      from: NOWHERE,
     };
     this.shown.set(id, shown);
     return shown;

@@ -280,7 +280,7 @@ describe("E am Werkplatz", () => {
     g.patch({ placed: [forge, { ...camp, x: 20 }, plank] });
     const atPlank = { aim: { x: 22.5, y: 2.5 } };
     g.step({ a: atPlank });
-    expect(g.focus()).toMatchObject({ nearbyStation: null, nearbyStep: "plank" });
+    expect(g.focus()).toMatchObject({ nearbyStation: null, nearbyStep: "plank", nearbyRestPlace: null });
     g.press("a", { interact: true, ...atPlank });
     expect([g.heard("tiltStepRaised").length, g.player().resting ?? null]).toEqual([1, null]);
   });

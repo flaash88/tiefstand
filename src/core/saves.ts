@@ -428,6 +428,7 @@ const isPlayer = shape<PlayerState>({
     mining: orNull(shape<NonNullable<Control["mining"]>>({ tile: shape(tilePos), seconds: isPositiveOrZero })),
     building: orMissing(orNull(shape<NonNullable<Control["building"]>>({ at: shape(tilePos), seconds: isPositiveOrZero }))),
     lookSeconds: orMissing(isPositiveOrZero),
+    untilReleased: orMissing(isFlag),
   }),
 });
 

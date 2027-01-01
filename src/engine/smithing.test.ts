@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { STEP_SECONDS, type GameEventMap, type PlayerLook, type SmithView } from "../contracts";
 import { drawSmithing } from "../art/forging/smithing";
-import { FORGE, forgeContent, smithy } from "../core/testForge";
+import { FORGE, YARD, forgeContent, smithy } from "../core/testForge";
 import { createSmithing, stepBack } from "./smithing";
 
 const LOOK: PlayerLook = { slot: 0, local: true };
@@ -9,8 +9,8 @@ const START = { type: "startWork", work: { kind: "recipe", recipe: "hook" } } as
 const EVENTS = ["workStarted", "workStruck", "workHeated", "workCooled", "workFinished", "workStopped"] as const;
 
 /** Der echte Kern, und nach jedem Schritt ein Bild, so wie im Spiel. */
-function atForge() {
-  const g = smithy();
+function atForge(content = forgeContent()) {
+  const g = smithy(undefined, content);
   const smithing = createSmithing(forgeContent());
   const views: (SmithView | null)[] = [];
   const heard = new Map<string, number>();
@@ -92,6 +92,16 @@ describe("Ansicht fürs Schmieden", () => {
     g.command(START);
     g.strikeAll();
     g.run(0.1, input);
+    expect(g.last()).toBeNull();
+  });
+
+  it("danach hört es auch auf, sobald sie etwas abbaut", () => {
+    const g = atForge(forgeContent([...YARD.slice(0, 4), `${"#".repeat(10)}k${"#".repeat(29)}`]));
+    g.command(START);
+    g.strikeAll();
+    g.run(0.05);
+    expect(g.last()).toMatchObject({ step: "done" });
+    g.run(0.1, { mine: true, aim: { x: 10.5, y: 4.5 } });
     expect(g.last()).toBeNull();
   });
 

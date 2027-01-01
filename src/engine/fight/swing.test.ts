@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { fightContent } from "../../core/testCombat";
+import { bagOf, forgeUpgrades } from "../../core/testForge";
 import { testGame } from "../../core/testGame";
 import { liftOf, swingAt, SWING_SECONDS, TRAIL } from "./swing";
 
@@ -50,7 +51,7 @@ describe("Hieb mit der Spitzhacke", () => {
     const lifts: (number | null)[] = [];
     for (let i = 0; i < 300 && g.heard("tileMined").length === 0; i++) {
       g.step({ a: { mine: true, aim: { x: 2.5, y: 2.5 } } });
-      lifts.push(liftOf(g.world(), g.player("a"))?.age ?? null);
+      lifts.push(liftOf(content, g.state(), g.world(), g.player("a"))?.age ?? null);
     }
     const shown = lifts.filter((age) => age !== null);
     expect(g.heard("tileMined")).toHaveLength(1);
@@ -64,9 +65,21 @@ describe("Hieb mit der Spitzhacke", () => {
     let isLifted = false;
     for (let i = 0; i < 300 && g.heard("tileMined").length === 1; i++) {
       g.step({ a: { mine: true, aim: { x: 4.5, y: 2.5 } } });
-      isLifted ||= liftOf(g.world(), g.player("a")) !== null;
+      isLifted ||= liftOf(content, g.state(), g.world(), g.player("a")) !== null;
     }
     expect(g.heard("tileMined")).toHaveLength(2);
     expect(isLifted).toBe(false);
+  });
+
+  it("holt auch mit einer verbesserten Spitzhacke aus, die schneller bricht", () => {
+    const content = { ...fightContent(["......", "......", "..o...", "######"], { x: 3, y: 2 }), upgrades: forgeUpgrades };
+    const g = testGame(content);
+    g.patchPlayer("a", { inventory: bagOf({ item: "pickaxe", count: 1, piece: { upgrades: 1 } }) });
+    let lifts = 0;
+    for (let i = 0; i < 300 && g.heard("tileMined").length === 0; i++) {
+      g.step({ a: { mine: true, aim: { x: 2.5, y: 2.5 } } });
+      if (liftOf(content, g.state(), g.world(), g.player("a"))) lifts++;
+    }
+    expect(lifts).toBeGreaterThan(1);
   });
 });

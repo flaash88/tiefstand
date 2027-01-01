@@ -16,6 +16,7 @@ import {
   type RecipeDef,
   type StationState,
   type UpgradeDef,
+  type Vec2,
   type WorkTarget,
 } from "../contracts";
 import { benchesOf, gapToThing, isAround, nearbyBench } from "./benches";
@@ -30,7 +31,7 @@ import { slotAt, withSlot } from "./moving";
 import { emit, findPlayer, updatePlayer, type Step } from "./step";
 import { countedFor, pay, setStorage } from "./storage";
 import { canWalkTo, walkTo } from "./talks";
-import { endWork } from "./workEnd";
+import { endWork, layDown } from "./workEnd";
 
 /** Hier steht sie am Amboss, von der linken Kante der Esse aus in Feldern. So ist es auch gemalt. */
 const AT_ANVIL = -11 / 16;
@@ -39,6 +40,8 @@ export const anvilOf = ({ x }: Pick<StationState, "x">) => x + AT_ANVIL;
 const IN_FRONT = 0.5;
 /** So genau muss sie dort stehen. */
 const CLOSE_ENOUGH = 0.01;
+/** So viele Schritte darf der Weg dauern. Das reicht von überall, wo der Werkplatz zählt. */
+const LONGEST_WALK_STEPS = 300;
 /** So lange nach dem richtigen Moment kommt ein neuer, als Anteil am Takt. */
 const MISSED = 0.5;
 
@@ -53,7 +56,11 @@ export function startWork(step: Step, player: PlayerState, work: WorkTarget): Co
   if (player.talk) return "notReady";
   const problem = workProblem(content, state, player, work);
   if (problem) return problem;
-  const place = placeFor(step, player, job);
+  const benches = benchesFor(step, player, job);
+  // Zu zweit an einem Amboss stünde man ineinander.
+  const free = benches.filter((bench) => state.players.every(({ id, handiwork: other }) => id === player.id || other?.placed !== bench.id));
+  if (benches.length > 0 && free.length === 0) return "notReady";
+  const place = placeAt(step, player, free);
   if (!place) return "wrongPlace";
   endWork(step, player.id, "left");
   const handiwork: HandiworkState = { kind: job.kind, work, placed: place.bench.id, standX: place.standX, phase: "heating", heat: 0, momentInSeconds: null, blows: [], blowsNeeded: tuning[job.kind].blows };
@@ -62,15 +69,18 @@ export function startWork(step: Step, player: PlayerState, work: WorkTarget): Co
   return null;
 }
 
-/** Der nächste passende Werkplatz und wo sie dort steht. `null`: Sie kommt zu keinem hin. */
-function placeFor({ content, state, worldOf }: Step, player: PlayerState, { needs, level }: Job): { readonly bench: StationState; readonly standX: number } | null {
-  const world = worldOf(state);
-  if (player.rope || isSwimming(player, world, content.tuning.player)) return null;
-  const benches = benchesOf(state)
+/** Alle passenden Werkplätze in Reichweite, der nächste zuerst. */
+const benchesFor = ({ content, state }: Step, player: PlayerState, { needs, level }: Job): readonly StationState[] =>
+  benchesOf(state)
     .filter((bench) => bench.station === needs && bench.level >= level && isAround(content, player, bench))
     .toSorted((a, b) => gapToThing(content, player, a) - gapToThing(content, player, b));
+
+/** Der erste, zu dem sie kommt, und wo sie dort steht. `null`: Sie kommt zu keinem hin. */
+function placeAt({ content, state, worldOf }: Step, player: PlayerState, benches: readonly StationState[]): { readonly bench: StationState; readonly standX: number } | null {
+  const world = worldOf(state);
+  if (player.rope || isSwimming(player, world, content.tuning.player)) return null;
   for (const bench of benches) {
-    const standX = [anvilOf(bench), bench.x + IN_FRONT].find((x) => canWalkTo(content, world, player, x, bench.y + 1));
+    const standX = [anvilOf(bench), bench.x + IN_FRONT].find((x) => canWalkTo(content, world, player, x, bench.y + 1, LONGEST_WALK_STEPS));
     if (standX !== undefined) return { bench, standX };
   }
   // Der Weg ist verstellt, aber er steht in Griffweite.
@@ -135,15 +145,20 @@ export function workInput({ state, content }: Step, id: PlayerId): InputFrame | 
   return player?.handiwork ? walkTo(player, standingAt(player), content.tuning.player.runSpeed) : null;
 }
 
-/** Rechnet Glut und Takt weiter, sobald sie an ihrem Platz steht. `beforeX`: Dort war sie vor diesem Schritt. */
-export function advanceWork(step: Step, id: PlayerId, beforeX: number): void {
+/** Rechnet Glut und Takt weiter, sobald sie an ihrem Platz steht. `before`: Dort war sie vor diesem Schritt. */
+export function advanceWork(step: Step, id: PlayerId, before: Vec2): void {
   const player = findPlayer(step.state, id);
   const { handiwork } = player ?? {};
   const tuning = handiwork && step.content.tuning.handiwork?.[handiwork.kind];
   if (!player || !tuning) return;
   if (Math.abs(player.position.x - standingAt(player)) > CLOSE_ENOUGH) {
     // Jemand hat ihr eben den Weg verbaut.
-    if (player.position.x === beforeX) endWork(step, id, "left");
+    if (player.position.x === before.x) endWork(step, id, "left");
+    return;
+  }
+  // Noch in der Luft. Ist das Eisen schon warm, hat ihr jemand den Boden weggegraben.
+  if (player.position.y > before.y + CLOSE_ENOUGH) {
+    if (handiwork.heat > 0 || handiwork.blows.length > 0) endWork(step, id, "left");
     return;
   }
   // So ist es gemalt: Der Amboss steht immer rechts von ihr.
@@ -180,7 +195,8 @@ function finish(step: Step, id: PlayerId, { work, blows }: HandiworkState, { fin
   const { made, fine, byButton } = skillOf(player);
   const learned = job.recipe?.id ?? job.upgrade?.id;
   const skill = { made: learned === undefined || made.includes(learned) ? made : [...made, learned], fine: isFine && !fine.includes(job.item) ? [...fine, job.item] : fine, byButton };
-  updatePlayer(step, id, { handiwork: null, skill });
+  layDown(step, id);
+  updatePlayer(step, id, { skill });
   emit(step, "workFinished", { player: id, work, isFine });
   if (job.recipe) make(step, id, job.recipe, isFine);
   if (work.kind === "upgrade" && job.upgrade) improve(step, id, job.upgrade, work.at, isFine);

@@ -71,6 +71,8 @@ const fromUpgrade = (upgrade: UpgradeDef | undefined): Job | null =>
 export function jobOf({ recipes, upgrades = [], items }: GameContent, work: WorkTarget): Job | null {
   if (work.kind === "recipe") return fromRecipe(recipes.find(({ id }) => id === work.recipe));
   if (work.kind === "upgrade") return fromUpgrade(upgrades.find(({ id }) => id === work.upgrade));
+  // Ein Befehl kann von irgendwoher kommen.
+  if (work.kind !== "refine") return null;
   // Nachgebessert wird dort, wo es entsteht oder besser wird.
   const made = fromRecipe(recipes.find(({ result, handiwork }) => handiwork && result.item === work.item)) ?? fromUpgrade(upgrades.find(({ item, handiwork }) => handiwork && item === work.item));
   const fine = items.find(({ id }) => id === work.item)?.fine;

@@ -288,7 +288,7 @@ export function currentTarget(content: GameContent, state: GameState, world: Wor
 }
 
 /** So viel Arbeit steckt für diese Figur in diesem Feld. `null`: Hier gibt es nichts abzubauen. */
-function workAt(content: GameContent, state: GameState, world: World, { inventory }: PlayerState, at: TilePos): { readonly seconds: number; readonly power: number } | null {
+export function workAt(content: GameContent, state: GameState, world: World, { inventory }: PlayerState, at: TilePos): { readonly seconds: number; readonly power: number } | null {
   const taking = takingSeconds(content, state, at);
   const work = taking === null ? world.defAt(at.x, at.y)?.mining : { seconds: taking, power: 0 };
   return work ? { seconds: work.seconds / miningSpeedOf(content, inventory, work.power), power: work.power } : null;

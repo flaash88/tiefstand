@@ -24,6 +24,8 @@ export function createBusy(recipes: readonly RecipeDef[], upgrades: readonly Upg
     if (nearest) until.set(nearest.id, seconds + WORKING_SECONDS);
   };
   return {
+    /** Jemand hat dort eben einen Handgriff beendet. */
+    worked: (id: PlacedId, seconds: number) => void until.set(id, seconds + WORKING_SECONDS),
     crafted(player: PlayerId, recipe: RecipeId, state: Places, seconds: number): void {
       const def = recipes.find(({ id }) => id === recipe);
       workAt(def?.needs ?? (def?.station === "harbor" ? WORKBENCH : undefined), player, state, seconds);

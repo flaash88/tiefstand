@@ -447,10 +447,12 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private showTarget(): void {
-    const { localPlayer, world } = this.session;
+    const { localPlayer, world, state } = this.session;
+    const own = state.players.find(({ id }) => id === localPlayer);
     // Mit dem Hammer in der Hand baut man nichts ab und stellt nichts hin.
-    if (this.smiths.isForging(localPlayer)) {
+    if (own && this.smiths.hasHandsFull(own)) {
       this.target.hide();
+      this.fight.hidePreview();
       return this.stations.hidePreview();
     }
     const focus = this.session.focusOf(localPlayer);

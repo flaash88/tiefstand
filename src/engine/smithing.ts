@@ -83,7 +83,7 @@ export function createSmithing(content: GameContent) {
       const track = tracks.get(player.id);
       if (!track) return null;
       const { seen, ending } = track;
-      const isStill = ending && player.position.x === ending.x && player.pose === "idle" && !player.fighter?.action && !player.talk && player.presence === "here";
+      const isStill = ending && player.position.x === ending.x && player.pose === "idle" && !player.fighter?.action && !player.control.mining && !player.control.building && !player.talk && player.presence === "here";
       if (!seen || !isStill || !placed.some(({ id }) => id === seen.station.id)) {
         tracks.delete(player.id);
         return null;

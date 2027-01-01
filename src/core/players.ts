@@ -43,9 +43,18 @@ export function createPlayer({ map, tuning, items }: GameContent, id: PlayerId):
   };
 }
 
+/** Mit der Taste des letzten Schlags am Amboss geschieht sonst nichts, bis sie losgelassen ist. */
+function handsOf(step: Step, { id, control }: PlayerState, input: InputFrame): InputFrame {
+  if (!control.untilReleased) return input;
+  if (input.mine || input.build || input.interact) return { ...input, mine: false, build: false, interact: false };
+  updatePlayer(step, id, { control: { ...control, untilReleased: false } });
+  return input;
+}
+
 /** Alles, was ein Spieler in einem Schritt mit seiner Eingabe tut. Spieler sind nacheinander dran, so bekommt jedes Ding nur einer. */
-export function stepPlayer(step: Step, before: PlayerState, input: InputFrame): void {
+export function stepPlayer(step: Step, before: PlayerState, given: InputFrame): void {
   const { id } = before;
+  const input = handsOf(step, before, given);
   const { player: tuning } = step.content.tuning;
   const world = step.worldOf(step.state);
 
@@ -64,7 +73,7 @@ export function stepPlayer(step: Step, before: PlayerState, input: InputFrame): 
   const paced = { ...tuning, runSpeed: tuning.runSpeed * pace, climbSpeed: tuning.climbSpeed * pace * climbSpeedFactor, swimSpeed: tuning.swimSpeed * swimSpeedFactor };
   const move = hanging ?? movePlayer(ready, isOut ? IDLE_INPUT : wanted, world, paced, STEP_SECONDS, drive);
   // Die echte Eingabe merken: Wer beim Aufwachen noch eine Taste hält, hat sie nicht neu gedrückt.
-  updatePlayer(step, id, { ...move.player, control: { ...move.player.control, lastInput: input } });
+  updatePlayer(step, id, { ...move.player, control: { ...move.player.control, lastInput: given } });
   if (move.jumped) emit(step, "playerJumped", { player: id });
   if (move.landingSpeed !== null) emit(step, "playerLanded", { player: id, speed: move.landingSpeed });
 
@@ -74,7 +83,7 @@ export function stepPlayer(step: Step, before: PlayerState, input: InputFrame): 
     act(step, id);
     if (walk) {
       facePartner(step, id);
-      advanceWork(step, id, before.position.x);
+      advanceWork(step, id, before.position);
     }
     breathe(step, id);
   }

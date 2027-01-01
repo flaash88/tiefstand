@@ -34,6 +34,31 @@ describe("Schmieden anfangen", () => {
     expect(g.player().position.x).toBeGreaterThan(12.4);
   });
 
+  it.each([4, 19.5, 22.5])("erreicht den Amboss von überall, wo das Rezept geht, auch von x = %d", (x) => {
+    const g = smithy();
+    g.patchPlayer("a", { position: { x, y: 4 } });
+    g.command("a", start());
+    expect(g.rejections()).toEqual([]);
+    expect(g.work()?.standX).toBeCloseTo(12 - 11 / 16);
+    g.untilHot();
+  });
+
+  it("geht an keiner Esse, an der schon jemand schmiedet", () => {
+    const g = smithy(undefined, forgeContent(), ["a", "b"]);
+    g.command("a", start());
+    g.command("b", start());
+    expect(g.rejections()).toEqual(["notReady"]);
+    g.patch({ placed: [FORGE, { ...FORGE, id: "zweite", x: 17 }] });
+    g.command("b", start());
+    expect(g.work("b")?.placed).toBe("zweite");
+  });
+
+  it("kennt nur, was es gibt", () => {
+    const g = smithy([{ item: "hook", count: 1 }, { item: "chalk", count: 1 }]);
+    g.command("a", { type: "startWork", work: { kind: "quatsch", item: "hook", at: slot(0) } as unknown as WorkTarget });
+    expect([g.rejections(), g.work()]).toEqual([["unknownId"], null]);
+  });
+
   it.each<[string, WorkTarget, string]>([
     ["Material", { kind: "recipe", recipe: "hook" }, "missingItems"],
     ["ein Rezept", { kind: "recipe", recipe: "unbekannt" }, "unknownId"],
@@ -204,6 +229,7 @@ describe("Aufhören", () => {
 
   it("geschieht bei jedem Treffer und bei Ohnmacht", () => {
     const g = smithy(undefined, forgeContent(), ["a", "b"]);
+    g.patch({ placed: [FORGE, { ...FORGE, id: "zweite", x: 17 }] });
     for (const id of ["a", "b"]) g.command(id, start());
     const step: Step = { content: forgeContent(), state: g.state(), events: [], worldOf: () => g.world() };
     hurtPlayer(step, "a", { by: "crab", attacker: "crab-1", damage: 5, from: { x: 5, y: 3 }, knockback: 0 });
@@ -222,6 +248,50 @@ describe("Aufhören", () => {
     g.patch({ placed: [] });
     g.step();
     expect(g.heard("workStopped")).toEqual([{ player: "a", reason: "left" }]);
+  });
+});
+
+describe("Die Hände nach dem Schmieden", () => {
+  it.each(["mine", "interact", "build"] as const)("tun nichts mit der Taste des letzten Schlags (%s), bis man sie loslässt", (key) => {
+    const g = smithy([{ item: "ore", count: 5 }, { item: "hammer", count: 1 }]);
+    g.command("a", { type: "equip", item: "hammer" });
+    g.command("a", { type: "takeInHand", hand: "melee" });
+    g.command("a", start());
+    while (g.work()) {
+      g.step();
+      if ((g.work()?.momentInSeconds ?? 1) <= 0) g.step({ a: { [key]: true } }, [{ player: "a", command: { type: "strikeWork" } }]);
+    }
+    for (let i = 0; i < 20; i++) g.step({ a: { [key]: true } });
+    expect([g.heard("itemCrafted").length, g.heard("attackWoundUp").length, g.heard("stationOpened").length, g.player().control.mining]).toEqual([1, 0, 0, null]);
+    g.step();
+    g.press("a", { interact: true });
+    expect(g.heard("stationOpened")).toHaveLength(1);
+  });
+});
+
+describe("Was sich nicht verträgt", () => {
+  it("wer sich schlafen legt, hört auf", () => {
+    const base = forgeContent();
+    const content = { ...base, map: { ...base.map, objects: [...base.map.objects, { id: "bett", kind: "bed", x: 10, y: 3 } as const] }, tuning: { ...base.tuning, time: { ...base.tuning.time, sleep: { morning: 360, evening: 1110, dutyEnds: 1200, fallAsleepSeconds: 2 } } } };
+    const g = smithy(undefined, content);
+    g.command("a", start());
+    g.untilHot();
+    g.command("a", { type: "sleep", until: "morning" });
+    expect([g.rejections(), g.work()]).toEqual([[], null]);
+    expect(g.player().sleep).not.toBeNull();
+  });
+
+  it("wem der Boden weggegraben wird, der hört auf", () => {
+    const floor = "#".repeat(40);
+    const soft = `${"#".repeat(10)}kk${"#".repeat(28)}`;
+    const g = smithy(undefined, forgeContent([...YARD.slice(0, 4), soft, floor, floor]), ["a", "b"]);
+    g.patchPlayer("b", { position: { x: 9.3, y: 4 } });
+    g.command("a", start());
+    g.untilHot();
+    for (const x of [10.5, 11.5]) g.runUntil(() => g.world().tileAt(Math.floor(x), 4) === null, { b: { mine: true, aim: { x, y: 4.5 } } });
+    g.run(0.3);
+    expect(g.heard("workStopped")).toEqual([{ player: "a", reason: "left" }]);
+    expect(g.counts().ore).toBe(5);
   });
 });
 
