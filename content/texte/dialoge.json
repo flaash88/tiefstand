@@ -933,9 +933,17 @@
           ],
           "choices": [
             {
-              "id": "schlag",
-              "text": "Er erwischt mich jedes Mal.",
-              "next": "schlag"
+              "id": "schnell",
+              "text": "Auf einmal ist er schnell.",
+              "when": [
+                {
+                  "is": "bossLost",
+                  "boss": "limeback",
+                  "times": 3,
+                  "section": 2
+                }
+              ],
+              "next": "schnell"
             },
             {
               "id": "rollt",
@@ -951,17 +959,9 @@
               "next": "rollt"
             },
             {
-              "id": "schnell",
-              "text": "Auf einmal ist er schnell.",
-              "when": [
-                {
-                  "is": "bossLost",
-                  "boss": "limeback",
-                  "times": 3,
-                  "section": 2
-                }
-              ],
-              "next": "schnell"
+              "id": "schlag",
+              "text": "Er erwischt mich jedes Mal.",
+              "next": "schlag"
             },
             {
               "id": "gehen",

@@ -2,6 +2,7 @@ import type { GameHandle, PlayerState, QuestId, Vec2 } from "../contracts";
 import type { SaveSlotId } from "../contracts/modules";
 import texts from "../../content/texte/oberflaeche.json";
 import { chosenQuest, createBearings, createFooting, deflection, waysToBundles, wayTo, type Bearing } from "./bearing";
+import type { Calm } from "./calm";
 import { el, setText } from "./dom";
 import { snap } from "./place";
 
@@ -38,13 +39,31 @@ export interface Compass {
   mark(): Mark | null;
 }
 
+/** Wo die Nadel zur Zeit `now` steht, wenn sie nach `to` will. Ohne Wackeln steht sie gleich dort. */
+export function createSwing(calm: Pick<Calm, "isOn">): (to: number, now: number) => number {
+  let at = 0;
+  let speed = 0;
+  let last: number | null = null;
+  return (to, now) => {
+    const seconds = Math.min(MAX_FRAME_SECONDS, (now - (last ?? now)) / 1000);
+    last = now;
+    if (calm.isOn()) {
+      at = to;
+      speed = 0;
+    } else {
+      speed += ((to - at) * STIFFNESS - speed * DAMPING) * seconds;
+      at = Math.max(-1, Math.min(1, at + speed * seconds));
+    }
+    return at;
+  };
+}
+
 /** Schmale Leiste oben, gebaut wie die Peilnadel eines Funkgeräts: links und rechts wie in der Welt, in der Mitte steht man selbst. */
-export function createCompass(game: GameHandle, slot: SaveSlotId | undefined): Compass {
+export function createCompass(game: GameHandle, calm: Pick<Calm, "isOn">, slot: SaveSlotId | undefined): Compass {
   const isActive = (quest: QuestId) => game.state.progress.quests.some((state) => state.quest === quest && state.status === "active");
   const settings = remember(slot ?? 0, isActive, (quest) => game.content.quests.some(({ id }) => id === quest));
   const bearingOf = createBearings(game);
   const footing = createFooting();
-  const isCalm = window.matchMedia("(prefers-reduced-motion: reduce)");
 
   const needle = el("div", "needle-of-compass");
   const bundles = el("div", "bundles-of-compass");
@@ -58,25 +77,11 @@ export function createCompass(game: GameHandle, slot: SaveSlotId | undefined): C
   const node = el("div", "compass framed hidden", scale, line);
 
   let mark: Mark | null = null;
-  let at = 0;
-  let speed = 0;
-  let last = performance.now();
+  const needleAt = createSwing(calm);
   /** Breite der Skala. Ändert sich nur mit dem Fenster, und Messen kostet jedes Mal ein neues Layout. */
   let half = 0;
   let measuredFor = "";
 
-  const swing = (to: number) => {
-    const now = performance.now();
-    const seconds = Math.min(MAX_FRAME_SECONDS, (now - last) / 1000);
-    last = now;
-    if (isCalm.matches) {
-      at = to;
-      speed = 0;
-      return;
-    }
-    speed += ((to - at) * STIFFNESS - speed * DAMPING) * seconds;
-    at = Math.max(-1, Math.min(1, at + speed * seconds));
-  };
   const put = (sign: HTMLElement, part: number) => {
     const place = `translateX(${snap(part * half)}px)`;
     if (sign.style.transform !== place) sign.style.transform = place;
@@ -110,8 +115,7 @@ export function createCompass(game: GameHandle, slot: SaveSlotId | undefined): C
         measuredFor = size;
         half = scale.clientWidth / 2;
       }
-      swing(toQuest?.kind === "way" ? deflection(toQuest.dx) : 0);
-      put(needle, at);
+      put(needle, needleAt(toQuest?.kind === "way" ? deflection(toQuest.dx) : 0, performance.now()));
       // Ohne Richtung ist sie weg. In der Mitte hieße sie „genau hier“.
       node.dataset.shows = toQuest?.kind ?? "bundle";
       while (bundles.childElementCount > toBundles.length) bundles.lastElementChild?.remove();
