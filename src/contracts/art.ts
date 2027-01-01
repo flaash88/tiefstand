@@ -4,7 +4,7 @@ import type { AttackAction, ProjectileKind, SpeciesDef } from "./combat";
 import type { ItemDef, MapObject, TileDef } from "./content";
 import type { LandscapeArt } from "./landscape";
 import type { PlayerPose } from "./player";
-import type { ItemId, TileId, Vec2 } from "./world";
+import type { ItemId, StationId, TileId, Vec2 } from "./world";
 
 /**
  * Grafik ist reine Pixelberechnung: Die Funktionen liefern Bilddaten, die Engine macht Texturen daraus.
@@ -251,7 +251,29 @@ export interface SpoilsArt {
   drawMemento(): { readonly still: PixelImage; readonly ring: readonly PixelImage[]; readonly framesPerSecond: number };
 }
 
+/**
+ * Ein Werkplatz zum Hinstellen in einer Stufe. Alle Bilder sind gleich groß, ihre Unterkante liegt auf dem Boden. Sie laufen im Kreis.
+ *
+ * Am besten steht er hinter dem Gelände wie der Nähtisch. Ist die Decke niedrig, geht das Rohr der Esse durch sie hindurch, statt vor ihr
+ * zu hängen.
+ */
+export interface StationPicture {
+  readonly frames: readonly PixelImage[];
+  /** Nur, was selbst leuchtet, sonst durchsichtig. So viele Bilder wie `frames`, genau darüber und vor der Nacht. Leer: Nichts leuchtet. */
+  readonly lights: readonly PixelImage[];
+  readonly framesPerSecond: number;
+  /** Linke Kante der Bilder, in Bildpunkten ab der linken Kante seines Felds (x,y). */
+  readonly left: number;
+  /** Licht auf die Umgebung wie bei einer Laterne, in Feldern ab der linken unteren Ecke seines Felds. `reach` wie `TileDef.light`. `null`: keins. */
+  readonly shine: (Vec2 & { readonly reach: number }) | null;
+}
+
 export interface ArtProvider {
+  /**
+   * `isBusy`: Jemand arbeitet gerade hier oder hat eben etwas gecraftet, dann mindestens einen Durchgang lang. `null`: Für diesen
+   * Werkplatz oder ohne diesen Eintrag gibt es noch kein Bild.
+   */
+  drawStation?(station: StationId, level: number, isBusy: boolean): StationPicture | null;
   /** Fehlt es, bleiben sie unsichtbar. */
   readonly spoils?: SpoilsArt;
   /** Fehlt es, bleiben sie unsichtbar. */

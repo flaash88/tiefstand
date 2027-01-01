@@ -2,7 +2,7 @@ import type { PixelImage, PlayerLook, Vec2 } from "../../contracts";
 import { drawStanding, RIM, type Stance } from "../landscape/figure";
 import { AMBER, GLOW, HOT, INK, IRON, WOOD } from "../stilprobe/palette";
 import { type Canvas, clamp, hash, smooth } from "../stilprobe/pixels";
-import { ANVIL, FIRE } from "./stations";
+import { ANVIL, FIRE } from "../things/stations";
 import { paintPiece, pieceCells, pieceGrip, pieceHeight, type PieceKind, pieceTarget } from "./workpiece";
 
 /**

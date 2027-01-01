@@ -1,5 +1,6 @@
 import type { TileId } from "../contracts";
 import { BASIN_SOUNDS, type BasinSound } from "./basinSounds";
+import { BENCH_SOUNDS, type BenchSound } from "./benchSounds";
 import { BLOW_SOUNDS, type BlowSound } from "./blowSounds";
 import { BOSS_SOUNDS, type BossSound } from "./bossSounds";
 import { FIGHT_SOUNDS, type FightSound } from "./fightSounds";
@@ -76,7 +77,8 @@ export type SoundName =
   | GadgetSound
   | HomeSound
   | BasinSound
-  | SpoilSound;
+  | SpoilSound
+  | BenchSound;
 
 const RECIPES: Readonly<Record<SoundName, Recipe>> = {
   // Schritte: Ferse, Ballen, und was darunter nachgibt. Weich angesetzt, nie wie ein Schlag.
@@ -864,6 +866,7 @@ const RECIPES: Readonly<Record<SoundName, Recipe>> = {
   ...HOME_SOUNDS,
   ...BASIN_SOUNDS,
   ...SPOIL_SOUNDS,
+  ...BENCH_SOUNDS,
 };
 
 export const SOUND_NAMES = Object.keys(RECIPES) as SoundName[];

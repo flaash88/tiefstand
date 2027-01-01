@@ -14,6 +14,7 @@ import { drawBuilt, isBuilt } from "./landscape/built";
 import { daylightAt } from "./landscape/daylight";
 import { drawFigure } from "./landscape/figure";
 import { drawMapObject, isScenic } from "./landscape/objects";
+import { drawStationPicture } from "./things/stations";
 import { drawPiece, drawPieceTurn, isPiece } from "./pieces";
 import { DAWN_SKY, DUSK_SKY, NIGHT_SEA, NIGHT_SKY, SKY, WATER, WOOD } from "./stilprobe/palette";
 import { hash, mix, noise, pick } from "./stilprobe/pixels";
@@ -69,6 +70,7 @@ function deckAt(x: number, y: number, variant: number): number {
 }
 
 export const art: ArtProvider = {
+  drawStation: drawStationPicture,
   incoming,
   gadgets,
   spoils,
