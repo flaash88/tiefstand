@@ -94,6 +94,20 @@ function execute(step: Step, player: PlayerState, command: GameCommand): Command
       return learnLesson(step, player, command);
     case "buildStation":
       return buildStation(step, player, command.station);
+    // Die Verträge stehen schon, die Logik kommt mit F27 (Tasche), F28 (Werkplätze) und F29 (Handwerk).
+    case "moveItem":
+    case "sendItem":
+    case "sortItems":
+    case "starItem":
+    case "dropItem":
+    case "upgradeStation":
+    case "upgradeItem":
+    case "startWork":
+    case "strikeWork":
+    case "heatWork":
+    case "stopWork":
+    case "craftByButton":
+      return "notImplemented";
   }
 }
 

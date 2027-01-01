@@ -87,8 +87,8 @@ Diese Liste sorgt dafür, dass nichts Übliches vergessen wird. Sie stammt vom 2
 - [ ] Werkplätze lassen sich hinstellen, versetzen und ausbauen (F28, M40, M41)
 - [ ] Rezepte lernt man nach und nach, rund zwei Stunden durchs Riff (K23, F28, K25)
 - [ ] Werkzeug und Waffen aufwerten, erste Stufe (F29)
-- [ ] Auf der Karte entsteht kein Zeichen aus Versehen (M38)
-- [ ] Neues Spiel: durchgehend dunkel, bis die Eröffnung läuft (M38)
+- [x] Auf der Karte entsteht kein Zeichen aus Versehen (M38)
+- [x] Neues Spiel: durchgehend dunkel, bis die Eröffnung läuft (M38)
 - [ ] Schmieden von Hand, abschaltbar, ohne dass je Material verloren geht (F29, M40, M41)
 - [ ] Kalkhöhlen mit abbaubarem Fels, nass und trocken (K24, M41)
 

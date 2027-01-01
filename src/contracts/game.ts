@@ -2,7 +2,9 @@ import type { BossFate, BossId } from "./boss";
 import type { WornSlot } from "./clothing";
 import type { Difficulty, Hand } from "./combat";
 import type { GameContent } from "./content";
+import type { UpgradeId, WorkTarget } from "./crafting";
 import type { GameEvents } from "./events";
+import type { ItemPlace, ItemTarget } from "./inventory";
 import type { PlacedId, StorageColor } from "./placed";
 import type { HotbarState, PlayerFocus } from "./player";
 import type { MapSignKind } from "./chart";
@@ -29,9 +31,9 @@ export type GameCommand =
   | { readonly type: "selectPlaceable"; readonly item: ItemId | null }
   /** Waffe oder Hilfsmittel an seinen Platz stecken. Was dort war, bleibt in der Tasche. */
   | { readonly type: "equip"; readonly item: ItemId }
-  /** Kleidung oder Tauchzeug an seinen Platz ziehen. Was dort war, bleibt in der Tasche. Geht überall und jederzeit. */
+  /** Kleidung oder Tauchzeug an seinen Platz ziehen. Was dort war, kommt dafür in die Tasche. Geht überall und jederzeit. */
   | { readonly type: "wear"; readonly item: ItemId }
-  /** Einen Platz leeren. Das Teil bleibt in der Tasche, und der Platz bleibt leer, bis man etwas anzieht oder etwas Neues dafür craftet. */
+  /** Einen Platz leeren. Das Teil kommt in die Tasche und braucht dort ein Fach (`noSpace`). */
   | { readonly type: "takeOff"; readonly slot: WornSlot }
   /** Belegt die eigenen Plätze der Schnellleiste neu, immer alle auf einmal. Man darf auch hinlegen, was man noch nicht hat. */
   | { readonly type: "arrangeHotbar"; readonly hotbar: HotbarState }
@@ -56,16 +58,46 @@ export type GameCommand =
   /** Werkplatz im Hafen aufbauen, einmal für alle. */
   | { readonly type: "buildStation"; readonly station: StationId }
   /**
-   * Etwas aus der Tasche in eine Truhe in Reichweite legen. Ist weniger da als `count`, zählt, was da ist. Werkzeug, Waffen,
-   * Hilfsmittel und Kleidung bleiben in der Tasche (`notReady`).
+   * Etwas aus der Tasche in eine Truhe in Reichweite legen. Ist weniger da oder Platz als `count`, zählt, was geht. Nur was
+   * `isImportant` ist, bleibt bei der Figur.
    */
   | { readonly type: "storeItem"; readonly storage: PlacedId; readonly item: ItemId; readonly count: number }
-  /** Aus einer Truhe in Reichweite nehmen. Ist weniger da als `count`, zählt, was da ist. */
+  /** Aus einer Truhe in Reichweite nehmen. Ist weniger da oder Platz als `count`, zählt, was geht. */
   | { readonly type: "takeItem"; readonly storage: PlacedId; readonly item: ItemId; readonly count: number }
-  /** „Gleiches einräumen“: alles aus der Tasche, wovon in der Truhe schon etwas liegt. */
+  /** „Gleiches einräumen“: alles aus der Tasche, wovon in der Truhe schon etwas liegt. Nicht, was einen Stern hat, getragen oder benutzt wird. */
   | { readonly type: "storeMatching"; readonly storage: PlacedId }
   /** Name und Farbe einer Truhe in Reichweite. Ein leerer Name nimmt ihr den alten. */
   | { readonly type: "labelStorage"; readonly storage: PlacedId; readonly name: string; readonly color: StorageColor }
+  /**
+   * Umräumen: `count` Stück von `from` nach `to`. Ein leeres Fach nimmt sie auf, auf gleiches wird gestapelt, so viel Platz hat, anderes
+   * tauscht, wenn der ganze Stapel bewegt wird. Nimmt man die Hälfte, ist `count` eben die Hälfte. `item` ist, was die Oberfläche dort
+   * gesehen hat: Liegt inzwischen etwas anderes oder weniger da, passiert nichts (`missingItems`), so wirkt zu zweit nichts doppelt.
+   * `wrongPlace`: Es gehört dort nicht hin, oder beim Tauschen das andere nicht hierher. `noSpace`: Der Stapel dort ist voll, oder man
+   * wollte nur einen Teil tauschen.
+   */
+  | { readonly type: "moveItem"; readonly from: ItemPlace; readonly to: ItemPlace; readonly item: ItemId; readonly count: number }
+  /** Umschalt-Klick: dorthin, wo es hingehört. Passt nicht alles, bleibt der Rest, wo er ist. `from`, `item` und `count` wie bei `moveItem`. */
+  | { readonly type: "sendItem"; readonly from: ItemPlace; readonly to: ItemTarget; readonly item: ItemId; readonly count: number }
+  /** Räumt einmal auf: gleiches zusammen, in Gruppen, Lücken ans Ende. Was einen Stern hat, bleibt liegen. */
+  | { readonly type: "sortItems"; readonly in: Exclude<ItemTarget, { readonly at: "worn" }> }
+  /** Stern für ein Fach der Tasche setzen oder nehmen. */
+  | { readonly type: "starItem"; readonly slot: number; readonly item: ItemId; readonly isStarred: boolean }
+  /** Vor die Füße legen. `isImportant`, wenn es wichtig ist. `from`, `item` und `count` wie bei `moveItem`. */
+  | { readonly type: "dropItem"; readonly from: ItemPlace; readonly item: ItemId; readonly count: number }
+  /** Einen Werkplatz in Reichweite auf die nächste Stufe ausbauen. `level` ist die neue, so baut niemand aus Versehen zweimal aus. */
+  | { readonly type: "upgradeStation"; readonly placed: PlacedId; readonly level: number }
+  /** Ein Stück per Knopf verbessern. `notReady`: Das erste Mal macht man es selbst, siehe `CraftSkill`. Für `craft` gilt dasselbe. */
+  | { readonly type: "upgradeItem"; readonly upgrade: UpgradeId; readonly at: ItemPlace }
+  /** Mit der Hand anfangen. Material und Platz müssen schon da sein, bezahlt wird erst am Ende. */
+  | { readonly type: "startWork"; readonly work: WorkTarget }
+  /** Ein Schlag. Ob er sitzt, entscheidet der Kern, siehe `HandiworkState`. */
+  | { readonly type: "strikeWork" }
+  /** Früher als nötig noch einmal ins Feuer legen. Wird es ganz kalt, geschieht das von selbst. */
+  | { readonly type: "heatWork" }
+  /** Aufhören. Das Material ist noch da, beim nächsten Mal fängt man von vorn an. */
+  | { readonly type: "stopWork" }
+  /** Der Schalter „alles per Knopf“, jeder für sich. */
+  | { readonly type: "craftByButton"; readonly isOn: boolean }
   | { readonly type: "repairSluice"; readonly sluice: ObjectId }
   /**
    * Dem Öffnen zustimmen oder die Zustimmung zurücknehmen. Die Schleuse öffnet, sobald alle Spieler zustimmen,
@@ -119,6 +151,10 @@ export type CommandFailure =
   /** Abwesende Spieler können nur zurückkommen, Ohnmächtige nur aufwachen. */
   | "away"
   | "unknownId"
+  /** In der Tasche oder Truhe ist kein Platz dafür. */
+  | "noSpace"
+  /** Davon kann man sich nicht trennen, siehe `ItemBase.isImportant`. */
+  | "isImportant"
   /** Vor dem Öffnen einer Schleuse ließ sich der Stand nicht sichern. Sie bleibt zu, und die Zustimmung gilt nicht. */
   | "notStored"
   /** Vertrag steht, Spiellogik dafür fehlt noch. */

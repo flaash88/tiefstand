@@ -20,12 +20,12 @@ export interface Facts {
   readonly sinceBroken: number;
 }
 
-/** Der nasse Igel sticht im Stehen zu. Das Bild fürs Angreifen zeigt ihn rollend, darum bleibt er dabei aufgestellt wie beim Ankündigen. */
-const isStinging = ({ phase, wet }: ActorAction, behavior?: SpeciesDef["behavior"]) => phase === "attack" && wet === true && behavior === "roll";
+/** Kündigt der nasse Igel an, im Stehen zuzustechen, oder tut er es schon? Dabei bleibt es, auch wenn er inzwischen trocknet. */
+const isStinging = ({ phase, wet }: ActorAction, behavior?: SpeciesDef["behavior"]) => (phase === "announce" || phase === "attack") && wet === true && behavior === "roll";
 
 /** So weit sind seine Stacheln beim Zustechen gerade draußen, 0 bis 1. `null`: Er sticht nicht. */
 export function stingAt(action: ActorAction, def: Pick<SpeciesDef, "behavior" | "attack" | "wetAttack">): number | null {
-  if (!isStinging(action, def.behavior)) return null;
+  if (action.phase !== "attack" || !isStinging(action, def.behavior)) return null;
   const share = Math.min(1, action.elapsedSeconds / attackOf(def, action).attackSeconds);
   // Schnell heraus, langsamer zurück.
   return Math.sin(Math.PI * share ** 0.6);
@@ -35,13 +35,16 @@ export function lookOf(actor: StrandedState, { isMoving, isClinging, sinceHit, s
   const mark = actor.mark !== undefined && { mark: actor.mark };
   if (actor.isRescued) return { phase: "idle", moving: true, crust: "none", wet: false, clinging: false, hurt: false, rescued: true, ...mark };
   const isCracking = sinceBroken < CRACK_SECONDS;
-  const shown = isStinging(actor.action, behavior) ? "announce" : actor.action.phase;
+  // Das Bild fürs Angreifen zeigt ihn rollend, und trocken sieht auch das Ankündigen nach Rollen aus.
+  const stings = isStinging(actor.action, behavior);
+  const shown = stings ? "announce" : actor.action.phase;
+  const crust = crustOf(actor);
   const phase = isCracking ? "idle" : shown;
   return {
     phase,
     moving: phase === "idle" && isMoving && !isCracking,
-    crust: isCracking ? "cracked" : crustOf(actor),
-    wet: actor.wetSeconds > 0,
+    crust: isCracking ? "cracked" : stings && crust !== "none" ? "fading" : crust,
+    wet: actor.wetSeconds > 0 || stings,
     clinging: isClinging,
     hurt: !isCracking && sinceHit < HURT_SECONDS,
     rescued: false,

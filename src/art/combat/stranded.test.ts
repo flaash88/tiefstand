@@ -83,6 +83,54 @@ describe.each(BEASTS)("$name", ({ behavior, base }) => {
   });
 });
 
+describe("Was der Kalkigel gleich tut, erkennt man ohne Farbe", () => {
+  const announce = (look: Partial<StrandedLook>) => ({ behavior: "roll" as const, look: { ...CALM, crust: "none" as const, phase: "announce" as const, ...look } });
+  const frames = (look: Partial<StrandedLook>) => drawStranded(announce(look), announce(look).look).slice(4);
+  /** Nur der Umriss, von der Mitte aus gezählt. */
+  const shape = ({ width, height, data }: PixelImage) => new Set(Array.from({ length: width * height }, (_, i) => i).filter((i) => data[i * 4 + 3] === 255).map((i) => `${(i % width) - width / 2},${Math.floor(i / width)}`));
+  const shared = (a: ReadonlySet<string>, b: ReadonlySet<string>) => [...a].filter((spot) => b.has(spot)).length / new Set([...a, ...b]).size;
+  const mirrored = (spots: ReadonlySet<string>) => new Set([...spots].map((spot) => spot.split(",").map(Number)).map(([x = 0, y = 0]) => `${-x},${y}`));
+  /** Wie weit es links und rechts von der Mitte aus noch deckt. */
+  const reach = (spots: ReadonlySet<string>) => {
+    const columns = [...spots].map((spot) => Number(spot.split(",")[0]));
+    return { behind: -Math.min(...columns), ahead: Math.max(...columns) };
+  };
+
+  it.each(["none", "whole"] as const)("trocken (Kruste %s) kippt er nach hinten weg, nass steht er gerade und ist links wie rechts gleich", (crust) => {
+    const [dry, wet] = [frames({ crust }), frames({ wet: true })].map((images) => images.map(shape)) as [Set<string>[], Set<string>[]];
+    for (const [i, rolling] of dry.entries()) {
+      const stinging = wet[i] as Set<string>;
+      expect(shared(rolling, stinging)).toBeLessThan(0.62);
+      expect(shared(stinging, mirrored(stinging))).toBeGreaterThan(0.75);
+      expect(reach(rolling).behind).toBeGreaterThan(reach(rolling).ahead * 1.6);
+      expect(Math.abs(reach(stinging).behind - reach(stinging).ahead)).toBeLessThanOrEqual(2);
+    }
+  });
+
+  it("nass blitzt es auf beiden Seiten, trocken nur vorn", () => {
+    /** Kaltes Weiß weiter draußen als der Umriss. */
+    const outside = (look: Partial<StrandedLook>) => {
+      const body = reach(shape(frames(look).at(-1) as PixelImage));
+      const glow = reach(shape(drawDanger(announce(look), announce(look).look).at(-1) as PixelImage));
+      return { behind: glow.behind - body.behind, ahead: glow.ahead - body.ahead };
+    };
+    expect(Math.min(...Object.values(outside({ wet: true })))).toBeGreaterThanOrEqual(3);
+    expect(outside({}).ahead).toBeGreaterThanOrEqual(8);
+    expect(outside({}).behind).toBeLessThanOrEqual(1);
+  });
+
+  it("mit jedem Merkmal, auch getroffen, steht er dabei auf dem Boden und ist seitlich ganz im Bild", () => {
+    for (const mark of [undefined, "missing-spine", "pale-spine", "broken-spines", "crack"]) {
+      for (const look of [{ crust: "whole" }, {}, { wet: true }, { crust: "whole", hurt: true }, { hurt: true }, { wet: true, hurt: true }] as const) {
+        for (const image of frames({ ...look, ...(mark !== undefined && { mark }) })) {
+          expect(row(image, image.height - 1).some((alpha) => alpha === 255)).toBe(true);
+          expect(Math.max(...column(image, 0), ...column(image, image.width - 1))).toBe(0);
+        }
+      }
+    }
+  });
+});
+
 it("wer noch kein Bild hat, bekommt von der Engine einen Umriss", () => {
   expect(drawStranded({ behavior: "x" as "roll" }, CALM)).toEqual([]);
 });

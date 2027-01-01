@@ -9,6 +9,7 @@ import {
   MINUTES_PER_DAY,
   SAVE_VERSION,
   STORAGE_COLORS,
+  WORN_SLOTS,
   type ActorAction,
   type ActorState,
   type AttackAction,
@@ -22,10 +23,12 @@ import {
   type BossState,
   type BundleState,
   type CraftedState,
+  type CraftSkill,
   type Crust,
   type DecisionMemory,
   type DodgeAction,
   type DrainedPool,
+  type DropState,
   type EatAction,
   type EncounterState,
   type FallingRock,
@@ -34,13 +37,16 @@ import {
   type FillAction,
   type GameContent,
   type GameState,
+  type HandiworkState,
   type HarpoonState,
   type HotbarState,
   type InventoryState,
+  type ItemPlace,
   type ItemStack,
   type LearnedLesson,
   type LureStoneState,
   type MementoState,
+  type PieceState,
   type PlacedState,
   type PlayerState,
   type PourAction,
@@ -51,7 +57,9 @@ import {
   type Rope,
   type SaveGame,
   type SaveProblem,
+  type SlotStack,
   type Spill,
+  type StationState,
   type SpitState,
   type StorageState,
   type StrandedState,
@@ -59,6 +67,7 @@ import {
   type TilePos,
   type TiltStepState,
   type WedgeState,
+  type WorkTarget,
   type WornState,
 } from "../contracts";
 import { fullHealth, homeOf, sectionOf, setupOf } from "./bossState";
@@ -127,6 +136,7 @@ function fitToContent(state: GameState, content: GameContent, worldOf: (state: G
   const tileChanges = state.tileChanges.filter(({ x, y, tile }) => isInside(x, y) && (tile === null || tiles.has(tile)));
   const world = worldOf({ ...state, tileChanges });
 
+  // Bis der Kern Fächer füllt (F27), zählt nur `counts`.
   const fitItems = ({ counts }: InventoryState): InventoryState => ({
     counts: Object.fromEntries(Object.entries(counts).filter(([item]) => items.has(item))),
   });
@@ -268,11 +278,15 @@ const shape = <T>(fields: { readonly [K in keyof Required<T>]: Check }): Check =
   return (value) => isRecord(value) && checks.every(([name, check]) => check(value[name]));
 };
 
-/** Wie `shape`, aber je nach `kind` ein anderer Typ. Kommt eine Art dazu, meldet es TypeScript hier. */
-const kinds = <T extends { readonly kind: string }>(variants: { readonly [K in T["kind"]]: Check }): Check => {
-  const checks = new Map(Object.entries<Check>(variants));
-  return (value) => isRecord(value) && typeof value.kind === "string" && (checks.get(value.kind)?.(value) ?? false);
+const variantOf = (field: string, variants: Readonly<Record<string, Check>>): Check => {
+  const checks = new Map(Object.entries(variants));
+  return (value) => {
+    const name = isRecord(value) && value[field];
+    return typeof name === "string" && (checks.get(name)?.(value) ?? false);
+  };
 };
+/** Wie `shape`, aber je nach `kind` ein anderer Typ. Kommt eine Art dazu, meldet es TypeScript hier. */
+const kinds = <T extends { readonly kind: string }>(variants: { readonly [K in T["kind"]]: Check }): Check => variantOf("kind", variants);
 
 type ElementOf<T> = T extends readonly (infer E)[] ? E : never;
 type Control = PlayerState["control"];
@@ -297,7 +311,10 @@ const isInput = shape<Control["lastInput"]>({
   aimMoved: orMissing(isFlag),
 });
 
-const isInventory = shape<InventoryState>({ counts: recordOf(isCount) });
+const isSlot = (value: unknown): value is number => isWhole(value) && value >= 0;
+const stackFields = { item: isText, count: isCount };
+const isSlotStack = shape<SlotStack>({ ...stackFields, piece: orMissing(shape<PieceState>({ upgrades: orMissing(isCount), isFine: orMissing(isFlag) })), isStarred: orMissing(isFlag) });
+const isInventory = shape<InventoryState>({ counts: recordOf(isCount), slots: orMissing(listOf(orNull(isSlotStack))), aside: orMissing(listOf(isSlotStack)) });
 
 const actionFields = { kind: isText, elapsedSeconds: isPositiveOrZero };
 const isFighterAction = kinds<FighterAction>({
@@ -333,6 +350,29 @@ const isFighter = shape<FighterState>({
   difficulty: oneOf("gentle", "normal", "harsh"),
 });
 
+type PlaceAt<A extends ItemPlace["at"]> = Extract<ItemPlace, { readonly at: A }>;
+const isItemPlace = variantOf("at", {
+  bag: shape<PlaceAt<"bag">>({ at: isText, slot: isSlot }),
+  storage: shape<PlaceAt<"storage">>({ at: isText, storage: isText, slot: isSlot }),
+  worn: shape<PlaceAt<"worn">>({ at: isText, slot: oneOf(...WORN_SLOTS) }),
+} satisfies Readonly<Record<ItemPlace["at"], Check>>);
+
+type Work<K extends WorkTarget["kind"]> = Extract<WorkTarget, { readonly kind: K }>;
+const isHandiwork = shape<HandiworkState>({
+  kind: oneOf("forge"),
+  work: kinds<WorkTarget>({
+    recipe: shape<Work<"recipe">>({ kind: isText, recipe: isText }),
+    upgrade: shape<Work<"upgrade">>({ kind: isText, upgrade: isText, at: isItemPlace }),
+    refine: shape<Work<"refine">>({ kind: isText, item: isText, at: isItemPlace }),
+  }),
+  placed: isText,
+  phase: oneOf("heating", "working"),
+  heat: (value) => isNumber(value) && value >= 0 && value <= 1,
+  momentInSeconds: orNull(isNumber),
+  blows: listOf(oneOf("good", "early", "late")),
+  blowsNeeded: isCount,
+});
+
 const isWorn = orMissing(orNull(isText));
 const isPlayer = shape<PlayerState>({
   id: oneOf(SOLO_PLAYER),
@@ -344,6 +384,7 @@ const isPlayer = shape<PlayerState>({
   airSeconds: isNumber,
   maxAirSeconds: isNumber,
   inventory: isInventory,
+  bag: orMissing(isText),
   gathered: orMissing(isInventory),
   blackout: orMissing(
     orNull(
@@ -356,6 +397,8 @@ const isPlayer = shape<PlayerState>({
   ),
   restPlace: orMissing(orNull(isText)),
   resting: orMissing(orNull(isText)),
+  handiwork: orMissing(orNull(isHandiwork)),
+  skill: orMissing(shape<CraftSkill>({ made: texts, fine: texts, byButton: isFlag })),
   sleep: orMissing(orNull(shape<SleepState>({ in: isText, isBed: isFlag, until: orMissing(oneOf("morning", "evening")), seconds: isPositiveOrZero }))),
   rope: orMissing(orNull(shape<Rope>({ gadget: isText, at: isPoint, to: isPoint }))),
   talk: orMissing(orNull(shape<TalkState>({ with: isText, standX: isNumber }))),
@@ -458,6 +501,7 @@ const isPlaced = kinds<PlacedState>({
   tiltStep: shape<TiltStepState>({ ...placedFields, kind: isText, side: oneOf(-1, 1), fields: oneOf(1, 2, 3), drop: isPositiveOrZero }),
   lureStone: shape<LureStoneState>({ ...placedFields, kind: isText, position: isPoint, velocity: isPoint }),
   memento: shape<MementoState>({ ...placedFields, kind: isText }),
+  station: shape<StationState>({ ...placedFields, kind: isText, station: isText, level: isCount }),
 });
 
 const cells = listOf(shape(tilePos));
@@ -497,6 +541,7 @@ const isProgress = shape<Progress>({
     listOf(shape<DecisionMemory>({ decision: isText, option: isText, day: isCount, surfaceY: isNumber, position: orNull(isPoint), players: texts })),
   ),
   stations: orMissing(texts),
+  learned: orMissing(texts),
   encounters: orMissing(listOf(shape<EncounterState>({
         spawn: isText,
         outcome: oneOf("defeated", "rescued"),
@@ -535,10 +580,11 @@ const checkState = shape<GameState>({
         id: isText,
         owner: isText,
         position: isPoint,
-        items: listOf(shape<ItemStack>({ item: isText, count: isCount })),
+        items: listOf(shape<ItemStack>(stackFields)),
       }),
     ),
   ),
+  drops: orMissing(listOf(shape<DropState>({ id: isText, position: isPoint, stack: isSlotStack, leftBy: orMissing(isText) }))),
   actors: orMissing(listOf(isActor)),
   bosses: orMissing(listOf(isBoss)),
   projectiles: orMissing(listOf(isProjectile)),
