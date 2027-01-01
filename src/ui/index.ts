@@ -1,4 +1,5 @@
-import { IDLE_INPUT, STEP_SECONDS, type InputSource, type MapObject, type MapObjectKind, type PlayerFocus, type PlayerState, type StorageState } from "../contracts";
+import { IDLE_INPUT, STEP_SECONDS, type GameCommand, type InputSource, type MapObject, type MapObjectKind, type PlayerFocus, type PlayerState, type StorageState } from "../contracts";
+import { slotOf } from "../core/clothes";
 import type { MountUi } from "../contracts/modules";
 import { art } from "../art";
 import { drawGlyph, drawItem } from "../art/icons";
@@ -32,6 +33,7 @@ import { mountLettering } from "./lettering";
 import { createLifebars } from "./lifebars";
 import { createLootSign } from "./loot";
 import { createLoading } from "./loading";
+import { createMover } from "./mover";
 import { createMemory } from "./memory";
 import { createMouse } from "./mouse";
 import { firstMemories, firstSeen, newsOf, type News } from "./news";
@@ -39,6 +41,7 @@ import { createPauseMenu } from "./pause";
 import chartStyles from "./chart.css?inline";
 import pcStyles from "./pc.css?inline";
 import deskStyles from "./desk.css?inline";
+import pouchStyles from "./pouch.css?inline";
 import { createPictures, sightBeside } from "./picture";
 import { toScreen } from "./place";
 import { defineCursors, drawChartSign, drawMenu, type CursorName } from "./pixels";
@@ -68,7 +71,12 @@ import { wheelLabel } from "./wheel";
 import { countOf, crafterOf, dialogView, itemDef, miningRefusal, miningView, ownPlayer, pricedFor } from "./views";
 
 /** Alles, was einen Klick selbst nimmt. Stick und Knopffläche sind am PC unsichtbar, dort geht die Maus in die Welt. */
-const WINDOWS = "button, .framed, .dialog, .pause, .chart, .rotate, .intro, .chip";
+const WINDOWS = "button, .framed, .cloth, .dialog, .pause, .chart, .rotate, .intro, .chip";
+
+/** Umräumen. */
+const MOVES: ReadonlySet<GameCommand["type"]> = new Set(["moveItem", "sendItem", "dropItem", "starItem"]);
+/** Bei so wenigen freien Fächern sagt das Spiel einmal Bescheid. */
+const FEW = 2;
 
 const isWorld = (target: EventTarget | null) => !(target instanceof Element) || target.closest(WINDOWS) === null;
 
@@ -97,9 +105,12 @@ export const mountUi: MountUi = (root, game, saves, display, sound, locate, worl
   const calm = createCalm(() => localStorage, window.matchMedia("(prefers-reduced-motion: reduce)"), signal);
   const hud = createHud(game, calm, tooltip);
   const prompt = createPrompt(game, sleepOther, locate);
-  const sideBox = () => sideWindows().find((window) => window.isOpen())?.node.getBoundingClientRect() ?? null;
+  const openWindow = () => sideWindows().find((window) => window.isOpen())?.node ?? null;
+  /** Ein Fenster neben der Figur. Das Tuch liegt unter ihr, neben ihr bleibt dann alles frei. */
+  const sideBox = () => (openWindow()?.classList.contains("cloth") ? null : (openWindow()?.getBoundingClientRect() ?? null));
+  const clothBox = () => (openWindow()?.classList.contains("cloth") ? (openWindow()?.getBoundingClientRect() ?? null) : null);
   const radioBottom = () => (radio.node.classList.contains("hidden") ? 0 : radio.node.getBoundingClientRect().bottom);
-  const overFigure = () => [breath.box(), prompt.box(), ...hints.boxes()];
+  const overFigure = () => [clothBox(), breath.box(), prompt.box(), ...hints.boxes()];
   const around = { side: sideBox, ceiling: radioBottom, locate };
   const loot = createLootSign(game, { ...around, inTheWay: () => [...overFigure(), bossbar.box(), ...lifebars.boxes()] });
   const notes = createNote(game, { ...around, inTheWay: () => [...overFigure(), loot.box(), bossbar.box()] });
@@ -120,6 +131,7 @@ export const mountUi: MountUi = (root, game, saves, display, sound, locate, worl
   };
   const hands = createHands(game);
   const hotbar = createHotbar(game, tooltip, hands, notes.show);
+  const mover = createMover(game, hotbar, isWorld);
   const trajectory = createTrajectory(locate);
   const lifebars = createLifebars(game, calm, locate);
   const chalk = createChalk(game);
@@ -143,8 +155,9 @@ export const mountUi: MountUi = (root, game, saves, display, sound, locate, worl
   };
   const sideWindows = () => [bag, desk, chest, sluice, radioWindow];
   const bag = createBag(game, (isOpen) => sideToggled(isOpen ? bag : null));
-  const desk = createDesk(game, { tooltip, hands, hotbar, memory, guide: createGuide(game, memory, () => compass), news, onToggle: (isOpen) => sideToggled(isOpen ? desk : null), release: releaseAll, locate });
-  const chest = createChest(game, { tooltip, onToggle: (isOpen) => sideToggled(isOpen ? chest : null), release: releaseAll, locate });
+  const guide = createGuide(game, memory, () => compass);
+  const desk = createDesk(game, { tooltip, hands, hotbar, mover, memory, guide, news, onToggle: (isOpen) => sideToggled(isOpen ? desk : null), release: releaseAll, locate });
+  const chest = createChest(game, { tooltip, hands, hotbar, mover, guide, showCraft: desk.showCraft, onToggle: (isOpen) => sideToggled(isOpen ? chest : null), release: releaseAll, say: notes.show, locate });
   const sluice = createSluice(game, hud, chalk, notes.show, (isOpen) => sideToggled(isOpen ? sluice : null));
   const radio = createRadio(game, calm, sound);
   const breath = createBreath(game, calm, isTouch, radio.node, locate);
@@ -291,7 +304,7 @@ export const mountUi: MountUi = (root, game, saves, display, sound, locate, worl
   defineCursors(page);
   mountLettering(root, signal);
   root.append(
-    el("style", "", styles, pcStyles, deskStyles, storyStyles, chartStyles),
+    el("style", "", styles, pcStyles, deskStyles, pouchStyles, storyStyles, chartStyles),
     chalkLine.node,
     lifebars.node,
     trajectory.node,
@@ -386,9 +399,18 @@ export const mountUi: MountUi = (root, game, saves, display, sound, locate, worl
   }
   /** Was zum ersten Mal in der Tasche liegt, merkt sich die Oberfläche. Selbst Gecraftetes hat man beim Craften schon angesehen. */
   let checked: PlayerState["inventory"] | null = null;
+  /** So viele Fächer waren zuletzt frei. */
+  let spare = Infinity;
   const takeNote = ({ inventory }: PlayerState) => {
     if (inventory !== checked) {
       checked = inventory;
+      const { slots = [] } = inventory;
+      const free = slots.filter((stack) => stack === null).length;
+      // Rechtzeitig, solange noch Platz ist. Mit offenem Fenster liest es niemand, dann kommt es beim nächsten Fund danach.
+      if (!isSideOpen()) {
+        if (free < spare && free <= FEW && free > 0 && spare > FEW && spare !== Infinity) notes.show(texts.pockets.almostFull);
+        spare = free;
+      }
       const first = firstSeen(memory.now(), inventory);
       if (first.length > 0) memory.change({ owned: [...memory.now().owned, ...first] });
     }
@@ -405,9 +427,12 @@ export const mountUi: MountUi = (root, game, saves, display, sound, locate, worl
     game.events.on("itemCrafted", ({ player, recipe, result }) => {
       if (player !== game.localPlayer) return;
       const { items, recipes } = memory.now();
-      if (!items.includes(result.item)) memory.change({ items: [...items, result.item] });
+      // Kleidung und Lufttasche ziehen sich nicht selbst an. Ihr Punkt sagt, dass da noch etwas zu tun ist.
+      if (!items.includes(result.item) && !slotOf(content.items.find(({ id }) => id === result.item))) memory.change({ items: [...items, result.item] });
       if (!recipes.includes(recipe)) memory.change({ recipes: [...recipes, recipe] });
     }),
+    // Der Kern meldet es nur einmal, bis wieder etwas hineinpasst.
+    game.events.on("bagFull", ({ player }) => player === game.localPlayer && notes.show(texts.pockets.full)),
     game.events.on("timeSlept", () => (wokeAt = performance.now())),
     game.events.on("playerUnstuck", ({ player }) => {
       if (player === game.localPlayer) notes.show(texts.stuck.done);
@@ -423,10 +448,12 @@ export const mountUi: MountUi = (root, game, saves, display, sound, locate, worl
       // Wer craftet, schaut auf den Knopf. Alles andere steht über der Figur.
       if (command.type === "craft" && desk.isOpen()) desk.refuse(command.recipe, reason);
       else if (command.type === "setMapSign") chart.refuse();
+      // Es lag inzwischen schon woanders. Das sieht man.
+      else if (MOVES.has(command.type) && reason === "missingItems") return;
       // Das Zeichen hat inzwischen schon jemand gelöscht.
       else if (command.type === "removeMapSign") return;
       else if (command.type === "sleep" && reason === "notReady") notes.show(whyAwake(game, game.focusOf(player)));
-      else if (command.type === "storeMatching" && chest.isOpen()) chest.refuse();
+      else if (command.type === "storeMatching" && chest.isOpen()) chest.refuse(reason);
       else if (command.type === "unstick" && reason === "notReady") notes.show(stuckAnswer(game));
       else notes.show(texts.notes[reason]);
     }),
@@ -570,7 +597,7 @@ export const mountUi: MountUi = (root, game, saves, display, sound, locate, worl
     quests.update(intro?.isOpen() || isFighting || dialogView(game) !== null || breath.isTelling() || !radio.node.classList.contains("hidden"));
     bag.update(player, focus.inHarbor);
     desk.update(player, focus.inHarbor);
-    chest.update(player);
+    chest.update(player, focus.inHarbor);
   }
   update();
 
@@ -587,6 +614,7 @@ export const mountUi: MountUi = (root, game, saves, display, sound, locate, worl
       mouse.destroy();
       bag.destroy();
       desk.destroy();
+      mover.destroy();
       chest.destroy();
       hotbar.destroy();
       sluice.destroy();

@@ -3,7 +3,6 @@ import type { GameContent, ItemId, PlayerState, RecipeDef, StationId, WornSlot }
 import type { Worn } from "../art/self";
 import { slotOf, wornAt } from "../core/clothes";
 import { fittingOf } from "../core/striking";
-import { stepped, type Spot, type Step } from "./carried";
 import { countOf, itemDef, recipeView, type CostView, type RecipeView } from "./views";
 
 /** Flossen haben keinen eigenen Platz. Sie liegen neben den Stiefeln bereit und wechseln im Wasser von selbst. */
@@ -54,31 +53,3 @@ export function gearOf(player: PlayerState, hasAir: boolean): Worn {
 /** Was an einer der Waffen sitzt, die sie in der Hand oder auf dem Rücken trägt. */
 export const fittedOn = (content: GameContent, player: PlayerState, { hand, back = [] }: Worn): ItemId | undefined =>
   [hand, ...back].flatMap((weapon) => (weapon ? (fittingOf(content, player, weapon)?.id ?? []) : []))[0];
-
-export interface Chosen {
-  readonly zone: "slots" | "things";
-  readonly index: number;
-}
-
-/** Das Feld in derselben Reihe wie `row`, das am nächsten an `x` liegt. */
-function nearest(spots: readonly Spot[], row: Spot | undefined, x: number): number {
-  const beside = spots.filter(({ y }) => row && Math.abs(y - row.y) <= 1).toSorted((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x))[0];
-  return beside ? spots.indexOf(beside) : 0;
-}
-
-/**
- * Wohin die Pfeile führen. Über der ersten Reihe der Tasche liegen die Plätze um die Figur, unter deren letzter Reihe wieder die
- * Tasche. Seitlich bleibt man, wo man ist. Anfang und Ende meinen immer die Tasche.
- */
-export function wandered(slots: readonly Spot[], things: readonly Spot[], { zone, index }: Chosen, step: Step): Chosen {
-  const isOver = zone === "slots";
-  if (step === "first" || step === "last") return things.length === 0 ? { zone, index } : { zone: "things", index: stepped(things, 0, step) };
-  const spots = isOver ? slots : things;
-  if (spots.length === 0) return step === "up" && slots.length > 0 ? { zone: "slots", index: nearest(slots, slots.at(-1), 0) } : { zone, index };
-  const next = stepped(spots, index, step);
-  const here = spots[index];
-  if (next !== index || !here) return { zone, index: next };
-  if (isOver && step === "down" && things.length > 0) return { zone: "things", index: nearest(things, things[0], here.x) };
-  if (!isOver && step === "up" && slots.length > 0) return { zone: "slots", index: nearest(slots, slots.at(-1), here.x) };
-  return { zone, index };
-}

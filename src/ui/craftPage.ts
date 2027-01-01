@@ -1,4 +1,5 @@
 import type { CommandFailure, GameHandle, ItemId, PlayerState, RecipeDef, RecipeId, StationDef, StationId } from "../contracts";
+import { craftProblem } from "../core/craftable";
 import texts from "../../content/texte/oberflaeche.json";
 import { storedText } from "./carried";
 import { button, el, onRightClick, onTap, replay, setText, sizedArt as art } from "./dom";
@@ -11,6 +12,7 @@ import type { Page, PageTools } from "./page";
 import { amountsFor, filtersOf, FIVE, groupOf, GROUPS, moved, placeOfRecipe, sectionsOf, timesOf, withShades, type Amount, type AtPlace, type Filter, type Move, type PlaceId, type SectionId, type ShadedSection } from "./recipes";
 import { createSpots, factNodes, fill, itemArt, lackText, markButton, partTitle, piece, trim } from "./sheet";
 import { drawItem } from "../art/icons";
+import { timesFitting } from "./stowing";
 import { drawSign, drawWorkplace, shadeOf } from "./signs";
 import { costView, countOf, crafterOf, isPayable, isSingle, itemDef, itemName, ownPlayer, pricedFor, recipeView, timesCraftable, type CostView } from "./views";
 
@@ -102,7 +104,7 @@ export function createCraftPage(game: GameHandle, { tooltip, search, hotbar, mem
         select(recipe.id, false);
         craftMany(recipe);
       });
-      hotbar.attachDrag(node, () => item);
+      hotbar.attachDrag(node, (isHalf) => (isHalf ? null : { item, count: 1, from: null, bar: null }));
       return [recipe.id, { recipe, node, star, dot, label }] as const;
     }),
   );
@@ -356,7 +358,7 @@ export function createCraftPage(game: GameHandle, { tooltip, search, hotbar, mem
   const pricedOf = (recipe: RecipeDef) => pricedFor(game).recipes.find(({ id }) => id === recipe.id) ?? recipe;
   const viewOf = (recipe: RecipeDef, player: PlayerState) => recipeView(content, pricedOf(recipe), player, inHarbor, stations());
   /** So oft geht es auf einmal. Ein geschenkter Preis gilt nur für das erste. */
-  const timesFor = (recipe: RecipeDef, player: PlayerState) => (isSingle(content, recipe.result.item) || pricedOf(recipe) !== recipe ? 1 : timesCraftable(recipe, player));
+  const timesFor = (recipe: RecipeDef, player: PlayerState) => (isSingle(content, recipe.result.item) || pricedOf(recipe) !== recipe ? 1 : timesFitting(content, ownPlayer(game), recipe, timesCraftable(recipe, player)));
   /** Woran es liegt, wenn man am falschen Ort steht oder dort noch etwas fehlt. */
   const wrongPlaceOf = ({ station, needs }: RecipeDef) => {
     if (station === "harbor" && !inHarbor) return texts.desk.harborOnly;
@@ -492,9 +494,11 @@ export function createCraftPage(game: GameHandle, { tooltip, search, hotbar, mem
       node.setAttribute("aria-pressed", String(choices.includes(amount) ? id === amount : id === "one"));
       setText(node, texts.desk.amounts[id].replace("{count}", String(timesOf("most", possible))));
     }
-    const label = isOwned ? texts.bag.owned : builds ? texts.desk.buildStation.replace("{station}", placeText(missing.id).name) : many > 1 ? texts.desk.makeMany.replace("{count}", String(many)) : texts.bag.make;
+    const label = isOwned ? (countOf(own.inventory, item) > 0 || Object.values(own.worn ?? {}).includes(item) ? texts.bag.owned : texts.pockets.inChest) : builds ? texts.desk.buildStation.replace("{station}", placeText(missing.id).name) : many > 1 ? texts.desk.makeMany.replace("{count}", String(many)) : texts.bag.make;
+    // Sonst merkt man erst nach dem Drücken, dass es nicht in die Tasche passt.
+    const isCramped = status === "ready" && !missing && craftProblem(content, game.state, own, recipe) === "noSpace";
     // Welcher Werkplatz fehlt, steht schon darüber.
-    offer(label, builds ? "" : name, builds || status === "ready", isOwned || missing ? "" : (wrongPlaceOf(recipe) ?? ""));
+    offer(label, builds ? "" : name, builds || (status === "ready" && !isCramped), isOwned || missing ? "" : isCramped ? texts.pockets.noRoom : (wrongPlaceOf(recipe) ?? ""));
 
     const rest = status === "ready" ? cost.map(({ item: part, need, have }) => ({ part, left: have - need })) : [];
     fill(leftOver, rest, () => (rest.length === 0 ? [] : [partTitle(texts.desk.leftOver), el("div", "line", ...rest.map(({ part, left }) => piece(drawItem(itemDef(content, part)), `${left} ${itemName(content, part)}`)))]));

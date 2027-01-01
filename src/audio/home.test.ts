@@ -37,6 +37,14 @@ describe("Was man selbst gebaut hat, klingt", () => {
     expect(h.heard.map(([name]) => name)).toEqual(["chest-open", "chest-store", "chest-shut"]);
   });
 
+  it("was hinein- und herauswandert, klingt nach Holz, umsortieren nicht", () => {
+    const h = house();
+    const bag = { at: "bag", slot: 0 };
+    const chest = (slot: number) => ({ at: "storage", storage: "t", slot });
+    for (const [from, to] of [[bag, chest(1)], [chest(1), bag], [chest(1), chest(2)], [bag, { at: "bag", slot: 3 }]]) h.emit("itemMoved", { player: "b", item: "driftwood", count: 1, from, to });
+    expect(h.heard.map(([name]) => name)).toEqual(["chest-store", "chest-take"]);
+  });
+
   it("Aufstellen und Abbauen hört man, der Keil hat dafür sein eigenes Ereignis", () => {
     const h = house();
     h.emit("fixtureBuilt", { player: "a", x: 1, y: 1, placed: "t", item: "chest" });

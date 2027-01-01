@@ -1,65 +1,88 @@
-import type { ItemId, PixelImage } from "../contracts";
-import { el, pixelArt } from "./dom";
+import type { ItemId, ItemPlace, PixelImage } from "../contracts";
+import { el, pixelArt, setText } from "./dom";
 
 /** So weit muss die Maus mit gedrückter Taste wandern, bis ein Klick zum Ziehen wird, in CSS-Bildpunkten. */
 const PULL = 6;
 
-export interface DragOptions {
-  draw(item: ItemId): PixelImage;
-  /** Zieht gerade jemand, und worüber ist die Maus? */
-  onMove(item: ItemId, target: Element | null): void;
-  /** Losgelassen. `from`: Der Platz, von dem es kam, oder `null` für alles aus dem Fenster. */
-  onDrop(item: ItemId, from: number | null, target: Element | null): void;
+/** Was an der Maus hängt. */
+export interface Cargo {
+  readonly item: ItemId;
+  readonly count: number;
+  /** Das Fach, aus dem es kommt. `null`: Es liegt nirgends, etwa ein Rezept oder ein Platz der Schnellleiste. */
+  readonly from: ItemPlace | null;
+  /** Der Platz der Schnellleiste, von dem es kommt. */
+  readonly bar: number | null;
+}
+
+/** Ein Teil der Oberfläche, auf den man etwas ziehen kann. Die Teile werden der Reihe nach gefragt. */
+export interface DropZone {
+  /** Aus dem Klick wird ein Ziehen. */
+  begin?(): void;
+  /** Die Maus ist über `target`. Liefert, was beim Loslassen geschieht, und `null`, wenn sie nicht hier ist oder es nichts zu sagen gibt. */
+  over(cargo: Cargo, target: Element | null): string | null;
+  /** Losgelassen. Liefert, ob es hierher gehörte. */
+  drop(cargo: Cargo, target: Element | null): boolean;
   /** Vorbei, mit oder ohne Ablegen. */
-  onEnd(): void;
+  end(): void;
 }
 
 export interface Drags {
   /** Das Ding unter der Maus. Es liegt über allem und nimmt keine Klicks. */
   readonly node: HTMLElement;
-  /** Lässt sich von hier wegziehen. `item`: Was gerade da liegt, `null` heißt: nichts zu ziehen. */
-  attach(source: HTMLElement, item: () => ItemId | null, from?: number): void;
+  addZone(zone: DropZone): void;
+  /** Lässt sich von hier wegziehen. `cargo`: Was gerade da liegt, `isHalf` mit der rechten Taste. `null` heißt: nichts zu ziehen. */
+  attach(source: HTMLElement, cargo: (isHalf: boolean) => Cargo | null): void;
   isActive(): boolean;
   cancel(): void;
   destroy(): void;
 }
 
 /** Ziehen mit der Maus. Der Browser hat dafür etwas Eigenes, aber mit verschwommenen Bildern und ohne Abbruch. */
-export function createDrags({ draw, onMove, onDrop, onEnd }: DragOptions): Drags {
+export function createDrags(draw: (item: ItemId) => PixelImage): Drags {
+  const label = el("span", "falls");
   const node = el("div", "carried-along hidden");
-  let held: { readonly source: HTMLElement; readonly item: ItemId; readonly from: number | null; readonly x: number; readonly y: number; readonly pointer: number } | null = null;
+  const zones: DropZone[] = [];
+  let held: { readonly source: HTMLElement; readonly cargo: Cargo; readonly x: number; readonly y: number; readonly pointer: number; readonly button: number } | null = null;
   let isPulling = false;
 
   const cancel = () => {
     const wasPulling = isPulling;
-    held?.source.classList.remove("away");
+    held?.source.classList.remove("away", "halved");
     held = null;
     isPulling = false;
     if (!wasPulling) return;
     node.classList.add("hidden");
     document.documentElement.classList.remove("dragging");
-    onEnd();
+    for (const zone of zones) zone.end();
   };
   const move = ({ pointerId, clientX, clientY, buttons }: PointerEvent) => {
     if (!held || pointerId !== held.pointer) return;
     // Außerhalb des Fensters losgelassen: Das hat uns niemand gesagt.
-    if ((buttons & 1) === 0) return cancel();
+    if ((buttons & (held.button === 2 ? 2 : 1)) === 0) return cancel();
+    const { cargo, source } = held;
     if (!isPulling) {
       if (Math.hypot(clientX - held.x, clientY - held.y) < PULL) return;
       isPulling = true;
       // Kein Klick mehr, auch wenn man über demselben Feld wieder loslässt.
-      held.source.dispatchEvent(new PointerEvent("pointercancel"));
-      node.replaceChildren(pixelArt(draw(held.item), 4));
+      source.dispatchEvent(new PointerEvent("pointercancel"));
+      for (const zone of zones) zone.begin?.();
+      node.replaceChildren(pixelArt(draw(cargo.item), 4), ...(cargo.count > 1 ? [el("b", "", String(cargo.count))] : []), label);
       node.classList.remove("hidden");
-      held.source.classList.add("away");
+      source.classList.add(held.button === 2 ? "halved" : "away");
       document.documentElement.classList.add("dragging");
     }
     node.style.transform = `translate(${Math.round(clientX)}px, ${Math.round(clientY)}px) translate(-50%, -50%)`;
-    onMove(held.item, document.elementFromPoint(clientX, clientY));
+    const target = document.elementFromPoint(clientX, clientY);
+    // Alle hören es, damit auch aufhört zu leuchten, was die Maus eben verlassen hat.
+    setText(label, zones.map((zone) => zone.over(cargo, target)).find((text) => text !== null) ?? "");
   };
   const drop = ({ pointerId, button, clientX, clientY }: PointerEvent) => {
-    if (!held || pointerId !== held.pointer || button !== 0) return;
-    if (isPulling) onDrop(held.item, held.from, document.elementFromPoint(clientX, clientY));
+    if (!held || pointerId !== held.pointer || button !== held.button) return;
+    if (isPulling) {
+      const { cargo } = held;
+      const target = document.elementFromPoint(clientX, clientY);
+      zones.some((zone) => zone.drop(cargo, target));
+    }
     cancel();
   };
   const listeners = new AbortController();
@@ -73,12 +96,15 @@ export function createDrags({ draw, onMove, onDrop, onEnd }: DragOptions): Drags
     node,
     cancel,
     isActive: () => isPulling,
-    attach(source, item, from) {
+    addZone: (zone) => void zones.push(zone),
+    attach(source, cargo) {
       source.addEventListener("pointerdown", ({ button, pointerType, pointerId, clientX, clientY }) => {
-        const id = item();
-        if (button !== 0 || pointerType !== "mouse" || id === null) return;
+        // Eine zweite Taste mitten im Ziehen ändert nichts daran, was man hält.
+        if (pointerType !== "mouse" || (button !== 0 && button !== 2) || isPulling) return;
+        const taken = cargo(button === 2);
+        if (!taken) return;
         cancel();
-        held = { source, item: id, from: from ?? null, x: clientX, y: clientY, pointer: pointerId };
+        held = { source, cargo: taken, x: clientX, y: clientY, pointer: pointerId, button };
       });
     },
     destroy() {

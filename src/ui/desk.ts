@@ -5,19 +5,19 @@ import type { Bag } from "./bag";
 import { createBagPage } from "./bagPage";
 import { createCloseButton } from "./closing";
 import { createCraftPage } from "./craftPage";
-import { button, dropFocus, el, keepConfirmKeys, onTap, sizedArt } from "./dom";
+import { button, dropFocus, el, keepConfirmKeys, onTap } from "./dom";
 import { createDot } from "./dot";
+import { createFinder } from "./finder";
 import type { Guide } from "./guide";
 import type { Hands } from "./hands";
 import type { Hotbar } from "./hotbar";
 import type { Memory } from "./memory";
+import type { Mover } from "./mover";
 import type { News } from "./news";
 import type { Page, PageTools } from "./page";
 import { giveWay } from "./sidestep";
-import { drawSign } from "./signs";
+import type { ShowCraft } from "./tag";
 import type { Tooltip } from "./tooltip";
-
-const DULL = [203, 178, 135] as const;
 
 /** Diese Tasten wählen etwas aus. */
 const CHOOSES = /^(?:Arrow|Home|End|Page)/;
@@ -29,6 +29,8 @@ export interface Desk extends Bag {
   handleKey(event: KeyboardEvent): boolean;
   /** Eine Ablehnung beim Craften, siehe `CraftPage`. */
   refuse(id: RecipeId, reason: CommandFailure): void;
+  /** Führt zu einem Rezept oder Werkplatz, auch wenn das Fenster noch zu ist. */
+  readonly showCraft: ShowCraft;
 }
 
 /** Was das Fenster außer dem Spiel braucht. */
@@ -36,6 +38,7 @@ export interface DeskOptions {
   readonly tooltip: Tooltip;
   readonly hands: Hands;
   readonly hotbar: Hotbar;
+  readonly mover: Mover;
   readonly memory: Memory;
   readonly guide: Guide;
   news(): News;
@@ -45,64 +48,27 @@ export interface DeskOptions {
   readonly locate?: LocateWorld | undefined;
 }
 
-/** Tasche und Craften am PC, zwei Reiter in einem Fenster. Es liegt neben der Figur und hält das Spiel nicht an. */
-export function createDesk(game: GameHandle, { tooltip, hands, hotbar, memory, guide, news, onToggle, release, locate }: DeskOptions): Desk {
+/** Tasche und Craften am PC, zwei Reiter in einem Fenster. Es lässt die Figur frei und hält das Spiel nicht an. */
+export function createDesk(game: GameHandle, { tooltip, hands, hotbar, mover, memory, guide, news, onToggle, release, locate }: DeskOptions): Desk {
   let isOpen = false;
   /** C öffnet wieder, was zuletzt vorn war. */
   let tab: Tab = "craft";
   /** Zuletzt haben Pfeile oder Suche gewählt. Eine Maus, die nur daliegt, zählt dann nicht. */
   let byKeys = false;
-  /** R hat das Suchfeld geöffnet und ist noch gedrückt. */
-  let isStillR = false;
   let latest: { readonly player: PlayerState; readonly inHarbor: boolean } | null = null;
 
   /* ---- Suchen ---- */
 
-  const search = el("input", "search");
-  search.type = "text";
-  // Vorlesehilfen erfahren so beim Tippen, welcher Treffer gewählt ist.
-  search.setAttribute("role", "combobox");
-  search.setAttribute("aria-expanded", "true");
-  search.autocomplete = "off";
-  search.spellcheck = false;
-  search.maxLength = 40;
-  const finder = el("label", "finder", sizedArt(drawSign("search", DULL), "sign"), search, el("kbd", "", texts.desk.keys.search));
-  search.addEventListener("focus", release);
-  search.addEventListener("input", () => {
-    byKeys = search.value.trim() !== "";
-    pages[tab].searched();
+  const finder = createFinder({
+    release,
+    changed() {
+      byKeys = search.value.trim() !== "";
+      pages[tab].searched();
+    },
+    rest: () => pages[tab].list.focus({ preventScroll: true }),
+    tab: () => switchTo(otherTab()),
   });
-  search.addEventListener("keydown", (event) => {
-    // Was hier getippt wird, ist Text. Nichts davon darf die Figur, die Tasche oder das Vollbild erreichen.
-    event.stopPropagation();
-    if (event.isComposing) return;
-    // Wer R etwas länger hält, will suchen und nicht „rrrr“ schreiben.
-    if (isStillR && event.repeat && event.code === "KeyR") return event.preventDefault();
-    if (event.key === "Escape") {
-      clearSearch();
-      leaveSearch();
-    } else if (event.key === "Enter" || event.key === "ArrowDown") leaveSearch();
-    else if (event.key === "Tab") switchTo(otherTab());
-    else return;
-    event.preventDefault();
-  });
-  const releasedR = ({ code }: KeyboardEvent) => {
-    if (code === "KeyR") isStillR = false;
-  };
-  window.addEventListener("keyup", releasedR, { capture: true });
-  const leaveSearch = () => {
-    if (document.activeElement === search) pages[tab].list.focus({ preventScroll: true });
-  };
-  const clearSearch = () => {
-    if (!search.value) return;
-    search.value = "";
-    pages[tab].searched();
-  };
-  // Wer neben das Feld klickt, will nicht mehr tippen. Knöpfe nehmen sich den Fokus nicht selbst.
-  const clickedAway = ({ target }: PointerEvent) => {
-    if (isOpen && target instanceof Node && !finder.contains(target)) leaveSearch();
-  };
-  window.addEventListener("pointerdown", clickedAway, { capture: true });
+  const search = finder.input;
   const movedMouse = ({ movementX, movementY }: PointerEvent) => {
     if (movementX !== 0 || movementY !== 0) byKeys = false;
   };
@@ -110,17 +76,19 @@ export function createDesk(game: GameHandle, { tooltip, hands, hotbar, memory, g
 
   /* ---- Reiter ---- */
 
-  const toolsFor = (own: Tab): PageTools => ({ tooltip, hands, hotbar, memory, guide, news, search, close, isShown: () => isOpen && tab === own });
+  const toolsFor = (own: Tab): PageTools => ({ tooltip, hands, hotbar, mover, memory, guide, news, locate, search, close, isShown: () => isOpen && tab === own });
   const craftPage = createCraftPage(game, toolsFor("craft"));
   const inCraft = (show: () => void) => {
     search.value = "";
-    switchTo("craft");
+    if (isOpen) switchTo("craft");
+    else open("craft");
     show();
   };
-  const bagPage = createBagPage(game, toolsFor("carried"), {
+  const showCraft: ShowCraft = {
     recipe: (id) => inCraft(() => craftPage.reveal(id)),
     station: (id) => inCraft(() => craftPage.revealStation(id)),
-  });
+  };
+  const bagPage = createBagPage(game, toolsFor("carried"), showCraft);
   const pages: Readonly<Record<Tab, Page>> = { carried: bagPage, craft: craftPage };
   const otherTab = (): Tab => (tab === "craft" ? "carried" : "craft");
 
@@ -142,7 +110,16 @@ export function createDesk(game: GameHandle, { tooltip, hands, hotbar, memory, g
     tooltip.hide();
     for (const { id, node: head } of tabs) head.setAttribute("aria-selected", String(id === next));
     stage.replaceChildren(pages[next].node);
+    own.replaceChildren(...(pages[next].head ?? []));
     const isBag = next === "carried";
+    // Die Tasche liegt als Tuch unten in der Mitte, das Craften noch als Fenster daneben.
+    node.classList.toggle("cloth", isBag);
+    node.classList.toggle("framed", !isBag);
+    node.parentElement?.classList.toggle("cloth-open", isBag);
+    if (isBag) {
+      node.classList.remove("on-left");
+      node.parentElement?.classList.remove("desk-left");
+    }
     search.placeholder = isBag ? texts.carried.searchFor : texts.desk.searchFor;
     search.setAttribute("aria-label", isBag ? texts.carried.search : texts.desk.search);
     search.setAttribute("aria-controls", pages[next].list.id);
@@ -168,13 +145,15 @@ export function createDesk(game: GameHandle, { tooltip, hands, hotbar, memory, g
     buttons[(at + 1) % buttons.length]?.focus();
   }
 
+  /** Was der Reiter vorn selbst in die Kopfzeile stellt. */
+  const own = el("div", "own");
   const stage = el("div", "stage");
-  const node = el("section", "side desk framed ruled hidden", el("header", "", tabRow, finder, createCloseButton(close)), el("div", "scale-line"), stage);
+  const node = el("section", "side desk framed ruled hidden", el("header", "", tabRow, own, finder.node, createCloseButton(close)), el("div", "scale-line"), stage);
   node.setAttribute("aria-label", texts.hud.bag);
   keepConfirmKeys(node);
   // Auch Material nimmt sich beim Klick keinen Fokus, sonst springt die Leertaste danach nicht mehr.
   node.addEventListener("mousedown", (event) => {
-    if (event.target instanceof Node && !finder.contains(event.target)) event.preventDefault();
+    if (event.target instanceof Node && !finder.node.contains(event.target)) event.preventDefault();
   });
 
   // Für etwas anderes beginnt N wieder beim ersten Knopf.
@@ -188,11 +167,11 @@ export function createDesk(game: GameHandle, { tooltip, hands, hotbar, memory, g
     latest = null;
     search.value = "";
     byKeys = false;
-    node.classList.remove("hidden", "on-left");
+    node.classList.remove("hidden", "on-left", "raised");
+    // Zuerst gehen andere Fenster zu. Sie räumen dabei dieselben Klassen weg.
+    onToggle(true);
     node.parentElement?.classList.add("desk-open");
     bringUp(next);
-    onToggle(true);
-    // Erst jetzt: Ein anderes Fenster, das dabei zugeht, gibt den Fokus ab.
     pages[tab].list.focus({ preventScroll: true });
   }
   function close(): void {
@@ -200,7 +179,7 @@ export function createDesk(game: GameHandle, { tooltip, hands, hotbar, memory, g
     isOpen = false;
     hotbar.cancelDrag();
     node.classList.add("hidden");
-    node.parentElement?.classList.remove("desk-left", "desk-open");
+    node.parentElement?.classList.remove("desk-left", "desk-open", "cloth-open");
     tooltip.hide();
     dropFocus();
     onToggle(false);
@@ -218,11 +197,15 @@ export function createDesk(game: GameHandle, { tooltip, hands, hotbar, memory, g
       else switchTo("carried");
     },
     refuse: craftPage.refuse,
+    showCraft,
     focus: () => search.focus(),
     handleKey(event) {
       if (!isOpen) return false;
       const { code, repeat } = event;
       if (code === "Escape" && hotbar.cancelDrag()) return true;
+      // Mit Umschalt verschickt man hier. Ausweichen soll dabei niemand.
+      if ((code === "ShiftLeft" || code === "ShiftRight") && tab === "carried" && node.matches(":hover")) return true;
+      if (pages[tab].first?.(event)) return true;
       if (code === "Tab") {
         if (!repeat) switchTo(otherTab());
         return true;
@@ -232,9 +215,7 @@ export function createDesk(game: GameHandle, { tooltip, hands, hotbar, memory, g
         return true;
       }
       if (code === "KeyR") {
-        isStillR = true;
-        search.focus();
-        search.select();
+        finder.enter();
         return true;
       }
       // Steht die Maus auf der Schnellleiste, geht es um den Platz dort.
@@ -244,7 +225,10 @@ export function createDesk(game: GameHandle, { tooltip, hands, hotbar, memory, g
       // Passt es dort nicht hin oder liegt schon da, nimmt die Zahl den Platz in die Hand, wie sonst auch.
       if (place) {
         if (repeat) return true;
-        return held !== null ? hotbar.shift(held, Number(place) - 1) : item !== null && hotbar.put(item, Number(place) - 1);
+        if (held !== null && !mover.isCarrying()) return hotbar.shift(held, Number(place) - 1);
+        // Was man gerade trägt, liegt damit auf der Leiste. Die Hand ist wieder leer.
+        mover.cancel();
+        return item !== null && hotbar.put(item, Number(place) - 1);
       }
       if (code === "Delete" || code === "Backspace") {
         if (repeat) return true;
@@ -259,24 +243,19 @@ export function createDesk(game: GameHandle, { tooltip, hands, hotbar, memory, g
         if (document.activeElement !== pages[tab].list) pages[tab].list.focus({ preventScroll: true });
         return true;
       }
-      if (code === "Escape" && search.value) {
-        clearSearch();
-        return true;
-      }
-      return false;
+      return code === "Escape" && finder.clear();
     },
     update(player, inHarbor) {
       if (!isOpen) return;
       latest = { player, inHarbor };
-      giveWay(node, game, player, locate);
+      if (tab === "craft") giveWay(node, game, player, locate);
       pages[tab].update(player, inHarbor);
       const { items, recipes } = news();
       for (const { id, dot } of tabs) dot.show((id === "carried" ? items : recipes).size > 0);
     },
     destroy() {
-      window.removeEventListener("pointerdown", clickedAway, { capture: true });
       window.removeEventListener("pointermove", movedMouse, { capture: true });
-      window.removeEventListener("keyup", releasedR, { capture: true });
+      finder.destroy();
       for (const page of Object.values(pages)) page.destroy();
     },
   };

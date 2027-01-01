@@ -11,7 +11,7 @@ import { beatsAt, dangerOf } from "./heartbeat";
 import { RATE, type Loops, type Rendered } from "./library";
 import { backgroundOf, cuesBetween, isDay, mixAt, type LoweringTime } from "./lowering";
 import { createBasinEars } from "./basin";
-import { createHomeEars, materialOfPlaced, setSound } from "./home";
+import { chestSound, createHomeEars, materialOfPlaced, setSound } from "./home";
 import { createLootEars } from "./loot";
 import { createMotion, groundOf, hasWetFeet, type Motion } from "./motion";
 import type { RenderedMusic } from "./music/fragments";
@@ -296,6 +296,8 @@ export const mountAudio: MountAudio = (game) => {
     }),
     // Alles auf einmal wieder da, das klingt wie ein Geschenk.
     events.on("bundleCollected", ({ player }) => player === game.localPlayer && collected("gift")),
+    // Was in eine Truhe geht oder herauskommt, klingt nach ihrem Holz, siehe `home.ts`.
+    events.on("itemMoved", (moved) => moved.player === game.localPlayer && chestSound(moved) === null && play("stow")),
     // Wer selbst schmiedet, hört am Ende sein Stück. Der Knopf hat seinen eigenen Ton.
     events.on("itemCrafted", ({ player }) => player === game.localPlayer && !smithing.isAtWork(player) && play("craft")),
     events.on("stationBuilt", ({ player }) => player === game.localPlayer && play("station-built")),
