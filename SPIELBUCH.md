@@ -602,7 +602,7 @@ Drei Sätze zu je zwei Teilen, Jacke und Helm. Man sieht sie an der Figur, der S
 
 **Moll** hängt auf Wunsch ein Glöckchen ans Stolpertau, dann hört man es auch von weit weg. Ohne ihn liegt der Bauplan in Stufe 3.
 
-**Abfangen, genauer:** Linke Maustaste halten, nach 0,3 s steht das Ruderblatt quer. Es fängt genau einen Angriff ab, auch Spucke, und nur von vorn. Der Gegenschlag kommt im selben Augenblick und trifft nur den Angreifer, wenn er in Reichweite ist. Der Angriff ist damit vorbei, und der Gegner steht so offen da, als hätte er danebengeschlagen. Kommt nichts, hat man umsonst gewartet und schwingt 0,35 s nach. Der zweite Angreifer trifft immer.
+**Abfangen, genauer:** Linke Maustaste halten, nach 0,18 s steht das Ruderblatt quer. Bei der trockenen Krabbe bleiben rund 0,32 s zum Reagieren. Es fängt genau einen Angriff ab, auch Spucke, und nur von vorn. Der Gegenschlag kommt im selben Augenblick und trifft nur den Angreifer, wenn er in Reichweite ist. Der Angriff ist damit vorbei, und der Gegner steht so offen da, als hätte er danebengeschlagen. Kommt nichts, hat man umsonst gewartet und schwingt 0,35 s nach. Der zweite Angreifer trifft immer.
 
 **Fünf Waffen und Hilfsmittel findet man, statt sie zu craften:** Ruderblatt, Nietzange, Rettungsring, Nebelhorn und Kippkübel. Jeder Fund ist sicher da, hängt nicht vom Zufall ab und bleibt nach jeder Schleuse erreichbar. Zu zweit bekommt ihn jeder. Niemand sagt, wo er liegt.
 

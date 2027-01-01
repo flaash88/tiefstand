@@ -56,6 +56,7 @@
     "waymark": {"name": "Wegzeichen", "description": "Weiß, wo es langgeht. Hat es von dir."},
     "boat-hook": {"name": "Bootshaken", "description": "Holt Dinge näher heran. Manche wollten das nicht."},
     "salt-hammer": {"name": "Salzhammer", "description": "Klopft an, bis jemand herauskommt."},
+    "oar-blade": {"name": "Ruderblatt", "description": "Der Anstrich hält kaum noch. Quer vor dir hält es einiges aus."},
     "harpoon": {"name": "Harpune", "description": "Kommt immer zurück. Meistens nicht allein."},
     "bucket": {"name": "Schöpfeimer", "description": "Zwei Güsse Meer zum Mitnehmen."},
     "salt": {"name": "Salz", "description": "Vom Meer übrig. Vom Meer ist sonst nicht viel übrig."},
