@@ -13,8 +13,8 @@ const DRAFT = SIZE / 2;
 const FALL_SPEED = 6;
 /** So schnell trägt die Salzschicht es wieder hinauf. */
 const RISE_SPEED = 1.5;
-/** So nah muss die Figur seiner Mitte kommen. Kleiner als ein halbes Feld, sonst griffe man durch Wände. */
-const TOUCH = 0.4;
+/** So nah muss die Figur seiner Mitte kommen. Etwas mehr als ein halbes Feld, so reicht sie auch in eine Nische, und durch keine Wand. */
+const TOUCH = 0.55;
 
 interface Loose {
   /** Mitte der Unterkante. */

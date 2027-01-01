@@ -154,6 +154,17 @@ describe("Hinüberschicken", () => {
     expect(g.rejections()).toEqual(["wrongPlace"]);
   });
 
+  it("rüstet nichts aus, was dort nicht mehr liegt", () => {
+    const g = yard([s("hook", 1), s("hammer", 1), s("ore", 2), null]);
+    const before = g.fighter().equipment;
+    const to = { at: "worn" } as const;
+    g.send({ type: "sendItem", from: inBag(2), to, item: "hammer", count: 1 });
+    g.send({ type: "sendItem", from: inBag(3), to, item: "hammer", count: 1 });
+    g.send({ type: "sendItem", from: inBag(9), to, item: "hammer", count: 1 });
+    g.send({ type: "sendItem", from: inBag(1), to, item: "hammer", count: 0 });
+    expect([g.rejections(), g.fighter().equipment]).toEqual([["missingItems", "missingItems", "unknownId", "unknownId"], before]);
+  });
+
   it("nimmt einem die Waffe aus der Hand, die man weglegt", () => {
     const g = yard([s("hammer", 1), null, null, null]);
     g.send({ type: "equip", item: "hammer" });
@@ -276,6 +287,34 @@ describe("Volle Tasche", () => {
     const g = yard([s("chalk", 2), s("chalk", 3), s("fiber", 5), s("plank", 5)], undefined, { isBagFull: true });
     g.send({ type: "sortItems", in: { at: "bag" } });
     expect([g.bag()?.filter((stack) => stack === null).length, g.player().isBagFull ?? false]).toEqual([1, false]);
+  });
+
+  it("sagt es wieder, wenn dazwischen nur ein Stapel kleiner geworden ist", () => {
+    const g = yard(FULL);
+    const heap = () => g.patch({ drops: [{ id: "d", position: g.player().position, stack: s("ore", 1) }] });
+    heap();
+    g.run(0.2);
+    expect(g.heard("bagFull")).toHaveLength(1);
+    g.send({ type: "dropItem", from: inBag(1), item: "fiber", count: 2 });
+    g.step();
+    expect(g.heard("bagFull")).toHaveLength(2);
+    // Umräumen allein schafft keinen Platz.
+    g.send({ type: "moveItem", from: inBag(0), to: inBag(2), item: "ore", count: 5 });
+    g.run(0.2);
+    expect(g.heard("bagFull")).toHaveLength(2);
+  });
+
+  it("kommt auch an das heran, was in einer Nische in der Wand liegt", () => {
+    const g = yard(FULL);
+    // Ein Feld tief und eines hoch: Hinein kommt man nicht.
+    g.patchPlayer("a", { position: { x: 8.4, y: 3 } });
+    const wall = [[9, 0], [9, 1], [10, 0], [10, 1], [10, 2]].map(([x = 0, y = 0]) => ({ x, y, tile: "chalk" }));
+    g.patch({ tileChanges: wall, drops: [{ id: "d", position: { x: 9.5, y: 3 }, stack: s("chalk", 1) }] });
+    g.run(0.3, { a: { moveX: 1 } });
+    expect(g.counts().chalk).toBeUndefined();
+    g.patchPlayer("a", { inventory: holding([null, ...FULL.slice(1)]) });
+    g.run(0.3, { a: { moveX: 1 } });
+    expect([g.player().position.x < 9, g.counts().chalk]).toEqual([true, 1]);
   });
 
   it("hebt so viel auf, wie hineinpasst, und sagt, was liegen bleibt", () => {

@@ -310,9 +310,12 @@ const isInput = shape<Control["lastInput"]>({
 });
 
 const isSlot = (value: unknown): value is number => isWhole(value) && value >= 0;
-const stackFields = { item: isText, count: isCount };
+/** Mehr hat niemand gesammelt. Eine von Hand veränderte Datei soll das Laden nicht aufhalten. */
+const MOST = 1_000_000;
+const isAmount: Check = (value) => isCount(value) && value <= MOST;
+const stackFields = { item: isText, count: isAmount };
 const isSlotStack = shape<SlotStack>({ ...stackFields, piece: orMissing(shape<PieceState>({ upgrades: orMissing(isCount), isFine: orMissing(isFlag) })), isStarred: orMissing(isFlag) });
-const isInventory = shape<InventoryState>({ counts: recordOf(isCount), slots: orMissing(listOf(orNull(isSlotStack))), aside: orMissing(listOf(isSlotStack)) });
+const isInventory = shape<InventoryState>({ counts: recordOf(isAmount), slots: orMissing(listOf(orNull(isSlotStack))), aside: orMissing(listOf(isSlotStack)) });
 
 const actionFields = { kind: isText, elapsedSeconds: isPositiveOrZero };
 const isFighterAction = kinds<FighterAction>({

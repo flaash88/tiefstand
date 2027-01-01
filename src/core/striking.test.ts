@@ -294,6 +294,15 @@ describe("Harpune", () => {
     return g;
   };
 
+  it("fliegt nicht weiter, wenn man sie weglegt, sonst flögen zu zweit zwei aus einer", () => {
+    const g = armed([]);
+    g.step({ a: { mine: true, aim: { x: 18, y: 3.5 } } });
+    g.run(0.25, { a: { aim: { x: 18, y: 3.5 } } });
+    expect(g.state().projectiles).toHaveLength(1);
+    g.throwAway("harpoon");
+    expect(g.state().projectiles).toEqual([]);
+  });
+
   it("fliegt, trifft aus der Ferne und kommt nach ihrem Takt zurück", () => {
     const g = armed([stranded("crab", 18, 4, soft)]);
     g.step({ a: { mine: true, aim: { x: 18, y: 3.5 } } });
@@ -407,6 +416,16 @@ describe("Schöpfeimer", () => {
     g.run(0.55, { a: { aim: pool } });
     expect(g.heard("gadgetFilled")).toHaveLength(2);
     expect(g.heard("waterPoured")).toHaveLength(1);
+  });
+
+  it("füllt sich nicht weiter, wenn man ihn dabei weglegt", () => {
+    const g = withPool();
+    g.press("a", { build: true, aim: pool });
+    g.run(0.2, { a: { aim: pool } });
+    g.throwAway("bucket");
+    expect(g.fighter().action).toBeNull();
+    g.run(0.5, { a: { aim: pool } });
+    expect(g.heard("gadgetFilled")).toEqual([]);
   });
 
   it("füllt sich leer an jedem Wasser in Reichweite, egal wohin man zielt", () => {

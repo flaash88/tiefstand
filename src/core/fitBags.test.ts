@@ -74,6 +74,13 @@ describe("Ein Stand aus der Zeit vor den Fächern", () => {
     expect([chests(state).length, everything(state), state.drops ?? []]).toEqual([2, { chalk: 32 }, []]);
   });
 
+  it("lehnt Mengen ab, die niemand gesammelt haben kann, statt beim Laden hängen zu bleiben", () => {
+    const content = withBag(1, 3, []);
+    const before = testGame(content, ["solo"]).state();
+    const state = { ...before, players: before.players.map((player) => ({ ...player, inventory: { counts: { chalk: 1_000_001 } } })) };
+    expect(readSave(writeSave(state, ""), content)).toEqual({ problem: "damaged" });
+  });
+
   it("legt Gleiches zusammen hin, damit auch sehr viel davon schnell geladen ist", () => {
     const state = reload(withBag(1, 3, []), { inventory: { counts: { chalk: 100_005, ore: 7 } } });
     expect(everything(state)).toEqual({ chalk: 100_005, ore: 7 });
