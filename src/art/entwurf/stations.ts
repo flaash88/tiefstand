@@ -46,10 +46,10 @@ function masonry(canvas: Canvas, left: number, top: number, width: number, heigh
   }
 }
 
-const sheetMetal = (canvas: Canvas, x: number, y: number, width: number, height: number, level = 0.55) => {
+const sheetMetal = (canvas: Canvas, x: number, y: number, width: number, height: number, level = 0.55, rusty = 0.62) => {
   for (let dy = 0; dy < height; dy++) {
     for (let dx = 0; dx < width; dx++) {
-      const isRusty = noise((x + dx) / 4, (y + dy) / 3, 1921) > 0.62;
+      const isRusty = noise((x + dx) / 4, (y + dy) / 3, 1921) > rusty;
       const shade = level + (dx === 0 ? 0.25 : 0) - (dx / width) * 0.3 + (dy === 0 ? 0.15 : 0);
       canvas.set(x + dx, y + dy, pick(isRusty ? RUST : IRON, shade, x + dx, y + dy, 0.2));
     }
@@ -160,18 +160,19 @@ export interface ForgeState {
   readonly phase: number;
 }
 
-/** Die Esse samt Amboss. 1: eine halbe Boje auf Steinen. 2: gemauert, mit Haube und Rohr. 3: in Eisen gefasst, mit höherem Rohr und einem Gebläse statt des Balgs. */
+/** Die Esse samt Amboss. 1: eine Blechwanne voll Kohlen auf Steinen. 2: gemauert, mit Haube und Rohr. 3: in Eisen gefasst, mit höherem Rohr und einem Gebläse statt des Balgs. */
 export function paintForge(canvas: Canvas, { x, y }: Vec2, tier: Tier, { breath }: Pick<ForgeState, "breath">): void {
   const hearth = x + 23;
   if (tier === 1) {
     masonry(canvas, hearth + 1, y - 8, 19, 8, (dx, dy) => dx >= 2 - dy / 3 && dx <= 16 + dy / 3);
-    // Die Boje, quer aufgeschnitten. Ihr Ring ist noch dran.
-    canvas.sprite(
-      hearth - 1,
-      y - 16,
-      ["llllllllllllllllllllll", "mrrrrrrrrrrrrrrrrrrrrd", ".mrrwwwwwwwwwwwwwwrrd.", "..mrwwwwwwwwwwwwwwrd..", "...mrrrrrrrrrrrrrrd...", "....mmrrrrrrrrrrdd....", "......mmmmmmmddd......", "........dddddd........"],
-      { l: RUST[5] ?? 0, m: CORAL[3] ?? 0, r: 0x93412f, w: 0xd8cbb0, d: RUST[1] ?? 0 },
-    );
+    // Eine Wanne aus Kesselblech, gerade Wände, dunkel. Rund und rot sähe sie aus wie eine Schüssel.
+    for (let row = 0; row < 7; row++) sheetMetal(canvas, hearth - 1 + Math.floor(row / 4), y - 15 + row, 22 - Math.floor(row / 4) * 2, 1, 0.5 - row * 0.03, 0.8);
+    for (const dx of [5, 15]) canvas.rect(hearth + dx, y - 15, 1, 7, IRON[1] ?? 0);
+    for (const dx of [1, 3, 7, 10, 13, 17, 19]) canvas.set(hearth + dx, y - 14, STEEL.middle);
+    canvas.rect(hearth - 2, y - 16, 24, 1, 0x6d7f7c);
+    // Hinten steht ein verbogenes Blech gegen den Wind.
+    for (let up = 0; up < 11; up++) sheetMetal(canvas, hearth + 15 + Math.floor(up / 4), y - 17 - up, 6, 1, 0.42 + (up === 10 ? 0.2 : 0));
+    canvas.set(hearth + 19, y - 25, INK);
     paintBellows(canvas, { x: x + 42, y: y - 9 }, breath);
   } else {
     const height = tier === 2 ? 17 : 21;
@@ -222,7 +223,11 @@ function paintBellows(canvas: Canvas, { x, y }: Vec2, breath: number): void {
 
 /** Glut und Flammen. Sie leuchten selbst und kommen darum nach dem Licht ins Bild. */
 export function paintFire(canvas: Canvas, { x, y }: Vec2, tier: Tier, { heat, phase }: Pick<ForgeState, "heat" | "phase">): void {
-  const [left, width, base] = tier === 1 ? [x + 24, 18, y - 16] : [x + 28, 13, y - 18];
+  if (tier === 1) {
+    paintCoals(canvas, { x, y }, heat, phase);
+    return;
+  }
+  const [left, width, base] = [x + 28, 13, y - 18];
   for (let dx = 0; dx < width; dx++) {
     const middle = 1 - Math.abs((dx + 0.5) / width - 0.5) * 2;
     const coal = hash(dx, 0, 1951);
@@ -230,10 +235,45 @@ export function paintFire(canvas: Canvas, { x, y }: Vec2, tier: Tier, { heat, ph
     canvas.set(left + dx, base, coal < 0.22 ? 0x3a1a18 : pulse * heat > 0.35 ? GLOW : AMBER);
     if (middle > 0.25) canvas.set(left + dx, base - 1, coal > 0.7 - heat * 0.5 ? AMBER : 0xa83a22);
     const dance = noise(dx / 2.2 + Math.cos(phase * 2 * Math.PI) * 1.4, Math.sin(phase * 2 * Math.PI) * 1.4 + 9, 1952);
-    const height = Math.round((2 + heat * (tier === 1 ? 11 : 10)) * middle ** 0.8 * (0.35 + dance));
+    const height = Math.round((2 + heat * 10) * middle ** 0.8 * (0.35 + dance));
     for (let up = 2; up < 2 + height; up++) {
       const along = (up - 2) / Math.max(1, height);
       canvas.set(left + dx, base - up, along < 0.3 ? HOT : along < 0.55 ? GLOW : along < 0.8 ? AMBER : 0xd8602c);
     }
   }
+}
+
+const COAL: Ramp = [0x140f13, 0x211719, 0x35241f, 0x4f372d];
+/** Ein Haufen dunkler Kohlen. Zwischen ihnen glimmt es rot, hell ist nur das Herz in der Mitte. */
+function paintCoals(canvas: Canvas, { x, y }: Vec2, heat: number, phase: number): void {
+  const [middle, base] = [x + 32, y - 16];
+  const beat = 0.5 + 0.5 * Math.sin(phase * 2 * Math.PI);
+  for (let dx = -4; dx <= 4; dx++) {
+    // Flammen nur über dem Herzen, schmal und rot, innen hell.
+    const inner = 1 - Math.abs(dx) / 5;
+    const dance = noise(dx / 1.8 + Math.cos(phase * 2 * Math.PI) * 1.3, Math.sin(phase * 2 * Math.PI) * 1.3 + 9, 1953);
+    const height = Math.round((1 + heat * 10) * inner * (0.3 + dance));
+    for (let up = 0; up < height; up++) {
+      const along = up / Math.max(1, height);
+      canvas.set(middle + dx, base - 4 - up, along < 0.3 && inner > 0.6 ? GLOW : along < 0.6 ? 0xf58a2c : 0xc2401f);
+    }
+  }
+  for (let dx = -10; dx <= 9; dx++) for (let up = 0; up < 2 + 4 * (1 - Math.abs(dx + 0.5) / 10) ** 0.6; up++) coalAt(canvas, middle + dx, base - up, dx, up, heat, beat);
+}
+
+/** Die vorderste Reihe Kohlen. Sie liegt vor dem Werkstück, sonst schwebte es über dem Feuer. */
+export function paintFrontCoals(canvas: Canvas, { x, y }: Vec2, { heat, phase }: Pick<ForgeState, "heat" | "phase">): void {
+  const beat = 0.5 + 0.5 * Math.sin(phase * 2 * Math.PI);
+  for (let dx = -10; dx <= 9; dx++) for (let up = 0; up < (hash(Math.floor(dx / 3), 0, 1961) > 0.5 ? 3 : 2); up++) coalAt(canvas, x + 32 + dx, y - 16 - up, dx, up, heat, beat);
+}
+
+function coalAt(canvas: Canvas, x: number, y: number, dx: number, up: number, heat: number, beat: number): void {
+  // Brocken drei breit und zwei hoch, jede Lage versetzt.
+  const course = Math.floor(up / 2);
+  const shifted = dx + 12 + (course % 2) * 2;
+  const [lump, within] = [Math.floor(shifted / 4), shifted % 4];
+  const core = Math.hypot(dx / 7, (up - 2) / 3.2) / (0.45 + heat * 0.55);
+  const isGap = within === 3 || (up % 2 === 0 && hash(lump, course, 1962) > 0.6);
+  const glow = core < 0.35 ? (beat * heat > 0.3 ? HOT : GLOW) : core < 0.65 ? 0xf27a28 : core < 1 ? 0xc2401f : 0x6e2018;
+  canvas.set(x, y, isGap ? glow : core < 0.3 ? 0xf27a28 : (COAL[core < 0.8 && up % 2 === 0 ? 3 : up % 2 === 1 ? 2 : hash(lump, course, 1963) > 0.5 ? 1 : 0] ?? 0));
 }

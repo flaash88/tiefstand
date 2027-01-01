@@ -1,17 +1,15 @@
 import type { PixelImage, PlayerLook, Vec2 } from "../../contracts";
 import { drawStanding, RIM, type Stance } from "../landscape/figure";
 import { AMBER, GLOW, HOT, INK, IRON, WOOD } from "../stilprobe/palette";
-import { type Canvas, clamp, hash, mix, smooth } from "../stilprobe/pixels";
+import { type Canvas, clamp, hash, smooth } from "../stilprobe/pixels";
 import { ANVIL, FIRE } from "./stations";
+import { glowOf, paintPiece, pieceCells, pieceHeight, type PieceKind, pieceTarget } from "./workpiece";
 
 /**
- * Entwurf für M39: das Schmieden, zwei Fassungen. Nur Bilder. Im Spiel entscheidet der Kern, ob ein Schlag sitzt.
+ * Entwurf für M39: das Schmieden nach Daniels Wahl, „Nach der Glut“. Nur Bilder. Im Spiel entscheidet der Kern, ob ein Schlag sitzt.
  *
- * `swing`: Die Kamera bleibt, wo sie ist. Die Figur holt von selbst aus, oben blitzt der Hammer auf, dann schlägt man zu.
- * `glow`: Die Kamera kommt doppelt so nah. Eine hellere Stelle wandert durch das Blech, man schlägt, wenn sie unter dem Hammer liegt.
+ * Die Kamera kommt doppelt so nah. Eine helle Stelle wandert durch das Eisen, man schlägt, wenn sie unter dem Hammer liegt.
  */
-export type Version = "swing" | "glow";
-
 type Phase = "heat" | "carry" | "raise" | "hold" | "strike" | "recover" | "quench" | "show";
 interface Beat {
   readonly phase: Phase;
@@ -28,7 +26,7 @@ const blow = (good: boolean, heat: number, last = false): readonly Beat[] => [
   { phase: "strike", seconds: 0.1, heat: heat + 0.04, good, last },
   { phase: "recover", seconds: last ? 0.7 : 0.35, heat, good, last },
 ];
-/** Erst drei Schläge, einer davon daneben. Dann ist das Blech zu kalt und kommt noch einmal ins Feuer. */
+/** Erst drei Schläge, einer davon daneben. Dann ist das Eisen zu kalt und kommt noch einmal ins Feuer. */
 export const BEATS: readonly Beat[] = [
   { phase: "heat", seconds: 2, heat: 1 },
   { phase: "carry", seconds: 0.45, heat: 0.98 },
@@ -43,6 +41,7 @@ export const BEATS: readonly Beat[] = [
   { phase: "quench", seconds: 1.4, heat: 0 },
   { phase: "show", seconds: 1.7, heat: 0 },
 ];
+export const BLOWS = BEATS.filter(({ phase }) => phase === "strike").length;
 export const SECONDS = BEATS.reduce((sum, { seconds }) => sum + seconds, 0);
 
 export interface Moment {
@@ -51,9 +50,10 @@ export interface Moment {
   readonly along: number;
   readonly seconds: number;
   readonly heat: number;
-  /** Wie viele gute Schläge schon sitzen, 0 bis 4. Daran hängt die Form. */
-  readonly shape: number;
-  /** Wo die helle Stelle im Blech steht, 0 links bis 1 rechts. */
+  readonly kind: PieceKind;
+  /** Wie weit es geformt ist, 0 bis 1. Auch ein schlechter Schlag formt weiter, er kostet nur das eigene Zeichen. */
+  readonly progress: number;
+  /** Wo die helle Stelle steht, 0 links bis 1 rechts. */
   readonly spot: number;
   readonly good: boolean;
   readonly last: boolean;
@@ -63,25 +63,23 @@ export interface Moment {
   readonly after: Phase | null;
 }
 
-/** Unter dem Hammer, in Anteilen der Blechlänge. */
-const TARGET = 0.5;
-
-export function smithAt(seconds: number): Moment {
-  let [from, heat, shape, count] = [0, 0.05, 0, 0];
+export function smithAt(seconds: number, kind: PieceKind = "hook"): Moment {
+  let [from, heat, count] = [0, 0.05, 0];
   let since: Moment["since"] = null;
   for (const [i, beat] of BEATS.entries()) {
     const isStruck = seconds >= from + beat.seconds;
     if (beat.phase === "strike" && isStruck) {
       count++;
-      if (beat.good) shape++;
       since = { seconds: seconds - from - beat.seconds, good: beat.good ?? false, last: beat.last ?? false, count };
     }
     if (!isStruck || i === BEATS.length - 1) {
       const along = clamp((seconds - from) / beat.seconds);
       const holds = beat.phase === "hold" ? along : beat.phase === "raise" ? 0 : 1;
+      const progress = count / BLOWS;
       // Beim Treffer steht die Stelle genau unter dem Hammer, beim Fehlschlag ist sie schon vorbei.
-      const spot = 0.02 + holds * ((beat.good ?? true) ? TARGET - 0.02 : 0.84);
-      return { phase: beat.phase, along, seconds, heat: heat + (beat.heat - heat) * along, shape, spot, good: beat.good ?? false, last: beat.last ?? false, since, before: BEATS[i - 1]?.phase ?? null, after: BEATS[i + 1]?.phase ?? null };
+      const target = pieceTarget(kind, progress);
+      const spot = 0.02 + holds * (((beat.good ?? true) ? target : target + 0.36) - 0.02);
+      return { phase: beat.phase, along, seconds, heat: heat + (beat.heat - heat) * along, kind, progress, spot, good: beat.good ?? false, last: beat.last ?? false, since, before: BEATS[i - 1]?.phase ?? null, after: BEATS[i + 1]?.phase ?? null };
     }
     from += beat.seconds;
     heat = beat.heat;
@@ -89,53 +87,17 @@ export function smithAt(seconds: number): Moment {
   throw new Error("Kein Abschnitt");
 }
 
-/** So leuchtet Blech: kalt grau, dann dunkelrot, orange, gelb und fast weiß. Die Farbe sagt, wie heiß es ist, eine Anzeige braucht es nicht. */
-export function glowOf(heat: number): number {
-  const steps = [IRON[4] ?? 0, 0x5a3a38, 0x8c2f22, 0xc84a22, 0xf08030, AMBER, GLOW, HOT];
-  const at = clamp(heat) * (steps.length - 1);
-  const low = Math.floor(at);
-  return mix(steps[low] ?? 0, steps[Math.min(steps.length - 1, low + 1)] ?? 0, Math.round((at - low) * 3) / 3);
-}
-
-/** Vom verbeulten Rest zum Beschlag. Mit jedem guten Schlag flacher, länger und gerader. */
-const SHAPES: readonly (readonly string[])[] = [
-  ["....###.....", ".#######.##.", "############", "############", ".####..####."],
-  ["...####......", "#############", "#############", ".##########.."],
-  ["..#####.......", "##############", "##############"],
-  [".#############..", "################", "..############.."],
-  ["################", "################"],
-];
-/** Der fertige Beschlag von vorn, wie man ihn am Ende hochhält: zwei Löcher, in der Mitte das eigene Zeichen. */
-const DONE = [".kkkkkkkkkkkkkk.", "klllllllllllllsk", "klmmmmmmmmmmmmsk", "klmokmaamaamokdk", "klmkkmmaaammkkdk", "klmmmmmmammmmmdk", "ksdddddddddddddk", ".kkkkkkkkkkkkkk."];
-
-/** Fassung 2: Wie weit das Blech beim Ausholen zurücktritt, damit die helle Stelle auffällt. Kommt und geht weich. */
+/** Wie weit das Eisen beim Ausholen zurücktritt, damit die helle Stelle auffällt. Kommt und geht weich. */
 const focusOf = ({ phase, along }: Moment) => (phase === "raise" ? smooth(0, 1, along) : phase === "hold" || phase === "strike" ? 1 : phase === "recover" ? smooth(0.5, 0, along) : 0);
 
-function paintPiece(canvas: Canvas, { x, y }: Vec2, moment: Moment, version: Version): void {
-  const { shape, heat, spot } = moment;
-  const rows = SHAPES[Math.min(shape, SHAPES.length - 1)] ?? [];
-  const width = rows[0]?.length ?? 0;
-  const [left, top] = [Math.round(x - width / 2), Math.round(y - rows.length + 1)];
-  const focus = version === "glow" ? focusOf(moment) : 0;
-  for (const [dy, row] of rows.entries()) {
-    for (const [dx, sign] of [...row].entries()) {
-      if (sign !== "#") continue;
-      const near = focus * smooth(0.24, 0.06, Math.abs((dx + 0.5) / width - spot));
-      // Solange man schlagen kann, bleibt es mindestens rot. Dunkler hieße: zu kalt.
-      const dimmed = Math.max(Math.min(heat, 0.45), heat - focus * 0.18);
-      const shade = dimmed - (dy === rows.length - 1 ? 0.1 : 0) + near * 0.62;
-      canvas.set(left + dx, top + dy, near > 0.7 ? HOT : glowOf(shade));
-    }
-  }
-}
-
 /** Beim Abschrecken: hochkant gedreht und unter dem Wasserrand des Eimers verschwunden. */
-function paintTurned(canvas: Canvas, { x, y }: Vec2, turn: number, heat: number, water: number): void {
+function paintTurned(canvas: Canvas, { x, y }: Vec2, turn: number, { kind, progress, heat }: Moment, water: number): void {
   const [cos, sin] = [Math.cos(turn), Math.sin(turn)];
-  for (let far = -7.5; far <= 7.5; far += 0.5) {
-    for (const across of [-0.5, 0.5]) {
-      const [px, py] = [x + far * cos - across * sin, y + far * sin + across * cos];
-      if (py < water) canvas.set(px, py, glowOf(heat - (across > 0 ? 0.1 : 0)));
+  const cells = new Map(pieceCells(kind, progress).map((cell) => [`${cell.x},${cell.y}`, cell]));
+  for (let dy = -16; dy <= 16; dy++) {
+    for (let dx = -16; dx <= 16; dx++) {
+      const cell = cells.get(`${Math.round(dx * cos + dy * sin)},${Math.round(dy * cos - dx * sin)}`);
+      if (cell && y + dy < water) canvas.set(x + dx, y + dy, glowOf(heat - (cell.across > 0.4 ? 0.1 : 0)));
     }
   }
 }
@@ -148,7 +110,7 @@ function paintTongs(canvas: Canvas, hand: Vec2, mouth: Vec2): void {
 }
 
 const HAMMER = 11;
-function paintForgeHammer(canvas: Canvas, hand: Vec2, angle: number, flash: number): Vec2 {
+function paintForgeHammer(canvas: Canvas, hand: Vec2, angle: number): Vec2 {
   const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
   const spot = (far: number, across: number): Vec2 => ({ x: hand.x + far * cos - across * sin, y: hand.y + far * sin + across * cos });
   const [from, to] = [spot(-3, 0), spot(HAMMER - 1, 0)];
@@ -156,15 +118,9 @@ function paintForgeHammer(canvas: Canvas, hand: Vec2, angle: number, flash: numb
   for (let a = HAMMER - 4; a <= HAMMER + 2; a += 0.5) for (let c = -5; c <= 5; c += 0.5) canvas.set(spot(a, c).x, spot(a, c).y, INK);
   canvas.line(from.x, from.y, to.x, to.y, WOOD[5] ?? 0);
   for (let a = HAMMER - 3; a <= HAMMER + 1; a += 0.5) {
-    for (let c = -4; c <= 4; c += 0.5) canvas.set(spot(a, c).x, spot(a, c).y, flash > 0.5 ? HOT : Math.abs(c) > 3 ? 0xd5e2da : mix(IRON[4] ?? 0, GLOW, flash));
+    for (let c = -4; c <= 4; c += 0.5) canvas.set(spot(a, c).x, spot(a, c).y, Math.abs(c) > 3 ? 0xd5e2da : (IRON[4] ?? 0));
   }
-  const head = spot(HAMMER - 1, 0);
-  if (flash > 0.6) {
-    // Vier kurze Strahlen, warm wie eine Lampe. Kaltes Weiß bliebe der Gefahr.
-    const reach = Math.round(4 + flash * 5);
-    for (let i = 6; i <= reach; i++) for (const [dx, dy] of [[i, 0], [-i, 0], [0, i], [0, -i]] as const) canvas.set(head.x + dx, head.y + dy, i > reach - 2 ? AMBER : GLOW);
-  }
-  return head;
+  return spot(HAMMER - 1, 0);
 }
 
 const at = (x: number, y: number): Vec2 => ({ x, y });
@@ -172,8 +128,8 @@ const LOOK: PlayerLook = { slot: 0, local: true };
 const SHOULDER = { x: 2, y: -17 };
 /** Der Hammer in drei Haltungen. `hand` und `elbow` zählen von der Schulter aus. */
 const REST = { angle: 0.9, hand: at(3, 6.5), elbow: at(1, 5) } as const;
-/** So liegt er mitten auf dem Blech auf. */
-const DOWN = { angle: 0.12, hand: at(5, -5), elbow: at(1, 1) } as const;
+/** So liegt er mitten auf dem Stück auf, je dicker es ist, desto höher. */
+const downOn = (height: number): Hold => ({ angle: 0.12, hand: at(5, -2 - height), elbow: at(1, 1) });
 /** Vor dem Visier statt daneben, sonst verdeckt der Helm den Arm. */
 const UP = { angle: -1.75, hand: at(10, -9), elbow: at(7, -1) } as const;
 type Hold = { readonly angle: number; readonly hand: Vec2; readonly elbow: Vec2 };
@@ -181,16 +137,17 @@ const between = (from: Hold, to: Hold, along: number): Hold => {
   const ease = (a: number, b: number) => a + (b - a) * along;
   return { angle: ease(from.angle, to.angle), hand: at(ease(from.hand.x, to.hand.x), ease(from.hand.y, to.hand.y)), elbow: at(ease(from.elbow.x, to.elbow.x), ease(from.elbow.y, to.elbow.y)) };
 };
-/** Zwischen zwei Schlägen schwebt er eine Handbreit über dem Blech. */
-const READY = between(DOWN, UP, 0.3);
 
-function holdOf({ phase, along, good, before, after }: Moment): Hold {
-  if (phase === "raise") return between(before === "carry" ? REST : READY, UP, smooth(0, 1, along));
+function holdOf({ phase, along, good, before, after, kind, progress }: Moment): Hold {
+  const down = downOn(pieceHeight(kind, progress));
+  // Zwischen zwei Schlägen schwebt er eine Handbreit darüber.
+  const ready = between(down, UP, 0.3);
+  if (phase === "raise") return between(before === "carry" ? REST : ready, UP, smooth(0, 1, along));
   if (phase === "hold") return UP;
-  if (phase === "strike") return between(UP, DOWN, along ** 2);
+  if (phase === "strike") return between(UP, down, along ** 2);
   if (phase !== "recover") return REST;
   // Ein guter Schlag federt zurück, ein schlechter bleibt liegen.
-  const sprung = between(DOWN, READY, good ? smooth(0, 0.35, along) : smooth(0.45, 1, along));
+  const sprung = between(down, ready, good ? smooth(0, 0.35, along) : smooth(0.45, 1, along));
   return after === "carry" || after === "quench" ? between(sprung, REST, smooth(0.45, 1, along)) : sprung;
 }
 /** Ellbogen auf halbem Weg, etwas nach unten gedrückt. */
@@ -213,7 +170,7 @@ function reachOf({ phase, along, after }: Moment): number {
 }
 
 /** Alles, was das Licht der Esse trifft: die Figur samt Hammer und Zange. Der Ort zählt von ihren Füßen aus. */
-export function drawSmith(moment: Moment, version: Version): SmithPicture {
+export function drawSmith(moment: Moment): SmithPicture {
   const { phase, along, seconds } = moment;
   const near = reachOf(moment);
   const feet = -7 + near * 12;
@@ -223,8 +180,8 @@ export function drawSmith(moment: Moment, version: Version): SmithPicture {
   const shoulder = at(SHOULDER.x, SHOULDER.y + bob);
   const { angle, hand, elbow } = holdOf(moment);
   const turn = turnOf(moment);
-  const mouth = at(piece.x - feet - 6 * Math.cos(turn), piece.y - 1 - 6 * Math.sin(turn));
-  const other = isShown ? at(piece.x - feet - 8, piece.y - 1 - shoulder.y) : at(Math.min(9, mouth.x - shoulder.x - 6), clamp(mouth.y - shoulder.y - 1, -3, 6));
+  const mouth = at(piece.x - feet - 8 * Math.cos(turn), piece.y - 1 - 8 * Math.sin(turn));
+  const other = isShown ? at(piece.x - feet - 11, piece.y - 1 - shoulder.y) : at(Math.min(9, mouth.x - shoulder.x - 6), clamp(mouth.y - shoulder.y - 1, -3, 6));
   const isWalking = phase === "carry" || (phase === "quench" && along < 0.3);
   const step = Math.sin((phase === "quench" ? along / 0.3 : along * 2) * Math.PI);
   const stance: Stance = {
@@ -235,14 +192,12 @@ export function drawSmith(moment: Moment, version: Version): SmithPicture {
     scarf: phase === "strike" ? at(-10, 3) : at(-8, 10),
     phase: (seconds * 0.9) % 1,
   };
-  // Fassung 1: Der Kopf wird wärmer und leuchtet dann fast eine halbe Sekunde. Beim Fehlschlag ist er schon wieder erloschen.
-  const flash = version !== "swing" || phase !== "hold" ? 0 : moment.good ? (along < 0.45 ? along : 1) : along < 0.3 ? along * 1.5 : along < 0.72 ? 1 : 0;
   let head: Vec2 | null = null;
   const figure = drawStanding(stance, LOOK, RIM, {
     after: (canvas) => {
       if (!isShown) paintTongs(canvas, at(shoulder.x + other.x, shoulder.y + other.y), mouth);
-      if (!isShown) head = paintForgeHammer(canvas, at(shoulder.x + hand.x, shoulder.y + hand.y), angle, flash);
-      if (isShown) canvas.sprite(Math.round(piece.x - feet) - 8, Math.round(piece.y) - 8, DONE, { k: INK, l: 0xd5e2da, s: 0xa9bdb4, m: IRON[4] ?? 0, d: IRON[3] ?? 0, o: 0x3a4a50, a: AMBER });
+      if (!isShown) head = paintForgeHammer(canvas, at(shoulder.x + hand.x, shoulder.y + hand.y), angle);
+      if (isShown) paintPiece(canvas, at(piece.x - feet, piece.y), { kind: moment.kind, progress: 1, heat: 0, isMarked: true });
     },
   });
   return { figure, feet, head };
@@ -259,7 +214,7 @@ export function pieceAt(moment: Moment): Vec2 {
   return at(ANVIL.x + (FIRE.x - 2 - ANVIL.x) * near, ANVIL.y + (FIRE.y - ANVIL.y) * near - Math.sin(near * Math.PI) * 5);
 }
 
-/** Über dem Eimer wird das Blech hochkant gedreht, das gehaltene Ende nach oben. */
+/** Über dem Eimer wird das Eisen hochkant gedreht, das gehaltene Ende nach oben. */
 const turnOf = ({ phase, along }: Moment) => (phase === "quench" ? (smooth(0.05, 0.3, along) * Math.PI) / 2 : 0);
 
 /** Der Eimer zum Abschrecken steht vor dem Amboss, von der linken Kante der Esse aus. */
@@ -268,16 +223,16 @@ export function paintQuenchBucket(canvas: Canvas, { x, y }: Vec2): void {
   canvas.sprite(x - 5, y - 9, ["kkkkkkkkkk", "kwwwwwwwwk", "klmmmmmmdk", "ksssssssdk", ".klmmmmdk.", ".klmmmmdk.", ".ksssssdk.", ".klmmmmdk.", "..kkkkkk.."], { k: INK, w: 0x82c9b5, l: WOOD[5] ?? 0, m: WOOD[4] ?? 0, d: WOOD[2] ?? 0, s: 0x8aa099 });
 }
 
-/** Was selbst leuchtet: Blech, Funken, der Blitz des Treffers. Liegt über dem Licht. `x`, `y`: linke Kante und Boden der Esse. */
-export function paintHeat(canvas: Canvas, { x, y }: Vec2, moment: Moment, version: Version): void {
-  const { phase, along, since } = moment;
+/** Was selbst leuchtet: Eisen, Funken, der Blitz des Treffers. Liegt über dem Licht. `x`, `y`: linke Kante und Boden der Esse. */
+export function paintHeat(canvas: Canvas, { x, y }: Vec2, moment: Moment): void {
+  const { phase, along, since, kind, progress, heat, spot } = moment;
   const piece = pieceAt(moment);
-  if (phase === "quench") paintTurned(canvas, at(x + piece.x, y + piece.y), turnOf(moment), moment.heat, along > 0.3 ? y - 8 : y);
-  else if (phase !== "show") paintPiece(canvas, at(x + piece.x, y + piece.y), moment, version);
+  if (phase === "quench") paintTurned(canvas, at(x + piece.x, y + piece.y), turnOf(moment), moment, along > 0.3 ? y - 8 : y);
+  else if (phase !== "show") paintPiece(canvas, at(x + piece.x, y + piece.y), { kind, progress, heat, spot, focus: focusOf(moment) });
   const hit = at(x + ANVIL.x, y + ANVIL.y - 1);
-  if (version === "glow" && (phase === "raise" || phase === "hold")) {
+  if (phase === "raise" || phase === "hold") {
     // Zwei Kerben am Amboss sagen, wo der Hammer hinkommt. Sie werden hell, wenn die Stelle stimmt.
-    const isRight = Math.abs(moment.spot - TARGET) < 0.1;
+    const isRight = Math.abs(spot - pieceTarget(kind, progress)) < 0.1;
     for (const dx of [-4, 3]) canvas.rect(hit.x + dx, hit.y + 2, 2, 2, isRight ? HOT : 0x8a6236);
   }
   if (since && since.seconds < 0.8) paintSparks(canvas, hit, since);
