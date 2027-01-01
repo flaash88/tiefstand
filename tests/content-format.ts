@@ -102,8 +102,8 @@ const conditions = list(condition);
 const conditionCheck = tagged("is", {
   decided: { decision: checkId }, quest: { quest: checkId, status: oneOf("active", "done", "missed") }, sluiceRepaired: { sluice: checkId },
   sluiceOpened: { sluice: checkId }, stationBuilt: { station: checkId }, basin: { wheel: checkId, stands: oneOf("full", "empty") }, collected: { pickup: checkId }, voiceFound: { voice: checkId }, messageReceived: { message: checkId },
-  dialogEnded: { dialog: checkId }, hasItems: stackFields, playersAtLeast: { count }, bossSettled: { boss: checkId }, not: { condition }, any: { conditions },
-}, {}, {}, { decided: { option: checkId } });
+  dialogEnded: { dialog: checkId }, bossLost: { boss: checkId, times: count }, hasItems: stackFields, playersAtLeast: { count }, bossSettled: { boss: checkId }, not: { condition }, any: { conditions },
+}, {}, {}, { decided: { option: checkId }, bossLost: { section: zeroOrMore } });
 
 const cueFields = shape({}, { on: trigger, when: conditions });
 const cue: Check = (value, path) => {

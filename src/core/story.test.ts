@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Condition, DialogDef, GameContent, MapObject, QuestDef, RadioMessage, SpeciesBehavior } from "../contracts";
+import type { BossState, Condition, DialogDef, GameContent, MapObject, QuestDef, RadioMessage, SpeciesBehavior } from "../contracts";
 import { conditionHolds } from "./conditions";
 import { visibleChoices } from "./dialogs";
 import type { Step } from "./step";
@@ -108,9 +108,14 @@ describe("Funkgerät", () => {
 
 describe("Bedingungen", () => {
   const g = game({}, ["a", "b", "c"]);
+  const boss: BossState = {
+    id: "ort", boss: "krebs", mode: "waiting", section: 1, health: 1, position: { x: 0, y: 0 }, facing: "left", moving: 0,
+    action: { phase: "idle", elapsedSeconds: 0 }, hunts: [], attacks: 0, pauseSeconds: 0, wetSeconds: 0, crust: null, pillars: [], bumps: 0, rocks: [], losses: 3, votes: {},
+  };
   g.give("b", { chalk: 2 });
   g.patchPlayer("c", { presence: "gone" });
   g.patch({
+    bosses: [boss],
     progress: {
       ...g.state().progress,
       repairedSluices: ["tor"],
@@ -136,6 +141,11 @@ describe("Bedingungen", () => {
     [{ is: "voiceFound", voice: "veit" }, true],
     [{ is: "messageReceived", message: "ruf" }, true],
     [{ is: "dialogEnded", dialog: "plausch" }, true],
+    [{ is: "bossLost", boss: "krebs", times: 3 }, true],
+    [{ is: "bossLost", boss: "krebs", times: 4 }, false],
+    [{ is: "bossLost", boss: "krebs", times: 3, section: 1 }, true],
+    [{ is: "bossLost", boss: "krebs", times: 3, section: 2 }, false],
+    [{ is: "bossLost", boss: "anderer", times: 1 }, false],
     [{ is: "hasItems", item: "chalk", count: 2 }, true],
     [{ is: "hasItems", item: "chalk", count: 3 }, false],
     [{ is: "playersAtLeast", count: 2 }, true],

@@ -114,7 +114,7 @@ describe("Was ein Boss lehrt", () => {
 describe("Bedingung zum Boss", () => {
   it("gilt erst, wenn alles vorbei ist", () => {
     const g = game();
-    const holds = () => conditionHolds(g.state(), { is: "bossSettled", boss: "boss-1" }, null);
+    const holds = () => conditionHolds(g.state(), { is: "bossSettled", boss: "shellback" }, null);
     expect(holds()).toBe(false);
     g.settle("slain", "leading");
     expect(holds()).toBe(false);

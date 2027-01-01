@@ -3,6 +3,7 @@
  * Ausgewertet werden sie nur in src/core, die Oberfläche zeigt das Ergebnis an.
  */
 
+import type { BossId } from "./boss";
 import type { EncounterState, SpeciesBehavior } from "./combat";
 import type { ItemStack } from "./inventory";
 import type { BasinLevel } from "./water";
@@ -58,8 +59,10 @@ export type Condition =
   | { readonly is: "voiceFound"; readonly voice: VoiceId }
   | { readonly is: "messageReceived"; readonly message: RadioMessageId }
   | { readonly is: "dialogEnded"; readonly dialog: DialogId }
+  /** So oft ist schon jemand an ihm gescheitert. `section`: Er steht mindestens in diesem Abschnitt, ab 0. */
+  | { readonly is: "bossLost"; readonly boss: BossId; readonly times: number; readonly section?: number }
   /** Der Kampf gegen diesen Boss und alles, was danach kam, ist vorbei. */
-  | { readonly is: "bossSettled"; readonly boss: ObjectId }
+  | { readonly is: "bossSettled"; readonly boss: BossId }
   /** Zählt beim auslösenden Spieler. Gibt es keinen, genügt es, wenn irgendeiner genug davon hat. */
   | { readonly is: "hasItems"; readonly item: ItemId; readonly count: number }
   /** So viele Spieler gehören gerade dazu (`here` oder `away`). Für Texte, die zu zweit anders klingen. */

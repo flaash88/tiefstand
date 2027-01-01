@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import loot from "../content/beute.json";
+import rewards from "../content/kalkruecken-belohnungen.json";
 import { MINUTES_PER_DAY, type MapFile, type TilePos } from "../src/contracts";
 import { loadContent } from "../src/engine/content";
 import { formats, isRecord, mapFormat, requireContent } from "./content-format";
@@ -52,7 +53,7 @@ describe("Inhaltsverweise", () => {
   const decisionOptions = new Map(content.decisions.map((decision) => [decision.id, new Set(decision.options)]));
   const links = {
     item: itemIds, recipe: recipeIds, quest: questIds, decision: decisionIds, voice: voiceIds, speaker: voiceIds,
-    dialog: dialogIds, message: messageIds, object: new Set(allObjects.map(({ id }) => id)),
+    dialog: dialogIds, message: messageIds, boss: ids(content.bosses ?? [], "Bosse"), object: new Set(allObjects.map(({ id }) => id)),
     pickup: new Set(allObjects.filter(({ kind }) => kind === "pickup").map(({ id }) => id)),
     sluice: new Set(allObjects.filter(({ kind }) => kind === "sluice").map(({ id }) => id)),
   };
@@ -294,7 +295,9 @@ describe("Inhaltsverweise", () => {
   });
 
   it("ordnet Texte ihren Gegenständen und Questschritten zu", () => {
+    const rewardIds = [...rewards.outcomes.flatMap(({ piece, device }) => [piece.item, device.id]), rewards.memento.id];
     expect(Object.keys(content.texts.items).toSorted()).toEqual([...itemIds].toSorted());
+    for (const id of rewardIds) ref(itemIds, id, "Belohnungen");
     for (const id of Object.keys(content.texts.quests)) ref(questIds, id, "Questtexte");
     for (const quest of content.quests) {
       const text = content.texts.quests[quest.id];

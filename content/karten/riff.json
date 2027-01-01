@@ -107,7 +107,7 @@
       "contents": { "item": "tilt-step", "count": 1 },
       "when": [
         { "is": "decided", "decision": "limeback", "option": "slain" },
-        { "is": "bossSettled", "boss": "kalkruecken" }
+        { "is": "bossSettled", "boss": "limeback" }
       ]
     },
     {
@@ -119,7 +119,7 @@
       "contents": { "item": "lure-stone", "count": 1 },
       "when": [
         { "is": "decided", "decision": "limeback", "option": "released" },
-        { "is": "bossSettled", "boss": "kalkruecken" }
+        { "is": "bossSettled", "boss": "limeback" }
       ]
     }
   ],
