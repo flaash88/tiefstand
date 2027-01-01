@@ -12,7 +12,7 @@ import {
   type Vec2,
 } from "../contracts";
 import { bossesOf } from "./bossState";
-import { gather } from "./bundles";
+import { find } from "./carrying";
 import { approach, EPSILON, firstTile, lastTile } from "./geometry";
 import { ledgeSnap, overlapsSolid, RAMP_SNAP } from "./movement";
 import { emit, updateProgress, type Step } from "./step";
@@ -129,8 +129,7 @@ export function settle(step: Step, actor: StrandedState, outcome: "defeated" | "
   for (const { id, presence } of step.state.players) {
     if (presence === "gone") continue;
     for (const stack of def ? lootOf(def, actor.isOutwitted === true || outcome === "rescued") : []) {
-      gather(step, id, stack);
-      emit(step, "itemCollected", { player: id, ...stack, source: "loot", at, ...mark });
+      find(step, id, stack, { source: "loot", at, ...mark });
     }
   }
   if (actor.spawn !== undefined) {

@@ -369,9 +369,9 @@ describe("Luft", () => {
     expect([g.world().tileAt(1, 0), g.world().tileAt(1, 1)]).toEqual([null, null]);
   });
 
-  it("wird durch das beste Gerät mehr, nicht durch die Summe", () => {
+  it("wird durch das getragene Gerät mehr, nicht durch die Summe", () => {
     const g = game(["....", "....", "####"], { x: 1, y: 1 });
-    g.give("a", { bottle: 1, tank: 1 });
+    g.dress("a", { bottle: 1, tank: 1 });
     g.run(3);
     expect(g.player()).toMatchObject({ maxAirSeconds: 55, airSeconds: 55 });
   });

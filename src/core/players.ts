@@ -1,6 +1,8 @@
 import { IDLE_INPUT, STEP_SECONDS, type GameContent, type InputFrame, type PlacedId, type PlayerId, type PlayerState } from "../contracts";
 import { blackOut, comeRound } from "./blackout";
-import { gather, secure } from "./bundles";
+import { emptyBag, putInBag } from "./bag";
+import { secure } from "./bundles";
+import { find, sayFull } from "./carrying";
 import { slide } from "./clamp";
 import { keepBuilding, mine } from "./digging";
 import { airBonusOf, effectsOf } from "./clothes";
@@ -19,7 +21,7 @@ import { facePartner, startTalk, talkInput } from "./talks";
 import { nearbyStep, raiseStep } from "./tiltSteps";
 import { turnWheel } from "./wheels";
 
-export function createPlayer({ map, tuning }: GameContent, id: PlayerId): PlayerState {
+export function createPlayer({ map, tuning, items }: GameContent, id: PlayerId): PlayerState {
   return {
     id,
     presence: "here",
@@ -29,7 +31,7 @@ export function createPlayer({ map, tuning }: GameContent, id: PlayerId): Player
     pose: "idle",
     airSeconds: tuning.air.baseSeconds,
     maxAirSeconds: tuning.air.baseSeconds,
-    inventory: { counts: {} },
+    inventory: emptyBag({ tuning, items }, {}),
     gathered: { counts: {} },
     blackout: null,
     ...(tuning.combat && { fighter: createFighter(tuning.combat) }),
@@ -132,14 +134,15 @@ function interact(step: Step, id: PlayerId, rested: PlacedId | null): void {
     else if (place) rest(step, id, place);
     return;
   }
+  // Passt gar nichts davon hinein, bleibt es, wo es ist. Passt ein Teil, liegt der Rest daneben.
+  if (object.kind === "pickup" && putInBag(step.content, player, object.contents).left === object.contents.count) return sayFull(step, id, object.contents.item, true);
   emit(step, "objectUsed", { player: id, object: object.id });
 
   const { collectedPickups, foundVoices } = step.state.progress;
   if (object.kind === "pickup") {
     if (!collectedPickups.includes(object.id)) updateProgress(step, { collectedPickups: [...collectedPickups, object.id] });
     if (object.forEach) updatePlayer(step, id, { finds: [...(player.finds ?? []), object.id] });
-    gather(step, id, object.contents);
-    emit(step, "itemCollected", { player: id, ...object.contents, source: "pickup" });
+    find(step, id, object.contents, { source: "pickup" }, { place: { x: object.x + 0.5, y: object.y + 1 } });
   }
   if (object.kind === "sluice") {
     const { knownSluices = [] } = step.state.progress;

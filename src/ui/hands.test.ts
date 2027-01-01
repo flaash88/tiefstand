@@ -37,7 +37,7 @@ describe("Kleidung und Tauchzeug", () => {
   };
 
   it("legt ab, was man trägt", () => {
-    const { hands, sent } = wearing(undefined);
+    const { hands, sent } = wearing({ chest: "coat", air: "air-pouch" });
     expect([hands.isUsed("coat"), hands.isUsed("air-pouch")]).toEqual([true, true]);
     hands.use("coat");
     hands.use("air-pouch");

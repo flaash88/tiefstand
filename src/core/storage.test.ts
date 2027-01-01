@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { FixtureDef, ItemDef, MapObject, StorageState } from "../contracts";
 import { costParts, stockOf } from "./storage";
-import { testContent, testItems, testMap } from "./testContent";
+import { testContent, testItems, testMap, testRecipes } from "./testContent";
 import { testGame } from "./testGame";
 
 const chestItem: FixtureDef = { id: "chest", kind: "fixture", sets: "storage", takeSeconds: 0.4 };
@@ -15,6 +15,7 @@ function yard(ids?: string[], objects: readonly MapObject[] = [harbor]) {
   const map = testMap(["............", "............", "............", "kkkkkkkkkkkk"], { x: 2, y: 2 }, 100, objects);
   const content = testContent(map, {
     items: [...testItems, chestItem, club, jacket],
+    recipes: [...testRecipes, { id: "jacket", station: "anywhere", cost: [{ item: "chalk", count: 1 }], result: { item: "jacket", count: 1 } }],
     stations: [{ id: "table", cost: [{ item: "chalk", count: 4 }] }],
   });
   return { ...testGame(content, ids), content };
@@ -111,17 +112,25 @@ describe("Truhe benutzen", () => {
     expect(g.rejections()).toEqual(["missingItems"]);
   });
 
-  it("behält Werkzeug und Ausrüstung bei der Figur und lehnt Unsinn ab", () => {
+  it("nimmt auch Werkzeug, Waffen und Kleidung, und was man trug, zieht man dafür aus", () => {
     const g = yard();
-    g.give("a", { pickaxe: 1, club: 1, jacket: 1, ore: 2 });
-    g.patch({ placed: [chest("t", 3), chest("fern", 9)] });
+    g.dress("a", { pickaxe: 1, club: 1, jacket: 1 });
+    g.patch({ placed: [chest("t", 3)] });
     for (const item of ["pickaxe", "club", "jacket"]) g.command("a", { type: "storeItem", storage: "t", item, count: 1 });
+    expect(g.rejections()).toEqual([]);
+    expect([g.counts(), stored(g, "t"), g.player().worn]).toEqual([{}, { pickaxe: 1, club: 1, jacket: 1 }, {}]);
+  });
+
+  it("lehnt Unsinn ab", () => {
+    const g = yard();
+    g.give("a", { ore: 2 });
+    g.patch({ placed: [chest("t", 3), chest("fern", 9)] });
     for (const count of [0, -1, 0.5, NaN]) g.command("a", { type: "storeItem", storage: "t", item: "ore", count });
     g.command("a", { type: "storeItem", storage: "fern", item: "ore", count: 1 });
     g.command("a", { type: "storeItem", storage: "gibt es nicht", item: "ore", count: 1 });
     g.command("a", { type: "takeItem", storage: "t", item: "ore", count: 1 });
-    expect(g.rejections()).toEqual(["notReady", "notReady", "notReady", "unknownId", "unknownId", "unknownId", "unknownId", "wrongPlace", "unknownId", "missingItems"]);
-    expect(g.counts()).toEqual({ pickaxe: 1, club: 1, jacket: 1, ore: 2 });
+    expect(g.rejections()).toEqual(["unknownId", "unknownId", "unknownId", "unknownId", "wrongPlace", "unknownId", "missingItems"]);
+    expect(g.counts()).toEqual({ ore: 2 });
   });
 
   it("legt frisch Gefundenes mit weg, und das gewählte Bauteil auch aus der Hand", () => {
@@ -144,7 +153,7 @@ describe("Truhe benutzen", () => {
     g.command("a", { type: "labelStorage", storage: "t", name: "x".repeat(21), color: "teal" });
     expect(g.rejections()).toEqual(["unknownId"]);
     g.command("a", { type: "labelStorage", storage: "t", name: " ", color: "rust" });
-    expect(g.state().placed?.[0]).toEqual({ ...chest("t", 3), color: "rust" });
+    expect(g.state().placed?.[0]).toEqual({ ...chest("t", 3), inventory: { counts: {}, slots: [], aside: [] }, color: "rust" });
   });
 });
 
@@ -170,6 +179,17 @@ describe("Truhen beim Craften", () => {
     g.command("a", { type: "craft", recipe: "ladder" });
     expect(g.rejections()).toEqual(["missingItems", "missingItems"]);
     expect(stockOf(g.content, g.state(), g.player()).counts).toEqual({});
+  });
+
+  it("zählen auch dafür, dass man etwas schon hat: Ein zweites Stück kostet sonst umsonst", () => {
+    const g = yard();
+    g.give("a", { chalk: 5 });
+    g.patch({ placed: [chest("t", 3, { jacket: 1 })] });
+    g.command("a", { type: "craft", recipe: "jacket" });
+    expect([g.counts(), g.rejections()]).toEqual([{ chalk: 5 }, ["alreadyDone"]]);
+    g.patch({ placed: [chest("t", 9, { jacket: 1 })] });
+    g.command("a", { type: "craft", recipe: "jacket" });
+    expect(g.counts()).toEqual({ chalk: 4, jacket: 1 });
   });
 
   it("nehmen nichts weg, wenn am Ende doch etwas fehlt", () => {

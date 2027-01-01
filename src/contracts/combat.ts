@@ -1,5 +1,6 @@
 /** Kampf nach SPIELBUCH.md, Abschnitt 4, 10 und 11. Längen in Feldern, Zeiten in Sekunden, Schaden in Leben. */
 
+import type { ItemBase } from "./crafting";
 import type { ItemStack } from "./inventory";
 import type { Facing } from "./player";
 import type { ActorId, SpeciesId } from "./actors";
@@ -14,8 +15,7 @@ export type EquipmentSlot = "melee" | "ranged" | "gadget";
  * Beim Drücken holt die Figur aus. Wer vor `heavy.windupSeconds` loslässt, schlägt leicht, frühestens nach `light.windupSeconds`.
  * Wer hält, schlägt schwer, sobald `heavy.windupSeconds` um ist.
  */
-export interface WeaponDef {
-  readonly id: ItemId;
+export interface WeaponDef extends ItemBase {
   readonly kind: "weapon";
   readonly slot: "melee" | "ranged";
   readonly light: AttackDef;
@@ -72,8 +72,7 @@ export interface ShotDef extends AttackBase {
 }
 
 /** Mit einer Waffe in der Hand liegt es auf der rechten Maustaste. Es ist immer nur eines ausgerüstet. Weitere Arten von `use` kommen mit Schwamm, Netz und Spritze. */
-export interface GadgetDef {
-  readonly id: ItemId;
+export interface GadgetDef extends ItemBase {
   readonly kind: "gadget";
   readonly use: GadgetUse;
 }
@@ -118,8 +117,7 @@ export interface PourDef {
   readonly width: number;
 }
 
-export interface FoodDef {
-  readonly id: ItemId;
+export interface FoodDef extends ItemBase {
   readonly kind: "food";
   /** Die Hälfte sofort, der Rest nach und nach, siehe `CombatTuning.eating`. */
   readonly heals: number;

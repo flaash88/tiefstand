@@ -19,8 +19,14 @@ const dressed = (content: GameContent): GameContent => ({ ...content, items: [..
 const LAND = ["....", "....", "####"];
 const start = (counts: Record<ItemId, number>, ids?: readonly string[], rows = LAND, surfaceY?: number) => {
   const g = testGame(dressed(testContent(testMap(rows, { x: 1, y: 1 }, surfaceY), { items: testItems })), ids);
-  for (const id of ids ?? ["a"]) g.give(id, counts);
+  for (const id of ids ?? ["a"]) g.dress(id, counts);
   g.step();
+  return g;
+};
+/** Alles liegt in der Tasche, angezogen ist nichts. */
+const packed = (counts: Record<ItemId, number>, ids?: readonly string[]) => {
+  const g = start({}, ids);
+  for (const id of ids ?? ["a"]) g.give(id, counts);
   return g;
 };
 const NOTHING = { head: null, chest: null, legs: null, feet: null, air: null, light: null };
@@ -30,15 +36,21 @@ describe("Die sechs Plätze", () => {
     expect(start({}).focus().outfit).toEqual(NOTHING);
   });
 
-  it("füllen sich von selbst, solange man nichts anderes sagt", () => {
-    expect(start({ cap: 1, jacket: 1, trousers: 1, boots: 1 }).focus().outfit).toEqual({ ...NOTHING, head: "cap", chest: "jacket", legs: "trousers", feet: "boots" });
+  it("bleiben leer, bis man etwas anzieht", () => {
+    const g = packed({ cap: 1, jacket: 1, trousers: 1, boots: 1, tank: 1 });
+    g.run(1);
+    expect(g.focus().outfit).toEqual(NOTHING);
+    expect(g.player().maxAirSeconds).toBe(30);
+    for (const item of ["cap", "jacket", "trousers", "boots"]) g.command("a", { type: "wear", item });
+    expect(g.focus().outfit).toEqual({ ...NOTHING, head: "cap", chest: "jacket", legs: "trousers", feet: "boots" });
   });
 
   it("nehmen auf Befehl etwas anderes auf, das Alte bleibt in der Tasche", () => {
-    const g = start({ jacket: 1, coat: 1 });
-    expect(g.focus().outfit?.chest).toBe("coat");
+    const g = packed({ jacket: 1, coat: 1 });
+    g.command("a", { type: "wear", item: "coat" });
     g.command("a", { type: "wear", item: "jacket" });
     expect(g.focus().outfit?.chest).toBe("jacket");
+    expect(g.player().inventory.slots?.filter(Boolean)).toEqual([{ item: "coat", count: 1 }]);
     expect(g.counts()).toEqual({ jacket: 1, coat: 1 });
   });
 
@@ -76,18 +88,20 @@ describe("Die sechs Plätze", () => {
   });
 
   it("geben her, was nicht mehr da ist", () => {
-    const g = start({ jacket: 1, coat: 1 });
-    g.command("a", { type: "wear", item: "jacket" });
+    const g = start({ jacket: 1 });
     g.give("a", { coat: 1 });
-    expect(g.focus().outfit?.chest).toBe("coat");
+    expect(g.focus().outfit?.chest).toBeNull();
+    g.step();
+    expect(g.focus().outfit?.chest).toBeNull();
   });
 });
 
 describe("Frisch Gecraftetes", () => {
-  it("kommt an einen leeren Platz, auch wenn man dort etwas abgelegt hat", () => {
-    const g = start({ jacket: 1, chalk: 1 });
-    g.command("a", { type: "takeOff", slot: "chest" });
+  it("liegt in der Tasche, bis man es anzieht", () => {
+    const g = start({ chalk: 1 });
     g.command("a", { type: "craft", recipe: "coat" });
+    expect(g.focus().outfit?.chest).toBeNull();
+    g.command("a", { type: "wear", item: "coat" });
     expect(g.focus().outfit?.chest).toBe("coat");
   });
 
@@ -105,16 +119,17 @@ describe("Frisch Gecraftetes", () => {
 
   it("lässt bei der Luft das Bessere an", () => {
     const g = start({ tank: 1, chalk: 1 });
-    g.command("a", { type: "wear", item: "tank" });
     g.command("a", { type: "craft", recipe: "bottle" });
     g.step();
     expect(g.player().maxAirSeconds).toBe(55);
   });
 
-  it("ersetzt bei der Luft das Schlechtere", () => {
+  it("ersetzt auch bei der Luft nichts von selbst", () => {
     const g = start({ bottle: 1, chalk: 1 });
-    g.command("a", { type: "wear", item: "bottle" });
     g.command("a", { type: "craft", recipe: "tank" });
+    g.step();
+    expect(g.player().maxAirSeconds).toBe(40);
+    g.command("a", { type: "wear", item: "tank" });
     g.step();
     expect(g.player().maxAirSeconds).toBe(55);
   });
@@ -192,7 +207,7 @@ describe("Schutz und Wirkung", () => {
   const met = (counts: Record<ItemId, number>, x: number, facing: "left" | "right" = "left") => {
     const species = testSpecies.map((def) => ({ ...def, sight: 10 }));
     const g = fight([stranded("crab", x, 4, { facing })], { ...dressed(fightContent(FLOOR, { x: 10, y: 3 })), species });
-    g.give("a", { ...g.counts(), ...counts });
+    g.dress("a", { ...g.counts(), ...counts });
     return g;
   };
   const lostTo = (counts: Record<ItemId, number>) => {

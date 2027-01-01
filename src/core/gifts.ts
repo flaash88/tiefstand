@@ -1,6 +1,6 @@
 import type { EncounterState, GameContent, GameState, ItemStack, ObjectId, PlayerState, StrandedObject, Vec2 } from "../contracts";
-import { gather } from "./bundles";
-import { emit, updateProgress, type Step } from "./step";
+import { find } from "./carrying";
+import { updateProgress, type Step } from "./step";
 import { bonusOf } from "./stranded";
 import type { World } from "./world";
 
@@ -59,8 +59,7 @@ function isAt({ tuning }: GameContent, { position }: PlayerState, { x, y }: Vec2
 function collect(step: Step, { spawn, item, count, position: at }: Gift): void {
   for (const { id, presence } of step.state.players) {
     if (presence === "gone") continue;
-    gather(step, id, { item, count });
-    emit(step, "itemCollected", { player: id, item, count, source: "gift", at });
+    find(step, id, { item, count }, { source: "gift", at });
   }
   const { day } = step.state.clock;
   const encounters = (step.state.progress.encounters ?? []).map((encounter) =>

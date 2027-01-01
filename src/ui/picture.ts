@@ -1,6 +1,5 @@
 import { TILE_SIZE, type ArtProvider, type GameHandle, type MapObject, type PlayerFocus, type PlayerState, type Vec2 } from "../contracts";
 import { isInReach, isPresentFor } from "../core/objects";
-import type { World } from "../core/world";
 
 interface Area {
   readonly left: number;
@@ -52,9 +51,7 @@ export function sightBeside(
   if (!aim || player.blackout || player.sleep || aimedObject || nearbyTile?.isAimed || nearbyStorage?.isAimed) return null;
   if (state.placed?.some(({ x, y }) => x === Math.floor(aim.x) && y === Math.floor(aim.y))) return null;
   const { objects } = content.map;
-  // Für die Reichweite fragt der Kern nur, was fest ist. Das weiß auch `WorldView`.
-  const solid = world as World;
   const nearby = objects.find(({ id }) => id === nearbyObject);
   if (nearby && isOnPicture(nearby, aim)) return null;
-  return objects.find((object) => object.kind === "prop" && object.usable && isInReach(content, solid, player, object) && isPresentFor(state, player, object) && isOnPicture(object, aim)) ?? null;
+  return objects.find((object) => object.kind === "prop" && object.usable && isInReach(content, world, player, object) && isPresentFor(state, player, object) && isOnPicture(object, aim)) ?? null;
 }
