@@ -12,10 +12,12 @@ import {
   type SwimGaze,
   type TileDef,
   type Vec2,
+  type WornClothes,
 } from "../contracts";
 import type { LocateWorld, ScreenRect } from "../contracts/modules";
 import { isHeadUnderWater } from "../core/movement";
 import type { GameSession } from "../core/soloSession";
+import { outfitOf } from "../core/clothes";
 import { drynessOf } from "../core/water";
 import { createWorld } from "../core/world";
 import { BundleLayer } from "./BundleLayer";
@@ -27,6 +29,7 @@ import { createJumpCamera, keepInView } from "./jumpCamera";
 import { drowsiness } from "../core/sleeping";
 import { createCurtain } from "./curtain";
 import { DEPTH } from "./depth";
+import { createDressing } from "./dressing";
 import { frameOf, guiseOf, likelyGuises } from "./fight/figureAction";
 import { FightLayer } from "./fight/FightLayer";
 import { createFigureLook, type FigureLook } from "./figureLook";
@@ -61,6 +64,8 @@ interface Figure {
   middle: Vec2 | null;
   /** Für diese Ausrüstung ist schon alles zum Malen vorgemerkt. */
   prepared: NonNullable<PlayerState["fighter"]>["equipment"] | null;
+  /** Für diese Kleidung sind die Bilder da. */
+  wears: WornClothes | undefined;
 }
 
 /** Hält einen Bildrand innerhalb der Welt, die von Feld `from` bis vor Feld `to` reicht. */
@@ -77,6 +82,7 @@ export class WorldScene extends Phaser.Scene {
   private readonly pointerWatch = createPointerWatch();
   private readonly gazes = createGazes();
   private readonly ahead = createAhead();
+  private readonly dressing = createDressing();
   /** Linke obere Ecke des Bilds in Bildpunkten der Welt. */
   private corner = { x: 0, y: 0 };
   private previousPlayers: readonly PlayerState[] = [];
@@ -348,21 +354,23 @@ export class WorldScene extends Phaser.Scene {
       const dodge = player.fighter?.action?.kind === "dodge" ? player.fighter.action : null;
       // Wer ohne Richtung ausweicht, springt von der Maus weg und dreht sich dabei um.
       sprite.setVisible(player.presence !== "gone").setFlipX((dodge?.direction ?? player.facing) === "left");
-      this.prepare(figure, player);
+      const where = player.pose === "swim" ? "swims" : isHeadUnderWater(player, this.session.world, tuning) ? "under" : "dry";
+      const clothes = this.dressing.of(player.id, outfitOf(this.session.content, player, this.session.world), where, this.seconds);
+      this.prepare(figure, player, clothes.wears);
       const gaze = this.gazeOf(player, middle);
-      const swimming = { ...(breathless && { breathless }), ...(gaze && { gaze }) };
+      const swimming = { ...(breathless && { breathless }), ...(gaze && { gaze }), ...(clothes.wears && { wears: clothes.wears }) };
       const bed = lyingAt(this.session.content.map.objects, player);
       sprite.setAngle(bed ? -90 : 0).setCrop();
       if (bed) {
         // Auf dem Rücken: aufrecht gemalt, mit dem Gesicht nach oben hingelegt.
-        const pictures = look.standing("idle", {});
+        const pictures = look.standing("idle", clothes);
         sprite.setFlipX(false).setOrigin(0.5, 1).setPosition(this.snap(bed.x * TILE_SIZE), this.snap(bed.y * TILE_SIZE)).setTexture(pictures.textureAt(0));
         // Der Rücken ist links im Bild. Was dort über den Boden hinausginge, fällt weg.
         const hidden = Math.max(0, sprite.width / 2 - Math.round((bed.floor - bed.y) * TILE_SIZE));
         sprite.setCrop(hidden, 0, sprite.width - hidden, sprite.height);
       } else if (posture.kind === "standing") {
         const { pose } = posture;
-        const guise = pose === "swim" ? swimming : guiseOf(now, { breathless, backward: isMovingBackward(player), pose });
+        const guise = pose === "swim" ? swimming : { ...guiseOf(now, { breathless, backward: isMovingBackward(player), pose }), ...clothes };
         const pictures = look.standing(pose, guise);
         sprite
           .setOrigin(0.5, 1)
@@ -373,15 +381,18 @@ export class WorldScene extends Phaser.Scene {
         sprite.setOrigin(0.5, 0.5).setPosition(this.snap(middle.x + this.fight.lungeOf(player)), middle.y).setTexture(texture ?? "");
       }
       this.fight.follow(player, sprite, feet, seconds);
+      // Erst jetzt zeigt die Figur das neue Bild, vorher hing sie noch am alten.
+      if (figure.wears !== clothes.wears) look.keepOnly(clothes.wears);
+      figure.wears = clothes.wears;
     }
   }
 
-  /** Merkt zum Vorausmalen vor, was mit der Ausrüstung gleich zu sehen sein kann. */
-  private prepare(figure: Figure, player: PlayerState): void {
+  /** Merkt zum Vorausmalen vor, was mit Ausrüstung und Kleidung gleich zu sehen sein kann. */
+  private prepare(figure: Figure, player: PlayerState, wears: WornClothes | undefined): void {
     const equipment = player.fighter?.equipment;
-    if (!equipment || equipment === figure.prepared) return;
+    if (!equipment || (equipment === figure.prepared && wears === figure.wears)) return;
     figure.prepared = equipment;
-    figure.look.prepare(likelyGuises(this.session.content, player));
+    figure.look.prepare(likelyGuises(this.session.content, player, wears));
   }
 
   /** Beim Schwimmen folgt der Kopf der Maus, so lange wie an Land die ganze Figur. `middle` in Bildpunkten der Welt. */
@@ -419,9 +430,9 @@ export class WorldScene extends Phaser.Scene {
   private createFigures(): void {
     const { state, localPlayer } = this.session;
     state.players.forEach(({ id }, slot) => {
-      const look = createFigureLook(this.art, { slot, local: id === localPlayer }, (key, image) => addTexture(this.textures, key, image));
+      const look = createFigureLook(this.art, { slot, local: id === localPlayer }, (key, image) => addTexture(this.textures, key, image), (key) => this.textures.remove(key));
       const sprite = this.stage.put(this.add.image(0, 0, look.standing("idle", {}).textureAt(0)).setOrigin(0.5, 1), DEPTH.figures);
-      this.figures.set(id, { sprite, look, middle: null, prepared: null });
+      this.figures.set(id, { sprite, look, middle: null, prepared: null, wears: undefined });
     });
     this.placeFigures(1, 0);
   }

@@ -161,7 +161,7 @@ describe("Haltung im Wasser", () => {
 
 describe("Haltung am Meeresboden", () => {
   const content = loadContent();
-  const look = createFigureLook(art, { slot: 0, local: true }, () => {});
+  const look = createFigureLook(art, { slot: 0, local: true }, () => {}, () => {});
   type Part = readonly [seconds: number, input: Partial<InputFrame>];
 
   interface Conditions {

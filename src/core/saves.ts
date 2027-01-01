@@ -55,9 +55,11 @@ import {
   type TalkState,
   type TilePos,
   type WedgeState,
+  type WornState,
 } from "../contracts";
 import { fullHealth, homeOf, sectionOf, setupOf } from "./bossState";
 import { fitBundles } from "./bundles";
+import { fitWorn } from "./clothes";
 import { fitFighter } from "./fighter";
 import { isBlock } from "./chart";
 import { clamp, lastTile } from "./geometry";
@@ -138,6 +140,7 @@ function fitToContent(state: GameState, content: GameContent, worldOf: (state: G
       ...(isStuck(player) && { position: spawnPoint(content.map), velocity: { x: 0, y: 0 }, talk: null, trail: [] }),
       inventory: fitItems(player.inventory),
       ...(player.fighter && { fighter: fitFighter(content, player.fighter) }),
+      ...(player.worn && { worn: fitWorn(content, player.worn) }),
       ...(player.hotbar && { hotbar: fitHotbar(player.hotbar) }),
       ...(player.gathered && { gathered: fitItems(player.gathered) }),
       selectedPlaceable: player.selectedPlaceable !== null && items.has(player.selectedPlaceable) ? player.selectedPlaceable : null,
@@ -314,6 +317,7 @@ const isFighter = shape<FighterState>({
   difficulty: oneOf("gentle", "normal", "harsh"),
 });
 
+const isWorn = orMissing(orNull(isText));
 const isPlayer = shape<PlayerState>({
   id: oneOf(SOLO_PLAYER),
   presence: oneOf("here"),
@@ -331,6 +335,9 @@ const isPlayer = shape<PlayerState>({
     ),
   ),
   fighter: orMissing(isFighter),
+  worn: orMissing(
+    shape<WornState>({ head: isWorn, chest: isWorn, legs: isWorn, feet: isWorn, fins: isWorn, air: isWorn, light: isWorn }),
+  ),
   restPlace: orMissing(orNull(isText)),
   resting: orMissing(orNull(isText)),
   sleep: orMissing(orNull(shape<SleepState>({ in: isText, isBed: isFlag, until: orMissing(oneOf("morning", "evening")), seconds: isPositiveOrZero }))),

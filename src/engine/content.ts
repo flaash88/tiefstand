@@ -1,4 +1,5 @@
 import items from "../../content/gegenstaende.json";
+import clothing from "../../content/kleidung.json";
 import tiles from "../../content/kacheln.json";
 import map from "../../content/karten/riff.json";
 import arena from "../../content/karten/riff-arena.json";
@@ -15,12 +16,15 @@ import questTexts from "../../content/texte/quests.json";
 import voices from "../../content/texte/stimmen.json";
 import type {
   BossFile,
+  ClothingFile,
   DialogFile,
   GameContent,
+  ItemDef,
   ItemFile,
   MapFile,
   QuestFile,
   RadioFile,
+  RecipeDef,
   RecipeFile,
   SpeciesFile,
   TileFile,
@@ -39,6 +43,14 @@ export function loadWorld(): GameContent {
   return { ...content, map: joinSections([content.map, ...MORE_SECTIONS], SKY_ROWS) };
 }
 
+/** Aus jedem Teil in `kleidung.json` werden ein Gegenstand und sein Rezept. */
+function tailor({ station, pieces }: ClothingFile): { readonly items: readonly ItemDef[]; readonly recipes: readonly RecipeDef[] } {
+  return {
+    items: pieces.map(({ cost: _cost, ...piece }) => ({ ...piece, kind: "clothing" })),
+    recipes: pieces.map(({ id, cost }) => ({ id, station: "harbor", needs: station, group: "clothing", cost, result: { item: id, count: 1 } })),
+  };
+}
+
 /**
  * Die Inhalte, wie sie in ihren Dateien stehen. Die Karte ist hier nur das Riff.
  *
@@ -46,10 +58,13 @@ export function loadWorld(): GameContent {
  * Ob die Dateien wirklich zum Format passen, prüfen die Tests aus K2.
  */
 export function loadContent(): GameContent {
+  const clothes = tailor(clothing as unknown as ClothingFile);
+  const crafting = recipes as RecipeFile;
   return {
     tiles: (tiles as TileFile).tiles,
-    items: (items as ItemFile).items,
-    ...(recipes as RecipeFile),
+    items: [...(items as ItemFile).items, ...clothes.items],
+    ...crafting,
+    recipes: [...crafting.recipes, ...clothes.recipes],
     ...(species as SpeciesFile),
     ...(bosses as unknown as BossFile),
     tuning: tuning as TuningFile,

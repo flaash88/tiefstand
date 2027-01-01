@@ -62,7 +62,7 @@ function reachable(step: Step, player: PlayerState, id: PlacedId): StorageState 
 const isAmount = (count: number) => Number.isInteger(count) && count > 0;
 
 /** Werkzeug, Waffen und Hilfsmittel bleiben bei der Figur: Davon hat jeder nur eines. */
-export const isStorable = ({ items }: GameContent, id: ItemId) => items.some((item) => item.id === id && item.kind !== "tool" && item.kind !== "weapon" && item.kind !== "gadget");
+export const isStorable = ({ items }: GameContent, id: ItemId) => items.some((item) => item.id === id && item.kind !== "tool" && item.kind !== "weapon" && item.kind !== "gadget" && item.kind !== "clothing");
 
 function putIn(step: Step, player: PlayerState, storage: StorageState, items: readonly ItemStack[]): CommandFailure | null {
   const left = useUp(player, items);

@@ -19,7 +19,7 @@ function lookOf(drawn: Parameters<typeof createFigureLook>[0]) {
   const look = createFigureLook(drawn, { slot: 1, local: true }, (key, image) => {
     expect(textures.has(key)).toBe(false);
     textures.set(key, image);
-  });
+  }, (key) => textures.delete(key));
   return { look, textures };
 }
 
@@ -106,5 +106,45 @@ describe("Bilder einer Figur", () => {
     look.lying("up", { gaze: "back" });
     look.turning("down", { gaze: "up" }, 0.5);
     expect(textures.size).toBe(size);
+  });
+
+  describe("mit Kleidung", () => {
+    const wears = { head: "sailcloth-cap", chest: "sailcloth-jacket" };
+
+    it("sind nach dem Umziehen nie die alten, trocken wie nass", () => {
+      const { look } = lookOf(art);
+      const guises = [{}, { wears }, { wears: { head: "sailcloth-cap" } }, { wears: { chest: "sailcloth-jacket" } }, { wears, soaked: true }];
+      expect(new Set(guises.map((guise) => look.standing("run", guise).textureAt(0))).size).toBe(guises.length);
+      expect(new Set(guises.map((guise) => look.lying("level", guise)?.textureAt(0))).size).toBe(guises.length);
+      expect(new Set(guises.map((guise) => look.turning("up", guise, 0.5))).size).toBe(guises.length);
+    });
+
+    it("entstehen vorgemerkt auch fürs Schwimmen in jeder Lage", () => {
+      const { look, textures } = lookOf(art);
+      look.prepare([{ pose: "swim", guise: { wears, gaze: "up" } }]);
+      for (let i = 0; i < 7; i++) look.paintNext();
+      const { size } = textures;
+      look.standing("swim", { wears, gaze: "up" });
+      for (const heading of ["level", "up", "down"] as const) {
+        look.lying(heading, { wears, gaze: "up" });
+        look.turning(heading, { wears, gaze: "up" }, 0.5);
+      }
+      expect(textures.size).toBe(size);
+    });
+
+    it("machen Platz, sobald man etwas anderes trägt, und entstehen dann neu", () => {
+      const { look, textures } = lookOf(art);
+      const bare = textures.size;
+      const old = look.standing("run", { wears, soaked: true });
+      const next = { wears: { chest: "sailcloth-jacket" } };
+      look.prepare([{ pose: "run", guise: next }]);
+      look.paintNext();
+      look.keepOnly(next.wears);
+      expect(textures.has(old.textureAt(0))).toBe(false);
+      expect(textures.size).toBe(bare + look.standing("run", next).count);
+      expect(textures.has(look.standing("run", { wears, soaked: true }).textureAt(0))).toBe(true);
+      look.keepOnly(undefined);
+      expect(textures.size).toBe(bare);
+    });
   });
 });
