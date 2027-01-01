@@ -288,3 +288,5 @@ html[data-cursor="none"] { cursor: none; }
   #ui[data-controls="keys"][data-size="large"] :is(.quests.led .quest:not(.chosen), .quests:not(.led) .quest ~ .quest) p { display: none; }
 }
 #ui[data-controls="keys"] .volume { min-height: 38px; }
+/* Der Maus genügt weniger Höhe als einem Finger. So passt auch der letzte Knopf noch ins Bild. */
+#ui[data-controls="keys"] .volume input { margin-block: -6px; }

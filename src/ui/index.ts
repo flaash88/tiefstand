@@ -10,6 +10,7 @@ import { isPracticeRoom } from "../engine/practice/practiceRoom";
 import { isTestWorld } from "../engine/testWorld";
 import { createBossbar } from "./bossbar";
 import { createBreath } from "./breath";
+import { createCalm, createCalmPanel } from "./calm";
 import { createChalk, createChalkLine } from "./chalk";
 import { createChart } from "./chart";
 import { createChest } from "./chest";
@@ -18,14 +19,14 @@ import { createDesk } from "./desk";
 import { createDialog } from "./dialog";
 import { button, el, onTap, pixelArt, setText, setVar } from "./dom";
 import { createDot } from "./dot";
-import { toggleFullscreen } from "./fullscreen";
-import { createAlarm, usesGadget } from "./fight";
+import { listenForFullscreen } from "./fullscreen";
+import { createAlarm, rightClick, usesGadget } from "./fight";
 import { createGuide } from "./guide";
 import { createHands } from "./hands";
 import { createHints, type Hand } from "./hints";
 import { createHotbar } from "./hotbar";
 import { createHud } from "./hud";
-import { createIntro } from "./intro";
+import { createIntro, type Intro } from "./intro";
 import { createKeyboard } from "./keyboard";
 import { mountLettering } from "./lettering";
 import { createLifebars } from "./lifebars";
@@ -48,7 +49,7 @@ import { createPrompt } from "./prompt";
 import { createQuestList } from "./quests";
 import { createRadio, createRadioWindow } from "./radio";
 import { createReadback } from "./readback";
-import { createRotateHint } from "./rotate";
+import { createRotateHint, type RotateHint } from "./rotate";
 import { createSavedSign } from "./savedsign";
 import { createSavePanel } from "./saves";
 import { createSizePanel } from "./size";
@@ -81,7 +82,7 @@ const isArmed = ({ fighter }: PlayerState) => fighter !== undefined && fighter.h
 export { mountStart } from "./start";
 
 /** Maus, Tastatur, Daumenstick und Knöpfe liefern dieselbe Eingabe. Anzeige und Fenster lesen nur, was im Zustand steht. */
-export const mountUi: MountUi = (root, game, saves, _display, sound, locate, worldShown) => {
+export const mountUi: MountUi = (root, game, saves, display, sound, locate, worldShown) => {
   const { content } = game;
   const page = document.documentElement;
   const listeners = new AbortController();
@@ -117,10 +118,11 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
   const hands = createHands(game);
   const hotbar = createHotbar(game, tooltip, hands, notes.show);
   const trajectory = createTrajectory(locate);
-  const lifebars = createLifebars(game, locate);
+  const calm = createCalm(() => localStorage, () => window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const lifebars = createLifebars(game, calm, locate);
   const chalk = createChalk(game);
   const chalkLine = createChalkLine(chalk, game, locate);
-  const bossbar = createBossbar(game);
+  const bossbar = createBossbar(game, calm);
 
   const useTouch = (next: boolean) => {
     if (isTouch() === next && root.dataset.controls) return;
@@ -175,8 +177,12 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
     closeSide();
     tooltip.hide();
   });
+  let intro: Intro | null | undefined;
+  let rotate: RotateHint | undefined;
+  /** Was das Spiel anhält und sich dabei selbst zeigt. Solange hier noch gebaut wird, ist offen, ob die Eröffnung kommt. */
+  const isHeld = () => chart.isOpen() || rotate === undefined || rotate.isCovering() || Boolean(intro?.isOpen());
   const volume = sound ? createVolumePanel(sound) : null;
-  const pause = createPauseMenu(game, quests.pauseNode, createReadback(game, memory, radio.unheard), savePanel, volume, createSizePanel(root, signal), chart.isOpen, () => {
+  const pause = createPauseMenu(game, quests.pauseNode, createReadback(game, memory, radio.unheard), savePanel, volume, createSizePanel(root, signal), createCalmPanel(root, calm, display), isHeld, () => {
     tooltip.hide();
     releaseAll();
   });
@@ -187,7 +193,7 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
   onTap(bagButton, () => (isTouch() ? bag.open() : desk.toggle("craft")));
   const chartButton = button("square chart-button", texts.chart.open, pixelArt(drawChartSign(), 2), el("kbd", "", texts.chart.key));
   onTap(chartButton, toggleChart);
-  const menuButton = button("square menu-button", texts.pause.menu, pixelArt(drawMenu(), 2), el("kbd", "", "Esc"));
+  const menuButton = button("square menu-button", texts.pause.menu, pixelArt(drawMenu(), 2), el("kbd", "", texts.bag.closeKey));
   onTap(menuButton, () => pause.open());
 
   let steeredWith: Exclude<Hand, "touch"> = "letters";
@@ -203,18 +209,15 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
 
   const isOnPicture = createPictures(art);
   /**
-   * Zeigt die Maus auf ein Ding? Auf seinem Feld weiß es das Spiel. Vor dem nächsten zählt auch, was von seinem Bild
-   * übersteht, aber nur, wo sich nichts bauen oder abbauen lässt.
+   * Zeigt die Maus auf ein Ding, das ein Rechtsklick benutzt? Auf seinem Feld weiß es das Spiel. Vor dem nächsten zählt auch, was von
+   * seinem Bild übersteht.
    */
-  const pointsAtObject = ({ aimedObject, nearbyObject, nearbyTile, nearbyStorage, targetTile }: PlayerFocus) => {
-    if (aimedObject || nearbyTile?.isAimed || nearbyStorage?.isAimed) return true;
-    if (targetTile) return false;
-    const aim = ownPlayer(game).control.lastInput.aim;
-    const nearby = nearbyObject === null ? undefined : objects.get(nearbyObject);
-    return Boolean(aim && nearby && isOnPicture(nearby, aim));
+  const usesObject = (focus: PlayerFocus) => {
+    const player = ownPlayer(game);
+    const { aim } = player.control.lastInput;
+    const nearby = focus.nearbyObject === null ? undefined : objects.get(focus.nearbyObject);
+    return rightClick(player, focus, () => Boolean(aim && nearby && isOnPicture(nearby, aim))) === "interact";
   };
-  /** Mit einer Waffe in der Hand gehört die rechte Taste dem Hilfsmittel, egal was dahinter steht. */
-  const usesObject = (focus: PlayerFocus) => !usesGadget(ownPlayer(game).fighter) && pointsAtObject(focus);
   const mouse = createMouse(window, {
     now: () => performance.now(),
     presses,
@@ -226,6 +229,7 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
     },
     onUse: () => useTouch(false),
   });
+  listenForFullscreen(window, signal);
   const keyboard = createKeyboard(window, {
     presses,
     talk: (event) => {
@@ -242,7 +246,6 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
     toggleChart,
     close: () => (isSideOpen() ? closeSide() : pause.open()),
     pickSlot: hotbar.pick,
-    toggleFullscreen,
     eat: hotbar.eat,
     now: () => performance.now(),
     onUse: () => useTouch(false),
@@ -265,8 +268,8 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
     mouse.release();
     presses.releaseAll();
   }
-  const intro = createIntro({ game, root, toggleFullscreen, onDone: releasePointers, sound, locate, worldShown });
-  const rotate = createRotateHint(game, releaseAll);
+  intro = createIntro({ game, root, onDone: releasePointers, sound, locate, worldShown });
+  rotate = createRotateHint(game, releaseAll);
   const loading = createLoading(root, worldShown?.then(() => intro?.ready), signal, () => {
     // Geklickt hat bisher niemand auf etwas, das er sah. Laufen und Zielen gelten weiter.
     mouse.release();
@@ -589,7 +592,7 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
       loot.destroy();
       notes.destroy();
       lifebars.destroy();
-      rotate.destroy();
+      rotate?.destroy();
       root.classList.remove("chart-open", "sea-sinks", "fighting", "no-world", "opening");
       delete page.dataset.cursor;
       root.replaceChildren();
