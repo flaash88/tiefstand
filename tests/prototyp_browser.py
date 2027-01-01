@@ -202,27 +202,11 @@ class Game:
         intro = self.button(".intro")
         expect(intro).to_be_visible(timeout=60000)
         expect(intro.locator("h1")).to_have_count(0)
-        forward = intro.locator(".choice")
-        pages = []
-        for _ in range(8):
-            tide = intro.evaluate("n=>n.style.getPropertyValue('--tide')")
-            pages.append(tide)
-            last = not intro.locator(".skip").is_visible()
-            if self.mobile:
-                self.tap(forward)
-            else:
-                self.page.keyboard.press("e")
-            if last:
-                break
-            self.page.wait_for_function(
-                "old=>document.querySelector('.intro')?.style.getPropertyValue('--tide')!==old",
-                arg=tide,timeout=45000,polling=100,
-            )
-        expect(intro).to_be_hidden(timeout=60000)
+        expect(intro.locator(".intro-film")).to_be_visible(timeout=90000)
+        expect(intro).to_be_hidden(timeout=180000)
         self.wait("s.tick>5", 60000)
-        assert len(set(pages)) >= 4, pages
         self.record_events()
-        self.report("Einleitung vollständig weitergeblättert.")
+        self.report("Eröffnung bis zum Start im Haus angesehen.")
 
     def use(self, name):
         key=json.dumps(name)
@@ -274,7 +258,7 @@ class Game:
             self.page.keyboard.press("c")
         panel = ".bag" if self.mobile else ".desk"
         row = self.button(f"{panel} [data-recipe='{recipe}']" + (" .make" if self.mobile else ""))
-        make = row if self.mobile else self.button(f"{panel} .make")
+        make = row if self.mobile else self.button(f"{panel} .act .make:visible")
         crafted = f"k3Events.filter(e=>e.type==='itemCrafted' && e.recipe==={json.dumps(recipe)}).length"
         previous = self.page.evaluate(crafted)
         if not self.mobile:
@@ -283,7 +267,7 @@ class Game:
             expect(make).to_be_enabled()
             self.tap(make)
             self.wait(f"{crafted}==={previous+i+1}")
-        self.tap(self.button(f"{panel} header .square"))
+        self.tap(self.button(f"{panel} header .square:visible"))
 
     def back_to_harbor(self):
         self.move(1, -1, "p.position.x>48.1 && p.position.y<10.5")
