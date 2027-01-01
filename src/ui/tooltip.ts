@@ -5,7 +5,7 @@ const EDGE = 8;
 
 export interface Tooltip {
   readonly node: HTMLElement;
-  /** Zeigt den Hinweis, solange die Maus darüber steht oder der Knopf mit der Tastatur gewählt ist. */
+  /** Zeigt den Hinweis, solange die Maus darüber steht oder der Knopf mit der Tastatur gewählt ist. Ohne Inhalt bleibt er weg. */
   attach(anchor: HTMLElement, content: () => readonly HTMLElement[]): void;
   /** Schreibt den offenen Hinweis neu, etwa nach dem Herstellen. */
   refresh(): void;
@@ -20,8 +20,10 @@ export function createTooltip(): Tooltip {
 
   const refresh = () => {
     if (!shown) return;
-    node.replaceChildren(...shown.content());
-    node.classList.remove("hidden");
+    const content = shown.content();
+    node.replaceChildren(...content);
+    node.classList.toggle("hidden", content.length === 0);
+    if (content.length === 0) return;
     const { left, right, top, bottom, width } = shown.anchor.getBoundingClientRect();
     const { offsetWidth, offsetHeight } = node;
     // Am liebsten darüber, sonst darunter, passt beides nicht, dann daneben.
