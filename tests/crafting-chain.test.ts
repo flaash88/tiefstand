@@ -14,9 +14,8 @@ const fittings = ["limestone-wall", "wood-wall", "door", "railing", "lantern", "
 // Ein Durchgang mit leerer Tasche, ohne nachwachsende oder mehrfach gezählte Funde.
 const beforeSluice = ["ladder", "pickaxe", "air-pouch", "plank-platform", "sluice-bracket"];
 const beforeCombat = ["reef-block", "boat-hook", "salt-hammer", "harpoon", "bucket", "rest-place", "algae-soup"];
+const afterCombat = ["ledge-clamp", "deflector-wedge"];
 const futureUses = {
-  "shell-shard": "Haken und Hammer verbessern, Panzerjacke braucht Eisen und ihre Rezepte",
-  "crab-claw": "Scharfer Krebs braucht Moorkraut, Klammern und Haken kommen mit der Einrichtung",
   "venom-sac": "Köder für große Fische braucht Angeln, später Verbesserung in der Esse",
 };
 
@@ -26,7 +25,7 @@ describe.each(players)("Materialkette im Riff, $mode", ({ ids }) => {
   it("bezahlt jedes Rezept und die Schleuse aus den Funden des richtigen Abschnitts", () => {
     const game = testGame(reef, ids);
     expect(game.counts()).toEqual({});
-    expect(reef.recipes.map(({ id }) => id).toSorted()).toEqual([...beforeSluice, ...beforeCombat, ...fittings].toSorted());
+    expect(reef.recipes.map(({ id }) => id).toSorted()).toEqual([...beforeSluice, ...beforeCombat, ...afterCombat, ...fittings].toSorted());
 
     const gathered = new Set<string>();
     const tiles = new Map(reef.tiles.map((tile) => [tile.id, tile]));
@@ -92,6 +91,9 @@ describe.each(players)("Materialkette im Riff, $mode", ({ ids }) => {
     game.give("a", { ...game.counts(), salt: 1 });
     for (const id of beforeCombat) craft(id);
     for (const id of fittings) craft(id);
+    // K11 prüft separat, dass die beiden Stücke aus echten Begegnungen kommen.
+    game.give("a", { ...game.counts(), "crab-claw": 1, "shell-shard": 1 });
+    for (const id of afterCombat) craft(id);
     const beforeMealAir = game.player().airSeconds;
     game.command("a", { type: "eat", item: "algae-soup" });
     game.run(1.3 + reef.tuning.air.refillSeconds);

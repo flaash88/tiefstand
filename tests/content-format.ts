@@ -147,9 +147,10 @@ const attack = tagged("kind", {
   strike: { around: bool, pulls: bool, breaksCrust: bool, knocksDown: bool, wide: bool, counters: shape({}, { wetThrowFactor: positive }) },
   shot: { close: shape({ within: positive, factor: ratio }), leashSeconds: positive },
 });
-const pour = shape({
-  kind: oneOf("pour"), charges: count, windupSeconds: positive, recoverSeconds: zeroOrMore,
-  fillSeconds: positive, reach: positive, width: positive,
+const gadgetUse = tagged("kind", {
+  pour: { charges: count, windupSeconds: positive, recoverSeconds: zeroOrMore, fillSeconds: positive, reach: positive, width: positive },
+  clamp: { holdSeconds: positive, ropeLength: positive, descendSpeed: positive },
+  wedge: { reach: positive, raiseSeconds: positive },
 });
 const foodBoost = shape({ seconds: positive }, { airBonusSeconds: positive, damageFactor: positive });
 const species = shape({
@@ -214,7 +215,7 @@ export const formats: Readonly<Record<string, Check>> = {
     material: {}, tool: {}, placeable: { places: checkId },
     fixture: { sets: oneOf("restPlace", "pump", "storage") },
     weapon: { slot: oneOf("melee", "ranged"), light: attack, heavy: attack },
-    gadget: { use: pour }, food: { heals: positive, eatSeconds: positive },
+    gadget: { use: gadgetUse }, food: { heals: positive, eatSeconds: positive },
   }, { id: checkId }, {}, { tool: { miningPower: zeroOrMore, airBonusSeconds: zeroOrMore }, placeable: { mirrored: checkId }, fixture: { takeSeconds: positive }, food: { boost: foodBoost } }), 1) }),
   "rezepte.json": shape({
     recipes: list(shape({ id: checkId, station: oneOf("anywhere", "harbor"), cost: list(stack), result: stack }, {

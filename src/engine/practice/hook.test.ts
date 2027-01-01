@@ -6,7 +6,7 @@ import { loadWorld } from "../content";
 import { createPractice, ROOM, withPracticeRoom } from "./practiceRoom";
 
 const content = withPracticeRoom(loadWorld(), "?kampf");
-const mixed = ROOM.bouts.length - 1;
+const mixed = ROOM.bouts.findIndex(({ id }) => id === "all");
 
 /** Ein schwerer Zug mit den echten Zahlen des Spiels an einem Tier, das 2,7 Felder vor der Figur am Boden sitzt. */
 function pullOnce(species: string, wetSeconds: number) {
