@@ -13,8 +13,9 @@ const LAST_MOMENT = 0.15;
 /** Wer aufpasst, holt nicht mehr aus, sobald ein Tier schon so lange ankündigt. */
 const WATCHFUL = 0.25;
 
-/** `dodges`: Sie weicht jedem angekündigten Angriff aus. Sonst haut sie nur drauf. */
-function playBout(index: number, dodges = false) {
+/** true spielt die bisherige K17-Probe. "aimed" stellt die Antwort auf Krabbe und Seestern um. */
+function playBout(index: number, dodges: boolean | "aimed" = false) {
+  const aimed = dodges === "aimed";
   const bout = ROOM.bouts[index];
   if (!bout) throw new Error(`Lage ${index + 1} fehlt im Übungsraum`);
   const practice = createPractice(content);
@@ -34,6 +35,15 @@ function playBout(index: number, dodges = false) {
   session.events.on("strandedHit", (hit) => {
     const life = strandedOf(session.state).find(({ id }) => id === hit.actor)?.health ?? 0;
     hits.push({ hit, wet: soaked.has(hit.actor), life });
+  });
+  // Waagerechter Abstand beim Satz. Der Seestern hängt über der Figur.
+  const closeDodges: string[] = [];
+  session.events.on("playerDodged", () => {
+    const x = session.state.players[0]?.position.x;
+    if (x === undefined) return;
+    for (const actor of strandedOf(session.state)) {
+      if (Math.abs(actor.position.x - x) <= 1.5) closeDodges.push(actor.species);
+    }
   });
   let starShot = false;
   session.events.on("attackSwung", ({ weapon }) => {
@@ -65,16 +75,21 @@ function playBout(index: number, dodges = false) {
     const { phase, elapsedSeconds, wet } = enemy.action;
     const def = content.species?.find(({ id }) => id === enemy.species);
     const announced = def && phase === "announce" ? (wet ? { ...def.attack, ...def.wetAttack } : def.attack).announceSeconds : null;
-    const isWary = dodges && announced !== null && elapsedSeconds > WATCHFUL;
+    // Beim Kneifen keinen weiteren Schlag riskieren. Das Nachschwingen bindet die Figur.
+    const holdBack = aimed && def?.behavior === "scuttle";
+    const isWary = dodges && announced !== null && (holdBack || elapsedSeconds > WATCHFUL);
     // Dem rollenden Igel weicht man erst aus, wenn er da ist, und zwar an ihm vorbei.
     const isRolling = def?.behavior === "roll" && !wet;
-    const isDue = isRolling ? phase === "attack" && distance < 2.5 : announced !== null && announced - elapsedSeconds <= LAST_MOMENT;
-    const evades = dodges && isDue;
+    const lead = aimed ? 0.2 : LAST_MOMENT;
+    const isDue = isRolling ? phase === "attack" && distance < 2.5 : announced !== null && announced - elapsedSeconds <= lead;
+    // Beim Fallen ist kein Satz möglich. Auch kurz nach dem Abschuss ist noch Zeit, sobald die Füße aufsetzen.
+    const grounded = player.pose === "idle" || player.pose === "run";
+    const evades = aimed && above ? grounded && (isDue || phase === "attack") : dodges && isDue;
     // Ein kurzer Klick lässt nach einem Schritt los. Halten zieht den Seestern herunter
     // oder bricht mit dem Hammer die Kruste.
     const mine = !pour && (attack?.phase === "windup" ? heavy && !attack.isReleased : !fighter.action && distance <= reach && !isWary);
     session.step({
-      ...IDLE_INPUT, moveX: evades && isRolling ? Math.sign(dx) : moveX, aim,
+      ...IDLE_INPUT, moveX: evades && (isRolling || aimed) ? Math.sign(dx) : moveX, aim,
       dodge: evades,
       jump: above && !shoot && distance < 2 && tick % 40 < 2,
       build: !fighter.action && pour,
@@ -83,7 +98,7 @@ function playBout(index: number, dodges = false) {
   }
   const result = log.result;
   if (!result) throw new Error(`Lage ${bout.id} kam zu keinem Ergebnis`);
-  return { result, hits, crustChanges };
+  return { result, hits, crustChanges, closeDodges };
 }
 
 // Der Ergebniszähler des Spiels misst ab der ersten Ankündigung oder dem ersten Treffer.
@@ -184,4 +199,15 @@ it("verwendet im Übungsraum genau die Kampfwerte, Ausrüstung und Tiere aus dem
     for (const item of bout.gear) expect(reef.items.some(def => def.id === item)).toBe(true);
     for (const actor of bout.actors) expect(reef.species?.some(def => def.id === actor.species)).toBe(true);
   }
+});
+
+describe("K22: Ausweichen aus der Nähe", () => {
+  it.each(["crab-hook", "star"])("%s lässt auch ohne Schaden einen Sieg in sieben Sekunden zu", id => {
+    const index = ROOM.bouts.findIndex(bout => bout.id === id);
+    const { result, closeDodges } = playBout(index, "aimed");
+    if (import.meta.env.VITE_TIEFSTAND_KAMPFPROBE === "1") console.warn(id, result.seconds, closeDodges);
+    expect(result).toMatchObject({ isWon: true, hits: 0, damage: 0, rescued: 0 });
+    expect(result.seconds).toBeLessThanOrEqual(drySeconds.max);
+    expect(closeDodges).toContain(id === "star" ? "spitting-star" : "salt-crab");
+  });
 });
