@@ -12,8 +12,12 @@ Ziel: ein Riff, eine Schleuse, eine Stimme. Zuerst allein, dann zu zweit. Regeln
    - **5a Die drei kleinen Gegner:** F11, dann gleichzeitig F12, K7, M13, M14, danach K8 und M18, nebenbei M20 (die Eröffnung). **Daniel testet die sechs Lagen.** Der Boss beginnt erst, wenn sich der Kampf gut anfühlt.
    - **5b Der Kalkrücken, die Karte und was noch fehlt:** F13, F14, F15, F16, F17, F18, F19, M15, M16, M17, M19, M21, M22, M23, M24, M25, K9, K10, K11, K12, K13, K14.
    - **5c Aus der Prüfung vom 1.1.2027, Teil 1:** zuerst F20, M26, M27, M28, K15, K16, K18 (kleine Fehler und Beute), dann F21, F22, M31, K17 (Kampf fertig). **Daniel testet das ganze Riff.** Nebenbei die Reste aus den Reviews: F26, M36, M37, K22. Darauf wartet der Test nicht.
-   - **5d Aus der Prüfung, Teil 2:** M29, M30, K20 (die ersten 15 Minuten), M32 (Tasten), F23, M33, M34, K19 (Grundausstattung), F24 (Vorversuch für Steam). Daniel testet die erste Viertelstunde mit jemandem, der das Spiel nicht kennt.
-   - **5e Gefahren unter Wasser:** F25, K21, M35. Daniel testet.
+   - **5d Craften und Tasche, neu gedacht** (Daniels Feedback vom 1.1.2027, Regeln in `SPIELBUCH.md`, Abschnitt 8 und 9). Drei Runden, Daniel sieht jede:
+     1. **Sofort und Bilder:** M38 (Karte), M39 (Bilder der neuen Fenster, Daniel entscheidet), K23 (Fahrplan in Zahlen), F27 (Verträge und Tasche im Kern)
+     2. **Einbau:** F28 (Werkplätze zum Hinstellen, Rezepte lernen), M40 (Fenster), M41 (Bilder und Töne), K24 (die neuen Dinge)
+     3. **Aufwerten und Abstimmen:** F29, dann K25 (zwei Stunden nachgespielt). **Daniel spielt das Riff von vorne.**
+   - **5e Aus der Prüfung, Teil 2:** M29, M30, K20 (die ersten 15 Minuten), M32 (Tasten), F23, M33, M34, K19 (Grundausstattung), F24 (Vorversuch für Steam). Daniel testet die erste Viertelstunde mit jemandem, der das Spiel nicht kennt.
+   - **5f Gefahren unter Wasser:** F25, K21, M35. Daniel testet.
 6. **Der rote Faden** bis zum Ende, nur fürs Team. Die Aufgaben schreibt der Planer, sobald Daniel das Riff freigegeben hat.
 7. **Koop:** F5, dann M6, M5 und K4
 8. **Daniel testet zu zweit** und gibt frei. Danach geht es nach `SPIELBUCH.md`, Abschnitt 22, weiter.
@@ -70,6 +74,7 @@ Nichts davon beginnen. Die Fragen stehen in `docs/pruefung/2027-01-01/03_ENTSCHE
 - **ENT-05, ja:** Der rote Faden kommt vor dem Koop.
 - **ENT-01, ja:** Hauptweg 7 bis 10 Stunden, üblicher Durchgang 15 bis 20, alles 25 bis 30 (`KONZEPT.md`).
 - **ENT-06:** Kurz vor der Veröffentlichung liest ein bezahlter Mensch alle Texte, auch die geheimen. Er antwortet nur dem Team. Die Kosten entscheidet Daniel dann.
+- **Craften und Tasche:** Feste Fächer, die wachsen. Im Riff rund zwei Stunden, bis man alles hat. Rezepte lernt man durch Werkplätze, neues Material, Baupläne und Gegner. Werkplätze stellt man hin, wo man will. Kleidung zieht man selbst an. Aufwerten kommt vorgezogen ins Riff (Schritt 5d).
 - **ENT-03, später:** Daniel entscheidet nach seinem Test des Riffs.
 
 **Schon vorher beantwortet:** ENT-29 (Eröffnung, freigegeben am 30.12.2026), ENT-13 (versprochen sind zwei Spieler, `KONZEPT.md`), der erste Teil von ENT-09 (Erzähltext bleibt stumm, `SPIELBUCH.md`, Abschnitt 19). ENT-14 entscheidet Daniel, wenn er den Kalkrücken gespielt hat: Die fünf Minuten sind inzwischen eingebaut.
@@ -318,6 +323,39 @@ Voraussetzung: keine. Ein kleiner PR.
 
 Fertig, wenn ein Test die drei Dinge in jeder Reihenfolge nebeneinander stellt.
 **Daniel testet:** nichts Eigenes.
+
+### F27: Die Tasche mit Fächern, Kern
+Voraussetzung: keine. Regeln in `SPIELBUCH.md`, Abschnitt 8, „Tasche, Schnellleiste und Truhen“.
+
+- **Zuerst die Verträge,** in einem eigenen, kleinen PR, damit Mira und Kodo weiterarbeiten können: Fächer mit Platz und Stapel, Größe der Tasche, Stapelgrenze je Ding, was keinen Platz braucht. Dazu die Verträge für F28: aufgestellte Werkplätze mit Stufe, gelernte Rezepte und ihre vier Auslöser.
+- Befehle: verschieben, stapeln, tauschen, teilen, sortieren, zwischen Tasche, Figur, Schnellleiste und Truhe schicken, wegwerfen. Jeder Befehl ist geprüft und wirkt zu zweit nicht doppelt.
+- Volle Tasche: Aufheben, Abbauen, Craften, Bündel und Belohnungen verlieren nie etwas.
+- Kleidung zieht sich nicht mehr von selbst an. Waffen und Kleidung dürfen in Truhen.
+- Alte Spielstände laden ohne Verlust, Überzähliges steht in einer Truhe im Hafen.
+
+Fertig, wenn ein Test tausend zufällige Befehle ausführt und danach kein Ding fehlt und keines doppelt ist, auch zu zweit und nach dem Laden.
+**Daniel testet:** mit M40.
+
+### F28: Werkplätze zum Hinstellen und Rezepte lernen
+Voraussetzung: F27. Regeln in `SPIELBUCH.md`, Abschnitt 9.
+
+- Werkbank, Nähtisch, Küche und Esse lassen sich craften, tragen, aufstellen, abbauen und ausbauen, mit Vorschau und Grund wie bei der Truhe
+- Craften fragt, welche Werkplätze im Umkreis stehen und welche Stufe sie haben. Truhen in der Nähe zählen mit.
+- Rezepte lernen auf vier Wegen, als Daten in `content/`. Gelerntes gehört der Welt.
+- Alte Spielstände: Was im Haus schon steht, bleibt dort und lässt sich versetzen. Wer ein Ding hat, kennt sein Rezept.
+
+Fertig, wenn man sich im Test eine Werkstatt außerhalb des Hafens baut, dort craftet und nach dem Laden alles noch steht.
+**Daniel testet:** mit M40.
+
+### F29: Aufwerten, erste Stufe
+Voraussetzung: F28. Regeln in `SPIELBUCH.md`, Abschnitt 11, „Verbessern“.
+
+- Erste Stufe für Haken, Hammer, Harpune und Ruderblatt an der Esse, dazu für Spitzhacke, Lufttasche und Eimer
+- Man spürt jede sofort, so wie es im Spielbuch steht. Die zweite Stufe bleibt bei den Bossen.
+- Das Treffergefühl, das Daniel mag, bleibt.
+
+Fertig, wenn Kodos Kampfprobe mit und ohne Verbesserung stimmt: Ohne bleibt der Kalkrücken zu schaffen, mit wird er nicht zum Spaziergang.
+**Daniel testet:** den Haken verbessern und gleich ausprobieren.
 
 ### F25: Gefahren unter Wasser
 Voraussetzung: Daniels Test des Riffs. Prüfung I-01, I-02. Regeln in `SPIELBUCH.md`, Abschnitt 3.
@@ -682,6 +720,49 @@ Voraussetzung: keine. Ein kleiner PR.
 Fertig, wenn jeder Punkt einen Test hat.
 **Daniel testet:** den Schalter in den Einstellungen umlegen und Kompass und Funkgerät ansehen.
 
+### M38: Zeichen auf der Karte
+Voraussetzung: keine. Fenster-Chat. Ein kleiner PR, zuerst. Regeln in `SPIELBUCH.md`, Abschnitt 2 und 6.
+
+- **Die Maus ist auf der Karte eine Hand.** Ziehen und Klicken ohne gewähltes Zeichen setzt nie etwas, und an der Maus klebt kein Bild.
+- Erst wer ein Zeichen wählt, sieht es blass an der Maus. Der nächste Klick setzt es, danach ist die Hand leer. Umschalt behält es.
+- Wer mit gewähltem Zeichen zieht, verschiebt die Karte. Gesetzte Zeichen lassen sich verschieben.
+- Die Hinweise am unteren Rand sagen, was die Maus gerade tut.
+
+Fertig, wenn ein Test hundertmal kurz und lang zieht und dabei kein Zeichen entsteht.
+**Daniel testet:** Karte auf, hin und her ziehen, dann ein Zeichen setzen und umsetzen.
+
+### M39: Craften, Tasche und Werkplatz, zuerst als Bild
+Voraussetzung: keine. Fenster-Chat. **Nur Bilder, mit „Daniel entscheidet:“.** Regeln in `SPIELBUCH.md`, Abschnitt 8 und 9. Vergleiche in `docs/pruefung/2027-01-01/notizen/runde-1/inventar_crafting_itemtexte.md`.
+
+- **Vorher selbst nachsehen,** wie Starbound, Terraria, Core Keeper und Valheim Fächer, Figur, Werkplatz und Rezeptliste zeigen. Im PR steht kurz, was wir übernehmen und was nicht. Nichts nachzeichnen.
+- Vier Bilder in 1920 × 1080, zwei davon auch in 1280 × 800: **Tasche** mit Fächern, Figur und Schnellleiste beim Ziehen, **Craften an der Werkbank** mit Stufe und Ausbau, **Truhe neben der Tasche**, **ein Werkplatz beim Aufstellen** in der Welt
+- **Groß genug:** Das Fenster darf die Mitte einnehmen. Es soll sich nach einem richtigen Inventar anfühlen, nicht nach einer Liste am Rand.
+- Zwei Fassungen der Tasche zur Wahl, die sich wirklich unterscheiden
+- Dazu ein kurzer Clip oder eine Bildfolge: Mütze aus der Tasche auf die Figur ziehen
+
+**Daniel testet:** Bilder ansehen und eine Fassung wählen.
+
+### M40: Craften, Tasche und Werkplatz, Einbau
+Voraussetzung: Daniels Ja zu M39, F27, für die Werkplätze F28. Fenster-Chat. Zwei PRs: erst Tasche und Truhe, dann Craften und Werkplätze.
+
+- Ziehen, stapeln, tauschen, teilen, Umschalt-Klick, Doppelklick, Sortieren, Stern. Alles geht auch nur mit Tastatur.
+- Man spürt das Ablegen: kurzer Ton, das Fach gibt leicht nach. Ein Platz an der Figur leuchtet, wenn etwas passt.
+- E am Werkplatz öffnet sein Craften. Ausbau mit Preis und dem, was er öffnet.
+- Hinweis beim Lernen eines Rezepts, Schattenriss mit dem Weg dorthin
+- Namen und Beschreibungen der neuen Dinge aus K24
+
+Fertig, wenn der Bildschirmtest grün ist und man ohne Erklärung eine Mütze anzieht.
+**Daniel testet:** Tasche umräumen, Kleidung anziehen, eine Werkbank woanders hinstellen.
+
+### M41: Werkplätze und neue Dinge, Bild und Ton
+Voraussetzung: F27 (Verträge), K23. Grafik-Chat.
+
+- Werkbank, Nähtisch, Küche und Esse als Dinge zum Hinstellen, je Stufe ein eigenes Aussehen, in Benutzung bewegt: Esse glüht, Topf dampft. Jeder mit eigenem Ton.
+- Bilder für die neuen Dinge aus K24, in der Welt, in der Hand, an der Figur und als Symbol. Seesack und Rückentrage sieht man an der Figur.
+- Verbesserte Waffen erkennt man an einer Kleinigkeit.
+
+**Daniel testet:** mit M40.
+
 ### M32: Tasten selbst belegen
 Voraussetzung: M27. Fenster-Chat. **Vorgezogen aus M5.** Prüfung F-01, F-02. Zwei PRs.
 
@@ -866,6 +947,35 @@ Voraussetzung: keine. Ein kleiner PR.
 Fertig, wenn die Liste im PR steht und zu beiden Lagen eine Antwort.
 **Daniel testet:** nichts Eigenes, das gehört zum Test des Riffs.
 
+### K23: Der Fahrplan durchs Riff, in Zahlen
+Voraussetzung: keine. **Zuerst nur der Plan, als PR.** Regeln in `SPIELBUCH.md`, Abschnitt 9, „Der Fahrplan durchs Riff“.
+
+- **Liste der rund 80 Dinge im Riff:** die heutigen und die neuen, je mit Zweck, Werkplatz und Stufe, Zutaten, Weg zum Rezept und ungefährer Spielminute. Zuerst, was man benutzt, anzieht oder aufstellt. Jedes neue Ding hat einen Grund, den man in einem Satz sagen kann.
+- Zwischenteile, Stapelgrenzen und Größe der Taschen
+- **Fundstellen:** wo mehr nötig ist und welche Kisten weniger geben. Der Fels im Riff besteht heute fast ganz aus Feldern, die man nicht abbauen kann, und hat nur 34 Felder Kalk. Schlag vor, wo Adern und kleine Höhlen dazukommen.
+- Der Hauptweg bleibt frei: Alles für die Schleuse geht auch ohne versteckten Fund.
+- Was Geschichte oder Boss verrät, nur unter „Spoiler“.
+
+Fertig, wenn ein Skript in `tools/` aus der Liste ausrechnet, was man nach 10, 30, 60, 90 und 120 Minuten haben kann, und nie mehr als sechs Rezepte auf einmal dazukommen.
+**Daniel testet:** nichts, er liest die Liste im PR.
+
+### K24: Die neuen Dinge im Riff
+Voraussetzung: K23 geprüft, F28. Zwei bis drei PRs.
+
+- Dinge, Rezepte, Werkplatzstufen, Baupläne, Fundstellen und Karte nach dem Fahrplan
+- Der Test für die Materialkette rechnet die neuen Wege mit
+
+**Daniel testet:** mit K25.
+
+### K25: Zwei Stunden nachgespielt
+Voraussetzung: K24, F29, M40, M41.
+
+- Ein Testspieler spielt das Riff von vorne auf der echten Karte, einmal zügig und einmal gemütlich. Er schreibt mit, wann was dazukommt, wie oft die Tasche voll ist und wie lange man sammelt statt zu entdecken.
+- Ziel: rund zwei Stunden, nie länger als zehn Minuten ohne etwas Neues, nie mehr als sechs Rezepte auf einmal
+- Nachgebessert wird nur in Zahlen und Fundstellen.
+
+**Daniel testet:** das ganze Riff von vorne, mit neuem Spielstand.
+
 ### K18: Kleine Daten und Dokumente
 Voraussetzung: K10 in `main`. Prüfung A-11, A-14.
 
@@ -921,5 +1031,5 @@ Voraussetzung: F5
 - Gamepad (Mira, Ferdl), baut auf M32 auf, wartet auf ENT-22
 - Höhlen und Vorkommen aus dem Startwert der Welt (Ferdl, Kodo). Termin: vor Stufe 2, nach dem Leben im Hafen
 - Dateischicht für Spielstände und Mindestgröße des Fensters (Ferdl), nach F24
-- Mit Schritt 4 und der Esse: Waffen verbessern, erste und zweite Stufe (`SPIELBUCH.md`, Abschnitt 11). Spätestens mit Stufe 2 das Fenster, in dem man nachlernt, was ein Boss sonst gebracht hätte. Der Kern dafür ist seit F21 da (Ferdl, Mira).
+- Mit Schritt 4: Waffen verbessern, zweite Stufe (`SPIELBUCH.md`, Abschnitt 11). Die erste ist mit F29 vorgezogen. Spätestens mit Stufe 2 das Fenster, in dem man nachlernt, was ein Boss sonst gebracht hätte. Der Kern dafür ist seit F21 da (Ferdl, Mira).
 - Aus der Prüfung mit Schritt 4: eigene Tätigkeiten der zwei gebauten Nebenquests (E-05), fehlende Zwischenteile gleich mitcraften (G-17)
