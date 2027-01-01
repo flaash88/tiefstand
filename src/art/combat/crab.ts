@@ -1,7 +1,7 @@
 import type { StrandedLook, Vec2 } from "../../contracts";
 import { CRAB, INK } from "../stilprobe/palette";
 import { type Canvas, clamp, hash, mix, noise, pick, type Ramp, smooth } from "../stilprobe/pixels";
-import { at, Beast, blendPoint, DANGER, GLOSS, HURT, lerp, paintEye, paintTuft, point, SALT, TURN } from "./beast";
+import { at, Beast, blendPoint, DANGER, GLOSS, HURT, lerp, paintEye, paintTuft, PALE, point, SALT, TURN } from "./beast";
 import { Body, type Spot } from "./body";
 
 /**
@@ -150,7 +150,15 @@ interface Skin {
   readonly crust: StrandedLook["crust"];
   readonly wet: boolean;
   readonly hurt: boolean;
+  /** Woran man genau diese wiedererkennt. */
+  readonly mark: string | undefined;
 }
+
+/** Hier fehlt ein Stück vom Rand des Panzers, hinten, wo sie verwundbar ist. */
+const NOTCH = { along: -6.4, across: -4.6, radius: 3.4 };
+const fromNotch = ({ along, across }: Spot) => Math.hypot(along - NOTCH.along, across - NOTCH.across) - NOTCH.radius;
+/** Zwei Schrammen nebeneinander, schräg über den Rücken. Nah an 0: mitten auf einer. */
+const fromScar = ({ along, across }: Spot) => Math.min(Math.abs(along + 3.4 - across * 0.7), Math.abs(along - 0.4 - across * 0.7));
 
 /** Wie dick das Salz an dieser Stelle liegt, 0 bis 1. Hinten bleibt der Panzer frei. */
 function saltAt(crust: Skin["crust"], { along, across }: Spot, isShell: boolean): number {
@@ -172,10 +180,14 @@ function isCrack({ along, across }: Spot, isShell: boolean): boolean {
 
 function colorOf(skin: Skin, spot: Spot, isShell: boolean): number {
   const { x, y, along, across, level } = spot;
+  const isScar = isShell && skin.mark === "scar" && across < 3;
+  const isOld = (isShell && skin.mark === "notch" && fromNotch(spot) < 1.1) || (isScar && fromScar(spot) < 0.62);
+  if (isOld) return tinted(skin, pick(PALE, 0.45 + level * 0.5, x, y, 0.15));
   let color = pick(skin.shell, level * 0.92, x, y, 0.35);
   // Buckel auf dem Panzer.
   if (isShell && hash(Math.round(along / 2), Math.round(across / 2), 903) > 0.86 && level > 0.35) color = mix(color, skin.shell[4] ?? 0, 0.45);
-  const salt = saltAt(skin.crust, spot, isShell);
+  // Rund um die Schrammen hält kein Salz, sonst gingen sie darin unter.
+  const salt = isScar && fromScar(spot) < 1.9 ? 0 : saltAt(skin.crust, spot, isShell);
   if (salt > 0.5) {
     const glitter = hash(Math.round(along), Math.round(across), 904);
     color = pick(SALT, level * 0.86 + 0.16 + (glitter > 0.85 ? 0.14 : glitter < 0.15 ? -0.14 : 0), x, y, 0.2);
@@ -183,8 +195,10 @@ function colorOf(skin: Skin, spot: Spot, isShell: boolean): number {
   }
   // Nur wo sich das Licht spiegelt: ein Strich auf der Wölbung und ein paar Tropfen daneben.
   if (skin.wet && (level > 0.972 || (level > 0.8 && hash(Math.round(along), Math.round(across), 905) > 0.9))) color = GLOSS;
-  return skin.hurt ? mix(color, HURT, 0.55) : color;
+  return tinted(skin, color);
 }
+
+const tinted = ({ hurt }: Skin, color: number) => (hurt ? mix(color, HURT, 0.55) : color);
 
 /** `glow`: Hier leuchten die Schneiden. Nur bei der großen Schere, die kleine tut nichts. */
 function paintClaw(canvas: Canvas, skin: Skin, shoulder: Vec2, { wrist, angle, open }: Claw, size: number, danger = 0, glow?: Canvas): void {
@@ -193,6 +207,9 @@ function paintClaw(canvas: Canvas, skin: Skin, shoulder: Vec2, { wrist, angle, o
   const arm = new Body().limb(shoulder, joint, 1.7 * size, 1.5 * size).limb(joint, hand, 1.5 * size, 1.4 * size, 5);
   arm.paint(canvas, (spot) => colorOf(skin, spot, false));
 
+  // Die blasse Schere ist glatt, an ihr hält auch kein Salz.
+  const isPale = skin.mark === "pale-claw" && size > 1;
+  const handColor = (spot: Spot) => (isPale ? tinted(skin, pick(PALE, 0.12 + spot.level * 0.86, spot.x, spot.y, 0.25)) : colorOf(skin, spot, false));
   // Unten der bewegliche Finger, oben die Hand mit dem festen, viel dickeren. Dazwischen klafft es, die Spitzen neigen sich zueinander.
   const palm = point(hand, angle, 3.4 * size);
   const finger = (root: Vec2, start: number, bend: number, thick: number, reach: number) => {
@@ -201,12 +218,12 @@ function paintClaw(canvas: Canvas, skin: Skin, shoulder: Vec2, { wrist, angle, o
   };
   const moving = finger(point(palm, angle + 1.1, 2 * size), angle + 0.2 + open * 0.72, -0.35 - open * 0.75, 1.35, 4);
   const fixed = finger(point(palm, angle - 0.9, 1.8 * size), angle - 0.22 - open * 0.5, 0.5 + open * 0.6, 2.2, 5);
-  new Body().limb(moving.root, moving.middle, moving.thick, moving.thick * 0.95).limb(moving.middle, moving.tip, moving.thick * 0.95, 0.6, 4).paint(canvas, (spot) => colorOf(skin, spot, false));
+  new Body().limb(moving.root, moving.middle, moving.thick, moving.thick * 0.95).limb(moving.middle, moving.tip, moving.thick * 0.95, 0.6, 4).paint(canvas, handColor);
   new Body()
     .dome(palm, 4.9 * size, 4.1 * size, angle)
     .limb(fixed.root, fixed.middle, fixed.thick, fixed.thick * 0.85, 2)
     .limb(fixed.middle, fixed.tip, fixed.thick * 0.85, 0.6, 7)
-    .paint(canvas, (spot) => colorOf(skin, spot, false));
+    .paint(canvas, handColor);
   if (!glow || danger <= 0.45) return;
   // Die Schneiden innen leuchten, gezackt wie Zähne.
   for (const [{ root, middle, tip, thick }, side] of [[moving, -1], [fixed, 1]] as const) {
@@ -232,6 +249,9 @@ const LEGS = [
   { hip: 5, foot: 8, far: false },
 ] as const;
 
+/** Das hinterste Bein. Dort sieht man am Umriss, dass etwas fehlt. */
+const SHORT_LEG = 0;
+
 function paintLegs(canvas: Canvas, skin: Skin, { shell, tilt, legs }: Pose, far: boolean): void {
   for (const [i, leg] of LEGS.entries()) {
     if (leg.far !== far) continue;
@@ -241,6 +261,13 @@ function paintLegs(canvas: Canvas, skin: Skin, { shell, tilt, legs }: Pose, far:
     const out = leg.foot < 0 ? -1 : 1;
     const knee = at((hip.x + foot.x) / 2 + out * 2.2, Math.min(hip.y, foot.y) - 1 + (foot.y - hip.y) * 0.2);
     const shade = far ? 0.45 : 0.1;
+    if (skin.mark === "short-leg" && i === SHORT_LEG) {
+      // Der Stumpf steht nach hinten ab und wippt mit, der Boden ist ihm zu weit.
+      const end = at(shell.x - 12.5 + step.x * 0.3, shell.y + 0.5 + step.y * 0.4);
+      new Body().limb(hip, end, 1.8, 1.5).paint(canvas, ({ x, y, level }) => pick(skin.shell, level * 0.85, x, y, 0.2), 0.35);
+      new Body().dome(end, 1.7, 1.7, 0).paint(canvas, ({ x, y, level }) => tinted(skin, pick(PALE, 0.4 + level * 0.5, x, y, 0.1)), 0.2);
+      continue;
+    }
     new Body()
       .limb(hip, knee, 1.25, 1.15)
       .limb(knee, foot, 1.1, 0.6)
@@ -258,7 +285,7 @@ function paintEyes(canvas: Canvas, skin: Skin, base: Vec2, { height, lean, state
 }
 
 /** Salzkristalle, die über den Umriss hinausstehen. Fehlen sie, sieht man schon von weitem, dass die Kruste weg ist. */
-function paintCrystals(canvas: Canvas, crust: Skin["crust"], { shell, tilt }: Pose): void {
+function paintCrystals(canvas: Canvas, { crust, mark }: Skin, { shell, tilt }: Pose): void {
   if (crust === "none") return;
   const sizes = crust === "fading" ? [0, 2, 0, 1] : crust === "cracked" ? [2, 0, 4, 0] : [2, 5, 3, 6];
   for (const [i, size] of sizes.entries()) {
@@ -266,7 +293,7 @@ function paintCrystals(canvas: Canvas, crust: Skin["crust"], { shell, tilt }: Po
     const foot = at(Math.cos(angle) * 8.2, Math.sin(angle) * 4.9);
     const from = at(shell.x + foot.x * Math.cos(tilt) - foot.y * Math.sin(tilt), shell.y + foot.x * Math.sin(tilt) + foot.y * Math.cos(tilt));
     const tip = point(from, angle + tilt, size);
-    if (size === 0) continue;
+    if (size === 0 || (mark === "notch" && i === 0)) continue;
     // Eine Zacke: unten breit, oben ein Punkt, links im Licht.
     for (let up = 0; up <= size; up++) {
       const [x, y, half] = [lerp(from.x, tip.x, up / size), lerp(from.y, tip.y, up / size), up > size * 0.6 ? 0 : 1];
@@ -275,6 +302,8 @@ function paintCrystals(canvas: Canvas, crust: Skin["crust"], { shell, tilt }: Po
     }
   }
 }
+
+const shellOf = ({ mark }: Skin, shell: Body) => (mark === "notch" ? shell.without((spot) => fromNotch(spot) < 0) : shell);
 
 /** Liegt auf dem Rücken und strampelt. */
 function paintFallen(canvas: Canvas, skin: Skin, t: number): void {
@@ -287,7 +316,7 @@ function paintFallen(canvas: Canvas, skin: Skin, t: number): void {
     new Body().limb(hip, knee, 1.2, 1.1).limb(knee, at(knee.x + kick * 2.4 + x * 0.15, knee.y - 4 + Math.abs(kick)), 1, 0.6).paint(canvas, ({ x: px, y, level }) => pick(skin.shell, level * 0.8, px, y, 0.2), 0.35);
   }
   // Der Panzer steht Kopf, das Licht fällt auf den blassen Bauch.
-  new Body().dome(shell, 9.4, 4.6, Math.PI + rock, 3).paint(canvas, (spot) => colorOf(skin, { ...spot, level: spot.level * 0.75 }, true));
+  shellOf(skin, new Body().dome(shell, 9.4, 4.6, Math.PI + rock, 3)).paint(canvas, (spot) => colorOf(skin, { ...spot, level: spot.level * 0.75 }, true));
   new Body().dome(at(shell.x, shell.y - 1), 7.6, 2.2, rock).paint(canvas, ({ x, y, level, along }) => pick(BELLY, level * 0.9 - (Math.round(Math.abs(along)) % 3 === 0 ? 0.25 : 0), x, y, 0.2), 0.3);
   paintClaw(canvas, skin, at(shell.x + 7, shell.y), { wrist: at(6, 1 + Math.sin(t * TURN) * 0.8), angle: 0.25 + rock, open: 0.35 }, 1.15);
 }
@@ -325,7 +354,7 @@ function drawFrame(look: StrandedLook, t: number): Beast {
   const { rescued, hurt } = look;
   const wet = look.wet || rescued;
   const crust = rescued ? "none" : look.crust;
-  const skin: Skin = { shell: rescued ? CRAB : wet ? WET : DRY, crust, wet, hurt };
+  const skin: Skin = { shell: rescued ? CRAB : wet ? WET : DRY, crust, wet, hurt, mark: look.mark };
   const posed = poseOf(look, t);
   const pose = hurt ? struck(posed) : posed;
   const { shell, tilt, claw, small, danger } = pose;
@@ -333,10 +362,10 @@ function drawFrame(look: StrandedLook, t: number): Beast {
   if (look.phase === "down") paintFallen(canvas, skin, t);
   else {
     paintLegs(canvas, skin, pose, true);
-    paintCrystals(canvas, crust, pose);
+    paintCrystals(canvas, skin, pose);
     if (rescued) paintTuft(canvas, [0, 1, 2].map((i) => at(shell.x - 5 + i * 2 - Math.sin(tilt) * 4, shell.y - 4.2 - i * 0.5)), t);
     paintEyes(canvas, skin, at(shell.x + Math.cos(tilt) * 4.5, shell.y - 4 + Math.sin(tilt) * 5), pose.eyes, danger, glow);
-    new Body().dome(shell, 9.4, 5.8, tilt, 3.6).paint(canvas, (spot) => colorOf(skin, spot, true));
+    shellOf(skin, new Body().dome(shell, 9.4, 5.8, tilt, 3.6)).paint(canvas, (spot) => colorOf(skin, spot, true));
     paintLegs(canvas, skin, pose, false);
     paintClaw(canvas, skin, at(front.x - 3, front.y + 1), small, 0.5);
     paintClaw(canvas, skin, front, claw, 1.25, danger, glow);

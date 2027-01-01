@@ -40,7 +40,7 @@ Du lebst auf einer Felsnadel im Meer und senkst es Stufe für Stufe ab. Was eben
 | Essen | Q |
 | Tasche und Craften | C |
 | Karte | M |
-| Auf der Karte | Ziehen oder WASD verschiebt, Mausrad oder + und − ändert den Maßstab, Leertaste geht zur Figur. 1 bis 6 wählt ein Zeichen, Klick oder E setzt es, Rechtsklick oder Entf löscht es. P blendet frühere Wasserstände ein und aus, Tab geht durch die Knöpfe. |
+| Auf der Karte | Ziehen oder WASD verschiebt, Mausrad oder + und − ändert den Maßstab, Leertaste geht zur Figur. 1 bis 6 wählt ein Zeichen, Klick oder E setzt es, Rechtsklick oder Entf löscht es. P blendet frühere Wasserstände ein und aus, X wischt Eddas Strich weg und zieht ihn nach, Tab geht durch die Knöpfe. |
 | Schlafen bis zur anderen Zeit | R am Bett |
 | Pause | Esc |
 | Tauchlicht an und aus | L |
@@ -186,7 +186,8 @@ Wetter kündigt sich an: Möwen fliegen tiefer, Rosa holt die Wäsche herein, da
 - **Eddas Kreidestrich:** Wer eine Schleuse zum ersten Mal berührt hat, sieht am Fels einen feinen Strich, wo das Wasser danach steht. Auch auf der Karte lässt er sich einblenden, neben den früheren Wasserständen.
 - **Nur, wo man schon war.** Unentdecktes und Geheimes verrät der Strich nie. Bei der letzten Schleuse gibt es keinen.
 - **Man sieht den Strich, nicht die Folgen.** Was dort strandet oder verloren geht, sagt er nicht.
-- **Abschaltbar.** Wer sich überraschen lassen will, wischt ihn weg.
+- **Am Fels ist die Kreide dicht, über offenem Wasser nur gestrichelt.** Auf der Karte ist hell schraffiert, was danach trocken liegt. Links am Pegel steht eine zweite Marke für das Meer, denn in Mulden bleibt das Wasser höher stehen.
+- **Abschaltbar.** Wer sich überraschen lassen will, wischt ihn weg: mit X an der Schleuse oder auf der Karte. Ein Schalter gilt für beides.
 
 ### Tümpel, in denen jemand wohnt
 
@@ -472,6 +473,8 @@ Jedes gibt es je Figur einmal, es geht nie verloren und verbraucht sich nicht. *
 | **Hangklemme** | Werkbank | 1 Schere, 1 Wrackblech, 1 Algenfaser | klemmt eine Leine an einer Kante fest. **Mit Tier:** Wer es am Haken hat, macht die Leine unter den eigenen Füßen fest und hat 5 Sekunden die Hände frei, das Tier rutscht nicht zurück. Es darf an der Klemme vorbei weiter zum Wasser und auch angreifen. Zu zweit übernimmt der andere mit seinem Haken die Leine, auch wenn das Tier sich gegen den ersten noch stemmt. Umgeworfen wird es dabei nicht noch einmal. **Ohne Tier:** Man seilt sich bis zu 8 Felder ab. Nur hinunter, hinauf braucht man weiter Leitern. Durch die Salzschicht geht es nicht. Mit W hält man an, mit Springen lässt man los. Unten holt ein Ruck die Klemme nach. Hing noch ein Tier an ihr, kommt es frei, sobald man sich abseilt: Jeder hat nur eine. |
 | **Prallkeil** | Werkbank | 1 Panzersplitter, 2 Kalk | aufstellen, wo man will. Für einen rollenden Igel zählt er einmal als Wand und klappt dann um. Zum Aufrichten geht man hin und bleibt eine halbe Sekunde daneben stehen, vorher lässt er sich nicht neu aufstellen. Liegt er weit weg außer Sicht, stellt man ihn einfach neu auf. Ein schwerer Schleuderschuss prallt daran ab. Andere Tiere hält er nicht auf. |
 | **Spuckbalg** | Werkbank | 1 Giftblase, 1 Segeltuch, 2 Algenfaser | einen Guss aus dem Eimer einfüllen und unter eine Decke hängen. Trifft ihn ein Schuss, fällt der Guss senkrecht herunter. |
+
+**Übungsraum, Lage 7 (`Alt + 7`):** Mit der Hangklemme kann man die Krabbe am Westhang festmachen. Rechts ist freier Boden für den Prallkeil gegen den Igel. Beide Hilfsmittel sind dabei.
 
 **Vorgemerkt, noch nicht beauftragt.** Jedes wird erst gebaut, wenn der Weg dort danach verlangt:
 

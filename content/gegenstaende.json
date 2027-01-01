@@ -39,6 +39,8 @@
     {"id": "shell-shard", "kind": "material"},
     {"id": "crab-claw", "kind": "material"},
     {"id": "venom-sac", "kind": "material"},
+    {"id": "ledge-clamp", "kind": "gadget", "use": {"kind": "clamp", "holdSeconds": 5, "ropeLength": 8, "descendSpeed": 4}},
+    {"id": "deflector-wedge", "kind": "gadget", "use": {"kind": "wedge", "reach": 3, "raiseSeconds": 0.5}},
     {"id": "rest-place", "kind": "fixture", "sets": "restPlace"},
     {"id": "chest", "kind": "fixture", "sets": "storage", "takeSeconds": 0.6}
   ]
