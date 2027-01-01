@@ -1,7 +1,8 @@
 import type { GameHandle, PlayerState, SluiceObject } from "../contracts";
-import { drawGlyph, drawItem } from "../art/icons";
+import { drawItem } from "../art/icons";
 import texts from "../../content/texte/oberflaeche.json";
 import { hasChalk, type Chalk } from "./chalk";
+import { createCloseButton } from "./closing";
 import { button, dropFocus, el, keepConfirmKeys, onTap, pixelArt, replay, setText } from "./dom";
 import type { Hud } from "./hud";
 import { isBeside, itemDef, itemName, loweringChanges, metersText, sluiceView, type LoweringChange, type SluicePartView, type SluiceView } from "./views";
@@ -34,14 +35,12 @@ export function createSluice(game: GameHandle, hud: Pick<Hud, "previewLevel">, c
   /** Was die Tasten auslösen, zum Beispiel E oder 2. */
   let shortcuts = new Map<string, HTMLButtonElement>();
 
-  const closeButton = button("square", texts.bag.close, pixelArt(drawGlyph("close"), 2));
-  onTap(closeButton, close);
   const page = el("div", "page");
   const [chalkText, chalkSwitch, chalkDoes] = [el("p"), button("link", texts.chalk.name, el("kbd", "", texts.chalk.key)), el("span")];
   chalkSwitch.append(chalkDoes);
   onTap(chalkSwitch, chalk.toggle);
   const chalkRow = el("div", "chalk-row", chalkText, chalkSwitch);
-  const node = el("section", "side sluice framed hidden", el("header", "", el("strong", "title", texts.sluice.title), closeButton), page, chalkRow);
+  const node = el("section", "side sluice framed hidden", el("header", "", el("strong", "title", texts.sluice.title), createCloseButton(close)), page, chalkRow);
   node.setAttribute("aria-label", texts.sluice.title);
   keepConfirmKeys(node);
 

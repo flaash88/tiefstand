@@ -1,6 +1,7 @@
 import type { GameHandle, ItemId, PlayerState } from "../contracts";
-import { drawGlyph, drawItem } from "../art/icons";
+import { drawItem } from "../art/icons";
 import texts from "../../content/texte/oberflaeche.json";
+import { createCloseButton } from "./closing";
 import { button, dropFocus, el, keepConfirmKeys, onTap, pixelArt, replay, setText } from "./dom";
 import { isHolding, toHold } from "./fight";
 import { countOf, itemDef, itemName, ownPlayer, recipeView } from "./views";
@@ -51,19 +52,17 @@ export function createBag(game: GameHandle, onToggle: (open: boolean) => void): 
   };
 
   const tabs = TABS.map((tab) => {
-    const node = button("tab", texts.bag.tabs[tab], texts.bag.tabs[tab], el("kbd", "", texts.bag.keys[tab]));
+    const node = button("tab", texts.bag.tabs[tab], texts.bag.tabs[tab]);
     node.setAttribute("role", "tab");
     onTap(node, () => show(tab));
     return { tab, node };
   });
-  const closeButton = button("square", texts.bag.close, pixelArt(drawGlyph("close"), 2));
-  onTap(closeButton, () => close());
   const tabList = el("div", "tabs", ...tabs.map(({ node }) => node));
   tabList.setAttribute("role", "tablist");
   const node = el(
     "section",
     "side bag framed hidden",
-    el("header", "", tabList, closeButton),
+    el("header", "", tabList, createCloseButton(close)),
     ...TABS.map((tab) => pages[tab].node),
   );
   node.setAttribute("aria-label", texts.hud.bag);

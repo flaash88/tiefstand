@@ -74,14 +74,14 @@
 #ui .chart-rail .quests-paused .quest small { font: 700 12px/1.4 var(--plain); }
 #ui .chart-rail .quests-paused .quest p { margin-top: 2px; font-size: 12.5px; line-height: 1.35; color: var(--salt-dim); }
 #ui .chart-rail .quests-paused .quest[aria-pressed="true"] p { color: #dccfb0; }
-#ui .chart-rail .link { min-height: 24px; font-size: 12.5px; }
+#ui .chart-rail .link { min-height: var(--click); font-size: 12.5px; }
 .sign-choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; margin: 3px 3px 18px; }
 #ui .sign-choice { --frame: var(--line-dim); position: relative; height: 42px; background: #ece2c8; box-shadow: var(--edge); }
 #ui .sign-choice[aria-pressed="true"] { --frame: var(--brass); background: #fff6dd; }
 .sign-choice canvas { width: calc(9 * var(--p2, 2px)); height: calc(9 * var(--p2, 2px)); }
-.sign-choice kbd { position: absolute; left: 0; top: 0; padding: 0 4px; font-size: 10.5px; background: #c9bd9c; }
+.sign-choice kbd { position: absolute; left: 0; top: 0; padding: 0 4px; background: #c9bd9c; }
 .sign-choice[aria-pressed="true"] kbd { background: var(--brass); }
-#ui .levels-switch { display: flex; justify-content: space-between; align-items: center; width: 100%; margin-bottom: 5px; }
+#ui .levels-switch { display: flex; justify-content: space-between; align-items: center; width: 100%; min-height: var(--click); margin-block: -4px 1px; }
 #ui .levels-switch:hover { color: var(--salt); }
 .chart-levels p { display: flex; align-items: center; gap: 9px; padding: 3px 0 !important; font-size: 13px; }
 .chart-levels span { flex: 1; }
@@ -99,7 +99,7 @@
 .chart-foot > div { display: flex; flex-wrap: wrap; gap: 4px 17px; }
 .chart-foot kbd { margin-right: 7px; }
 .chart[data-hand="mouse"] .by-keys, .chart[data-hand="keys"] .by-mouse { display: none; }
-#ui .chart-close { display: flex; align-items: center; color: var(--salt); font-weight: 700; }
+#ui .chart-close { display: flex; align-items: center; min-height: var(--click); color: var(--salt); font-weight: 700; }
 #ui .chart.hidden { display: none; }
 
 @media (min-width: 1700px) and (min-height: 900px) {

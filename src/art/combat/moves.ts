@@ -1,4 +1,5 @@
 import type { AimDirection, FigureAction, PixelImage, PlayerLook, PlayerPose, Vec2 } from "../../contracts";
+import { HULL_PLATE } from "../boss/trophies";
 import { at, drawStanding, RIM, type Stance } from "../landscape/figure";
 import { ALGAE } from "../stilprobe/palette";
 import { type Canvas, hash, mix, smooth } from "../stilprobe/pixels";
@@ -54,8 +55,10 @@ interface Extras {
   readonly after?: (canvas: Canvas) => void;
   readonly isFull?: boolean;
   readonly gleam?: number;
+  /** Steckt auf dem Rücken, während die Hände etwas anderes tun. */
+  readonly stowed?: Held;
 }
-export function drawKey({ bob, lean, hands, angle, behind, legs, scarf }: Key, item: Held["item"] | null, look: PlayerLook, isInAir: boolean, phase: number, { isFull, gleam, ...paint }: Extras = {}): PixelImage {
+export function drawKey({ bob, lean, hands, angle, behind, legs, scarf }: Key, item: Held["item"] | null, look: PlayerLook, isInAir: boolean, phase: number, { isFull, gleam, stowed, ...paint }: Extras = {}): PixelImage {
   const stance: Stance = {
     bob,
     lean,
@@ -63,6 +66,7 @@ export function drawKey({ bob, lean, hands, angle, behind, legs, scarf }: Key, i
     arms: hands.map((hand) => [elbow(hand), hand] as const),
     scarf,
     phase,
+    ...(stowed && { held: stowed }),
     ...(item !== null && { held: { item, angle, behind, ...(isFull && { isFull }), ...(gleam !== undefined && { gleam }) } }),
   };
   // Eine leere Vorgabe sorgt dafür, dass jedes Bild gleich groß ist, auch wenn die Hand leer ist.
@@ -179,6 +183,36 @@ export function drawOar({ phase, heavy, aim, caught }: Attack, look: PlayerLook,
         return draw(t < 0.55 ? SPILLED : blend(SPILLED, PADDLED, smooth(0.5, 0.95, t)), t);
       });
     }
+  }
+}
+
+/** Die Platte vor sich, den Arm angewinkelt. */
+const COVERED: Key = { bob: 0, lean: 0, hands: [at(4, 2), at(3, 5)], angle: 0.1, behind: 0, legs: STAND, scarf: at(-7, 11) };
+/** Der Stoß kommt aus der Schulter. */
+const TUCKED_IN: Key = { bob: 2, lean: -3, hands: [at(1, 1), at(-1, 4)], angle: -0.1, behind: 0, legs: WIDE, scarf: at(-3, 11) };
+const SHOVED: Key = { bob: 2, lean: 6, hands: [at(11, 0), at(7, 2)], angle: 0.06, behind: 0, legs: STEP, scarf: at(-18, -4) };
+/** Dahinter wird sie klein: Die Platte reicht vom Scheitel bis fast zum Boden. */
+const SHELTERED: Key = { bob: 6, lean: -1, hands: [at(8, -3), at(7, 1)], angle: 0, behind: 0, legs: [[at(-5, 3), at(-10, 0)], [at(6, 1), at(6, 0)]], scarf: at(-11, 6) };
+/** Nach oben gehalten wie ein Dach. */
+const ROOFED: Key = { ...SHELTERED, hands: [at(3, -9), at(6, -8)], angle: -1.25 };
+
+const PLATE_TILT: Readonly<Record<AimDirection, number>> = { up: -0.6, level: 0, down: 0.3 };
+
+/** Ein einfacher Schild: leicht ein Stoß, schwer steht er vor ihr, und wer nach oben zielt, hält ihn über den Kopf. */
+export function drawPlate({ phase, heavy, aim, caught }: Attack, look: PlayerLook, pose: PlayerPose): readonly PixelImage[] {
+  const draw = (key: Key, t: number, extras?: Extras) => drawKey(key, HULL_PLATE, look, isAirborne(pose), t, extras);
+  const guard: Key = aim === "up" ? ROOFED : { ...SHELTERED, angle: aim === "down" ? 0.16 : 0 };
+  const shove: Key = { ...SHOVED, angle: SHOVED.angle + PLATE_TILT[aim], hands: aim === "up" ? [at(9, -5), at(6, -2)] : SHOVED.hands };
+  switch (phase) {
+    case "windup":
+      return frames(8, (t) => draw(t < 0.5 ? blend(COVERED, TUCKED_IN, smooth(-0.2, 0.36, t)) : blend(TUCKED_IN, guard, smooth(0.42, 0.86, t)), t));
+    case "strike":
+      if (heavy) return frames(6, (t, i) => draw({ ...guard, bob: guard.bob + (i === 0 ? 1 : 0) }, t, { gleam: i / 5 }));
+      return frames(3, (t) => draw(shove, t));
+    case "recover":
+      // Hat sie etwas abgefangen, drückt es sie ein Stück zurück. Sonst nimmt sie die Platte einfach herunter.
+      if (heavy && caught) return frames(7, (t) => draw(blend({ ...guard, bob: guard.bob + 1, lean: guard.lean - 5 }, COVERED, smooth(0.3, 0.95, t)), t));
+      return frames(6, (t) => draw(blend(heavy ? guard : shove, COVERED, smooth(0, 0.85, t)), t));
   }
 }
 

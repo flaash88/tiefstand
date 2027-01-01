@@ -1,11 +1,11 @@
 import type { CommandFailure, GameHandle, PlayerState, RecipeId } from "../contracts";
 import type { LocateWorld } from "../contracts/modules";
-import { drawGlyph } from "../art/icons";
 import texts from "../../content/texte/oberflaeche.json";
 import type { Bag } from "./bag";
 import { createBagPage } from "./bagPage";
+import { createCloseButton } from "./closing";
 import { createCraftPage } from "./craftPage";
-import { button, dropFocus, el, keepConfirmKeys, onTap, pixelArt, sizedArt } from "./dom";
+import { button, dropFocus, el, keepConfirmKeys, onTap, sizedArt } from "./dom";
 import { createDot } from "./dot";
 import type { Guide } from "./guide";
 import type { Hands } from "./hands";
@@ -169,14 +169,17 @@ export function createDesk(game: GameHandle, { tooltip, hands, hotbar, memory, g
   }
 
   const stage = el("div", "stage");
-  const closeButton = button("square leave", texts.bag.close, el("kbd", "", texts.bag.keys.craft), texts.bag.close, pixelArt(drawGlyph("close"), 2));
-  onTap(closeButton, () => close());
-  const node = el("section", "side desk framed ruled hidden", el("header", "", tabRow, finder, closeButton), el("div", "scale-line"), stage);
+  const node = el("section", "side desk framed ruled hidden", el("header", "", tabRow, finder, createCloseButton(close)), el("div", "scale-line"), stage);
   node.setAttribute("aria-label", texts.hud.bag);
   keepConfirmKeys(node);
   // Auch Material nimmt sich beim Klick keinen Fokus, sonst springt die Leertaste danach nicht mehr.
   node.addEventListener("mousedown", (event) => {
     if (event.target instanceof Node && !finder.contains(event.target)) event.preventDefault();
+  });
+
+  // Für etwas anderes beginnt N wieder beim ersten Knopf.
+  stage.addEventListener("click", ({ target }) => {
+    if (target instanceof Element && target.closest("[role=option], .cell") && stage.contains(document.activeElement)) pages[tab].list.focus({ preventScroll: true });
   });
 
   function open(next: Tab = tab): void {
@@ -208,7 +211,7 @@ export function createDesk(game: GameHandle, { tooltip, hands, hotbar, memory, g
     open: () => open(),
     close,
     isOpen: () => isOpen,
-    /** C schließt immer. I und B meinen die Tasche und wechseln dorthin, wenn gerade das Craften vorn ist. */
+    /** C schließt immer. I meint die Tasche und wechselt dorthin, wenn gerade das Craften vorn ist. */
     toggle(wanted) {
       if (!isOpen) open(wanted === "craft" ? tab : "carried");
       else if (wanted === "craft" || tab === "carried") close();

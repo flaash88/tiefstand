@@ -291,6 +291,7 @@
             },
             {
               "id": "beleidigen",
+              "effects": [{"do": "decide", "decision": "direktor-beleidigt", "option": "ja"}],
               "text": "Du schaust aus wie eine nasse Socke.",
               "next": "beleidigt"
             },
@@ -430,6 +431,30 @@
       ]
     },
     {
+      "id": "direktor-nachtragend",
+      "start": {
+        "on": {
+          "on": "objectUsed",
+          "object": "direktor-im-hafen"
+        },
+        "when": [
+          {
+            "is": "decided",
+            "decision": "direktor-beleidigt"
+          }
+        ]
+      },
+      "nodes": [
+        {
+          "id": "becken",
+          "speaker": null,
+          "lines": [
+            "Der Herr Direktor hält Sprechstunde. Du stehst nicht auf der Liste."
+          ]
+        }
+      ]
+    },
+    {
       "id": "direktor-im-hafen",
       "start": {
         "on": {
@@ -453,6 +478,7 @@
             },
             {
               "id": "beleidigen",
+              "effects": [{"do": "decide", "decision": "direktor-beleidigt", "option": "ja"}],
               "text": "Haben Sie zugenommen?",
               "next": "beleidigt"
             },
@@ -494,6 +520,165 @@
           "lines": [
             "Der Stein ist warm.",
             "Die Sonne war hier noch nie."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kielbogen-nass",
+      "start": {
+        "on": {
+          "on": "objectUsed",
+          "object": "kielbogen"
+        },
+        "when": [
+          {
+            "is": "not",
+            "condition": {
+              "is": "sluiceOpened",
+              "sluice": "riffschleuse"
+            }
+          }
+        ]
+      },
+      "repeats": true,
+      "nodes": [
+        {
+          "id": "ansehen",
+          "speaker": null,
+          "lines": [
+            "Ein Schiff, kopfüber. Die Fische nehmen den Weg durch die Rippen."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kielbogen-trocken",
+      "start": {
+        "on": {
+          "on": "objectUsed",
+          "object": "kielbogen"
+        },
+        "when": [
+          {
+            "is": "sluiceOpened",
+            "sluice": "riffschleuse"
+          }
+        ]
+      },
+      "repeats": true,
+      "nodes": [
+        {
+          "id": "ansehen",
+          "speaker": null,
+          "lines": [
+            "Oben trocknet der Kiel. Unten wird noch gebadet."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lotnische-nass",
+      "start": {
+        "on": {
+          "on": "objectUsed",
+          "object": "lotnische"
+        },
+        "when": [
+          {
+            "is": "not",
+            "condition": {
+              "is": "sluiceOpened",
+              "sluice": "riffschleuse"
+            }
+          }
+        ]
+      },
+      "repeats": true,
+      "nodes": [
+        {
+          "id": "ansehen",
+          "speaker": null,
+          "lines": [
+            "Ein Lot an der Leine. Wenigstens einer weiß hier, wo unten ist."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lotnische-trocken",
+      "start": {
+        "on": {
+          "on": "objectUsed",
+          "object": "lotnische"
+        },
+        "when": [
+          {
+            "is": "sluiceOpened",
+            "sluice": "riffschleuse"
+          }
+        ]
+      },
+      "repeats": true,
+      "nodes": [
+        {
+          "id": "ansehen",
+          "speaker": null,
+          "lines": [
+            "Ein Lot ohne Wasser. Es hängt trotzdem gerade."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "salzfenster-nass",
+      "start": {
+        "on": {
+          "on": "objectUsed",
+          "object": "salzfenster"
+        },
+        "when": [
+          {
+            "is": "not",
+            "condition": {
+              "is": "sluiceOpened",
+              "sluice": "riffschleuse"
+            }
+          }
+        ]
+      },
+      "repeats": true,
+      "nodes": [
+        {
+          "id": "ansehen",
+          "speaker": null,
+          "lines": [
+            "Ein Fenster im Fels. Aussicht: Wasser."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "salzfenster-trocken",
+      "start": {
+        "on": {
+          "on": "objectUsed",
+          "object": "salzfenster"
+        },
+        "when": [
+          {
+            "is": "sluiceOpened",
+            "sluice": "riffschleuse"
+          }
+        ]
+      },
+      "repeats": true,
+      "nodes": [
+        {
+          "id": "ansehen",
+          "speaker": null,
+          "lines": [
+            "Das Fenster hat jetzt eine Scheibe. Aus Salz. Nicht putzen."
           ]
         }
       ]
@@ -700,6 +885,117 @@
           "lines": [
             "Geh nur. Ich bleib noch sitzen, Stehen muss man langsam angehen."
           ]
+        }
+      ]
+    },
+    {
+      "id": "veit-kalkruecken",
+      "start": {
+        "on": {
+          "on": "objectUsed",
+          "object": "fundort-veit"
+        },
+        "when": [
+          {
+            "is": "dialogEnded",
+            "dialog": "veit-handschuh"
+          },
+          {
+            "is": "bossLost",
+            "boss": "limeback",
+            "times": 3
+          },
+          {
+            "is": "not",
+            "condition": {
+              "is": "decided",
+              "decision": "limeback"
+            }
+          }
+        ]
+      },
+      "repeats": true,
+      "nodes": [
+        {
+          "id": "grosser",
+          "speaker": "veit",
+          "lines": [
+            "Der Große mit dem Boot. Hab ich mir gedacht, so wie du gehst.",
+            "Den hab ich elf Jahre lang beobachtet. Es war ja sonst niemand da."
+          ],
+          "next": "frage"
+        },
+        {
+          "id": "frage",
+          "speaker": "veit",
+          "lines": [
+            "Also. Woran liegt’s?"
+          ],
+          "choices": [
+            {
+              "id": "schlag",
+              "text": "Er erwischt mich jedes Mal.",
+              "next": "schlag"
+            },
+            {
+              "id": "rollt",
+              "text": "Er rollt mich nieder.",
+              "when": [
+                {
+                  "is": "bossLost",
+                  "boss": "limeback",
+                  "times": 3,
+                  "section": 1
+                }
+              ],
+              "next": "rollt"
+            },
+            {
+              "id": "schnell",
+              "text": "Auf einmal ist er schnell.",
+              "when": [
+                {
+                  "is": "bossLost",
+                  "boss": "limeback",
+                  "times": 3,
+                  "section": 2
+                }
+              ],
+              "next": "schnell"
+            },
+            {
+              "id": "gehen",
+              "text": "Ich probier es noch einmal."
+            }
+          ]
+        },
+        {
+          "id": "schlag",
+          "speaker": "veit",
+          "lines": [
+            "Fegt er unten durch, dann spring. Drüber, nicht zurück. Seine Arme sind länger als deine Ausreden.",
+            "Und nach drei Schlägen muss er verschnaufen. Da gehst du hin. Zu den Beinen, oben ist er Boot."
+          ],
+          "next": "frage"
+        },
+        {
+          "id": "rollt",
+          "speaker": "veit",
+          "mood": "laughing",
+          "lines": [
+            "Stell dich hinter eine Säule und lass ihn anrennen. Dreimal, dann reicht es ihm.",
+            "Hinter die Säule. Davor hab ich einmal einen Hummer stehen sehen. Einmal."
+          ],
+          "next": "frage"
+        },
+        {
+          "id": "schnell",
+          "speaker": "veit",
+          "lines": [
+            "Links oben steht noch Wasser, hinter losem Kalk. Hau den Kalk weg und lass es ihm über die Füße rinnen.",
+            "Im Nassen wird er ruhig. Da versteh ich ihn."
+          ],
+          "next": "frage"
         }
       ]
     },

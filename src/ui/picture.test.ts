@@ -7,7 +7,8 @@ const { objects } = loadContent().map;
 const isOnPicture = createPictures(art);
 const needle = objects.find(({ id }) => id === "peilnadel");
 const lever = objects.find(({ id }) => id === "pegelhaus-hebel");
-if (!needle || !lever) throw new Error("Im Pegelhaus fehlt etwas");
+const salt = objects.find(({ id }) => id === "salzfenster");
+if (!needle || !lever || !salt) throw new Error("Auf der Karte fehlt etwas");
 
 describe("Auf ein Ding zeigen", () => {
   it("trifft die Peilnadel an der Wand, obwohl ihr Feld darunter liegt", () => {
@@ -23,5 +24,10 @@ describe("Auf ein Ding zeigen", () => {
   it("trifft den Hebel auch am Griff, der ins Nachbarfeld ragt", () => {
     expect(isOnPicture(lever, { x: lever.x + 1.05, y: lever.y - 0.7 })).toBe(true);
     expect(isOnPicture(lever, { x: lever.x + 1.5, y: lever.y - 0.7 })).toBe(false);
+  });
+
+  it("trifft auch, was die Kulisse über seinem Feld malt", () => {
+    expect(isOnPicture(salt, { x: salt.x + 0.5, y: salt.y - 0.6 })).toBe(true);
+    expect(isOnPicture(salt, { x: salt.x + 2, y: salt.y - 0.6 })).toBe(false);
   });
 });

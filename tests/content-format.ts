@@ -102,8 +102,8 @@ const conditions = list(condition);
 const conditionCheck = tagged("is", {
   decided: { decision: checkId }, quest: { quest: checkId, status: oneOf("active", "done", "missed") }, sluiceRepaired: { sluice: checkId },
   sluiceOpened: { sluice: checkId }, stationBuilt: { station: checkId }, basin: { wheel: checkId, stands: oneOf("full", "empty") }, collected: { pickup: checkId }, voiceFound: { voice: checkId }, messageReceived: { message: checkId },
-  dialogEnded: { dialog: checkId }, hasItems: stackFields, playersAtLeast: { count }, not: { condition }, any: { conditions },
-}, {}, {}, { decided: { option: checkId } });
+  dialogEnded: { dialog: checkId }, bossLost: { boss: checkId, times: count }, hasItems: stackFields, playersAtLeast: { count }, not: { condition }, any: { conditions },
+}, {}, {}, { decided: { option: checkId }, bossLost: { section: zeroOrMore } });
 
 const cueFields = shape({}, { on: trigger, when: conditions });
 const cue: Check = (value, path) => {
@@ -208,7 +208,7 @@ function uiText(value: unknown, path: string): void {
 
 export const formats: Readonly<Record<string, Check>> = {
   "kacheln.json": shape({ tiles: list(shape({ id: checkId, solid: bool, climbable: bool }, {
-    mining: shape({ seconds: positive, power: zeroOrMore, drops: list(stack) }), whenDry: checkId, growth: bool, holdsWater: bool, oneWay: bool,
+    mining: shape({ seconds: positive, power: zeroOrMore, drops: list(stack) }), whenDry: checkId, growth: bool, regrowDays: count, holdsWater: bool, oneWay: bool,
     stands: bool, carries: checkId, turnsTo: checkId, light: positive,
   }), 1) }),
   "gegenstaende.json": shape({ items: list(tagged("kind", {

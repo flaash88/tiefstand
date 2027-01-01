@@ -1,4 +1,5 @@
 import type { ItemDef, PixelImage } from "../../contracts";
+import { drawSpoil } from "../boss/spoils";
 import { drawItem } from "../icons";
 import { RIM } from "../landscape/figure";
 import { INK } from "../stilprobe/palette";
@@ -71,7 +72,7 @@ export const LOOT = Object.keys(PIECES);
 
 export function drawLoot(item: ItemDef): PixelImage {
   const piece = PIECES[item.id];
-  if (!piece) return drawItem(item);
+  if (!piece) return drawSpoil(item.id) ?? drawItem(item);
   const [rows, colors] = piece;
   const canvas = new Canvas((rows[0]?.length ?? 0) + 6, rows.length + 4, -3, -3);
   canvas.sprite(0, 0, rows, colors);

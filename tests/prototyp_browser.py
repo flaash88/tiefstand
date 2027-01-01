@@ -202,27 +202,11 @@ class Game:
         intro = self.button(".intro")
         expect(intro).to_be_visible(timeout=60000)
         expect(intro.locator("h1")).to_have_count(0)
-        forward = intro.locator(".choice")
-        pages = []
-        for _ in range(8):
-            tide = intro.evaluate("n=>n.style.getPropertyValue('--tide')")
-            pages.append(tide)
-            last = not intro.locator(".skip").is_visible()
-            if self.mobile:
-                self.tap(forward)
-            else:
-                self.page.keyboard.press("e")
-            if last:
-                break
-            self.page.wait_for_function(
-                "old=>document.querySelector('.intro')?.style.getPropertyValue('--tide')!==old",
-                arg=tide,timeout=45000,polling=100,
-            )
-        expect(intro).to_be_hidden(timeout=60000)
+        expect(intro.locator(".intro-film")).to_be_visible(timeout=90000)
+        expect(intro).to_be_hidden(timeout=180000)
         self.wait("s.tick>5", 60000)
-        assert len(set(pages)) >= 4, pages
         self.record_events()
-        self.report("Einleitung vollständig weitergeblättert.")
+        self.report("Eröffnung bis zum Start im Haus angesehen.")
 
     def use(self, name):
         key=json.dumps(name)
@@ -274,7 +258,7 @@ class Game:
             self.page.keyboard.press("c")
         panel = ".bag" if self.mobile else ".desk"
         row = self.button(f"{panel} [data-recipe='{recipe}']" + (" .make" if self.mobile else ""))
-        make = row if self.mobile else self.button(f"{panel} .make")
+        make = row if self.mobile else self.button(f"{panel} .act .make:visible")
         crafted = f"k3Events.filter(e=>e.type==='itemCrafted' && e.recipe==={json.dumps(recipe)}).length"
         previous = self.page.evaluate(crafted)
         if not self.mobile:
@@ -283,7 +267,7 @@ class Game:
             expect(make).to_be_enabled()
             self.tap(make)
             self.wait(f"{crafted}==={previous+i+1}")
-        self.tap(self.button(f"{panel} header .square"))
+        self.tap(self.button(f"{panel} header .square:visible"))
 
     def back_to_harbor(self):
         self.move(1, -1, "p.position.x>48.1 && p.position.y<10.5")
@@ -311,9 +295,9 @@ class Game:
 
     def build_ladder(self):
         if not self.mobile:
-            x = 53
+            x = 51  # Am Bett auf Feld 53 ist kein Platz mehr.
             self.aim(x, 7)
-            self.wait(f"Math.floor(p.control.lastInput.aim?.x??-1)==={x} && f.targetTile?.x==={x}", 12000)
+            self.wait(f"f.buildPreview?.at.x==={x} && f.buildPreview.at.y===7 && !f.buildPreview.problem", 12000)
         with self.hold(action="build"):
             self.wait("k3Events.some(e=>e.type==='tileBuilt')")
         self.wait("p.inventory.counts.ladder===1")
@@ -321,7 +305,7 @@ class Game:
         self.report(f"Treibholz aus der Kiste gesammelt, Leitern gecraftet und eine gebaut ({self.built}).")
 
     def outer_to_scrap(self):
-        self.walk(34.15)
+        self.walk(33.55)  # westlich der Beckenmauer
         self.move(0, 1, "f.nearbyObject==='wrackblech-west'", timeout=45000)
 
     def faint_and_recover(self):
@@ -332,7 +316,7 @@ class Game:
         drop = self.page.evaluate("k3Events.find(e=>e.type==='bundleDropped')")
         assert drop["items"] == [{"item":"scrap-metal","count":4}], drop
         self.wait("!p.blackout && p.position.x>50 && !p.inventory.counts['scrap-metal']")
-        self.walk(drop["position"]["x"] + 0.18)
+        self.walk(min(33.55, drop["position"]["x"] + 0.18))
         self.move(0, 1, "k3Events.some(e=>e.type==='bundleCollected')", timeout=25000)
         self.wait("p.inventory.counts['scrap-metal']===4 && (s.bundles??[]).length===0")
         self.report("Luft aufgebraucht, im Hafen erwacht und die vier Teile aus dem Bündel zurückgeholt.")

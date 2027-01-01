@@ -24,7 +24,7 @@ const FADE_MS = 500;
 const COMES_WITH_WORLD = ":scope > :not(style, .loading, .intro, .rotate, .blackout, .vignette)";
 
 /** Was erst mit der Welt Sinn ergibt: handeln, Fächer, Taschen, Menü. Wer schon losläuft, darf die Taste halten. */
-const NEEDS_WORLD = /^(?:Space|Escape|Key[BCEIJK]|(?:Digit|Numpad)[1-9])$/;
+const NEEDS_WORLD = /^(?:Space|Escape|Key[CEIJK]|(?:Digit|Numpad)[1-9])$/;
 export const needsWorld = (code: string) => NEEDS_WORLD.test(code);
 
 export interface Loading {

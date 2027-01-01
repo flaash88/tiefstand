@@ -35,6 +35,13 @@ it("malt gebaute Planken anders als das feste Deck, nur sie lassen sich abbauen"
 describe("Trockene Stilprobe", () => {
   it("zeigt Meer und Restsee so, wie die Simulation sie hinterlässt", () => {
     const game = testGame(content);
+    // Die trockene Stilprobe zeigt das Riff nach dem Leeren von Eddas Becken.
+    const wheel = map.objects.find((o) => o.kind === "wheel");
+    if (!wheel) throw new Error("Handrad fehlt");
+    game.patchPlayer("a", { position: { x: wheel.x + 0.5, y: wheel.y + 1 } });
+    game.press("a", { interact: true });
+    game.run(wheel.seconds);
+    expect(game.state().water.basins?.[0]?.stands).toBe("empty");
     game.patch({ progress: { ...game.state().progress, openedSluices: ["riffschleuse"] } });
     game.run(content.tuning.water.loweringSeconds + 1);
 

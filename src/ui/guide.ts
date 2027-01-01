@@ -8,7 +8,7 @@ import { crafterOf, itemName, ownPlayer, pricedFor } from "./views";
 export interface Guide {
   /** Die Inhalte, wie man sie kennt, mit den eigenen Preisen. Jedes Mal dasselbe, solange sich nichts daran ändert. */
   unveiled(): Unveiled;
-  /** Wo man etwas zuletzt gefunden hat, sonst die Stufe. */
+  /** Wo man etwas zuletzt gefunden hat, sonst das Gebiet. */
   where(item: ItemId): string;
   /** Dasselbe ohne „Zuletzt“ davor, für eine Zeile mit eigener Überschrift. */
   way(item: ItemId): string;

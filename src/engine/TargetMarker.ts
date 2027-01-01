@@ -1,5 +1,5 @@
 import type * as Phaser from "phaser";
-import { TILE_SIZE, type BuiltTile, type PlayerFocus } from "../contracts";
+import { TILE_SIZE, type BuiltTile, type PlayerFocus, type TilePos } from "../contracts";
 import { TILE_TEXTURE, tileFrame } from "./textures";
 
 /** Messing beim Abbauen, wie alles, was zum Spieler gehört. Beim Bauen hell wie die Schrift. */
@@ -80,13 +80,13 @@ export class TargetMarker {
 
   /** `building` sind die Kacheln, die dort entstünden. `null`: Es wird abgebaut, und zwar mit `isTall` auch das Feld darüber. */
   update(
-    { targetTile, buildPreview, miningProgress, aimedObject, nearbyTile }: PlayerFocus,
+    focus: PlayerFocus,
     building: { readonly tiles: readonly BuiltTile[]; readonly isWet: boolean } | null,
     isTall: boolean,
   ): void {
     this.hide();
-    // Trifft die Hand ein Objekt oder eine Tür, benutzt ein Klick dieses und baut nichts.
-    const target = aimedObject || (building && nearbyTile?.isAimed) ? null : building ? (buildPreview?.at ?? null) : targetTile;
+    const { buildPreview, miningProgress } = focus;
+    const target = markedTile(focus, building !== null);
     if (!target) return;
     const [left, bottom] = [target.x * TILE_SIZE, (target.y + 1) * TILE_SIZE];
     const rows = building ? building.tiles.length : isTall ? 2 : 1;
@@ -112,4 +112,11 @@ export class TargetMarker {
       .setPosition(left, bottom - filled)
       .setScale(1, filled / TILE_SIZE);
   }
+}
+
+/** Dieses Feld bekommt den Rahmen. Trifft die Hand ein Objekt, eine Tür oder eine Truhe, benutzt der Klick sie und baut nichts. */
+export function markedTile({ targetTile, buildPreview, aimedObject, nearbyTile, nearbyStorage }: PlayerFocus, isBuilding: boolean): TilePos | null {
+  if (aimedObject) return null;
+  if (!isBuilding) return targetTile;
+  return nearbyTile?.isAimed || nearbyStorage?.isAimed ? null : (buildPreview?.at ?? null);
 }

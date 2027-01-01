@@ -2,6 +2,7 @@ import type { PixelImage, PlayerLook, PlayerPose, SwimGaze, SwimHeading, Vec2 } 
 import { INK } from "../stilprobe/palette";
 import { Canvas, mix } from "../stilprobe/pixels";
 import { Silhouette } from "../stilprobe/life";
+import { HULL_PLATE } from "../boss/trophies";
 import { BUCKET, carried, type Held, paintHeld } from "../combat/gear";
 import { dressArm, dressHips, dressLeg, type Limb, outfitOf, paintCap, paintDrips, trimChest, trimLeg } from "./clothes";
 import { headShift, paintMask } from "./gaze";
@@ -82,7 +83,8 @@ export function drawStanding({ bob = 0, lean = 0, legs, arms, scarf, phase, held
   if (held && isStowed) {
     // Der Eimer hängt am Tornister, alles andere steckt quer darin.
     if (held.item === BUCKET) paintHeld(canvas, { ...held, angle: 0.1, behind: 2 }, at(-9, top + 11));
-    else paintHeld(canvas, { ...held, angle: held.isStowed ? held.angle : -1.15, behind: Math.max(held.behind, held.isStowed ? 0 : 16) }, at(-3, top + 13));
+    else if (held.item === HULL_PLATE) paintHeld(canvas, { ...held, angle: Math.PI }, at(-3, top + 13));
+    else paintHeld(canvas, { ...held, angle: held.isStowed ? held.angle : -1.15, behind: Math.max(held.behind, held.isStowed ? 0 : 16) }, at(-3, top + 13), look.fitted);
   }
   const figure = new Silhouette();
   const outfit = outfitOf(look, rim === WET_RIM);
@@ -116,7 +118,7 @@ export function drawStanding({ bob = 0, lean = 0, legs, arms, scarf, phase, held
     dressArm(arm, shoulder, e, h, outfit);
     arm.drawRimmed(canvas, INK, mix(INK, rim, 0.7));
   };
-  if (held && !isStowed) paintHeld(canvas, held, at(shoulder.x + hand.x, shoulder.y + hand.y));
+  if (held && !isStowed) paintHeld(canvas, held, at(shoulder.x + hand.x, shoulder.y + hand.y), look.fitted);
   if (!look.breathless) arms.forEach(drawArm);
   const colors = scarfOf(look);
   const neck = at(Math.round(lean) - 3, top + 7);

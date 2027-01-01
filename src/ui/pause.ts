@@ -2,7 +2,8 @@ import type { GameHandle } from "../contracts";
 import texts from "../../content/texte/oberflaeche.json";
 import { button, dropFocus, el, keepConfirmKeys, keepFocusIn, onTap } from "./dom";
 import { createDifficultyPanel } from "./difficulty";
-import { createFullscreenButton, toggleFullscreen } from "./fullscreen";
+import { createFullscreenButton } from "./fullscreen";
+import { createHold } from "./hold";
 import type { Readback } from "./readback";
 import type { SavePanel } from "./saves";
 import { createStuckButton } from "./stuck";
@@ -29,10 +30,10 @@ const scroll = (page: HTMLElement, step: number) => page.scrollBy({ top: step * 
 const RESTING = /^(?:Key[A-Z]|Digit\d|Numpad\d|Arrow\w+|Space)$/;
 
 const keysOf = ({ title, keys: rows }: { readonly title: string; readonly keys: readonly { readonly key: string; readonly does: string }[] }) =>
-  el("div", "", el("h2", "", title), el("dl", "", ...rows.flatMap(({ key, does }) => [el("dt", "", key), el("dd", "", does)])));
+  el("div", "", el("h2", "", title), el("dl", "", ...rows.map(({ key, does }) => el("div", "", el("dt", "", key), el("dd", "", does)))));
 
 /**
- * Pausenmenü: links die Bereiche, rechts der gewählte. Es steht da, solange das Spiel pausiert, egal wer es angehalten hat. Nur die Karte zeigt sich selbst.
+ * Pausenmenü: links die Bereiche, rechts der gewählte. Es steht da, sobald das Spiel pausiert, egal wer es angehalten hat, und bis man weiterspielt. Karte und Eröffnung zeigen sich selbst.
  * Im Koop läuft die Welt dahinter weiter.
  */
 export function createPauseMenu(
@@ -44,16 +45,17 @@ export function createPauseMenu(
   /** Fehlt, wenn das Spiel keinen Klang hat. */
   volume: HTMLElement | null,
   size: HTMLElement,
+  /** „Wackeln und Blitze“. */
+  shake: HTMLElement,
   /** Hält gerade etwas anderes das Spiel an, etwa die Karte? Dann bleibt das Menü zu. */
   isHeld: () => boolean,
   onToggle: (isOpen: boolean) => void,
 ): PauseMenu {
-  /** Im Koop gibt es keine Pause, dort weiß nur das Menü selbst, ob es offen ist. */
-  let isWanted = false;
+  const hold = createHold(game, isHeld);
   let isShown = false;
   let wanted: PauseSection | null = null;
 
-  const resume = button("choice main", texts.pause.resume, el("kbd", "", "Esc"), texts.pause.resume);
+  const resume = button("choice main", texts.pause.resume, el("kbd", "", texts.bag.closeKey), texts.pause.resume);
   onTap(resume, close);
   const stuck = createStuckButton(game, close);
   const fullscreen = createFullscreenButton();
@@ -61,11 +63,12 @@ export function createPauseMenu(
   const difficulty = createDifficultyPanel(game);
 
   const fight = keysOf(texts.pause.fight);
-  const keys = [...texts.pause.controls.map(keysOf), fight];
+  const [onTheWay, mouse, ...inWindows] = texts.pause.controls.map(keysOf);
+  const keys = [onTheWay, mouse, fight, ...inWindows].filter((group) => group !== undefined);
   const contents: Readonly<Record<PauseSection, readonly HTMLElement[]>> = {
     quests: [quests],
     readback: [readback.node],
-    settings: [difficulty.node, ...(volume ? [volume] : []), size, el("div", "choices", fullscreen.node)],
+    settings: [difficulty.node, ...(volume ? [volume] : []), size, shake, el("div", "choices", fullscreen.node)],
     controls: [el("div", "controls", ...keys)],
     saves: saves ? [difficulty.reminder, saves.node] : [],
   };
@@ -78,6 +81,7 @@ export function createPauseMenu(
     const page = el("div", "page-of-pause", el("strong", "title", name), ...contents[id]);
     page.setAttribute("role", "tabpanel");
     page.setAttribute("aria-labelledby", tab.id);
+    page.tabIndex = -1;
     onTap(tab, () => show(id));
     return { id, tab, page };
   });
@@ -133,8 +137,11 @@ export function createPauseMenu(
       } else if (group && neighbour && group.contains(neighbour)) neighbour.focus();
       else if (code === "ArrowLeft") here.tab.focus();
     } else if (code === "ArrowRight") {
-      (inside.find((part) => part.getAttribute("aria-checked") === "true") ?? inside[0])?.focus();
-    } else if (step !== 0 && shown === "readback" && activeElement !== here.tab && here.page.scrollHeight > here.page.clientHeight) {
+      // Steht dort nur Text, lässt er sich danach mit den Pfeilen rollen.
+      (inside.find((part) => part.getAttribute("aria-checked") === "true") ?? inside[0] ?? here.page).focus();
+    } else if (code === "ArrowLeft" && activeElement === here.page) {
+      here.tab.focus();
+    } else if (step !== 0 && (shown === "readback" || shown === "controls") && activeElement !== here.tab && here.page.scrollHeight > here.page.clientHeight) {
       // Mit der Maus geöffnet hat kein Knopf den Fokus. Wer dann einen Pfeil drückt, will weiterlesen.
       scroll(here.page, step);
     } else if (step !== 0) {
@@ -157,7 +164,7 @@ export function createPauseMenu(
   }
 
   const check = () => {
-    const isOpen = isWanted || (game.paused && !isHeld());
+    const isOpen = hold.check();
     if (isOpen === isShown) return;
     isShown = isOpen;
     if (isOpen) {
@@ -176,13 +183,11 @@ export function createPauseMenu(
 
   function open(section?: PauseSection): void {
     wanted = section ?? null;
-    isWanted = true;
-    game.setPaused(true);
+    hold.hold();
     check();
   }
   function close(): void {
-    isWanted = false;
-    game.setPaused(false);
+    hold.release();
     check();
   }
   // Wer das Spiel im Hintergrund lädt, findet das Menü schon vor. Erst danach, damit alle anderen Teile stehen.
@@ -197,10 +202,6 @@ export function createPauseMenu(
       if (!isShown) return false;
       if (code === "Escape") {
         if (!repeat && !saves?.dismiss()) close();
-        return true;
-      }
-      if (code === "KeyF") {
-        if (!repeat) toggleFullscreen();
         return true;
       }
       if (code === "Tab") return keepFocusIn(box, shiftKey);

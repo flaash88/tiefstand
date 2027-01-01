@@ -173,7 +173,17 @@ function isReachable(game: ReefGame, content: GameContent, target: MapObject): b
 }
 
 /** Vom Hafen außen um den westlichen Hang. Start und Ziel kommen aus der Karte. */
+function pastBasin(game: ReefGame): void {
+  if (game.state().water.surfaceY === finalSurface) {
+    follow(game, "Am Boot", { moveX: -1 }, () => xOf(game) <= 40.55);
+    game.step({ a: { jump: true } });
+    follow(game, "Am Becken hoch", { moveY: -1 }, () => yOf(game) <= 11.1);
+    game.step({ a: { jump: true, moveX: -1 } });
+  }
+}
+
 function westToPickup(game: ReefGame, content: GameContent, target: PickupObject): void {
+  pastBasin(game);
   const underKeel = isUnderKeel(target);
   const column = underKeel ? keelWallX : target.x + 0.6;
   follow(game, `Riffhang zu ${target.id}`, { moveX: -1 }, () => xOf(game) <= column || isReachable(game, content, target), 20);
@@ -465,7 +475,9 @@ function gather(game: ReefGame, cacheId: (typeof caches)[number], dry: boolean):
     enterEastGrotto(game);
     climbSteps(game, cache.x + 0.6);
   } else if (dry) {
-    follow(game, "Wrackblech am trockenen Riffhang", { moveX: -1 }, () => game.focus().nearbyObject === cache.id);
+    pastBasin(game);
+    follow(game, "Über dem Wrackblech", { moveX: -1 }, () => xOf(game) <= cache.x + 0.55);
+    follow(game, "Wrackblech am trockenen Riffhang", {}, () => game.focus().nearbyObject === cache.id);
   } else {
     at(game, cache.id);
   }
@@ -495,7 +507,8 @@ describe("Pflichtmaterial und Fortschritt", () => {
     expect(game.counts()).toEqual({});
     const cache = object("wrackblech-west");
     if (cache.kind !== "pickup") throw new Error("Wrackblech-Fund fehlt");
-    follow(game, "Wrackblech am Riffhang", { moveX: -1, moveY: 1 }, () => game.focus().nearbyObject === cache.id);
+    follow(game, "Westlich an Eddas Becken vorbei", { moveX: -1 }, () => xOf(game) <= cache.x + 0.55);
+    follow(game, "Wrackblech am Riffhang", { moveY: 1 }, () => game.focus().nearbyObject === cache.id);
     game.press("a", { interact: true });
     expect(game.counts()[cache.contents.item]).toBe(cache.contents.count);
     mineLimestone(game, rawCosts.limestone ?? 0, cache);
@@ -693,6 +706,11 @@ describe("Frühes Öffnen der Schleuse", () => {
     expect(status(resumed, director)).toMatchObject({ status: "done", step: null });
     expect(isPresent(resumed.state(), object("direktor-im-hafen"))).toBe(true);
 
+    use(resumed, "direktor-im-hafen");
+    resumed.command("a", { type: "chooseInDialog", dialog: "direktor-im-hafen", node: "becken", choice: "beleidigen" });
+    expect(resumed.state().progress.decisions["direktor-beleidigt"]).toBe("ja");
+    endDialogs(resumed);
+
     const message = reef.texts.messages.find(({ id }) => id === `gegenzug-auf-${choice}`);
     if (!message) throw new Error("Gegenzug fehlt in den Funksprüchen");
     expect(chessWait).toEqual({ on: "hour", hour: 19 });
@@ -799,5 +817,28 @@ describe("Kleine Veränderung im Pegelhaus", () => {
     const game = testGame(reef);
     game.run(untilMorning + 2);
     expect(isPresent(game.state(), stool)).toBe(false);
+  });
+});
+
+describe("Herr Direktor erinnert sich", () => {
+  it.each(["gruessen", "weiter", "beleidigen"])("speichert die Bemerkung nur bei der passenden Wahl: %s", choice => {
+    const game = testGame(reef, [SOLO_PLAYER]);
+    const talk = (answer: string) => {
+      const { x, y } = object("direktor-riffbecken");
+      game.patchPlayer(SOLO_PLAYER, { position: { x: x + 0.5, y: y + 1 } });
+      game.press(SOLO_PLAYER, { interact: true });
+      game.command(SOLO_PLAYER, { type: "chooseInDialog", dialog: "direktor-nass", node: "becken", choice: answer });
+      const reply = game.state().dialogs[0];
+      if (reply) game.command(SOLO_PLAYER, { type: "advanceDialog", dialog: reply.dialog, node: reply.node });
+      expect(game.rejections()).toEqual([]);
+    };
+    talk(choice);
+    expect(game.state().progress.decisions["direktor-beleidigt"]).toBe(choice === "beleidigen" ? "ja" : undefined);
+    talk("beleidigen");
+    talk("gruessen");
+    const loaded = readSave(writeSave(game.state(), "2027-01-01T10:00:00.000Z"), reef);
+    if (!("state" in loaded)) throw new Error(loaded.problem);
+    expect(loaded.state.progress.decisions["direktor-beleidigt"]).toBe("ja");
+    expect(loaded.state.progress.memories?.filter(m => m.decision === "direktor-beleidigt")).toHaveLength(1);
   });
 });

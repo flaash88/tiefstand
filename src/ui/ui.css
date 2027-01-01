@@ -28,6 +28,10 @@
   --plain: ui-rounded, "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
   /* Größe der Anzeige. Am Handy gibt es nur eine. */
   --size: 1;
+  /* Kleiner wird keine Zahl und kein Tastenschild, auch nicht bei „Klein“. */
+  --least: max(12px, calc(12px / var(--size)));
+  /* So hoch und breit ist mindestens, was man anklickt. */
+  --click: max(24px, calc(24px / var(--size)));
   --left: max(14px, env(safe-area-inset-left));
   --right: max(14px, env(safe-area-inset-right));
   --top: max(12px, env(safe-area-inset-top));
@@ -51,6 +55,8 @@
   --p5: var(--zoomed-p5); --p6: var(--zoomed-p6); --p7: var(--zoomed-p7); --p8: var(--zoomed-p8);
   --px: var(--p3);
 }
+/* Die Pixelschrift wird erst bei halber Größe kleiner. In „Klein“ stehen Zahlen neben Bildern darum in der glatten. */
+#ui[data-controls="keys"][data-size="small"] :is(.chip > span, .plate .amount) { font: 700 16px/1 var(--plain); }
 /* Was an der Figur steht, setzt der Code auf den Bildpunkt genau. Hier wächst nur die Schrift. */
 #ui[data-controls="keys"] :is(.note, .loot, .prompt, .obstacle) { font-size: calc(1em * var(--size)); }
 
@@ -110,7 +116,7 @@
 
 kbd {
   /* Auch in Knöpfen mit Pixelschrift, dort wäre es zu klein zum Lesen. */
-  font: 700 11px/1.45 ui-rounded, "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+  font: 700 var(--least, 12px)/1.45 ui-rounded, "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
   padding: 0 5px;
   background: var(--salt);
   color: var(--ink);
@@ -389,6 +395,7 @@ kbd {
 
 .sluice { bottom: auto; max-height: calc(var(--vh) - var(--top) - var(--bottom) - 4px); }
 .title { align-self: center; padding-left: 14px; }
+#ui[data-controls="keys"] :is(.sluice, .radio-log) header { align-items: center; padding: 10px 10px 6px 0; }
 .sluice .page { padding: 4px 14px 14px; }
 .sluice .page::after { display: none; }
 .sluice .page > p { margin: 6px 0; font-size: 15px; line-height: 1.4; }
@@ -482,6 +489,14 @@ kbd {
 .volume { display: flex; align-items: center; gap: 14px; min-height: 48px; }
 .volume label { min-width: 5.4em; font-weight: 700; }
 .volume span { min-width: 3.4em; text-align: right; color: var(--salt-dim); }
+/* Neben der Musik steht ihr Schalter. Die anderen Regler lassen dort Platz und bleiben gleich lang. */
+.volumes:has(.switch) .volume:not(:has(.switch)) { padding-right: 74px; }
+.volume:has(.switch[aria-checked="false"]) :is(input, span) { opacity: 0.45; }
+#ui .switch { --frame: var(--line-dim); flex: none; width: 60px; min-height: 32px; padding: 0; font-size: 16px; font-weight: 700; color: var(--salt-dim); background: var(--panel); box-shadow: var(--edge); }
+#ui .switch:hover { background: var(--ink-soft); }
+#ui .switch[aria-checked="true"] { --frame: var(--salt); color: var(--salt); background: var(--picked); }
+.shake { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin: 0 3px 8px; }
+#ui .shake h2 { margin: 0; }
 /* Der Griff nimmt 48 px weit Berührungen an, zu sehen ist nur die Mitte. Safari am iPhone achtet auf nichts anderes. */
 #ui .volume input {
   --grip: 48px;
@@ -498,12 +513,14 @@ kbd {
 .volume input::-moz-range-track { height: var(--grip); background: var(--bar); }
 .volume input::-webkit-slider-thumb { appearance: none; width: var(--grip); height: var(--grip); background: var(--knob); }
 .volume input::-moz-range-thumb { width: var(--grip); height: var(--grip); border: 0; border-radius: 0; background: var(--knob); }
-.controls { columns: 2; column-gap: 28px; }
-.controls > div { break-inside: avoid; }
+.controls { display: grid; gap: 14px; }
 #ui[data-controls="touch"] .controls { display: none; }
 #ui h2 { margin: 0 0 8px; color: var(--line-text); }
-.controls dl { display: grid; grid-template-columns: max-content 1fr; gap: 5px 14px; margin: 0 0 10px; font-size: 14px; }
+.controls dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px 18px; margin: 0; font-size: 14px; }
+.controls dl > div { display: grid; grid-template-columns: 7.4em minmax(0, 1fr); gap: 10px; }
 .controls dt { font-weight: 700; }
+.page-of-pause:focus { outline: 0; }
+.page-of-pause:focus-visible { box-shadow: inset 3px 0 0 var(--brass); }
 .controls dd { margin: 0; color: var(--salt-dim); }
 
 /* ---- Kleine Handys ---- */
@@ -557,8 +574,18 @@ kbd {
 @keyframes made { 0% { background: var(--brass); } }
 @keyframes turn { 0%, 25% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }
 
+/* „Wackeln und Blitze“ aus: Alles andere bewegt sich weiter. */
+#ui[data-calm] :is(.obstacle.refuses, .hint.nod, .candle.hit .pixels, .made, .quest.news) { animation: none; }
+#ui[data-calm] .level.sinking .reading strong { animation: none; }
+
 @media (prefers-reduced-motion: reduce) {
   #ui *, #ui *::before { animation-duration: 0.01s !important; animation-iteration-count: 1 !important; transition: none !important; }
+  /* Wer „Wackeln und Blitze“ selbst wieder einschaltet, bekommt sie auch. */
+  #ui:not([data-calm]) .obstacle.refuses { animation-duration: 0.3s !important; }
+  #ui:not([data-calm]) .hint.nod { animation-duration: 0.24s !important; }
+  #ui:not([data-calm]) .candle.hit .pixels { animation-duration: 0.32s !important; }
+  #ui:not([data-calm]) .made { animation-duration: 0.45s !important; }
+  #ui:not([data-calm]) .quest.news { animation-duration: 1.4s !important; }
   /* Das ist zum Lesen da, nicht zur Zierde. */
   #ui .first-dive.told { animation-duration: 6s !important; }
   #ui .waking.told { animation-duration: 5.6s !important; }
