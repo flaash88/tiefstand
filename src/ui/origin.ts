@@ -90,7 +90,7 @@ export function spotText({ content }: Pick<Seas, "content">, { found }: Known, i
   return at ? wayText(wayTo(player, { x: at[0], y: at[1] }, content.tuning.player.height)) : null;
 }
 
-/** „Stufe 1, nass“. `null`: Es liegt nirgends herum. */
+/** „Im Gebiet von Schleuse 1, unter Wasser“. `null`: Es liegt nirgends herum. */
 export function stageText({ content, state }: Seas, item: ItemId): string | null {
   const origin = originsOf(content, state.water.surfaceY).get(item);
   if (!origin) return null;
@@ -98,7 +98,7 @@ export function stageText({ content, state }: Seas, item: ItemId): string | null
   return origin.when === "always" ? stage : `${stage}, ${texts.where[origin.when]}`;
 }
 
-/** Wo man es zuletzt gefunden hat, sonst die Stufe. Leer: Dazu gibt es nichts zu sagen. */
+/** Wo man es zuletzt gefunden hat, sonst das Gebiet. Leer: Dazu gibt es nichts zu sagen. */
 export function whereText(game: Seas, memories: Known, isKnown: boolean, item: ItemId, player: PlayerState): string {
   const way = spotText(game, memories, item, player);
   if (way !== null) return texts.where.last.replace("{way}", way);
