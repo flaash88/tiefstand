@@ -1,4 +1,4 @@
-import { STEP_SECONDS, type ActorAction, type GameContent, type PlayerState, type SpeciesDef, type SpitState, type StrandedState, type Vec2 } from "../contracts";
+import { STEP_SECONDS, type ActorAction, type GameContent, type PlayerId, type PlayerState, type SpeciesDef, type SpitState, type StrandedState, type Vec2 } from "../contracts";
 import { isSafe } from "./fighter";
 import { hurtPlayer } from "./fighting";
 import { EPSILON } from "./geometry";
@@ -112,9 +112,9 @@ const inPhase = (phase: ActorAction["phase"], target: string | null): ActorActio
 /** Der nächste Teil desselben Angriffs. */
 const goOn = (phase: ActorAction["phase"], { target, wet = false }: ActorAction): ActorAction => ({ ...inPhase(phase, target), ...(wet && { wet }) });
 
-/** Ist noch einer der wenigen Plätze zum Angreifen frei? */
-function hasTurn(step: Step, id: string): boolean {
-  const busy = strandedOf(step.state).filter((other) => other.id !== id && (other.action.phase === "announce" || other.action.phase === "attack"));
+/** Ist bei dieser Figur noch einer der wenigen Plätze zum Angreifen frei? */
+function hasTurn(step: Step, id: string, prey: PlayerId): boolean {
+  const busy = strandedOf(step.state).filter((other) => other.id !== id && other.action.target === prey && (other.action.phase === "announce" || other.action.phase === "attack"));
   return busy.length < (step.content.tuning.combat?.attackers ?? 1);
 }
 
@@ -275,7 +275,7 @@ function roam(step: Step, before: StrandedState, def: SpeciesDef, world: World):
   else if (unreachedSeconds !== (actor.unreachedSeconds ?? 0)) updateStranded(step, id, { unreachedSeconds });
   const isReady = can.now && (actor.pauseSeconds ?? 0) === 0;
   if (givesUp || (actor.coverSeconds ?? 0) > 0) {
-    if (givesUp || !isReady || !isCornered(actor, def) || !hasTurn(step, id)) return hide(step, actor, def, world, prey, isHanging);
+    if (givesUp || !isReady || !isCornered(actor, def) || !hasTurn(step, id, prey.id)) return hide(step, actor, def, world, prey, isHanging);
     // Wer ihr auf der Flucht im Nacken sitzt, den schnappt sie. Danach flieht sie nicht mehr.
     updateStranded(step, id, { coverSeconds: 0 });
   }
@@ -286,7 +286,7 @@ function roam(step: Step, before: StrandedState, def: SpeciesDef, world: World):
   // Nass kann der Igel nicht rollen.
   const isUnable = def.behavior === "roll" && isWet && !def.wetAttack;
   if (isReady && !isUnable) {
-    if (hasTurn(step, id)) {
+    if (hasTurn(step, id, prey.id)) {
       const action = { ...inPhase("announce", prey.id), ...(isWet && { wet: true }) };
       updateStranded(step, id, { action });
       emit(step, "strandedAnnounced", { ...nameOf(actor), seconds: attackOf(def, action).announceSeconds });
