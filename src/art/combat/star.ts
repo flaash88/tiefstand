@@ -1,7 +1,7 @@
 import type { StrandedLook, Vec2 } from "../../contracts";
 import { INK } from "../stilprobe/palette";
 import { hash, mix, noise, pick, type Ramp, smooth } from "../stilprobe/pixels";
-import { at, Beast, blendPoint, DANGER, type Eyes, GLOSS, HURT, lerp, paintEye, paintTuft, point, SLIME, TURN } from "./beast";
+import { at, Beast, blendPoint, DANGER, type Eyes, GLOSS, HURT, lerp, paintEye, paintTuft, PALE, point, SLIME, TURN } from "./beast";
 import { Body, type Spot } from "./body";
 
 /**
@@ -148,6 +148,15 @@ function poseOf({ phase, moving }: StrandedLook, t: number): Pose {
   }
 }
 
+/** Diese Arme trifft das Merkmal. Sie zeigen nach vorn, dort liegt nichts davor. */
+const MARKED = { "pale-arm": 3, "short-arm": 1, "torn-arm": 3 } as const;
+const markedArm = (mark: string | undefined) => (mark === "pale-arm" || mark === "short-arm" || mark === "torn-arm" ? MARKED[mark] : -1);
+/** Große helle Flecken in festem Abstand, auf den Armen wie auf dem Körper. */
+const isSpotted = ({ along, across }: Spot) => {
+  const [column, line] = [Math.round(along / 5.5), Math.round(across / 5)];
+  return Math.hypot(along - column * 5.5 - (line % 2) * 1.5, across - line * 5) < 1.7;
+};
+
 const TIP = 1.3;
 const ROOT = 2.9;
 
@@ -157,7 +166,7 @@ export function drawStar(look: StrandedLook): readonly Beast[] {
 }
 
 function drawFrame(look: StrandedLook, t: number): Beast {
-  const { clinging, rescued, hurt } = look;
+  const { clinging, rescued, hurt, mark } = look;
   const beast = new Beast(WIDTH, HEIGHT, clinging ? 0 : -HEIGHT);
   const { canvas, danger: glow } = beast;
   const wet = look.wet || rescued;
@@ -168,7 +177,13 @@ function drawFrame(look: StrandedLook, t: number): Beast {
   const place = ({ x, y }: Vec2) => at(x, clinging ? y : -y - 0.5);
   const turned = (angle: number) => (clinging ? angle : -angle);
 
-  const colorOf = ({ x, y, level, along, across }: Spot) => {
+  const paleOf = ({ x, y, level }: Spot) => {
+    const color = pick(PALE, 0.1 + level * 0.88, x, y, 0.25);
+    return hurt ? mix(color, HURT, 0.55) : color;
+  };
+  const colorOf = (spot: Spot) => {
+    const { x, y, level, along, across } = spot;
+    if (mark === "spots" && isSpotted(spot)) return paleOf(spot);
     let color = pick(skin, level * 0.95, x, y, 0.3);
     // Warzen in Reihen längs der Arme, sie machen ihn körnig statt glatt.
     if (Math.abs(across) < 0.6 && Math.round(along) % 4 === 0 && level > 0.35) color = mix(color, skin[4] ?? 0, 0.7);
@@ -181,6 +196,25 @@ function drawFrame(look: StrandedLook, t: number): Beast {
     if (!arm) return;
     const [root, knee, tip] = arm.map((spot, n) => place(n === 0 ? at(spot.x + pose.body.x, spot.y) : spot)) as [Vec2, Vec2, Vec2];
     const middle = Math.hypot(knee.x - root.x, knee.y - root.y);
+    if (i === markedArm(mark)) {
+      if (mark === "short-arm") {
+        // Er wächst gerade nach: ein stumpfes Ende mit blasser Kuppe.
+        new Body().limb(root, knee, ROOT, 2.6).paint(canvas, colorOf);
+        new Body().dome(knee, 2.2, 2.4, 0).paint(canvas, paleOf, 0.3);
+        return;
+      }
+      if (mark === "torn-arm") {
+        // Ab dem Knick zweigeteilt, verheilt mit hellen Rändern.
+        const [angle, reach] = [Math.atan2(tip.y - knee.y, tip.x - knee.x), Math.hypot(tip.x - knee.x, tip.y - knee.y) + 1];
+        const from = blendPoint(root, knee, 0.7);
+        const split = [point(knee, angle - 0.75, reach), point(knee, angle + 0.75, reach * 0.8)].map((end) => at(end.x, clinging ? Math.max(2, end.y) : Math.min(-2, end.y)));
+        new Body().limb(root, knee, ROOT, 2.3).paint(canvas, colorOf);
+        for (const end of split) new Body().limb(from, knee, 2, 1.9).limb(knee, end, 1.9, 1.1, middle).paint(canvas, (spot) => (spot.along > middle + reach * 0.45 ? paleOf(spot) : colorOf(spot)));
+        return;
+      }
+      new Body().limb(root, knee, ROOT, 2.1).limb(knee, tip, 2.1, TIP, middle).paint(canvas, paleOf);
+      return;
+    }
     new Body().limb(root, knee, ROOT, 2.1).limb(knee, tip, 2.1, TIP, middle).paint(canvas, colorOf);
   };
 

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { GameState, MapSign } from "../contracts";
 import { createSoloSession } from "../core/soloSession";
 import { loadContent } from "../engine/content";
-import { drawnArea, goalText, inWorld, keepNear, levelLines, marksOf, nextZoom, onSheet, placeWords, signAt, startAt, startZoom, tileAt, zoomAt, type Frame } from "./chartView";
+import { dryRows, drawnArea, goalText, inWorld, keepNear, levelLines, marksOf, nextZoom, onSheet, placeWords, signAt, startAt, startZoom, tileAt, zoomAt, type Frame } from "./chartView";
 import { overlaps } from "./place";
 
 const content = loadContent();
@@ -140,5 +140,16 @@ describe("Wörter auf der Karte", () => {
       for (const other of boxes.slice(i + 1)) expect(overlaps(box, other)).toBe(false);
       for (const { box: picture } of words) expect(overlaps(box, picture)).toBe(false);
     }
+  });
+});
+
+describe("Was danach trocken liegt", () => {
+  it("fasst Felder nebeneinander zusammen und sucht nur in gesehenen Blöcken", () => {
+    const dry = new Set(["1,2", "2,2", "3,2", "5,2", "15,3", "16,3", "-1,2"]);
+    const dries = (x: number, y: number) => dry.has(`${x},${y}`);
+    const rows = (...seen: string[]) => [...dryRows(Object.fromEntries(seen.map((key) => [key, "x"])), dries)];
+    expect(rows("0,0", "5,5")).toEqual([["0,0", [{ left: 1, right: 4, y: 2 }, { left: 5, right: 6, y: 2 }, { left: 15, right: 16, y: 3 }]]]);
+    expect(rows("-1,0")).toEqual([["-1,0", [{ left: -1, right: 0, y: 2 }]]]);
+    expect(rows()).toEqual([]);
   });
 });

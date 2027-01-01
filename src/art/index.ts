@@ -103,6 +103,7 @@ export const art: ArtProvider = {
     const drawn = drawMapObject(object);
     if (drawn) return drawn;
     if (object.kind === "pickup" && object.contents.item === "limestone") return drawItem({ id: "limestone", kind: "material" });
+    if (object.kind === "pickup" && object.contents.item === "salt") return drawItem({ id: "salt", kind: "material" });
     const color = OBJECT_COLORS[object.kind];
     if (color === undefined) return null;
     return image(14, 14, (x, y) => (x === 0 || y === 0 || x === 13 || y === 13 ? shade(color, 0.6) : color));

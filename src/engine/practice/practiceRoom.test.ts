@@ -52,9 +52,9 @@ describe("Übungsraum über die Adresse", () => {
     expect(session.state.actors).toHaveLength(1);
   });
 
-  it("hat sechs Lagen, in denen niemand im Fels steckt und jeder an seinem Platz bleibt, bis man kommt", () => {
+  it("hat sieben Lagen, in denen niemand im Fels steckt und jeder an seinem Platz bleibt, bis man kommt", () => {
     const { session, practice, run, player } = enter();
-    expect(ROOM.bouts).toHaveLength(6);
+    expect(ROOM.bouts).toHaveLength(7);
     for (const [i, bout] of ROOM.bouts.entries()) {
       practice.choose(i);
       run(STEP_SECONDS);
@@ -70,15 +70,16 @@ describe("Übungsraum über die Adresse", () => {
         // Man steht außer Sicht und hat einen Augenblick Zeit.
         expect(Math.abs(actor.position.x - player().position.x)).toBeGreaterThan(def.sight);
       }
-      const gear = bout.gear.filter((id) => id !== "salt-hammer" || !bout.gear.includes("boat-hook"));
-      expect(Object.values(player().fighter.equipment).filter(Boolean).toSorted()).toEqual(gear.toSorted());
+      const equipped = bout.id === "clamp-wedge" ? ["boat-hook", "ledge-clamp"] : bout.gear.filter((id) => id !== "salt-hammer" || !bout.gear.includes("boat-hook"));
+      for (const id of bout.gear) expect(player().inventory.counts[id]).toBe(1);
+      expect(Object.values(player().fighter.equipment).filter(Boolean).toSorted()).toEqual(equipped.toSorted());
       expect(player().fighter.charges).toMatchObject({ bucket: 2 });
       run(1);
       for (const [n, actor] of strandedOf(session.state).entries()) expect(Math.abs(actor.position.x - (bout.actors[n]?.x ?? 0))).toBeLessThan(3);
     }
     practice.choose(9);
     run(STEP_SECONDS);
-    expect(practice.bout.id).toBe("all");
+    expect(practice.bout.id).toBe("clamp-wedge");
   });
 
   it.each(ROOM.bouts.map(({ name }, i) => [name, i] as const))("%s: Wer hingeht, wird angegriffen", (_, i) => {
