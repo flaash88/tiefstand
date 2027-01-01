@@ -392,12 +392,15 @@ export class WorldScene extends Phaser.Scene {
         const hidden = Math.max(0, sprite.width / 2 - Math.round((bed.floor - bed.y) * TILE_SIZE));
         sprite.setCrop(hidden, 0, sprite.width - hidden, sprite.height);
       } else if (posture.kind === "standing") {
-        const { pose } = posture;
-        const guise = pose === "swim" ? swimming : { ...guiseOf(now, { breathless, backward: isMovingBackward(player), pose }), ...clothes };
+        const offset = this.smiths.offsetOf(player.id, this.seconds);
+        // Den Schritt vom Eimer zurück geht sie, sie rutscht nicht.
+        const isSteppingBack = offset !== 0 && posture.pose === "idle";
+        const pose = isSteppingBack ? "run" : posture.pose;
+        const guise = pose === "swim" ? swimming : { ...guiseOf(now, { breathless, backward: isSteppingBack ? offset > 0 === (player.facing === "right") : isMovingBackward(player), pose }), ...clothes };
         const pictures = look.standing(pose, guise);
         sprite
           .setOrigin(0.5, 1)
-          .setPosition(this.snap(feet.x * TILE_SIZE + this.fight.recoilOf(player.id) + this.fight.lungeOf(player)), this.snap(feet.y * TILE_SIZE))
+          .setPosition(this.snap(feet.x * TILE_SIZE + offset + this.fight.recoilOf(player.id) + this.fight.lungeOf(player)), this.snap(feet.y * TILE_SIZE))
           .setTexture(pictures.textureAt(pose !== "swim" && now.act ? frameOf(now.act.share, pictures.count) : animation));
       } else {
         const texture = posture.kind === "lying" ? look.lying(posture.heading, swimming)?.textureAt(animation) : look.turning(posture.heading, swimming, posture.progress);
@@ -445,6 +448,11 @@ export class WorldScene extends Phaser.Scene {
 
   private showTarget(): void {
     const { localPlayer, world } = this.session;
+    // Mit dem Hammer in der Hand baut man nichts ab und stellt nichts hin.
+    if (this.smiths.isForging(localPlayer)) {
+      this.target.hide();
+      return this.stations.hidePreview();
+    }
     const focus = this.session.focusOf(localPlayer);
     // Auf freiem Feld wird gebaut, sonst abgebaut.
     const preview = focus.buildPreview;

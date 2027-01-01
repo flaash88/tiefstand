@@ -3,6 +3,11 @@ import { jobOf } from "../core/craftable";
 import { anvilOf } from "../core/handiwork";
 
 const CLOSE = 0.01;
+/** So lange dauert der Schritt zurück an ihren Platz, in Sekunden. */
+const STEP_BACK = 0.25;
+/** So weit ist sie danach noch von ihrem Platz weg. Gemalt steht sie zwischen Amboss, Feuer und Eimer, im Kern immer am selben Fleck. */
+export const stepBack = (offset: number, since: number) => (since >= STEP_BACK ? 0 : offset * (1 - since / STEP_BACK));
+
 export const SMITH_EVENTS = ["workStarted", "workStruck", "workHeated", "workCooled", "workFinished", "workStopped"] as const;
 type SmithEvent = (typeof SMITH_EVENTS)[number];
 

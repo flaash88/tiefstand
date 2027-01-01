@@ -2,7 +2,7 @@ import * as Phaser from "phaser";
 import { STEP_SECONDS, TILE_SIZE, type ArtProvider, type PixelImage, type PlayerId, type PlayerLook, type PlayerState, type SmithPicture } from "../contracts";
 import type { GameSession } from "../core/soloSession";
 import { DEPTH } from "./depth";
-import { createSmithing, SMITH_EVENTS } from "./smithing";
+import { createSmithing, SMITH_EVENTS, stepBack } from "./smithing";
 import type { Stage } from "./Stage";
 import { LiveTexture } from "./textures";
 
@@ -18,6 +18,8 @@ interface Shown {
   picture: SmithPicture | null;
   /** Das wievielte Bild seit Beginn der Zeit. Nach einem Schlag gilt es nicht mehr. */
   drawn: number | null;
+  /** Zuletzt so weit neben ihrem Platz, in Bildpunkten, und wann das war. */
+  last: { readonly offset: number; readonly seconds: number };
 }
 
 /** Die Figur an der Esse. Ihre Bilder entstehen beim Zusehen, denn jeder Schlag kommt anders. */
@@ -67,11 +69,20 @@ export class SmithLayer {
       shown.picture = picture;
     }
     shown.drawn = number;
+    shown.last = { offset: smith.station.x * TILE_SIZE + picture.feet - player.position.x * TILE_SIZE, seconds };
     const [left, floor] = [smith.station.x * TILE_SIZE, (smith.station.y + 1) * TILE_SIZE];
     // Mit Blick nach rechts gemalt, auch wenn die Maus links steht.
     sprite.setFlipX(false).setOrigin(0.5, 1).setPosition(this.snap(left + picture.feet), floor).setTexture(shown.figure.key);
     for (const image of [shown.light, shown.hole]) image?.setVisible(true).setPosition(left + picture.lightsLeft, floor);
     return true;
+  }
+
+  isForging = (id: PlayerId): boolean => Boolean(this.shown.get(id)?.picture);
+
+  /** So viele Bildpunkte steht sie gleich nach der Arbeit noch neben ihrem Platz. */
+  offsetOf(id: PlayerId, seconds: number): number {
+    const last = this.shown.get(id)?.last;
+    return last ? stepBack(last.offset, seconds - last.seconds) : 0;
   }
 
   private hide(shown: Shown): void {
@@ -91,6 +102,7 @@ export class SmithLayer {
       hole: this.stage.hasVeil ? this.stage.openVeil(create()) : null,
       picture: null,
       drawn: null,
+      last: { offset: 0, seconds: -Infinity },
     };
     this.shown.set(id, shown);
     return shown;

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { STEP_SECONDS, type GameEventMap, type PlayerLook, type SmithView } from "../contracts";
 import { drawSmithing } from "../art/forging/smithing";
 import { FORGE, forgeContent, smithy } from "../core/testForge";
-import { createSmithing } from "./smithing";
+import { createSmithing, stepBack } from "./smithing";
 
 const LOOK: PlayerLook = { slot: 0, local: true };
 const START = { type: "startWork", work: { kind: "recipe", recipe: "hook" } } as const;
@@ -141,4 +141,11 @@ describe("Ansicht fürs Schmieden", () => {
     expect(feet[0]).toBe(-11);
     expect(Math.max(...leaps)).toBeLessThan(2);
   });
+});
+
+it("danach tritt sie an ihren Platz zurück, statt zu springen", () => {
+  const way = [0, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3].map((since) => stepBack(8, since));
+  expect([way[0], way.at(-2), way.at(-1)]).toEqual([8, 0, 0]);
+  expect(way).toEqual(way.toSorted((a, b) => b - a));
+  expect(stepBack(-8, 0.1)).toBe(-stepBack(8, 0.1));
 });
