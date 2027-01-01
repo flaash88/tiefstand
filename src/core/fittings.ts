@@ -83,11 +83,13 @@ export function nearbyUsable(content: GameContent, state: GameState, world: Worl
   const [toObject, toFitting, toStorage] = [object ? middleDistance(player, object, content.tuning.player) : far, fitting?.distance ?? far, storage?.distance ?? far];
   const nearest = Math.min(toObject, toFitting, toStorage);
   if (nearest === far) return none;
-  if (toObject === nearest) return { ...none, object };
-  if (toFitting === nearest) return { ...none, fitting };
-  // Ein Rastplatz gleich neben der Truhe soll erreichbar bleiben, auch ohne Maus.
+  if (toFitting === nearest && toObject !== nearest) return { ...none, fitting };
+  const isObject = toObject === nearest;
+  if (isObject && object?.kind !== "prop") return { ...none, object };
+  // Ein Rastplatz gleich neben der Truhe oder etwas zum Ansehen soll erreichbar bleiben, auch ohne Maus.
   const place = nearbyRestPlace(content, state, world, player);
-  return place && middleDistance(player, place, content.tuning.player) < nearest ? none : { ...none, storage };
+  if (place && middleDistance(player, place, content.tuning.player) < nearest) return none;
+  return isObject ? { ...none, object } : { ...none, storage };
 }
 
 /** Öffnet, schließt oder dreht. Zu geht eine Tür nur, wenn nichts darin steht. */
