@@ -199,7 +199,8 @@ function upOutside(game: ReefGame, target?: PickupObject): void {
 function collectAtReach(game: ReefGame, target: PickupObject): void {
   game.step({ a: { interact: true, aim: { x: target.x + 0.5, y: target.y + 0.5 } } });
   game.step();
-  requireContent(game.state().progress.collectedPickups.includes(target.id), `${target.id}: Aufheben war nicht möglich`);
+  const collected = target.forEach ? game.player().finds ?? [] : game.state().progress.collectedPickups;
+  requireContent(collected.includes(target.id), `${target.id}: Aufheben war nicht möglich`);
 }
 
 function provePickup(content: GameContent, target: PickupObject, opened: readonly string[]): number {
@@ -241,6 +242,28 @@ describe("K10: Funde bleiben nach dem Absenken erreichbar", () => {
       for (const pickup of pickups) {
         requireContent(provePickup(reef, pickup, opened) === pickup.contents.count, `${pickup.id}: falscher Ertrag`);
       }
+    }
+  });
+
+  it("der Fund am Kielbogen liegt zuerst im Wasser und nach der Schleuse frei", () => {
+    const game = testGame(reef);
+    const target = object("ruderblatt-kielbogen");
+    expect(game.world().isWet(target.x, target.y)).toBe(true);
+    openEarly(game);
+    finishLowering(game);
+    expect(game.world().isWet(target.x, target.y)).toBe(false);
+  });
+
+  it("gibt das Ruderblatt jeder Figur genau einmal", () => {
+    const game = testGame(reef, ["a", "b"]);
+    const target = object("ruderblatt-kielbogen");
+    const position = { x: target.x + 0.5, y: target.y + 1 };
+    for (const id of ["a", "b"]) {
+      game.patchPlayer(id, { position });
+      game.press(id, { interact: true, aim: position });
+      game.press(id, { interact: true, aim: position });
+      expect(game.counts(id)["oar-blade"]).toBe(1);
+      expect(game.player(id).finds).toEqual([target.id]);
     }
   });
 

@@ -2,7 +2,7 @@
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "categories": { "correctness": "error", "suspicious": "error" },
   "plugins": ["typescript", "unicorn", "oxc", "import", "vitest"],
-  "ignorePatterns": ["dist"],
+  "ignorePatterns": ["dist", "docs/pruefung"],
   "rules": {
     "no-console": ["error", { "allow": ["warn", "error"] }],
     "typescript/no-explicit-any": "error",

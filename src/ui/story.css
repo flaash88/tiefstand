@@ -15,7 +15,7 @@
 }
 .radio .speaker, .log .speaker { display: block; margin-bottom: 4px; color: var(--brass); }
 #ui .radio p { min-height: 1.4em; font-size: 16px; line-height: 1.4; }
-#ui .radio .spoken { position: absolute; width: 1px; height: 1px; min-height: 0; overflow: hidden; clip-path: inset(50%); }
+#ui .spoken { position: absolute; width: 1px; height: 1px; min-height: 0; overflow: hidden; clip-path: inset(50%); }
 .signal { position: absolute; right: 14px; top: 13px; display: flex; align-items: flex-end; gap: 3px; height: 14px; }
 .signal i { width: 3px; height: 3px; background: var(--brass); }
 .receiving .signal i { animation: signal 0.42s steps(3) infinite alternate; }

@@ -306,11 +306,17 @@
     },
     "sluice": "Schleuse",
     "wear": {
-      "helmet": { "name": "Kopf", "empty": "Nur Haare. Bisher hat das gereicht." },
-      "jacket": { "name": "Schultern", "empty": "Der Schal wärmt. Aufhalten tut er nichts." },
+      "head": { "name": "Kopf", "empty": "Nur Haare. Bisher hat das gereicht." },
+      "chest": { "name": "Brust", "empty": "Der Schal wärmt. Aufhalten tut er nichts." },
+      "legs": { "name": "Beine", "empty": "Dünner Stoff. Die Leitern kennen deine Knie schon." },
+      "feet": { "name": "Füße", "empty": "Jeder Schritt sagt Bescheid, dass du kommst." },
       "air": { "name": "Luft", "empty": "Nur die Lunge. Sie gibt sich Mühe." },
       "light": { "name": "Licht", "empty": "Bisher leuchten hier nur die Quallen." }
-    }
+    },
+    "fits": "Passt hierher",
+    "nothingFits": "Was hier hingehört, hast du noch nicht gesehen.",
+    "showRecipe": "Rezept zeigen",
+    "sameByClick": "Rechtsklick auf den Platz tut dasselbe."
   },
   "facts": {
     "title": "Werte",

@@ -29,6 +29,11 @@
       "heavy": {"kind": "strike", "windupSeconds": 0.6, "activeSeconds": 0.15, "recoverSeconds": 0.45, "damage": 30, "reach": 2, "knockback": 9, "around": true, "breaksCrust": true, "knocksDown": true}
     },
     {
+      "id": "oar-blade", "kind": "weapon", "slot": "melee",
+      "light": {"kind": "strike", "windupSeconds": 0.15, "activeSeconds": 0.1, "recoverSeconds": 0.3, "damage": 10, "reach": 2.5, "knockback": 6, "wide": true},
+      "heavy": {"kind": "strike", "windupSeconds": 0.18, "activeSeconds": 0.35, "recoverSeconds": 0.35, "damage": 18, "reach": 2.5, "knockback": 8, "counters": {"wetThrowFactor": 2}}
+    },
+    {
       "id": "harpoon", "kind": "weapon", "slot": "ranged",
       "light": {"kind": "shot", "windupSeconds": 0.2, "damage": 19, "reach": 10, "knockback": 4, "speed": 20, "cycleSeconds": 1.4, "close": {"within": 2, "factor": 0.5}},
       "heavy": {"kind": "shot", "windupSeconds": 0.5, "damage": 18, "reach": 10, "knockback": 0, "speed": 20, "cycleSeconds": 1.7, "close": {"within": 2, "factor": 0.5}, "leashSeconds": 2.7}

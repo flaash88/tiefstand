@@ -3,7 +3,9 @@ import { STEP_SECONDS, TILE_SIZE, type ArtProvider, type EffectKind, type GameCo
 import { handOf } from "../../core/fighter";
 import { harpoonOf } from "../../core/striking";
 import type { GameSession } from "../../core/soloSession";
+import type { AheadPainter } from "../ahead";
 import { DEPTH } from "../depth";
+import type { Painter } from "../landscape/painter";
 import type { Stage } from "../Stage";
 import { addTexture } from "../textures";
 import { GadgetLayer } from "./GadgetLayer";
@@ -100,11 +102,12 @@ export class FightLayer {
     private readonly wantsLessMotion: () => boolean,
     private readonly art: ArtProvider,
     private readonly hold: (seconds: number) => void,
+    painter: Painter | null,
   ) {
     this.content = session.content;
     this.particles = new Particles(scene, stage, snap);
     this.effects = new EffectLayer(scene, stage, art, snap);
-    this.stranded = new StrandedLayer(scene, stage, session, snap, art, (actor, feet, hasLanded) => this.showDragged(actor, feet, hasLanded));
+    this.stranded = new StrandedLayer(scene, stage, session, snap, art, (actor, feet, hasLanded) => this.showDragged(actor, feet, hasLanded), painter);
     this.bosses = new BossLayer(scene, stage, session, snap, art.bosses ?? {}, (burst) => this.particles.burst(burst));
     this.loot = new LootLayer(scene, stage, this.content, snap, art, (at) =>
       this.particles.burst({ at, count: 4, colors: GAIN, velocity: { x: 0, y: -1.2 }, spread: 1.6, seconds: 0.3, weight: 0 }),
@@ -166,6 +169,11 @@ export class FightLayer {
   remember(): void {
     this.stranded.remember();
     this.bosses.remember();
+  }
+
+  /** Malen Gegner voraus, damit keiner erst beim Zuschlagen entsteht. */
+  painters(): readonly AheadPainter[] {
+    return [...this.bosses.painters, () => this.stranded.paintNext()];
   }
 
   /** `lapse`: Zeit seit dem letzten Bild. `ran`: so viel davon ist vergangen. Beim Stillstand zittert nur noch die Kamera. */

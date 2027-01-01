@@ -4,6 +4,7 @@ import { landingOf } from "../../core/bossFighting";
 import { bossObjects, boxesOf, findBoss, homeOf, setupOf, type Box } from "../../core/bossState";
 import { peacefulBosses, type PeacefulBoss } from "../../core/peaceful";
 import type { GameSession } from "../../core/soloSession";
+import type { AheadPainter } from "../ahead";
 import { DEPTH } from "../depth";
 import { DUST } from "../fight/colors";
 import type { Burst } from "../fight/Particles";
@@ -75,6 +76,8 @@ interface Stores {
 /** Zeigt den Boss, im Meer wie im Kampf, dazu Säulen, fallende Steine und die Reste seines Hauses. */
 export class BossLayer implements BossSprites {
   private readonly shown = new Map<ObjectId, Shown>();
+  /** Malen voraus, was die Bosse in der Nähe bald brauchen. Gilt bis zum nächsten `update`. */
+  painters: AheadPainter[] = [];
   private readonly stores = new Map<BossDef["behavior"], Stores>();
   private seenTick = -1;
   private seconds = 0;
@@ -112,6 +115,7 @@ export class BossLayer implements BossSprites {
 
   update(seconds: number, blend: number): void {
     const { content, state, world, localPlayer } = this.session;
+    this.painters = [];
     const objects = bossObjects(content);
     const feet = state.players.find(({ id }) => id === localPlayer)?.position;
     if (objects.length === 0 || !feet) return;
@@ -139,7 +143,7 @@ export class BossLayer implements BossSprites {
         else if (calm) this.showCalm(calm, stores, shown, seconds);
         else for (const image of [shown.sprite, shown.danger, shown.company, shown.wreck]) image.setVisible(false);
       }
-      stores.frames.paintNext(this.wishesOf(boss, def, stores, shown));
+      this.painters.push(() => stores.frames.paintNext(this.wishesOf(boss, def, stores, shown)));
     }
   }
 

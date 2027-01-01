@@ -158,9 +158,12 @@ export function createDesk(game: GameHandle, { tooltip, hands, hotbar, memory, g
     if (document.activeElement !== search) pages[next].list.focus({ preventScroll: true });
   }
 
-  /** Reihum durch die Knöpfe des Reiters, die keine eigene Taste haben. Tab wechselt ja schon den Reiter, und Umschalt weicht aus. */
+  /**
+   * Reihum durch die Knöpfe des Reiters, die keine eigene Taste haben. Tab wechselt ja schon den Reiter, und Umschalt weicht aus.
+   * Zuerst kommt, was zum Gewählten gehört, dort steht auch das N. „Fast beisammen“ ist das Letzte.
+   */
   function nextButton(): void {
-    const buttons = [...stage.querySelectorAll<HTMLButtonElement>("button:not([role=option], .cell, .make, .keyed)")].filter((node) => node.checkVisibility());
+    const buttons = [...stage.querySelectorAll<HTMLButtonElement>("button:not([role=option], .cell, .make, .keyed)")].filter((node) => node.checkVisibility()).toSorted((a, b) => Number(a.closest(".soon") !== null) - Number(b.closest(".soon") !== null));
     const at = buttons.findIndex((node) => node === document.activeElement);
     buttons[(at + 1) % buttons.length]?.focus();
   }

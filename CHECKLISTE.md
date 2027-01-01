@@ -37,6 +37,8 @@ Diese Liste sorgt dafür, dass nichts Übliches vergessen wird. Sie stammt vom 2
   Treffermengen und die Krustenprobe stehen im Spielbuch, Abschnitt 11. Bootshaken und
   schwerer Hammer behalten ihren ursprünglichen Takt. Der Weg an den drei Gestrandeten
   vorbei bis zu Veit wurde geprüft.
+- **Ruderblatt:** Fund mit E und Abfangen im Übungsraum in Chromium mit vorbereiteter Position geprüft.
+  Die Simulation prüft beide Pegel, den persönlichen Fund zu zweit und die Reaktion nach 0,27 Sekunden.
 - **Tasche:** In Chromium bei 1366 × 768 wurden Reiterwechsel, Suche und das Belegen der
   Schnellleiste mit Maus und Zahlen geprüft.
 - **Wege:** Die geprüften Rifftauchgänge lassen auch mit acht Sekunden Umweg mindestens
@@ -55,7 +57,7 @@ Diese Liste sorgt dafür, dass nichts Übliches vergessen wird. Sie stammt vom 2
 - [x] Gespräche und Funk nachlesen (M19)
 - [x] „Ich stecke fest“ (F15, M19)
 - [x] Karte mit Bündeln und eigenen Zeichen, Schlafen (F14, M15)
-- [ ] Erste gefundene Waffe: das Ruderblatt (F15, M19, K10)
+- [x] Erste gefundene Waffe: das Ruderblatt (F15, M19, K10)
 - [x] Hangklemme und Prallkeil in Lage 7 benutzt, Beuterezepte mit leerem Lager geprüft (K11)
 - [ ] „Musik aus“ neben dem Regler (M17)
 
@@ -68,7 +70,7 @@ Diese Liste sorgt dafür, dass nichts Übliches vergessen wird. Sie stammt vom 2
 
 ### Kleidung, von Daniel am 31.12.2026 beschlossen
 
-- [ ] Sechs Plätze um die Figur: Kopf, Brust, Beine, Füße, Luft, Licht (F19, M25)
+- [x] Sechs Plätze um die Figur: Kopf, Brust, Beine, Füße, Luft, Licht (F19, M25)
 - [ ] Vier Teile aus Segeltuch schon im Riff, jedes mit eigener Wirkung und an der Figur zu sehen (F19, M25, K14)
 
 ### Tasche und Craften, von Daniel am 31.12.2026 gewünscht
@@ -81,6 +83,30 @@ Diese Liste sorgt dafür, dass nichts Übliches vergessen wird. Sie stammt vom 2
 - [x] Rastplatz und Truhe lassen sich aus Tasche und Leiste in die Hand nehmen und hinstellen (F17, zweiter Teil)
 - [ ] Rund 21 Rezepte im Riff, mit Nähtisch und Truhe (F17, M23, K12)
 
+### Aus der Prüfung vom 1.1.2027
+
+- [ ] Kein abgeschnittenes Wort und kein verdeckter Kasten ab 1280 × 800, ein Test schaut nach (M26, K15)
+- [ ] Esc öffnet die Pause auch im Gespräch (M27)
+- [ ] Die Seite „Steuerung“ nennt jede Taste (M27)
+- [ ] Mit einem Bauteil in der Hand baut der Rechtsklick (M27)
+- [ ] Der erste Pegeldienst kommt nach dem ersten Tauchgang (F20)
+- [ ] Pflanzen und Treibgut wachsen nach (K16)
+- [ ] Belohnung und Tipp beim Kalkrücken (F21, M31)
+- [ ] Treffer an der Schwachstelle erkennt man im Bild (F22, M31)
+- [ ] Nie zwei Treffer aus einer Ansage (F22, K17)
+- [ ] Wackeln und Blitze lassen sich abschalten (F22, M27)
+
+## Vor der ersten Fassung, die Fremde spielen
+
+- [ ] Nach zehn Minuten sagt ein Fremder in einem Satz, warum er das Meer senkt (M29, K20)
+- [ ] Nach einer Ohnmacht steht da, was wo liegt (M30)
+- [ ] Einstellungen, Mitwirkende und Version am Startbildschirm (M33)
+- [ ] Ein Absturz zeigt einen Ausweg, und der Spielstand bleibt (F23, M33)
+- [ ] Töne für die Oberfläche, Funk nie doppelt und nie mitten in der Gefahr (M34)
+- [ ] Tasten selbst belegen (M32)
+- [ ] Zu lange Zeilen am Funk meldet ein Test (K19)
+- [ ] Gefahren unter Wasser abseits des Hauptwegs (F25, K21, M35)
+
 ## Bis zum Test zu zweit
 
 - [ ] Raumcode, jederzeit beitreten, trennen und wiederkommen ohne Verlust (F5, K4)
@@ -92,7 +118,6 @@ Diese Liste sorgt dafür, dass nichts Übliches vergessen wird. Sie stammt vom 2
 - [ ] Man sieht, wenn der andere in eine Truhe greift (F5, M5)
 - [ ] Kein Ding lässt sich verdoppeln, auch nicht bei gleichzeitigem Craften (K4)
 - [ ] Das eigene Spiel läuft weiter, wenn der andere den Reiter wechselt (F5, K4)
-- [ ] Tasten selbst belegen (M5)
 
 ## Mit dem Leben im Hafen
 
@@ -117,20 +142,21 @@ Die Aufgaben dazu entstehen mit Schritt 4.
 
 - [x] Größe der Anzeige: klein, normal, groß
 - [ ] Schriftgröße, Kontrast, Farben für Farbfehlsichtige
-- [ ] Wackeln und Blitze aus, Untertitel für Geräusche, alle Tonregler
+- [ ] Untertitel für Geräusche, alle Tonregler
 - [ ] Weiterschlagen durch Halten
 - [ ] Große Tiere weniger unheimlich
 - [ ] Gamepad
 
 ## Wenn das Spiel fertig ist
 
+- [ ] Ein Mensch mit Deutsch als Muttersprache hat alle Texte gelesen, auch die geheimen, und nur dem Team geantwortet
 - [ ] Englische Fassung. Erst danach, sonst wird jeder geänderte Text doppelt übersetzt.
 
 ## Von Daniel entschieden am 31.12.2026
 
 - Statistik und kleine Erfolge: ja, klein, mit dem Leben im Hafen.
 - Englische Fassung: ja, aber erst nach dem Feinschliff.
-- „Wackeln und Blitze aus“ und „Weiterschlagen durch Halten“ bleiben im Feinschliff und werden nicht vorgezogen.
+- „Weiterschlagen durch Halten“ bleibt im Feinschliff. „Wackeln und Blitze aus“ ist seit dem 1.1.2027 vorgezogen.
 
 ## Mit Absicht nicht
 

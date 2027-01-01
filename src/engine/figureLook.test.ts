@@ -101,6 +101,7 @@ describe("Bilder einer Figur", () => {
     // Ohne Waffe stand sie von Anfang an da.
     expect(added()).toBe(look.standing("idle", { holds: "harpoon" }).textureAt(0));
     for (let i = 0; i < 200; i++) look.paintNext();
+    expect(look.paintNext()).toBe(false);
     const { size } = textures;
     look.lying("up", { gaze: "back" });
     look.turning("down", { gaze: "up" }, 0.5);
