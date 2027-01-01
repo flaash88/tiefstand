@@ -10,7 +10,7 @@ import { beatsAt, dangerOf } from "./heartbeat";
 import { RATE, type Loops, type Rendered } from "./library";
 import { backgroundOf, cuesBetween, isDay, mixAt, type LoweringTime } from "./lowering";
 import { createBasinEars } from "./basin";
-import { createHomeEars, setSound } from "./home";
+import { createHomeEars, materialOfPlaced, setSound } from "./home";
 import { createLootEars } from "./loot";
 import { createMotion, groundOf, hasWetFeet, type Motion } from "./motion";
 import type { RenderedMusic } from "./music/fragments";
@@ -249,7 +249,7 @@ export const mountAudio: MountAudio = (game) => {
   };
   const collected = (source: "mined" | "pickup" | "gift" | "loot") => {
     if (source !== "mined") {
-      play("gift");
+      play("gift", { delay: spoils.giftDelay() });
       return;
     }
     const now = performance.now();
@@ -323,7 +323,7 @@ export const mountAudio: MountAudio = (game) => {
   const loot = createLootEars(game, play);
   const home = createHomeEars(game, playAt);
   const basins = createBasinEars(game, playAt);
-  const spoils = createSpoilEars(game, playAt);
+  const spoils = createSpoilEars(game, playAt, play);
   /** Wie ernst es gerade ist. Danach richtet sich der Rhythmus. */
   const threatOf = (own: PlayerState | undefined): Threat => {
     const isThreatened = game.focusOf(game.localPlayer).isThreatened ?? false;
@@ -349,7 +349,8 @@ export const mountAudio: MountAudio = (game) => {
       if (isWet) steps.wetSteps = 0;
       steps.isWet = isWet;
       const { targetTile, miningProgress } = game.focusOf(player.id);
-      const material = materialOf(targetTile && world.tileAt(targetTile.x, targetTile.y));
+      const tile = targetTile && world.tileAt(targetTile.x, targetTile.y);
+      const material = (tile === null && targetTile && materialOfPlaced(state, targetTile)) || materialOf(tile);
       for (const { sound, gain, pitch } of steps.motion.update(player, state.tick, world, { progress: targetTile ? miningProgress : 0, material })) {
         const isHit = sound.startsWith("hit-") && targetTile;
         playAt(sound, isHit ? { x: targetTile.x + 0.5, y: targetTile.y + 0.5 } : player.position, { gain, pitch });
