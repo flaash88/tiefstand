@@ -1,7 +1,7 @@
 import type { GameContent, GameHandle, InventoryState, ItemId, ItemPlace, PixelImage, PlayerState, SlotStack } from "../contracts";
 import type { LocateWorld } from "../contracts/modules";
 import { stepped, type Step } from "./carried";
-import { dotFor, pocketAt } from "./cloth";
+import { dotFor, drawPlate, FIGURE, heightOf, plateFor, pocketAt, widthOf } from "./cloth";
 import texts from "../../content/texte/oberflaeche.json";
 import { el, onRightTap, onTap, setText, setVar, sizedArt } from "./dom";
 import type { Mover } from "./mover";
@@ -26,11 +26,33 @@ export function pin(node: HTMLElement, { x, y }: { readonly x: number; readonly 
   setVar(node, "--y", String(y));
 }
 
+const screenOf = (node: HTMLElement) => {
+  const { innerWidth: width, innerHeight: height, devicePixelRatio: density } = window;
+  return { width, height, density, zoom: Number(node.closest<HTMLElement>("#ui")?.style.getPropertyValue("--zoom")) || 1 };
+};
+
 /** Breitet das Tuch aus: so groß, wie es geht, ohne die Figur zu verdecken. Steht sie tief im Bild, hängt es oben. */
 export function unroll(node: HTMLElement, columns: number, rows: number, game: GameHandle, player: PlayerState, locate?: LocateWorld): void {
-  const zoom = Number(node.closest<HTMLElement>("#ui")?.style.getPropertyValue("--zoom")) || 1;
-  const { innerWidth: width, innerHeight: height, devicePixelRatio: density } = window;
-  const dot = dotFor(columns, rows, { width, height, density, zoom });
+  const screen = screenOf(node);
+  layOut(node, columns, dotFor(columns, rows, screen), screen, game, player, locate);
+}
+
+/** Die Holzplatte zum Craften, an derselben Stelle und im selben Raster wie die Tasche. */
+export function layPlate(node: HTMLElement, plate: HTMLElement, game: GameHandle, player: PlayerState, locate?: LocateWorld): void {
+  const screen = screenOf(node);
+  const dot = dotFor(widthOf(FIGURE), heightOf(3), screen);
+  const { columns, rows } = plateFor(dot, screen);
+  const size = `${columns} ${rows}`;
+  if (plate.dataset.size !== size) {
+    plate.dataset.size = size;
+    setVar(node, "--columns", String(columns));
+    setVar(node, "--rows", String(rows));
+    plate.replaceChildren(sizedArt(drawPlate(columns, rows), "weave"));
+  }
+  layOut(node, columns, dot, screen, game, player, locate);
+}
+
+function layOut(node: HTMLElement, columns: number, dot: number, { width, height, density, zoom }: ReturnType<typeof screenOf>, game: GameHandle, player: PlayerState, locate?: LocateWorld): void {
   const unit = density * zoom;
   setVar(node, "--u", `${dot / unit}px`);
   setVar(node, "--figure-dot", `${Math.max(1, Math.floor(dot * FIGURE_DOT)) / unit}px`);

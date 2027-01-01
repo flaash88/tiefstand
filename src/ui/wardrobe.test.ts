@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { houseBenches } from "./testBenches";
 import type { GameContent, PlayerState } from "../contracts";
 import texts from "../../content/texte/oberflaeche.json";
 import { drawSelfAt } from "../art/self";
@@ -11,7 +12,7 @@ import { fittedOn, fittingsFor, gearOf, hasVeiled, LEFT, RIGHT, WEAR_SLOTS, type
 const content = loadWorld();
 const start = ownPlayer(createSoloSession(content, { seed: 1 }));
 const carrying = (counts: Record<string, number>, worn?: PlayerState["worn"]): PlayerState => ({ ...start, inventory: { counts }, ...(worn && { worn }) });
-const at = (slot: WearSlot, player: PlayerState, known: GameContent = content) => fittingsFor(known, slot, player, player, true, ["sewing-table"]).map((fit) => [fit.kind, fit.item]);
+const at = (slot: WearSlot, player: PlayerState, known: GameContent = content) => fittingsFor(known, slot, player, player, houseBenches(true, ["sewing-table"])).map((fit) => [fit.kind, fit.item]);
 
 describe("Plätze um die Figur", () => {
   it("sind sechs, drei links und drei rechts, jeder mit Namen und Satz", () => {
@@ -23,7 +24,7 @@ describe("Plätze um die Figur", () => {
     expect(at("head", carrying({ "sailcloth-cap": 1, südwester: 1 }, { head: "südwester" }), second)).toEqual([["worn", "südwester"], ["carried", "sailcloth-cap"], ["recipe", "helm"]]);
   });
   it("sagt beim Craftbaren, was fehlt", () => {
-    const [cap] = fittingsFor(content, "head", carrying({ sailcloth: 1 }), carrying({ sailcloth: 1 }), true, ["sewing-table"]);
+    const [cap] = fittingsFor(content, "head", carrying({ sailcloth: 1 }), carrying({ sailcloth: 1 }), houseBenches(true, ["sewing-table"]));
     expect(cap).toMatchObject({ kind: "recipe", item: "sailcloth-cap", status: "missingItems", missing: [{ item: "algae-fiber" }] });
   });
   it("lässt Abgelegtes in der Tasche liegen", () => {

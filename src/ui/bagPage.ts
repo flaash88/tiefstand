@@ -1,5 +1,6 @@
 import type { GameHandle, ItemId, PlayerState, StationId } from "../contracts";
 import texts from "../../content/texte/oberflaeche.json";
+import { benchesNow, type Benches } from "./benches";
 import { effectsOf, slotOf, wornAt } from "../core/clothes";
 import { almostReady, lootToShow, type Almost } from "./carried";
 import { BESIDE, drawCloth, FIGURE, heightOf, NICHE, PITCH, rowsFor, TOP, widthOf } from "./cloth";
@@ -36,7 +37,7 @@ export function createBagPage(game: GameHandle, { hands, mover, memory, guide, n
   let seen: readonly unknown[] = [];
   /** Eben aufgegangen, gewählt ist noch nichts. */
   let isFresh = false;
-  let inHarbor = false;
+  let benches: Benches = benchesNow(game);
   const icon = (id: ItemId) => itemArt(content, id);
   const known = () => guide.unveiled().content;
   const stations = () => game.state.progress.stations ?? NONE;
@@ -246,7 +247,7 @@ export function createBagPage(game: GameHandle, { hands, mover, memory, guide, n
   function begin(): void {
     const player = ownPlayer(game);
     const fresh = new Set([...news().items].filter((id) => countOf(player.inventory, id) > 0));
-    const loot = lootToShow(known(), fresh, crafterOf(game), inHarbor, stations());
+    const loot = lootToShow(known(), fresh, crafterOf(game), benches);
     const first = pockets.spots.find(({ item }) => (loot === null ? item() !== null : item() === loot)) ?? pockets.spots[0];
     cursor.select(first?.key ?? null);
   }
@@ -323,8 +324,8 @@ export function createBagPage(game: GameHandle, { hands, mover, memory, guide, n
       }
       return false;
     },
-    update(player: PlayerState, isInHarbor: boolean) {
-      inHarbor = isInHarbor;
+    update(player: PlayerState, around: Benches) {
+      benches = around;
       const slots = player.inventory.slots?.length ?? 0;
       const box = node.closest<HTMLElement>(".desk");
       if (box) unroll(box, widthOf(FIGURE), heightOf(rowsFor(slots)), game, player, locate);
@@ -336,7 +337,7 @@ export function createBagPage(game: GameHandle, { hands, mover, memory, guide, n
       numbers.classList.toggle("hidden", !player.fighter);
       noteSeen();
       const { progress } = game.state;
-      const now = [player.inventory, crafterOf(game).inventory, known(), news(), memory.now().found, inHarbor, progress.stations, progress.crafted, player.selectedPlaceable, player.hotbar, player.worn, player.fighter?.equipment, player.fighter?.hand, player.fighter?.charges, progress.repairedSluices, progress.openedSluices];
+      const now = [player.inventory, crafterOf(game).inventory, known(), news(), memory.now().found, benches, progress.crafted, player.selectedPlaceable, player.hotbar, player.worn, player.fighter?.equipment, player.fighter?.hand, player.fighter?.charges, progress.repairedSluices, progress.openedSluices];
       if (now.every((value, index) => value === seen[index])) return;
       seen = now;
       draw(player);
@@ -345,7 +346,7 @@ export function createBagPage(game: GameHandle, { hands, mover, memory, guide, n
         isFresh = false;
       }
       showAlmost();
-      tag.refresh(inHarbor);
+      tag.refresh(benches);
       describe();
     },
     destroy() {

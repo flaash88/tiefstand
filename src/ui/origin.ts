@@ -53,13 +53,16 @@ export interface Unveiled {
   /** Rezepte, die nur als Schattenriss dastehen. */
   readonly veiled: readonly RecipeDef[];
   isKnown(item: ItemId): boolean;
+  /** Fehlt dafür ein Stoff, den man noch nie hatte und nirgends finden kann? */
+  isDark(recipe: RecipeDef): boolean;
 }
 
 /**
  * Ein Rezept bleibt im Dunkeln, solange man einen Stoff dafür nicht kennt und ihn auch noch nirgends finden kann. Beute kennt man
  * erst, wenn man sie hatte. Was man schon besitzt, ist kein Geheimnis mehr.
+ * Gelerntes ist nie im Dunkeln. `unlearned`: was man erst noch lernt, das steht zuerst.
  */
-export function unveil(content: GameContent, owned: readonly ItemId[], { inventory }: PlayerState, openedSluices: number, surfaceY: number): Unveiled {
+export function unveil(content: GameContent, owned: readonly ItemId[], { inventory }: PlayerState, openedSluices: number, surfaceY: number, unlearned: readonly RecipeDef[] = []): Unveiled {
   const had = new Set(owned);
   const isKnown = (item: ItemId) => had.has(item) || countOf(inventory, item) > 0;
   const origins = originsOf(content, surfaceY);
@@ -68,8 +71,9 @@ export function unveil(content: GameContent, owned: readonly ItemId[], { invento
     const origin = origins.get(item);
     return origin ? isWithinReach(origin, openedSluices) : isMade(item);
   };
-  const veiled = content.recipes.filter(({ cost, result }) => !isKnown(result.item) && cost.some(({ item }) => !isKnown(item) && !canFind(item)));
-  return { content: veiled.length === 0 ? content : { ...content, recipes: content.recipes.filter((recipe) => !veiled.includes(recipe)) }, veiled, isKnown };
+  const isDark = ({ cost, result }: RecipeDef) => !isKnown(result.item) && cost.some(({ item }) => !isKnown(item) && !canFind(item));
+  const dark = content.recipes.filter((recipe) => !recipe.learnedBy && isDark(recipe));
+  return { content: dark.length === 0 ? content : { ...content, recipes: content.recipes.filter((recipe) => !dark.includes(recipe)) }, veiled: [...unlearned, ...dark], isKnown, isDark };
 }
 
 /** „12 Schritte rechts, hinunter“ */

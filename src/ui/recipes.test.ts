@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { houseBenches } from "./testBenches";
 import type { GameContent, ItemDef, PlayerState, RecipeDef } from "../contracts";
 import texts from "../../content/texte/oberflaeche.json";
 import { createSoloSession } from "../core/soloSession";
@@ -37,7 +38,7 @@ const content = contentWith([
 const start = ownPlayer(createSoloSession(content, { seed: 1 }));
 const carrying = (counts: Record<string, number>): PlayerState => ({ ...start, inventory: { counts } });
 const order = (player: PlayerState, inHarbor = true, liked: readonly string[] = [], query = "", from = content, only: Filter | null = null) =>
-  sectionsOf(from, player, inHarbor, new Set(liked), query, only).map(({ id, recipes }) => [id, ...recipes.map((recipe) => recipe.id)]);
+  sectionsOf(from, player, houseBenches(inHarbor), new Set(liked), query, only).map(({ id, recipes }) => [id, ...recipes.map((recipe) => recipe.id)]);
 
 describe("Rezepte in Gruppen", () => {
   it("leitet die Gruppe aus dem Ergebnis ab, solange keine dabeisteht", () => {
@@ -75,7 +76,7 @@ describe("Eine Gruppe allein", () => {
     ...content.recipes,
     ...["a", "b", "c"].map((id) => make(id, { holz: 3 }, { group: "building" })),
   ], [...items, ...["a", "b", "c"].map((id) => ({ id, kind: "material" as const }))]);
-  const filters = (player: PlayerState, liked: readonly string[] = [], from = many) => filtersOf(from, player, true, new Set(liked));
+  const filters = (player: PlayerState, liked: readonly string[] = [], from = many) => filtersOf(from, player, houseBenches(true), new Set(liked));
 
   it("hat kein Zeichen, wenn nichts darin ist", () => {
     expect(filters(carrying({}))).toEqual(["tool", "diving", "building", "food"]);
@@ -115,11 +116,11 @@ describe("60 erfundene Rezepte", () => {
   const big = contentWith(many, [...items, ...many.map(({ id }): ItemDef => ({ id, kind: "material" }))], { ...names, ...Object.fromEntries(many.map(({ id }) => [id, id])) });
 
   it.each([0, 4, 99])("stehen mit je %i Kalk und Holz jedes genau einmal da", (count) => {
-    const shown = sectionsOf(big, carrying({ kalk: count, holz: count }), true, new Set(["ding-3", "ding-40"])).flatMap(({ recipes }) => recipes.map(({ id }) => id));
+    const shown = sectionsOf(big, carrying({ kalk: count, holz: count }), houseBenches(true), new Set(["ding-3", "ding-40"])).flatMap(({ recipes }) => recipes.map(({ id }) => id));
     expect(shown.toSorted()).toEqual(many.map(({ id }) => id).toSorted());
   });
   it("lassen sich mit einer Taste ganz durchlaufen, hin und zurück", () => {
-    const sections = sectionsOf(big, carrying({ kalk: 4, holz: 4 }), true, new Set());
+    const sections = sectionsOf(big, carrying({ kalk: 4, holz: 4 }), houseBenches(true), new Set());
     const walk = (from: string | null, move: "next" | "previous") => {
       const seen = [from];
       for (let i = 0; i < 80; i++) seen.push(moved(sections, seen.at(-1) ?? null, move));
@@ -129,7 +130,7 @@ describe("60 erfundene Rezepte", () => {
     expect(walk(moved(sections, "ding-0", "last"), "previous").size).toBe(60);
   });
   it("springen gruppenweise", () => {
-    const sections = sectionsOf(big, carrying({}), true, new Set());
+    const sections = sectionsOf(big, carrying({}), houseBenches(true), new Set());
     const [first, second] = sections;
     const top = first?.recipes[0]?.id ?? "";
     const next = moved(sections, top, "nextSection");
@@ -141,7 +142,7 @@ describe("60 erfundene Rezepte", () => {
 });
 
 it("wählt das erste Rezept, wenn das bisherige nicht mehr dasteht", () => {
-  const sections = sectionsOf(content, carrying({}), true, new Set(), "kalk");
+  const sections = sectionsOf(content, carrying({}), houseBenches(true), new Set(), "kalk");
   expect(moved(sections, "saege", "next")).toBe("block");
   expect(moved([], "saege", "next")).toBeNull();
 });
@@ -149,13 +150,13 @@ it("wählt das erste Rezept, wenn das bisherige nicht mehr dasteht", () => {
 describe("Angeheftetes Rezept", () => {
   const recipeOf = (id: string) => content.recipes.find((recipe) => recipe.id === id) as RecipeDef;
   it("nennt nur, was noch fehlt", () => {
-    expect(pinView(content, recipeOf("tasche"), carrying({ kalk: 2 }), false)).toEqual({ status: "missingItems", missing: [{ item: "kalk", need: 5, have: 2 }] });
-    expect(pinView(content, recipeOf("tasche"), carrying({ kalk: 5 }), false)).toEqual({ status: "ready", missing: [] });
+    expect(pinView(content, recipeOf("tasche"), carrying({ kalk: 2 }), houseBenches(false))).toEqual({ status: "missingItems", missing: [{ item: "kalk", need: 5, have: 2 }] });
+    expect(pinView(content, recipeOf("tasche"), carrying({ kalk: 5 }), houseBenches(false))).toEqual({ status: "ready", missing: [] });
   });
   it("sagt, wenn es am Ort liegt, und verschwindet, wenn man es hat", () => {
-    expect(pinView(content, recipeOf("suppe"), carrying({ holz: 1 }), false)).toEqual({ status: "harborOnly", missing: [] });
-    expect(pinView(content, recipeOf("tasche"), carrying({ tasche: 1 }), false)).toBeNull();
-    expect(pinView(content, recipeOf("block"), carrying({ block: 3 }), false)?.status).toBe("missingItems");
+    expect(pinView(content, recipeOf("suppe"), carrying({ holz: 1 }), houseBenches(false))).toEqual({ status: "harborOnly", missing: [] });
+    expect(pinView(content, recipeOf("tasche"), carrying({ tasche: 1 }), houseBenches(false))).toBeNull();
+    expect(pinView(content, recipeOf("block"), carrying({ block: 3 }), houseBenches(false))?.status).toBe("missingItems");
   });
 });
 
@@ -170,11 +171,11 @@ describe("Mengen", () => {
 
 describe("Werkplätze", () => {
   it("weiß, wo man etwas macht", () => {
-    expect([make("a", {}), make("b", {}, { station: "harbor" }), make("c", {}, { station: "harbor", needs: "kitchen" })].map(placeOfRecipe)).toEqual(["hand", "bench", "kitchen"]);
+    expect([make("a", {}), make("b", {}, { station: "harbor" }), make("c", {}, { station: "harbor", needs: "kitchen" })].map(placeOfRecipe)).toEqual(["hand", "workbench", "kitchen"]);
   });
   it("zeigt alles von einem Werkplatz auf einmal, auch was gerade geht", () => {
     expect(order(carrying({ kalk: 2 }), true, [], "", content, "at:hand").flat()).toEqual(["at:hand", "block", "tasche", "saege"]);
-    expect(order(carrying({}), true, [], "", content, "at:bench")).toEqual([["at:bench", "suppe"]]);
+    expect(order(carrying({}), true, [], "", content, "at:workbench")).toEqual([["at:workbench", "suppe"]]);
   });
 });
 
@@ -182,7 +183,7 @@ describe("Werkplätze im Spiel", () => {
   const real = loadWorld();
   it("haben alle Namen und Beschreibung", () => {
     const named = texts.desk.places as Readonly<Record<string, object>>;
-    for (const { id } of real.stations ?? []) expect({ id, ...named[id] }).toMatchObject({ name: expect.any(String), stand: expect.any(String), first: expect.any(String), opens: expect.any(String), about: expect.any(String) });
+    for (const id of ["workbench", "forge", ...(real.stations ?? []).map((station) => station.id)]) expect({ id, ...named[id] }).toMatchObject({ name: expect.any(String), about: expect.any(String) });
   });
 });
 
@@ -190,7 +191,7 @@ describe("Schattenrisse", () => {
   const veiled = ["x1", "x2", "x3", "x4"].map((id) => make(id, { kalk: 1 }, { group: "tool" }));
   const rum = make("rum", { kalk: 1 }, { group: "clothing", needs: "sewing-table" });
   const shaded = (player: PlayerState, query = "", only: Filter | null = null) =>
-    withShades(content, sectionsOf(content, player, true, new Set(), query, only), [...veiled, rum], query, only).map(({ id, recipes, shades }) => [id, recipes.length, shades.length]);
+    withShades(content, sectionsOf(content, player, houseBenches(true), new Set(), query, only), [...veiled, rum], query, only).map(({ id, recipes, shades }) => [id, recipes.length, shades.length]);
 
   it("stehen in ihrer Gruppe, höchstens drei, auch wo man noch nichts kennt", () => {
     expect(shaded(carrying({}))).toEqual([["tool", 1, 3], ["diving", 1, 0], ["building", 1, 0], ["food", 1, 0], ["clothing", 0, 1]]);
@@ -202,6 +203,6 @@ describe("Schattenrisse", () => {
   });
   it("stehen auch bei ihrem Werkplatz", () => {
     expect(shaded(carrying({}), "", "at:sewing-table")).toEqual([["at:sewing-table", 0, 1]]);
-    expect(shaded(carrying({}), "", "at:bench")).toEqual([["at:bench", 1, 0]]);
+    expect(shaded(carrying({}), "", "at:workbench")).toEqual([["at:workbench", 1, 0]]);
   });
 });

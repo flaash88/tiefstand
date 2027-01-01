@@ -1,9 +1,12 @@
-import { IDLE_INPUT, STEP_SECONDS, type GameCommand, type InputSource, type MapObject, type MapObjectKind, type PlayerFocus, type PlayerState, type StorageState } from "../contracts";
+import { IDLE_INPUT, STEP_SECONDS, type GameCommand, type InputSource, type MapObject, type MapObjectKind, type PlayerFocus, type PlayerState, type StationState, type StorageState } from "../contracts";
 import { slotOf } from "../core/clothes";
 import type { MountUi } from "../contracts/modules";
 import { art } from "../art";
 import { drawGlyph, drawItem } from "../art/icons";
 import texts from "../../content/texte/oberflaeche.json";
+import { benchesFor } from "./benches";
+import { placeText } from "./benchPane";
+import { createLearnedNote } from "./learned";
 import { createActionPresses, type Action } from "./actions";
 import { createBag, type BagTab } from "./bag";
 import { createBlackout } from "./blackout";
@@ -42,6 +45,7 @@ import chartStyles from "./chart.css?inline";
 import pcStyles from "./pc.css?inline";
 import deskStyles from "./desk.css?inline";
 import pouchStyles from "./pouch.css?inline";
+import plankStyles from "./plank.css?inline";
 import { createPictures, sightBeside } from "./picture";
 import { toScreen } from "./place";
 import { defineCursors, drawChartSign, drawMenu, type CursorName } from "./pixels";
@@ -157,6 +161,7 @@ export const mountUi: MountUi = (root, game, saves, display, sound, locate, worl
   const bag = createBag(game, (isOpen) => sideToggled(isOpen ? bag : null));
   const guide = createGuide(game, memory, () => compass);
   const desk = createDesk(game, { tooltip, hands, hotbar, mover, memory, guide, news, onToggle: (isOpen) => sideToggled(isOpen ? desk : null), release: releaseAll, locate });
+  const learned = createLearnedNote(game);
   const chest = createChest(game, { tooltip, hands, hotbar, mover, guide, showCraft: desk.showCraft, onToggle: (isOpen) => sideToggled(isOpen ? chest : null), release: releaseAll, say: notes.show, locate });
   const sluice = createSluice(game, hud, chalk, notes.show, (isOpen) => sideToggled(isOpen ? sluice : null));
   const radio = createRadio(game, calm, sound);
@@ -304,7 +309,7 @@ export const mountUi: MountUi = (root, game, saves, display, sound, locate, worl
   defineCursors(page);
   mountLettering(root, signal);
   root.append(
-    el("style", "", styles, pcStyles, deskStyles, pouchStyles, storyStyles, chartStyles),
+    el("style", "", styles, pcStyles, deskStyles, pouchStyles, plankStyles, storyStyles, chartStyles),
     chalkLine.node,
     lifebars.node,
     trajectory.node,
@@ -330,6 +335,7 @@ export const mountUi: MountUi = (root, game, saves, display, sound, locate, worl
     pin.node,
     bagButton,
     bag.node,
+    learned.node,
     desk.node,
     chest.node,
     sluice.node,
@@ -434,6 +440,8 @@ export const mountUi: MountUi = (root, game, saves, display, sound, locate, worl
     // Der Kern meldet es nur einmal, bis wieder etwas hineinpasst.
     game.events.on("bagFull", ({ player }) => player === game.localPlayer && notes.show(texts.pockets.full)),
     game.events.on("timeSlept", () => (wokeAt = performance.now())),
+    // E am Werkplatz öffnet sein Craften.
+    game.events.on("stationOpened", ({ player, station }) => player === game.localPlayer && desk.showCraft.station(station)),
     game.events.on("playerUnstuck", ({ player }) => {
       if (player === game.localPlayer) notes.show(texts.stuck.done);
     }),
@@ -468,9 +476,12 @@ export const mountUi: MountUi = (root, game, saves, display, sound, locate, worl
     return kind === "wheel" ? wheelLabel(content, game.state, id) : (objectLabels[kind] ?? null);
   };
   const storageOf = (id: string) => game.state.placed?.find((thing): thing is StorageState => thing.id === id && thing.kind === "storage");
+  const benchOf = (id: string) => game.state.placed?.find((thing): thing is StationState => thing.id === id && thing.kind === "station");
   /** Was mit dem geschieht, was gerade in Reichweite ist. */
-  const labelNear = ({ nearbyTile, nearbyStorage, nearbyStep, aimedObject, nearbyObject }: PlayerFocus) => {
+  const labelNear = ({ nearbyTile, nearbyStorage, nearbyStation, nearbyStep, aimedObject, nearbyObject }: PlayerFocus) => {
     if (nearbyStorage) return storageOf(nearbyStorage.id)?.name ?? texts.fittings.chest;
+    const bench = nearbyStation && benchOf(nearbyStation.id);
+    if (bench) return placeText(bench.station).name;
     if (!nearbyTile) {
       const id = aimedObject ?? nearbyObject;
       if (id === null) return nearbyStep ? texts.fittings.raise : null;
@@ -480,9 +491,9 @@ export const mountUi: MountUi = (root, game, saves, display, sound, locate, worl
     return texts.fittings[def?.solid ? "open" : def?.holdsWater ? "close" : "turn"];
   };
   const updateUse = (player: PlayerState, focus: PlayerFocus, isAimed: boolean) => {
-    const { nearbyTile, nearbyStorage } = focus;
-    const storage = nearbyStorage && storageOf(nearbyStorage.id);
-    const nearby = storage ? { id: storage.id, x: storage.x, y: storage.y } : nearbyTile ? { ...nearbyTile, id: `${nearbyTile.x},${nearbyTile.y}` } : focus.nearbyObject === null ? game.state.placed?.find(({ id }) => id === focus.nearbyStep) : objects.get(focus.nearbyObject);
+    const { nearbyTile, nearbyStorage, nearbyStation } = focus;
+    const storage = (nearbyStorage && storageOf(nearbyStorage.id)) ?? (nearbyStation && benchOf(nearbyStation.id));
+    const nearby = storage ? { id: storage.id, x: storage.x + (storage.kind === "station" ? ((storage.width ?? 1) - 1) / 2 : 0), y: storage.y } : nearbyTile ? { ...nearbyTile, id: `${nearbyTile.x},${nearbyTile.y}` } : focus.nearbyObject === null ? game.state.placed?.find(({ id }) => id === focus.nearbyStep) : objects.get(focus.nearbyObject);
     const label = labelNear(focus);
     const { interact } = pad.buttons;
     interact.node.classList.toggle("hidden", label === null);
@@ -569,7 +580,8 @@ export const mountUi: MountUi = (root, game, saves, display, sound, locate, worl
     isFighting = alarm(focus.isThreatened ?? false, game.state.tick * STEP_SECONDS);
     hud.update(player, isFighting);
     takeNote(player);
-    pin.update(crafterOf(game), focus.inHarbor);
+    const benches = benchesFor(game, focus);
+    pin.update(crafterOf(game), benches);
     chalk.update();
     chalkLine.update((player.sleep?.seconds ?? 0) > 0 || performance.now() - wokeAt < WAKING_MS);
     lifebars.update();
@@ -595,9 +607,10 @@ export const mountUi: MountUi = (root, game, saves, display, sound, locate, worl
     radio.update();
     radioWindow.update();
     quests.update(intro?.isOpen() || isFighting || dialogView(game) !== null || breath.isTelling() || !radio.node.classList.contains("hidden"));
-    bag.update(player, focus.inHarbor);
-    desk.update(player, focus.inHarbor);
-    chest.update(player, focus.inHarbor);
+    bag.update(player, benches);
+    desk.update(player, benches);
+    learned.update(player, dialogView(game) !== null || chart.isOpen() || performance.now() - wokeAt < WAKING_MS);
+    chest.update(player, benches);
   }
   update();
 
@@ -614,6 +627,7 @@ export const mountUi: MountUi = (root, game, saves, display, sound, locate, worl
       mouse.destroy();
       bag.destroy();
       desk.destroy();
+      learned.destroy();
       mover.destroy();
       chest.destroy();
       hotbar.destroy();

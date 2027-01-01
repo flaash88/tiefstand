@@ -1,0 +1,125 @@
+/*
+ * Craften auf einer Holzplatte, an derselben Stelle und im selben Raster wie die Tasche. `--u` ist ein Rasterpunkt, siehe pouch.css.
+ * Die Rezepte liegen in einer Mulde im Holz, das gewählte hängt als Zettel daneben, rechts steht sein Werkplatz.
+ */
+
+#ui .desk.plank { --on-wood: #fff3d6; --wood-dim: #e8cfa4; --hole: #241b14; --rim: #3b2c1e; width: calc(var(--columns) * var(--u)); height: calc(var(--rows) * var(--u)); color: var(--on-wood); }
+.plank .plate-of { position: absolute; inset: 0; }
+.plank .page { position: absolute; inset: 0; }
+
+/* ---- Kopf ---- */
+
+.desk.plank > header { left: calc(10 * var(--u)); right: calc(10 * var(--u)); top: calc(3 * var(--u)); height: max(30px, calc(10 * var(--u))); gap: 8px; container: head / inline-size; }
+#ui .plank .desk-tabs { position: static; flex: none; gap: 12px; height: 100%; }
+#ui .plank .desk-tab { color: var(--wood-dim); }
+#ui .plank .desk-tab[aria-selected="true"] { color: var(--on-wood); box-shadow: none; }
+.plank .stations { flex: 1 1 auto; min-width: 0; padding: 0; gap: 5px; justify-content: center; }
+#ui .plank .station { --frame: var(--rim); position: relative; flex: 0 1 auto; min-width: 30px; min-height: 28px; height: 28px; padding: 0 8px 0 4px; gap: 6px; color: var(--on-wood); background: #5f4129; box-shadow: inset 0 0 0 2px var(--frame); }
+#ui .plank .station.hidden { display: none; }
+#ui .plank button.station:hover { background: #7a5535; }
+#ui .plank .station strong { font-size: 13px; white-space: nowrap; }
+#ui .plank .station.wanted { --frame: #d9a95b; }
+#ui .plank .station[aria-pressed="true"] { --frame: var(--strong); background: #2d2118; }
+.plank .station.far > :is(.picture, strong, .levels) { opacity: 0.55; }
+.plank .station .new-dot { right: -1px; top: -1px; }
+.pips { display: flex; gap: 2px; }
+.pips i { width: 6px; height: 10px; box-sizing: border-box; border: 1px solid #ffce70; }
+.pips .on { background: #ffce70; }
+.plank .finder { flex: 0 1 170px; }
+@container head (width < 900px) {
+  #ui .plank .station strong { display: none; }
+  #ui .plank .station { padding: 0 4px; }
+  .plank .finder { flex-basis: 120px; }
+}
+
+/* ---- Spalten ---- */
+
+.plank .workspace { position: absolute; left: calc(10 * var(--u)); right: calc(10 * var(--u)); top: calc(4 * var(--u) + max(34px, 11 * var(--u))); bottom: calc(4 * var(--u)); display: grid; grid-template-columns: minmax(190px, 1.15fr) minmax(300px, 1.35fr) minmax(200px, 0.9fr); gap: 12px; }
+.plank .shelf { background: var(--hole); box-shadow: inset 0 0 0 2px var(--rim), inset 0 5px 0 #17100b, 0 2px 0 #a97b4f; padding: 6px 4px 4px; }
+.plank .filters { padding: 2px 4px 5px; }
+#ui .plank .filter:hover { background: #3a2b1e; }
+#ui .plank .filter[aria-pressed="true"] { --frame: var(--strong); background: #4a3218; }
+.plank .list { flex: 1 1 auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(172px, 1fr)); align-content: start; gap: 0 4px; scrollbar-color: #a97b4f transparent; }
+#ui .plank .list :is(h2, .nothing) { grid-column: 1 / -1; }
+#ui .plank .list h2 { margin: 8px 0 3px 4px; color: #e2c79b; }
+#ui .plank .list h2:first-child { margin-top: 0; }
+#ui .plank .recipe { min-height: 32px; gap: 8px; padding: 2px 6px; }
+.plank .recipe strong { color: #cdb892; }
+.plank .recipe:is(.ready, .selected) strong { color: var(--on-wood); }
+.plank .recipe .times { color: #cdb892; }
+#ui .plank .recipe:hover:not(.selected) { background: #3a2b1e; }
+#ui .plank .recipe.selected { --frame: var(--strong); background: #4a3218; }
+#ui .plank .nothing { color: #e2c79b; }
+.plank .unknown { display: contents; }
+.plank .shape { width: auto; height: auto; min-height: 32px; display: flex; align-items: center; gap: 8px; padding: 2px 6px; outline: 0; color: #a8946f; font-size: 13px; line-height: 1.15; }
+.plank .shape .picture { flex: none; opacity: 1; }
+
+/* ---- Der Zettel ---- */
+
+.plank .detail { --salt: #2b1f16; --salt-dim: #5d4a2c; --brass: #8a4f0c; --panel: #ddcda3; --ink: #ecdfbd; --ink-soft: #e0d1a8; --line-dim: #a58b5c; --line: #a58b5c; position: relative; overflow: visible; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 14px; padding: 12px 12px 8px; color: var(--salt); background: #ecdfbd; box-shadow: 0 0 0 2px #a58b5c, 0 5px 0 2px rgb(0 0 0 / 0.3); }
+/* Ein Nagel hält ihn. */
+.plank .detail::before { content: ""; position: absolute; left: 50%; top: 4px; width: 6px; height: 6px; margin-left: -3px; background: #56666f; box-shadow: 0 0 0 1px #24191a, inset 2px 2px 0 #b9c7c6; }
+.plank .detail > div { min-height: 0; min-width: 0; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #a58b5c transparent; }
+.plank .detail .portrait { --dot: var(--p3); padding: 5px; background: var(--hole); }
+.plank .detail .marks { margin: auto 0 0; justify-content: flex-start; }
+.plank .marks .word { display: inline; }
+.plank .made-of .costs { flex: 1 1 auto; min-height: 0; overflow-y: auto; align-content: start; }
+.plank .costs .picture { --dot: var(--p2); }
+.plank .act { position: static; flex: none; margin: 0; padding: 2px; background: none; }
+#ui .plank .make { --frame: #76633f; color: #5d4a2c; background: #ddcda3; }
+#ui .plank .make.ready { --frame: #6e4529; color: #fff3d6; background: #8c5c38; }
+#ui .plank .make.ready.down { background: #6e4529; color: #fff3d6; }
+.plank .detail .bar { background: #c9b98e; box-shadow: 0 0 0 1px #76633f; }
+.plank .detail .bar i { background: repeating-linear-gradient(90deg, #5d4a2c 0 6px, #ecdfbd 6px 8px); }
+#ui .plank .detail .value .up { color: #1e6a58; }
+#ui .plank .amount-of[aria-pressed="true"] { color: #fff3d6; background: #8c5c38; }
+
+/* ---- Der Werkplatz ---- */
+
+.plank .aside { --salt: var(--on-wood); --salt-dim: #e2c79b; min-height: 0; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; padding: 8px 10px; background: #5a3c26; box-shadow: inset 0 0 0 2px var(--rim); scrollbar-width: thin; scrollbar-color: #a97b4f transparent; }
+.plank .aside > * { flex: none; }
+.plank .aside .hidden, .plank .aside .spared { display: none !important; }
+#ui .plank h2.part { color: #ffdf8f; }
+#ui .plank .detail h2.part { color: #5d4a2c; }
+.bench { flex: 1 1 0 !important; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
+.aside:has(.bench:not(.hidden, .grown-up)) > :is(.left-over, .others) { display: none; }
+.bench.grown-up { flex: none !important; }
+.grown-up :is(.grows, .price) { flex: none; }
+.bench header { display: flex; align-items: center; gap: 10px; }
+#ui .bench .name { font: 400 var(--t2)/1 var(--pixel); color: var(--on-wood); }
+#ui .bench p { font-size: 13px; line-height: 1.3; color: var(--salt-dim); }
+#ui .bench p:empty { display: none; }
+.grows { flex: 1 1 0; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #a97b4f transparent; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 12px; }
+.stages { display: flex; align-items: flex-end; gap: 7px; }
+.stages figure { margin: 0; display: grid; justify-items: center; gap: 3px; }
+.stages .view { --dot: 1px; }
+.stages .view.small { --dot: var(--p3); }
+.stages figcaption { font-size: 12.5px; font-weight: 600; color: var(--salt-dim); }
+.stages .grown figcaption { color: #ffce70; }
+.stages .missing .view { opacity: 0.5; }
+/* Ein Pfeil aus drei Punkten. */
+.stages .arrow { align-self: center; width: 9px; height: 10px; background: linear-gradient(#ffce70 0 0) 0 4px / 9px 2px no-repeat, linear-gradient(#ffce70 0 0) 5px 2px / 2px 6px no-repeat; }
+/* Große Anzeige auf kleinem Bildschirm: Dann zählt, was dazukommt. */
+@media (max-height: 800px) { #ui[data-size="large"] .stages > :is(figure:first-child:not(:last-child), .arrow, figcaption) { display: none; } #ui[data-size="large"] .price .costs { gap: 1px 8px !important; } }
+@media (min-width: 1700px) and (min-height: 900px) {
+  .stages .view { --dot: 2px; }
+  .grows { grid-template-columns: minmax(0, 1fr); }
+  .stages { justify-content: center; }
+  .grows { gap: 6px; }
+}
+.stages.made { animation: made 0.45s ease-out; }
+#ui .bench h2.part { margin: 0 0 4px; }
+.opens .line { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 3px 6px; }
+.opened { display: flex; align-items: center; gap: 5px; font-size: 13px; min-width: 0; }
+.opened .picture { --dot: var(--p2); flex: none; }
+.price { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px; }
+#ui .price .costs { flex: 1 1 0; display: flex; flex-wrap: wrap; gap: 4px 10px !important; }
+#ui .price .costs li { display: flex; width: auto; flex: none; align-items: center; gap: 4px; min-height: 0; }
+.price .costs .picture { --dot: var(--p2); }
+.price .costs b { font-size: 13px; }
+.price .costs .short b { color: #ffb37a; }
+#ui .price .make { --frame: var(--rim); flex: none; width: auto; min-height: 32px; margin-left: auto; padding: 4px 10px; color: #cdb892; background: #4a3325; }
+#ui .price .make.ready { --frame: #472b1a; color: #2b1f16; background: #ffce70; }
+#ui .price .make.hidden { display: none; }
+.price .hint { flex: 1 0 100%; color: #ffdf8f; }
+.price .hint:empty { display: none; }

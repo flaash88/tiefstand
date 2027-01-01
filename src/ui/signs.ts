@@ -38,7 +38,7 @@ export const drawPlace = (slot: EquipmentSlot | WearSlot): PixelImage => paint(P
 const INKS: Readonly<Record<string, number>> = { k: 0x24191a, w: 0xe2c79b, m: 0xa97b4f, d: 0x7d5838, l: 0xf0e4c8, c: 0xccba98, s: 0x9b8d72, i: 0x8fa3a5, g: 0x56666f, y: 0xffce70, Y: 0xfff1b8, r: 0xc4683e, f: 0xdcd3ba, h: 0xf7d0a6, e: 0x58b27c };
 const WORKPLACES: Readonly<Record<string, readonly string[]>> = {
   hand: ["............", "...kk.kk....", "..khkhhkkk..", "..khkhhkhk..", "..khkhhkhkk.", "..khhhhhhkhk", "kkkhhhhhhhhk", "khkhhhhhhhhk", "khhhhhhhhhk.", ".khhhhhhhhk.", "..kkhhhhkk..", "....kkkk...."],
-  bench: ["............", ".....kkkk...", "....kiiigk..", ".....kkmk...", "kkkkkkkkkkkk", "kwwwwwwwwwwk", "kddddddddddk", "kkkkkkkkkkkk", ".kmk....kmk.", ".kmk....kmk.", ".kdk....kdk.", ".kkk....kkk."],
+  workbench: ["............", ".....kkkk...", "....kiiigk..", ".....kkmk...", "kkkkkkkkkkkk", "kwwwwwwwwwwk", "kddddddddddk", "kkkkkkkkkkkk", ".kmk....kmk.", ".kmk....kmk.", ".kdk....kdk.", ".kkk....kkk."],
   kitchen: ["...e..e.....", "....e..e....", "..kkkkkkkk..", ".kkiiiiggkk.", "..kiiigggk..", "...kkkkkk...", "kkkkkkkkkkkk", "kllkllllkllk", "klck.yr.kcsk", "kcskyYykkcsk", "kcskkkkkkcsk", "kkkkkkkkkkkk"],
   "sewing-table": ["..kk........", ".kfwk...kk..", ".kfwkkkkfik.", "..kk.kfffikk", "kkkkkffffffk", "kwwwwkffffwk", "kddddkfffkdk", "kkkkkkkffkkk", ".kmk...kkmk.", ".kmk....kmk.", ".kdk....kdk.", ".kkk....kkk."],
 };

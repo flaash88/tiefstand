@@ -1,4 +1,5 @@
 import type { ItemId, PlayerState } from "../contracts";
+import type { Benches } from "./benches";
 import type { LocateWorld } from "../contracts/modules";
 import type { Guide } from "./guide";
 import type { Hands } from "./hands";
@@ -42,6 +43,6 @@ export interface Page {
   handleKey(event: KeyboardEvent): boolean;
   /** Welches Ding eine Zahl auf die Leiste legt. `byKeys`: Zuletzt haben die Pfeile oder die Suche gewählt, die Maus liegt nur da. */
   pointed(byKeys: boolean): ItemId | null;
-  update(player: PlayerState, inHarbor: boolean): void;
+  update(player: PlayerState, benches: Benches): void;
   destroy(): void;
 }
