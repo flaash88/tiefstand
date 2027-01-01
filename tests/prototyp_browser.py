@@ -295,9 +295,9 @@ class Game:
 
     def build_ladder(self):
         if not self.mobile:
-            x = 53
+            x = 51  # Am Bett auf Feld 53 ist kein Platz mehr.
             self.aim(x, 7)
-            self.wait(f"Math.floor(p.control.lastInput.aim?.x??-1)==={x} && f.targetTile?.x==={x}", 12000)
+            self.wait(f"f.buildPreview?.at.x==={x} && f.buildPreview.at.y===7 && !f.buildPreview.problem", 12000)
         with self.hold(action="build"):
             self.wait("k3Events.some(e=>e.type==='tileBuilt')")
         self.wait("p.inventory.counts.ladder===1")
