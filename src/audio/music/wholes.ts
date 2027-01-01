@@ -15,8 +15,8 @@ const LEFT_BEHIND = 5;
 /** Kommt etwas Wichtiges, geht die Musik schnell, aber nicht schlagartig. */
 export const GIVE_WAY = 1.2;
 /** So lange liegt zwischen einem Bruchstück und einem ganzen Stück mindestens Stille, davor und danach. */
-export const BEFORE_PIECE = 25;
-export const AFTER_PIECE = 60;
+export const BEFORE_PIECE = 20;
+export const AFTER_PIECE = 45;
 /** So viele Felder unter dem ersten Meeresspiegel beginnt für die Musik die Tiefe, ob nass oder schon trocken. */
 const DEEP = 14;
 /** Reicht die Luft gerade nicht, wartet es noch so lange. */
@@ -31,6 +31,8 @@ const isOfDay = (name: Name): boolean => (PIECES_OF_DAY as readonly Name[]).incl
 export interface Whereabouts {
   readonly position: Vec2;
   readonly hour: Hour;
+  /** Ein Bruchstück ist an der Reihe. Unterwegs lässt ein ganzes Stück ihm den Vortritt, im Hafen nicht, denn dort käme es sonst an diesem Tag nicht mehr. */
+  readonly isFragmentDue?: boolean;
 }
 
 export interface Now extends Whereabouts {
@@ -54,6 +56,8 @@ export interface Wholes {
   isExpected(where: Whereabouts): boolean;
   /** So viel leiser, solange das Spiel ruht. */
   soften(share: number): void;
+  /** Klingt gerade eines, hört man es so laut wie im Spiel, auch aus der Ferne und in der Pause. `false`: Es klingt keines. */
+  present(): boolean;
   stop(seconds: number): void;
 }
 
@@ -119,7 +123,7 @@ export function createWholes(stage: Pick<Stage, "music" | "now">, harbours: read
       const silence = Math.max(now.silence, quiet, now.hasBreath ? 0 : CATCH_BREATH);
       if (!isAtHome(distance)) {
         const name = outThere(now.position);
-        if (reef.advance(seconds, silence, now.hour, isReady(name))) start(name, now);
+        if (reef.advance(seconds, now.isFragmentDue ? Math.max(silence, BEFORE_PIECE) : silence, now.hour, isReady(name))) start(name, now);
       } else if (!now.isSubmerged) {
         const name = day.advance(seconds, silence, now.hour, (piece) => ready.has(piece));
         if (name) start(name, now);
@@ -128,12 +132,17 @@ export function createWholes(stage: Pick<Stage, "music" | "now">, harbours: read
     get isPlaying() {
       return playing !== null;
     },
-    isExpected({ position, hour }) {
-      if (!isAtHome(distanceTo(harbours, position))) return isReady(outThere(position)) && reef.wants(hour);
+    isExpected({ position, hour, isFragmentDue }) {
+      if (!isAtHome(distanceTo(harbours, position))) return !isFragmentDue && isReady(outThere(position)) && reef.wants(hour);
       return day.wants(hour, BEFORE_PIECE) !== null && PIECES_OF_DAY.some((id) => ready.has(id));
     },
     soften(share) {
       for (const { track, gain } of playing?.tracks ?? []) track.move(gain * share, 0);
+    },
+    present() {
+      // Von trocken und nass bleibt still, was gerade still ist.
+      for (const { id, track, gain } of playing?.tracks ?? []) if (gain > 0) track.move(WHOLE_LEVELS[id], 0);
+      return playing !== null;
     },
     stop,
   };

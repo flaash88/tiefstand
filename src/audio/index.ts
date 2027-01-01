@@ -493,7 +493,9 @@ export const mountAudio: MountAudio = (game) => {
     if (!stage || context?.state !== "running") {
       opening?.follow(openingSeconds, performance.now(), null);
       heardLowering = null;
-      music?.halt();
+      // Steht auch das Spiel still, etwa in einem anderen Fenster, bleibt die Musik nur stehen und geht danach weiter.
+      if (game.paused) music?.rest();
+      else music?.halt();
       conductedAt = performance.now();
       return;
     }

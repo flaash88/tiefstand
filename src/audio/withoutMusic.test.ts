@@ -182,4 +182,20 @@ describe("Musik aus", () => {
     expect(audio.sound?.isMusicOn?.()).toBe(true);
     audio.destroy();
   });
+  it.each([
+    ["steht das Spiel still, geht die Musik danach weiter", true, 1],
+    ["läuft das Spiel weiter, ist sie vorbei", false, 0],
+  ])("schläft der Ton in einem anderen Fenster und %s", (_, isPaused, left) => {
+    const { audio, session, pass, put, device, counts } = open(true);
+    put({ clock: { day: 2, minuteOfDay: 9 * 60 } });
+    while (counts() === 0) pass(0.5);
+    session.setPaused(isPaused);
+    device.state = "suspended";
+    pass(0.1);
+    device.state = "running";
+    session.setPaused(false);
+    pass(0.1);
+    expect(endings.filter(({ source }) => !source.isStopped && device.isMusicSource(source))).toHaveLength(left);
+    audio.destroy();
+  });
 });

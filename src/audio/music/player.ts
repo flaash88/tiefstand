@@ -51,7 +51,7 @@ export interface MusicPlayer {
   rest(): void;
   /** Der Ton schläft, oder die Musik ist aus. Was gerade klang, ist danach vorbei, auf Wunsch in so vielen Sekunden. */
   halt(seconds?: number): void;
-  /** Am Regler: ein paar Töne, damit man hört, was man einstellt. */
+  /** Am Regler: ein paar Töne, damit man hört, was man einstellt. Klingt gerade ein ganzes Stück, ist es selbst die Probe. */
   sample(): void;
 }
 
@@ -97,6 +97,8 @@ export function createMusicPlayer(game: GameHandle, stage: Pick<Stage, "music" |
     const { distance, side } = hear(place === "radio" ? radios : homes);
     return [LEVELS[place] / (1 + (distance / HALF_AS_LOUD) ** 2), side];
   }
+
+  const readyAt = (place: MusicPlace) => pieces.flatMap(({ place: at, piece }) => (at === place && piece !== "title" ? [piece] : []));
 
   return {
     add: (piece) => void pieces.push(piece),
@@ -154,19 +156,19 @@ export function createMusicPlayer(game: GameHandle, stage: Pick<Stage, "music" |
       }
       const isTaken = cue.isHere || greeting !== null || isMourning(game.content, state);
       const silence = Math.max(silenceFrom(moment), isTaken || threat.isThreatened || rhythm.isPlaying ? AFTER_FIGHT : 0);
+      const places = !hasBreath ? [] : placesFor({ isSubmerged: around.isSubmerged, wind: around.wind, toRadio: hear(radios).distance, toVeit });
+      const isFragmentDue = conductor.isDue(places, readyAt);
       wholes.update(Math.min(seconds, LONGEST_STEP), {
         ...whereIs(own),
         isSubmerged: around.isSubmerged,
         hasBreath: hasBreath || !around.isSubmerged,
         silence: current ? BEFORE_PIECE : silence,
+        isFragmentDue,
         isTalking: moment.isTalking,
         isUnwelcome: isSilent({ ...moment, isTalking: false }, LAST_NOTE) || cue.isHere || rhythm.isPlaying,
       });
-      const room = wholes.isPlaying ? AFTER_PIECE : wholes.isExpected(whereIs(own)) ? BEFORE_PIECE : 0;
-      const places = !hasBreath ? [] : placesFor({ isSubmerged: around.isSubmerged, wind: around.wind, toRadio: hear(radios).distance, toVeit });
-      const next = conductor.advance(Math.min(seconds, LONGEST_STEP), Math.max(silence, room), places, (place) =>
-        pieces.flatMap(({ place: at, piece }) => (at === place && piece !== "title" ? [piece] : [])),
-      );
+      const room = wholes.isPlaying ? AFTER_PIECE : wholes.isExpected({ ...whereIs(own), isFragmentDue }) ? BEFORE_PIECE : 0;
+      const next = conductor.advance(Math.min(seconds, LONGEST_STEP), Math.max(silence, room), places, readyAt);
       const music = next && pieces.find(({ place, piece }) => place === next.place && piece === next.piece);
       if (!next || !music) return;
       heardAt = placed(next.place, around);
@@ -205,12 +207,12 @@ export function createMusicPlayer(game: GameHandle, stage: Pick<Stage, "music" |
       [current, probe] = [null, null];
     },
     sample() {
+      if (wholes.present()) return;
       const music = pieces.find(({ place }) => place === "land") ?? pieces[0];
       if (!music) return;
       // Zwei Stücke auf einmal wären Durcheinander.
       current?.playing.stop(0.3);
       current = null;
-      wholes.stop(0.3);
       probe?.stop(0.1);
       probe = stage.music(music, { gain: SAMPLE });
     },

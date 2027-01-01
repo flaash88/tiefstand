@@ -20,10 +20,10 @@ function roam(days: number, seed: number, silence: (minute: number) => number = 
 }
 
 describe("Ein Stück unterwegs", () => {
-  it.each([1, 2, 3])("zwei- bis dreimal am Tag, nie abends oder nachts, und vor 19 Uhr ist es vorbei (%i)", (seed) => {
+  it.each([1, 2, 3])("für sich allein zwei- bis viermal am Tag, nie abends oder nachts, und vor 19 Uhr ist es vorbei (%i)", (seed) => {
     const started = roam(6, seed);
     expect(started.length / 6).toBeGreaterThanOrEqual(1.5);
-    expect(started.length / 6).toBeLessThanOrEqual(3.2);
+    expect(started.length / 6).toBeLessThanOrEqual(4);
     expect(Math.min(...started)).toBeGreaterThanOrEqual(5 * 60);
     expect(Math.max(...started) + (LENGTH / DAY) * 1440).toBeLessThan(19 * 60 - 24);
   });

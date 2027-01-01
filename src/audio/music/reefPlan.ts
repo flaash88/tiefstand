@@ -6,7 +6,7 @@ import type { Hour } from "./dayPlan";
 /** Wer aufbricht, hört erst einmal nur das Meer. In Sekunden, gezählt nur, solange man draußen ist. */
 const [FIRST_FROM, FIRST_TO] = [30, 60];
 /** Zwischen dem Ende eines Stücks und dem Anfang des nächsten. */
-const [AGAIN_FROM, AGAIN_TO] = [60, 85];
+const [AGAIN_FROM, AGAIN_TO] = [45, 70];
 const DAWN = 5 * 60;
 const NEWS_MINUTE = 19 * 60;
 const MINUTES_PER_DAY = 24 * 60;
