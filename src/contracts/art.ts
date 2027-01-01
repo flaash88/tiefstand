@@ -95,8 +95,10 @@ export type AimDirection = "up" | "level" | "down";
  * weiche Tier. `heavy` kommt bei einem voll ausgeholten Schlag dazu und lässt in der Mitte Platz für die anderen.
  *
  * `caught`: Eine Waffe fängt einen Angriff ab, mittig auf der Stelle, an der er aufs Holz trifft. Rechts steht, wer angriff.
+ *
+ * `weak`: Der Treffer saß an der Schwachstelle. Kommt zu `flesh` dazu, an derselben Stelle, und lässt in der Mitte Platz dafür.
  */
-export type EffectKind = "chips" | "dust" | "splash" | "slime" | "crumble" | "crust" | "shatter" | "flesh" | "heavy" | "caught";
+export type EffectKind = "chips" | "dust" | "splash" | "slime" | "crumble" | "crust" | "shatter" | "flesh" | "heavy" | "caught" | "weak";
 
 /** Zustand eines Gestrandeten, soweit er das Bild ändert. */
 export interface StrandedLook {
