@@ -47,8 +47,8 @@ describe("Anfang", () => {
   it("lässt das Funkgerät nach dem ersten Abendspruch rufen, bis jemand hingeht", () => {
     const { game, run } = atRadio();
     expect(callingRadio(game)).toBeNull();
-    const { dayLengthSeconds, startMinuteOfDay } = content.tuning.time;
-    run(((19 * 60 - startMinuteOfDay) / 1440) * dayLengthSeconds + 2);
+    const { dayLengthSeconds, startMinuteOfDay, firstEvening = { until: startMinuteOfDay, seconds: 0 } } = content.tuning.time;
+    run(firstEvening.seconds + ((19 * 60 - firstEvening.until) / 1440) * dayLengthSeconds + 2);
     expect(callingRadio(game)?.id).toBe(radio.id);
     game.step({ ...IDLE_INPUT, interact: true });
     run(3);

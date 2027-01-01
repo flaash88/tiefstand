@@ -111,6 +111,7 @@ describe("Inhaltsverweise", () => {
     const { air, time } = content.tuning;
     expect(air.warningSeconds).toBeLessThan(air.baseSeconds);
     expect(time.startMinuteOfDay).toBeLessThan(MINUTES_PER_DAY);
+    expect(time.firstEvening?.until ?? MINUTES_PER_DAY).toBeGreaterThan(time.startMinuteOfDay);
   });
 
   it("verbindet Bosse mit ihren Angriffen, ihrer Entscheidung und dem, was sie zum Heimweg brauchen", () => {

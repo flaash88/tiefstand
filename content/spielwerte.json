@@ -25,6 +25,10 @@
   "time": {
     "dayLengthSeconds": 720,
     "startMinuteOfDay": 990,
+    "firstEvening": {
+      "until": 1110,
+      "seconds": 465
+    },
     "sleep": {
       "morning": 360,
       "evening": 1110,

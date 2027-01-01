@@ -89,7 +89,7 @@ Diese Liste sorgt dafür, dass nichts Übliches vergessen wird. Sie stammt vom 2
 - [ ] Esc öffnet die Pause auch im Gespräch (M27)
 - [ ] Die Seite „Steuerung“ nennt jede Taste (M27)
 - [ ] Mit einem Bauteil in der Hand baut der Rechtsklick (M27)
-- [ ] Der erste Pegeldienst kommt nach dem ersten Tauchgang (F20)
+- [x] Der erste Pegeldienst kommt nach dem ersten Tauchgang (F20)
 - [ ] Pflanzen und Treibgut wachsen nach (K16)
 - [ ] Belohnung und Tipp beim Kalkrücken (F21, M31)
 - [ ] Treffer an der Schwachstelle erkennt man im Bild (F22, M31)
