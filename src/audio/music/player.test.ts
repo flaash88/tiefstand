@@ -7,7 +7,7 @@ import type { Stage } from "../stage";
 import type { Surroundings } from "../surroundings";
 import { createRandom } from "../synth";
 import { BAR_SECONDS, LAND, PIECE_NAMES, PLACES, type RenderedMusic } from "./fragments";
-import { PIECE_IDS } from "./pieces";
+import { PIECE_IDS, secondsOf } from "./pieces";
 import { createMusicPlayer, LEVELS } from "./player";
 import { LAYERS, PHRASES } from "./rhythm";
 import { WHOLE_LEVELS } from "./wholes";
@@ -54,7 +54,7 @@ function setup(at: { readonly x: number; readonly y: number }, change: Partial<G
       player.update(0.1, around, still, false, { isThreatened: true, isUrgent: false });
     }
   };
-  return { played, player, pass, fight, now: () => clock, change: (next: Partial<GameState>) => (state = { ...state, ...next }) };
+  return { played, player, pass, fight, now: () => clock, /** Die Bühne läuft weiter, das Spiel steht. */ wait: (seconds: number) => void (clock += seconds), change: (next: Partial<GameState>) => (state = { ...state, ...next }) };
 }
 
 describe("Musik im Spiel", () => {
@@ -259,7 +259,7 @@ describe("Das Stück zur Tageszeit", () => {
   function live(minuteOfDay: number, at = HARBOR) {
     const game = setup(at, { clock: { day: 2, minuteOfDay } });
     const daily = () => game.played.filter(({ music }) => "piece" in music && (PIECE_IDS as readonly string[]).includes(music.piece));
-    const lengths = { fragment: 8, daily: 62 };
+    const lengthOf = ({ music }: (typeof game.played)[number]) => secondsOf(PIECE_IDS.find((id) => id === (music.piece as string)) ?? "morning");
     let sounding: readonly (typeof game.played)[number][] = [];
     let [seconds, most, clock] = [0, 0, { day: 2, minuteOfDay }];
     const pass = (time: number, around = outside, isOnAir = false) => {
@@ -269,7 +269,7 @@ describe("Das Stück zur Tageszeit", () => {
         const before = game.played.length;
         game.pass(0.5, around, isOnAir);
         const all = [...sounding, ...game.played.slice(before)];
-        const isOver = (entry: (typeof all)[number]) => entry.stoppedIn !== null || game.now() - entry.at >= (daily().includes(entry) ? lengths.daily : lengths.fragment);
+        const isOver = (entry: (typeof all)[number]) => entry.stoppedIn !== null || game.now() - entry.at >= (daily().includes(entry) ? lengthOf(entry) : 8);
         sounding = all.filter((entry) => !isOver(entry));
         for (const entry of all) if (isOver(entry) && entry.stoppedIn === null) entry.options.ended?.();
         // Trocken und nass sind zwei Fassungen desselben Stücks.
@@ -291,6 +291,12 @@ describe("Das Stück zur Tageszeit", () => {
     const outsideOfIt = live(5.5 * 60, { x: 110, y: 8 });
     outsideOfIt.pass(160);
     expect(outsideOfIt.daily().map(({ music }) => music.piece)).not.toContain("morning");
+  });
+
+  it("am Steg kommt mittags „Lose Planke“", () => {
+    const game = live(9.5 * 60);
+    game.pass(100);
+    expect(game.daily().map(({ music }) => music.piece)).toEqual(["jetty"]);
   });
 
   it("tritt für ein Gespräch zurück und kommt wieder, dem Funk weicht es ganz", () => {
@@ -327,7 +333,27 @@ describe("Das Stück zur Tageszeit", () => {
     expect(game.daily()[0]?.stoppedIn).toBeLessThan(2);
   });
 
-  it("fängt nach dem Fensterwechsel nicht von vorn an", () => {
+  it("ist am Regler selbst die Probe, auch aus der Ferne", () => {
+    const game = live(6 * 60);
+    game.pass(20);
+    const [piece] = game.daily();
+    game.change({ players: playersAt({ x: HARBOR.x + 25, y: 8 }) });
+    game.pass(1);
+    const far = piece?.gain;
+    game.player.rest();
+    game.player.sample();
+    game.player.rest();
+    expect(piece).toMatchObject({ gain: PIECE_LEVEL, stoppedIn: null });
+    expect(game.played).toHaveLength(1);
+    // Bleibt man in der Pause, tritt es nach ein paar Sekunden wieder zurück.
+    game.wait(6);
+    game.player.rest();
+    expect(piece?.gain).toBeCloseTo((far ?? 0) * 0.3);
+    game.pass(1);
+    expect(piece).toMatchObject({ gain: far, stoppedIn: null });
+  });
+
+  it("fängt nicht von vorn an, wenn der Ton zu lange fort war", () => {
     const game = live(6 * 60);
     game.pass(20);
     game.player.halt();
@@ -356,10 +382,10 @@ describe("Das Stück zur Tageszeit", () => {
     }
     expect(tooLate).toEqual([]);
     expect(game.most()).toBe(1);
-    expect(game.daily()).toHaveLength(2 * days);
+    expect(game.daily()).toHaveLength(3 * days);
     const share = game.seconds() / (days * DAY);
-    expect(share).toBeGreaterThan(0.17);
-    expect(share).toBeLessThan(0.36);
+    expect(share).toBeGreaterThan(0.22);
+    expect(share).toBeLessThan(0.4);
   });
 
   describe("im Riff", () => {
@@ -391,6 +417,35 @@ describe("Das Stück zur Tageszeit", () => {
       expect([dry?.stoppedIn, wet?.stoppedIn]).toEqual([null, null]);
     });
 
+    it("tief unten erklingt „Der Pegel sinkt“, nass wie trocken gleich", () => {
+      const game = live(8 * 60, { x: 87, y: 26 });
+      for (let time = 0; time < 200 && game.daily().length === 0; time++) game.pass(1, under);
+      expect(game.daily().map(({ music }) => music.piece)).toEqual(["deep"]);
+      const [deep] = game.daily();
+      expect(deep).toMatchObject({ gain: WHOLE_LEVELS.deep });
+      expect(deep?.options.muffled).toBe(false);
+      game.pass(1);
+      expect(deep).toMatchObject({ gain: WHOLE_LEVELS.deep, stoppedIn: null });
+    });
+
+    it("am Regler hört man nur die Fassung, die gerade dran ist", () => {
+      const game = begun();
+      game.player.rest();
+      game.player.sample();
+      expect(versions(game).map((version) => version?.gain)).toEqual([WHOLE_LEVELS["reef-dry"], 0]);
+    });
+
+    it("lässt Veit beim ersten Mal den Vortritt", () => {
+      const game = live(8 * 60, REEF_SPOT);
+      game.pass(25);
+      game.change({ progress: { ...session.state.progress, openedSluices: ["riffschleuse"], foundVoices: ["veit"] }, players: playersAt({ x: 80, y: 27 }) });
+      game.pass(5);
+      expect(game.played.map(({ music }) => ("place" in music ? music.place : null))).toContain("veit");
+      expect(game.daily()).toHaveLength(0);
+      game.pass(150);
+      expect(game.daily().length).toBeGreaterThan(0);
+    });
+
     it("beide enden zusammen, wenn der Funk kommt", () => {
       const game = begun();
       game.pass(1, outside, true);
@@ -406,7 +461,7 @@ describe("Das Stück zur Tageszeit", () => {
     });
   });
 
-  it("ein ganzer Tag unterwegs, morgens und abends daheim: nie zwei zugleich, still um 19 Uhr, rund ein Viertel Musik", () => {
+  it("ein ganzer Tag unterwegs, morgens und abends daheim: nie zwei zugleich, still um 19 Uhr, ungefähr ein Drittel Musik", () => {
     const game = live(0);
     const days = 4;
     const tooLate: number[] = [];
@@ -423,6 +478,55 @@ describe("Das Stück zur Tageszeit", () => {
     expect(game.most()).toBe(1);
     const share = game.seconds() / (days * DAY);
     expect(share).toBeGreaterThan(0.2);
-    expect(share).toBeLessThan(0.36);
+    expect(share).toBeLessThan(0.4);
+  });
+
+  it("ein gemischter Tag kommt auf ungefähr ein Drittel Musik", () => {
+    const game = live(0);
+    const days = 4;
+    const [reef, deep] = [{ x: 110, y: 8 }, { x: 87, y: 26 }];
+    for (let half = 0; half < days * DAY * 2; half++) {
+      const hour = game.clock().minuteOfDay / 60;
+      const [at, isWet] = hour >= 8 && hour < 12 ? [reef, half % 40 < 20] : hour >= 14.5 && hour < 18.5 ? [deep, false] : [HARBOR, false];
+      game.change({ players: playersAt(at) });
+      game.pass(0.5, { ...outside, isSubmerged: isWet }, hour >= 19 && hour < 20);
+    }
+    const share = game.seconds() / (days * DAY);
+    expect(game.most()).toBe(1);
+    expect(share).toBeGreaterThan(0.25);
+    expect(share).toBeLessThan(0.4);
+  });
+
+  it("unterwegs kommen die Bruchstücke der Titelmelodie trotzdem jeden Tag dran", () => {
+    const game = live(0);
+    const days = 6;
+    for (let half = 0; half < days * DAY * 2; half++) {
+      const hour = game.clock().minuteOfDay / 60;
+      const isAway = hour >= 9 && hour < 18.5;
+      game.change({ players: playersAt(isAway ? { x: 110, y: 8 } : HARBOR) });
+      game.pass(0.5, { ...outside, isSubmerged: isAway && half % 40 < 20 }, hour >= 19 && hour < 20);
+    }
+    const fragments = game.played.filter((entry) => !game.daily().includes(entry));
+    const byDay = fragments.map(({ at }) => at / DAY).filter((time) => time % 1 > 0.25 && time % 1 < 19 / 24);
+    expect(new Set(byDay.map(Math.floor)).size).toBe(days);
+    expect(fragments.length / days).toBeGreaterThanOrEqual(1.8);
+    expect(fragments.length / days).toBeLessThan(4);
+  });
+
+  it.each([[10, 10], [14, 3], [18, 5], [21, 3]])("auch wer immer wieder %i Sekunden taucht und %i Luft holt, hört jeden Tag beides", (dive, rest) => {
+    const game = live(0);
+    const days = 4;
+    const { baseSeconds } = content.tuning.air;
+    for (let half = 0; half < days * DAY * 2; half++) {
+      const hour = game.clock().minuteOfDay / 60;
+      const isAway = hour >= 9 && hour < 18.5;
+      const time = (half / 2) % (dive + rest);
+      const isUnder = isAway && time < dive;
+      game.change({ players: playersAt(isAway ? { x: 110, y: 8 } : HARBOR).map((own) => ({ ...own, airSeconds: isUnder ? baseSeconds - time : baseSeconds })) });
+      game.pass(0.5, { ...outside, isSubmerged: isUnder }, hour >= 19 && hour < 20);
+    }
+    const reef = game.daily().filter(({ music }) => (music.piece as string) === "reef-dry");
+    expect(reef.length / days).toBeGreaterThanOrEqual(1.5);
+    expect((game.played.length - game.daily().length) / days).toBeGreaterThanOrEqual(1.75);
   });
 });

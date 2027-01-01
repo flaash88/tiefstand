@@ -4,8 +4,7 @@ import { mixDown, type Part, type Stereo } from "./mix";
 import { hertzOf, readChords, readMelody, voicing, type Chord, type Step } from "./score";
 
 /**
- * Drei Entwürfe aus M7. „Gute Nacht da oben“ ist die Titelmelodie. Vorgemerkt sind „Lose Planke“ für Steg und Angeln und
- * „Der Pegel sinkt“ für die Tiefe. Jeder spielt seine Melodie zweimal: zuerst fast nackt, dann mit Begleitung.
+ * Drei Stücke aus M7. „Gute Nacht da oben“ ist die Titelmelodie, „Lose Planke“ gehört zum Steg und „Der Pegel sinkt“ zur Tiefe. Jeder spielt seine Melodie zweimal: zuerst fast nackt, dann mit Begleitung.
  * `export.mjs` macht Dateien daraus.
  */
 export interface Draft {
@@ -253,6 +252,12 @@ export function renderDraft(draft: Draft, rate: number): Stereo {
   const session = new Session(draft, rate, draft.tempo);
   play(session, draft);
   return session.mix(echo);
+}
+
+/** So lange klingt ein Entwurf samt Nachhall. */
+export function secondsOfDraft(draft: Draft): number {
+  const session = new Session(draft, 1, 0);
+  return session.time(session.beats) + TAIL;
 }
 
 /** Wann welcher Melodieton klingt, für das Bild zum Mitlesen. */

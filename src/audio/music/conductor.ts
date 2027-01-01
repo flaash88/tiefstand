@@ -87,9 +87,13 @@ export interface Choice {
   readonly piece: MusicPiece;
 }
 
+type Ready = (place: MusicPlace) => readonly MusicPiece[];
+
 export interface Conductor {
+  /** Hier ist ein Bruchstück an der Reihe, es wartet nur noch auf Ruhe. */
+  isDue(places: readonly MusicPlace[], ready: Ready): boolean;
   /** Lässt Zeit vergehen. Antwortet, wenn jetzt etwas erklingen soll. `silence`: aus `silenceFrom`. `ready`: was schon gerechnet ist. */
-  advance(seconds: number, silence: number, places: readonly MusicPlace[], ready: (place: MusicPlace) => readonly MusicPiece[]): Choice | null;
+  advance(seconds: number, silence: number, places: readonly MusicPlace[], ready: Ready): Choice | null;
 }
 
 export function createConductor(random: () => number): Conductor {
@@ -99,12 +103,17 @@ export function createConductor(random: () => number): Conductor {
   let heard: readonly MusicPlace[] = [];
   let lastPiece: MusicPiece | null = null;
   let since = Infinity;
+  /** Die Pause zwischen zwei Bruchstücken, ohne was sonst noch Stille verlangt. */
+  let gap = wait;
+  const isFirstWhistle: Conductor["isDue"] = (places, ready) => places.includes("veit") && !heard.includes("veit") && ready("veit").length > 0;
   return {
+    isDue: (places, ready) => isFirstWhistle(places, ready) || (gap <= 0 && places.some((place) => ready(place).length > 0)),
     advance(seconds, silence, places, ready) {
       wait -= seconds;
+      gap -= seconds;
       since += seconds;
       if (silence > 0) wait = Math.max(wait, silence);
-      else if (places.includes("veit") && !heard.includes("veit") && ready("veit").length > 0 && since > APART) wait = Math.min(wait, WHISTLES_AFTER);
+      else if (isFirstWhistle(places, ready) && since > APART) wait = Math.min(wait, WHISTLES_AFTER);
       if (wait > 0) return null;
       // Wo es am längsten her ist. Beim ersten Mal zählt die Reihenfolge von `places`.
       const [place] = places.filter((option) => ready(option).length > 0).toSorted((a, b) => heard.indexOf(a) - heard.indexOf(b));
@@ -117,6 +126,7 @@ export function createConductor(random: () => number): Conductor {
       const piece = others[Math.floor(random() * others.length)] ?? pieces[0];
       if (!piece) return null;
       wait = between(SHORTEST_GAP, LONGEST_GAP);
+      gap = wait;
       heard = [...heard.filter((option) => option !== place), place];
       lastPiece = piece;
       since = 0;

@@ -1,13 +1,14 @@
 import type { DayPiece } from "./pieces";
 
 /**
- * Wann im Hafen ein ganzes Stück erklingt: eines am Morgen, eines am Abend nach dem Pegeldienst, jedes höchstens einmal am Tag.
+ * Wann im Hafen ein ganzes Stück erklingt: eines am Morgen, eines mittags am Steg, eines am Abend nach dem Pegeldienst, jedes höchstens einmal am Tag.
  * Wer dann woanders ist, hört es nicht, und es wird auch nicht nachgeholt.
  */
 
-/** In dieser Zeit darf es beginnen, in Minuten des Tages. Das Morgenstück endet damit immer lange vor 19 Uhr. */
+/** In dieser Zeit darf es beginnen, in Minuten des Tages. Was vor 19 Uhr beginnt, ist damit auch vorher zu Ende. */
 const HOURS: Readonly<Record<DayPiece, { readonly from: number; readonly to: number }>> = {
   morning: { from: 6 * 60, to: 9 * 60 },
+  jetty: { from: 10 * 60, to: 15.5 * 60 },
   evening: { from: 19 * 60, to: 22.5 * 60 },
 };
 const NAMES = Object.keys(HOURS) as readonly DayPiece[];
