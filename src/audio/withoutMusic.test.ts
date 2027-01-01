@@ -189,11 +189,13 @@ describe("Musik aus", () => {
     const { audio, session, pass, put, device, counts } = open(true);
     put({ clock: { day: 2, minuteOfDay: 9 * 60 } });
     while (counts() === 0) pass(0.5);
-    session.setPaused(isPaused);
+    session.setSuspended(isPaused);
     device.state = "suspended";
-    pass(0.1);
+    pass(2);
+    // Beim Zurückkommen läuft zuerst das Spiel, der Ton wacht ein paar Bilder später auf.
+    session.setSuspended(false);
+    pass(0.2);
     device.state = "running";
-    session.setPaused(false);
     pass(0.1);
     expect(endings.filter(({ source }) => !source.isStopped && device.isMusicSource(source))).toHaveLength(left);
     audio.destroy();

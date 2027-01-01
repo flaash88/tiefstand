@@ -54,7 +54,7 @@ function setup(at: { readonly x: number; readonly y: number }, change: Partial<G
       player.update(0.1, around, still, false, { isThreatened: true, isUrgent: false });
     }
   };
-  return { played, player, pass, fight, now: () => clock, change: (next: Partial<GameState>) => (state = { ...state, ...next }) };
+  return { played, player, pass, fight, now: () => clock, /** Die Bühne läuft weiter, das Spiel steht. */ wait: (seconds: number) => void (clock += seconds), change: (next: Partial<GameState>) => (state = { ...state, ...next }) };
 }
 
 describe("Musik im Spiel", () => {
@@ -345,11 +345,15 @@ describe("Das Stück zur Tageszeit", () => {
     game.player.rest();
     expect(piece).toMatchObject({ gain: PIECE_LEVEL, stoppedIn: null });
     expect(game.played).toHaveLength(1);
+    // Bleibt man in der Pause, tritt es nach ein paar Sekunden wieder zurück.
+    game.wait(6);
+    game.player.rest();
+    expect(piece?.gain).toBeCloseTo((far ?? 0) * 0.3);
     game.pass(1);
     expect(piece).toMatchObject({ gain: far, stoppedIn: null });
   });
 
-  it("fängt nach dem Fensterwechsel nicht von vorn an", () => {
+  it("fängt nicht von vorn an, wenn der Ton zu lange fort war", () => {
     const game = live(6 * 60);
     game.pass(20);
     game.player.halt();
@@ -507,5 +511,22 @@ describe("Das Stück zur Tageszeit", () => {
     expect(new Set(byDay.map(Math.floor)).size).toBe(days);
     expect(fragments.length / days).toBeGreaterThanOrEqual(1.8);
     expect(fragments.length / days).toBeLessThan(4);
+  });
+
+  it.each([[10, 10], [14, 3], [18, 5], [21, 3]])("auch wer immer wieder %i Sekunden taucht und %i Luft holt, hört jeden Tag beides", (dive, rest) => {
+    const game = live(0);
+    const days = 4;
+    const { baseSeconds } = content.tuning.air;
+    for (let half = 0; half < days * DAY * 2; half++) {
+      const hour = game.clock().minuteOfDay / 60;
+      const isAway = hour >= 9 && hour < 18.5;
+      const time = (half / 2) % (dive + rest);
+      const isUnder = isAway && time < dive;
+      game.change({ players: playersAt(isAway ? { x: 110, y: 8 } : HARBOR).map((own) => ({ ...own, airSeconds: isUnder ? baseSeconds - time : baseSeconds })) });
+      game.pass(0.5, { ...outside, isSubmerged: isUnder }, hour >= 19 && hour < 20);
+    }
+    const reef = game.daily().filter(({ music }) => (music.piece as string) === "reef-dry");
+    expect(reef.length / days).toBeGreaterThanOrEqual(1.5);
+    expect((game.played.length - game.daily().length) / days).toBeGreaterThanOrEqual(1.75);
   });
 });

@@ -25,6 +25,8 @@ const PAUSED = 0.3;
 const PAUSE_FADE = 0.6;
 /** So lange bleibt es nach einem Kampf mindestens still. */
 const AFTER_FIGHT = 18;
+/** So lange klingt ein ganzes Stück am Regler in voller Lautstärke, in Sekunden. Danach tritt es in der Pause wieder zurück. */
+const PRESENTS = 5;
 /** So laut ist die Probe am Regler. */
 const SAMPLE = 0.3;
 const WHISTLER = "veit";
@@ -70,6 +72,8 @@ export function createMusicPlayer(game: GameHandle, stage: Pick<Stage, "music" |
   const whereIs = ({ position }: PlayerState) => ({ position, hour: { ...game.state.clock, dayLengthSeconds: tuning.time.dayLengthSeconds } });
   let probe: Playing | null = null;
   let isResting = false;
+  /** Nach der Uhr der Bühne. `null`: Am Regler dreht gerade niemand. */
+  let presentsUntil: number | null = null;
   let heardAt: readonly [gain: number, side: number] = [0, 0];
 
   const farewell = (seconds: number) => {
@@ -111,6 +115,7 @@ export function createMusicPlayer(game: GameHandle, stage: Pick<Stage, "music" |
     },
     update(seconds, around, lowering, isOnAir, threat = NO_THREAT) {
       isResting = false;
+      presentsUntil = null;
       // Wer weiterspielt, hat genug gehört.
       probe?.stop(GIVE_WAY);
       probe = null;
@@ -156,8 +161,10 @@ export function createMusicPlayer(game: GameHandle, stage: Pick<Stage, "music" |
       }
       const isTaken = cue.isHere || greeting !== null || isMourning(game.content, state);
       const silence = Math.max(silenceFrom(moment), isTaken || threat.isThreatened || rhythm.isPlaying ? AFTER_FIGHT : 0);
-      const places = !hasBreath ? [] : placesFor({ isSubmerged: around.isSubmerged, wind: around.wind, toRadio: hear(radios).distance, toVeit });
-      const isFragmentDue = conductor.isDue(places, readyAt);
+      const hereabouts = placesFor({ isSubmerged: around.isSubmerged, wind: around.wind, toRadio: hear(radios).distance, toVeit });
+      const places = hasBreath ? hereabouts : [];
+      // Der Vortritt hängt nicht an der Luft. Sonst schöben Bruchstück und Stück einander bei jedem Tauchgang wieder hinaus.
+      const isFragmentDue = conductor.isDue(hereabouts, readyAt);
       wholes.update(Math.min(seconds, LONGEST_STEP), {
         ...whereIs(own),
         isSubmerged: around.isSubmerged,
@@ -189,8 +196,14 @@ export function createMusicPlayer(game: GameHandle, stage: Pick<Stage, "music" |
       current = started;
     },
     rest() {
-      if (isResting) return;
+      if (isResting) {
+        if (presentsUntil === null || stage.now() < presentsUntil) return;
+        presentsUntil = null;
+        wholes.soften(PAUSED);
+        return;
+      }
       isResting = true;
+      presentsUntil = null;
       rhythm.stop(PAUSE_FADE);
       boss.stop(PAUSE_FADE);
       farewell(PAUSE_FADE);
@@ -207,7 +220,10 @@ export function createMusicPlayer(game: GameHandle, stage: Pick<Stage, "music" |
       [current, probe] = [null, null];
     },
     sample() {
-      if (wholes.present()) return;
+      if (wholes.present()) {
+        presentsUntil = stage.now() + PRESENTS;
+        return;
+      }
       const music = pieces.find(({ place }) => place === "land") ?? pieces[0];
       if (!music) return;
       // Zwei Stücke auf einmal wären Durcheinander.

@@ -78,6 +78,8 @@ const FADE_OUT_MS = 180;
 const GESTURES = ["pointerdown", "pointerup", "keydown"] as const;
 /** Der Regler meldet beim Ziehen jeden Schritt, zu hören sind einzelne Proben. */
 const SAMPLE_GAP_MS = 140;
+/** So lange darf der Ton zum Aufwachen brauchen, ohne dass die Musik dabei verloren geht. */
+const WAKES_WITHIN_MS = 1000;
 /** Mit dem Schalter ist die Musik fast sofort weg, aber ohne Knacks. */
 const SWITCH_FADE = 0.25;
 
@@ -487,6 +489,8 @@ export const mountAudio: MountAudio = (game) => {
 
   let frame = 0;
   let conductedAt = 0;
+  /** Seit wann das Spiel läuft, der Ton aber schläft. */
+  let mutedSince: number | null = null;
   let heardAt = 0;
   const update = () => {
     frame = requestAnimationFrame(update);
@@ -494,12 +498,19 @@ export const mountAudio: MountAudio = (game) => {
       opening?.follow(openingSeconds, performance.now(), null);
       heardLowering = null;
       // Steht auch das Spiel still, etwa in einem anderen Fenster, bleibt die Musik nur stehen und geht danach weiter.
-      if (game.paused) music?.rest();
-      else music?.halt();
+      // Beim Zurückkommen läuft das Spiel schon wieder, während der Ton noch aufwacht.
+      if (game.paused) {
+        music?.rest();
+        mutedSince = null;
+      } else {
+        mutedSince ??= performance.now();
+        if (performance.now() - mutedSince > WAKES_WITHIN_MS) music?.halt();
+      }
       conductedAt = performance.now();
       return;
     }
     const now = performance.now();
+    mutedSince = null;
     stageOpening(now);
     // Vor dem ersten Rechenschritt läuft der Anfang der Geschichte. Der gehört mit zum Spiel und klingt voll.
     const isResting = game.paused && game.state.tick > 0;
