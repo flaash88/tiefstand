@@ -1,54 +1,34 @@
-import type { PixelImage, PlayerLook, Vec2 } from "../../contracts";
+import type { BlowResult, ItemId, PixelImage, PlayerLook, SmithPicture, SmithView, Vec2 } from "../../contracts";
 import { drawStanding, RIM, type Stance } from "../landscape/figure";
 import { AMBER, GLOW, HOT, INK, IRON, WOOD } from "../stilprobe/palette";
-import { type Canvas, clamp, hash, smooth } from "../stilprobe/pixels";
-import { ANVIL, FIRE } from "../things/stations";
+import { Canvas, clamp, hash, smooth } from "../stilprobe/pixels";
+import { ANVIL, FIRE, paintFrontCoals } from "../things/stations";
 import { paintPiece, pieceCells, pieceGrip, pieceHeight, type PieceKind, pieceTarget } from "./workpiece";
 
 /**
- * Entwurf für M39: das Schmieden nach Daniels Wahl, „Nach der Glut“. Nur Bilder. Im Spiel entscheidet der Kern, ob ein Schlag sitzt.
- *
- * Die Kamera kommt doppelt so nah. Eine helle Stelle wandert durch das Eisen, man schlägt, wenn sie unter dem Hammer liegt.
+ * Das Schmieden nach Daniels Wahl, „Nach der Glut“: Eine helle Stelle wandert durch das Eisen, man schlägt, wenn sie unter dem Hammer
+ * liegt. Ob ein Schlag sitzt, entscheidet der Kern. Hier wird aus seinem Zustand nur das Bild, es gibt nichts zu merken.
  */
 type Phase = "heat" | "carry" | "raise" | "hold" | "strike" | "recover" | "quench" | "show";
-interface Beat {
-  readonly phase: Phase;
-  readonly seconds: number;
-  /** Glut am Ende des Abschnitts. */
-  readonly heat: number;
-  readonly good?: boolean;
-  readonly last?: boolean;
-}
 
-/** `after`: So lange dauert es, bis es weitergeht. Den Hammer wegzuhängen braucht länger, als neu auszuholen. */
-const blow = (good: boolean, heat: number, after = 0.35, last = false): readonly Beat[] => [
-  { phase: "raise", seconds: 0.35, heat: heat + 0.1 },
-  { phase: "hold", seconds: last ? 0.95 : 0.8, heat: heat + 0.05, good },
-  { phase: "strike", seconds: 0.1, heat: heat + 0.04, good, last },
-  { phase: "recover", seconds: after, heat, good, last },
-];
-/** Erst drei Schläge, einer davon daneben. Dann ist das Eisen zu kalt und kommt noch einmal ins Feuer. */
-export const BEATS: readonly Beat[] = [
-  { phase: "heat", seconds: 2, heat: 1 },
-  { phase: "carry", seconds: 0.45, heat: 0.98 },
-  ...blow(true, 0.84),
-  ...blow(false, 0.66),
-  ...blow(true, 0.46, 0.5),
-  { phase: "carry", seconds: 0.45, heat: 0.3 },
-  { phase: "heat", seconds: 1.7, heat: 1 },
-  { phase: "carry", seconds: 0.45, heat: 0.98 },
-  ...blow(true, 0.82),
-  ...blow(true, 0.6, 0.7, true),
-  { phase: "quench", seconds: 1.4, heat: 0 },
-  { phase: "show", seconds: 1.7, heat: 0 },
-];
-export const BLOWS = BEATS.filter(({ phase }) => phase === "strike").length;
-export const SECONDS = BEATS.reduce((sum, { seconds }) => sum + seconds, 0);
+/** So lange dauert jeder Abschnitt, in Sekunden. Gezählt wird der Schlag schon beim Drücken, darum fällt der Hammer fast sofort. */
+const CARRY = 0.45;
+const RAISE = 0.35;
+const STRIKE = 0.06;
+const RECOVER = 0.35;
+/** Nach dem letzten Schlag: Hammer weghängen, abschrecken, ansehen. */
+const ENDING = [["strike", STRIKE], ["recover", 0.7], ["quench", 1.4], ["show", 1.7]] as const;
+export const ENDING_SECONDS = ENDING.reduce((sum, [, seconds]) => sum + seconds, 0);
+
+/** Was daraus wird, entscheidet die Form. Alles ohne eigene wird ein Beschlag. */
+const PIECES: Readonly<Record<ItemId, PieceKind>> = { "boat-hook": "hook", "salt-hammer": "hammer", harpoon: "harpoon", pickaxe: "pickaxe" };
+export const pieceOf = (item: ItemId): PieceKind => (Object.hasOwn(PIECES, item) ? (PIECES[item] ?? "fitting") : "fitting");
 
 export interface Moment {
   readonly phase: Phase;
   /** 0 bis 1 im Abschnitt. */
   readonly along: number;
+  /** Laufende Zeit, für alles, was weht. */
   readonly seconds: number;
   readonly heat: number;
   readonly kind: PieceKind;
@@ -56,36 +36,136 @@ export interface Moment {
   readonly progress: number;
   /** Wo die helle Stelle steht, 0 links bis 1 rechts. */
   readonly spot: number;
+  /** Gerade ist der richtige Moment. */
+  readonly isRight: boolean;
+  /** Ob der Schlag saß, der gerade fällt. */
   readonly good: boolean;
-  readonly last: boolean;
+  readonly isFine: boolean;
   /** Sekunden seit dem letzten Treffer, und ob er saß. */
   readonly since: { readonly seconds: number; readonly good: boolean; readonly last: boolean; readonly count: number } | null;
-  readonly before: Phase | null;
-  readonly after: Phase | null;
+  /** Wo sie mit dem Eisen steht, 0 am Amboss bis 1 am Feuer, in gleichmäßigem Gang. */
+  readonly near: number;
+  /** Wie weit ausgeholt ist, und woher der Hammer kam: vom Bein oder aus der Schwebe nach einem Schlag. */
+  readonly lift: Lift;
+}
+interface Lift {
+  readonly from: "leg" | "blow";
+  /** 0 bis 1. */
+  readonly height: number;
+}
+const HANGING: Lift = { from: "leg", height: 0 };
+
+const standing = ({ seconds, heat, item, blows }: SmithView) =>
+  ({ seconds, heat, kind: pieceOf(item), good: blows.at(-1) === "good", isFine: false, isRight: false, spot: 0.02, near: 0, lift: HANGING });
+/** `landed`: Sekunden, seit der Hammer aufliegt. */
+const hitOf = ({ blows }: SmithView, landed: number, last: boolean): Moment["since"] =>
+  landed < 0 || landed === Infinity || blows.length === 0 ? null : { seconds: landed, good: blows.at(-1) === "good", last, count: blows.length };
+
+/** Wer schlägt, bevor das Eisen auf dem Amboss liegt, reißt es hin. Das dauert diesen Augenblick länger, sonst spränge es. */
+const RUSH = 0.18;
+/** Kurz bevor der Hammer aufschlägt, liegt es da. */
+const rushed = (away: number, along: number) => away * (1 - clamp(along / 0.8));
+
+interface Place {
+  readonly near: number;
+  readonly lift: Lift;
+}
+/** Was Weg und Hammer in so vielen Sekunden eines Abschnitts tun: am Feuer hin und Hammer weg, am Amboss her und ausholen. */
+function moved({ near, lift }: Place, isHeating: boolean, seconds: number): Place {
+  // Kommt sie genau am Ende an, darf die Rundung nicht von Bild zu Bild anders entscheiden.
+  if (isHeating) return near + seconds / CARRY < 1 - 1e-6 ? { near: near + seconds / CARRY, lift } : { near: 1, lift: HANGING };
+  const way = near * CARRY;
+  return seconds < way ? { near: near - seconds / CARRY, lift } : { near: 0, lift: { from: lift.from, height: clamp(lift.height + (seconds - way) / RAISE) } };
+}
+const AFTER_BLOW: Place = { near: 0, lift: { from: "blow", height: 0 } };
+/** Länger als jeder Abschnitt. Gilt, wo nichts angegeben ist. */
+const LONG = 1000;
+
+/**
+ * Spielt nach, was bisher geschah, denn wo Figur und Hammer sind, hängt davon ab. `phases`: alle Abschnitte samt dem jetzigen. Sie wechseln
+ * sich ab, `isHeating` gilt für den letzten. `blows`: Sekunden seit jedem Schlag, der älteste zuerst. Heraus kommt, wo sie jetzt ist, und
+ * wie weit das Eisen beim letzten Schlag noch vom Amboss weg war.
+ */
+function replay(phases: readonly number[], isHeating: boolean, blows: readonly number[]): { readonly place: Place; readonly away: number } {
+  let place: Place = { near: 0, lift: HANGING };
+  let away = 0;
+  let ago = phases.reduce((sum, seconds) => sum + seconds, 0);
+  const walkTo = (until: number) => {
+    let end = phases.reduce((sum, seconds) => sum + seconds, 0);
+    for (const [i, seconds] of phases.entries()) {
+      end -= seconds;
+      const spent = ago - Math.max(end, until);
+      if (spent <= 0) continue;
+      place = moved(place, ((phases.length - 1 - i) % 2 === 0) === isHeating, spent);
+      ago -= spent;
+    }
+  };
+  for (const [i, blow] of blows.entries()) {
+    walkTo(blow);
+    away = place.near;
+    const strike = STRIKE + away * RUSH;
+    const next = blows[i + 1] ?? 0;
+    // Kommt der nächste mitten hinein, geht es von dort weiter.
+    place = { ...AFTER_BLOW, near: rushed(away, (blow - next) / strike) };
+    ago = Math.min(ago, blow - strike - RECOVER);
+  }
+  walkTo(0);
+  return { place, away };
 }
 
-export function smithAt(seconds: number, kind: PieceKind = "hook"): Moment {
-  let [from, heat, count] = [0, 0.05, 0];
-  let since: Moment["since"] = null;
-  for (const [i, beat] of BEATS.entries()) {
-    const isStruck = seconds >= from + beat.seconds;
-    if (beat.phase === "strike" && isStruck) {
-      count++;
-      since = { seconds: seconds - from - beat.seconds, good: beat.good ?? false, last: beat.last ?? false, count };
-    }
-    if (!isStruck || i === BEATS.length - 1) {
-      const along = clamp((seconds - from) / beat.seconds);
-      const holds = beat.phase === "hold" ? along : beat.phase === "raise" ? 0 : 1;
-      const progress = count / BLOWS;
-      // Beim Treffer steht die Stelle genau unter dem Hammer, beim Fehlschlag ist sie schon vorbei.
-      const target = pieceTarget(kind, progress);
-      const spot = 0.02 + holds * (((beat.good ?? true) ? target : target + 0.36) - 0.02);
-      return { phase: beat.phase, along, seconds, heat: heat + (beat.heat - heat) * along, kind, progress, spot, good: beat.good ?? false, last: beat.last ?? false, since, before: BEATS[i - 1]?.phase ?? null, after: BEATS[i + 1]?.phase ?? null };
-    }
-    from += beat.seconds;
-    heat = beat.heat;
+/** So weit liegt die helle Stelle beim Schlag daneben: zu früh davor, zu spät dahinter. */
+const MISSED: Readonly<Record<BlowResult, number>> = { good: 0, early: -0.25, late: 0.25 };
+
+type Ending = Extract<SmithView, { readonly step: "done" }>;
+/** Wie weit das Eisen beim allerletzten Schlag noch vom Amboss weg war. Mit ihm endete auch der letzte Abschnitt. */
+const awayAtLast = ({ phases = [], sinceBlows }: Ending) => replay(phases, false, sinceBlows.slice(0, -1).map((seconds) => seconds - (sinceBlows.at(-1) ?? 0))).place.near;
+
+/** Nach dem letzten Schlag. */
+function endingOf(view: Ending): Moment {
+  const sinceBlow = view.sinceBlows.at(-1) ?? ENDING_SECONDS;
+  const away = awayAtLast(view);
+  const since = sinceBlow - away * RUSH;
+  const kind = pieceOf(view.item);
+  const base = { ...standing(view), isFine: view.isFine, since: hitOf(view, since - STRIKE, true), lift: AFTER_BLOW.lift };
+  if (since < STRIKE) {
+    const along = sinceBlow / (STRIKE + away * RUSH);
+    return { ...base, phase: "strike", along, near: rushed(away, along), progress: 1 - 1 / view.blowsNeeded, spot: pieceTarget(kind, 1) + MISSED[view.blows.at(-1) ?? "good"] };
   }
-  throw new Error("Kein Abschnitt");
+  let from = STRIKE;
+  let index = 1;
+  while (index < ENDING.length - 1 && since >= from + (ENDING[index]?.[1] ?? 0)) from += ENDING[index++]?.[1] ?? 0;
+  const [phase, seconds] = ENDING[index] ?? ENDING[3];
+  const along = clamp((since - from) / seconds);
+  return { ...base, phase, along, heat: phase === "quench" ? view.heat * (1 - along) : phase === "show" ? 0 : view.heat, progress: 1, spot: pieceTarget(kind, 1) };
+}
+
+/** Was im Zustand des Kerns gerade zu sehen ist. */
+export function momentOf(view: SmithView): Moment {
+  if (view.step === "done") return endingOf(view);
+  const { blows, blowsNeeded, sinceBlows, sincePhase, tuning } = view;
+  const isHeating = view.step === "heating";
+  const before = view.phases ?? (isHeating && blows.length === 0 ? [] : [LONG]);
+  const { place, away } = replay([...before, sincePhase], isHeating, sinceBlows);
+  const progress = Math.min(1, blows.length / blowsNeeded);
+  const strike = STRIKE + away * RUSH;
+  const sinceBlow = sinceBlows.at(-1) ?? Infinity;
+  const landed = sinceBlow - strike;
+  // Der Schlag fällt zu Ende, auch wenn das Eisen gerade dabei kalt geworden ist.
+  if (landed < 0) {
+    const along = sinceBlow / strike;
+    const formed = Math.max(0, blows.length - 1) / blowsNeeded;
+    return { ...standing(view), phase: "strike", along, near: rushed(away, along), progress: formed, spot: pieceTarget(pieceOf(view.item), formed) + MISSED[blows.at(-1) ?? "good"], since: null };
+  }
+  if (landed < RECOVER) return { ...standing(view), ...AFTER_BLOW, phase: "recover", along: landed / RECOVER, progress, since: hitOf(view, landed, false) };
+  const base = { ...standing(view), ...place, progress, since: hitOf(view, landed, false) };
+  const { near, lift } = place;
+  if (isHeating) return near < 1 ? { ...base, phase: "carry", along: near } : { ...base, phase: "heat", along: 1 };
+  if (near > 0) return { ...base, phase: "carry", along: 1 - near };
+  // Beim richtigen Moment steht die Stelle genau unter dem Hammer. Danach wandert sie weiter und verlischt am Ende.
+  const moment = view.momentInSeconds ?? tuning.beatSeconds;
+  const spot = Math.min(1.2, 0.02 + (pieceTarget(base.kind, progress) - 0.02) * Math.max(0, 1 - moment / tuning.beatSeconds));
+  const aimed = { ...base, spot, isRight: Math.abs(moment) <= tuning.windowSeconds };
+  return lift.height < 1 ? { ...aimed, phase: "raise", along: lift.height } : { ...aimed, phase: "hold", along: 1 };
 }
 
 /** Wie weit das Eisen beim Ausholen zurücktritt, damit die helle Stelle auffällt. Kommt und geht weich. */
@@ -113,7 +193,6 @@ function paintForgeHammer(canvas: Canvas, hand: Vec2, angle: number): Vec2 {
 }
 
 const at = (x: number, y: number): Vec2 => ({ x, y });
-const LOOK: PlayerLook = { slot: 0, local: true };
 const SHOULDER = { x: 2, y: -17 };
 /**
  * Der Hammer in drei Haltungen. `hand` und `elbow` zählen von der Schulter aus. In Ruhe hängt er am Bein. Der Winkel ist eine ganze Drehung
@@ -130,22 +209,25 @@ const between = (from: Hold, to: Hold, along: number): Hold => {
   return { angle: ease(from.angle, to.angle), hand: at(ease(from.hand.x, to.hand.x), ease(from.hand.y, to.hand.y)), elbow: at(ease(from.elbow.x, to.elbow.x), ease(from.elbow.y, to.elbow.y)) };
 };
 
-function holdOf({ phase, along, good, before, after, kind, progress }: Moment): Hold {
+function holdOf({ phase, along, good, since, kind, progress, lift, near }: Moment): Hold {
   const down = downOn(pieceHeight(kind, progress));
   // Zwischen zwei Schlägen schwebt er eine Handbreit darüber.
   const ready = between(down, UP, 0.3);
-  if (phase === "raise") return between(before === "carry" ? REST : ready, UP, smooth(0, 1, along));
+  const lifted = between(lift.from === "leg" ? REST : ready, UP, smooth(0, 1, lift.height));
+  if (phase === "raise") return lifted;
   if (phase === "hold") return UP;
+  // Unterwegs senkt er sich ans Bein, und zwar so weit, wie sie vom Amboss weg ist.
+  if (phase === "carry") return between(lifted, REST, smooth(0, 1, near));
   if (phase === "strike") return between(UP, down, along ** 2);
   if (phase !== "recover") return REST;
   // Ein guter Schlag federt zurück, ein schlechter bleibt liegen.
   const sprung = between(down, ready, good ? smooth(0, 0.35, along) : smooth(0.45, 1, along));
-  return after === "carry" || after === "quench" ? between(sprung, REST, smooth(0.3, 1, along)) : sprung;
+  return since?.last ? between(sprung, REST, smooth(0.3, 1, along)) : sprung;
 }
 /** Ellbogen auf halbem Weg, etwas nach unten gedrückt. */
 const armTo = (hand: Vec2): readonly [Vec2, Vec2] => [at(hand.x * 0.5 - 0.5, hand.y * 0.5 + 2), hand];
 
-export interface SmithPicture {
+interface Smith {
   readonly figure: PixelImage;
   /** Füße der Figur, von der linken Kante der Esse aus. */
   readonly feet: number;
@@ -154,11 +236,9 @@ export interface SmithPicture {
 }
 
 /** Wie weit die Figur vor der Esse nach rechts gerückt ist, 0 am Amboss, 1 am Feuer. */
-function reachOf({ phase, along, after }: Moment): number {
-  if (phase === "heat") return 1;
-  if (phase === "carry") return smooth(0, 1, after === "heat" ? along : 1 - along);
+function reachOf({ phase, along, near }: Moment): number {
   // Zum Eimer ist es nur ein halber Schritt.
-  return phase === "quench" ? smooth(0, 0.3, along) / 2 : phase === "show" ? 0.5 : 0;
+  return phase === "quench" ? smooth(0, 0.3, along) / 2 : phase === "show" ? 0.5 : smooth(0, 1, near);
 }
 
 /** Füße der Figur am Amboss und am Feuer. Am Amboss steht sie so weit weg, dass man die Zange sieht. */
@@ -206,7 +286,7 @@ export function gripAt(moment: Moment): Vec2 {
 }
 
 /** Alles, was das Licht der Esse trifft: die Figur samt Hammer und Zange. Der Ort zählt von ihren Füßen aus. */
-export function drawSmith(moment: Moment): SmithPicture {
+export function drawSmith(moment: Moment, look: PlayerLook): Smith {
   const { phase, along, seconds } = moment;
   const feet = feetOf(moment);
   const isShown = phase === "show";
@@ -229,14 +309,16 @@ export function drawSmith(moment: Moment): SmithPicture {
     phase: (seconds * 0.9) % 1,
   };
   let head: Vec2 = at(0, 0);
-  const figure = drawStanding(stance, LOOK, RIM, {
+  const figure = drawStanding(stance, { ...look, breathless: false }, RIM, {
+    // Der Eimer steht dahinter.
+    before: (canvas) => paintQuenchBucket(canvas, at(BUCKET_AT.x - feet, 0)),
     after: (canvas) => {
       const tongs = at(shoulder.x + other.x, shoulder.y + other.y);
       if (!isShown || along < 0.53) paintTongs(canvas, tongs, mouth);
       head = paintForgeHammer(canvas, at(shoulder.x + hand.x, shoulder.y + hand.y), angle);
       if (!isShown) return;
       const { at: piece, turn } = pieceAt(moment);
-      paintPiece(canvas, at(piece.x - feet, piece.y), { kind: moment.kind, progress: 1, heat: 0, isMarked: true, turn, water: along < 0.2 ? WATER_LINE : Infinity, shine: along > 0.6 && along < 0.95 ? (along - 0.6) / 0.35 : -1 });
+      paintPiece(canvas, at(piece.x - feet, piece.y), { kind: moment.kind, progress: 1, heat: 0, isMarked: moment.isFine, turn, water: along < 0.2 ? WATER_LINE : Infinity, shine: moment.isFine && along > 0.6 && along < 0.95 ? (along - 0.6) / 0.35 : -1 });
       // Die Finger liegen vorn um das Metall.
       if (along > 0.53) canvas.rect(Math.round(mouth.x), Math.round(mouth.y), 2, 2, 0xd8b48c);
     },
@@ -268,8 +350,7 @@ export function paintHeat(canvas: Canvas, { x, y }: Vec2, moment: Moment): void 
   const hit = at(x + ANVIL.x, y + ANVIL.y);
   if (phase === "raise" || phase === "hold") {
     // Zwei Kerben am Amboss sagen, wo der Hammer hinkommt. Sie werden hell, wenn die Stelle stimmt.
-    const isRight = Math.abs(spot - pieceTarget(kind, progress)) < 0.1;
-    for (const dx of [-4, 3]) canvas.rect(hit.x + dx, hit.y + 1, 2, 2, isRight ? HOT : 0x8a6236);
+    for (const dx of [-4, 3]) canvas.rect(hit.x + dx, hit.y + 1, 2, 2, moment.isRight ? HOT : 0x8a6236);
   }
   if (since && since.seconds < 0.8) paintSparks(canvas, at(hit.x, hit.y - pieceHeight(kind, progress)), since);
   if (phase === "quench" && along > 0.4) paintSteam(canvas, at(x + BUCKET_AT.x, y - 10), along);
@@ -305,4 +386,19 @@ function paintSteam(canvas: Canvas, { x, y }: Vec2, along: number): void {
     const radius = 1.5 + age * 3.5;
     for (let dy = -5; dy <= 5; dy++) for (let dx = -5; dx <= 5; dx++) if (Math.hypot(dx, dy) < radius) canvas.wash(px + dx, py + dy, 0xe9e3c6, 0.5 * (1 - age));
   }
+}
+
+/** Platz für alles, was leuchtet, von der linken Kante der Esse und vom Boden aus. */
+const LIGHT_BOX = { left: -50, top: -80, width: 120, height: 80 };
+
+/** Ein Bild der schmiedenden Figur, dazu alles, was dabei leuchtet. */
+export function drawSmithing(view: SmithView): SmithPicture {
+  const moment = momentOf(view);
+  const { figure, feet } = drawSmith(moment, view.look);
+  const lights = new Canvas(LIGHT_BOX.width, LIGHT_BOX.height, LIGHT_BOX.left, LIGHT_BOX.top);
+  paintHeat(lights, at(0, 0), moment);
+  // In der Blechwanne liegt das Eisen zwischen den Kohlen. Die anderen Essen haben vorn eine Kante aus Stein.
+  const isInFire = moment.phase === "heat" || (moment.phase === "carry" && reachOf(moment) > 0.8);
+  if (view.level <= 1 && isInFire) paintFrontCoals(lights, at(0, 0), { heat: 0.9, phase: view.seconds % 1 });
+  return { figure, feet, lights: lights.toImage(), lightsLeft: LIGHT_BOX.left, isOver: view.step === "done" && (view.sinceBlows.at(-1) ?? ENDING_SECONDS) >= ENDING_SECONDS + awayAtLast(view) * RUSH };
 }

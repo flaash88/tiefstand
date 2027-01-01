@@ -2,6 +2,7 @@ import type { ActorAction } from "./actors";
 import type { BossDef } from "./boss";
 import type { AttackAction, ProjectileKind, SpeciesDef } from "./combat";
 import type { ItemDef, MapObject, TileDef } from "./content";
+import type { ForgeTuning, HandiworkState } from "./crafting";
 import type { LandscapeArt } from "./landscape";
 import type { PlayerPose } from "./player";
 import type { ItemId, StationId, TileId, Vec2 } from "./world";
@@ -268,7 +269,56 @@ export interface StationPicture {
   readonly shine: (Vec2 & { readonly reach: number }) | null;
 }
 
+/** Was `drawSmithing` wissen muss. Alle Zeiten in Sekunden. */
+export type SmithView = {
+  readonly look: PlayerLook;
+  /** Das Ding, das entsteht oder besser wird. Seine Form zeigt sich mit jedem Schlag mehr. */
+  readonly item: ItemId;
+  /** Stufe der Esse. */
+  readonly level: number;
+  /** Läuft einfach weiter, etwa für den Schal. */
+  readonly seconds: number;
+  /** Seit jedem `workStruck` an diesem Stück, der älteste zuerst. Nach dem Laden dürfen die alten fehlen, leer genügt. */
+  readonly sinceBlows: readonly number[];
+  /**
+   * Wie lange jeder Abschnitt vor diesem dauerte, der Reihe nach, Feuer und Amboss im Wechsel. Bei `workHeated`, `workCooled` und
+   * `workFinished` kommt einer dazu, `workStarted` leert die Liste. Nach dem Laden fängt sie leer an. Fehlt sie ganz, springt der Hammer,
+   * wenn das Eisen ohne Schlag kalt wird.
+   */
+  readonly phases?: readonly number[];
+} & Pick<HandiworkState, "heat" | "blows" | "blowsNeeded"> &
+  (
+    | {
+        /** Wie `HandiworkState.phase`. */
+        readonly step: HandiworkState["phase"];
+        /** Seit `workStarted`, `workHeated` oder `workCooled`, was zuletzt kam. */
+        readonly sincePhase: number;
+        readonly momentInSeconds: number | null;
+        readonly tuning: Pick<ForgeTuning, "beatSeconds" | "windowSeconds">;
+      }
+    /** Nach `workFinished`: Sie schreckt das Stück ab und sieht es sich an. `heat` und `blows` sind die vom letzten Schlag, ihn mitgezählt. */
+    | { readonly step: "done"; readonly isFine: boolean }
+  );
+
+export interface SmithPicture {
+  /** Statt `drawPlayer`, mit Hammer, Zange und Eimer. Füße mittig auf der Unterkante, Blick immer nach rechts, nie gespiegelt. */
+  readonly figure: PixelImage;
+  /** Hier stehen die Füße, in Bildpunkten ab der linken Kante der Esse. Die Figur geht dabei zwischen Amboss und Feuer hin und her. */
+  readonly feet: number;
+  /** Glühendes Eisen, Funken und Dampf. Unterkante auf dem Boden, liegt vor der Figur und vor der Nacht. */
+  readonly lights: PixelImage;
+  /** Linke Kante von `lights`, in Bildpunkten ab der linken Kante der Esse. */
+  readonly lightsLeft: number;
+  /** Nach `done`: Alles ist gezeigt, die Figur steht wieder wie sonst. */
+  readonly isOver: boolean;
+}
+
 export interface ArtProvider {
+  /**
+   * Die Figur an der Esse, ein Bild nach dem anderen. Zwanzig je Sekunde genügen. Geht die Figur weg oder wird sie getroffen, hört es
+   * sofort auf. Fehlt es, steht sie nur davor.
+   */
+  drawSmithing?(view: SmithView): SmithPicture;
   /**
    * `isBusy`: Jemand arbeitet gerade hier oder hat eben etwas gecraftet, dann mindestens einen Durchgang lang. `null`: Für diesen
    * Werkplatz oder ohne diesen Eintrag gibt es noch kein Bild.
