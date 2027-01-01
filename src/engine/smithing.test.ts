@@ -95,6 +95,17 @@ describe("Ansicht fürs Schmieden", () => {
     expect(g.last()).toBeNull();
   });
 
+  it("zeigt sie auch, wenn links nur ein Feld frei ist, aber nie auf einer anderen Höhe", () => {
+    const wall = `${".".repeat(10)}#${".".repeat(29)}`;
+    const g = atForge(forgeContent([wall, wall, wall, wall, YARD[4] ?? ""]));
+    g.patchPlayer("a", { position: { x: 16.5, y: 4 } });
+    g.command(START);
+    g.until(() => g.work()?.phase === "working");
+    expect(g.last()).toMatchObject({ step: "working" });
+    const { x } = g.player().position;
+    expect(g.smithing.of({ ...g.player(), position: { x, y: 3 } }, [FORGE], 5, LOOK)).toBeNull();
+  });
+
   it("danach hört es auch auf, sobald sie etwas abbaut", () => {
     const g = atForge(forgeContent([...YARD.slice(0, 4), `${"#".repeat(10)}k${"#".repeat(29)}`]));
     g.command(START);

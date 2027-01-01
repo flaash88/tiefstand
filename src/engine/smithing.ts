@@ -1,8 +1,7 @@
 import type { BlowResult, GameContent, GameEventMap, HandiworkState, ItemId, PlacedState, PlayerId, PlayerLook, PlayerState, SmithView, StationState } from "../contracts";
 import { jobOf } from "../core/craftable";
-import { anvilOf } from "../core/handiwork";
+import { isAtAnvil } from "../core/handiwork";
 
-const CLOSE = 0.01;
 /** So lange dauert der Schritt zurück an ihren Platz, in Sekunden. */
 const STEP_BACK = 0.25;
 /** So weit ist sie danach noch von ihrem Platz weg. Gemalt steht sie zwischen Amboss, Feuer und Eimer, im Kern immer am selben Fleck. */
@@ -50,7 +49,7 @@ export function createSmithing(content: GameContent) {
     const item = jobOf(content, handiwork.work)?.item;
     const tuning = content.tuning.handiwork?.[handiwork.kind];
     // Steht sie woanders, passen die Bilder nicht: Dann ginge sie durch die Wand neben der Esse.
-    const isThere = station && Math.abs(player.position.x - anvilOf(station)) <= CLOSE;
+    const isThere = station && isAtAnvil(content, station, player);
     if (!isThere || item === undefined || !tuning) return null;
     track.phaseSince ??= seconds;
     const { heat, blows, blowsNeeded, phase, momentInSeconds } = handiwork;
