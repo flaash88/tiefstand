@@ -769,7 +769,7 @@ Unter Wasser: Ohrenqualle, Strömungsloch, Muräne im Loch, Klappmuschel, Tinten
 - **Beide Wege bringen gleich viel,** nur anderes: Das eine Stück bekommt man, das andere wird einem gelassen.
 - **Ein Bossstück wird nie verbraucht.** Es öffnet an der Werkbank eine eigene Seite mit drei Einträgen, die es sonst nirgends gibt: zwei, die davon abhängen, ob man erlegt oder heimgebracht hat, und einen für den Hafen. Gebaut wird aus gewöhnlichen Stoffen. **Sie eröffnen etwas Neues,** statt nur mehr Schaden zu machen, und kein Weg setzt sie voraus.
 - **Nichts ist für immer verpasst:** Nach der nächsten Schleuse lernt man die Einträge des anderen Wegs am Hafen nach, für 1 Beute nach Wahl. Wer den Boss ausgelassen hat, lernt dort beide Wege. Nur das Original und seine Spur in der Welt gehören zur eigenen Entscheidung. Der Händler führt keine Bossstücke.
-- Nach drei Niederlagen gibt ein Bewohner einen Tipp. Vor der Arena steht immer ein Rastplatz.
+- Nach drei Niederlagen gibt ein Bewohner einen Tipp, beim ersten Boss Veit. Ein Satz beim Aufwachen schickt einen hin, und er redet nur über das, was man schon gesehen hat. Vor der Arena steht immer ein Rastplatz.
 
 ## 12. Menschen
 

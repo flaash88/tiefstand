@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import texts from "../../content/texte/oberflaeche.json";
-import { wakingLine, type Waking } from "./waking";
+import type { BossState } from "../contracts";
+import { loadContent } from "../engine/content";
+import { ADVICE_AFTER, adviceLine, wakingLine, type Waking } from "./waking";
 
 const { home, bundle, night } = texts.waking.air;
 const always = [...texts.waking.air.always, ...home];
@@ -47,5 +49,34 @@ describe("Aufwachen nach der Ohnmacht", () => {
     const heard = wakeUp({ cause: "air", hasBundle: true, minuteOfDay: 0, isHome: true }, 60);
     expect(new Set(heard.slice(0, 20)).size).toBe(20);
     expect(heard.some((line, index) => line === heard[index - 1])).toBe(false);
+  });
+});
+
+describe("Aufwachen nach einer Niederlage", () => {
+  const boss = (losses: number, lost = false): BossState => ({
+    id: "ort", boss: "limeback", mode: "waiting", section: 0, health: 1, position: { x: 0, y: 0 }, facing: "left", moving: 0,
+    action: { phase: "idle", elapsedSeconds: 0 }, hunts: [], attacks: 0, pauseSeconds: 0, wetSeconds: 0, crust: null, pillars: [], bumps: 0, rocks: [],
+    losses, ...(lost && { lost: { fromStart: false } }), votes: {},
+  });
+  const advice = texts.bossAdvice.limeback;
+
+  it("schickt nach jeder dritten zu jemandem, der Rat weiß", () => {
+    const heard = [1, 2, 3, 4, 5, 6].map((losses) => adviceLine([boss(losses - 1)], [boss(losses)]));
+    expect(heard).toEqual([undefined, undefined, advice, undefined, undefined, advice]);
+  });
+
+  it("zählt auch, wenn die Niederlage erst im nächsten Schritt verbucht wird", () => {
+    expect(adviceLine([boss(2)], [boss(2, true)])).toBe(advice);
+  });
+
+  it("schweigt, wenn die Ohnmacht nichts mit dem Boss zu tun hatte", () => {
+    expect(adviceLine([boss(3)], [boss(3)])).toBeUndefined();
+    expect(adviceLine(undefined, undefined)).toBeUndefined();
+  });
+
+  it("passt zu dem Gespräch, auf das es hinweist", () => {
+    const { dialogs } = loadContent().texts;
+    const times = dialogs.flatMap(({ start }) => start?.when ?? []).flatMap((condition) => (condition.is === "bossLost" ? [condition.times] : []));
+    expect(times).toEqual([ADVICE_AFTER]);
   });
 });
