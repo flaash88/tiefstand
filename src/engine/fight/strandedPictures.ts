@@ -1,4 +1,4 @@
-import { TILE_SIZE, type PixelImage, type SpeciesDef, type StrandedLook } from "../../contracts";
+import { TILE_SIZE, type ArtProvider, type PixelImage, type SpeciesDef, type StrandedLook } from "../../contracts";
 
 /** Übergangsbilder, bis src/art die Art malt (M13): schlichte Körper, an denen man Haltung, Kruste, Nässe und Gefahr erkennt. */
 
@@ -166,4 +166,18 @@ function paint(sketch: Sketch, behavior: SpeciesDef["behavior"], look: StrandedL
 function eye(sketch: Sketch, x: number, y: number): void {
   sketch.set(x, y, [240, 236, 220]);
   sketch.set(x + 1, y, INK);
+}
+
+/** Alle Bilder eines Zustands. */
+export interface StrandedImages {
+  readonly frames: readonly PixelImage[];
+  /** Leer: Hier droht gerade nichts. */
+  readonly danger: readonly PixelImage[];
+}
+
+export function drawStranded(art: Pick<ArtProvider, "drawStranded" | "drawDanger">, def: SpeciesDef, look: StrandedLook): StrandedImages {
+  const frames = art.drawStranded?.(def, look) ?? [];
+  if (frames.length > 0) return { frames, danger: art.drawDanger?.(def, look) ?? [] };
+  const outlines = drawOutline(def, look);
+  return { frames: outlines.map(({ picture }) => picture), danger: outlines.flatMap(({ danger }) => danger ?? []) };
 }

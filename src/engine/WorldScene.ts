@@ -19,6 +19,7 @@ import type { GameSession } from "../core/soloSession";
 import { drynessOf } from "../core/water";
 import { createWorld } from "../core/world";
 import { BundleLayer } from "./BundleLayer";
+import { createAhead } from "./ahead";
 import { LampLayer } from "./LampLayer";
 import { PlacedLayer } from "./PlacedLayer";
 import { createCaveCamera } from "./caveCamera";
@@ -75,6 +76,7 @@ export class WorldScene extends Phaser.Scene {
   private readonly clock = createStepClock();
   private readonly pointerWatch = createPointerWatch();
   private readonly gazes = createGazes();
+  private readonly ahead = createAhead();
   /** Linke obere Ecke des Bilds in Bildpunkten der Welt. */
   private corner = { x: 0, y: 0 };
   private previousPlayers: readonly PlayerState[] = [];
@@ -141,7 +143,7 @@ export class WorldScene extends Phaser.Scene {
     this.bundles = new BundleLayer(this, this.stage, this.session, this.art.drawBundle?.(), (value) => this.snap(value));
     this.water = new WaterLayer(this, this.stage, (value) => this.snap(value), isPiece);
     this.target = new TargetMarker(this, DEPTH.target);
-    this.fight = new FightLayer(this, this.stage, this.session, (value) => this.snap(value), () => this.lessMotion.matches, this.art, (seconds) => this.clock.hold(seconds));
+    this.fight = new FightLayer(this, this.stage, this.session, (value) => this.snap(value), () => this.lessMotion.matches, this.art, (seconds) => this.clock.hold(seconds), this.painter);
     this.createFigures();
     const stopWaking = this.session.events.on("timeSlept", () => this.shade.wake());
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, stopWaking);
@@ -154,6 +156,7 @@ export class WorldScene extends Phaser.Scene {
   }
 
   override update(now: number, deltaMs: number): void {
+    const since = performance.now();
     this.frameDrawn(now);
     if (!this.isWaiting) this.advance(deltaMs);
     const blend = this.clock.pendingSeconds / STEP_SECONDS;
@@ -180,6 +183,8 @@ export class WorldScene extends Phaser.Scene {
     }
     this.moveCurtain(now, area);
     this.darken(deltaMs / 1000, area);
+    const figures = [...this.figures.values()].map(({ look }) => () => look.paintNext());
+    this.ahead.run(this.isWaiting ? figures : [...this.fight.painters(), ...figures], since);
     if (this.isWaiting) return;
     // Malt sofort. Was klein gezeichnet wird, muss darum schon am Platz sein, sonst hinkt es ein Bild hinterher.
     this.stage.draw(rect, this.cameras.main.zoom, this.snap(state.water.surfaceY * TILE_SIZE), layers ?? [], colors);
@@ -371,14 +376,12 @@ export class WorldScene extends Phaser.Scene {
     }
   }
 
-  /** Malt nach und nach vor, was mit der Ausrüstung gleich zu sehen sein kann. */
+  /** Merkt zum Vorausmalen vor, was mit der Ausrüstung gleich zu sehen sein kann. */
   private prepare(figure: Figure, player: PlayerState): void {
     const equipment = player.fighter?.equipment;
-    if (equipment && equipment !== figure.prepared) {
-      figure.prepared = equipment;
-      figure.look.prepare(likelyGuises(this.session.content, player));
-    }
-    figure.look.paintNext();
+    if (!equipment || equipment === figure.prepared) return;
+    figure.prepared = equipment;
+    figure.look.prepare(likelyGuises(this.session.content, player));
   }
 
   /** Beim Schwimmen folgt der Kopf der Maus, so lange wie an Land die ganze Figur. `middle` in Bildpunkten der Welt. */

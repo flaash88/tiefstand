@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import type { LandscapeArt, PixelImage, TerrainPatch } from "../../contracts";
-import { createPainter, servePainter, type PaintScope, type PaintWorker } from "./painter";
+import type { PixelImage, SpeciesDef, TerrainPatch } from "../../contracts";
+import { createPainter, servePainter, type Brush, type PaintScope, type PaintWorker } from "./painter";
 
 const image = (red: number): PixelImage => ({ width: 1, height: 1, data: new Uint8ClampedArray([red, 0, 0, 255]) });
 const patch = (column: number): TerrainPatch => ({
@@ -12,7 +12,7 @@ const patch = (column: number): TerrainPatch => ({
   sun: new Float32Array(1),
   ambient: new Float32Array(1),
 });
-const art: Pick<LandscapeArt, "drawBlock" | "drawLayer" | "drawScenery" | "drawSurface"> = {
+const art: Brush = {
   drawBlock: ({ column }) => {
     if (column === 99) throw new Error("kaputt");
     return column === 0 ? null : { back: null, front: image(column) };
@@ -20,6 +20,8 @@ const art: Pick<LandscapeArt, "drawBlock" | "drawLayer" | "drawScenery" | "drawS
   drawLayer: () => image(200),
   drawScenery: () => [image(1), image(2)],
   drawSurface: () => ({ frames: [image(3)], framesPerSecond: 4, line: 1 }),
+  drawStranded: () => [image(5), image(6)],
+  drawDanger: () => [image(7)],
 };
 
 /** Ein Worker im selben Speicher. Nachrichten kommen wie im Browser erst später an. */
@@ -50,6 +52,12 @@ describe("Malen nebenher", () => {
     expect(layer?.image.data[0]).toBe(200);
     expect(scenery.map(({ data }) => data[0])).toEqual([1, 2]);
     expect(surface).toMatchObject({ framesPerSecond: 4, line: 1 });
+  });
+
+  it("malt auch Gestrandete mit ihrem Leuchten", async () => {
+    const painter = createPainter(art, [fakeWorker()]);
+    const { frames, danger } = await painter.stranded({ id: "krabbe" } as SpeciesDef, { phase: "idle", moving: false, crust: "none", wet: false, clinging: false, hurt: false, rescued: false });
+    expect([...frames, ...danger].map(({ data }) => data[0])).toEqual([5, 6, 7]);
   });
 
   it("verteilt die Arbeit auf alle Worker", async () => {

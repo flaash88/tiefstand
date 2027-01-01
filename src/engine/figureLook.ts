@@ -31,7 +31,7 @@ export interface FigureLook {
   /** Merkt vor, was bald gebraucht wird. Es kommt vor allem, was schon wartet. */
   prepare(soon: readonly { readonly pose: PlayerPose; readonly guise: Guise }[]): void;
   /** Malt das Nächste, was wartet. Einmal pro Bild, denn eine Haltung kostet einige Millisekunden. */
-  paintNext(): void;
+  paintNext(): boolean;
 }
 
 const keyOf = (kind: "standing" | "lying" | "turning", posture: PlayerPose | SwimHeading, { breathless, backward, gaze, holds, action }: Guise): string =>
@@ -118,7 +118,8 @@ export function createFigureLook(
       waiting = [...soon.map(({ pose, guise }) => later("standing", pose, guise, () => standing(pose, guise))), ...waiting];
     },
     paintNext() {
-      for (let next = waiting.shift(); next; next = waiting.shift()) if (next()) return;
+      for (let next = waiting.shift(); next; next = waiting.shift()) if (next()) return true;
+      return false;
     },
   };
 }
