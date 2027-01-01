@@ -715,8 +715,8 @@ describe("Frühes Öffnen der Schleuse", () => {
     if (!message) throw new Error("Gegenzug fehlt in den Funksprüchen");
     expect(chessWait).toEqual({ on: "hour", hour: 19 });
     expect(message.start?.on).toEqual(chessWait);
-    const minutesToGo = (19 * 60 - resumed.state().clock.minuteOfDay + MINUTES_PER_DAY) % MINUTES_PER_DAY;
-    resumed.run(minuteSeconds(minutesToGo) + message.delaySeconds + 1);
+    const from = resumed.state().clock.minuteOfDay;
+    resumed.run(secondsUntilDusk(from) + minuteSeconds(19 * 60 - Math.max(from, dusk.until)) + message.delaySeconds + 1);
     expect(resumed.state().progress.receivedMessages).toContain(message.id);
     expect(status(resumed, chess)).toMatchObject({ status: "done", step: null });
     expect(isPresent(resumed.state(), object("schachbrett-nach-gegenzug"))).toBe(true);
@@ -724,6 +724,9 @@ describe("Frühes Öffnen der Schleuse", () => {
 });
 
 const minuteSeconds = (minutes: number) => minutes * time.dayLengthSeconds / MINUTES_PER_DAY;
+/** Bis dahin läuft die Uhr am ersten Abend langsamer. */
+const dusk = time.firstEvening ?? { until: time.startMinuteOfDay, seconds: 0 };
+const secondsUntilDusk = (from: number) => dusk.seconds * Math.max(0, dusk.until - from) / (dusk.until - time.startMinuteOfDay || 1);
 
 describe("Bauen und den Rückweg freihalten", () => {
   const aimAt = (x: number, y: number) => ({ x: x + 0.5, y: y + 0.5 });
@@ -786,7 +789,7 @@ describe("Bauen und den Rückweg freihalten", () => {
 
 describe("Kleine Veränderung im Pegelhaus", () => {
   const stool = object("hocker");
-  const untilMorning = ((24 * 60 - time.startMinuteOfDay + 6 * 60) / MINUTES_PER_DAY) * time.dayLengthSeconds;
+  const untilMorning = dusk.seconds + minuteSeconds(24 * 60 - dusk.until + 6 * 60);
   const loaded = (state: GameState) => {
     const result = readSave(writeSave(state, "2026-01-01T00:00:00.000Z"), reef);
     if ("problem" in result) throw new Error(`Spielstand nicht lesbar: ${result.problem}`);
