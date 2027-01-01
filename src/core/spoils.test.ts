@@ -44,6 +44,18 @@ describe("Was ein Boss lehrt", () => {
     }
   });
 
+  it("nimmt die Beute beim Nachlernen auch aus der Truhe am Hafen", () => {
+    const g = game();
+    g.settle("slain");
+    g.open("s1", "s2");
+    const { x, y } = g.player("a").position;
+    g.patch({ placed: [{ id: "k", kind: "storage", item: "chest", x: Math.floor(x), y: Math.floor(y) - 1, inventory: { counts: { claw: 2 } } }] });
+    g.command("a", { type: "learnLesson", boss: "shellback", option: "released", loot: "claw" });
+    expect(g.rejections()).toEqual([]);
+    expect(g.counts()["old-claw"]).toBe(1);
+    expect(g.state().placed).toMatchObject([{ inventory: { counts: { claw: 1 } } }]);
+  });
+
   it("zeigt vorher kein Rezept davon", () => {
     const g = game();
     const known = (state: GameState) => content.recipes.filter((recipe) => recipe.lesson && isKnownRecipe(content, state, recipe)).map(({ id }) => id);

@@ -20,7 +20,7 @@ import { baseOf, holdsPlayer, partsOf, reachesInto } from "./fittings";
 import { EPSILON, firstTile, lastTile, stickDirection } from "./geometry";
 import { addItems, bestTool, payItems } from "./inventory";
 import { occupiesTile, spawnPoint } from "./objects";
-import { holdsPlaced, placedAt, takingSeconds } from "./placed";
+import { holdsPlaced, placedAt, reachesPlaced, takingSeconds } from "./placed";
 import { holdsStranded, isContested } from "./stranded";
 import { holdsTiltStep, tiltStepsOf } from "./ramps";
 import { canReachTo } from "./sight";
@@ -197,7 +197,7 @@ function problemsOf(content: GameContent, state: GameState, world: World, player
   const hasNeighbor = ({ x, y }: TilePos) => [[0, 1], [-1, 0], [1, 0], [0, -1]].some(([dx = 0, dy = 0]) => world.tileAt(x + dx, y + dy) !== null);
   const problemAt = (at: TilePos, part: TileDef | undefined, isInSight = canReachTo(world, player, at, content.tuning.player)): BuildProblem | null => {
     if (!isInSight) return "blocked";
-    if (holdsPlaced(state, at) || content.map.objects.some((object) => object.x === at.x && object.y === at.y && occupiesTile(state, object))) return "occupied";
+    if (reachesPlaced(state, at) || content.map.objects.some((object) => object.x === at.x && object.y === at.y && occupiesTile(state, object))) return "occupied";
     if (isSolid && holdsBundle(state, at)) return "occupied";
     if (isSolid && (isKeptFree(at) || holdsStranded(content, state, at))) return "someoneThere";
     if (isContested(state, at, CONTESTED) || isBossContested(content, state, at, CONTESTED)) return "enemyNear";

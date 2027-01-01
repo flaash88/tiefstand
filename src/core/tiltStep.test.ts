@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { TiltStepState } from "../contracts";
 import { readSave, writeSave } from "./saves";
 import { fightContent, stranded, testSpecies } from "./testCombat";
+import { overlapsSolid } from "./movement";
 import { asSolo, spoilsGame, withSpoils } from "./testSpoils";
 
 /** Links ein Absatz, dessen Oberkante bei y = 4 liegt, rechts unten der Boden bei y = 6, tiefer bei x ab 14. */
@@ -156,6 +157,53 @@ describe("Kipptritt", () => {
     g.press("a", { interact: true });
     expect(g.tilt()?.drop).toBe(0);
     expect(g.heard("tiltStepRaised")).toHaveLength(1);
+  });
+
+  it("fängt jeden, der auf ihm landet, aus jeder Höhe und auch gekippt", () => {
+    const missed: string[] = [];
+    for (const drop of [0, 1, 2]) {
+      for (let height = 0.05; height < 2; height += 0.07) {
+        const g = start(4);
+        const top = 4 + drop / Math.sqrt(9 - drop ** 2);
+        g.patch({ placed: [{ ...flat, drop }] });
+        g.patchPlayer("a", { position: { x: 7, y: top - height }, velocity: { x: 0, y: 0 }, pose: "fall" });
+        g.run(1);
+        if (Math.abs(g.player("a").position.y - top) > 0.01) missed.push(`${drop}: ${height.toFixed(2)}`);
+      }
+    }
+    expect(missed).toEqual([]);
+  });
+
+  it("trägt beim Springen auf der Stelle wieder", () => {
+    const g = start(4);
+    g.patch({ placed: [flat] });
+    g.patchPlayer("a", { position: { x: 6.8, y: 4 }, velocity: { x: 0, y: 0 } });
+    g.step();
+    g.press("a", { jump: true });
+    g.run(1.5);
+    expect(g.player("a").position.y).toBeCloseTo(4, 3);
+  });
+
+  it("schiebt niemanden in eine niedrige Decke, davor ist Schluss", () => {
+    const g = spoilsGame(ROWS.map((row, y) => (y === 2 ? "......###..........." : row)), { x: 4, y: 3 });
+    g.patch({ placed: [{ ...flat, drop: 2 }] });
+    g.patchPlayer("a", { position: { x: 9.5, y: 6 }, velocity: { x: 0, y: 0 } });
+    g.run(2, { a: { moveX: -1 } });
+    const { x, y } = g.player("a").position;
+    expect(overlapsSolid({ x, y: y - 0.001 }, g.world(), { width: 0.8, height: 1.8 })).toBe(false);
+    g.run(1, { a: { moveX: 1 } });
+    expect(g.player("a").position.x).toBeGreaterThan(x + 1);
+  });
+
+  it("trägt auch breite Tiere bis ganz hinauf", () => {
+    const g = start(1, { actors: [stranded("crab", 12, 6)], species: testSpecies.map((def) => ({ ...def, width: 1.5, sight: 1 })) });
+    g.patch({ placed: [{ ...flat, drop: 2 }] });
+    for (let i = 0; i < 400; i++) {
+      const now = g.actor();
+      if (now) g.patch({ actors: [{ ...now, lured: { x: 4, secondsLeft: 5 } }] });
+      g.step();
+    }
+    expect(g.actor()?.position.y).toBeCloseTo(4, 2);
   });
 
   it("trägt auch Tiere: über die Rampe kommen sie zwei Felder hoch", () => {

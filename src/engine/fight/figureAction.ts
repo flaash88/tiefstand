@@ -154,7 +154,7 @@ const shieldedOf = (aim: AimDirection, isGuard: boolean): AimDirection => (isGua
 export const frameOf = (share: number, frames: number): number => Math.max(0, Math.min(frames - 1, Math.floor(share * frames + 1e-6)));
 
 /** Dabei bleibt die Waffe zu sehen, in der Hand oder auf dem Rücken. */
-const KEEPS: ReadonlySet<FigureAction["kind"]> = new Set<FigureAction["kind"]>(["dodge", "hurt", "rope"]);
+const KEEPS: ReadonlySet<FigureAction["kind"]> = new Set<FigureAction["kind"]>(["dodge", "hurt", "rope", "push"]);
 
 /** Nur was das Bild ändert, sonst entstünde dasselbe mehrmals. */
 export function guiseOf(now: FigureNow, situation: { readonly breathless: boolean; readonly backward: boolean; readonly pose: PlayerPose }): Guise {

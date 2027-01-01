@@ -1,9 +1,10 @@
 import type { BossId, BossLesson, BossSpoils, CommandFailure, DecisionOptionId, GameCommand, GameContent, GameState, PlayerState, RecipeDef } from "../contracts";
-import { useUp, gather } from "./bundles";
+import { gather } from "./bundles";
 import { bossObjects, findBoss } from "./bossState";
 import { isLoot } from "./crafting";
 import { isInHarbor } from "./objects";
 import { emit, updatePlayer, updateProgress, type Step } from "./step";
+import { pay } from "./storage";
 
 /** Aus dem, was ein Boss lehrt, werden Rezepte für die Werkbank. */
 export function spoilsRecipes(spoils: readonly BossSpoils[]): readonly RecipeDef[] {
@@ -54,9 +55,7 @@ export function learnLesson(step: Step, player: PlayerState, { boss, option, loo
   if (isLearned(content, state, { boss, option })) return "alreadyDone";
   if (!openLessons(content, state).some((lesson) => lesson.boss === boss && lesson.option === option)) return "notReady";
   if (!isInHarbor(content, state, player)) return "wrongPlace";
-  const paid = useUp(player, [{ item: loot, count: spoils.laterTrade.anyLoot }]);
-  if (!paid) return "missingItems";
-  updatePlayer(step, player.id, paid);
+  if (!pay(step, player.id, [{ item: loot, count: spoils.laterTrade.anyLoot }])) return "missingItems";
   updateProgress(step, { lessons: [...(state.progress.lessons ?? []), { boss, option }] });
   emit(step, "lessonLearned", { player: player.id, boss, option });
   return null;

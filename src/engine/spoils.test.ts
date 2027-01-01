@@ -38,6 +38,22 @@ describe("Nach dem Kalkrücken, in der echten Welt", () => {
     expect(found).toEqual([{ "hull-plate": 1, "tilt-step": 1 }, { "limeback-claw": 1, "lure-stone": 1 }]);
   });
 
+  it("sperrt vorher kein Feld, auf dem man nichts sieht", () => {
+    const g = testGame(world);
+    g.step();
+    g.patch({ progress: { ...g.state().progress, openedSluices: ["riffschleuse"] }, water: { ...g.state().water, surfaceY: 30 } });
+    const problems = world.map.objects.flatMap((object) => {
+      if (object.kind !== "pickup" || !object.when?.some((condition) => condition.is === "bossSettled")) return [];
+      g.patch({ actors: [] });
+      g.patchPlayer("a", { position: { x: object.x - 0.5, y: object.y + 1 }, velocity: { x: 0, y: 0 }, inventory: { counts: { "plank-platform": 1 } } });
+      g.command("a", { type: "selectPlaceable", item: "plank-platform" });
+      g.step({ a: { aim: { x: object.x + 0.5, y: object.y + 0.5 } } });
+      return [[object.id, g.focus("a").buildPreview?.problem]];
+    });
+    expect(problems.filter(([, problem]) => problem === "occupied")).toEqual([]);
+    expect(problems).toHaveLength(4);
+  });
+
   it("kennt man zwei neue Rezepte: das eigene Gerät und das Andenken", () => {
     const names = (["slain", "released"] as const).map((option) => world.recipes.filter((recipe) => recipe.lesson && isKnownRecipe(world, after(option).state(), recipe)).map(({ id }) => id));
     expect(names).toEqual([["tilt-step", "limeback-memento"], ["lure-stone", "limeback-memento"]]);

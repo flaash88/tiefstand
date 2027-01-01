@@ -18,6 +18,7 @@ import type { IsSoaked, LocateWorld, ScreenRect } from "../contracts/modules";
 import { isHeadUnderWater } from "../core/movement";
 import type { GameSession } from "../core/soloSession";
 import { outfitOf } from "../core/clothes";
+import { fittingOf } from "../core/striking";
 import { drynessOf } from "../core/water";
 import { createWorld } from "../core/world";
 import { BundleLayer } from "./BundleLayer";
@@ -64,6 +65,8 @@ interface Figure {
   middle: Vec2 | null;
   /** Für diese Ausrüstung ist schon alles zum Malen vorgemerkt. */
   prepared: NonNullable<PlayerState["fighter"]>["equipment"] | null;
+  /** Ebenso für dieses Stück an der Waffe. */
+  fitted?: string | undefined;
   /** Für diese Kleidung sind die Bilder da. */
   wears: WornClothes | undefined;
 }
@@ -218,6 +221,7 @@ export class WorldScene extends Phaser.Scene {
     if (!area) return wanted(null);
     // Der Zielrahmen gehört zur Bedienung und nicht zum Hafen.
     this.target.hide();
+    this.fight.hidePreview();
     // Direkt nach dem Zeichnen, danach leert der Browser die Zeichenfläche.
     this.game.events.once(Phaser.Core.Events.POST_RENDER, () => void cutPicture(this.game.canvas, area, shown).then(wanted, () => wanted(null)));
   }
@@ -392,8 +396,12 @@ export class WorldScene extends Phaser.Scene {
   /** Merkt zum Vorausmalen vor, was mit Ausrüstung und Kleidung gleich zu sehen sein kann. */
   private prepare(figure: Figure, player: PlayerState, wears: WornClothes | undefined): void {
     const equipment = player.fighter?.equipment;
-    if (!equipment || (equipment === figure.prepared && wears === figure.wears)) return;
+    if (!equipment) return;
+    // Was an der Waffe sitzt, kommt aus der Tasche und ändert die Ausrüstung nicht.
+    const fitted = equipment.melee ? fittingOf(this.session.content, player, equipment.melee)?.id : undefined;
+    if (equipment === figure.prepared && fitted === figure.fitted && wears === figure.wears) return;
     figure.prepared = equipment;
+    figure.fitted = fitted;
     figure.look.prepare(likelyGuises(this.session.content, player, wears));
   }
 

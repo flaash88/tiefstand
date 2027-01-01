@@ -21,6 +21,20 @@ const start = (x = 5, options = {}) => spoilsGame(ROWS, { x, y: 4 }, options);
 const stoneAt = (x: number, y: number): LureStoneState => ({ id: "s", kind: "lureStone", item: "stone", x: Math.floor(x), y: Math.floor(y - 0.5), position: { x, y }, velocity: { x: 0, y: 0 } });
 
 describe("Hohler Stein", () => {
+  it("hält alle Felder frei, in die er ragt: kein Block und keine Tür geht in ihn hinein", () => {
+    const g = start(5);
+    g.give("a", { ladder: 3, block: 3 });
+    g.patch({ placed: [stoneAt(7.7, 5)] });
+    for (const item of ["block", "ladder"]) {
+      g.command("a", { type: "selectPlaceable", item });
+      const problems = [6, 7, 8, 9].map((x) => {
+        g.step({ a: { aim: { x: x + 0.5, y: 4.5 } } });
+        return g.focus().buildPreview?.problem ?? null;
+      });
+      expect(problems).toEqual([null, "occupied", "occupied", null]);
+    }
+  });
+
   it("lässt sich hinstellen und wieder mitnehmen", () => {
     const g = start();
     g.set("stone", 7, 4);

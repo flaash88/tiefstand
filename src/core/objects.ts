@@ -23,10 +23,14 @@ export function isPresent(state: GameState, object: MapObject): boolean {
 export const isPresentFor = (state: GameState, player: PlayerState | undefined, object: MapObject): boolean =>
   isPresent(state, object) && !player?.finds?.includes(object.id);
 
-/** Steht als Ding auf einem Feld, das deshalb frei und dessen Boden stehen bleiben muss. Gilt auch, solange es noch nicht da ist. */
+/**
+ * Steht als Ding auf einem Feld, das deshalb frei und dessen Boden stehen bleiben muss. Gilt auch, solange es noch nicht da ist. Nur was
+ * jeder für sich findet, sperrt erst dann: Vorher sähe man nicht, warum hier nichts hingeht.
+ */
 export function occupiesTile(state: GameState, object: MapObject): boolean {
   if (object.kind === "spawn" || object.kind === "harbor" || object.kind === "stranded" || object.kind === "boss") return false;
-  return !(object.kind === "pickup" && !object.forEach && state.progress.collectedPickups.includes(object.id));
+  if (object.kind === "pickup" && object.forEach) return allHold(state, object.when, null);
+  return !(object.kind === "pickup" && state.progress.collectedPickups.includes(object.id));
 }
 
 const isUsable = (object: MapObject) =>

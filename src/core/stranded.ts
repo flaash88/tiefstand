@@ -14,7 +14,7 @@ import {
 import { bossesOf } from "./bossState";
 import { gather } from "./bundles";
 import { approach, EPSILON, firstTile, lastTile } from "./geometry";
-import { overlapsSolid, RAMP_SNAP } from "./movement";
+import { ledgeSnap, overlapsSolid, RAMP_SNAP } from "./movement";
 import { emit, updateProgress, type Step } from "./step";
 import type { World } from "./world";
 
@@ -217,7 +217,7 @@ export function move(step: Step, actor: StrandedState, def: SpeciesDef, world: W
   const ramp = isStanding && drive !== 0 && vy >= 0 && leap === undefined ? world.rampTop(x, y - RAMP_SNAP, y + RAMP_SNAP) : null;
   const ledge = firstTile(y);
   if (ramp !== null && (ramp < y || !isBlocked({ x, y: y + CLING })) && !isBlocked({ x, y: ramp })) y = ramp;
-  else if (isOnRamp && vy >= 0 && isBlocked({ x, y }) && y - ledge <= RAMP_SNAP && !isBlocked({ x, y: ledge })) y = ledge;
+  else if (isOnRamp && vy >= 0 && isBlocked({ x, y }) && y - ledge <= ledgeSnap(def) && !isBlocked({ x, y: ledge })) y = ledge;
   if (drive !== 0 && isBlocked({ x, y })) {
     // Vor einer Stufe macht er einen Satz hinauf, sonst geht es hier nicht weiter.
     if (climbs && isStanding && walk !== 0) vy = -Math.sqrt(2 * gravity * STEP_HOP);

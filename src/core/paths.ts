@@ -1,6 +1,6 @@
 import type { SpeciesDef, Vec2 } from "../contracts";
 import { EPSILON } from "./geometry";
-import { overlapsSolid, RAMP_SNAP } from "./movement";
+import { ledgeSnap, overlapsSolid, RAMP_SNAP } from "./movement";
 import type { World } from "./world";
 
 /** So weit reicht ein gedachter Schritt. Klein genug, dass er keine Lücke und keine Stufe übersieht. */
@@ -27,10 +27,11 @@ export function* walkway(world: World, body: Body, from: Vec2, side: number, mos
   let at = from;
   for (let way = STRIDE; way <= most; way += STRIDE) {
     const x = from.x + side * way;
-    let y = at.y;
+    const isOnRamp = world.rampTop(at.x, at.y - CONTACT, at.y + CONTACT) !== null;
+    let y = (isOnRamp ? world.rampTop(x, at.y - STRIDE, at.y) : null) ?? at.y;
     const ledge = Math.floor(y + EPSILON);
     // Am oberen Ende einer Schräge fehlt nur noch ein Stück bis zum Absatz.
-    if (isBlocked({ x, y }) && y - ledge <= RAMP_SNAP && world.rampTop(at.x, y - CONTACT, y + CONTACT) !== null && !isBlocked({ x, y: ledge })) y = ledge;
+    if (isOnRamp && isBlocked({ x, y }) && y - ledge <= ledgeSnap(body) && !isBlocked({ x, y: ledge })) y = ledge;
     if (isBlocked({ x, y })) {
       if (!climbs) return;
       // Eine Stufe: Über ihm und darüber muss Platz sein. Er springt erst, wenn er sie berührt.

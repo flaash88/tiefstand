@@ -81,6 +81,8 @@ describe("Was die Figur gerade tut", () => {
     const share = (x: number, facing: "left" | "right") => of(null, { ...calm, pushes: true }, { position: { x, y: 5 }, facing, pose: "run" }).act;
     expect(share(4.5, "right")).toEqual({ look: { kind: "push", moving: true }, share: 0.25 });
     expect(share(3.5, "left")).toEqual({ look: { kind: "push", moving: true }, share: 0.25 });
+    // Die Waffe kommt dabei auf den Rücken und verschwindet nicht.
+    expect(guiseOf(of(null, { ...calm, pushes: true }, { pose: "run" }), { breathless: false, backward: false, pose: "run" })).toEqual({ action: { kind: "push", moving: true }, holds: "hook" });
   });
 
   it("kniet kurz, wenn sie etwas hinstellt, im Laufen kürzer und nie mitten in einem Schlag", () => {

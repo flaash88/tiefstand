@@ -1,7 +1,7 @@
 import type { TileChange, TilePos } from "../contracts";
 import { holdsBundle } from "./bundles";
 import { firstTile, lastTile } from "./geometry";
-import { holdsPlaced } from "./placed";
+import { reachesPlaced } from "./placed";
 import { roomAt } from "./rooms";
 import type { Step } from "./step";
 import { changeTiles } from "./water";
@@ -26,7 +26,7 @@ export function regrow(step: Step): void {
 }
 
 function hasRoom({ state, content }: Step, at: TilePos, isSolid: boolean): boolean {
-  if (holdsPlaced(state, at)) return false;
+  if (reachesPlaced(state, at)) return false;
   if (!isSolid) return true;
   const { width, height } = content.tuning.player;
   const isTaken = state.players.some(

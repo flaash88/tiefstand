@@ -21,6 +21,8 @@ const LADDER_STEP = 1;
 const CLEARANCE = 0.2;
 /** So viel höher oder tiefer darf eine Schräge beim Gehen sein, damit man auf ihr bleibt. Am Absatz ragt die Figur noch halb über sie. */
 export const RAMP_SNAP = 0.45;
+/** So viel fehlt einem höchstens noch bis zum Absatz, wenn er ihn auf einer Schräge berührt. Steiler als 45 Grad ist keine. */
+export const ledgeSnap = ({ width }: { readonly width: number }) => Math.max(RAMP_SNAP, width / 2 + 0.05);
 
 type PlayerTuning = TuningFile["player"];
 
@@ -193,8 +195,9 @@ export function movePlayer(
     const ontoPlank = !dropping && y + CONTACT >= nextEdge && isOnPlank({ x, y: nextEdge }, world, tuning);
     // Eine Schräge fängt, wer eben noch über ihr war. Seitwärts kann sie ihm ein Stück entgegenkommen.
     const ramp = dropping || climbing ? null : world.rampTop(x, fromY - Math.abs(x - fromX) - CONTACT, y + CONTACT);
-    const ontoRamp = ramp !== null && ramp < nextEdge && !blocked(x, ramp);
-    if (ontoRamp || blocked(x, y + CONTACT) || ontoLadder || ontoPlank) {
+    const meetsEdge = blocked(x, y + CONTACT) || ontoLadder || ontoPlank;
+    const ontoRamp = ramp !== null && !blocked(x, ramp) && (ramp <= nextEdge + CONTACT || !meetsEdge);
+    if (ontoRamp || meetsEdge) {
       y = ontoRamp ? ramp : blocked(x, y + CONTACT) ? lastTile(y + CONTACT) : nextEdge;
       if (!swimming && !climbing) landingSpeed = vy;
       grounded = true;
@@ -231,7 +234,10 @@ export function movePlayer(
     const wasOnRamp = world.rampTop(fromX, y - CONTACT, y + CONTACT) !== null;
     if (ramp !== null && ramp < y && !blocked(x, ramp)) y = ramp;
     else if (wasOnRamp && walled(x) && y - ledge <= RAMP_SNAP && !blocked(x, ledge)) y = ledge;
-    else if (ramp !== null && !blocked(x, y + CONTACT) && !isOnPlank({ x, y }, world, tuning)) y = ramp;
+    else if (ramp !== null && !blocked(x, y + CONTACT) && !isOnPlank({ x, y }, world, tuning)) {
+      if (ramp < y) [x, vx] = [fromX, 0];
+      else y = ramp;
+    }
     // Sein Ende liegt selten genau auf einer Feldkante. Das letzte Stück ist kein Sturz.
     else if (ramp === null && wasOnRamp && Math.ceil(y) - y <= RAMP_SNAP && !blocked(x, Math.ceil(y)) && blocked(x, Math.ceil(y) + CONTACT)) y = Math.ceil(y);
   }

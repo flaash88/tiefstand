@@ -168,6 +168,11 @@ export class FightLayer {
     shown.grip = { x: hand.x * TILE_SIZE + side * REACH, y: hand.y * TILE_SIZE + 1 };
   }
 
+  /** Was zur Bedienung gehört, bis zum nächsten `update`. */
+  hidePreview(): void {
+    this.spoils.hidePreview();
+  }
+
   /** Vor jedem Rechenschritt: Von hier gleitet alles weiter. */
   remember(): void {
     this.stranded.remember();

@@ -129,7 +129,7 @@
       "id": "kalkruecken-schere",
       "kind": "pickup",
       "forEach": true,
-      "x": 57,
+      "x": 42,
       "y": 29,
       "contents": {
         "item": "limeback-claw",

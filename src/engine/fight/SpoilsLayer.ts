@@ -234,6 +234,11 @@ export class SpoilsLayer {
     }
   }
 
+  /** Bis zum nächsten `update`. */
+  hidePreview(): void {
+    this.ghost?.setVisible(false);
+  }
+
   /** Durchscheinend, wie er läge. Außer Reichweite bleibt der Bildschirm frei. */
   private showPreview(art: SpoilsArt): void {
     const { ghost } = this;
