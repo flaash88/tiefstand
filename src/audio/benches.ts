@@ -49,7 +49,9 @@ export function createBenchEars(game: Pick<GameHandle, "events" | "state" | "con
     events.on("workStopped", ({ player }) => byHand.delete(player)),
     events.on("workFinished", ({ player }) => done.add(player)),
     events.on("itemCrafted", ({ player, recipe }) => {
-      const needs = game.content.recipes.find(({ id }) => id === recipe)?.needs;
+      const def = game.content.recipes.find(({ id }) => id === recipe);
+      // `harbor` ohne `needs` heißt: an der Werkbank.
+      const needs = def?.needs ?? (def?.station === "harbor" ? WORKBENCH : undefined);
       const kind = needs === undefined ? null : benchKind(needs);
       const own = game.state.players.find(({ id }) => id === player)?.position;
       if (!kind || !own || byHand.has(player)) return;

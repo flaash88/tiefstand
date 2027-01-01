@@ -292,6 +292,8 @@ export function paintFire(canvas: Canvas, { x, y }: Vec2, tier: Tier, { heat, ph
   const [left, width, base] = [x + 28, 13, y - 18];
   /** So hoch ist die Öffnung unter der Haube. */
   const room = tier === 2 ? 9 : 13;
+  // Die große Esse zieht besser: In Ruhe glimmt sie wie die andere, in Arbeit füllt das Feuer die ganze Öffnung.
+  const blaze = tier === 2 ? heat : heat * (0.6 + 1.1 * heat);
   for (let dx = 0; dx < width; dx++) {
     const middle = 1 - Math.abs((dx + 0.5) / width - 0.5) * 2;
     const coal = hash(dx, 0, 1951);
@@ -299,7 +301,7 @@ export function paintFire(canvas: Canvas, { x, y }: Vec2, tier: Tier, { heat, ph
     canvas.set(left + dx, base, coal < 0.22 ? 0x3a1a18 : pulse * heat > 0.35 ? GLOW : AMBER);
     if (middle > 0.25) canvas.set(left + dx, base - 1, coal > 0.7 - heat * 0.5 ? AMBER : 0xa83a22);
     const dance = noise(dx / 2.2 + Math.cos(phase * 2 * Math.PI) * 1.4, Math.sin(phase * 2 * Math.PI) * 1.4 + 9, 1952);
-    const height = Math.round((1 + heat * room) * middle ** 0.8 * (0.35 + dance));
+    const height = Math.round((1 + blaze * room) * middle ** 0.8 * (0.35 + dance));
     // Die Haube hält die Flammen zurück.
     for (let up = 2; up < Math.min(2 + height, 1 + room); up++) {
       const along = (up - 2) / Math.max(1, height);
