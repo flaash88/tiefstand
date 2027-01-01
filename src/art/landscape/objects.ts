@@ -3,6 +3,7 @@ import { OAR_BLADE, paintHeld } from "../combat/gear";
 import { paintBearingNeedle, paintChess, paintCloth, paintCrate, paintRadio, paintSheet } from "../stilprobe/harbor";
 import { AMBER, FOAM, GOLDFISH, INK, IRON, RUST, STRAW, WATER, WOOD } from "../stilprobe/palette";
 import { Canvas, type Color, hash, pick } from "../stilprobe/pixels";
+import { paintCampPack, paintSpareHack } from "../things/supplies";
 
 /** Linke Kante und Boden des Felds, auf dem das Objekt steht. */
 const FIELD = { x: 0, y: 16 };
@@ -22,6 +23,8 @@ const PICKUPS: Readonly<Record<string, Picture>> = {
   // Steckt schräg im Grund, das Blatt nach oben. So fällt es zwischen Spanten auf, ohne dass man es für eine Planke hält.
   [OAR_BLADE]: picture(32, 40, (canvas) => paintStuckOar(canvas)),
   sailcloth: picture(20, 14, (canvas) => paintCloth(canvas, FIELD, plain)),
+  "rest-place": picture(28, 14, paintCampPack),
+  pickaxe: picture(34, 32, paintSpareHack),
 };
 
 const PROPS: Readonly<Record<string, Picture>> = {

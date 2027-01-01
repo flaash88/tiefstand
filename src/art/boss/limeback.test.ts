@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
+import bosses from "../../../content/bosse.json";
 import { TILE_SIZE, type PixelImage } from "../../contracts";
 import { DANGER } from "../combat/beast";
 import { Scene, share } from "../landscape/testScene";
-import { bareAt } from "./bare";
+import { BARE_CLAW, bareAt, bareShoulder } from "./bare";
 import { ENDING_FRAMES, homeAt } from "./ending";
 import { onHull } from "./hull";
 import { clawTip } from "./limbs";
@@ -128,6 +129,22 @@ describe("Der Kalkrücken", () => {
     for (const image of draw("sweep").danger.slice(2, 4)) expect(reachOf(image) / TILE_SIZE).toBeGreaterThan(7.4);
     for (const image of draw("hammer").danger.slice(2, 4)) expect(reachOf(image) / TILE_SIZE).toBeGreaterThan(6);
     for (const pose of ["hammer", "sweep"] as const) for (const image of draw(pose).danger.slice(2, 4)) expect(lowest(image)).toBeLessThan(8);
+  });
+
+  it("holt er zum flachen Angriff aus, liegt die Schere so tief, wie sie gleich trifft: offen, flach und weiter hinten als in Ruhe", () => {
+    const height = bosses.bosses[0]?.attacks.pinch.height ?? 0;
+    const tipOf = (pose: "bare" | "bare-announce", t: number) => {
+      const state = bareAt(pose, t);
+      return { ...clawTip(bareShoulder(state), state.claw, BARE_CLAW.size), claw: state.claw };
+    };
+    for (const t of [0.3, 0.5, 0.7, 0.9]) {
+      const { x, y, claw } = tipOf("bare-announce", t);
+      expect(-y).toBeGreaterThan(4);
+      expect(-y).toBeLessThan(height * TILE_SIZE - 4);
+      expect(Math.abs(claw.angle)).toBeLessThan(0.15);
+      expect(claw.open).toBeGreaterThan(tipOf("bare", 0).claw.open + 0.8);
+      expect(x).toBeLessThan(tipOf("bare", 0).x - 15);
+    }
   });
 
   it("holt er aus, sieht man ihm in die Augen", () => {
