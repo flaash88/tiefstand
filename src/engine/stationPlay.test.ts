@@ -26,6 +26,13 @@ describe("Wer arbeitet wo", () => {
     expect([busy.isBusy("near", state([bench("near", 4)]), 1.5), busy.isBusy("far", state(placed), 1.5)]).toEqual([false, false]);
   });
 
+  it("nach dem Verbessern genauso, sonst ginge das Feuer mit dem letzten Schlag aus", () => {
+    const busy = createBusy(recipes, [{ id: "hook-1", item: "hook", step: 1, needs: "forge", cost: [], gives: {} }]);
+    const placed = [bench("near", 4), bench("forge", 7, "forge")];
+    busy.upgraded("a", "hook", 1, state(placed), 20);
+    expect(placed.map(({ id }) => busy.isBusy(id, state(placed), 21))).toEqual([false, true]);
+  });
+
   it("solange jemand dort von Hand arbeitet", () => {
     const placed = [bench("near", 4)];
     expect(createBusy(recipes).isBusy("near", state(placed, { placed: "near" }), 99)).toBe(true);

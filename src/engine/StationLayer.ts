@@ -37,9 +37,12 @@ export class StationLayer {
     private readonly session: GameSession,
     private readonly art: ArtProvider,
   ) {
-    this.busy = createBusy(session.content.recipes);
-    const stop = session.events.on("itemCrafted", ({ player, recipe }) => this.busy.crafted(player, recipe, session.state, this.seconds));
-    scene.events.once(Phaser.Scenes.Events.SHUTDOWN, stop);
+    this.busy = createBusy(session.content.recipes, session.content.upgrades);
+    const stops = [
+      session.events.on("itemCrafted", ({ player, recipe }) => this.busy.crafted(player, recipe, session.state, this.seconds)),
+      session.events.on("itemUpgraded", ({ player, item, upgrades }) => this.busy.upgraded(player, item, upgrades, session.state, this.seconds)),
+    ];
+    scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => stops.forEach((stop) => stop()));
     this.ghost = stage.put(scene.add.image(0, 0, "__DEFAULT").setOrigin(0, 1).setVisible(false), DEPTH.target);
   }
 

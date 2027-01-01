@@ -34,6 +34,7 @@ import { endWork } from "./workEnd";
 
 /** Hier steht sie am Amboss, von der linken Kante der Esse aus in Feldern. So ist es auch gemalt. */
 const AT_ANVIL = -11 / 16;
+export const anvilOf = ({ x }: Pick<StationState, "x">) => x + AT_ANVIL;
 /** Ist links kein Platz, stellt sie sich davor. */
 const IN_FRONT = 0.5;
 /** So genau muss sie dort stehen. */
@@ -69,7 +70,7 @@ function placeFor({ content, state, worldOf }: Step, player: PlayerState, { need
     .filter((bench) => bench.station === needs && bench.level >= level && isAround(content, player, bench))
     .toSorted((a, b) => gapToThing(content, player, a) - gapToThing(content, player, b));
   for (const bench of benches) {
-    const standX = [bench.x + AT_ANVIL, bench.x + IN_FRONT].find((x) => canWalkTo(content, world, player, x, bench.y + 1));
+    const standX = [anvilOf(bench), bench.x + IN_FRONT].find((x) => canWalkTo(content, world, player, x, bench.y + 1));
     if (standX !== undefined) return { bench, standX };
   }
   // Der Weg ist verstellt, aber er steht in Griffweite.
