@@ -17,8 +17,21 @@ export function setSound(tile: TileId): SoundName | null {
   return tile.startsWith("waymark-") ? "waymark-turn" : null;
 }
 
-/** Truhe und Rastplatz. Anderes, das man hinstellt, hat seine eigenen Klänge. */
-const FURNITURE: Readonly<Record<string, SoundName>> = { chest: "chest-shut", "rest-place": "home-pack" };
+interface SetDown {
+  readonly name: SoundName;
+  readonly gain?: number;
+  readonly pitch?: number;
+}
+/** Aufgesetzt wie eine gebaute Kachel aus demselben Material. */
+const wooden: SetDown = { name: "hit-wood", pitch: 0.8, gain: 1.1 };
+/** So klingt es beim Hinstellen. Klemme und Keil haben ihre eigenen Ereignisse. */
+const FURNITURE: Readonly<Record<string, SetDown>> = {
+  chest: { name: "chest-shut" },
+  "rest-place": { name: "home-pack" },
+  "tilt-step": wooden,
+  "lure-stone": { name: "hit-stone", pitch: 0.8, gain: 1.1 },
+  "limeback-memento": wooden,
+};
 
 const middle = (x: number, y: number) => ({ x: x + 0.5, y: y + 0.5 });
 
@@ -42,8 +55,8 @@ export function createHomeEars(game: Pick<GameHandle, "events" | "state">, playA
     events.on("itemsStored", ({ storage }) => atStorage("chest-store", storage)),
     events.on("itemsTaken", ({ storage }) => atStorage("chest-take", storage)),
     events.on("fixtureBuilt", ({ x, y, item }) => {
-      const name = FURNITURE[item];
-      if (name) playAt(name, middle(x, y));
+      const set = FURNITURE[item];
+      if (set) playAt(set.name, middle(x, y), { gain: set.gain ?? 1, pitch: set.pitch ?? 1 });
     }),
     events.on("fixtureTaken", ({ x, y, item }) => {
       if (FURNITURE[item]) playAt("home-pack", middle(x, y));

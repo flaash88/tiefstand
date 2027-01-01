@@ -323,7 +323,7 @@ export const mountAudio: MountAudio = (game) => {
   const loot = createLootEars(game, play);
   const home = createHomeEars(game, playAt);
   const basins = createBasinEars(game, playAt);
-  const spoils = createSpoilEars(game, playAt);
+  const spoils = createSpoilEars(game, playAt, play);
   /** Wie ernst es gerade ist. Danach richtet sich der Rhythmus. */
   const threatOf = (own: PlayerState | undefined): Threat => {
     const isThreatened = game.focusOf(game.localPlayer).isThreatened ?? false;

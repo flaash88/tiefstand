@@ -1,12 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { TICKS_PER_SECOND, type GameEvent, type GameState } from "../contracts";
+import { spoils as pictures } from "../art/boss/spoils";
+import { TICKS_PER_SECOND, type GameEvent, type GameEventMap, type GameState } from "../contracts";
 import { createEventBus } from "../core/eventBus";
 import { spoilsGame } from "../core/testSpoils";
+import { TILT_FRAME } from "../engine/fight/spoilsLook";
 import { rankOf } from "./crowd";
 import { MOTIF } from "./music/boss";
+import { DRAFTS, melodyOf } from "./music/drafts";
 import { levelOf, partsOf, renderPart, takesOf, type SoundName } from "./sounds";
+import { hertzOf } from "./music/score";
 import { createSpoilEars } from "./spoils";
-import { MEMENTO_TONES } from "./spoilSounds";
+import { FLAT_AT, LATCH_AT, LESSON_TONES, MEMENTO_TONES } from "./spoilSounds";
 import { createBand, type Samples } from "./synth";
 
 const RATE = 44_100;
@@ -41,11 +45,20 @@ const strengthAt = (samples: Samples, hertz: number) => {
 function shelf() {
   const events = createEventBus();
   let tick = 500;
+  let placed: GameState["placed"] = [];
   const heard: { readonly name: string; readonly x: number; readonly y: number; readonly gain: number }[] = [];
-  const ears = createSpoilEars({ events, get state() { return { tick } as GameState; } }, (name, { x, y }, how) => heard.push({ name, x, y, gain: how?.gain ?? 1 }));
+  const everywhere: [string, unknown][] = [];
+  const ears = createSpoilEars(
+    { events, get state() { return { tick, placed } as GameState; } },
+    (name, { x, y }, how) => heard.push({ name, x, y, gain: how?.gain ?? 1 }),
+    (name, how) => everywhere.push([name, how?.direct]),
+  );
   return {
     heard,
+    everywhere,
     ears,
+    emit: <K extends keyof GameEventMap>(name: K, payload: GameEventMap[K]) => events.emit({ name, payload } as GameEvent),
+    lie: (things: GameState["placed"]) => void (placed = things),
     ring: (placed = "m", x = 8) => events.emit({ name: "mementoRung", payload: { player: "a", x, y: 4, placed, from: 1 } } as GameEvent),
     wait: (seconds: number) => void (tick += Math.round(seconds * TICKS_PER_SECOND)),
   };
@@ -133,6 +146,92 @@ describe("Ein Andenken klingt", () => {
     const { heard, ears, ring } = shelf();
     ears.destroy();
     ring();
+    expect(heard).toEqual([]);
+  });
+});
+
+describe("Der Wanderstein", () => {
+  const ROWS = [...Array.from({ length: 5 }, () => ".".repeat(30)), `${"#".repeat(16)}${".".repeat(14)}`, `${"#".repeat(16)}${".".repeat(14)}`, "#".repeat(30)];
+
+  it("schlägt laut und hohl auf: lauter als ein Schlag auf Fels, aber nie lauter als eine Warnung", () => {
+    for (let take = 0; take < takesOf("lure-strike"); take++) {
+      const samples = whole("lure-strike", take);
+      expect(loudest(samples)).toBeGreaterThan(loudest(whole("hit-stone")));
+      expect(loudest(samples)).toBeLessThan(loudest(whole("warn-crab")) * 1.05);
+      // Man taucht, und oben schlägt er auf: Auch das hört man.
+      expect(loudest(wet(samples))).toBeGreaterThan(loudest(samples) * 0.55);
+    }
+  });
+
+  it("mit der echten Simulation: Jeder Aufschlag klingt, wo er war, der Sturz lauter als der letzte Hüpfer", () => {
+    const g = spoilsGame(ROWS, { x: 13, y: 4 });
+    g.patch({ placed: [{ id: "s", kind: "lureStone", item: "stone", x: 15, y: 4, position: { x: 15.5, y: 5 }, velocity: { x: 0, y: 0 } }] });
+    const { heard, emit, lie } = shelf();
+    let count = 0;
+    for (let i = 0; i < 5 * TICKS_PER_SECOND; i++) {
+      g.step({ a: { moveX: 1 } });
+      lie(g.state().placed);
+      for (const struck of g.heard("lureStoneStruck").slice(count)) emit("lureStoneStruck", struck);
+      count = g.heard("lureStoneStruck").length;
+    }
+    expect(heard.length).toBeGreaterThan(1);
+    expect(heard).toHaveLength(count);
+    expect(heard[0]?.y).toBeCloseTo(7, 3);
+    expect(heard[0]?.gain).toBeGreaterThan(0.8);
+    expect(heard[1]?.gain).toBeLessThan(heard[0]?.gain ?? 0);
+    for (const { name, gain } of heard) {
+      expect(name).toBe("lure-strike");
+      expect(gain).toBeGreaterThanOrEqual(0.65);
+      expect(gain).toBeLessThanOrEqual(1);
+    }
+  });
+});
+
+describe("Der Kipptritt", () => {
+  it("der Schlag kommt mit dem Bild, in dem er einrastet, und hinauf ist Ruhe, wenn er flach liegt", () => {
+    for (const fields of [1, 2, 3] as const) {
+      const { latch, raise } = pictures.drawTiltStep(fields, fields * 0.7);
+      expect(LATCH_AT).toBeCloseTo(latch * TILT_FRAME, 6);
+      expect(FLAT_AT).toBeCloseTo((raise.length - 1) * TILT_FRAME, 6);
+    }
+    const start = (name: SoundName, part: number) => partsOf(name)[part]?.at ?? 0;
+    expect(start("tilt-tip", 1)).toBe(LATCH_AT);
+    expect(start("tilt-raise", 2)).toBe(FLAT_AT);
+  });
+
+  it("klemmt er, klingt es kürzer und dumpfer, als wenn er einrastet", () => {
+    const [caught, stuck] = [whole("tilt-tip"), whole("tilt-stuck")];
+    expect(stuck.length).toBeLessThan(caught.length * 0.6);
+    expect(loudest(stuck)).toBeLessThan(loudest(caught));
+    expect(strengthAt(stuck, 890)).toBeLessThan(strengthAt(caught, 890) * 0.3);
+  });
+
+  it("jedes Ereignis hat seinen Ton, dort wo der Steg hängt", () => {
+    const { heard, emit } = shelf();
+    const step = { player: "a", x: 6, y: 3, placed: "t" };
+    emit("tiltStepTipped", step);
+    emit("tiltStepStuck", step);
+    emit("tiltStepRaised", step);
+    expect(heard).toEqual(["tilt-tip", "tilt-stuck", "tilt-raise"].map((name) => ({ name, x: 6.5, y: 3.5, gain: 1 })));
+  });
+});
+
+describe("Etwas gelernt", () => {
+  it("klingt mit dem Anfang der Titelmelodie", () => {
+    const title = DRAFTS.find(({ id }) => id === "abend");
+    const notes = title ? melodyOf(title).slice(0, LESSON_TONES.length) : [];
+    expect(notes).toHaveLength(4);
+    for (const [i, { pitch, at }] of notes.entries()) {
+      expect(LESSON_TONES[i]?.[0]).toBeCloseTo(hertzOf(pitch), 1);
+      // Derselbe Rhythmus, nur rascher.
+      expect((LESSON_TONES[i]?.[1] ?? 0) / LESSON_TONES[3][1]).toBeCloseTo((at - (notes[0]?.at ?? 0)) / ((notes[3]?.at ?? 1) - (notes[0]?.at ?? 0)), 2);
+    }
+  });
+
+  it("alle hören es gleich, denn es gilt für alle", () => {
+    const { heard, everywhere, emit } = shelf();
+    emit("lessonLearned", { player: "b", boss: "shellback", option: "released" });
+    expect(everywhere).toEqual([["lesson", "world"]]);
     expect(heard).toEqual([]);
   });
 });
