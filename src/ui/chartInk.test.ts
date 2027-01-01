@@ -73,6 +73,19 @@ describe("Tinte der Karte", () => {
       for (const y of [7, 8, 9]) expect(share(sea.pixels(5, y), isLine)).toBe(0);
     });
 
+    it("haben ihre Linie bis ans Ufer und über die Blockgrenze hinweg", () => {
+      const rows = [".".repeat(32), ...Array.from({ length: 3 }, () => `##${".".repeat(28)}##`), ...Array.from({ length: 2 }, () => `##${"~".repeat(28)}##`), ...Array.from({ length: 10 }, () => "#".repeat(32))];
+      const gaps = [0, 1].map((column) => {
+        const { block } = inked(rows, 12, column);
+        return Array.from({ length: block.size }, (_, i) => i).filter((i) => {
+          // Rund um den Pegel, mit Platz für die Welle.
+          const near = [-1, 0, 1, 2].map((dy) => (4 * SCALE + dy) * block.size + i);
+          return near.every((at) => block.open[at] === 1) && !near.some((at) => block.data[at * 4] === 30 && block.data[at * 4 + 3] === 255);
+        });
+      });
+      expect(gaps).toEqual([[], []]);
+    });
+
     it("verraten nicht, ob über ihnen noch Luft ist, solange das niemand gesehen hat", () => {
       const under = (above: string) => inked([...Array.from({ length: 4 }, () => above.repeat(16)), ...Array.from({ length: 12 }, () => "~".repeat(16))], 99).block.data;
       expect([...under("o")]).toEqual([...under("X")]);

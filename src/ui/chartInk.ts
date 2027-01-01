@@ -196,10 +196,12 @@ export function inkBlock({ world, tiles, surfaceY }: Terrain, column: number, ro
     if (y >= surfaceY && y < surfaceY + 1) continue;
     for (let x = left - 1; x <= left + INK_BLOCK; x++) {
       if (wet[cellOf(x, y)] !== 1 || !isAir(x, y - 1)) continue;
-      for (let px = x * scale; px < (x + 1) * scale; px++) {
-        for (let line = 0; line < 2; line++) {
-          const [i, j] = [px - left * scale, y * scale + waveAt(px) + line - top * scale];
-          if (i >= 0 && j >= 0 && i < size && j < size && open[j * size + i] === 1) lay((j * size + i) * 4, SEA_LINE, 1);
+      // Am schrägen Ufer reicht das gemalte Wasser über sein Feld hinaus, die Linie geht mit.
+      for (let px = Math.floor((x - 0.5) * scale); px < (x + 1.5) * scale; px++) {
+        const [i, j] = [px - left * scale, (y - top) * scale];
+        if (i < 0 || i >= size || watery[(j + HATCH + 1) * wide + i + HATCH] !== 1) continue;
+        for (let line = j + waveAt(px); line < j + waveAt(px) + 2; line++) {
+          if (line >= 0 && line < size && open[line * size + i] === 1) lay((line * size + i) * 4, SEA_LINE, 1);
         }
       }
     }
