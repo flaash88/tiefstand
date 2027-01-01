@@ -6,12 +6,12 @@ import { type Canvas, clamp, hash } from "../stilprobe/pixels";
 
 /** Ein zusammengepackter Rastplatz: das Zelt als Rolle um seine Stangen, darunter die rote Decke, obenauf die Laterne. Noch brennt sie nicht. */
 const PACK = [
-  ".......kkk..........",
-  "......k...k.........",
-  "......kkkkk.........",
-  "......kGggk.........",
-  "......kgggk.........",
-  "...oookkkkkoooooo...",
+  ".......ooo..........",
+  "......o...o.........",
+  "......okkko.........",
+  "......oGGgo.........",
+  "......oGggo.........",
+  "...oooooooooooooo...",
   "..occwccccccwccorro.",
   "hhcccwccccccwcorRRro",
   "pqccswccsccswcorRcro",
@@ -21,7 +21,7 @@ const PACK = [
   ".orRrwrRrrrrwrrRrro.",
   "..oooooooooooooooo..",
 ];
-const PACK_COLORS = { o: 0x2a211f, c: 0xece0c4, s: 0xccba98, d: 0x806e5c, R: 0xc4683e, r: 0x8e4232, w: STRAW[2] ?? 0, h: WOOD[5] ?? 0, q: WOOD[4] ?? 0, p: WOOD[2] ?? 0, k: IRON[2] ?? 0, g: IRON[3] ?? 0, G: 0xd5e2da };
+const PACK_COLORS = { o: 0x2a211f, c: 0xece0c4, s: 0xccba98, d: 0x806e5c, R: 0xc4683e, r: 0x8e4232, w: STRAW[2] ?? 0, h: WOOD[5] ?? 0, q: WOOD[4] ?? 0, p: WOOD[2] ?? 0, k: IRON[3] ?? 0, g: 0x8fa8a2, G: 0xd5e2da };
 
 /** Etwas links im Feld: Gleich daneben steht oft eine Kiste. */
 export const paintCampPack = (canvas: Canvas) => canvas.sprite(-5, 2, PACK, PACK_COLORS);
