@@ -327,5 +327,7 @@ function paintSelf(look: PlayerLook, { hand, back = [], belt, pouch = false }: W
   return canvas.toImage();
 }
 
+/** Ein einzelnes Bild aus `drawSelf`. Wer die Figur laufend zeigt, malt so nie alle auf einmal. */
+export const drawSelfAt = (look: PlayerLook, worn: Worn, index: number): PixelImage => paintSelf(look, worn, index / SELF_FRAMES);
 /** Ein Atemzug in zwölf Bildern, im Kreis. Rund drei Sekunden lang wirkt er ruhig. */
-export const drawSelf = (look: PlayerLook, worn: Worn = {}): readonly PixelImage[] => Array.from({ length: SELF_FRAMES }, (_, i) => paintSelf(look, worn, i / SELF_FRAMES));
+export const drawSelf = (look: PlayerLook, worn: Worn = {}): readonly PixelImage[] => Array.from({ length: SELF_FRAMES }, (_, i) => drawSelfAt(look, worn, i));

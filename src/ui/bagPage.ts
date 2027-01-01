@@ -25,6 +25,8 @@ const DULL = [203, 178, 135] as const;
 /** Der zweite Klick auf dasselbe Ding nimmt es in die Hand, wenn er so schnell kommt. */
 const DOUBLE_MS = 400;
 const STEPS: Readonly<Record<string, Step>> = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", ArrowDown: "down", Home: "first", End: "last" };
+/** Hält Wort, Zahl und Einheit in einer Zeile. */
+const HARD_SPACE = "\u00a0";
 /** So viele Felder stehen in einer Reihe. */
 const COLUMNS = 5;
 /** Höchstens so viel ist „fast beisammen“, wenn unten Platz dafür ist. */
@@ -418,11 +420,11 @@ export function createBagPage(game: GameHandle, { tooltip, hands, hotbar, memory
       slotPortrait.replaceChildren(worn === null ? sizedArt(drawPlace(slot), "picture") : icon(worn));
       slotDetail.scrollTop = 0;
     }
-    const rows = all.map((fit) => ({ ...fit, stand: fittingStand(fit), does: factsOf(content, ownPlayer(game), fit.item).rows.map(({ label, text }) => `${label} ${text}`).join(", ") }));
+    const rows = all.map((fit) => ({ ...fit, stand: fittingStand(fit), does: factsOf(content, ownPlayer(game), fit.item).rows.map(({ label, text }) => `${label}${HARD_SPACE}${text.replace(" ", HARD_SPACE)}`).join(", ") }));
     fill(fitting, [slot, isVeiled, rows], () => [
       partTitle(texts.carried.fits, ...(rows.length > 0 ? [el("kbd", "", texts.desk.keys.next)] : [])),
       ...rows.map((fit) => {
-        const row = useRow(icon(fit.item), itemName(content, fit.item), null, () => (fit.kind === "recipe" ? showCraft.recipe(fit.recipe.id) : select(fit.item)), fit.does);
+        const row = useRow(icon(fit.item), itemName(content, fit.item), null, () => (fit.kind === "recipe" ? showCraft.recipe(fit.recipe.id) : reveal(fit.item)), fit.does);
         row.children[1]?.append(el("small", fit.kind === "worn" || (fit.kind === "recipe" && isAtHand(fit)) ? "bright" : "", fit.stand));
         return row;
       }),
@@ -541,7 +543,18 @@ export function createBagPage(game: GameHandle, { tooltip, hands, hotbar, memory
       if (chosen !== null || selected === null) reader.removeAttribute("aria-activedescendant");
       else reader.setAttribute("aria-activedescendant", `ding-${selected}`);
     }
+    const at = slots.find(({ slot }) => slot === chosen);
+    setText(spoken, at ? [at.button.getAttribute("aria-label"), at.button.classList.contains("free") ? texts.carried.wear[at.slot].empty : ""].filter(Boolean).join(". ") : "");
     describe();
+  }
+  /** Zeigt ein Ding, auch wenn die Suche es gerade ausblendet. */
+  function reveal(id: ItemId): void {
+    if (!shown.includes(id)) {
+      search.value = "";
+      arrange();
+      showAlmost();
+    }
+    select(id);
   }
   function choose(slot: WearSlot): void {
     said = null;
@@ -562,7 +575,10 @@ export function createBagPage(game: GameHandle, { tooltip, hands, hotbar, memory
     cell?.scrollIntoView({ block: "nearest" });
   }
 
-  const node = el("div", "page carrying", el("div", "workspace", el("div", "shelf", who, sortRow, list, soon), detail, slotDetail));
+  /** Die Pfeile lassen den Fokus in der Liste. Vorlesehilfen erfahren nur hier, auf welchem Platz man steht. */
+  const spoken = el("p", "spoken");
+  spoken.setAttribute("role", "status");
+  const node = el("div", "page carrying", spoken, el("div", "workspace", el("div", "shelf", who, sortRow, list, soon), detail, slotDetail));
 
   /** Beim Tippen huscht mancher Treffer nur durch. Angesehen ist er erst, wenn man das Suchfeld verlässt oder selbst wählt.
    * Ein Druck in die Liste ist noch keins von beiden: Was er wählt, steht erst beim Loslassen fest. */

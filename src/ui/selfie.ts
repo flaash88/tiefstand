@@ -1,11 +1,12 @@
-import type { GameHandle, PixelImage, PlayerState, WornClothes } from "../contracts";
-import { drawSelf, SELF_SIZE } from "../art/self";
+import type { GameHandle, Outfit, PixelImage, PlayerLook, PlayerState } from "../contracts";
+import { drawSelfAt, SELF_FRAMES, SELF_SIZE } from "../art/self";
 import { wornAt } from "../core/clothes";
 import { sizedArt } from "./dom";
 import { gearOf } from "./wardrobe";
 
 /** So lange steht ein Bild. Sie atmet ruhig, auch wenn es draußen nicht so aussieht. */
 const FRAME_MS = 250;
+const NOTHING: Partial<Outfit> = {};
 
 /** Die eigene Figur in der Tasche, mit allem, was sie trägt. */
 export function createSelfie(game: GameHandle) {
@@ -13,23 +14,27 @@ export function createSelfie(game: GameHandle) {
   const node = sizedArt({ ...SELF_SIZE, data: new Uint8ClampedArray(SELF_SIZE.width * SELF_SIZE.height * 4) }, "me");
   const context = node.getContext("2d");
   let painted = "";
-  let frames: readonly PixelImage[] = [];
+  /** Entsteht Bild für Bild, sobald es dran ist. Alle auf einmal wären beim Umziehen ein Ruckler. */
+  let frames: (PixelImage | undefined)[] = [];
   let shown: PixelImage | undefined;
   return {
     node,
     refresh(player: PlayerState): void {
       const { content, state, localPlayer } = game;
-      const wears: WornClothes = game.focusOf(localPlayer).outfit ?? {};
-      // Solange die Luft noch nicht wieder voll ist, kommt man gerade aus dem Wasser.
-      const soaked = player.airSeconds < player.maxAirSeconds;
+      const { head = null, chest = null, legs = null, feet = null } = game.focusOf(localPlayer).outfit ?? NOTHING;
+      const isDressed = (head ?? chest ?? legs ?? feet) !== null;
+      const { pose, position } = player;
+      const soaked = isDressed && (pose === "swim" || game.world.isWet(Math.floor(position.x), Math.floor(position.y - content.tuning.player.height)));
       const gear = gearOf(player, wornAt(content, player, "air") !== null);
-      const wanted = JSON.stringify([wears, soaked, gear]);
+      const wanted = JSON.stringify([head, chest, legs, feet, soaked, gear]);
       if (wanted !== painted) {
         painted = wanted;
-        frames = drawSelf({ slot: Math.max(0, state.players.findIndex(({ id }) => id === localPlayer)), local: true, wears, soaked }, gear);
+        frames = [];
       }
-      const frame = frames[calm.matches ? 0 : Math.floor(performance.now() / FRAME_MS) % frames.length];
-      if (!frame || frame === shown) return;
+      const index = calm.matches ? 0 : Math.floor(performance.now() / FRAME_MS) % SELF_FRAMES;
+      const look: PlayerLook = { slot: Math.max(0, state.players.findIndex(({ id }) => id === localPlayer)), local: true, wears: { head, chest, legs, feet }, soaked };
+      const frame = (frames[index] ??= drawSelfAt(look, gear, index));
+      if (frame === shown) return;
       shown = frame;
       context?.putImageData(new ImageData(frame.data, frame.width, frame.height), 0, 0);
     },

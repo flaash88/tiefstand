@@ -211,8 +211,8 @@
 
 /* ---- Die eigene Figur ---- */
 
-.who { flex: none; display: grid; grid-template-columns: 52px minmax(0, 1fr) 52px; gap: 6px 8px; padding: 3px 3px 0; }
-.flank { display: grid; gap: 6px; justify-items: center; align-content: start; }
+.who { flex: none; display: grid; grid-template-columns: 42px minmax(0, 1fr) 42px; gap: 6px 4px; padding: 3px 3px 0; }
+.flank { display: grid; gap: 6px; justify-items: center; align-content: space-between; }
 .slot-of { display: grid; justify-items: center; gap: 5px; }
 .desk .slot-of small { font-size: 11.5px; line-height: 1; overflow-wrap: normal; }
 .stand { --frame: var(--line-dim); position: relative; overflow: hidden; margin: 3px; background: linear-gradient(#1d4a59 0 34%, #245a66 34% 62%, #2f6d72 62%); box-shadow: var(--edge); }
@@ -324,14 +324,18 @@ html.dragging #ui button:hover { filter: none; }
 #ui[data-tight] .desk { --list: 190px; --row: 31px; --gap: 12px; --cell: 40px; --cell-gap: 7px; --name: 14.5px; padding: 10px 10px 8px 26px; }
 #ui[data-tight] .desk .scale-line { margin: 6px 0; }
 #ui[data-tight] .detail { gap: 6px; }
-#ui[data-tight] .flank { gap: 4px; }
-#ui[data-tight] .slot-of { gap: 3px; }
 #ui[data-tight] .who { row-gap: 3px; }
+#ui[data-tight] .slot-of { gap: 3px; }
 #ui[data-tight] .sorting { margin: 4px 0 3px; padding: 3px 0; }
 #ui[data-tight] .carrying .values { --label: 56px; font-size: 11.5px; }
 #ui[data-tight] .carrying .value { grid-template-columns: var(--label) minmax(10px, 1fr) auto minmax(var(--unit), auto); gap: 4px; }
 #ui[data-tight] .detail .about { gap: 10px; }
 #ui[data-tight] .desk .make { height: 32px; }
+
+/* So hoch ist sie mit dem Längsten in der Hand. Auf niedrigen Bildschirmen geht die Tasche vor. */
+@media (min-height: 740px) {
+  .stand { min-height: 201px; }
+}
 
 /* ---- Auf großen Bildschirmen ---- */
 
@@ -363,7 +367,7 @@ html.dragging #ui button:hover { filter: none; }
   .station .line b { font-size: 13.5px; }
   .shape { width: 46px; height: 42px; }
   .shape .picture { --dot: var(--p3); }
-  .who { grid-template-columns: 62px minmax(0, 1fr) 62px; }
+  .who { grid-template-columns: 54px minmax(0, 1fr) 54px; column-gap: 8px; }
   .desk .slot-of small { font-size: 12.5px; }
   .numbers-of b { font-size: 16px; }
   .sorting { margin: 10px 0 6px; }
