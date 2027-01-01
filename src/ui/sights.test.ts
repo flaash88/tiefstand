@@ -7,7 +7,10 @@ const sluice = "riffschleuse";
 
 function start(isDry: boolean) {
   const game = testGame(reef);
-  const { progress, water } = game.state();
+  const { water } = game.state();
+  // Was daneben liegt, ist schon aufgehoben. Sonst ginge es vor.
+  const progress = { ...game.state().progress, collectedPickups: reef.map.objects.flatMap(({ id, kind }) => (kind === "pickup" ? [id] : [])) };
+  game.patch({ progress });
   const gate = reef.map.objects.find(({ id }) => id === sluice);
   if (gate?.kind !== "sluice") throw new Error("Die Schleuse im Riff fehlt.");
   if (isDry) game.patch({ progress: { ...progress, openedSluices: [sluice] }, water: { ...water, surfaceY: gate.lowersToY } });
