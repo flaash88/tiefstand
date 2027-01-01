@@ -92,6 +92,7 @@ Diese Liste sorgt dafür, dass nichts Übliches vergessen wird. Sie stammt vom 2
 - [ ] Belohnung und Tipp beim Kalkrücken (F21, M31)
 - [ ] Treffer an der Schwachstelle erkennt man im Bild (F22, M31)
 - [ ] Nie zwei Treffer aus einer Ansage (F22, K17)
+- [ ] Wackeln und Blitze lassen sich abschalten (F22, M27)
 
 ## Vor der ersten Fassung, die Fremde spielen
 
@@ -102,6 +103,7 @@ Diese Liste sorgt dafür, dass nichts Übliches vergessen wird. Sie stammt vom 2
 - [ ] Töne für die Oberfläche, Funk nie doppelt und nie mitten in der Gefahr (M34)
 - [ ] Tasten selbst belegen (M32)
 - [ ] Zu lange Zeilen am Funk meldet ein Test (K19)
+- [ ] Gefahren unter Wasser abseits des Hauptwegs (F25, K21, M35)
 
 ## Bis zum Test zu zweit
 
@@ -138,7 +140,7 @@ Die Aufgaben dazu entstehen mit Schritt 4.
 
 - [x] Größe der Anzeige: klein, normal, groß
 - [ ] Schriftgröße, Kontrast, Farben für Farbfehlsichtige
-- [ ] Wackeln und Blitze aus, Untertitel für Geräusche, alle Tonregler
+- [ ] Untertitel für Geräusche, alle Tonregler
 - [ ] Weiterschlagen durch Halten
 - [ ] Große Tiere weniger unheimlich
 - [ ] Gamepad
@@ -151,7 +153,7 @@ Die Aufgaben dazu entstehen mit Schritt 4.
 
 - Statistik und kleine Erfolge: ja, klein, mit dem Leben im Hafen.
 - Englische Fassung: ja, aber erst nach dem Feinschliff.
-- „Wackeln und Blitze aus“ und „Weiterschlagen durch Halten“ bleiben im Feinschliff und werden nicht vorgezogen.
+- „Weiterschlagen durch Halten“ bleibt im Feinschliff. „Wackeln und Blitze aus“ ist seit dem 1.1.2027 vorgezogen.
 
 ## Mit Absicht nicht
 
