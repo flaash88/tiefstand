@@ -8,6 +8,7 @@ import { button, el, onTap, replay, setText, sizedArt as art } from "./dom";
 import type { Guide } from "./guide";
 import { fill, itemArt, partTitle } from "./sheet";
 import { drawWorkplace, shadeOf } from "./signs";
+import { NOTE_MS } from "./note";
 import type { Tooltip } from "./tooltip";
 import { costView, crafterOf, isPayable, itemDef, itemName, type CostView } from "./views";
 
@@ -71,6 +72,7 @@ export function createBenchPane(game: GameHandle, guide: Guide, tooltip: Tooltip
   let station: StationId | null = null;
   let benches: Benches | null = null;
   let said = "";
+  let timer = 0;
 
   const title = el("strong", "name");
   const level = el("span", "levels");
@@ -101,12 +103,16 @@ export function createBenchPane(game: GameHandle, guide: Guide, tooltip: Tooltip
     return cost ? { kind: "upgrade", cost: costView(cost, player), level: now + 1, placed: near?.placed ?? null } : { kind: "done" };
   }
 
+  /** Steht es links mit Namen? Dann ist es auch hier kein Geheimnis. */
+  const isListed = ({ id }: RecipeDef) => guide.unveiled().content.recipes.some((known) => known.id === id);
+  /** Darf man diesen Stoff schon beim Namen nennen? */
+  const isNamed = (item: ItemId) => guide.unveiled().isKnown(item) || guide.unveiled().content.recipes.some(({ cost }) => cost.some((part) => part.item === item));
   /** Was diese Stufe öffnet. Wofür noch ein Stoff fehlt oder was man anders lernt, bleibt ein Schattenriss. */
   const openedBy = (id: StationId, target: number) =>
     content.recipes
       .filter((recipe) => benchFor(recipe) === id && (recipe.level ?? 1) === target && (!recipe.lesson || isLearned(content, game.state, recipe.lesson)))
       .slice(0, MOST)
-      .map((recipe) => ({ item: recipe.result.item, isDark: guide.unveiled().isDark(recipe) || (recipe.learnedBy !== undefined && recipe.learnedBy.by !== "station" && guide.unveiled().veiled.includes(recipe)) }));
+      .map((recipe) => ({ item: recipe.result.item, isDark: !isListed(recipe) && (recipe.learnedBy?.by !== "station" || guide.unveiled().isDark(recipe)) }));
 
   function act(): void {
     if (station === null || !benches) return;
@@ -118,6 +124,11 @@ export function createBenchPane(game: GameHandle, guide: Guide, tooltip: Tooltip
       said = isShort ? texts.notes.missingItems : refusal(next);
       describe();
       replay(hint, "nod");
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        said = "";
+        describe();
+      }, NOTE_MS);
     } else if (next.kind === "build") game.dispatch({ type: "buildStation", station });
     else if (next.placed !== null) game.dispatch({ type: "upgradeStation", placed: next.placed, level: next.level });
   }
@@ -125,9 +136,10 @@ export function createBenchPane(game: GameHandle, guide: Guide, tooltip: Tooltip
   const refusal = (next: Next) => (next.kind === "build" && !benches?.isHome ? texts.desk.harborOnly : next.kind === "upgrade" && next.placed === null ? words.away : "");
 
   const costRow = ({ item, need, have }: CostView) => {
-    const row = el("li", have < need ? "short" : "", itemArt(content, item), el("b", "", `${have}/${need}`));
-    row.setAttribute("aria-label", `${itemName(content, item)} ${have}/${need}`);
-    tooltip.attach(row, () => [el("strong", "", itemName(content, item)), el("p", "", `${have}/${need}`)]);
+    const name = isNamed(item) ? itemName(content, item) : texts.desk.shade;
+    const row = el("li", have < need ? "short" : "", isNamed(item) ? itemArt(content, item) : art(shadeOf(drawItem(itemDef(content, item))), "picture"), el("b", "", `${have}/${need}`));
+    row.setAttribute("aria-label", `${name} ${have}/${need}`);
+    tooltip.attach(row, () => [el("strong", "", name), el("p", "", `${have}/${need}`)]);
     return row;
   };
   const pieceOf = ({ item, isDark }: { readonly item: ItemId; readonly isDark: boolean }) => {
@@ -157,7 +169,7 @@ export function createBenchPane(game: GameHandle, guide: Guide, tooltip: Tooltip
     const fresh = next.kind === "done" || next.kind === "learn" ? [] : openedBy(id, target);
     fill(opens, [id, target, fresh], () => (fresh.length === 0 ? [] : [partTitle(words.opens), el("div", "line", ...fresh.map(pieceOf))]));
     const cost = next.kind === "build" || next.kind === "upgrade" ? next.cost : [];
-    fill(costs, cost, () => cost.map(costRow));
+    fill(costs, cost.map((part) => [part, isNamed(part.item)]), () => cost.map(costRow));
     const labels = { build: words.build, upgrade: words.upgrade, make: words.make, learn: "", done: "" };
     go.classList.toggle("hidden", labels[next.kind] === "");
     setText(label, labels[next.kind]);
@@ -166,7 +178,7 @@ export function createBenchPane(game: GameHandle, guide: Guide, tooltip: Tooltip
     go.classList.toggle("ready", isReady);
     go.setAttribute("aria-disabled", String(!isReady));
     if (isReady) said = "";
-    setText(hint, said || refusal(next));
+    setText(hint, refusal(next) || said);
   }
 
   const stopListening = game.events.on("stationUpgraded", ({ station: grown }) => {
@@ -184,7 +196,10 @@ export function createBenchPane(game: GameHandle, guide: Guide, tooltip: Tooltip
       describe();
     },
     act,
-    destroy: stopListening,
+    destroy() {
+      stopListening();
+      window.clearTimeout(timer);
+    },
   };
 }
 

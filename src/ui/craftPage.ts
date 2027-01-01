@@ -160,6 +160,8 @@ export function createCraftPage(game: GameHandle, { tooltip, search, hotbar, mem
     arrange();
     list.scrollTop = 0;
     settle();
+    // Bleibt dasselbe gewählt, zeichnet sonst niemand die Werkplätze neu.
+    markPlaces();
   }
 
   /** Beim Tippen huscht mancher Treffer nur durch. Angesehen ist er erst, wenn man das Suchfeld verlässt oder selbst wählt.

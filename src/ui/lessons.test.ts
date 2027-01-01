@@ -15,11 +15,14 @@ interface Setup {
   readonly air?: number;
   /** Das Meer sinkt gerade. */
   readonly sinks?: boolean;
+  /** Alle Rezepte muss man erst lernen. */
+  readonly unlearned?: boolean;
 }
 
 /** Echte Simulation, damit die Hinweise zu dem passen, was die Figur wirklich kann. */
-function play(rows: readonly string[], { at, surface = 100, known = [], counts = {}, holds, air, sinks = false }: Setup) {
-  const content = testContent(testMap(rows, at, surface));
+function play(rows: readonly string[], { at, surface = 100, known = [], counts = {}, holds, air, sinks = false, unlearned = false }: Setup) {
+  const all = testContent(testMap(rows, at, surface));
+  const content = unlearned ? { ...all, recipes: all.recipes.map((recipe) => ({ ...recipe, learnedBy: { by: "station" as const }, level: 2 })) } : all;
   const fresh = createSoloSession(content, { seed: 1 });
   const saved: GameState = { ...fresh.state, players: fresh.state.players.map((player) => ({ ...player, inventory: { counts }, selectedPlaceable: holds ?? null, airSeconds: air ?? player.airSeconds })) };
   const session = createSoloSession(content, { seed: 1, saved });
@@ -183,6 +186,12 @@ describe("Handgriffe am Anfang", () => {
     expect(rich.run(20)).toBeNull();
     rich.lessons.learn("craft");
     expect(rich.learned()).toContain("craft");
+  });
+
+  it("schickt niemanden zum Craften, der das Rezept noch nicht gelernt hat", () => {
+    const counts = { chalk: 2 };
+    expect(play(FLAT, { at: { x: 5, y: 4 }, counts }).offers().map(({ lesson }) => lesson)).toContain("craft");
+    expect(play(FLAT, { at: { x: 5, y: 4 }, counts, unlearned: true }).offers().map(({ lesson }) => lesson)).not.toContain("craft");
   });
 
   it("zählt die Zeit nicht mit, in der etwas Wichtigeres zu sehen war", () => {

@@ -1,4 +1,5 @@
 import type { GameHandle, InputFrame, PlayerFocus, PlayerState, TileId, TilePos, WorldView } from "../contracts";
+import { isKnownRecipe } from "../core/spoils";
 import { benchesFor } from "./benches";
 import { countOf, miningView, recipeView } from "./views";
 
@@ -89,7 +90,7 @@ export function situations({ content, state, world }: Game, player: PlayerState,
   } else if (content.items.some(({ id, kind }) => (kind === "placeable" || kind === "fixture") && countOf(player.inventory, id) > 0)) {
     found.push(at("build"));
   }
-  if (content.recipes.some((recipe) => !recipe.lesson && recipeView(content, recipe, player, benchesFor({ content, state }, focus)).status === "ready")) found.push(at("craft"));
+  if (content.recipes.some((recipe) => !recipe.lesson && isKnownRecipe(content, state, recipe) && recipeView(content, recipe, player, benchesFor({ content, state }, focus)).status === "ready")) found.push(at("craft"));
   return found;
 }
 
