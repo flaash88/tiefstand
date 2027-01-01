@@ -889,6 +889,117 @@
       ]
     },
     {
+      "id": "veit-kalkruecken",
+      "start": {
+        "on": {
+          "on": "objectUsed",
+          "object": "fundort-veit"
+        },
+        "when": [
+          {
+            "is": "dialogEnded",
+            "dialog": "veit-handschuh"
+          },
+          {
+            "is": "bossLost",
+            "boss": "limeback",
+            "times": 3
+          },
+          {
+            "is": "not",
+            "condition": {
+              "is": "decided",
+              "decision": "limeback"
+            }
+          }
+        ]
+      },
+      "repeats": true,
+      "nodes": [
+        {
+          "id": "grosser",
+          "speaker": "veit",
+          "lines": [
+            "Der Große mit dem Boot. Hab ich mir gedacht, so wie du gehst.",
+            "Den hab ich elf Jahre lang beobachtet. Es war ja sonst niemand da."
+          ],
+          "next": "frage"
+        },
+        {
+          "id": "frage",
+          "speaker": "veit",
+          "lines": [
+            "Also. Woran liegt’s?"
+          ],
+          "choices": [
+            {
+              "id": "schlag",
+              "text": "Er erwischt mich jedes Mal.",
+              "next": "schlag"
+            },
+            {
+              "id": "rollt",
+              "text": "Er rollt mich nieder.",
+              "when": [
+                {
+                  "is": "bossLost",
+                  "boss": "limeback",
+                  "times": 3,
+                  "section": 1
+                }
+              ],
+              "next": "rollt"
+            },
+            {
+              "id": "schnell",
+              "text": "Auf einmal ist er schnell.",
+              "when": [
+                {
+                  "is": "bossLost",
+                  "boss": "limeback",
+                  "times": 3,
+                  "section": 2
+                }
+              ],
+              "next": "schnell"
+            },
+            {
+              "id": "gehen",
+              "text": "Ich probier es noch einmal."
+            }
+          ]
+        },
+        {
+          "id": "schlag",
+          "speaker": "veit",
+          "lines": [
+            "Fegt er unten durch, dann spring. Drüber, nicht zurück. Seine Arme sind länger als deine Ausreden.",
+            "Und nach drei Schlägen muss er verschnaufen. Da gehst du hin. Zu den Beinen, oben ist er Boot."
+          ],
+          "next": "frage"
+        },
+        {
+          "id": "rollt",
+          "speaker": "veit",
+          "mood": "laughing",
+          "lines": [
+            "Stell dich hinter eine Säule und lass ihn anrennen. Dreimal, dann reicht es ihm.",
+            "Hinter die Säule. Davor hab ich einmal einen Hummer stehen sehen. Einmal."
+          ],
+          "next": "frage"
+        },
+        {
+          "id": "schnell",
+          "speaker": "veit",
+          "lines": [
+            "Links oben steht noch Wasser, hinter losem Kalk. Hau den Kalk weg und lass es ihm über die Füße rinnen.",
+            "Im Nassen wird er ruhig. Da versteh ich ihn."
+          ],
+          "next": "frage"
+        }
+      ]
+    },
+    {
       "id": "veit-besuch",
       "start": {
         "on": {

@@ -1,6 +1,6 @@
-import type { GameHandle, PlayerState } from "../contracts";
+import type { BossState, GameHandle, PlayerState } from "../contracts";
 import { el, replay, setVar } from "./dom";
-import { wakingLine } from "./waking";
+import { adviceLine, wakingLine } from "./waking";
 
 const TOLD_KEY = "tiefstand.aufgewacht";
 
@@ -18,12 +18,14 @@ export function createBlackout(game: GameHandle, onFaint: () => void): BlackoutV
   const node = el("div", "blackout", dark, line);
   let told = readTold();
   let hasBundle = false;
+  let bossesBefore: readonly BossState[] | undefined;
 
   const isOwn = (player: string) => player === game.localPlayer;
   const stopListening = [
     game.events.on("playerBlackedOut", ({ player }) => {
       if (!isOwn(player)) return;
       hasBundle = false;
+      bossesBefore = game.state.bosses;
       for (const part of [dark, line]) part.classList.remove("lifting", "blinks", "told");
       onFaint();
     }),
@@ -40,8 +42,8 @@ export function createBlackout(game: GameHandle, onFaint: () => void): BlackoutV
       if (!isOwn(player)) return;
       replay(dark, "lifting");
       if (cause !== "air" && cause !== "health") return;
-      const { clock, tick } = game.state;
-      const next = wakingLine({ cause, hasBundle, minuteOfDay: clock.minuteOfDay, isHome: game.focusOf(player).inHarbor }, told, tick);
+      const { clock, tick, bosses } = game.state;
+      const next = adviceLine(bossesBefore, bosses) ?? wakingLine({ cause, hasBundle, minuteOfDay: clock.minuteOfDay, isHome: game.focusOf(player).inHarbor }, told, tick);
       told = [...told.filter((other) => other !== next), next];
       storeTold(told);
       line.textContent = next;
