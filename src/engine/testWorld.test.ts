@@ -38,8 +38,10 @@ describe("Große Testkarte über die Adresse", () => {
 
   // Das Meer kommt nur vom linken und rechten Kartenrand. Zwischen zwei Inseln, die bis übers Wasser reichen und darunter keine
   // Öffnung haben, bliebe es trocken. Das gilt auch für jeden neuen Abschnitt der echten Welt.
-  it.each([["die echte Welt", content.map], ["die Testkarte", big.map]])("hat überall Meer, wo der Himmel bis zur Oberfläche reicht: %s", (_, map) => {
-    const world = createWorld(map, content.tiles)({ water: { surfaceY: map.startSurfaceY, lowering: null, pools: [] }, tileChanges: [] });
+  it.each([["die echte Welt", content], ["die Testkarte", big]])("hat beim Start überall Wasser, wo der Himmel bis zur Oberfläche reicht: %s", (_, game) => {
+    const { map } = game;
+    const { start, worldOf } = createSimulation(game);
+    const world = worldOf(start({ seed: 1, players: ["a"] }));
     const columns = Array.from({ length: world.width - world.left }, (__, i) => world.left + i);
     expect(columns.filter((x) => !world.isSolid(x, map.startSurfaceY) && !world.isWet(x, map.startSurfaceY))).toEqual([]);
   });
