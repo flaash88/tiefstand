@@ -1,6 +1,7 @@
 import { STEP_SECONDS, TILE_SIZE, type ActorId, type GameHandle, type PixelImage } from "../contracts";
 import type { LocateWorld } from "../contracts/modules";
 import { Canvas, hash, mix } from "../art/stilprobe/pixels";
+import type { Calm } from "./calm";
 import { el } from "./dom";
 import { liftOver, snap, toScreen, type Box } from "./place";
 import { createWounds, DRAIN_SECONDS, drainedAt, trailOf, type WoundView } from "./wounds";
@@ -129,7 +130,7 @@ interface Bar {
 }
 
 /** Ein schmaler Balken über jedem Gestrandeten, den eben jemand getroffen hat. Ohne Zahlen. */
-export function createLifebars(game: GameHandle, locate?: LocateWorld): Lifebars {
+export function createLifebars(game: GameHandle, settings: Pick<Calm, "isOn">, locate?: LocateWorld): Lifebars {
   const wounds = createWounds(game.content);
   const node = el("div", "lifebars");
   node.setAttribute("aria-hidden", "true");
@@ -174,7 +175,7 @@ export function createLifebars(game: GameHandle, locate?: LocateWorld): Lifebars
     const [left, bottom] = [at.x - width / 2, at.y - (ABOVE - BELOW_ROWS) * dot];
     const top = bottom - height - liftOver({ left, right: left + width, top: bottom - height, bottom }, others);
     others.push({ left, right: left + width, top: top - dot, bottom: top + height });
-    const shake = calm.matches ? 0 : shakeAt(view.secondsSinceHit) * dot;
+    const shake = settings.isOn() ? 0 : shakeAt(view.secondsSinceHit) * dot;
     canvas.style.width = `${width}px`;
     canvas.style.height = `${height}px`;
     canvas.style.transform = `translate(${snap(left + shake)}px, ${snap(top)}px)`;

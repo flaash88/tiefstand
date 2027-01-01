@@ -1,5 +1,5 @@
 /** Was die Anzeige über Leben, Hände und Essen wissen muss. Ohne Browser, damit es sich testen lässt. */
-import type { FighterState, FoodDef, GadgetDef, GameCommand, GameContent, GameState, Hand, ItemId, PlayerState, WeaponDef } from "../contracts";
+import type { FighterState, FoodDef, GadgetDef, GameCommand, GameContent, GameState, Hand, ItemId, PlayerFocus, PlayerState, WeaponDef } from "../contracts";
 import { countOf } from "./views";
 
 /** Darunter wird die Kerze klein, siehe Ereignis `healthLow`. */
@@ -36,6 +36,18 @@ export const gadgetOf = (content: GameContent, id: ItemId | null): GadgetDef | n
 
 /** Mit einer Waffe in der Hand gehört die rechte Taste dem Hilfsmittel. */
 export const usesGadget = (fighter: FighterState | undefined) => fighter !== undefined && fighter.hand !== "tool" && fighter.equipment.gadget !== null;
+
+/**
+ * Was ein Rechtsklick hier tut. Steht dort die Bauvorschau, gilt er ihr, auch wenn das Bild eines Dings daneben noch darüber ragt: Er baut,
+ * oder es steht da, warum nicht. Benutzen geht dann mit E, oder man zeigt genau auf das Ding, denn dort ist nie Platz zum Bauen.
+ */
+export function rightClick({ fighter }: Pick<PlayerState, "fighter">, { aimedObject, nearbyTile, nearbyStorage, targetTile, buildPreview }: RightFocus, isOnPicture: () => boolean): "interact" | "build" {
+  if (usesGadget(fighter)) return "build";
+  if (buildPreview && buildPreview.problem === null) return "build";
+  if (aimedObject || nearbyTile?.isAimed || nearbyStorage?.isAimed) return "interact";
+  return !targetTile && !buildPreview && isOnPicture() ? "interact" : "build";
+}
+type RightFocus = Pick<PlayerFocus, "aimedObject" | "nearbyTile" | "nearbyStorage" | "targetTile" | "buildPreview">;
 
 /** Das stärkste Werkzeug zum Abbauen. `null`: Man hat nur die Hände. */
 export const miningTool = ({ items }: GameContent, { inventory }: PlayerState): ItemId | null =>

@@ -102,6 +102,8 @@ export interface DisplayControls {
   readonly frameRateShown: boolean;
   /** Bildrate klein am Rand ein- oder ausblenden. */
   showFrameRate(shown: boolean): void;
+  /** „Wackeln und Blitze“ aus oder wieder an. Kommt einmal beim Start und danach bei jedem Wechsel. Warnungen und Ansagen bleiben immer. */
+  keepCalm?(isCalm: boolean): void;
 }
 
 /** Was sich einzeln lauter und leiser stellen lässt. `all` gilt für alles zusammen. */

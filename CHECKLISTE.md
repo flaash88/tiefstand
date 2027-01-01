@@ -59,7 +59,7 @@ Diese Liste sorgt dafür, dass nichts Übliches vergessen wird. Sie stammt vom 2
 - [x] Karte mit Bündeln und eigenen Zeichen, Schlafen (F14, M15)
 - [x] Erste gefundene Waffe: das Ruderblatt (F15, M19, K10)
 - [x] Hangklemme und Prallkeil in Lage 7 benutzt, Beuterezepte mit leerem Lager geprüft (K11)
-- [ ] „Musik aus“ neben dem Regler (M17)
+- [x] „Musik aus“ neben dem Regler (M17, M27)
 
 ### Vor dem großen Absenken, von Daniel am 31.12.2026 beschlossen
 
@@ -86,9 +86,9 @@ Diese Liste sorgt dafür, dass nichts Übliches vergessen wird. Sie stammt vom 2
 ### Aus der Prüfung vom 1.1.2027
 
 - [ ] Kein abgeschnittenes Wort und kein verdeckter Kasten ab 1280 × 800, ein Test schaut nach (M26, K15)
-- [ ] Esc öffnet die Pause auch im Gespräch (M27)
-- [ ] Die Seite „Steuerung“ nennt jede Taste (M27)
-- [ ] Mit einem Bauteil in der Hand baut der Rechtsklick (M27)
+- [x] Esc öffnet die Pause auch im Gespräch (M27)
+- [x] Die Seite „Steuerung“ nennt jede Taste (M27)
+- [x] Mit einem Bauteil in der Hand baut der Rechtsklick (M27)
 - [ ] Der erste Pegeldienst kommt nach dem ersten Tauchgang (F20)
 - [ ] Pflanzen und Treibgut wachsen nach (K16)
 - [ ] Belohnung und Tipp beim Kalkrücken (F21, M31)

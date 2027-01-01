@@ -22,6 +22,10 @@ describe("Pixelschrift", () => {
     expect(missingIn(names)).toEqual([]);
     expect(missingIn([...allOf(texts.desk.sections), ...allOf(texts.bag), ...allOf(texts.sluice), ...allOf(texts.pause), ...allOf(texts.desk.places)])).toEqual([]);
   });
+  it("kann alles, was man einer Truhe als Namen gibt", () => {
+    const onKeyboard = Array.from({ length: 95 }, (_, index) => String.fromCodePoint(32 + index)).join("");
+    expect(missingIn([onKeyboard, "äöüßÄÖÜ", "áàâãåéèêíìîóòôúùûñç", "’‘‚“”„«»–—−÷×·…°€§½´", "←↑→↓"])).toEqual([]);
+  });
   it("ergibt eine Schriftdatei mit richtiger Prüfsumme und allen Tabellen", () => {
     const file = buildFont();
     const view = new DataView(file.buffer);

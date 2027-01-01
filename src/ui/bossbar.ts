@@ -2,6 +2,7 @@ import { STEP_SECONDS, type GameHandle, type PixelImage, type PlayerFocus } from
 import { Canvas, hash, mix } from "../art/stilprobe/pixels";
 import texts from "../../content/texte/oberflaeche.json";
 import { createBossWatch, type BossView } from "./bossWatch";
+import type { Calm } from "./calm";
 import { el, setText } from "./dom";
 import { BREAK_SECONDS, EMPTY, INK, LIFE, LOST, LOST_CRUSTED, paintSalt, SALT, SALT_DARK, SALT_LIGHT, shakeAt } from "./lifebars";
 import type { Box } from "./place";
@@ -88,7 +89,7 @@ export interface Bossbar {
 const NAMES: Readonly<Record<string, string>> = texts.bosses;
 
 /** Der große Balken am unteren Rand: Name und Abschnitte. */
-export function createBossbar(game: GameHandle): Bossbar {
+export function createBossbar(game: GameHandle, settings: Pick<Calm, "isOn">): Bossbar {
   const watch = createBossWatch(game.content);
   const name = el("p", "boss-name");
   const canvas = el("canvas", "pixels");
@@ -129,7 +130,7 @@ export function createBossbar(game: GameHandle): Bossbar {
       node.setAttribute("aria-label", NAMES[view.boss] ?? "");
       node.classList.toggle("leaving", view.isLeaving);
       paint(view);
-      canvas.style.translate = `calc(${calm.matches ? 0 : shakeAt(view.secondsSinceHit)} * var(--px)) 0`;
+      canvas.style.translate = `calc(${settings.isOn() ? 0 : shakeAt(view.secondsSinceHit)} * var(--px)) 0`;
     },
   };
 }

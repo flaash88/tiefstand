@@ -7,7 +7,6 @@ import { paintBoat, paintHouse, paintMark, paintPaper, paintSign, pictureOf, pic
 import { dryRows, drawnArea, FIRST_ZOOM, goalText, keepNear, levelLines, marksOf, nextZoom, onSheet, originOf, placeWords, seaAt, signAt, startAt, startZoom, tileAt, zoomAt, type Frame, type Run, type Wording } from "./chartView";
 import type { Compass } from "./compass";
 import { button, dropFocus, el, keepConfirmKeys, keepFocusIn, onTap, setText } from "./dom";
-import { toggleFullscreen } from "./fullscreen";
 import { wholePixels } from "./lettering";
 import { createWheel } from "./mouse";
 import type { Box } from "./place";
@@ -147,7 +146,7 @@ export function createChart(game: GameHandle, compass: Compass, chalk: Chalk, on
     levels,
     chalkPart,
   );
-  const closeButton = button("chart-close", texts.chart.keys.close, el("kbd", "", texts.chart.key), texts.chart.keys.close);
+  const closeButton = button("chart-close", texts.chart.keys.close, el("kbd", "", texts.bag.closeKey), texts.chart.keys.close);
   onTap(closeButton, close);
   const foot = el("footer", "chart-foot", hintsOf(texts.chart.keys.mouse, "by-mouse"), hintsOf(texts.chart.keys.letters, "by-keys"), closeButton);
   const node = el("section", "chart hidden", desk, rail, foot);
@@ -832,7 +831,6 @@ export function createChart(game: GameHandle, compass: Compass, chalk: Chalk, on
       if (picked) choose(picked);
       else if (code === "KeyP") showLevels(!areLevelsShown);
       else if (code === "KeyX" && chalk.drawn()) wipe();
-      else if (code === "KeyF") toggleFullscreen();
       else if (code === "Space") goTo(figure());
       else if (code === "KeyE" || code === "Enter") {
         useKeys(true);
