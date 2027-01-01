@@ -2,6 +2,8 @@
 
 Alle Bilder hier sind montiert. Im Spiel selbst ist noch nichts davon.
 
+Daniel hat Fassung 2 gewählt. Fassung 1, das alte Werkstück, die alte Esse 1 und die rosa Adern gibt es im Malcode nicht mehr. Wer diese Bilder nachbauen will, nimmt den Stand von Commit `ac7c694`. Wie es weitergeht, zeigt `../m39-nachbesserung/`.
+
 | Bild | Zeigt |
 |---|---|
 | `fassung-1.mp4`, `fassung-2.mp4` | Das Schmieden in 1920 × 1080, 20 Bilder in der Sekunde, ohne Ton. `-clip.webp` ist dasselbe in klein und spielt von selbst ab |
