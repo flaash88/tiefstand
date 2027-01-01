@@ -588,6 +588,21 @@ describe("Mehrere", () => {
     expect(most).toBe(3);
   });
 
+  it("zu zweit greifen jeden von beiden bis zu drei an, nicht beide zusammen", () => {
+    const around = (x: number, name: string) => [-2.3, -2.7, 2, 2.5, 3].map((gap, i) => floor(x + gap, { id: `${name}${i}` }));
+    const g = hunt([...around(6, "a"), ...around(24, "b")], HALL, { x: 6, y: 3 }, ["a", "b"]);
+    g.patchPlayer("b", { position: { x: 24, y: 4 } });
+    const most = { a: 0, b: 0, both: 0 };
+    for (let i = 0; i < 240; i++) {
+      g.step();
+      for (const id of ["a", "b"]) g.patchFighter({ health: 100 }, id);
+      const targets = (g.state().actors ?? []).flatMap((actor) => (actor.kind === "stranded" && (actor.action.phase === "announce" || actor.action.phase === "attack") ? [actor.action.target] : []));
+      const [a, b] = ["a", "b"].map((id) => targets.filter((target) => target === id).length) as [number, number];
+      Object.assign(most, { a: Math.max(most.a, a), b: Math.max(most.b, b), both: Math.max(most.both, a + b) });
+    }
+    expect(most).toEqual({ a: 3, b: 3, both: 6 });
+  });
+
   it("nimmt sich den Nächsten vor, und jeder Angriff trifft jeden höchstens einmal", () => {
     const g = hunt([floor(16)], HALL, { x: 13, y: 3 }, ["a", "b"]);
     g.patchPlayer("b", { position: { x: 13.2, y: 4 } });
