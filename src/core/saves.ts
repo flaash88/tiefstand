@@ -43,6 +43,7 @@ import {
   type InventoryState,
   type ItemPlace,
   type ItemStack,
+  type KeptItems,
   type LearnedLesson,
   type LureStoneState,
   type MementoState,
@@ -605,6 +606,7 @@ const checkState = shape<GameState>({
   bosses: orMissing(listOf(isBoss)),
   projectiles: orMissing(listOf(isProjectile)),
   placed: orMissing(listOf(isPlaced)),
+  kept: orMissing(shape<KeptItems>({ storages: texts, drops: texts, items: listOf(shape<ItemStack>(stackFields)) })),
   dialogs: listOf(
     shape<ElementOf<GameState["dialogs"]>>({ dialog: isText, node: isText, startedBy: isText, votes: recordOf(isText) }),
   ),
