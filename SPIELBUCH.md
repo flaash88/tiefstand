@@ -120,6 +120,8 @@ Du lebst auf einer Felsnadel im Meer und senkst es Stufe für Stufe ab. Was eben
 
 **Ein Tag dauert 12 Minuten.** Das hat Daniel nach seinem Test am 28.12.2026 entschieden. Licht, Himmel und Klang ändern sich fließend, die Tagesabschnitte wachsen im gleichen Verhältnis mit.
 
+**Nur am ersten Abend geht die Uhr langsamer,** von 16:30 bis 18 Uhr. So kommt 19 Uhr nach 8 Minuten statt nach 75 Sekunden, und der erste Pegeldienst erst nach dem ersten Tauchgang und dem geleerten Becken (Abschnitt 20). Die Zahl steht in `content/spielwerte.json`.
+
 An vier Fragen messen wir das auch in späteren Stufen: Schafft man einen Ausflug samt Heimweg an einem Tag? Freut man sich auf 19 Uhr, oder stört es? Ist die Nacht lang genug, um schön zu sein, und kurz genug, um nicht zu nerven? Hat man Zeit, den Bewohnern zuzusehen?
 
 Damit das Testen nichts anderes verschiebt, hängen Kampf, Luft und Essen an Minuten, nur Garten, Funk, Tagesabläufe und Wetter an Spieltagen.
@@ -606,11 +608,11 @@ Bett, Tisch, Stuhl, Bank, Regal, Teppich, Vorhang, Bild, Ofen, Kessel, Blumenkas
 
 - **Jeder Angriff kündigt sich an:** mindestens 0,4 Sekunden, mit Haltung, Ton und einem hellen Rand. Wer aufpasst, wird nie unfair getroffen.
 - **Ausweichen:** kurzer Satz über 3 Felder, 0,3 Sekunden unverwundbar, danach 0,8 Sekunden Pause. Man kommt durch Gegner hindurch, nicht durch Wände, und fällt nicht von Kanten. Keine Ausdaueranzeige.
-- **Wucht:** Treffer halten das Bild für 0,05 Sekunden an, dazu Splitter, Rückstoß, ein Ton je Panzerung. Stillstand, Rückstoß und Splitter beginnen im selben Bild. Der letzte Treffer wirkt doppelt so stark. Ein Schlag hält das Bild nur einmal an, egal wie viele er trifft, und im Koop nur bei dem, der schlägt. Man sieht, ob ein Treffer sitzt: An der Kruste staubt es nur, und die Harpune prallt ab und überschlägt sich. Ohne Kruste spritzt es. **An der Schwachstelle** springt um den Treffer zusätzlich eine helle Schale auf, am Tag wie in der Nacht, und er klingt offen und hell. Auf der Kruste fehlt beides.
+- **Wucht:** Treffer halten das Bild kurz an, dazu Splitter, Rückstoß, ein Ton je Panzerung. Je schwerer der Schlag, desto länger: Haken und Harpune 0,05 Sekunden, der Hammer und der Gegenschlag mit dem Ruderblatt 0,125, der letzte Treffer 0,17, mit dem Hammer 0,2. Was abprallt, hält nur 0,05 an. Stillstand, Rückstoß und Splitter beginnen im selben Bild. Ein Schlag hält das Bild nur einmal an, egal wie viele er trifft, und im Koop nur bei dem, der schlägt. Man sieht, ob ein Treffer sitzt: An der Kruste staubt es nur, und die Harpune prallt ab und überschlägt sich. Ohne Kruste spritzt es. **An der Schwachstelle** springt um den Treffer zusätzlich eine helle Schale auf, am Tag wie in der Nacht, und er klingt offen und hell. Auf der Kruste fehlt beides.
 - **Gefahr leuchtet:** Was einen Angriff anzeigt oder treffen kann, dunkeln Nacht und Nebel nicht ab.
-- **Höchstens drei Gegner** greifen gleichzeitig an, alle anderen lauern.
+- **Höchstens drei Gegner** greifen dieselbe Figur gleichzeitig an, alle anderen lauern. Zu zweit zählt das für jeden einzeln.
 - **Nichts trifft aus dem Nichts:** Kein Gegner beginnt einen Angriff von weiter weg, als der kleinste Bildschirm zeigt. Fliegt doch etwas von außen herein, leuchtet vorher der Rand in dieser Richtung. Verdeckt ein offenes Fenster die Welt, etwa die Tasche, leuchtet stattdessen dessen Kante.
-- **Nach einem Treffer** ist man 0,6 Sekunden sicher.
+- **Nach einem Treffer** ist man 0,6 Sekunden sicher. **Eine Ansage trifft jeden höchstens einmal:** Kommt aus ihr noch etwas nach, hält die Schonfrist, bis auch das vorbei ist.
 - **Das Besondere: Wasser als Waffe.** Wer verkrustet ist, schluckt die Hälfte des Schadens. Es gibt zwei Wege hindurch:
 
   | | Nass machen | Salzhammer |
@@ -1008,7 +1010,7 @@ Zwei Spieler, Geschwister. Alles aus `KONZEPT.md` gilt. Jeder spielt seine eigen
 | Luft | +50 % | normal | normal |
 | Bündel | alles behalten | wie beschrieben | alles Material fällt |
 
-Jederzeit umstellbar, ohne Kommentar des Spiels. Dazu: Schriftgröße in drei Stufen, Wackeln und Blitze aus, Farben für Farbfehlsichtige, alle Tasten belegbar, Untertitel für Geräusche, stärkerer Kontrast, Ton in fünf Reglern (Gesamt, Musik, Geräusche, Funk, Stimmen), dazu „leise Nacht“ ohne laute Spitzen. **Größe der Anzeige:** klein, normal und groß. Sie gilt für alle Fenster und Anzeigen, gehört zum Gerät und nicht zum Spielstand, und Bilder bleiben dabei scharf. In kleinen Fenstern wächst „groß“ nur so weit, wie Platz ist. **Weiterschlagen durch Halten** für alle, die nicht schnell klicken können, der schwere Angriff liegt dann auf einer eigenen Taste. **Gespräche und Funk nachlesen** kann man im Pausenmenü, das Neueste oben, samt den eigenen Antworten. Wer nach langer Pause weiterspielt, bekommt auf Wunsch drei Sätze: „Was bisher geschah.“ Große Tiere lassen sich weniger unheimlich zeigen. Im Prototyp genügt ein Gesamtregler, die übrigen kommen im Feinschliff.
+Jederzeit umstellbar, ohne Kommentar des Spiels. Dazu: Schriftgröße in drei Stufen, Wackeln und Blitze aus (ohne eigene Wahl gilt die Einstellung des Betriebssystems, Warnungen vor Angriffen bleiben gleich gut sichtbar), Farben für Farbfehlsichtige, alle Tasten belegbar, Untertitel für Geräusche, stärkerer Kontrast, Ton in fünf Reglern (Gesamt, Musik, Geräusche, Funk, Stimmen), dazu „leise Nacht“ ohne laute Spitzen. **Größe der Anzeige:** klein, normal und groß. Sie gilt für alle Fenster und Anzeigen, gehört zum Gerät und nicht zum Spielstand, und Bilder bleiben dabei scharf. In kleinen Fenstern wächst „groß“ nur so weit, wie Platz ist. **Weiterschlagen durch Halten** für alle, die nicht schnell klicken können, der schwere Angriff liegt dann auf einer eigenen Taste. **Gespräche und Funk nachlesen** kann man im Pausenmenü, das Neueste oben, samt den eigenen Antworten. Wer nach langer Pause weiterspielt, bekommt auf Wunsch drei Sätze: „Was bisher geschah.“ Große Tiere lassen sich weniger unheimlich zeigen. Im Prototyp genügt ein Gesamtregler, die übrigen kommen im Feinschliff.
 
 ## 18. Aussehen
 
@@ -1082,7 +1084,7 @@ Die ersten zehn Minuten erklären alles, ohne etwas zu erklären:
 3. Der erste Tauchgang ist kurz, hell und ungefährlich: durch **Eddas Becken** am Hafen.
 4. **In Minute 5 bis 8 dreht man selbst am Handrad.** Das Becken läuft leer, und man geht zu Fuß, wo man eben geschwommen ist. Unten liegt etwas, das man vorher nicht gesehen hat, und ein kleines, harmloses Tier zappelt im Trockenen. Man kann das Becken wieder füllen, so oft man will. Klein und nah, ohne Kamerafahrt: Der große Ausblick gehört der ersten Schleuse. Die sieht man von hier aus in der Ferne.
    Sinkt später das Meer, kommt kein Wasser mehr nach. War das Becken voll, bleibt es ein Tümpel, sonst füllt es der Regen.
-5. Um 19 Uhr der Pegeldienst. Danach will man wissen, wer da spricht.
+5. Um 19 Uhr, nach 8 Minuten, der Pegeldienst. Danach will man wissen, wer da spricht.
 6. Den ersten Gegner trifft man erst nach dem ersten Absenken.
 
 ## 21. Was es bewusst nicht gibt

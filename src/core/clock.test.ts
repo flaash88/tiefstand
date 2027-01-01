@@ -6,6 +6,32 @@ import { testGame } from "./testGame";
 /** Ein Tag dauert im Test 600 Sekunden, eine Stunde also 25. Es beginnt um 17 Uhr. */
 const game = (extra: Partial<GameContent> = {}) => testGame(testContent(testMap(["...", "###"], { x: 1, y: 0 }), extra));
 
+describe("Am ersten Abend", () => {
+  /** Eine Stunde dauert sonst 25 Sekunden. Hier braucht die Uhr von 17 bis 18:30 Uhr 200 statt 37,5. */
+  const slowly = () => {
+    const base = testContent(testMap(["...", "###"], { x: 1, y: 0 }));
+    return testGame({ ...base, tuning: { ...base.tuning, time: { ...base.tuning.time, firstEvening: { until: 1110, seconds: 200 } } } });
+  };
+  const minuteAfter = (g: ReturnType<typeof slowly>, seconds: number) => {
+    g.run(seconds);
+    return g.state().clock.minuteOfDay;
+  };
+
+  it("läuft die Uhr langsamer und danach wie an jedem Tag", () => {
+    const g = slowly();
+    expect(minuteAfter(g, 100)).toBeCloseTo(1065);
+    expect(minuteAfter(g, 100)).toBeCloseTo(1110);
+    expect(minuteAfter(g, 12.6)).toBeCloseTo(1140, 0);
+    expect(g.heard("hourStruck").map(({ hour }) => hour)).toEqual([18, 19]);
+  });
+
+  it("am zweiten Tag merkt man nichts mehr davon, auch nicht in einem alten Spielstand", () => {
+    const g = slowly();
+    g.patch({ clock: { day: 2, minuteOfDay: 1020 } });
+    expect(minuteAfter(g, 25)).toBeCloseTo(1080);
+  });
+});
+
 describe("Tageszeit", () => {
   it("läuft mit der Simulation und meldet jede volle Stunde einmal", () => {
     const g = game();

@@ -205,6 +205,21 @@ describe("Angriffe", () => {
   });
 });
 
+describe("Eine Ansage", () => {
+  it.each([[0, "sweep", 5], [0, "hammer", 5], [1, "roll", 1], [2, "pinch", 2]] as const)("trifft höchstens einmal, auch wer dranbleibt (Abschnitt %i, %s)", (section, attack, gap) => {
+    const f = bossFight({ def: only(section, attack) });
+    f.enter(section, { pauseSeconds: 0 });
+    const stay = () => f.stand(f.boss().position.x - gap);
+    stay();
+    f.runUntil(() => f.heard("bossAnnounced").length === 1);
+    f.runUntil(() => {
+      stay();
+      return f.heard("bossAnnounced").length === 2;
+    });
+    expect(f.heard("playerHurt")).toHaveLength(1);
+  });
+});
+
 describe("Steine", () => {
   const underHammer = () => {
     const f = bossFight({ def: only(0, "hammer") });
@@ -227,6 +242,49 @@ describe("Steine", () => {
     expect(f.heard("rockLanded")).toHaveLength(3);
     expect(f.heard("playerHurt")).toMatchObject([{ damage: 18 }]);
     expect(f.boss().rocks).toEqual([]);
+  });
+
+  it("treffen nicht noch einmal, wen schon der Schlag erwischt hat, egal wie lange sie fallen", () => {
+    for (const fallSeconds of [0.5, 1, 1.6]) {
+      const f = bossFight({ def: only(0, "hammer", { rocks: { damage: 18, fallSeconds, width: 1.2, spread: 4 } }) });
+      f.enter(0, { pauseSeconds: 0 });
+      f.stand(33);
+      f.runUntil(() => f.heard("playerHurt").length > 0);
+      // Der Stoß wirft sie weg, aber sie läuft gleich wieder darunter.
+      f.run(0.3);
+      f.stand(33);
+      f.runUntil(() => f.heard("rockLanded").length === 3);
+      expect(f.heard("playerHurt")).toMatchObject([{ damage: 35 }]);
+      // Danach ist sie gleich wieder zu treffen.
+      f.run(0.2);
+      expect(f.fighter().graceSeconds).toBe(0);
+    }
+  });
+
+  it("treffen zu zweit trotzdem, wer dem Schlag entkommen ist", () => {
+    const f = bossFight({ def: only(0, "hammer"), ids: ["a", "b"] });
+    f.enter(0, { pauseSeconds: 0 });
+    f.stand(33);
+    f.stand(20, "b");
+    f.runUntil(() => f.heard("rockLoosened").length > 0);
+    f.runUntil(() => f.heard("rockLanded").length === 3);
+    expect(f.heard("playerHurt").map(({ player, damage }) => [player, damage])).toEqual([["a", 35], ["b", 18]]);
+  });
+
+  it("treffen nicht doch noch, wer einen davon abfängt, auch wenn zwei zugleich auf einen fallen", () => {
+    const f = underHammer();
+    f.give("a", { oar: 1 });
+    f.command("a", { type: "equip", item: "oar" });
+    f.command("a", { type: "takeInHand", hand: "melee" });
+    const [rock] = f.boss().rocks;
+    const both = [rock!, { ...rock!, x: rock!.x + 0.5 }].map((falling) => ({ ...falling, secondsLeft: 0.01 }));
+    f.patch({ bosses: [{ ...f.boss(), rocks: both }] });
+    f.stand(rock!.x);
+    f.patchFighter({ action: { kind: "attack", weapon: "oar", phase: "strike", heavy: true, elapsedSeconds: 0, aim: { x: 1, y: 0 }, struck: [] } });
+    f.run(0.05, { a: { mine: true, aim: { x: 38, y: 10 } } });
+    expect(f.heard("rockLanded")).toHaveLength(2);
+    expect(f.heard("attackCaught")).toHaveLength(1);
+    expect(f.heard("playerHurt")).toHaveLength(0);
   });
 
   it("treffen nicht, wer zur Seite geht", () => {

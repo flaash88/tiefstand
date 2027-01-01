@@ -29,7 +29,8 @@ function openAt(minute: number, repairedFor: number, hurried: readonly number[] 
   const g = testGame(content);
   const [lead, total] = [Math.max(repairedFor, 1) + 14, loweringSeconds + 80];
   const start = minute - (lead / content.tuning.time.dayLengthSeconds) * 1440;
-  g.patch({ clock: { day: 1, minuteOfDay: start } });
+  // Am ersten Abend geht die Uhr langsamer, die Abstände hier gelten für jeden anderen Tag.
+  g.patch({ clock: { day: 2, minuteOfDay: start } });
   const queue = createQueue(sea);
   const begun: Record<string, number> = {};
   const later = <T,>(list: readonly T[], item: T) => [...list, item];
