@@ -91,7 +91,8 @@
     "level": "Pegel",
     "bag": "Tasche",
     "health": "Leben",
-    "healthOf": "{now} von {max}"
+    "healthOf": "{now} von {max}",
+    "rest": { "sign": "…", "title": "Noch mehr", "where": "Der Rest steht in der Tasche." }
   },
   "intro": {
     "skip": "Überspringen",

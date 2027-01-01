@@ -5,6 +5,10 @@
  */
 
 #ui { --desk-width: min(512px, calc(var(--vw) / 2 - 66px)); }
+/* In „Klein“ werden Pixelschrift und Bilder weniger kleiner als der Rest. Den Platz dafür bekommt das Fenster dazu. */
+@media (max-width: 1699px), (max-height: 899px) {
+  #ui[data-size="small"] { --desk-width: min(552px, calc(var(--vw) / 2 - 66px)); }
+}
 /* Was hier drin obenauf liegt, bleibt in diesem Fenster und legt sich nie über das Menü. */
 .desk {
   isolation: isolate;
@@ -31,13 +35,13 @@
 .desk.on-left { right: auto; left: calc(var(--left) + 2px); }
 #ui.desk-left :is(.quests, .level) { visibility: hidden; }
 #ui[data-controls="touch"] .desk { display: none; }
-.desk kbd { font-size: 10px; }
+.desk kbd { padding: 0 4px; }
 /* Mit den Tasten gewählt: Die Linie liegt dort, wo auch der Rahmen liegt. Weiter außen schnitten die rollenden Teile sie ab. */
 #ui .desk button:focus-visible { outline-width: var(--px); outline-offset: 0; }
 /* Auf einem gelben Rahmen sähe man die gelbe Linie nicht. */
 #ui .desk :is(.in-hand, .make.ready):focus-visible { outline-color: var(--salt); }
 
-.desk header { align-items: center; gap: 10px; }
+.desk header { align-items: center; gap: 8px; }
 .stage { display: contents; }
 .desk .page { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; padding: 4px 6px 6px; }
 /* Hier rollen nur Liste und Beschreibung, der Verlauf unten läge über dem Text. */
@@ -48,13 +52,13 @@
 #ui .desk-tab[aria-selected="true"] { color: var(--salt); box-shadow: inset 0 calc(-1 * var(--px)) 0 var(--brass); }
 .desk-tab[aria-selected="true"] kbd { display: none; }
 .desk-tab kbd { position: static; }
-#ui .side .leave { flex: none; display: flex; gap: 6px; width: auto; height: 26px; padding: 0 2px; font-size: var(--small); background: none; box-shadow: none; }
+#ui .side .leave { flex: none; display: flex; gap: 6px; width: auto; height: max(26px, var(--click)); padding: 0 2px; font-size: var(--small); background: none; box-shadow: none; }
 #ui .side .leave:is(:hover, :focus-visible) { box-shadow: var(--edge); }
 .side .leave kbd { position: static; }
 #ui .side .leave .pixels { display: none; }
 .desk .sign { --dot: var(--p2); flex: none; }
 
-.finder { flex: 1; min-width: 0; margin-left: auto; max-width: 230px; display: flex; align-items: center; gap: 7px; height: 28px; padding: 0 7px; background: #07161f; box-shadow: 0 0 0 2px var(--line-dim); pointer-events: auto; cursor: text; }
+.finder { flex: 1; min-width: 0; margin-left: auto; max-width: 230px; display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 6px; background: #07161f; box-shadow: 0 0 0 2px var(--line-dim); pointer-events: auto; cursor: text; }
 .finder:focus-within { box-shadow: 0 0 0 2px var(--salt); }
 .finder:focus-within kbd { visibility: hidden; }
 #ui .search { all: unset; flex: 1; min-width: 0; height: 100%; color: var(--salt); font: inherit; cursor: text; user-select: text; -webkit-user-select: text; }
@@ -68,9 +72,9 @@
 /* ---- Liste ---- */
 
 .shelf { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
-.filters { flex: none; display: flex; gap: 2px; padding: 3px 6px 8px 3px; }
+.filters { flex: none; display: flex; flex-wrap: wrap; gap: 2px; padding: 3px 6px 8px 3px; }
 #ui .filters.hidden { display: none; }
-#ui .filter { flex: 0 1 28px; min-width: 0; height: 26px; display: grid; place-items: center; cursor: pointer; }
+#ui .filter { flex: none; width: max(28px, var(--click)); height: max(26px, var(--click)); display: grid; place-items: center; cursor: pointer; }
 #ui .filter:hover { background: var(--ink-soft); }
 #ui .filter[aria-pressed="true"] { --frame: var(--salt); background: var(--picked); box-shadow: var(--edge); }
 #ui .filter[aria-pressed="true"] .off, #ui .filter:not([aria-pressed="true"]) .on { display: none; }
@@ -114,7 +118,7 @@
 /* Klein stehen Stern und Nadel in der letzten Zeile daneben, ohne Worte. */
 .marks { position: relative; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 2px 10px; margin-top: -29px; pointer-events: none; }
 .marks .word { display: none; }
-#ui :is(.star, .pin) { display: flex; align-items: center; gap: 6px; min-height: 24px; font-size: var(--small); color: var(--salt-dim); }
+#ui :is(.star, .pin) { display: flex; align-items: center; gap: 6px; min-height: var(--click); font-size: var(--small); color: var(--salt-dim); }
 #ui :is(.star, .pin)[aria-pressed="true"] { color: var(--salt); }
 #ui .pin.hidden, #ui .pin[aria-pressed="true"] .off, #ui .pin:not([aria-pressed="true"]) .on { display: none; }
 
@@ -143,9 +147,9 @@
 /* ---- Bausteine der rechten Seite ---- */
 
 #ui .desk h2.part { display: flex; align-items: center; gap: 8px; margin: 0 0 5px; }
-.part span { flex: 1; }
-.part em { font-style: normal; font-weight: 500; color: var(--salt-dim); }
-.part kbd { position: static; flex: none; }
+.desk .part span { flex: 1; }
+.desk .part em { font-style: normal; font-weight: 500; color: var(--salt-dim); }
+.desk .part kbd { position: static; flex: none; }
 .desk small { font-size: calc(var(--small) - 1px); line-height: 1.25; color: var(--salt-dim); overflow-wrap: anywhere; }
 .line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
 .piece { display: flex; align-items: center; gap: 6px; font-size: var(--small); }
@@ -179,7 +183,7 @@
 
 .amounts-of { display: flex; align-items: center; gap: 3px; }
 .amounts-of kbd { position: static; }
-#ui .amount-of { min-height: 26px; padding: 0 6px; white-space: nowrap; font-weight: 600; color: var(--salt-dim); background: var(--panel); }
+#ui .amount-of { min-width: var(--click); min-height: max(26px, var(--click)); padding: 0 6px; white-space: nowrap; font-weight: 600; color: var(--salt-dim); background: var(--panel); }
 #ui :is(.amount-of, .sort)[aria-pressed="true"] { color: var(--salt); background: var(--picked); font-weight: 700; }
 #ui :is(.amount-of, .sort):hover:not([aria-pressed="true"]) { background: var(--ink-soft); }
 
@@ -201,12 +205,13 @@
 .station > span { display: grid; min-width: 0; }
 .station strong { font-size: 12px; font-weight: 600; line-height: 1.15; }
 .station .line { flex-wrap: nowrap; gap: 2px; white-space: nowrap; }
-.station .line b { font-size: 11.5px; margin-right: 2px; }
+.station .line b { font-size: 12px; margin-right: 2px; }
 .station .line .picture { --dot: var(--p1); }
 #ui .station.open { --frame: var(--line-dim); background: transparent; }
 .station.open > .picture { opacity: 0.55; }
 #ui .station.wanted { --frame: var(--salt); }
 #ui .station[aria-pressed="true"] { --frame: var(--salt); background: var(--picked); }
+.station.later { white-space: nowrap; }
 #ui .station.later { --frame: #1d3a47; background: transparent; pointer-events: auto; }
 
 /* ---- Die eigene Figur ---- */
@@ -214,7 +219,7 @@
 .who { flex: none; display: grid; grid-template-columns: 42px minmax(0, 1fr) 42px; gap: 6px 4px; padding: 3px 3px 0; }
 .flank { display: grid; gap: 6px; justify-items: center; align-content: space-between; }
 .slot-of { display: grid; justify-items: center; gap: 5px; }
-.desk .slot-of small { font-size: 11.5px; line-height: 1; overflow-wrap: normal; }
+.desk .slot-of small { font-size: 12px; line-height: 1; overflow-wrap: normal; }
 .stand { --frame: var(--line-dim); position: relative; overflow: hidden; margin: 3px; background: linear-gradient(#1d4a59 0 34%, #245a66 34% 62%, #2f6d72 62%); box-shadow: var(--edge); }
 /* Ihr Bild ist breiter als der Rahmen, was übersteht, ist leer. Sie steht etwas links, damit vor ihr auch der Hammer Platz hat. */
 .stand .me { --dot: var(--p2); position: absolute; z-index: 1; left: calc(50% - 43 * var(--dot)); bottom: 9px; }
@@ -223,7 +228,7 @@
 .numbers-of b { color: var(--salt); font-size: 14px; }
 .sorting { flex: none; display: flex; align-items: center; gap: 4px; margin: 7px 0 4px; padding: 5px 0; border: solid #1d3a47; border-width: 2px 0; }
 .sorting kbd { position: static; }
-#ui .sort { min-height: 22px; padding: 0 6px; color: var(--salt-dim); }
+#ui .sort { min-height: var(--click); padding: 0 6px; color: var(--salt-dim); }
 .soon { flex: none; margin-top: auto; padding: 8px 6px 0 4px; border-top: 2px solid #1d3a47; }
 #ui .soon.hidden, #ui .soon .hidden { display: none; }
 .pegs { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 3px; max-width: 52px; }
@@ -277,8 +282,10 @@
 #ui .chest-name { all: unset; flex: 1; min-width: 0; height: 28px; padding: 0 4px; font: 400 var(--t2)/1 var(--pixel); color: var(--salt); border-bottom: 2px solid var(--line-dim); cursor: text; pointer-events: auto; user-select: text; -webkit-user-select: text; }
 #ui .chest-name:focus { border-color: var(--salt); }
 #ui .chest-name::placeholder { color: var(--salt); opacity: 1; }
-.swatches { flex: none; display: flex; gap: 9px; }
-#ui .swatch { --frame: var(--line-dim); width: 18px; height: 18px; min-height: 0; background: var(--paint); box-shadow: var(--edge); }
+.swatches { flex: none; display: flex; gap: max(9px, calc(var(--click) - 18px)); }
+#ui .swatch { --frame: var(--line-dim); position: relative; width: 18px; height: 18px; min-height: 0; background: var(--paint); box-shadow: var(--edge); }
+/* Klein zu sehen und trotzdem leicht zu treffen. So bleibt der Platz dem Namen. */
+.swatch::after { content: ""; position: absolute; inset: calc((18px - var(--click)) / 2); }
 #ui .swatch[aria-pressed="true"] { --frame: var(--salt); }
 .chest .workspace { --gap: 20px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .chest-side { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
@@ -296,7 +303,10 @@
 /* ---- Ziehen ---- */
 
 /* Sonst fiele, was in einer Lücke landet, durch die Leiste in die Welt. */
-html.dragging .hotbar { pointer-events: auto; }
+html.dragging :is(.belt, .plate) { pointer-events: auto; }
+/* Auch der Abstand zu den Schildern daneben gehört dazu. */
+.belt { position: relative; }
+.belt::before { content: ""; position: absolute; inset: 0 -17px; }
 
 .carried-along { position: absolute; left: 0; top: 0; z-index: 9; pointer-events: none; filter: drop-shadow(0 6px 0 rgb(0 0 0 / 0.35)); }
 html.dragging .tooltip { display: none; }
@@ -327,7 +337,7 @@ html.dragging #ui button:hover { filter: none; }
 #ui[data-tight] .who { row-gap: 3px; }
 #ui[data-tight] .slot-of { gap: 3px; }
 #ui[data-tight] .sorting { margin: 4px 0 3px; padding: 3px 0; }
-#ui[data-tight] .carrying .values { --label: 56px; font-size: 11.5px; }
+#ui[data-tight] .carrying .values { --label: 56px; font-size: 12px; }
 #ui[data-tight] .carrying .value { grid-template-columns: var(--label) minmax(10px, 1fr) auto minmax(var(--unit), auto); gap: 4px; }
 #ui[data-tight] .detail .about { gap: 10px; }
 #ui[data-tight] .desk .make { height: 32px; }
@@ -343,7 +353,6 @@ html.dragging #ui button:hover { filter: none; }
   #ui { --desk-width: min(660px, calc(var(--vw) / 2 - 66px)); }
   .desk { --name: 16px; --list: 236px; --row: 44px; --gap: 22px; --cell: 58px; --small: 14px; --icon: var(--p3); max-height: min(680px, calc(var(--vh) - var(--top) - var(--bottom) - 156px)); padding: 16px 20px 14px 36px; }
   .desk-tabs { gap: 18px; }
-  .desk kbd { font-size: 11px; }
   .finder { height: 30px; }
   .desk .scale-line { margin: 10px 0 14px; }
   .desk:not(.chest) { height: min(680px, calc(var(--vh) - var(--top) - var(--bottom) - 156px)); }
@@ -372,7 +381,7 @@ html.dragging #ui button:hover { filter: none; }
   .desk .slot-of small { font-size: 12.5px; }
   .numbers-of b { font-size: 16px; }
   .sorting { margin: 10px 0 6px; }
-  #ui .sort { min-height: 26px; padding: 0 9px; }
+  #ui .sort { min-height: max(26px, var(--click)); padding: 0 9px; }
   #ui .amount-of { min-height: 30px; padding: 0 9px; font-size: 15px; }
   .pegs i { width: 9px; height: 9px; }
   #ui .desk .make { height: 45px; }
