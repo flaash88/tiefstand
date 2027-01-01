@@ -26,7 +26,7 @@ import { distanceTo, isLayerInView } from "./decor";
 import type { Painter, Urgency } from "./painter";
 import { createParticles } from "./particles";
 import { createPhases, type Phases } from "./phases";
-import { isSceneryShown, looksThatWay, placeScenery, sceneryOf } from "./scenery";
+import { basinOf, isSceneryShown, looksThatWay, placeScenery, sceneryOf, sinkWith } from "./scenery";
 import { type BlockVersions, coversRow, dryLine, sliceBlock } from "./split";
 import { areaOfBlocks, patchAt, readTerrain, type Terrain } from "./terrain";
 
@@ -335,9 +335,12 @@ export class Landscape {
         isNear && allHold(state, def.when, null) && isSceneryShown(def, state.water.surfaceY, world) && looksThatWay(def, state, this.content.map.objects),
       );
       if (!image.visible) continue;
-      image.setPosition(x, y);
-      const key = `scenery-${def.id}-${Math.floor(seconds * (def.framesPerSecond ?? 0)) % frames}`;
+      const basin = basinOf(def, state, this.content.map.objects, world);
+      const frame = def.basin?.shows === "turn" ? Math.round((basin?.share ?? 0) * (frames - 1)) : Math.floor(seconds * (def.framesPerSecond ?? 0)) % frames;
+      const key = `scenery-${def.id}-${frame}`;
       if (image.texture.key !== key) image.setTexture(key);
+      const { down, visible } = basin && def.basin?.shows === "surface" ? sinkWith(basin.drop, image.height, this.snap) : { down: 0, visible: image.height };
+      image.setPosition(x, y + down).setCrop(0, 0, image.width, visible);
     }
   }
 
