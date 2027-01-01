@@ -1,0 +1,35 @@
+import sys
+sys.path.insert(0, "./scripts")
+from lib2 import *
+size = sys.argv[1] if len(sys.argv) > 1 else "fhd"
+s = Session(size)
+t0 = time.time()
+s.page.wait_for_selector("#ui .start.listed", timeout=20000); t_listed = time.time() - t0
+nav = s.js("() => { const n = performance.getEntriesByType('navigation')[0]; return {dcl: Math.round(n.domContentLoadedEventEnd), load: Math.round(n.loadEventEnd), res: performance.getEntriesByType('resource').map(r => [r.name.split('/').pop(), r.transferSize, r.decodedBodySize])}; }")
+print("start screen listed after", round(t_listed, 2), "s;", nav)
+s.wait(1500)
+t1 = time.time(); s.key("Enter")
+s.page.wait_for_function("() => document.getElementById('ui').classList.contains('opening') && !document.getElementById('ui').classList.contains('no-world')", timeout=60000)
+print("new game: world shown (intro can start) after", round(time.time() - t1, 2), "s")
+s.key("Escape"); s.wait(2500)
+s.js("""() => { window.__f = []; let last = performance.now(); const tick = (now) => { window.__f.push(now - last); last = now; requestAnimationFrame(tick); }; requestAnimationFrame(tick); }""")
+s.key("F3")
+def sample(label):
+    f = s.js("() => { const f = window.__f.splice(0); f.sort((a, b) => a - b); const n = f.length; return n ? {n, avg: +(f.reduce((a, b) => a + b, 0) / n).toFixed(1), p50: +f[Math.floor(n * .5)].toFixed(1), p95: +f[Math.floor(n * .95)].toFixed(1), p99: +f[Math.floor(n * .99)].toFixed(1), max: +f[n - 1].toFixed(1), over50: f.filter(x => x > 50).length} : null; }")
+    mem = s.js("() => performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null")
+    dom = s.js("() => document.getElementById('ui').querySelectorAll('*').length")
+    fps = s.js("() => [...document.querySelectorAll('#game div')].map(d => d.textContent).join('')")
+    print(f"{label:28s} frames {f} | heap {mem} MB | ui nodes {dom} | F3: {fps}")
+s.wait(5000); sample("idle in house 5s")
+s.page.keyboard.down("a"); s.wait(6000); s.page.keyboard.up("a"); sample("walk left / into sea 6s")
+s.page.keyboard.down("s"); s.wait(8000); s.page.keyboard.up("s"); sample("dive 8s")
+s.page.keyboard.down("a"); s.wait(8000); s.page.keyboard.up("a"); sample("swim left 8s")
+s.page.keyboard.down("w"); s.wait(6000); s.page.keyboard.up("w"); sample("surface 6s")
+s.page.keyboard.down("d"); s.wait(20000); s.page.keyboard.up("d"); sample("swim right 20s")
+s.key("c"); s.wait(5000); sample("desk open 5s"); s.key("c")
+s.key("m"); s.wait(5000); sample("chart open 5s"); s.key("m")
+for i in range(6):
+    s.page.keyboard.down("d" if i % 2 == 0 else "a"); s.wait(15000); s.page.keyboard.up("d" if i % 2 == 0 else "a"); sample(f"roam {i} 15s")
+print("console", [c for c in s.console if "ReadPixels" not in c[1]][:5])
+s.shot("170_perf_end")
+s.close()
