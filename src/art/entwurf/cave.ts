@@ -65,18 +65,22 @@ function bandAt(x: number, y: number): number {
   return (hash(layer, 0, 2003) - 0.5) * 0.2 + (within < 0.16 ? -0.13 : within > 0.84 ? 0.07 : 0);
 }
 
+/** Die Mitten aller Felder mit einer Ader, in Bildpunkten. Am Rand eines mehr, damit sie dort nicht abbrechen. */
+function sparTiles(ground: Relief): readonly Vec2[] {
+  const centers: Vec2[] = [];
+  for (let y = -TILE_SIZE / 2; y < CAVE_HEIGHT + TILE_SIZE; y += TILE_SIZE) {
+    for (let x = -TILE_SIZE / 2; x < CAVE_WIDTH + TILE_SIZE; x += TILE_SIZE) if (ground.tileAt(x, y) === "spar") centers.push({ x, y });
+  }
+  return centers;
+}
+
 /** Abstand zur nächsten Ader in der Karte, 0 mitten in ihr, rund 0,7 am Rand ihres Felds. */
-function veinAt(ground: Relief, x: number, y: number): number {
+function veinAt(tiles: readonly Vec2[], x: number, y: number): number {
   let nearest = Infinity;
-  const [column, row] = [Math.floor(x / TILE_SIZE), Math.floor(y / TILE_SIZE)];
-  for (let dy = -2; dy <= 2; dy++) {
-    for (let dx = -2; dx <= 2; dx++) {
-      const [cx, cy] = [(column + dx + 0.5) * TILE_SIZE, (row + dy + 0.5) * TILE_SIZE];
-      if (ground.tileAt(cx, cy) !== "spar") continue;
-      // Quadrat mit weichen Ecken. Nebeneinander liegende Felder gehen ohne Naht ineinander über.
-      const [ax, ay] = [Math.max(0, Math.abs(x + 0.5 - cx) - 3) / 7, Math.max(0, Math.abs(y + 0.5 - cy) - 3) / 7];
-      nearest = Math.min(nearest, Math.hypot(ax, ay));
-    }
+  for (const tile of tiles) {
+    // Quadrat mit weichen Ecken. Nebeneinander liegende Felder gehen ohne Naht ineinander über.
+    const [ax, ay] = [Math.max(0, Math.abs(x + 0.5 - tile.x) - 3) / 7, Math.max(0, Math.abs(y + 0.5 - tile.y) - 3) / 7];
+    if (ax < nearest && ay < nearest) nearest = Math.min(nearest, Math.sqrt(ax * ax + ay * ay));
   }
   return nearest;
 }
@@ -93,16 +97,14 @@ const GRID = 7.5;
  * Was an dieser Stelle vom Spat zu sehen ist, `null` für gewöhnlichen Fels. Kantige Kristalle stecken einzeln im Kalk, in der Mitte
  * des Felds groß und dicht, nach außen kleiner, am Ende bleibt nur ein Riss.
  */
-function sparFor(ground: Relief, x: number, y: number): SparCell | null {
-  if (!ground.isSolid(x, y)) return null;
-  const far = veinAt(ground, x, y);
+function sparFor(tiles: readonly Vec2[], x: number, y: number, far: number): SparCell | null {
   if (far > 2.1) return null;
   const [column, row] = [Math.floor(x / GRID), Math.floor(y / GRID)];
   let best: { readonly gap: number; readonly u: number; readonly v: number; readonly size: number; readonly id: number } | null = null;
   for (let j = row - 1; j <= row + 1; j++) {
     for (let i = column - 1; i <= column + 1; i++) {
       const [cx, cy] = [(i + 0.2 + 0.6 * hash(i, j, 2011)) * GRID, (j + 0.2 + 0.6 * hash(i, j, 2012)) * GRID];
-      const reach = veinAt(ground, cx, cy);
+      const reach = veinAt(tiles, cx, cy);
       const size = (2.3 + hash(i, j, 2013) * 2.5) * (reach < 0.6 ? 1 : 1 - (reach - 0.6) / 1.3);
       if (size < 1.2) continue;
       // Alle liegen ungefähr gleich schräg, wie gewachsen.
@@ -129,9 +131,15 @@ function sparFor(ground: Relief, x: number, y: number): SparCell | null {
 /** Fels und Adern sind nass und trocken gleich, darum wird beides nur einmal gerechnet. */
 let veins: { readonly far: Float32Array; readonly spar: readonly (SparCell | null)[] } | null = null;
 function veinsOf(ground: Relief): NonNullable<typeof veins> {
-  const at = (i: number) => [i % CAVE_WIDTH, Math.floor(i / CAVE_WIDTH)] as const;
+  if (veins) return veins;
+  const tiles = sparTiles(ground);
   const size = { length: CAVE_WIDTH * CAVE_HEIGHT };
-  veins ??= { far: Float32Array.from(size, (_, i) => veinAt(ground, ...at(i))), spar: Array.from(size, (_, i) => sparFor(ground, ...at(i))) };
+  const far = Float32Array.from(size, (_, i) => veinAt(tiles, i % CAVE_WIDTH, Math.floor(i / CAVE_WIDTH)));
+  const spar = Array.from(size, (_, i) => {
+    const [x, y] = [i % CAVE_WIDTH, Math.floor(i / CAVE_WIDTH)];
+    return ground.isSolid(x, y) ? sparFor(tiles, x, y, far[i] ?? Infinity) : null;
+  });
+  veins = { far, spar };
   return veins;
 }
 
