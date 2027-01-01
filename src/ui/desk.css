@@ -21,13 +21,13 @@
   bottom: auto;
   width: var(--desk-width);
   /* Darunter bleibt die Schnellleiste frei. */
-  max-height: min(500px, calc(var(--vh) - var(--top) - var(--bottom) - 156px));
+  max-height: min(560px, calc(var(--vh) - var(--top) - var(--bottom) - 156px));
   box-sizing: border-box;
   padding: 12px 14px 10px 30px;
   font-size: var(--small);
 }
 /* Tasche und Craften sind immer gleich hoch. Sonst spränge das Fenster bei jedem Reiter und jedem Ding. */
-.desk:not(.chest) { height: min(500px, calc(var(--vh) - var(--top) - var(--bottom) - 156px)); }
+.desk:not(.chest) { height: min(560px, calc(var(--vh) - var(--top) - var(--bottom) - 156px)); }
 .desk.on-left { right: auto; left: calc(var(--left) + 2px); }
 #ui.desk-left :is(.quests, .level) { visibility: hidden; }
 #ui[data-controls="touch"] .desk { display: none; }
@@ -215,8 +215,9 @@
 .flank { display: grid; gap: 6px; justify-items: center; align-content: start; }
 .slot-of { display: grid; justify-items: center; gap: 5px; }
 .desk .slot-of small { font-size: 11.5px; line-height: 1; overflow-wrap: normal; }
-.stand { --frame: var(--line-dim); position: relative; overflow: hidden; display: flex; align-items: flex-end; justify-content: center; margin: 3px; background: linear-gradient(#1d4a59 0 34%, #245a66 34% 62%, #2f6d72 62%); box-shadow: var(--edge); }
-.stand .me { --dot: var(--p3); position: relative; z-index: 1; margin-bottom: 9px; }
+.stand { --frame: var(--line-dim); position: relative; overflow: hidden; margin: 3px; background: linear-gradient(#1d4a59 0 34%, #245a66 34% 62%, #2f6d72 62%); box-shadow: var(--edge); }
+/* Ihr Bild ist breiter als der Rahmen. Was übersteht, ist Luft, oder die Spitze von etwas Langem. */
+.stand .me { --dot: var(--p2); position: absolute; z-index: 1; left: calc(50% - 40 * var(--dot)); bottom: 9px; }
 .ground { position: absolute; left: 0; right: 0; bottom: 0; height: 12px; background: #7d5838; box-shadow: inset 0 3px 0 #a97b4f, inset 0 -3px 0 #4a3325; }
 .numbers-of { grid-column: 1 / -1; display: flex; justify-content: center; gap: 18px; color: var(--salt-dim); }
 .numbers-of b { color: var(--salt); font-size: 14px; }
@@ -241,15 +242,16 @@
 .cells { display: flex; flex-wrap: wrap; gap: var(--cell-gap); }
 .pack .cells { width: calc(var(--columns, 5) * var(--cell) + (var(--columns, 5) - 1) * var(--cell-gap)); }
 #ui .cell { --frame: var(--line-dim); --dot: var(--icon); position: relative; box-sizing: border-box; width: var(--cell); height: var(--cell); min-height: 0; display: grid; place-items: center; background: var(--panel); box-shadow: var(--edge); scroll-margin: 8px; }
-#ui .cell:hover:not(.selected, .wear) { background: var(--ink-soft); }
+#ui .cell:hover:not(.selected) { background: var(--ink-soft); }
 #ui .cell.selected { --frame: var(--salt); background: var(--picked); z-index: 1; }
 #ui .cell.in-hand { --frame: var(--brass); background: #4a3218; }
 #ui .cell.in-hand.selected { --frame: var(--salt); }
 .cell .count { position: absolute; right: 1px; bottom: 1px; padding: 0 1px 0 3px; font: 700 14px/1 var(--plain); color: var(--salt); background: inherit; }
 .cell .count:empty { display: none; }
 .cell kbd { position: absolute; left: -4px; top: -5px; }
-#ui .cell.wear.free { --frame: #44575c; background: transparent; cursor: var(--cursor-arrow); }
-.cell.free .picture { opacity: 0.35; }
+#ui .cell.wear.free:not(.selected) { --frame: #44575c; }
+#ui .cell.wear.free:not(.selected, :hover) { background: transparent; }
+.cell.free .picture, .portrait.free .picture { opacity: 0.35; }
 .away .picture { opacity: 0.35; }
 
 #ui .detail .about p.amount { font-family: var(--plain); color: var(--salt-dim); }
@@ -267,7 +269,8 @@
 .use span { display: grid; }
 .use small { font-size: calc(var(--name) * 0.84); line-height: 1.25; color: var(--salt-dim); overflow-wrap: anywhere; }
 /* Daraus wird gleich etwas. */
-.use.at-hand small { color: var(--brass); }
+.use.at-hand small, .use small.bright { color: var(--brass); }
+#ui .used-for .none { padding: 2px 0; color: var(--salt-dim); }
 
 /* ---- Truhe ---- */
 
@@ -321,6 +324,10 @@ html.dragging #ui button:hover { filter: none; }
 #ui[data-tight] .desk { --list: 190px; --row: 31px; --gap: 12px; --cell: 40px; --cell-gap: 7px; --name: 14.5px; padding: 10px 10px 8px 26px; }
 #ui[data-tight] .desk .scale-line { margin: 6px 0; }
 #ui[data-tight] .detail { gap: 6px; }
+#ui[data-tight] .flank { gap: 4px; }
+#ui[data-tight] .slot-of { gap: 3px; }
+#ui[data-tight] .who { row-gap: 3px; }
+#ui[data-tight] .sorting { margin: 4px 0 3px; padding: 3px 0; }
 #ui[data-tight] .carrying .values { --label: 56px; font-size: 11.5px; }
 #ui[data-tight] .carrying .value { grid-template-columns: var(--label) minmax(10px, 1fr) auto minmax(var(--unit), auto); gap: 4px; }
 #ui[data-tight] .detail .about { gap: 10px; }
@@ -357,7 +364,6 @@ html.dragging #ui button:hover { filter: none; }
   .shape { width: 46px; height: 42px; }
   .shape .picture { --dot: var(--p3); }
   .who { grid-template-columns: 62px minmax(0, 1fr) 62px; }
-  .stand .me { --dot: var(--p4); }
   .desk .slot-of small { font-size: 12.5px; }
   .numbers-of b { font-size: 16px; }
   .sorting { margin: 10px 0 6px; }
