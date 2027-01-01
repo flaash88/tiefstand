@@ -5,6 +5,7 @@ import { jellyfishAt, JELLYFISH } from "../stilprobe/growth";
 import { paintFloat, paintGauge, paintHouse, paintLantern } from "../stilprobe/harbor";
 import { Canvas } from "../stilprobe/pixels";
 import { paintSewingTable } from "../things/sewingTable";
+import { basinScenery, drawBasin } from "./basin";
 import { RUNOFF } from "./draining";
 import { AFTERMATH } from "./drying";
 import { LIFE } from "./life";
@@ -138,18 +139,21 @@ const PROPS: ReadonlyMap<string, Prop> = new Map<string, Prop>([
 ]);
 
 export function scenery(map: MapFile): readonly SceneryDef[] {
+  const basins = basinScenery(map);
   // Haus und Latte stehen auf Feldern dieser einen Karte.
-  if (map.id !== "riff") return [];
-  return [...PROPS].map(([id, { def, left, right, bottom }]) => ({
+  if (map.id !== "riff") return basins;
+  return [...basins, ...[...PROPS].map(([id, { def, left, right, bottom }]) => ({
     ...def,
     id,
     x: (left + right) / 2 / TILE_SIZE,
     // Was schwimmt, zählt ab dem Meer. Gemalt ist es dort, wo das Meer am Anfang steht.
     y: (bottom - (def.floats ? SHORE : 0)) / TILE_SIZE,
-  }));
+  }))];
 }
 
 export function drawScenery(id: string): readonly PixelImage[] {
+  const basin = drawBasin(id);
+  if (basin) return basin;
   const prop = PROPS.get(id);
   if (!prop) throw new Error(`Unbekannte Kulisse: ${id}`);
   const { left, right, top, bottom, frames = 1, paint } = prop;

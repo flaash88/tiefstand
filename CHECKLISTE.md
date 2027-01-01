@@ -62,8 +62,8 @@ Diese Liste sorgt dafür, dass nichts Übliches vergessen wird. Sie stammt vom 2
 ### Vor dem großen Absenken, von Daniel am 31.12.2026 beschlossen
 
 - [ ] In Minute 5 bis 8 leert man selbst ein kleines Becken und kann es wieder füllen (F18, M24, K13)
-- [ ] Künftige Wasserlinie in der Welt und auf der Karte, abschaltbar (F18, M24)
-- [ ] Gerettete Tiere erkennt man am Tümpel wieder (F18, M24)
+- [x] Künftige Wasserlinie in der Welt und auf der Karte, abschaltbar (F18, M24)
+- [x] Gerettete Tiere erkennt man am Tümpel wieder (F18, M24)
 - [ ] Vorbereitung unter Wasser hilft danach an mindestens drei Stellen (K13)
 
 ### Kleidung, von Daniel am 31.12.2026 beschlossen
