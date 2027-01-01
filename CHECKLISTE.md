@@ -81,6 +81,28 @@ Diese Liste sorgt dafür, dass nichts Übliches vergessen wird. Sie stammt vom 2
 - [x] Rastplatz und Truhe lassen sich aus Tasche und Leiste in die Hand nehmen und hinstellen (F17, zweiter Teil)
 - [ ] Rund 21 Rezepte im Riff, mit Nähtisch und Truhe (F17, M23, K12)
 
+### Aus der Prüfung vom 1.1.2027
+
+- [ ] Kein abgeschnittenes Wort und kein verdeckter Kasten ab 1280 × 800, ein Test schaut nach (M26, K15)
+- [ ] Esc öffnet die Pause auch im Gespräch (M27)
+- [ ] Die Seite „Steuerung“ nennt jede Taste (M27)
+- [ ] Mit einem Bauteil in der Hand baut der Rechtsklick (M27)
+- [ ] Der erste Pegeldienst kommt nach dem ersten Tauchgang (F20)
+- [ ] Pflanzen und Treibgut wachsen nach (K16)
+- [ ] Belohnung und Tipp beim Kalkrücken (F21, M31)
+- [ ] Treffer an der Schwachstelle erkennt man im Bild (F22, M31)
+- [ ] Nie zwei Treffer aus einer Ansage (F22, K17)
+
+## Vor der ersten Fassung, die Fremde spielen
+
+- [ ] Nach zehn Minuten sagt ein Fremder in einem Satz, warum er das Meer senkt (M29, K20)
+- [ ] Nach einer Ohnmacht steht da, was wo liegt (M30)
+- [ ] Einstellungen, Mitwirkende und Version am Startbildschirm (M33)
+- [ ] Ein Absturz zeigt einen Ausweg, und der Spielstand bleibt (F23, M33)
+- [ ] Töne für die Oberfläche, Funk nie doppelt und nie mitten in der Gefahr (M34)
+- [ ] Tasten selbst belegen (M32)
+- [ ] Zu lange Zeilen am Funk meldet ein Test (K19)
+
 ## Bis zum Test zu zweit
 
 - [ ] Raumcode, jederzeit beitreten, trennen und wiederkommen ohne Verlust (F5, K4)
@@ -92,7 +114,6 @@ Diese Liste sorgt dafür, dass nichts Übliches vergessen wird. Sie stammt vom 2
 - [ ] Man sieht, wenn der andere in eine Truhe greift (F5, M5)
 - [ ] Kein Ding lässt sich verdoppeln, auch nicht bei gleichzeitigem Craften (K4)
 - [ ] Das eigene Spiel läuft weiter, wenn der andere den Reiter wechselt (F5, K4)
-- [ ] Tasten selbst belegen (M5)
 
 ## Mit dem Leben im Hafen
 
