@@ -231,7 +231,9 @@ export function createHotbar(game: GameHandle, tooltip: Tooltip, hands: Hands, n
   };
 
   const effect = createEffect(game, tooltip);
-  const node = el("div", "hotbar", left.node, gear, el("div", "parts-in-reach", ...own.map((slot) => slot.node)), food.node, right.node, effect.node);
+  // Die Plätze bleiben in der Mitte. Die Schilder daneben sind so breit wie ihr Wort und schieben nichts.
+  const belt = el("div", "belt", gear, el("div", "parts-in-reach", ...own.map((slot) => slot.node)), food.node);
+  const node = el("div", "hotbar", el("div", "flank-left", left.node), belt, el("div", "flank-right", right.node, effect.node));
   let hadFood = "";
   let askedAt = -Infinity;
 

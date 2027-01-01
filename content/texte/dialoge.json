@@ -431,6 +431,30 @@
       ]
     },
     {
+      "id": "direktor-nachtragend",
+      "start": {
+        "on": {
+          "on": "objectUsed",
+          "object": "direktor-im-hafen"
+        },
+        "when": [
+          {
+            "is": "decided",
+            "decision": "direktor-beleidigt"
+          }
+        ]
+      },
+      "nodes": [
+        {
+          "id": "becken",
+          "speaker": null,
+          "lines": [
+            "Der Herr Direktor hält Sprechstunde. Du stehst nicht auf der Liste."
+          ]
+        }
+      ]
+    },
+    {
       "id": "direktor-im-hafen",
       "start": {
         "on": {
@@ -496,6 +520,165 @@
           "lines": [
             "Der Stein ist warm.",
             "Die Sonne war hier noch nie."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kielbogen-nass",
+      "start": {
+        "on": {
+          "on": "objectUsed",
+          "object": "kielbogen"
+        },
+        "when": [
+          {
+            "is": "not",
+            "condition": {
+              "is": "sluiceOpened",
+              "sluice": "riffschleuse"
+            }
+          }
+        ]
+      },
+      "repeats": true,
+      "nodes": [
+        {
+          "id": "ansehen",
+          "speaker": null,
+          "lines": [
+            "Ein Schiff, kopfüber. Die Fische nehmen den Weg durch die Rippen."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kielbogen-trocken",
+      "start": {
+        "on": {
+          "on": "objectUsed",
+          "object": "kielbogen"
+        },
+        "when": [
+          {
+            "is": "sluiceOpened",
+            "sluice": "riffschleuse"
+          }
+        ]
+      },
+      "repeats": true,
+      "nodes": [
+        {
+          "id": "ansehen",
+          "speaker": null,
+          "lines": [
+            "Oben trocknet der Kiel. Unten wird noch gebadet."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lotnische-nass",
+      "start": {
+        "on": {
+          "on": "objectUsed",
+          "object": "lotnische"
+        },
+        "when": [
+          {
+            "is": "not",
+            "condition": {
+              "is": "sluiceOpened",
+              "sluice": "riffschleuse"
+            }
+          }
+        ]
+      },
+      "repeats": true,
+      "nodes": [
+        {
+          "id": "ansehen",
+          "speaker": null,
+          "lines": [
+            "Ein Lot an der Leine. Wenigstens einer weiß hier, wo unten ist."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lotnische-trocken",
+      "start": {
+        "on": {
+          "on": "objectUsed",
+          "object": "lotnische"
+        },
+        "when": [
+          {
+            "is": "sluiceOpened",
+            "sluice": "riffschleuse"
+          }
+        ]
+      },
+      "repeats": true,
+      "nodes": [
+        {
+          "id": "ansehen",
+          "speaker": null,
+          "lines": [
+            "Ein Lot ohne Wasser. Es hängt trotzdem gerade."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "salzfenster-nass",
+      "start": {
+        "on": {
+          "on": "objectUsed",
+          "object": "salzfenster"
+        },
+        "when": [
+          {
+            "is": "not",
+            "condition": {
+              "is": "sluiceOpened",
+              "sluice": "riffschleuse"
+            }
+          }
+        ]
+      },
+      "repeats": true,
+      "nodes": [
+        {
+          "id": "ansehen",
+          "speaker": null,
+          "lines": [
+            "Ein Fenster im Fels. Aussicht: Wasser."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "salzfenster-trocken",
+      "start": {
+        "on": {
+          "on": "objectUsed",
+          "object": "salzfenster"
+        },
+        "when": [
+          {
+            "is": "sluiceOpened",
+            "sluice": "riffschleuse"
+          }
+        ]
+      },
+      "repeats": true,
+      "nodes": [
+        {
+          "id": "ansehen",
+          "speaker": null,
+          "lines": [
+            "Das Fenster hat jetzt eine Scheibe. Aus Salz. Nicht putzen."
           ]
         }
       ]
