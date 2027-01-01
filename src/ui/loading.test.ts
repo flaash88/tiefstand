@@ -5,7 +5,7 @@ import { needsWorld, waitMs } from "./loading";
 
 describe("Solange die Welt lädt", () => {
   it("öffnet keine Taste etwas, das noch niemand sieht", () => {
-    for (const code of ["Escape", "KeyC", "KeyI", "KeyB", "KeyE", "KeyJ", "KeyK", "Space", "Digit1", "Numpad9"]) expect(needsWorld(code)).toBe(true);
+    for (const code of ["Escape", "KeyC", "KeyI", "KeyE", "KeyJ", "KeyK", "Space", "Digit1", "Numpad9"]) expect(needsWorld(code)).toBe(true);
   });
 
   it("bleiben Gehen, Vollbild und die Tasten des Browsers frei", () => {

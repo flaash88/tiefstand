@@ -1,5 +1,6 @@
 {
   "decisions": [
+    {"id": "direktor-beleidigt", "options": ["ja"]},
     {
       "id": "erster-zug",
       "options": [

@@ -1,4 +1,5 @@
 import type { ItemId, PlayerPose, Vec2 } from "../../contracts";
+import { HULL_PLATE, OLD_CLAW, paintFittedClaw, paintShield } from "../boss/trophies";
 import { ALGAE, INK, IRON, WOOD } from "../stilprobe/palette";
 import { type Canvas, hash, mix, pick, type Ramp } from "../stilprobe/pixels";
 import { SALT, WATER } from "./beast";
@@ -64,9 +65,14 @@ function fill(canvas: Canvas, spot: (far: number, across: number) => Vec2, [near
 }
 
 /** Ein Brocken Salz zwischen zwei Eisenringen. Das Salz ist warm und stumpf, damit es nie nach Gefahr aussieht. */
-function paintHammer(canvas: Canvas, grip: Vec2, angle: number, behind: number): void {
+function paintHammer(canvas: Canvas, grip: Vec2, angle: number, behind: number, fitted?: ItemId): void {
   const spot = along(grip, angle);
   const end = HAMMER_LENGTH - behind;
+  // Die Schere sitzt auf der Rückseite. Zieht sie ihn hinter sich her, liegt er andersherum, sonst schleifte die Schere im Boden.
+  const back = angle > Math.PI / 2 ? 1 : -1;
+  // Steht er neben ihr auf dem Kopf, lehnt sie am Stiel.
+  const isStood = angle === Math.PI / 2;
+  if (fitted === OLD_CLAW) paintFittedClaw(canvas, isStood ? spot(end - 9, -4) : spot(end - 5, back * 6), isStood ? angle + Math.PI : angle + (back * Math.PI) / 2);
   paintShaft(canvas, spot(-behind, 0), spot(end - 8, 0), angle);
   fill(canvas, spot, [end - 10, end, 8], () => INK);
   // Hell ist, was nach oben links zeigt.
@@ -183,12 +189,14 @@ export function paintBowl(canvas: Canvas, { x, y }: Vec2, tilt: number, level: n
   }
 }
 
-export function paintHeld(canvas: Canvas, { item, angle, behind, isFull = false, gleam }: Held, grip: Vec2): void {
+/** `fitted`: Bossstück an der Waffe, wie in `PlayerLook`. */
+export function paintHeld(canvas: Canvas, { item, angle, behind, isFull = false, gleam }: Held, grip: Vec2, fitted?: ItemId): void {
   if (item === BOAT_HOOK) paintBoatHook(canvas, grip, angle, behind);
-  else if (item === SALT_HAMMER) paintHammer(canvas, grip, angle, behind);
+  else if (item === SALT_HAMMER) paintHammer(canvas, grip, angle, behind, fitted);
   else if (item === HARPOON) paintHarpoon(canvas, grip, angle, behind);
   else if (item === BUCKET) paintBucket(canvas, grip, angle, behind, isFull);
   else if (item === OAR_BLADE) paintOar(canvas, grip, angle, behind, gleam);
+  else if (item === HULL_PLATE) paintShield(canvas, grip, angle, gleam);
 }
 
 /** Ellbogen und Hand. */
@@ -239,6 +247,13 @@ const CARRY: Readonly<Record<ItemId, (pose: PlayerPose, phase: number) => Carry>
     if (pose === "fall") return { angle: -0.6, behind: 13 };
     return pose === "climb" ? { angle: -1.75, behind: 13 } : { angle: -1.3, behind: 12, arm: [at(4, 3), at(7, 3)] };
   },
+  // Die Platte hängt am Arm. `angle` 0 heißt hier: Sie steht aufrecht vor ihr. Auf dem Rücken wölbt sie sich nach hinten.
+  [HULL_PLATE]: (pose, phase) => {
+    if (pose === "run") return { angle: 0.3 + 0.05 * wave(phase * 2), behind: 0, arm: [at(0, 4), at(3 - Math.cos(phase * TURN), 2)] };
+    if (pose === "jump") return { angle: -0.35, behind: 0, arm: [at(3, 2), at(5, 2)] };
+    if (pose === "fall") return { angle: 0.35, behind: 0, arm: [at(3, 3), at(5, 2)] };
+    return pose === "climb" ? { angle: Math.PI, behind: 0 } : { angle: 0.1, behind: 0, arm: [at(2, 4), at(4, 2)] };
+  },
 };
 
 /** Rückwärts zeigt jede Waffe dorthin, wohin sie schaut. Der Hammer schleift vor ihr nach. */
@@ -249,6 +264,7 @@ const GUARD: Readonly<Record<ItemId, (phase: number) => Carry>> = {
   [BUCKET]: (phase) => ({ angle: 0.4 * wave(phase), behind: 3, arm: [at(3, 2), at(7 + wave(phase), 2)] }),
   // Wer mit dem Ruderblatt zurückweicht, hält es schon halb quer.
   [OAR_BLADE]: (phase) => ({ angle: -0.95 + 0.05 * wave(phase * 2), behind: 13, arm: [at(3, 3), at(7 + wave(phase), 2)] }),
+  [HULL_PLATE]: (phase) => ({ angle: 0.04 * wave(phase * 2), behind: 0, arm: [at(3, 3), at(6 + wave(phase), 2)] }),
 };
 
 /** In der Luft bleibt der Hammer vor ihr, sonst spränge er beim Absprung auf die andere Seite. */

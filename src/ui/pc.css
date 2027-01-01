@@ -34,12 +34,21 @@ html[data-cursor="none"] { cursor: none; }
 #ui[data-controls="keys"] .materials { right: calc(var(--right) + 212px); max-width: calc(var(--vw) / 2 - 370px); }
 #ui[data-controls="keys"].side-open :is(.menu-button, .chart-button, .bag-button) { display: grid; }
 #ui[data-controls="touch"] .chart-button, #ui.talking .chart-button { display: none; }
+/* Im schmalen Fenster reicht der Funk bis unter das Material. Was man bekommt, steht dort unter den Knöpfen. */
+@media (max-width: 1500px) {
+  #ui[data-controls="keys"] .gains { position: absolute; top: max(calc(100% + 6px), 68px); right: -210px; }
+  #ui[data-controls="keys"]:has(.save-warning:not(.hidden)) .gains { top: 156px; }
+  #ui[data-controls="keys"].has-pin .materials .gains { top: calc(var(--pinned, 0px) / var(--size) - var(--top) + 8px); margin-right: 0; }
+}
 /* Im Craften-Fenster steht das Material selbst. */
 #ui[data-controls="keys"].side-open:not(.desk-open) .materials { display: grid; }
 
 /* ---- Schnellleiste ---- */
 
-.hotbar { position: absolute; left: 50%; bottom: var(--bottom); transform: translateX(-50%); display: flex; gap: 11px; }
+/* Links und rechts ist gleich viel Platz, darum stehen die Plätze immer in der Mitte. */
+.hotbar { position: absolute; left: var(--left); right: var(--right); bottom: var(--bottom); display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 17px; }
+.flank-left, .flank-right { container-type: inline-size; display: flex; align-items: center; }
+.flank-left { justify-content: flex-end; }
 #ui .slot {
   --frame: var(--line-dim);
   position: relative;
@@ -57,7 +66,8 @@ html[data-cursor="none"] { cursor: none; }
 .slot kbd { position: absolute; left: -4px; top: -6px; }
 .slot.none kbd { opacity: 0.7; }
 #ui .slot kbd.quick { left: auto; right: -4px; }
-.slot .count { position: absolute; right: 2px; bottom: -1px; padding: 0 3px; background: var(--ink); }
+/* Klein und ohne Kasten dahinter, damit man das Ding erkennt. Der dunkle Rand hält die Zahl auch auf Hellem lesbar. */
+.slot .count { position: absolute; right: 2px; bottom: 1px; font: 700 max(14px, var(--least))/1 var(--plain); text-shadow: 1px 1px var(--ink), -1px 1px var(--ink), 1px -1px var(--ink), -1px -1px var(--ink), 0 2px var(--ink), 0 -2px var(--ink), 2px 0 var(--ink), -2px 0 var(--ink); }
 .slot .count:empty { display: none; }
 /* Güsse im Hilfsmittel, wie auf der rechten Maustaste. */
 .slot .drops { position: absolute; left: 0; right: 0; bottom: 3px; display: flex; justify-content: center; gap: 4px; }
@@ -70,7 +80,7 @@ html[data-cursor="none"] { cursor: none; }
 
 /* ---- Was vom Essen noch wirkt ---- */
 
-.effect { --dot: var(--p2, 2px); position: absolute; left: calc(100% + 14px); bottom: 3px; display: grid; place-items: center; pointer-events: auto; }
+.effect { --dot: var(--p2, 2px); flex: none; margin-left: 17px; display: grid; place-items: center; pointer-events: auto; }
 .effect > * { grid-area: 1 / 1; }
 .effect .ring { padding: 2px; background: rgb(11 30 42 / 0.92); border-radius: 50%; }
 .effect.begins { animation: bump 0.28s ease-out; }
@@ -91,7 +101,7 @@ html[data-cursor="none"] { cursor: none; }
 #ui:is(.side-open, .talking) .pinned, #ui[data-controls="touch"] :is(.pinned, .new-dot) { display: none; }
 
 .prompt { display: flex; align-items: center; gap: 8px; padding: 6px 12px !important; font-weight: 700; }
-.prompt kbd { font-size: 13px; }
+.prompt kbd { font-size: max(13px, var(--least)); }
 .prompt .hidden { display: none; }
 /* Zwei Möglichkeiten stehen untereinander, siehe Bett. */
 .prompt:has(.other:not(.hidden)) { flex-direction: column; align-items: start; }
@@ -161,8 +171,8 @@ html[data-cursor="none"] { cursor: none; }
 
 /* ---- Plätze und Maustasten an der Schnellleiste ---- */
 
-.hotbar { align-items: center; }
-.gear, .parts-in-reach { display: flex; gap: 11px; }
+.belt { display: flex; align-items: center; }
+.belt, .gear, .parts-in-reach { display: flex; gap: 11px; }
 .gear { padding-right: 14px; margin-right: 3px; border-right: 3px solid var(--line-dim); }
 .slot .picture, .plate .picture { display: grid; place-items: center; }
 #ui .slot.food { margin-left: 14px; }
@@ -174,16 +184,16 @@ html[data-cursor="none"] { cursor: none; }
   align-items: center;
   gap: 8px;
   box-sizing: border-box;
-  width: 172px;
+  min-width: min(128px, 100%);
+  max-width: 100%;
   height: 48px;
   padding: 0 10px;
   background: rgb(11 30 42 / 0.92);
   box-shadow: 0 0 0 3px var(--line-dim);
 }
-.plate-left { margin-right: 6px; }
-.plate-right { margin-left: 6px; }
 .plate .words { display: grid; align-content: center; gap: 1px; min-width: 0; line-height: 1.15; }
-.plate .does { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Nur Namen, die man selbst vergibt, sind so lang, dass sie in zwei Zeilen stehen. */
+.plate .does { max-width: 11em; font-weight: 700; overflow-wrap: anywhere; hyphens: auto; }
 .plate .amount { height: 14px; color: var(--salt-dim); }
 .plate .amount:empty { display: none; }
 .plate .drop { display: inline-block; margin: 2px 6px 0 2px; }
@@ -194,19 +204,23 @@ html[data-cursor="none"] { cursor: none; }
 /* Füllt sich beim Ausholen. Ist der Balken voll, wird der Schlag schwer. */
 .plate-left::after { content: ""; position: absolute; left: 0; bottom: 0; width: 100%; height: 4px; background: var(--salt); transform: scaleX(var(--windup, 0)); transform-origin: left; }
 @media (max-width: 1500px) {
-  .plate { width: 164px; padding: 0 7px; gap: 6px; }
-  .hotbar, .gear, .parts-in-reach { gap: 7px; }
+  .plate { padding: 0 7px; gap: 6px; }
+  .hotbar { gap: 13px; }
+  .belt, .gear, .parts-in-reach { gap: 7px; }
   #ui .slot { width: 48px; height: 48px; }
   .gear { padding-right: 9px; margin-right: 2px; }
   #ui .slot.food { margin-left: 8px; }
 }
-@media (max-width: 1340px) {
-  .plate { width: 142px; }
-}
-@media (max-width: 1200px) {
-  .plate { width: 116px; grid-template-columns: auto minmax(0, 1fr); }
+/* Wird es eng, weicht das Bild. Das Wort bleibt ganz. */
+@container (max-width: 156px) {
+  .plate { grid-template-columns: auto minmax(0, 1fr); }
   .plate .picture { display: none; }
 }
+
+/* Wirkt ein Gericht, steht sein Zeichen im engen Fenster noch mit in der Reihe. */
+#ui[data-tight] .flank-right:has(.effect:not(.hidden)) .plate { grid-template-columns: auto minmax(0, 1fr); min-width: 0; gap: 4px; padding: 0 5px; font-size: 13px; }
+#ui[data-tight] .flank-right:has(.effect:not(.hidden)) .plate .picture { display: none; }
+#ui[data-tight] .effect { margin-left: 10px; }
 
 /* ---- Flugbahn ---- */
 
@@ -288,3 +302,5 @@ html[data-cursor="none"] { cursor: none; }
   #ui[data-controls="keys"][data-size="large"] :is(.quests.led .quest:not(.chosen), .quests:not(.led) .quest ~ .quest) p { display: none; }
 }
 #ui[data-controls="keys"] .volume { min-height: 38px; }
+/* Der Maus genügt weniger Höhe als einem Finger. So passt auch der letzte Knopf noch ins Bild. */
+#ui[data-controls="keys"] .volume input { margin-block: -6px; }

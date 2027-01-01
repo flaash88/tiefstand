@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { createActionPresses } from "./actions";
+import { belongsToTalk } from "./dialog";
 import { createKeyboard } from "./keyboard";
 
-function setup() {
+function setup(takes?: (code: string) => boolean) {
   const heard: string[] = [];
   let talking = false;
   const time = { now: 0 };
@@ -10,12 +11,11 @@ function setup() {
   const presses = createActionPresses(() => 0, (action) => heard.push(action));
   const keyboard = createKeyboard(target as Window, {
     presses,
-    talk: ({ code }) => talking && heard.push(`gespräch ${code}`) > 0,
+    talk: ({ code }) => (takes ? takes(code) : talking && heard.push(`gespräch ${code}`) > 0),
     toggleBag: (tab) => heard.push(`tasche ${tab}`),
     toggleChart: () => heard.push("karte"),
     close: () => heard.push("zu"),
     pickSlot: (index) => heard.push(`platz ${index}`),
-    toggleFullscreen: () => heard.push("vollbild"),
     eat: () => heard.push("essen"),
     now: () => time.now,
     onUse: () => {},
@@ -88,12 +88,20 @@ describe("Tastatur", () => {
     expect(heard).toEqual(["gespräch KeyE", "gespräch ArrowRight", "gespräch KeyC"]);
   });
 
-  it("wählt mit Ziffern und schaltet das Vollbild", () => {
+  it("öffnet mit Esc die Pause, wenn das Gespräch die Taste nicht nimmt", () => {
+    const { heard, send } = setup((code) => belongsToTalk(code) && heard.push(`gespräch ${code}`) > 0);
+    send("keydown", "KeyE");
+    send("keydown", "Escape");
+    expect(heard).toEqual(["gespräch KeyE", "zu"]);
+  });
+
+  it("wählt mit Ziffern, und F und B tun nichts mehr", () => {
     const { heard, send } = setup();
     send("keydown", "Digit1");
     send("keydown", "Numpad3");
     send("keydown", "KeyF");
-    expect(heard).toEqual(["platz 0", "platz 2", "vollbild"]);
+    send("keydown", "KeyB");
+    expect(heard).toEqual(["platz 0", "platz 2"]);
   });
 
   it("lässt die Maus zielen, außer die Hände liegen beide auf den Tasten", () => {
