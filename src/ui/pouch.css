@@ -23,7 +23,7 @@
   animation: roll-out 0.18s steps(6) both;
 }
 #ui .desk.cloth.hidden { display: none; }
-#ui .desk.cloth::before, .desk.cloth .scale-line { display: none; }
+#ui .desk.cloth::before { display: none; }
 /* Die Figur steht tief im Bild, dann hängt das Tuch oben. */
 #ui .desk.cloth.raised { top: calc(var(--top) + 4px); bottom: auto; }
 @keyframes roll-out { from { clip-path: inset(-400px -400px 84% -400px); } to { clip-path: inset(-400px); } }

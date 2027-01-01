@@ -1,4 +1,5 @@
 import type { GameHandle, ItemId } from "../contracts";
+import { isKnownRecipe, isLearned } from "../core/spoils";
 import type { Compass } from "./compass";
 import type { Memory } from "./memory";
 import { spotText, stageText, unveil, whereText, type Unveiled } from "./origin";
@@ -33,7 +34,8 @@ export function createGuide(game: GameHandle, memory: Memory, compass: () => Com
       const { owned } = memory.now();
       const now = [priced, owned, player.inventory, state.progress.openedSluices, state.water.surfaceY];
       if (!latest || now.some((value, index) => value !== on[index])) {
-        const next = unveil(priced, owned, player, state.progress.openedSluices.length, state.water.surfaceY);
+        const unlearned = content.recipes.filter(({ id, lesson, learnedBy }) => learnedBy && !isKnownRecipe(content, state, { id, learnedBy }) && (!lesson || isLearned(content, state, lesson)));
+        const next = unveil(priced, owned, player, state.progress.openedSluices.length, state.water.surfaceY, unlearned);
         // Dieselben Rezepte wie eben: Dann bleibt es auch derselbe Inhalt.
         const isSame = latest && on[0] === priced && latest.veiled.length === next.veiled.length && latest.veiled.every((recipe, index) => recipe === next.veiled[index]);
         latest = isSame && latest ? { ...next, content: latest.content, veiled: latest.veiled } : next;

@@ -47,7 +47,8 @@ export function createPocket(content: GameContent, id: string): Pocket {
         picture.replaceChildren(...(item === null ? [] : [sizedArt(drawItem(itemDef(content, item)), "picture")]));
       }
       const isOne = item === null || isSingle(content, item);
-      setText(count, stack && !isOne ? String(stack.count) : "");
+      // Eine kleine 1 sagt nichts, was das Bild nicht schon sagt.
+      setText(count, stack && !isOne && stack.count > 1 ? String(stack.count) : "");
       count.classList.toggle("full", stack !== null && !isOne && stack.count >= stackLimit(content, stack.item));
       setText(key, number === null ? "" : String(number));
       key.classList.toggle("hidden", number === null);

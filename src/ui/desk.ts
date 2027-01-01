@@ -1,6 +1,7 @@
 import type { CommandFailure, GameHandle, PlayerState, RecipeId } from "../contracts";
 import type { LocateWorld } from "../contracts/modules";
 import texts from "../../content/texte/oberflaeche.json";
+import type { Benches } from "./benches";
 import type { Bag } from "./bag";
 import { createBagPage } from "./bagPage";
 import { createCloseButton } from "./closing";
@@ -15,7 +16,6 @@ import type { Memory } from "./memory";
 import type { Mover } from "./mover";
 import type { News } from "./news";
 import type { Page, PageTools } from "./page";
-import { giveWay } from "./sidestep";
 import type { ShowCraft } from "./tag";
 import type { Tooltip } from "./tooltip";
 
@@ -55,7 +55,7 @@ export function createDesk(game: GameHandle, { tooltip, hands, hotbar, mover, me
   let tab: Tab = "craft";
   /** Zuletzt haben Pfeile oder Suche gewählt. Eine Maus, die nur daliegt, zählt dann nicht. */
   let byKeys = false;
-  let latest: { readonly player: PlayerState; readonly inHarbor: boolean } | null = null;
+  let latest: { readonly player: PlayerState; readonly benches: Benches } | null = null;
 
   /* ---- Suchen ---- */
 
@@ -112,19 +112,13 @@ export function createDesk(game: GameHandle, { tooltip, hands, hotbar, mover, me
     stage.replaceChildren(pages[next].node);
     own.replaceChildren(...(pages[next].head ?? []));
     const isBag = next === "carried";
-    // Die Tasche liegt als Tuch unten in der Mitte, das Craften noch als Fenster daneben.
-    node.classList.toggle("cloth", isBag);
-    node.classList.toggle("framed", !isBag);
-    node.parentElement?.classList.toggle("cloth-open", isBag);
-    if (isBag) {
-      node.classList.remove("on-left");
-      node.parentElement?.classList.remove("desk-left");
-    }
+    // Die Tasche liegt als Tuch unten in der Mitte, das Craften an derselben Stelle als Holzplatte.
+    node.classList.toggle("plank", !isBag);
     search.placeholder = isBag ? texts.carried.searchFor : texts.desk.searchFor;
     search.setAttribute("aria-label", isBag ? texts.carried.search : texts.desk.search);
     search.setAttribute("aria-controls", pages[next].list.id);
     pages[next].open();
-    if (latest) pages[next].update(latest.player, latest.inHarbor);
+    if (latest) pages[next].update(latest.player, latest.benches);
   }
   function switchTo(next: Tab): void {
     if (next === tab) return;
@@ -140,7 +134,7 @@ export function createDesk(game: GameHandle, { tooltip, hands, hotbar, mover, me
    * Zuerst kommt, was zum Gewählten gehört, dort steht auch das N. „Fast beisammen“ ist das Letzte.
    */
   function nextButton(): void {
-    const buttons = [...stage.querySelectorAll<HTMLButtonElement>("button:not([role=option], .cell, .make, .keyed)")].filter((node) => node.checkVisibility()).toSorted((a, b) => Number(a.closest(".soon") !== null) - Number(b.closest(".soon") !== null));
+    const buttons = [own, stage].flatMap((part) => [...part.querySelectorAll<HTMLButtonElement>("button:not([role=option], .cell, .make, .keyed)")]).filter((node) => node.checkVisibility()).toSorted((a, b) => Number(a.closest(".soon") !== null) - Number(b.closest(".soon") !== null));
     const at = buttons.findIndex((node) => node === document.activeElement);
     buttons[(at + 1) % buttons.length]?.focus();
   }
@@ -148,7 +142,7 @@ export function createDesk(game: GameHandle, { tooltip, hands, hotbar, mover, me
   /** Was der Reiter vorn selbst in die Kopfzeile stellt. */
   const own = el("div", "own");
   const stage = el("div", "stage");
-  const node = el("section", "side desk framed ruled hidden", el("header", "", tabRow, own, finder.node, createCloseButton(close)), el("div", "scale-line"), stage);
+  const node = el("section", "side desk cloth hidden", el("header", "", tabRow, own, finder.node, createCloseButton(close)), stage);
   node.setAttribute("aria-label", texts.hud.bag);
   keepConfirmKeys(node);
   // Auch Material nimmt sich beim Klick keinen Fokus, sonst springt die Leertaste danach nicht mehr.
@@ -167,10 +161,10 @@ export function createDesk(game: GameHandle, { tooltip, hands, hotbar, mover, me
     latest = null;
     search.value = "";
     byKeys = false;
-    node.classList.remove("hidden", "on-left", "raised");
+    node.classList.remove("hidden", "raised");
     // Zuerst gehen andere Fenster zu. Sie räumen dabei dieselben Klassen weg.
     onToggle(true);
-    node.parentElement?.classList.add("desk-open");
+    node.parentElement?.classList.add("desk-open", "cloth-open");
     bringUp(next);
     pages[tab].list.focus({ preventScroll: true });
   }
@@ -179,7 +173,7 @@ export function createDesk(game: GameHandle, { tooltip, hands, hotbar, mover, me
     isOpen = false;
     hotbar.cancelDrag();
     node.classList.add("hidden");
-    node.parentElement?.classList.remove("desk-left", "desk-open", "cloth-open");
+    node.parentElement?.classList.remove("desk-open", "cloth-open");
     tooltip.hide();
     dropFocus();
     onToggle(false);
@@ -245,11 +239,10 @@ export function createDesk(game: GameHandle, { tooltip, hands, hotbar, mover, me
       }
       return code === "Escape" && finder.clear();
     },
-    update(player, inHarbor) {
+    update(player, benches) {
       if (!isOpen) return;
-      latest = { player, inHarbor };
-      if (tab === "craft") giveWay(node, game, player, locate);
-      pages[tab].update(player, inHarbor);
+      latest = { player, benches };
+      pages[tab].update(player, benches);
       const { items, recipes } = news();
       for (const { id, dot } of tabs) dot.show((id === "carried" ? items : recipes).size > 0);
     },

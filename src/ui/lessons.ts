@@ -1,4 +1,6 @@
 import type { GameHandle, InputFrame, PlayerFocus, PlayerState, TileId, TilePos, WorldView } from "../contracts";
+import { isKnownRecipe } from "../core/spoils";
+import { benchesFor } from "./benches";
 import { countOf, miningView, recipeView } from "./views";
 
 /**
@@ -44,7 +46,7 @@ type Game = Pick<GameHandle, "content" | "state" | "world">;
 const at = (lesson: Lesson, ways: Situation["ways"] = [], tile: TilePos | null = null): Situation => ({ lesson, ways, tile });
 
 /** Alles, was die Figur hier tun könnte. Rechnet nur mit dem, was man auch sieht. */
-export function situations({ content, world }: Omit<Game, "state">, player: PlayerState, focus: PlayerFocus, inputs: Pick<InputFrame, "moveX">): readonly Situation[] {
+export function situations({ content, state, world }: Game, player: PlayerState, focus: PlayerFocus, inputs: Pick<InputFrame, "moveX">): readonly Situation[] {
   if (player.blackout) return [];
   const { tuning } = content;
   const { x, y } = player.position;
@@ -88,7 +90,7 @@ export function situations({ content, world }: Omit<Game, "state">, player: Play
   } else if (content.items.some(({ id, kind }) => (kind === "placeable" || kind === "fixture") && countOf(player.inventory, id) > 0)) {
     found.push(at("build"));
   }
-  if (content.recipes.some((recipe) => !recipe.lesson && recipeView(content, recipe, player, focus.inHarbor).status === "ready")) found.push(at("craft"));
+  if (content.recipes.some((recipe) => !recipe.lesson && isKnownRecipe(content, state, recipe) && recipeView(content, recipe, player, benchesFor({ content, state }, focus)).status === "ready")) found.push(at("craft"));
   return found;
 }
 

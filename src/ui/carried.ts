@@ -1,7 +1,8 @@
 /** Wofür man braucht, was in der Tasche liegt. Ohne Browser, damit es sich testen lässt. */
-import type { GameContent, GameHandle, ItemId, PlayerState, RecipeDef, StationId, StorageState } from "../contracts";
+import type { GameContent, GameHandle, ItemId, PlayerState, RecipeDef, StationId } from "../contracts";
 import texts from "../../content/texte/oberflaeche.json";
-import { isInHarborAt } from "../core/objects";
+import type { Benches } from "./benches";
+import { countedFor } from "../core/storage";
 import { bonusOf } from "../core/stranded";
 import { costView, countOf, recipeView, type CostView, type RecipeView } from "./views";
 
@@ -31,11 +32,11 @@ export function almostReady(content: GameContent, player: PlayerState, stations:
 /** So viele Truhen mit eigenem Namen nennt ein Hinweis, der Rest heißt „Lager“. */
 const NAMED = 2;
 
-/** Woher eine Zutat käme: „Tasche 7, Lager 4“. Hat eine Truhe einen Namen, steht der da. Leer: Alles liegt in der Tasche. */
-export function storedText(game: Pick<GameHandle, "content" | "state">, { inventory }: PlayerState, item: ItemId): string {
-  const { content, state } = game;
-  const chests = (state.placed ?? [])
-    .filter((thing): thing is StorageState => thing.kind === "storage" && countOf(thing.inventory, item) > 0 && isInHarborAt(content, state, { x: thing.x + 0.5, y: thing.y + 0.5 }))
+/** Woher eine Zutat käme: „Tasche 7, Lager 4“. Es zählen die Truhen, die auch beim Craften zählen. Hat eine einen Namen, steht der da. Leer: Alles liegt in der Tasche. */
+export function storedText({ content, state }: Pick<GameHandle, "content" | "state">, player: PlayerState, item: ItemId): string {
+  const { inventory } = player;
+  const chests = countedFor(content, state, player)
+    .filter((chest) => countOf(chest.inventory, item) > 0)
     .map(({ name = "", inventory: stored }) => ({ name, count: countOf(stored, item) }));
   if (chests.length === 0) return "";
   const named = chests.filter(({ name }) => name !== "").toSorted((a, b) => b.count - a.count).slice(0, NAMED);
@@ -57,28 +58,28 @@ export interface Use {
 }
 
 /** Wofür man es beim Craften braucht. Zuerst, was gleich geht, dann, was am wenigsten braucht. Was man schon hat, steht unten. */
-export function usesOf(content: GameContent, id: ItemId, player: PlayerState, inHarbor: boolean, stations: readonly StationId[] = []): readonly Use[] {
-  const lacks = ({ status, missing }: Use) => (status === "owned" ? Infinity : missing.reduce((sum, { need, have }) => sum + need - have, status === "stationMissing" ? 0.5 : 0));
+export function usesOf(content: GameContent, id: ItemId, player: PlayerState, benches: Benches): readonly Use[] {
+  const lacks = ({ status, missing }: Use) => (status === "owned" ? Infinity : missing.reduce((sum, { need, have }) => sum + need - have, status === "stationMissing" || status === "levelMissing" ? 0.5 : 0));
   return content.recipes
     .flatMap((recipe): readonly Use[] => {
       const need = recipe.cost.find(({ item }) => item === id)?.count;
       if (need === undefined) return [];
-      const { cost, status } = recipeView(content, recipe, player, inHarbor, stations);
+      const { cost, status } = recipeView(content, recipe, player, benches);
       return [{ recipe, need, status, missing: cost.filter((part) => part.have < part.need) }];
     })
     .toSorted((a, b) => (lacks(a) === lacks(b) ? 0 : lacks(a) - lacks(b)));
 }
 
 /** Hat man alles dafür beisammen? Zum Craften muss man vielleicht noch ins Haus. */
-export const isAtHand = ({ status }: Pick<Use, "status">) => status === "ready" || status === "harborOnly";
+export const isAtHand = ({ status }: Pick<Use, "status">) => status === "ready" || status === "harborOnly" || status === "benchAway";
 
 /** Lässt ein Tier das zurück? */
 export const isLoot = ({ species = [] }: Pick<GameContent, "species">, id: ItemId) => species.some((def) => [...def.drops, ...bonusOf(def)].some(({ item }) => item === id));
 
 /** Welches neue Beutestück die Tasche zuerst zeigt: möglichst eines, aus dem man gleich etwas bauen kann. */
-export function lootToShow(content: GameContent, fresh: ReadonlySet<ItemId>, player: PlayerState, inHarbor: boolean, stations: readonly StationId[] = []): ItemId | null {
+export function lootToShow(content: GameContent, fresh: ReadonlySet<ItemId>, player: PlayerState, benches: Benches): ItemId | null {
   const loot = content.items.filter(({ id }) => fresh.has(id) && isLoot(content, id) && countOf(player.inventory, id) > 0).map(({ id }) => id);
-  return loot.find((id) => usesOf(content, id, player, inHarbor, stations).some(isAtHand)) ?? loot[0] ?? null;
+  return loot.find((id) => usesOf(content, id, player, benches).some(isAtHand)) ?? loot[0] ?? null;
 }
 
 export interface Spot {

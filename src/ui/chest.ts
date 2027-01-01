@@ -3,6 +3,7 @@ import type { LocateWorld } from "../contracts/modules";
 import { chestPaint } from "../art/chest";
 import { isStorable } from "../core/storage";
 import texts from "../../content/texte/oberflaeche.json";
+import type { Benches } from "./benches";
 import { drawCloth, drawWood, GAP, heightOf, rowsFor, widthOf } from "./cloth";
 import { createCloseButton } from "./closing";
 import { button, dropFocus, el, keepConfirmKeys, onTap, replay } from "./dom";
@@ -27,7 +28,7 @@ export interface ChestWindow {
   readonly node: HTMLElement;
   close(): void;
   isOpen(): boolean;
-  update(player: PlayerState, inHarbor: boolean): void;
+  update(player: PlayerState, benches: Benches): void;
   /** Liefert, ob das Fenster die Taste genommen hat. */
   handleKey(event: KeyboardEvent): boolean;
   /** Eine Ablehnung zu „Gleiches einräumen“. */
@@ -362,7 +363,7 @@ export function createChest(game: GameHandle, { tooltip, hands, hotbar, mover, g
       if (isForAll()) tally(reason);
       else complain(sameButton, reason);
     },
-    update(player, inHarbor) {
+    update(player, benches) {
       if (open === null) return;
       const now = storage();
       if (!now || !isBeside(player, now, content.tuning.player)) return close();
@@ -370,14 +371,14 @@ export function createChest(game: GameHandle, { tooltip, hands, hotbar, mover, g
       unroll(node, 2 * widthOf() + GAP, heightOf(rows), game, player, locate);
       nearButton.classList.toggle("hidden", near().length < MANY);
       tag.walk();
-      const next = [now, player.inventory, player.worn, player.fighter?.equipment, inHarbor];
+      const next = [now, player.inventory, player.worn, player.fighter?.equipment, benches];
       if (next.every((value, index) => value === seen[index])) return;
       seen = next;
       draw(player);
       if (isFresh) cursor.select(([...bag.spots, ...wood.spots].find(({ item }) => item() !== null) ?? bag.spots[0])?.key ?? null);
       isFresh = false;
       for (const { color, node: swatch } of swatches) swatch.setAttribute("aria-pressed", String((now.color ?? STORAGE_COLORS[0]) === color));
-      tag.refresh(inHarbor);
+      tag.refresh(benches);
       describe();
     },
     handleKey({ code, repeat }) {

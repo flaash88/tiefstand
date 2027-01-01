@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { houseBenches } from "./testBenches";
 import { IDLE_INPUT, type GameContent, type GameState, type InputFrame, type PlayerFocus, type PlayerState, type ProgressState, type RecipeDef, type SluiceObject, type Vec2 } from "../contracts";
 import { createSoloSession } from "../core/soloSession";
 import { loadContent } from "../engine/content";
@@ -100,39 +101,39 @@ describe("Abbauen", () => {
 
 describe("Rezepte", () => {
   it("nennen, was da ist und was fehlt", () => {
-    expect(recipeView(content, recipe("leiter"), carrying({ holz: 1 }), false)).toEqual({
+    expect(recipeView(content, recipe("leiter"), carrying({ holz: 1 }), houseBenches(false))).toEqual({
       cost: [{ item: "holz", need: 2, have: 1 }],
       status: "missingItems",
     });
-    expect(recipeView(content, recipe("leiter"), carrying({ holz: 2 }), false).status).toBe("ready");
+    expect(recipeView(content, recipe("leiter"), carrying({ holz: 2 }), houseBenches(false)).status).toBe("ready");
   });
 
   it("schicken erst in den Hafen, wenn das Material reicht", () => {
-    expect(recipeView(content, recipe("hacke"), carrying({}), false).status).toBe("missingItems");
-    expect(recipeView(content, recipe("hacke"), carrying({ holz: 1 }), false).status).toBe("harborOnly");
-    expect(recipeView(content, recipe("hacke"), carrying({ holz: 1 }), true).status).toBe("ready");
+    expect(recipeView(content, recipe("hacke"), carrying({}), houseBenches(false)).status).toBe("missingItems");
+    expect(recipeView(content, recipe("hacke"), carrying({ holz: 1 }), houseBenches(false)).status).toBe("harborOnly");
+    expect(recipeView(content, recipe("hacke"), carrying({ holz: 1 }), houseBenches(true)).status).toBe("ready");
   });
 
   it("verhindern ein zweites gleiches Werkzeug, wie die Spiellogik", () => {
-    expect(recipeView(content, recipe("gute-hacke"), carrying({ hacke: 1, "gute-hacke": 1 }), true).status).toBe("owned");
-    expect(recipeView(content, recipe("hacke"), carrying({ holz: 1, hacke: 1 }), true).status).toBe("owned");
-    expect(recipeView(content, recipe("leiter"), carrying({ holz: 2, leiter: 1 }), true).status).toBe("ready");
+    expect(recipeView(content, recipe("gute-hacke"), carrying({ hacke: 1, "gute-hacke": 1 }), houseBenches(true)).status).toBe("owned");
+    expect(recipeView(content, recipe("hacke"), carrying({ holz: 1, hacke: 1 }), houseBenches(true)).status).toBe("owned");
+    expect(recipeView(content, recipe("leiter"), carrying({ holz: 2, leiter: 1 }), houseBenches(true)).status).toBe("ready");
     const jacket: GameContent = { ...content, items: [...content.items, { id: "jacke", kind: "clothing", slot: "chest", protectionPercent: 4, effect: {} }] };
-    expect(recipeView(jacket, { ...recipe("hacke"), id: "jacke", result: { item: "jacke", count: 1 } }, carrying({ holz: 1, jacke: 1 }), true).status).toBe("owned");
+    expect(recipeView(jacket, { ...recipe("hacke"), id: "jacke", result: { item: "jacke", count: 1 } }, carrying({ holz: 1, jacke: 1 }), houseBenches(true)).status).toBe("owned");
   });
 
   it("verhindern auch eine zweite Waffe", () => {
     const strike = { kind: "strike", windupSeconds: 0.1, activeSeconds: 0.1, recoverSeconds: 0.1, damage: 1, reach: 1, knockback: 0 } as const;
     const armed: GameContent = { ...content, items: [...content.items, { id: "haken", kind: "weapon", slot: "melee", light: strike, heavy: strike }] };
     const hook: RecipeDef = { id: "haken", station: "anywhere", cost: [{ item: "holz", count: 2 }], result: { item: "haken", count: 1 } };
-    expect(recipeView(armed, hook, carrying({ holz: 2 }), true).status).toBe("ready");
-    expect(recipeView(armed, hook, carrying({ holz: 2, haken: 1 }), true).status).toBe("owned");
+    expect(recipeView(armed, hook, carrying({ holz: 2 }), houseBenches(true)).status).toBe("ready");
+    expect(recipeView(armed, hook, carrying({ holz: 2, haken: 1 }), houseBenches(true)).status).toBe("owned");
   });
 
   it("warten auf den Werkplatz, den sie brauchen", () => {
     const soup: RecipeDef = { ...recipe("leiter"), needs: "kitchen" };
-    expect(recipeView(content, soup, carrying({ holz: 2 }), true).status).toBe("stationMissing");
-    expect(recipeView(content, soup, carrying({ holz: 2 }), true, ["kitchen"]).status).toBe("ready");
+    expect(recipeView(content, soup, carrying({ holz: 2 }), houseBenches(true)).status).toBe("stationMissing");
+    expect(recipeView(content, soup, carrying({ holz: 2 }), houseBenches(true, ["kitchen"])).status).toBe("ready");
   });
 });
 

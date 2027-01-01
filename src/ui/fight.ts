@@ -41,13 +41,13 @@ export const usesGadget = (fighter: FighterState | undefined) => fighter !== und
  * Was ein Rechtsklick hier tut. Steht dort die Bauvorschau, gilt er ihr, auch wenn das Bild eines Dings daneben noch darüber ragt: Er baut,
  * oder es steht da, warum nicht. Benutzen geht dann mit E, oder man zeigt genau auf das Ding, denn dort ist nie Platz zum Bauen.
  */
-export function rightClick({ fighter }: Pick<PlayerState, "fighter">, { aimedObject, nearbyTile, nearbyStorage, targetTile, buildPreview }: RightFocus, isOnPicture: () => boolean): "interact" | "build" {
+export function rightClick({ fighter }: Pick<PlayerState, "fighter">, { aimedObject, nearbyTile, nearbyStorage, nearbyStation, targetTile, buildPreview }: RightFocus, isOnPicture: () => boolean): "interact" | "build" {
   if (usesGadget(fighter)) return "build";
   if (buildPreview && buildPreview.problem === null) return "build";
-  if (aimedObject || nearbyTile?.isAimed || nearbyStorage?.isAimed) return "interact";
+  if (aimedObject || nearbyTile?.isAimed || nearbyStorage?.isAimed || nearbyStation?.isAimed) return "interact";
   return !targetTile && !buildPreview && isOnPicture() ? "interact" : "build";
 }
-type RightFocus = Pick<PlayerFocus, "aimedObject" | "nearbyTile" | "nearbyStorage" | "targetTile" | "buildPreview">;
+type RightFocus = Pick<PlayerFocus, "aimedObject" | "nearbyTile" | "nearbyStorage" | "nearbyStation" | "targetTile" | "buildPreview">;
 
 /** Das stärkste Werkzeug zum Abbauen. `null`: Man hat nur die Hände. */
 export const miningTool = ({ items }: GameContent, { inventory }: PlayerState): ItemId | null =>
