@@ -39,6 +39,8 @@ export interface PlayerLook {
   readonly gaze?: SwimGaze;
   /** Waffe in der Hand. Fehlt sie, hält die Figur keine. */
   readonly holds?: ItemId;
+  /** Bossstück, das an der Waffe in der Hand sitzt und ihr etwas Neues gibt. Was nicht an sie passt, sieht man nicht. */
+  readonly fitted?: ItemId;
   /** Kleidung, je Platz ein Teil. Was fehlt oder noch kein Bild hat, sieht man nicht. */
   readonly wears?: WornClothes;
   /** Die Kleidung ist noch nass, weil die Figur gerade aus dem Wasser kommt: Der Stoff ist dunkel und tropft. Beim Schwimmen ist er es immer. */
@@ -81,6 +83,8 @@ export type FigureAction =
    * Sekunden. `wall`: Vor den Füßen ist Fels, an dem sie sich abstützt. Die Leine kommt von `GadgetArt.ropeHand` herauf.
    */
   | { readonly kind: "rope"; readonly moving: boolean; readonly wall: boolean }
+  /** Schiebt etwas Rundes vor sich her, das bis zur Hüfte reicht. Diese Bilder laufen im Kreis, `moving` wie beim Gehen. */
+  | { readonly kind: "push"; readonly moving: boolean }
   | { readonly kind: "dodge" }
   | { readonly kind: "hurt" };
 
@@ -230,7 +234,26 @@ export interface GadgetArt {
   readonly ropeHand: Vec2;
 }
 
+/** Was man nach einem Boss baut. Liegt es am Boden, in der Hand oder in der Tasche, kommt es wie jedes andere Ding aus `drawLoot`, `drawPlayer` und den Symbolen. */
+export interface SpoilsArt {
+  /**
+   * Steg an einer Wand, der zur Rampe kippt. Die Wand ist links. `fields`: So lang ist er. `drop`: So viele Felder sinkt sein Ende,
+   * von 0,5 bis zu vier Fünfteln seiner Länge, steiler wird er nicht. `tip`: Er kippt, rastet im Bild `latch` ein und federt nach. `raise`: zurück, im letzten Bild liegt er
+   * flach. `hinge`: Hier im Bild trifft seine Oberseite die Wand. `end`: von dort bis zur Oberkante der unteren Spitze. Alles in Bildpunkten.
+   */
+  drawTiltStep(fields: 1 | 2 | 3, drop: number): { readonly tip: readonly PixelImage[]; readonly latch: number; readonly raise: readonly PixelImage[]; readonly hinge: Vec2; readonly end: Vec2 };
+  /**
+   * Hohler Stein zum Anschieben. Alle Bilder mittig auf seiner Mitte, sein Halbmesser ist ein halbes Feld. `roll`: eine Umdrehung nach
+   * rechts, das sind gut drei Felder Weg. Nach links laufen sie rückwärts. `reach`: So weit vor den Füßen liegt seine Mitte beim Schieben. `call`: ein Aufschlag, den Tiere hören, läuft einmal ab.
+   */
+  drawLureStone(): { readonly reach: number; readonly roll: readonly PixelImage[]; readonly call: readonly PixelImage[] };
+  /** Andenken, mittig auf der Unterkante. `ring`: Jemand hat es von links berührt, läuft einmal ab. */
+  drawMemento(): { readonly still: PixelImage; readonly ring: readonly PixelImage[]; readonly framesPerSecond: number };
+}
+
 export interface ArtProvider {
+  /** Fehlt es, bleiben sie unsichtbar. */
+  readonly spoils?: SpoilsArt;
   /** Fehlt es, bleiben sie unsichtbar. */
   readonly gadgets?: GadgetArt;
   /** Fehlt es, bleibt der Rand dunkel. */

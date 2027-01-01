@@ -1,11 +1,12 @@
 import { MAX_STORAGE_NAME, STORAGE_COLORS, type GameHandle, type ItemId, type PlacedId, type PlayerState, type StorageState } from "../contracts";
 import type { LocateWorld } from "../contracts/modules";
 import { chestPaint } from "../art/chest";
-import { drawGlyph, drawItem } from "../art/icons";
+import { drawItem } from "../art/icons";
 import { isStorable } from "../core/storage";
 import texts from "../../content/texte/oberflaeche.json";
 import { carriedGroups, stepped, type Step } from "./carried";
-import { button, dropFocus, el, keepConfirmKeys, onRightClick, onTap, pixelArt, replay, setText, sizedArt } from "./dom";
+import { createCloseButton } from "./closing";
+import { button, dropFocus, el, keepConfirmKeys, onRightClick, onTap, replay, setText, sizedArt } from "./dom";
 import { NOTE_MS } from "./note";
 import { giveWay } from "./sidestep";
 import type { Tooltip } from "./tooltip";
@@ -154,12 +155,10 @@ export function createChest(game: GameHandle, { tooltip, onToggle, release, loca
     if (open !== null) game.dispatch({ type: "storeMatching", storage: open });
   }
 
-  const closeButton = button("square leave", texts.bag.close, el("kbd", "", "Esc"), texts.bag.close, pixelArt(drawGlyph("close"), 2));
-  onTap(closeButton, close);
   const node = el(
     "section",
     "side desk chest framed ruled hidden",
-    el("header", "", name, paints, closeButton),
+    el("header", "", name, paints, createCloseButton(close)),
     el("div", "scale-line"),
     el("div", "page", el("div", "workspace", ...columns.map((column) => column.node)), el("div", "act", sameButton, hint)),
   );

@@ -31,6 +31,8 @@ const SALTS: Palette = { k: 0x4b4242, w: 0xfcf6e2, l: 0xf0e4c8, c: 0xdccfb0, s: 
 const SHELL: Palette = { k: 0x3a1a1c, l: 0xf0a878, m: 0xd0664a, h: 0xf7d0a6, d: 0x94402f };
 /** Aus Beute gebaut: dieselbe Schale, dazu Wrackblech oder Kalk. */
 const BEAST_GEAR: Palette = { ...SHELL, s: 0xd5e2da, i: 0x8fa3a5, g: 0x56666f, r: 0x58b27c, c: 0xf0e4c8, b: 0xb7a585 };
+/** Vom Kalkrücken: altes Türkis, Kalk, das Rosa der Schere. */
+const SPOILS: Palette = { k: 0x1f2a30, t: 0x67857c, u: 0x3f6163, q: 0x9aac97, c: 0xe9dfc4, w: 0xfcf6e2, s: 0xa49680, o: 0xa27a55, l: 0xcdaa78, d: 0x553a34, r: 0xa66a76, p: 0xd6a59c, e: 0x743f57, i: 0xd5e2da, g: 0x8aa099, a: 0x67b072 };
 const VENOM: Palette = { k: 0x1f3328, l: 0xcee896, w: 0xf4ffd8, m: 0x8ebe78, g: 0xb6dc88, d: 0x548058, o: 0xb98a7c, e: 0xdcb9a6 };
 const SALT: Palette = { x: 0xf3ead4, o: 0x24404d };
 
@@ -422,6 +424,26 @@ const ITEMS: Readonly<Record<string, readonly [readonly string[], Palette]>> = {
       "kkkkkkkkkkkk",
     ],
     BEAST_GEAR,
+  ],
+  "hull-plate": [
+    ["............", ".kkkkkkkkk..", "kwwcwqqqqqk.", "kcwwsttttuk.", "kuukkuuukkkk", ".kqqwcqqqqqk", ".ktcsttttuuk", ".kkkuuuukkkk", "kllqqqqqqqk.", "kooottttuuk.", "kkkddkkkkkk.", "..kkkk......"],
+    SPOILS,
+  ],
+  "limeback-claw": [
+    ["......kkkk..", "....kkpppck.", "...kpppcwkk.", "..kprrpkk...", ".kprrrk...kk", ".kprrrk..kck", "krprrrrkkppk", "krrrrrrppprk", "kerrrrrrrrk.", ".keerrrekk..", "..kkeekk....", "....kk......"],
+    SPOILS,
+  ],
+  "tilt-step": [
+    ["kk..........", "kikk........", "kikllkk.....", "kikoollkk...", "kikkdoollkk.", "kgk.kkdwcllk", "kgk...kkdwck", "kkk..kcckkdk", "....kwccskk.", "....kccsskk.", ".....kssk...", "......kk...."],
+    SPOILS,
+  ],
+  "lure-stone": [
+    ["....kkkk....", "..kkwwcckk..", ".kwwkkcckck.", ".kwckkccssk.", "kwwccccccssk", "kaaaaaaaaaak", "kwwwwwwwwwck", "kaaaaaaaaaak", ".kccccckssk.", ".kcccccsssk.", "..kksssskk..", "....kkkk...."],
+    SPOILS,
+  ],
+  "limeback-memento": [
+    ["....kkkkk...", "..kkllllok..", ".kllkkakkok.", ".klk.kak.ak.", "kok..kakkwk.", "kok.kwwkkck.", "kok.kwck.k..", "kok.kcsk....", "kokkkkkkkk..", "kkwwwccccsk.", "kwwccccsssk.", "kkkkkkkkkkk."],
+    SPOILS,
   ],
   "oar-blade": [
     [

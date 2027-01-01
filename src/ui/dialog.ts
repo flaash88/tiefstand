@@ -16,8 +16,11 @@ const SETTLE_MS = 350;
 const CONFIRM = new Set(["KeyE", "Space", "Enter", "NumpadEnter"]);
 const PREVIOUS = new Set(["ArrowLeft", "ArrowUp", "KeyA", "KeyW"]);
 const NEXT = new Set(["ArrowRight", "ArrowDown", "KeyD", "KeyS"]);
-/** Tasten für Figur und Tasche, die im Gespräch nichts tun. */
-const RESTING = new Set(["KeyJ", "KeyK", "KeyI", "KeyC", "KeyB", "KeyQ", "Escape"]);
+/** Tasten für Figur und Tasche, die im Gespräch nichts tun. Esc ist nicht dabei: Es öffnet die Pause. */
+const RESTING = new Set(["KeyJ", "KeyK", "KeyI", "KeyC", "KeyQ"]);
+const ANSWER = /^(?:Digit|Numpad)([1-9])$/;
+/** Gehört die Taste dem Gespräch? Alles andere geht weiter wie sonst. */
+export const belongsToTalk = (code: string) => ANSWER.test(code) || [CONFIRM, PREVIOUS, NEXT, RESTING].some((keys) => keys.has(code));
 
 export interface Dialog {
   readonly node: HTMLElement;
@@ -122,9 +125,9 @@ export function createDialog(
       if (wasOpen !== (view !== null)) onToggle(view !== null);
     },
     handleKey({ code, repeat }) {
-      if (!shown) return false;
+      if (!shown || !belongsToTalk(code)) return false;
       const marked = answers.findIndex((answer) => answer === document.activeElement);
-      const digit = /^(?:Digit|Numpad)([1-9])$/.exec(code)?.[1];
+      const digit = ANSWER.exec(code)?.[1];
       if (digit !== undefined) {
         const choice = shown.choices[Number(digit) - 1];
         if (choice && !repeat) choose(choice.id);
@@ -136,11 +139,7 @@ export function createDialog(
         else advance();
       } else if (PREVIOUS.has(code)) {
         answers.at(marked < 0 ? -1 : marked - 1)?.focus();
-      } else if (NEXT.has(code)) {
-        answers[(marked + 1) % answers.length]?.focus();
-      } else {
-        return RESTING.has(code);
-      }
+      } else if (NEXT.has(code)) answers[(marked + 1) % answers.length]?.focus();
       return true;
     },
   };
