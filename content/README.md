@@ -155,8 +155,7 @@ dass sie für jede bereits spielbare Art und die ersten beiden Beuterezepte der 
   nutzt das gemeinsame Material aus einer Truhe im Hafen.
 - Das Treibholz für die Bauten liegt vor allem an der Ostkante. Das westliche Wrackblech und die
   Kiste am Hafen behalten ihre bisherigen Mengen für den Weg zur Schleuse.
-- Salz hat einen Gegenstandseintrag. Eine Fundstelle braucht noch ihr eigenes Bild und gehört zu den
-  trockenen Riffinhalten. Im Materialtest kommt allein das Salz für die Algensuppe aus der Testvorgabe.
+- Nach dem Absenken liegen neben Veits Glocke zwei Portionen Salz für die Algensuppe.
 - Gestrandete und Beute sind definiert. Aufstellung und spielbare Begegnungen folgen mit K8.
   Panzersplitter braucht man für Waffenverbesserungen und später die Panzerjacke. Scheren braucht
   man für Scharfen Krebs mit Moorkraut und zum Einrichten. Giftblasen werden Köder, sobald man angeln
