@@ -47,9 +47,9 @@ describe("Rat nach drei Niederlagen", () => {
 
   it.each([
     [0, ["schlag", "gehen"]],
-    [1, ["schlag", "rollt", "gehen"]],
-    [2, ["schlag", "rollt", "schnell", "gehen"]],
-  ])("spricht nur von dem, was man schon gesehen hat: Abschnitt %i", (section, expected) => {
+    [1, ["rollt", "schlag", "gehen"]],
+    [2, ["schnell", "rollt", "schlag", "gehen"]],
+  ])("spricht nur von dem, was man schon gesehen hat, das vom letzten Versuch zuerst: Abschnitt %i", (section, expected) => {
     const game = beaten(3, section);
     expect(visit(game)).toBe("veit-kalkruecken");
     game.command("a", { type: "advanceDialog", dialog: "veit-kalkruecken", node: "grosser" });

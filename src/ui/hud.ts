@@ -1,6 +1,7 @@
 import type { GameHandle, ItemId, PlayerState } from "../contracts";
 import { drawItem } from "../art/icons";
 import texts from "../../content/texte/oberflaeche.json";
+import type { Calm } from "./calm";
 import { createCandle } from "./candle";
 import { el, pixelArt, replay, setText, setVar } from "./dom";
 import { howManyFit, latestFirst } from "./strip";
@@ -21,10 +22,10 @@ export interface Hud {
 }
 
 /** Immer sichtbar und nie im Weg: Messlatte links, Material rechts. Die Luft steht an der Figur, siehe breath.ts. */
-export function createHud(game: GameHandle, tooltip: Tooltip): Hud {
+export function createHud(game: GameHandle, calm: Pick<Calm, "isOn">, tooltip: Tooltip): Hud {
   const level = createLevel(game);
   const materials = createMaterials(game, tooltip);
-  const candle = createCandle(game, tooltip);
+  const candle = createCandle(game, calm, tooltip);
   level.node.append(candle.node);
 
   return {

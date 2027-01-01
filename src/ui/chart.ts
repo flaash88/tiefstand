@@ -1,5 +1,6 @@
 import { MAP_SIGN_KINDS, MAX_MAP_SIGN_TEXT, type GameHandle, type MapSign, type MapSignKind, type TilePos, type Vec2 } from "../contracts";
 import texts from "../../content/texte/oberflaeche.json";
+import type { Calm } from "./calm";
 import type { Chalk } from "./chalk";
 import { createRegions, type Region } from "./bearing";
 import { INK_BLOCK, inkBlock, noiseAt, SEA_LINE, waveAt } from "./chartInk";
@@ -91,11 +92,10 @@ interface Plan {
  * Die Karte füllt den Bildschirm. Allein steht das Spiel solange still, im Koop läuft es weiter.
  * Gezeichnet ist nur, was jemand gesehen hat, und benannt nur, was man selbst weiß.
  */
-export function createChart(game: GameHandle, compass: Compass, chalk: Chalk, onToggle: (isOpen: boolean) => void): ChartWindow {
+export function createChart(game: GameHandle, calm: Pick<Calm, "isOn">, compass: Compass, chalk: Chalk, onToggle: (isOpen: boolean) => void): ChartWindow {
   const { content, localPlayer } = game;
   const home = content.map.objects.find((object) => object.kind === "harbor");
   const regionOf = createRegions(game);
-  const isCalm = window.matchMedia("(prefers-reduced-motion: reduce)");
   const listeners = new AbortController();
   const { signal } = listeners;
 
@@ -429,7 +429,7 @@ export function createChart(game: GameHandle, compass: Compass, chalk: Chalk, on
       const picture = document.createElement("canvas");
       picture.width = picture.height = size;
       picture.getContext("2d")?.putImageData(new ImageData(data, size, size), 0, 0);
-      const isNew = known.get(key) !== around && !isCalm.matches;
+      const isNew = known.get(key) !== around && !calm.isOn();
       known.set(key, around);
       layer.blocks.set(key, { canvas: picture, open: free, mark, since: isNew ? now : -Infinity, before: isNew ? (layer.blocks.get(key)?.canvas ?? null) : null });
     }

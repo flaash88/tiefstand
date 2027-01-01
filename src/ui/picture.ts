@@ -1,4 +1,6 @@
-import { TILE_SIZE, type ArtProvider, type MapObject, type Vec2 } from "../contracts";
+import { TILE_SIZE, type ArtProvider, type GameHandle, type MapObject, type PlayerFocus, type PlayerState, type Vec2 } from "../contracts";
+import { isInReach, isPresentFor } from "../core/objects";
+import type { World } from "../core/world";
 
 interface Area {
   readonly left: number;
@@ -34,4 +36,24 @@ export function createPictures(art: Pick<ArtProvider, "drawObject">) {
     const y = Math.floor((at.y - object.y - 1) * TILE_SIZE + image.height);
     return x >= 0 && y >= 0 && x < image.width && y < image.height && (image.data[(y * image.width + x) * 4 + 3] ?? 0) > 0;
   };
+}
+
+/**
+ * Der Ort zum Ansehen, auf dessen Bild die Maus zeigt, während E etwas anderes nähme, etwa das Treibholz daneben. Zeigt sie auf
+ * etwas, das sich ohnehin benutzen lässt, geht das vor.
+ */
+export function sightBeside(
+  { content, state, world }: Pick<GameHandle, "content" | "state" | "world">,
+  player: PlayerState,
+  { aimedObject, nearbyObject, nearbyTile, nearbyStorage }: Pick<PlayerFocus, "aimedObject" | "nearbyObject" | "nearbyTile" | "nearbyStorage">,
+  isOnPicture: (object: MapObject, at: Vec2) => boolean,
+): MapObject | null {
+  const { aim } = player.control.lastInput;
+  if (!aim || player.blackout || player.sleep || aimedObject || nearbyTile?.isAimed || nearbyStorage?.isAimed) return null;
+  const { objects } = content.map;
+  // Für die Reichweite fragt der Kern nur, was fest ist. Das weiß auch `WorldView`.
+  const solid = world as World;
+  const nearby = objects.find(({ id }) => id === nearbyObject);
+  if (nearby && isOnPicture(nearby, aim)) return null;
+  return objects.find((object) => object.kind === "prop" && object.usable && isInReach(content, solid, player, object) && isPresentFor(state, player, object) && isOnPicture(object, aim)) ?? null;
 }

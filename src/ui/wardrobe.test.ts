@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { GameContent, PlayerState } from "../contracts";
 import texts from "../../content/texte/oberflaeche.json";
+import { drawSelfAt } from "../art/self";
 import { createSoloSession } from "../core/soloSession";
 import { loadWorld } from "../engine/content";
 import { finds } from "./recipes";
 import { itemName, ownPlayer } from "./views";
-import { fittingsFor, gearOf, hasVeiled, LEFT, RIGHT, wandered, WEAR_SLOTS, type Chosen, type WearSlot } from "./wardrobe";
+import { fittedOn, fittingsFor, gearOf, hasVeiled, LEFT, RIGHT, wandered, WEAR_SLOTS, type Chosen, type WearSlot } from "./wardrobe";
 
 const content = loadWorld();
 const start = ownPlayer(createSoloSession(content, { seed: 1 }));
@@ -44,6 +45,28 @@ describe("Plätze um die Figur", () => {
     const armed = (hand: "tool" | "melee"): PlayerState => ({ ...start, fighter: { ...fighter, hand, equipment: { ...fighter.equipment, melee: "boat-hook", ranged: "harpoon", gadget: "bucket" } } });
     expect(gearOf(armed("melee"), true)).toEqual({ hand: "boat-hook", back: ["harpoon"], belt: "bucket", pouch: true });
     expect(gearOf(armed("tool"), false)).toEqual({ hand: null, back: ["boat-hook", "harpoon"], belt: "bucket", pouch: false });
+  });
+});
+
+describe("Was an der Waffe sitzt", () => {
+  const { fighter } = start;
+  const part = content.items.find((item) => item.kind === "tool" && item.fits);
+  if (!fighter || part?.kind !== "tool" || !part.fits) throw new Error("Im Inhalt fehlt etwas");
+  const { id, fits } = part;
+  const armed = (melee: string, hand: "tool" | "melee", count = 1): PlayerState => ({ ...start, inventory: { counts: { [id]: count } }, fighter: { ...fighter, hand, equipment: { ...fighter.equipment, melee } } });
+  const seen = (player: PlayerState) => fittedOn(content, player, gearOf(player, false));
+
+  it("sieht man in der Hand und auf dem Rücken, aber nur an der passenden Waffe und nur, wenn man es hat", () => {
+    expect([seen(armed(fits.weapon, "melee")), seen(armed(fits.weapon, "tool"))]).toEqual([id, id]);
+    expect([seen(armed("boat-hook", "melee")), seen(armed(fits.weapon, "melee", 0))]).toEqual([undefined, undefined]);
+  });
+
+  it("ändert das Bild in der Tasche", () => {
+    for (const hand of ["melee", "tool"] as const) {
+      const player = armed(fits.weapon, hand);
+      const draw = (fitted?: string) => drawSelfAt({ slot: 0, local: true, ...(fitted && { fitted }) }, gearOf(player, false), 0).data;
+      expect(draw(seen(player))).not.toEqual(draw());
+    }
   });
 });
 

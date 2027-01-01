@@ -24,4 +24,8 @@ describe("Verrauschter Text", () => {
   it("sieht im selben Moment immer gleich aus", () => {
     expect(noisyText(TEXT, 0.4, 300)).toBe(noisyText(TEXT, 0.4, 300));
   });
+
+  it("steht ohne Flackern gleich da, sobald die Zeile dran ist", () => {
+    expect([0, 1, 400].map((ms) => noisyText(TEXT, 1, ms, true))).toEqual(["", TEXT, TEXT]);
+  });
 });
