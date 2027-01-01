@@ -243,8 +243,8 @@ export class SpoilsLayer {
   private showPreview(art: SpoilsArt): void {
     const { ghost } = this;
     if (!ghost) return;
-    const { aimedObject, nearbyTile, nearbyStorage, buildPreview } = this.session.focusOf(this.session.localPlayer);
-    const step = buildPreview?.problem === "tooFar" || aimedObject || nearbyTile?.isAimed || nearbyStorage?.isAimed ? undefined : buildPreview?.step;
+    const { aimedObject, nearbyTile, nearbyStorage, nearbyStation, buildPreview } = this.session.focusOf(this.session.localPlayer);
+    const step = buildPreview?.problem === "tooFar" || aimedObject || nearbyTile?.isAimed || nearbyStorage?.isAimed || nearbyStation?.isAimed ? undefined : buildPreview?.step;
     ghost.setVisible(step !== undefined);
     if (!step) return;
     const pictures = this.picturesOf(art, step.fields, ANY_DROP);

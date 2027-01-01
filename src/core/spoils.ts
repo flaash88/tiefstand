@@ -30,7 +30,8 @@ export function isLearned(content: GameContent, state: GameState, { boss, option
 }
 
 /** Darf man dieses Rezept schon sehen und bauen? */
-export const isKnownRecipe = (content: GameContent, state: GameState, { lesson }: Pick<RecipeDef, "lesson">): boolean => lesson === undefined || isLearned(content, state, lesson);
+export const isKnownRecipe = (content: GameContent, state: GameState, { id, lesson, learnedBy }: Pick<RecipeDef, "id" | "lesson" | "learnedBy">): boolean =>
+  (lesson === undefined || isLearned(content, state, lesson)) && (learnedBy === undefined || (state.progress.learned ?? []).includes(id));
 
 /** Ist seit der Schleuse, die seine Arena trockengelegt hat, noch eine aufgegangen? Erst dann lässt sich der andere Weg nachlernen. */
 function isNextSluiceOpen({ map }: GameContent, { progress }: GameState, boss: BossId): boolean {

@@ -51,8 +51,12 @@ export const middleDistance = ({ position }: PlayerState, at: TilePos, { height 
 export const isInReach = ({ tuning }: GameContent, world: Solid, player: PlayerState, object: MapObject) =>
   gapTo(player, object, tuning.player) <= tuning.player.reach && canReachTo(world, player, object, tuning.player);
 
+/** Hat dieser Bauplan noch etwas zu zeigen? */
+const isUnread = ({ recipes }: GameContent, { progress }: GameState, { id: plan }: MapObject): boolean =>
+  recipes.some(({ id, learnedBy }) => learnedBy?.by === "blueprint" && learnedBy.object === plan && !progress.learned?.includes(id));
+
 const canUse = (content: GameContent, state: GameState, world: World, player: PlayerState, object: MapObject) =>
-  isUsable(object) && isInReach(content, world, player, object) && isPresentFor(state, player, object);
+  isUsable(object) && isInReach(content, world, player, object) && isPresentFor(state, player, object) && (object.kind !== "blueprint" || isUnread(content, state, object));
 
 /** Das benutzbare Objekt unter dem freien Zielpunkt. */
 export function aimedObject(content: GameContent, state: GameState, world: World, player: PlayerState): MapObject | null {

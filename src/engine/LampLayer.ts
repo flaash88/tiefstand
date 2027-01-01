@@ -2,7 +2,7 @@ import * as Phaser from "phaser";
 import { TILE_SIZE, type GameState } from "../contracts";
 import type { World } from "../core/world";
 import { DEPTH } from "./depth";
-import { drawLampLight, lampsIn, shareOf, spreadLamp, type LampLight } from "./landscape/lamps";
+import { drawLampLight, lampsIn, shareOf, spreadLamp, shinesInto, type Lamp, type LampLight } from "./landscape/lamps";
 import { lightIn } from "./landscape/light";
 import type { Stage } from "./Stage";
 import { addTexture } from "./textures";
@@ -43,11 +43,11 @@ export class LampLayer {
     private readonly isCalm: () => boolean,
   ) {}
 
-  /** `night` von 0 am Tag bis 1. */
-  update(area: TileArea, world: World, { tileChanges }: Pick<GameState, "tileChanges">, seconds: number, night: number): void {
-    const wanted = [area.left, area.top, area.right, area.bottom].join();
+  /** `night` von 0 am Tag bis 1. `others`: was außer den Kacheln leuchtet, in der ganzen Welt. */
+  update(area: TileArea, world: World, { tileChanges }: Pick<GameState, "tileChanges">, seconds: number, night: number, others: readonly Lamp[] = []): void {
+    const wanted = [area.left, area.top, area.right, area.bottom, ...others.flatMap(({ x, y, reach }) => [x, y, reach])].join();
     if (wanted !== this.drawn || tileChanges !== this.drawnChanges) {
-      this.find(area, world, tileChanges !== this.drawnChanges);
+      this.find(area, world, others, tileChanges !== this.drawnChanges);
       this.drawn = wanted;
       this.drawnChanges = tileChanges;
     }
@@ -59,10 +59,10 @@ export class LampLayer {
     }
   }
 
-  private find(area: TileArea, world: World, isRebuilt: boolean): void {
+  private find(area: TileArea, world: World, others: readonly Lamp[], isRebuilt: boolean): void {
     const gone = new Set(this.shown.keys());
-    for (const lamp of lampsIn(world, area)) {
-      const name = `${lamp.x},${lamp.y}`;
+    for (const lamp of [...lampsIn(world, area), ...others.filter((other) => shinesInto(other, area))]) {
+      const name = `${lamp.x},${lamp.y},${lamp.reach}`;
       const known = this.shown.get(name);
       if (known && !isRebuilt) {
         gone.delete(name);

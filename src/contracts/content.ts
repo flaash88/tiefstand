@@ -272,6 +272,8 @@ export interface MapFile {
   /** Oberkante der Salzschicht zu Beginn, in derselben Zählung wie `startSurfaceY`. Fehlt sie, gibt es keine. */
   readonly saltY?: number;
   readonly zones?: readonly MapZone[];
+  /** Hier steht am Anfang die Werkbank: ihr linkes unteres Feld. Fehlt es oder ist dort besetzt, nimmt sie das nächste freie im Hafen. */
+  readonly workbench?: TilePos;
   /** Wo der Abschnitt in der Welt beginnt, nur nach links und oben negativ. Fehlt es, bei 0. Einmal veröffentlicht, bleibt es so. */
   readonly x?: number;
   readonly y?: number;

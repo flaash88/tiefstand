@@ -20,7 +20,7 @@ export function conditionHolds(state: GameState, condition: Condition, actor: Pl
     case "collected":
       return progress.collectedPickups.includes(condition.pickup);
     case "stationBuilt":
-      return progress.stations?.includes(condition.station) ?? false;
+      return (progress.stations?.includes(condition.station) ?? false) || (state.placed ?? []).some((thing) => thing.kind === "station" && thing.station === condition.station);
     case "voiceFound":
       return progress.foundVoices.includes(condition.voice);
     case "messageReceived":

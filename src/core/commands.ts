@@ -14,6 +14,7 @@ import {
   type StationId,
   type TuneRadioCommand,
 } from "../contracts";
+import { upgradeStation } from "./benches";
 import { chooseFate, withdrawFates } from "./bossFate";
 import { give, useUp } from "./carrying";
 import { removeMapSign, setMapSign } from "./chart";
@@ -105,8 +106,9 @@ function execute(step: Step, player: PlayerState, command: GameCommand): Command
       return starItem(step, player, command);
     case "dropItem":
       return dropItem(step, player, command);
-    // Die Verträge stehen schon, die Logik kommt mit F28 (Werkplätze) und F29 (Handwerk).
     case "upgradeStation":
+      return upgradeStation(step, player, command);
+    // Die Verträge stehen schon, die Logik kommt mit F29 (Handwerk).
     case "upgradeItem":
     case "startWork":
     case "strikeWork":

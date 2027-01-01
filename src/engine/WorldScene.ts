@@ -17,6 +17,7 @@ import {
 import type { IsSoaked, LocateWorld, ScreenRect } from "../contracts/modules";
 import { isHeadUnderWater } from "../core/movement";
 import type { GameSession } from "../core/soloSession";
+import { placedAt } from "../core/placed";
 import { outfitOf } from "../core/clothes";
 import { fittingOf } from "../core/striking";
 import { drynessOf } from "../core/water";
@@ -46,7 +47,8 @@ import { lyingAt } from "./sleeper";
 import { createSleepShade } from "./sleepShade";
 import { Stage } from "./Stage";
 import { createStepClock } from "./stepClock";
-import { TargetMarker } from "./TargetMarker";
+import { StationLayer } from "./StationLayer";
+import { markedTile, TargetMarker } from "./TargetMarker";
 import { addTexture, addTileTexture } from "./textures";
 import { TileLayer, type TileArea } from "./TileLayer";
 import { TurnLayer } from "./TurnLayer";
@@ -97,6 +99,7 @@ export class WorldScene extends Phaser.Scene {
   private bundles!: BundleLayer;
   private drops!: DropLayer;
   private placed!: PlacedLayer;
+  private stations!: StationLayer;
   private lamps!: LampLayer;
   private water!: WaterLayer;
   private target!: TargetMarker;
@@ -151,6 +154,7 @@ export class WorldScene extends Phaser.Scene {
     this.objects = new ObjectLayer(this, this.stage, this.art, content.map.objects, (object) => this.landscape?.depthOf(object) ?? DEPTH.objects);
     this.lamps = new LampLayer(this, this.stage, this.isCalm);
     this.placed = new PlacedLayer(this, this.stage, this.session);
+    this.stations = new StationLayer(this, this.stage, this.session, this.art);
     this.bundles = new BundleLayer(this, this.stage, this.session, this.art.drawBundle?.(), (value) => this.snap(value));
     this.drops = new DropLayer(this, this.stage, this.session, this.art, (value) => this.snap(value));
     this.water = new WaterLayer(this, this.stage, (value) => this.snap(value), isPiece);
@@ -183,7 +187,7 @@ export class WorldScene extends Phaser.Scene {
     this.turns.update();
     this.tiles.update(area, world, state);
     this.objects.update(area, state, state.players.find(({ id }) => id === this.session.localPlayer));
-    this.lamps.update(area, world, state, seconds, this.art.landscape?.layerAlpha("night", moment) ?? 0);
+    this.lamps.update(area, world, state, seconds, this.art.landscape?.layerAlpha("night", moment) ?? 0, this.stations.update(seconds));
     this.placed.update(seconds);
     this.bundles.update(seconds, deltaMs / 1000);
     this.drops.update(seconds, deltaMs / 1000);
@@ -226,6 +230,7 @@ export class WorldScene extends Phaser.Scene {
     // Der Zielrahmen gehört zur Bedienung und nicht zum Hafen.
     this.target.hide();
     this.fight.hidePreview();
+    this.stations.hidePreview();
     // Direkt nach dem Zeichnen, danach leert der Browser die Zeichenfläche.
     this.game.events.once(Phaser.Core.Events.POST_RENDER, () => void cutPicture(this.game.canvas, area, shown).then(wanted, () => wanted(null)));
   }
@@ -437,9 +442,15 @@ export class WorldScene extends Phaser.Scene {
     const preview = focus.buildPreview;
     const { targetTile } = focus;
     const isTall = targetTile !== null && world.defAt(targetTile.x, targetTile.y)?.carries !== undefined;
+    // Auf etwas Abbaubarem zeigt der Rahmen, was die Hand wegnähme, sonst, wo etwas stünde.
+    const standing = targetTile && placedAt(this.session.state, targetTile);
+    const isTaken = targetTile !== null && (standing !== undefined || world.tileAt(targetTile.x, targetTile.y) !== null);
+    const built = preview && (preview.tiles || !isTaken) ? preview : null;
+    const width = built ? built.width : standing?.kind === "station" && standing.x === targetTile?.x ? standing.width : 1;
+    this.stations.showPreview(built !== null && markedTile(focus, true) !== null);
     // Wie der Steg läge, zeigt `SpoilsLayer`.
     if (preview?.step) this.target.hide();
-    else this.target.update(focus, preview?.tiles ? { tiles: preview.tiles, isWet: world.isWet(preview.at.x, preview.at.y) } : null, isTall);
+    else this.target.update(focus, built && { tiles: built.tiles ?? [], isWet: world.isWet(built.at.x, built.at.y) }, isTall, width);
   }
 
   /** Später dazukommende Mitspieler kommen mit F5. */

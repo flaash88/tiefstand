@@ -10,6 +10,7 @@ import { LOOT_SOUNDS, type LootSound } from "./lootSounds";
 import { bubble, chime, clink, debris, groanWood, shimmer, type Part, type Recipe } from "./matter";
 import { OAR_SOUNDS, type OarSound } from "./oarSounds";
 import { OPENING_RECIPES, type OpeningSound } from "./openingSounds";
+import { SMITH_SOUNDS, type SmithSound } from "./smithSounds";
 import { SPOIL_SOUNDS, type SpoilSound } from "./spoilSounds";
 import { BAG_SOUNDS, type BagSound } from "./bagSounds";
 import { render, type Samples } from "./synth";
@@ -80,6 +81,7 @@ export type SoundName =
   | BasinSound
   | SpoilSound
   | BenchSound
+  | SmithSound
   | BagSound;
 
 const RECIPES: Readonly<Record<SoundName, Recipe>> = {
@@ -869,6 +871,7 @@ const RECIPES: Readonly<Record<SoundName, Recipe>> = {
   ...BASIN_SOUNDS,
   ...SPOIL_SOUNDS,
   ...BENCH_SOUNDS,
+  ...SMITH_SOUNDS,
   ...BAG_SOUNDS,
 };
 

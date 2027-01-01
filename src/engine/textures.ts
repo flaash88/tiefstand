@@ -18,6 +18,15 @@ export function addTexture(textures: Phaser.Textures.TextureManager, key: string
   textures.addCanvas(key, canvas);
 }
 
+/** Gleich große Bilder nebeneinander in einer Textur. Das erste ist Bild 0. */
+export function addSheet(textures: Phaser.Textures.TextureManager, key: string, images: readonly PixelImage[]): void {
+  const [width, height] = [images[0]?.width ?? 1, images[0]?.height ?? 1];
+  const [canvas, context] = createCanvas(width * images.length, height);
+  images.forEach((image, index) => context.putImageData(toImageData(image), index * width, 0));
+  const texture = textures.addCanvas(key, canvas);
+  images.forEach((_, index) => texture?.add(index, 0, index * width, 0, width, height));
+}
+
 /** Platz einer Kachel im Sammelbild: ringsum ein Pixel Rand, sonst schimmert beim Scrollen die Nachbarkachel durch. */
 const CELL = TILE_SIZE + 2;
 /** Der Rand wiederholt die äußersten Pixel: erst schräg, dann gerade versetzt, zuletzt die Kachel selbst. */
