@@ -47,7 +47,7 @@ describe.each(["chips", "dust", "splash", "slime", "crust", "flesh"] as const sa
 });
 
 describe("Treffer, die man auseinanderhält", () => {
-  const KINDS = ["crust", "shatter", "flesh", "heavy", "caught"] as const;
+  const KINDS = ["crust", "shatter", "flesh", "heavy", "caught", "weak"] as const;
   const framesOf = (kind: EffectKind) => art.drawEffect?.(kind) ?? [];
   /** Durchschnittliche Farbe des ersten Bilds, ohne die dunkle Kontur. */
   const colorOf = ({ data }: PixelImage) => {
@@ -104,6 +104,25 @@ describe("Treffer, die man auseinanderhält", () => {
     }
     // Eine Krabbe ist 24 Bildpunkte breit und 13 hoch.
     expect(inMiddle(frames[0]!, 24)).toBeLessThan(24 * 13);
+  });
+
+  it("an der Schwachstelle springt um den Treffer eine Schale auf: in der Mitte hohl, am Boden offen, und dem Schlagenden nicht ins Gesicht", () => {
+    const frames = framesOf("weak");
+    expect(frames.length * 0.06).toBeLessThan(0.3);
+    const reach = frames.map(spread);
+    for (const [index, image] of frames.entries()) {
+      // Der Klatscher passt hinein, und unter den Füßen des Tiers liegt nichts.
+      expect(inMiddle(image, 9)).toBe(0);
+      for (let y = image.height / 2 + 9; y < image.height; y++) for (let x = 0; x < image.width; x++) expect(alphaAt(image, x, y)).toBe(0);
+      expect(reach[index]!.left).toBeLessThanOrEqual(19);
+    }
+    expect(reach[0]!.right).toBeGreaterThan(12);
+    expect(reach.at(-1)!.left).toBe(0);
+    expect(reach.at(-1)!.right).toBeGreaterThan(reach[0]!.right);
+  });
+
+  it("das Zeichen für die Schwachstelle ist heller und größer als der Klatscher, sonst fiele es daneben nicht auf", () => {
+    for (const draw of [art.drawEffect, art.drawEffectLight]) expect(visible(draw!("weak")[0]!)).toBeGreaterThan(visible(draw!("flesh")[0]!));
   });
 
   it("die Druckwelle läuft hinter dem Tier hinaus: Vor ihm, wo die Figur steht, liegt nur flacher Staub", () => {

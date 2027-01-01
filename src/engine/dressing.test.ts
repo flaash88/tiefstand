@@ -23,6 +23,23 @@ describe("Kleidung im Bild", () => {
     expect([isSoaked("dry", 0), isSoaked("swims", 5), isSoaked("dry", 5.1), isSoaked("dry", 4.9 + SOAKED_SECONDS), isSoaked("dry", 5.1 + SOAKED_SECONDS)]).toEqual([false, false, true, true, false]);
   });
 
+  it("sagt der Tasche dasselbe wie dem Bild, im Wasser auch beim Schwimmen", () => {
+    const dressing = createDressing();
+    const soakedAt = (where: Whereabouts, seconds: number) => {
+      dressing.of("a", JACKET, where, seconds);
+      return dressing.isSoaked("a", seconds);
+    };
+    expect([soakedAt("dry", 0), soakedAt("swims", 5), soakedAt("under", 6), soakedAt("dry", 5.9 + SOAKED_SECONDS), soakedAt("dry", 6 + SOAKED_SECONDS)]).toEqual([false, true, true, true, false]);
+  });
+
+  it("kennt die Nässe auch ohne Kleidung, falls man sich gleich anzieht, und nur je Figur", () => {
+    const dressing = createDressing();
+    expect(dressing.isSoaked("a", 0)).toBe(false);
+    dressing.of("a", NOTHING, "swims", 0);
+    dressing.of("b", JACKET, "dry", 0);
+    expect([dressing.isSoaked("a", 1), dressing.isSoaked("b", 1)]).toEqual([true, false]);
+  });
+
   it("bleibt am Meeresboden nass, egal wie lange man dort steht", () => {
     const dressing = createDressing();
     const under = [0, 5, 60].map((seconds) => dressing.of("a", JACKET, "under", seconds).soaked);
