@@ -18,6 +18,7 @@ import { findBoss } from "./bossState";
 import { boostOf, handOf, updateFighter } from "./fighter";
 import { clamp, stickDirection } from "./geometry";
 import { isLineOpen } from "./sight";
+import { haulStones } from "./lureStones";
 import { emit, findPlayer, type Step } from "./step";
 import { findStranded, isClinging, isCrusted, knockDown, letLoose, nameOf, settle, speciesOf, strandedOf, updateStranded, getUp, isSteady } from "./stranded";
 import type { World } from "./world";
@@ -40,6 +41,11 @@ const SHOT_STRIDE = 0.1;
 const MIN_RETURN_SECONDS = 0.25;
 /** Unter 1 kommt sie langsam los und wird zur Hand hin schneller. */
 const RETURN_EASE = 0.6;
+
+/** Halbe Breite des hohlen Steins. */
+const STONE_RADIUS = 0.5;
+/** Steht bei den Getroffenen, sobald dieser Schlag einen Stein geholt hat. */
+const HAULED = "stone";
 
 const lengthOf = ({ x, y }: Vec2) => Math.hypot(x, y);
 
@@ -115,6 +121,14 @@ export function sweep(step: Step, id: PlayerId, action: Extract<FighterAction, {
     struck.push(actor.id);
     hitStranded(step, player, actor, attack, { weapon: action.weapon, heavy: action.heavy, factor: 1 });
   }
+  if (attack.pulls) {
+    const isHit = (at: Vec2) => {
+      const way = directionTo(hand, at);
+      const gap = lengthOf({ x: at.x - hand.x, y: at.y - hand.y }) - STONE_RADIUS;
+      return gap <= attack.reach && (!way || gap <= TOUCH || way.x * action.aim.x + way.y * action.aim.y >= SWEEP) && isLineOpen(world, hand, at);
+    };
+    if (!struck.includes(HAULED)) struck.push(...(haulStones(step, player, isHit).length > 0 ? [HAULED] : []));
+  }
   for (const target of bossTargets(content, step.state, hand, attack.reach)) {
     if (struck.includes(target.id)) continue;
     // Er ist so groß, dass man auf die nächste Stelle an ihm zeigt, nicht auf seine Mitte.
@@ -129,6 +143,16 @@ export function sweep(step: Step, id: PlayerId, action: Extract<FighterAction, {
 }
 
 const strengthOf = (content: GameContent, player: PlayerState, { damage }: AttackDef, factor: number) => damage * factor * (boostOf(content, player)?.damageFactor ?? 1);
+
+/** Das sitzt an dieser Waffe, sobald man es bei sich hat. */
+export const fittingOf = ({ items }: GameContent, { inventory }: Pick<PlayerState, "inventory">, weapon: string) =>
+  items.find((item) => item.kind === "tool" && item.fits?.weapon === weapon && (inventory.counts[item.id] ?? 0) > 0);
+
+/** So viel weiter wirft diese Waffe damit. */
+function throwFactorOf(content: GameContent, player: PlayerState, weapon: string): number {
+  const fitting = fittingOf(content, player, weapon);
+  return (fitting?.kind === "tool" && fitting.fits?.throwFactor) || 1;
+}
 
 interface Blow {
   readonly weapon: string;
@@ -189,7 +213,9 @@ function hitStranded(step: Step, player: PlayerState, actor: StrandedState, atta
   // Wer getroffen wird, weiß, von wem.
   if (hit.action.target === null && hit.action.phase === "idle") updateStranded(step, actor.id, { action: { ...hit.action, target: player.id } });
 
-  updateStranded(step, actor.id, { velocity: { x: side * attack.knockback, y: hit.velocity.y } });
+  // Der Weg wächst mit dem Quadrat des Tempos, weil er gleichmäßig ausrutscht.
+  const throwFactor = attack.kind === "strike" && attack.knocksDown && !isSteady(actor) ? Math.sqrt(throwFactorOf(step.content, player, weapon)) : 1;
+  updateStranded(step, actor.id, { velocity: { x: side * attack.knockback * throwFactor, y: hit.velocity.y } });
   if (attack.kind !== "strike") return;
   if (attack.breaksCrust && crusted) crack(step, hit, def.crustHits ?? 1);
   const falls = (attack.knocksDown || attack.pulls) && knockDown(step, findStranded(step.state, actor.id) ?? hit);

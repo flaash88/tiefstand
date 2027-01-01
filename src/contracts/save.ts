@@ -1,5 +1,5 @@
 import type { ActorState } from "./actors";
-import type { BossState } from "./boss";
+import type { BossId, BossState } from "./boss";
 import type { EncounterState, ProjectileState } from "./combat";
 import type { ChartState } from "./chart";
 import type { ItemStack } from "./inventory";
@@ -85,6 +85,14 @@ export interface ProgressState {
   readonly encounters?: readonly EncounterState[];
   /** Wer was schon gebaut hat, je Rezept, das Tierbeute kostet. Fehlt es, noch niemand. */
   readonly crafted?: readonly CraftedState[];
+  /** Was die Gruppe später am Hafen dazugelernt hat. Der eigene Ausgang steht nur in `decisions`. Fehlt es, noch nichts. */
+  readonly lessons?: readonly LearnedLesson[];
+}
+
+/** Der Ausgang, den die Gruppe selbst nicht gewählt hat. */
+export interface LearnedLesson {
+  readonly boss: BossId;
+  readonly option: DecisionOptionId;
 }
 
 /** Hat es einer gebaut, zahlt jeder andere beim ersten Mal keine Tierbeute. */

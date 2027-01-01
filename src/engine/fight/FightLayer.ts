@@ -23,6 +23,7 @@ import { Particles, type Burst } from "./Particles";
 import { figureOf, HURT_SECONDS, raisingBy, ropesOf, watchHarpoon, type FigureNow } from "./figureAction";
 import { drawGlow, drawPickaxe } from "./pictures";
 import { recoilAt } from "./recoil";
+import { SpoilsLayer } from "./SpoilsLayer";
 import { StrandedLayer } from "./StrandedLayer";
 import { liftOf, swingAt, TRAIL, type Swing } from "./swing";
 
@@ -87,6 +88,7 @@ export class FightLayer {
   private readonly loot: LootLayer;
   private readonly gifts: GiftLayer;
   private readonly gadgets: GadgetLayer;
+  private readonly spoils: SpoilsLayer;
   private readonly incoming: IncomingLayer;
   private readonly stops: HitStops;
   private shakeLeft = 0;
@@ -114,6 +116,7 @@ export class FightLayer {
     );
     this.gifts = new GiftLayer(scene, stage, session, snap, art);
     this.gadgets = new GadgetLayer(scene, stage, session, snap, (id) => this.stranded.middleOf(id), art.gadgets);
+    this.spoils = new SpoilsLayer(scene, stage, session, snap, art.spoils, (burst) => this.particles.burst(burst), (strength) => this.rattle(strength));
     this.incoming = new IncomingLayer(scene, stage, session, art.incoming);
     if (!this.content.tuning.combat) return;
     addTexture(scene.textures, GLOW, drawGlow());
@@ -142,7 +145,7 @@ export class FightLayer {
   nowOf(player: PlayerState): FigureNow {
     const { hurtSeconds = 0, sinceCatch = Infinity, isHarpoonOut = false, hasCaught = false, placed = null } = this.figures.get(player.id) ?? {};
     const { state, world } = this.session;
-    return figureOf(this.content, player, { hurtSeconds, hasCaught, placed, raising: raisingBy(this.content, state, player), ropes: ropesOf(state, world, player), ...watchHarpoon(this.session.state, player.id, { sinceCatch, isHarpoonOut }) });
+    return figureOf(this.content, player, { hurtSeconds, hasCaught, placed, raising: raisingBy(this.content, state, player), ropes: ropesOf(state, world, player), pushes: Boolean(this.session.focusOf(player.id).pushes), ...watchHarpoon(this.session.state, player.id, { sinceCatch, isHarpoonOut }) });
   }
 
   /** Stellt alles zur Figur `sprite`, die dieses Bild an `feet` steht. */
@@ -164,10 +167,16 @@ export class FightLayer {
     shown.grip = { x: hand.x * TILE_SIZE + side * REACH, y: hand.y * TILE_SIZE + 1 };
   }
 
+  /** Was zur Bedienung gehört, bis zum nächsten `update`. */
+  hidePreview(): void {
+    this.spoils.hidePreview();
+  }
+
   /** Vor jedem Rechenschritt: Von hier gleitet alles weiter. */
   remember(): void {
     this.stranded.remember();
     this.bosses.remember();
+    this.spoils.remember();
   }
 
   /** Malen Gegner voraus, damit keiner erst beim Zuschlagen entsteht. */
@@ -190,6 +199,7 @@ export class FightLayer {
     this.showLoot(seconds);
     this.stranded.update(seconds, pendingSeconds / STEP_SECONDS);
     this.gadgets.update(seconds);
+    this.spoils.update(seconds, pendingSeconds / STEP_SECONDS);
     this.gifts.update(seconds);
     this.bosses.update(seconds, pendingSeconds / STEP_SECONDS);
     this.showShots(seconds, pendingSeconds);
@@ -301,6 +311,10 @@ export class FightLayer {
     events.on("wedgeSet", ({ x, y, player, gadget }) => {
       place(player, gadget);
       dust(x, y, 8);
+    });
+    events.on("fixtureBuilt", ({ player, placed, item }) => {
+      const thing = this.session.state.placed?.find(({ id }) => id === placed);
+      if (thing?.kind === "tiltStep" || thing?.kind === "lureStone") place(player, item);
     });
     events.on("wedgeRaised", ({ placed }) => {
       const wedge = this.session.state.placed?.find(({ id }) => id === placed);

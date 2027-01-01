@@ -15,7 +15,7 @@ const FOE: ReadonlySet<SoundName> = new Set<FightSound | BossSound>([
   ...(["snap-crab", "spit-star", "roll", "spit", "scuttle", "topple", "crash", "defeated", "rescued", "crust-returned", "crust-dissolved"] as const),
   ...(["rock-land", "pillar-break", "boss-breath", "boss-munch", "boss-step", "boss-wake", "boss-slam", "boss-swipe", "boss-rumble", "boss-bump", "boss-snap", "boss-pant", "boss-kneel", "boss-burst", "boss-whimper", "boss-sigh", "boss-gone", "boss-house"] as const),
 ]);
-const WORLD: ReadonlySet<SoundName> = new Set(["drip", "creak", "rope", "lap", "tick", "trickle", "gull", "groan", "shift", "gurgle", "slosh"]);
+const WORLD: ReadonlySet<SoundName> = new Set(["drip", "creak", "rope", "lap", "tick", "trickle", "gull", "groan", "shift", "gurgle", "slosh", "memento-ring"]);
 export const rankOf = (name: SoundName): Rank => 
   WARNING.has(name) ? "warning" : LIFE.has(name) ? "life" : FOE.has(name) ? "foe" : WORLD.has(name) ? "world" : "own";
 

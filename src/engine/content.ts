@@ -5,6 +5,7 @@ import map from "../../content/karten/riff.json";
 import arena from "../../content/karten/riff-arena.json";
 import decisions from "../../content/entscheidungen.json";
 import bosses from "../../content/bosse.json";
+import limebackSpoils from "../../content/kalkruecken-belohnungen.json";
 import species from "../../content/gegner.json";
 import quests from "../../content/quests.json";
 import recipes from "../../content/rezepte.json";
@@ -16,6 +17,7 @@ import questTexts from "../../content/texte/quests.json";
 import voices from "../../content/texte/stimmen.json";
 import type {
   BossFile,
+  BossSpoils,
   ClothingFile,
   DialogFile,
   GameContent,
@@ -31,6 +33,7 @@ import type {
   TuningFile,
 } from "../contracts";
 import { joinSections } from "../core/sections";
+import { spoilsRecipes } from "../core/spoils";
 
 /** So viel Himmel liegt mindestens über Reihe 0. */
 export const SKY_ROWS = 30;
@@ -60,11 +63,13 @@ function tailor({ station, pieces }: ClothingFile): { readonly items: readonly I
 export function loadContent(): GameContent {
   const clothes = tailor(clothing as unknown as ClothingFile);
   const crafting = recipes as RecipeFile;
+  const spoils: readonly BossSpoils[] = [limebackSpoils as unknown as BossSpoils];
   return {
     tiles: (tiles as TileFile).tiles,
     items: [...(items as ItemFile).items, ...clothes.items],
     ...crafting,
-    recipes: [...crafting.recipes, ...clothes.recipes],
+    recipes: [...crafting.recipes, ...clothes.recipes, ...spoilsRecipes(spoils)],
+    spoils,
     ...(species as SpeciesFile),
     ...(bosses as unknown as BossFile),
     tuning: tuning as TuningFile,

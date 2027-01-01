@@ -2,7 +2,7 @@ import type { GameContent, GameState, ItemStack, PlayerId, RecipeDef } from "../
 import { updateProgress, type Step } from "./step";
 
 /** Lässt ein Tier das zurück? */
-const isLoot = ({ species = [] }: GameContent, item: string): boolean => species.some(({ drops, bonus = [] }) => [...drops, ...bonus].some((stack) => stack.item === item));
+export const isLoot = ({ species = [] }: GameContent, item: string): boolean => species.some(({ drops, bonus = [] }) => [...drops, ...bonus].some((stack) => stack.item === item));
 
 const craftersOf = ({ progress }: GameState, { id }: RecipeDef): readonly PlayerId[] => progress.crafted?.find(({ recipe }) => recipe === id)?.players ?? [];
 

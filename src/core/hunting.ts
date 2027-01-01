@@ -259,8 +259,9 @@ function roam(step: Step, before: StrandedState, def: SpeciesDef, world: World):
   }
   if (!prey) {
     settleDown(step, actor);
-    return stroll(step, actor, def, world);
+    return follow(step, actor, def, world, isHanging) ?? stroll(step, actor, def, world);
   }
+  if (actor.lured) updateStranded(step, id, { lured: null });
   const chest = { x: prey.position.x, y: prey.position.y - step.content.tuning.player.height / 2 };
   const unseenSeconds = sees(world, middleOf(actor, def), chest, def.sight) ? 0 : (actor.unseenSeconds ?? 0) + STEP_SECONDS;
   if (unseenSeconds !== (actor.unseenSeconds ?? 0)) updateStranded(step, id, { unseenSeconds });
@@ -492,6 +493,17 @@ function ceilingAbove(world: World, def: SpeciesDef, { x, y }: Vec2): number | n
   }
   return null;
 }
+
+/** Dem Klang nach, und dort wartet er, bis er ihn vergessen hat. */
+function follow(step: Step, actor: StrandedState, def: SpeciesDef, world: World, isHanging: boolean): Stride | null {
+  const { lured } = actor;
+  if (!lured) return null;
+  const secondsLeft = countDown(lured.secondsLeft);
+  updateStranded(step, actor.id, { lured: secondsLeft === 0 ? null : { x: lured.x, secondsLeft } });
+  const way = lured.x - actor.position.x;
+  return Math.abs(way) <= (def.width + 1) / 2 ? STILL : advanceBy(step, actor, def, world, Math.sign(way), isHanging, LURED_PACE);
+}
+const LURED_PACE = 0.7;
 
 /** Ohne Ziel: heim, und dort ein wenig hin und her. */
 function stroll(step: Step, actor: StrandedState, def: SpeciesDef, world: World): Stride {

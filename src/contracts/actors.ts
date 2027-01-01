@@ -66,6 +66,8 @@ export interface StrandedState extends ActorBase {
    * dann nur bis zu ihr. Angreifen kann es trotzdem. Fehlt oder `null`: Es ist frei.
    */
   readonly leash?: { readonly player: PlayerId; readonly gadget: ItemId; readonly at: Vec2; readonly side: -1 | 1; readonly length: number; readonly secondsLeft: number } | null;
+  /** Geht einem lauten Aufschlag nach, dorthin auf seiner Höhe. Fehlt oder `null`: nichts gehört. */
+  readonly lured?: { readonly x: number; readonly secondsLeft: number } | null;
   /** Hängt am Haken: Nach `waitSeconds` geht es in `seconds` Sekunden `way` Felder zur Seite, nach rechts positiv. */
   readonly pull?: { readonly waitSeconds: number; readonly seconds: number; readonly way: number } | null;
 }

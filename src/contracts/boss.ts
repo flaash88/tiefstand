@@ -2,8 +2,9 @@
 
 import type { Crust } from "./actors";
 import type { Facing } from "./player";
+import type { ItemStack } from "./inventory";
 import type { Effect } from "./story";
-import type { DecisionId, DecisionOptionId, ObjectId, PlayerId, TileId, TilePos, Vec2 } from "./world";
+import type { DecisionId, DecisionOptionId, ItemId, ObjectId, PlayerId, TileId, TilePos, Vec2 } from "./world";
 
 export type BossId = string;
 export type BossAttackId = string;
@@ -206,4 +207,32 @@ export interface BossFocus {
   readonly house?: { readonly built: number; readonly needed: number };
   readonly votes: BossState["votes"];
   readonly losses: number;
+}
+
+// ---- Was danach bleibt ----
+
+/** Was man lernt: von beiden Ausgängen einen, oder mit jedem. */
+export interface BossLesson {
+  readonly boss: BossId;
+  /** Fehlt es, genügt jeder Ausgang. */
+  readonly option?: DecisionOptionId;
+}
+
+/** Ein Rezept für die Werkbank, das zu einem Boss gehört. */
+export interface SpoilsRecipe {
+  /** Gegenstand, der dabei entsteht, und zugleich die Kennung des Rezepts. */
+  readonly id: ItemId;
+  readonly station: "harbor";
+  readonly cost: readonly ItemStack[];
+}
+
+/** content/kalkruecken-belohnungen.json. Das Stück liegt danach auf der Karte, hier steht, was es lehrt. */
+export interface BossSpoils {
+  readonly boss: BossId;
+  /** Waffen, deren zweite Verbesserung er lehrt. Verbessern gibt es noch nicht. */
+  readonly upgrades: readonly ItemId[];
+  readonly outcomes: readonly { readonly option: DecisionOptionId; readonly piece: ItemStack; readonly effect: string; readonly device: SpoilsRecipe }[];
+  readonly memento: SpoilsRecipe;
+  /** Was es kostet, nach der nächsten Schleuse den anderen Ausgang nachzulernen: so viele Stück Tierbeute nach Wahl. */
+  readonly laterTrade: { readonly afterNextSluice: boolean; readonly anyLoot: number };
 }

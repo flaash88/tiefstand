@@ -28,6 +28,18 @@ describe("Tür", () => {
     expect(g.heard("tileBuilt")).toEqual([{ player: "a", x: 3, y: 2, tile: "door" }]);
   });
 
+  it("geht nicht zu, solange ein Stein hineinragt", () => {
+    const g = game(FLAT, 1, "door");
+    g.press("a", { ...at(3, 2), build: true });
+    g.command("a", { type: "selectPlaceable", item: null });
+    g.press("a", { ...at(3, 2), interact: true });
+    const before = tiles(g, 3);
+    g.patch({ placed: [{ id: "s", kind: "lureStone", item: "stone", x: 4, y: 2, position: { x: 4.3, y: 3 }, velocity: { x: 0, y: 0 } }] });
+    g.press("a", { ...at(3, 2), interact: true });
+    expect(tiles(g, 3)).toEqual(before);
+    expect(g.heard("tileTurnBlocked")).toHaveLength(1);
+  });
+
   it("rückt auf den Boden, wenn man auf ihre obere Hälfte zeigt", () => {
     const g = game(FLAT, 1, "door");
     g.press("a", { ...at(3, 1), build: true });

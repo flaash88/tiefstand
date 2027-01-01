@@ -47,6 +47,15 @@
     {"id": "ledge-clamp", "kind": "gadget", "use": {"kind": "clamp", "holdSeconds": 5, "ropeLength": 8, "descendSpeed": 4}},
     {"id": "deflector-wedge", "kind": "gadget", "use": {"kind": "wedge", "reach": 3, "raiseSeconds": 0.5}},
     {"id": "rest-place", "kind": "fixture", "sets": "restPlace"},
-    {"id": "chest", "kind": "fixture", "sets": "storage", "takeSeconds": 0.6}
+    {"id": "chest", "kind": "fixture", "sets": "storage", "takeSeconds": 0.6},
+    {
+      "id": "hull-plate", "kind": "weapon", "slot": "melee",
+      "light": {"kind": "strike", "windupSeconds": 0.14, "activeSeconds": 0.1, "recoverSeconds": 0.4, "damage": 6, "reach": 1.8, "knockback": 11},
+      "heavy": {"kind": "strike", "windupSeconds": 0.15, "activeSeconds": 1, "recoverSeconds": 0.4, "damage": 6, "reach": 1.8, "knockback": 10, "counters": {}}
+    },
+    {"id": "limeback-claw", "kind": "tool", "fits": {"weapon": "salt-hammer", "throwFactor": 1.6}},
+    {"id": "tilt-step", "kind": "fixture", "sets": "tiltStep", "takeSeconds": 0.6, "tilt": {"fields": 3, "steepness": 0.7}},
+    {"id": "lure-stone", "kind": "fixture", "sets": "lureStone", "takeSeconds": 0.6, "lure": {"pushSpeed": 2.6, "hearing": 10, "seconds": 6}},
+    {"id": "limeback-memento", "kind": "fixture", "sets": "memento", "takeSeconds": 0.6}
   ]
 }

@@ -11,7 +11,7 @@ Ziel: ein Riff, eine Schleuse, eine Stimme. Zuerst allein, dann zu zweit. Regeln
 5. **Nachbessern:** F8, M8, M9, K5. Dann gleichzeitig **Sehen und Hören:** M7 (vorgezogen), M10, M11, M12, K6 und **Fundament:** F9, F10. Danach **Kampf im Riff** mit der Karte, in zwei Hälften:
    - **5a Die drei kleinen Gegner:** F11, dann gleichzeitig F12, K7, M13, M14, danach K8 und M18, nebenbei M20 (die Eröffnung). **Daniel testet die sechs Lagen.** Der Boss beginnt erst, wenn sich der Kampf gut anfühlt.
    - **5b Der Kalkrücken, die Karte und was noch fehlt:** F13, F14, F15, F16, F17, F18, F19, M15, M16, M17, M19, M21, M22, M23, M24, M25, K9, K10, K11, K12, K13, K14.
-   - **5c Aus der Prüfung vom 1.1.2027, Teil 1:** zuerst F20, M26, M27, M28, K15, K16, K18 (kleine Fehler und Beute), dann F21, F22, M31, K17 (Kampf fertig). **Daniel testet das ganze Riff.**
+   - **5c Aus der Prüfung vom 1.1.2027, Teil 1:** zuerst F20, M26, M27, M28, K15, K16, K18 (kleine Fehler und Beute), dann F21, F22, M31, K17 (Kampf fertig). **Daniel testet das ganze Riff.** Nebenbei die Reste aus den Reviews: F26, M36, M37, K22. Darauf wartet der Test nicht.
    - **5d Aus der Prüfung, Teil 2:** M29, M30, K20 (die ersten 15 Minuten), M32 (Tasten), F23, M33, M34, K19 (Grundausstattung), F24 (Vorversuch für Steam). Daniel testet die erste Viertelstunde mit jemandem, der das Spiel nicht kennt.
    - **5e Gefahren unter Wasser:** F25, K21, M35. Daniel testet.
 6. **Der rote Faden** bis zum Ende, nur fürs Team. Die Aufgaben schreibt der Planer, sobald Daniel das Riff freigegeben hat.
@@ -311,6 +311,14 @@ Voraussetzung: Daniels Freigabe des Riffs, „Steam als Ziel“ steht in `KONZEP
 Fertig, wenn `docs/steam/vorversuch.md` sagt, was ging, was nicht, und welche Hülle Ferdl empfiehlt. Danach erst fällt die Entscheidung zum Koop (ENT-21) und die Aufgabe für Spielstände als Datei (G-03, G-07).
 **Daniel testet:** ein Programm zum Doppelklicken auf seinem PC.
 
+### F26: Reste aus den Reviews, Ferdl
+Voraussetzung: keine. Ein kleiner PR.
+
+- **E nimmt das Nächste:** Liegen ein Ort zum Ansehen, ein Fund und eine selbst hingestellte Truhe (oder ein Wegzeichen) nebeneinander, kann E heute das Falsche nehmen. Erst entscheiden, was am nächsten ist, dann den Ort gegen den Fund tauschen. Beispiel mit Zahlen im Review zu #207.
+
+Fertig, wenn ein Test die drei Dinge in jeder Reihenfolge nebeneinander stellt.
+**Daniel testet:** nichts Eigenes.
+
 ### F25: Gefahren unter Wasser
 Voraussetzung: Daniels Test des Riffs. Prüfung I-01, I-02. Regeln in `SPIELBUCH.md`, Abschnitt 3.
 
@@ -335,6 +343,7 @@ Voraussetzung: Daniels Freigabe des Prototyps
 - Zustand des anderen, Rufe, Reisen zu seinem Rastplatz, Leben der Gegner je Kampf festgelegt (`SPIELBUCH.md`, Abschnitt 16)
 - Truhen zum Aufstellen (`SPIELBUCH.md`, Abschnitt 8) und das gemeinsame Lager im Hafen, aus denen Craften und Schleuse mitversorgt werden
 - Alles Unumkehrbare braucht beide, auch wenn einer lange fort ist. Dafür gibt es „eigene Kopie der Welt“ (`SPIELBUCH.md`, Abschnitt 16).
+- Ein Klang wird nur leiser, wenn man ihn selbst gehört hat, nicht durch andere weit weg (Mira, `src/audio/spoils.ts`, Review zu #210)
 - Bewusstlose an die Oberfläche ziehen, Seil, Zuwerfen, gemeinsame Kartenzeichen
 - Speichern alle 5 Sekunden und bei allem Wichtigen. Beide Geräte halten den letzten Stand.
 - Aussehen und Name je Spieler (`SPIELBUCH.md`, Abschnitt 26): liegt beim Spieler statt in der Welt, steckt im Export, der Server prüft jedes Teil. Zwei gleiche Schalfarben lässt er nicht zu. `PlayerLook` wird dafür nur um freiwillige Felder ergänzt.
@@ -651,6 +660,28 @@ Voraussetzung: keine für die Bilder. Gehört zu F21 und F22.
 Fertig, wenn F21 und F22 keine Ersatzbilder mehr brauchen.
 **Daniel testet:** mit F21 und F22.
 
+### M36: Reste aus den Reviews, Grafik-Chat
+Voraussetzung: keine. Zwei kleine PRs.
+
+- **Töne für die übrigen neuen Dinge aus F21.** Welche und mit welchem Ereignis, steht in #206 unter „Spoiler“, „Für Mira“. Zuerst der dort als am wichtigsten genannte. Man hört, was passiert ist, auch wenn man gerade nicht hinsieht. Den Anschluss in `src/audio/` macht Mira gleich selbst.
+- **Zwei Dinge sind noch einfarbige Kisten.** Sie bekommen richtige Bilder, nass und trocken, bei Tag und Nacht. Welche, steht in #206 unter „Spoiler“.
+- **Die Ansagen, die Kodo mit K22 als unklar meldet,** sobald die Liste da ist
+- Kommentar in `src/audio/music/conductor.ts` richtigstellen: Der erste Pegeldienst kommt nach rund acht Minuten.
+
+Fertig, wenn kein Ereignis aus F21 mehr stumm ist, oder im PR steht, warum es stumm bleiben soll.
+**Daniel testet:** nach dem Kampf im östlichen Riff alles Neue ausprobieren und hinhören.
+
+### M37: Reste aus den Reviews, Fenster-Chat
+Voraussetzung: keine. Ein kleiner PR.
+
+- **„Wackeln und Blitze aus“ gilt überall:** auch für Peilung, Funk, Kompass und Karte. Stellt man es im Betriebssystem während des Spiels um, wirkt es sofort und nicht erst nach dem Neuladen.
+- Am Kielbogen sieht der Rechtsklick auch dann etwas an, wenn man auf das Bild neben seinem Feld zeigt und Treibholz daneben liegt.
+- Das Selbstbild in der Tasche zeigt auch, was an der Waffe befestigt ist (`PlayerLook.fitted`, aus #198).
+- **Der Tipp nach drei Niederlagen:** Die Antwort, die zum letzten Versuch passt, steht oben.
+
+Fertig, wenn jeder Punkt einen Test hat.
+**Daniel testet:** den Schalter in den Einstellungen umlegen und Kompass und Funkgerät ansehen.
+
 ### M32: Tasten selbst belegen
 Voraussetzung: M27. Fenster-Chat. **Vorgezogen aus M5.** Prüfung F-01, F-02. Zwei PRs.
 
@@ -826,6 +857,15 @@ Voraussetzung: K9 und K10 in `main`. Prüfung D-02, D-03, D-04, D-08, D-09, D-13
 Fertig, wenn zu jeder der vier Fragen ein Test steht und im PR, was geändert wurde und was nicht.
 **Daniel testet:** mit F21 und F22 das ganze Riff.
 
+### K22: Reste aus K17
+Voraussetzung: keine. Ein kleiner PR.
+
+- **Welche Ansagen sind unklar?** M31 wartet auf diese Liste, in #201 steht dazu nichts. Je Ansage von Gestrandeten und Kalkrücken: wie lange man sie sieht, wie lange die Antwort braucht, ob sie sich ohne Ton und bei Nacht von den anderen unterscheidet. Ist alles klar, steht genau das im PR. Alles zum Boss nur unter „Spoiler“.
+- **Lage 4 und Lage 1** (Hinweis von Ferdl in #201): In Lage 4 kostet Ausweichen gleich viel wie Durchhauen, in Lage 1 noch zwei Treffer. Liegt das an der Spielweise der Probe, oder lässt der Gegner aus der Nähe zu wenig Zeit? Geändert wird nur, was ein Test belegt.
+
+Fertig, wenn die Liste im PR steht und zu beiden Lagen eine Antwort.
+**Daniel testet:** nichts Eigenes, das gehört zum Test des Riffs.
+
 ### K18: Kleine Daten und Dokumente
 Voraussetzung: K10 in `main`. Prüfung A-11, A-14.
 
@@ -881,4 +921,5 @@ Voraussetzung: F5
 - Gamepad (Mira, Ferdl), baut auf M32 auf, wartet auf ENT-22
 - Höhlen und Vorkommen aus dem Startwert der Welt (Ferdl, Kodo). Termin: vor Stufe 2, nach dem Leben im Hafen
 - Dateischicht für Spielstände und Mindestgröße des Fensters (Ferdl), nach F24
+- Mit Schritt 4 und der Esse: Waffen verbessern, erste und zweite Stufe (`SPIELBUCH.md`, Abschnitt 11). Spätestens mit Stufe 2 das Fenster, in dem man nachlernt, was ein Boss sonst gebracht hätte. Der Kern dafür ist seit F21 da (Ferdl, Mira).
 - Aus der Prüfung mit Schritt 4: eigene Tätigkeiten der zwei gebauten Nebenquests (E-05), fehlende Zwischenteile gleich mitcraften (G-17)

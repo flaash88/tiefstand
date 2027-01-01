@@ -61,6 +61,8 @@ export type Condition =
   | { readonly is: "dialogEnded"; readonly dialog: DialogId }
   /** So oft ist schon jemand an ihm gescheitert. `section`: Er steht mindestens in diesem Abschnitt, ab 0. */
   | { readonly is: "bossLost"; readonly boss: BossId; readonly times: number; readonly section?: number }
+  /** Der Kampf gegen diesen Boss und alles, was danach kam, ist vorbei. */
+  | { readonly is: "bossSettled"; readonly boss: BossId }
   /** Zählt beim auslösenden Spieler. Gibt es keinen, genügt es, wenn irgendeiner genug davon hat. */
   | { readonly is: "hasItems"; readonly item: ItemId; readonly count: number }
   /** So viele Spieler gehören gerade dazu (`here` oder `away`). Für Texte, die zu zweit anders klingen. */

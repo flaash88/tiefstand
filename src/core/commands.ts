@@ -23,6 +23,7 @@ import { eat, equip, fillEmptySlot, setDifficulty, takeInHand } from "./fighting
 import { costFor, noteCrafted } from "./crafting";
 import { addItems, hasItems } from "./inventory";
 import { isInHarbor, isInReach, isPresent } from "./objects";
+import { isKnownRecipe, learnLesson } from "./spoils";
 import { chooseSleep } from "./sleeping";
 import { emit, findPlayer, updatePlayer, updateProgress, type Step } from "./step";
 import { labelStorage, pay, storeItem, storeMatching, takeItem } from "./storage";
@@ -89,6 +90,8 @@ function execute(step: Step, player: PlayerState, command: GameCommand): Command
       return storeMatching(step, player, command.storage);
     case "labelStorage":
       return labelStorage(step, player, command);
+    case "learnLesson":
+      return learnLesson(step, player, command);
     case "buildStation":
       return buildStation(step, player, command.station);
   }
@@ -97,6 +100,7 @@ function execute(step: Step, player: PlayerState, command: GameCommand): Command
 function craft(step: Step, player: PlayerState, id: RecipeId): CommandFailure | null {
   const recipe = step.content.recipes.find((candidate) => candidate.id === id);
   if (!recipe) return "unknownId";
+  if (!isKnownRecipe(step.content, step.state, recipe)) return "notReady";
   if (recipe.station === "harbor" && !isInHarbor(step.content, step.state, player)) return "wrongPlace";
   if (recipe.needs !== undefined && !(step.state.progress.stations ?? []).includes(recipe.needs)) return "wrongPlace";
   const made = step.content.items.find((item) => item.id === recipe.result.item);
