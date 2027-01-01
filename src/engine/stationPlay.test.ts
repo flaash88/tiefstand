@@ -33,10 +33,20 @@ describe("Wer arbeitet wo", () => {
     expect(placed.map(({ id }) => busy.isBusy(id, state(placed), 21))).toEqual([false, true]);
   });
 
+  it("von zwei nebeneinander nur die, an der geschmiedet wurde", () => {
+    const busy = createBusy(recipes);
+    const placed = [bench("links", 6, "forge"), bench("rechts", 2, "forge")];
+    busy.worked("rechts", 20, "a");
+    busy.crafted("a", "hook", state(placed), 20);
+    expect(["links", "rechts"].map((id) => busy.isBusy(id, state(placed), 21))).toEqual([false, true]);
+    busy.crafted("a", "hook", state(placed), 30);
+    expect(["links", "rechts"].map((id) => busy.isBusy(id, state(placed), 31))).toEqual([true, false]);
+  });
+
   it("nach jedem Handgriff noch zwei Sekunden, auch wenn das Nachbessern nicht gelang", () => {
     const busy = createBusy(recipes);
     const placed = [bench("forge", 7, "forge")];
-    busy.worked("forge", 20);
+    busy.worked("forge", 20, "a");
     expect([21.9, 22.1].map((seconds) => busy.isBusy("forge", state(placed), seconds))).toEqual([true, false]);
   });
 

@@ -83,7 +83,7 @@ export function stepPlayer(step: Step, before: PlayerState, given: InputFrame): 
     act(step, id);
     if (walk) {
       facePartner(step, id);
-      advanceWork(step, id, before.position);
+      advanceWork(step, id, before.position.x);
     }
     breathe(step, id);
   }

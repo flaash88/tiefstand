@@ -90,7 +90,7 @@ export class SmithLayer {
   }
 
   /** Nach dem letzten Schlag nur noch, solange die Maus ruht. Wer weiterzielt, will etwas Neues. */
-  hasHandsFull = ({ id, handiwork, control }: PlayerState): boolean => Boolean(this.shown.get(id)?.picture) && (Boolean(handiwork) || (control.lookSeconds ?? 0) === 0);
+  hasHandsFull = ({ id, handiwork, control }: PlayerState): boolean => Boolean(handiwork) || (Boolean(this.shown.get(id)?.picture) && (control.lookSeconds ?? 0) === 0);
 
   /** So viele Bildpunkte steht sie gleich nach der Arbeit noch neben ihrem Platz. */
   offsetOf(id: PlayerId, seconds: number): number {

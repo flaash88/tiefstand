@@ -1,6 +1,6 @@
 import type { ItemStack, ItemPlace } from "./inventory";
 import type { PlacedId } from "./placed";
-import type { ItemId, ObjectId, RecipeId, StationId } from "./world";
+import type { ItemId, ObjectId, RecipeId, StationId, Vec2 } from "./world";
 
 /** Werkplätze, gelernte Rezepte, Handwerk und Aufwerten nach SPIELBUCH.md, Abschnitt 9 und 11. */
 
@@ -146,6 +146,8 @@ export interface HandiworkState {
   readonly placed: PlacedId;
   /** Hier steht die Figur dabei, auf dieser Höhe der Welt von links. Sie geht von selbst hin, erst dann wird das Eisen heiß. */
   readonly standX?: number;
+  /** Hier stand sie, als sie anfing. Von dort zählen die Truhen bis zum letzten Schlag, sonst fehlte am Amboss, was eben noch da war. */
+  readonly from?: Vec2;
   /**
    * `heating`: liegt im Feuer, bis es ganz heiß ist, Schläge gehen nicht. `working`: liegt auf dem Amboss und kühlt ab. Bei 0 kommt es von selbst
    * zurück ins Feuer, die Schläge bis dahin bleiben.

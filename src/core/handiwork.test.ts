@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { STEP_SECONDS, type GameCommand, type WorkTarget } from "../contracts";
+import { STEP_SECONDS, type GameCommand, type PlacedState, type WorkTarget } from "../contracts";
 import { blackOut } from "./blackout";
 import { hurtPlayer } from "./fighting";
+import { isAtAnvil } from "./handiwork";
 import { randomAt } from "./random";
 import { readSave, writeSave } from "./saves";
 import { FORGE, bagOf, forgeContent, smithy, testForge, YARD } from "./testForge";
@@ -41,6 +42,48 @@ describe("Schmieden anfangen", () => {
     expect(g.rejections()).toEqual([]);
     expect(g.work()?.standX).toBeCloseTo(12 - 11 / 16);
     g.untilHot();
+  });
+
+  it("steht auch am Amboss, wenn links davon nur ein Feld frei ist", () => {
+    const wall = `${".".repeat(10)}#${".".repeat(29)}`;
+    const g = smithy(undefined, forgeContent([wall, wall, wall, wall, YARD[4] ?? ""]));
+    g.patchPlayer("a", { position: { x: 16.5, y: 4 } });
+    g.command("a", start());
+    g.untilHot();
+    expect(g.player().position.x).toBeCloseTo(11.4);
+    expect(isAtAnvil(forgeContent(), FORGE, g.player())).toBe(true);
+  });
+
+  it.each<[string, number, readonly string[]]>([
+    ["höher", 3, [YARD[0] ?? "", YARD[0] ?? "", YARD[0] ?? "", `${"#".repeat(12)}${".".repeat(28)}`, YARD[4] ?? "", YARD[4] ?? ""]],
+    ["tiefer", 5, [YARD[0] ?? "", YARD[0] ?? "", YARD[0] ?? "", YARD[0] ?? "", `${".".repeat(12)}${"#".repeat(28)}`, YARD[4] ?? ""]],
+  ])("steht vor der Esse, wenn der Boden links davon ein Feld %s liegt", (_, floor, rows) => {
+    const g = smithy(undefined, forgeContent(rows));
+    g.patchPlayer("a", floor < 4 ? { position: { x: 10.5, y: floor } } : { position: { x: 16.5, y: 4 } });
+    g.command("a", start());
+    g.untilHot();
+    expect(g.player().position).toMatchObject({ x: 12.5, y: 4 });
+    expect(isAtAnvil(forgeContent(), FORGE, g.player())).toBe(false);
+  });
+
+  it("zählt die Truhen von dort, wo sie angefangen hat", () => {
+    const chest: PlacedState = { id: "truhe", item: "chest", kind: "storage", x: 20, y: 3, inventory: bagOf({ item: "ore", count: 2 }) };
+    const g = smithy([]);
+    g.patch({ placed: [FORGE, chest] });
+    g.patchPlayer("a", { position: { x: 13, y: 4 } });
+    g.forge(start());
+    expect(g.heard("workStopped")).toEqual([]);
+    expect(g.counts().hook).toBe(1);
+    expect(g.state().placed?.[1]).toMatchObject({ inventory: { counts: {} } });
+  });
+
+  it("fängt auch im Sprung an", () => {
+    const g = smithy();
+    g.patchPlayer("a", { position: { x: 12 - 11 / 16, y: 4 } });
+    g.step({ a: { jump: true } });
+    g.step({ a: { jump: true } }, [{ player: "a", command: start() }]);
+    g.untilHot();
+    expect(g.heard("workStopped")).toEqual([]);
   });
 
   it("geht an keiner Esse, an der schon jemand schmiedet", () => {
@@ -295,6 +338,19 @@ describe("Was sich nicht verträgt", () => {
   });
 });
 
+describe("Das Stück während der Arbeit", () => {
+  it("wer es verlegt, hört gleich auf und behält alles", () => {
+    const g = smithy([{ item: "hook", count: 1 }, { item: "ore", count: 5 }, { item: "claw", count: 2 }]);
+    g.command("a", start({ kind: "upgrade", upgrade: "hook-1", at: slot(0) }));
+    g.untilHot();
+    g.command("a", { type: "moveItem", item: "hook", count: 1, from: slot(0), to: slot(5) });
+    g.step();
+    expect(g.rejections()).toEqual([]);
+    expect(g.heard("workStopped")).toEqual([{ player: "a", reason: "left" }]);
+    expect(g.counts()).toMatchObject({ hook: 1, ore: 5 });
+  });
+});
+
 describe("Per Knopf", () => {
   const craft: GameCommand = { type: "craft", recipe: "hook" };
   it("geht erst, wenn man es einmal selbst gemacht hat", () => {
@@ -424,6 +480,15 @@ describe("Nichts geht verloren", () => {
     g.strike(0, SOLO_PLAYER);
     const loaded = readSave(writeSave(g.state(), "2027-01-01T12:00:00.000Z"), content);
     expect(loaded).toMatchObject({ state: { players: [{ handiwork: g.work(SOLO_PLAYER) }] } });
+  });
+
+  it("vergisst beim Laden die Arbeit, wenn die Figur festsaß und anderswo aufwacht", () => {
+    const g = smithy(undefined, forgeContent(), [SOLO_PLAYER]);
+    g.command(SOLO_PLAYER, start());
+    g.untilHot(SOLO_PLAYER);
+    const solid = forgeContent([...YARD.slice(0, 2), `${".".repeat(11)}#${".".repeat(28)}`, `${".".repeat(11)}#${".".repeat(28)}`, YARD[4] ?? ""]);
+    const loaded = readSave(writeSave(g.state(), "2027-01-01T12:00:00.000Z"), solid);
+    expect(loaded).toMatchObject({ state: { players: [{ handiwork: null }] } });
   });
 
   it("vergisst beim Laden Arbeit an etwas, das es nicht mehr gibt", () => {

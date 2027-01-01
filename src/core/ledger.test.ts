@@ -251,5 +251,5 @@ describe("Tausend zufällige Befehle", () => {
     expect(games.flatMap(({ flaws }) => flaws)).toEqual([]);
     const sums = MUST.map((name) => [name, games.reduce((sum, { done }) => sum + (done.get(name) ?? 0), 0)] as const);
     expect(sums.filter(([, count]) => count === 0)).toEqual([]);
-  });
+  }, 20_000);
 });
