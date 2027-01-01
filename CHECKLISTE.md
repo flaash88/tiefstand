@@ -82,6 +82,12 @@ Diese Liste sorgt dafür, dass nichts Übliches vergessen wird. Sie stammt vom 2
 - [x] Truhe allein: aufstellen, füllen, Gleiches einräumen, Name und Farbe, im Hafen daraus craften (F17, zweiter Teil)
 - [x] Rastplatz und Truhe lassen sich aus Tasche und Leiste in die Hand nehmen und hinstellen (F17, zweiter Teil)
 - [x] 21 Rezepte im Riff, mit Nähtisch und Truhe (F17, M23, K12)
+- [ ] Tasche mit Fächern: ziehen, stapeln, tauschen, teilen, sortieren, zwischen Tasche, Figur, Leiste und Truhe (F27, M40)
+- [ ] Kleidung zieht man selbst an (F27, M40)
+- [ ] Werkplätze lassen sich hinstellen, versetzen und ausbauen (F28, M40, M41)
+- [ ] Rezepte lernt man nach und nach, rund zwei Stunden durchs Riff (K23, F28, K25)
+- [ ] Werkzeug und Waffen aufwerten, erste Stufe (F29)
+- [ ] Auf der Karte entsteht kein Zeichen aus Versehen (M38)
 
 ### Aus der Prüfung vom 1.1.2027
 
