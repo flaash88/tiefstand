@@ -55,6 +55,24 @@ export function drawRaising({ behind }: Action<"raise">, look: PlayerLook): read
   });
 }
 
+/** Beide Hände am Stein, der Kopf zwischen den Armen. */
+const LEANING: Key = { bob: 4, lean: 5, hands: [at(7.5, 0), at(6, 4)], angle: 0, behind: 0, legs: STEP, scarf: at(-9, 9) };
+
+/** Knie und Fuß beim Gehen: am Boden nach hinten, in der Luft wieder vor. */
+const step = (phase: number): readonly [Vec2, Vec2] => {
+  const [x, lift] = [-4 + 8 * Math.cos(phase * TURN), 3 * Math.min(0, Math.sin(phase * TURN))];
+  return [at(x * 0.5 + 2, 4 + lift * 0.4), at(x, lift)];
+};
+
+export function drawPushing({ moving }: Action<"push">, look: PlayerLook): readonly PixelImage[] {
+  const stowed = stowedOf(look);
+  return frames(8, (t) => {
+    const strain = Math.sin(t * 2 * TURN);
+    const key: Key = moving ? { ...LEANING, legs: [step(t + 0.5), step(t)], bob: 4 + (strain > 0.5 ? 1 : 0), scarf: at(-14, 3 + strain) } : LEANING;
+    return drawKey(key, null, bare(look), false, t, stowed ? { stowed: { ...stowed, angle: 3.5 } } : {});
+  });
+}
+
 /** Knie und Fuß von der Hüfte aus. An der Wand sitzt sie fast in der Leine. */
 const ON_WALL: Stance["legs"] = [[at(4, 1), at(8, 5)], [at(4.5, -4), at(8.5, -1)]];
 const PUSHED: Stance["legs"] = [[at(4.5, 3), at(9, 6)], [at(4.5, 0), at(9, 1)]];
