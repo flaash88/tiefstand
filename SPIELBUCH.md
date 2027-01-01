@@ -530,7 +530,7 @@ Die Esse gehört schon ins trockene Riff: Dort verbessert man die ersten Waffen 
 - **Abschaltbar** in den Einstellungen. Dann geht alles per Knopf und wird das normale Stück.
 - Geht mit Maus oder nur mit Tastatur, ohne schnelles Drücken. Treffer sieht, hört und spürt man.
 - **Ob ein Schlag sitzt, entscheidet der Kern,** nicht die Oberfläche, sonst stimmt es zu zweit nicht. Zu zweit kann der andere zuschauen und weiterspielen, die Welt hält nicht an. Wer angegriffen wird, hört einfach auf und macht später weiter.
-- **An der Esse, genauer:** Die Figur geht von selbst an den Amboss. Der richtige Moment kommt im festen Takt, verpasst man ihn, kommt gleich ein neuer. Wird es kalt, bleiben die Schläge bis dahin. **Bezahlt wird erst beim letzten Schlag.** Wer losgeht, springt oder getroffen wird, hört auf und hat alles noch. Nachbessern kostet nur, wenn es gelingt.
+- **An der Esse, genauer:** Die Figur geht von selbst an den Amboss. Der richtige Moment kommt im festen Takt, verpasst man ihn, kommt gleich ein neuer. Wird es kalt, bleiben die Schläge bis dahin. **Bezahlt wird erst beim letzten Schlag.** Wer losgeht, springt oder getroffen wird, hört auf und hat alles noch. Nachbessern kostet nur, wenn es gelingt. An einer Esse schmiedet immer nur einer. Die Taste vom letzten Schlag tut nichts anderes, bis man sie loslässt.
 
 ### Das Fenster
 
