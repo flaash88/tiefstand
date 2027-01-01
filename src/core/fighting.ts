@@ -341,6 +341,8 @@ export interface Injury {
   readonly from: Vec2;
   readonly knockback: number;
   readonly breaksGuard?: boolean;
+  /** So lange kann aus derselben Ansage noch etwas nachkommen, etwa Steine. Bis dahin ist die Figur sicher, denn eine Ansage trifft nur einmal. */
+  readonly trailSeconds?: number;
 }
 
 /** Hält die Figur gerade etwas quer, das diesen Angriff abfängt? Von hinten hilft es nicht. */
@@ -365,7 +367,7 @@ function catchAttack(step: Step, id: PlayerId, { by, attacker, from }: Injury, {
 
 /** Trifft eine Figur, wenn sie gerade zu treffen ist. `caught`: Sie hat den Angriff abgefangen. */
 export function hurtPlayer(step: Step, id: PlayerId, injury: Injury): "hurt" | "caught" | "missed" {
-  const { by, damage: strength, from, knockback } = injury;
+  const { by, damage: strength, from, knockback, trailSeconds = 0 } = injury;
   const player = findPlayer(step.state, id);
   const { combat } = step.content.tuning;
   // Im Hafen ist man sicher, auch vor einem Angriff, der draußen begonnen hat.
@@ -382,7 +384,7 @@ export function hurtPlayer(step: Step, id: PlayerId, injury: Injury): "hurt" | "
   const side = player.position.x < from.x ? -1 : 1;
   updateFighter(step, id, {
     health,
-    graceSeconds: combat.graceSeconds,
+    graceSeconds: Math.max(combat.graceSeconds, trailSeconds),
     shove: knockback > 0 ? { speed: side * knockback, secondsLeft: SHOVE_SECONDS } : null,
   });
   emit(step, "playerHurt", { player: id, by, damage: tidy(before - health), health, from });

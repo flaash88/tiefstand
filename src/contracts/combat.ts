@@ -241,7 +241,7 @@ export interface CombatTuning {
   readonly steadySeconds: number;
   /** So lange liegt ein Umgeworfener oder Heruntergeholter. */
   readonly downSeconds: number;
-  /** So viele greifen höchstens zugleich an. */
+  /** So viele greifen eine Figur höchstens zugleich an. */
   readonly attackers: number;
   readonly returnDays: number;
   /** Umkreis, in dem niemand wiederkommt. */

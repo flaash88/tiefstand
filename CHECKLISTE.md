@@ -93,7 +93,7 @@ Diese Liste sorgt dafür, dass nichts Übliches vergessen wird. Sie stammt vom 2
 - [ ] Pflanzen und Treibgut wachsen nach (K16)
 - [ ] Belohnung und Tipp beim Kalkrücken (F21, M31)
 - [ ] Treffer an der Schwachstelle erkennt man im Bild (F22, M31)
-- [ ] Nie zwei Treffer aus einer Ansage (F22, K17)
+- [x] Nie zwei Treffer aus einer Ansage (F22, K17)
 - [ ] Wackeln und Blitze lassen sich abschalten (F22, M27)
 
 ## Vor der ersten Fassung, die Fremde spielen

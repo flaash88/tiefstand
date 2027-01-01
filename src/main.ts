@@ -124,7 +124,7 @@ function play(saves: Saves): void {
     listenForPractice(window, practice, () => root.classList.contains("desk-open"));
     showPracticePanel(root, session, practice);
   }
-  engine = startEngine(stage, { session, input: ui.input, covered: () => ui.covered?.() ?? null, art: { drawLoot: drawItem, bosses, ...art }, painter: painter ?? null, frameDrawn: display.frameDrawn, worldShown: markShown });
+  engine = startEngine(stage, { session, input: ui.input, covered: () => ui.covered?.() ?? null, art: { drawLoot: drawItem, bosses, ...art }, painter: painter ?? null, frameDrawn: display.frameDrawn, isCalm: () => display.isCalm, worldShown: markShown });
 
   let picturedAt = -Infinity;
   session.events.on("gameSaved", async () => {

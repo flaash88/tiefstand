@@ -1,4 +1,5 @@
 import type { DisplayControls } from "../contracts/modules";
+import { createCalm } from "./calm";
 import { createFrameRate } from "./frameRate";
 
 const STORAGE_KEY = "tiefstand.bildrate";
@@ -6,7 +7,7 @@ const KEY = "F3";
 /** So oft wechseln die Zahlen, in Millisekunden. Öfter lässt sich nicht lesen. */
 const REFRESH_MS = 500;
 
-export interface Display extends DisplayControls {
+export interface Display extends Required<DisplayControls> {
   /** Einmal je gezeichnetem Bild. */
   frameDrawn(now: number): void;
 }
@@ -46,7 +47,12 @@ export function createDisplay(parent: HTMLElement): Display {
     } catch {}
   };
 
+  const calm = createCalm(() => localStorage, window.matchMedia("(prefers-reduced-motion: reduce)"));
   const controls: Display = {
+    get isCalm() {
+      return calm.isCalm;
+    },
+    setCalm: calm.setCalm,
     get frameRateShown() {
       return shown;
     },

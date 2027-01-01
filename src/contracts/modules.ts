@@ -102,6 +102,13 @@ export interface DisplayControls {
   readonly frameRateShown: boolean;
   /** Bildrate klein am Rand ein- oder ausblenden. */
   showFrameRate(shown: boolean): void;
+  /**
+   * Ohne Wackeln und Blitze. Solange niemand gewählt hat, gilt die Einstellung des Betriebssystems. Kann jederzeit wechseln, darum bei
+   * jedem Bild neu fragen. Warnungen vor Angriffen bleiben davon unberührt.
+   */
+  readonly isCalm?: boolean;
+  /** Merkt sich das Gerät. */
+  setCalm?(calm: boolean): void;
 }
 
 /** Was sich einzeln lauter und leiser stellen lässt. `all` gilt für alles zusammen. */

@@ -98,12 +98,11 @@ export class WorldScene extends Phaser.Scene {
   private fight!: FightLayer;
   private landscape: Landscape | null = null;
   private readonly postures = createPostures();
-  private readonly lessMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   private readonly cave = createCaveCamera();
   private readonly jump = createJumpCamera();
   /** Baut die eigene Figur gerade ab oder etwas hin? */
   private isWorking = false;
-  private readonly lowering = createLoweringCamera(() => this.lessMotion.matches);
+  private readonly lowering = createLoweringCamera(() => this.isCalm());
   /** Verdeckt die Welt, bis gemalt ist, was man sieht. `null`: ganz offen. */
   private curtain: Phaser.GameObjects.Rectangle | null = null;
   private readonly opening = createCurtain();
@@ -123,6 +122,7 @@ export class WorldScene extends Phaser.Scene {
     /** Fehlt, wenn die Grafik nur einzelne Kacheln kennt. */
     private readonly painter: Painter | null,
     private readonly frameDrawn: (now: number) => void,
+    private readonly isCalm: () => boolean,
     private readonly worldShown: () => void,
   ) {
     super("world");
@@ -144,12 +144,12 @@ export class WorldScene extends Phaser.Scene {
     this.turns = new TurnLayer(this, this.stage, this.session, this.art, this.landscape);
     this.tiles = new TileLayer(this, this.stage, this.turns);
     this.objects = new ObjectLayer(this, this.stage, this.art, content.map.objects, (object) => this.landscape?.depthOf(object) ?? DEPTH.objects);
-    this.lamps = new LampLayer(this, this.stage, () => this.lessMotion.matches);
+    this.lamps = new LampLayer(this, this.stage, this.isCalm);
     this.placed = new PlacedLayer(this, this.stage, this.session);
     this.bundles = new BundleLayer(this, this.stage, this.session, this.art.drawBundle?.(), (value) => this.snap(value));
     this.water = new WaterLayer(this, this.stage, (value) => this.snap(value), isPiece);
     this.target = new TargetMarker(this, DEPTH.target);
-    this.fight = new FightLayer(this, this.stage, this.session, (value) => this.snap(value), () => this.lessMotion.matches, this.art, (seconds) => this.clock.hold(seconds), this.painter);
+    this.fight = new FightLayer(this, this.stage, this.session, (value) => this.snap(value), this.isCalm, this.art, (seconds) => this.clock.hold(seconds), this.painter);
     this.createFigures();
     const stopWaking = this.session.events.on("timeSlept", () => this.shade.wake());
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, stopWaking);

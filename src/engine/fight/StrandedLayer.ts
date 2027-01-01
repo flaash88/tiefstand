@@ -63,6 +63,7 @@ export class StrandedLayer {
     art: Pick<ArtProvider, "drawStranded" | "drawDanger">,
     /** Den hier schleift gerade der Haken über den Boden. `hasLanded`: In diesem Bild schlägt er auf. */
     private readonly dragged: (actor: StrandedState, feet: Vec2, hasLanded: boolean) => void,
+    private readonly isCalm: () => boolean,
     painter: Painter | null,
   ) {
     this.pictures = createStrandedStore({ draw: (def, look) => drawStranded(art, def, look), add: (key, image) => addTexture(scene.textures, key, image), painter });
@@ -99,13 +100,13 @@ export class StrandedLayer {
     if (shown) shown.brokenAt = this.session.state.tick;
   }
 
-  /** Besiegt: Sein letztes Bild leuchtet auf und verblasst. */
+  /** Besiegt: Sein letztes Bild leuchtet auf und verblasst. Im ruhigen Bild verblasst es nur. */
   vanish(id: ActorId): void {
     const shown = this.shown.get(id);
     if (!shown) return;
     shown.danger.destroy();
     shown.sting?.destroy();
-    shown.sprite.setTint(AFTERGLOW).setTintMode(Phaser.TintModes.FILL);
+    if (!this.isCalm()) shown.sprite.setTint(AFTERGLOW).setTintMode(Phaser.TintModes.FILL);
     this.fading.push({ sprite: shown.sprite, age: 0 });
     this.shown.delete(id);
   }

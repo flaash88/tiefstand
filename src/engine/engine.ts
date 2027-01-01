@@ -16,6 +16,8 @@ export interface EngineOptions {
   readonly painter: Painter | null;
   /** Einmal je gezeichnetem Bild, Zeit in Millisekunden. */
   readonly frameDrawn: (now: number) => void;
+  /** Ohne Wackeln und Blitze. Wird bei jedem Bild gefragt. */
+  readonly isCalm: () => boolean;
   /** Einmal, sobald das erste Bild der Welt gezeichnet wird. */
   readonly worldShown: () => void;
 }
@@ -26,10 +28,10 @@ export interface Engine {
   takePicture(): Promise<Blob | null>;
 }
 
-export function startEngine(parent: HTMLElement, { session, input, covered, art, painter, frameDrawn, worldShown }: EngineOptions): Engine {
+export function startEngine(parent: HTMLElement, { session, input, covered, art, painter, frameDrawn, isCalm, worldShown }: EngineOptions): Engine {
   const currentView = () => viewOf(parent.clientWidth, parent.clientHeight, window.devicePixelRatio);
   const { width, height, cssPixel } = currentView();
-  const scene = new WorldScene(session, input, covered, art, currentView, painter, frameDrawn, worldShown);
+  const scene = new WorldScene(session, input, covered, art, currentView, painter, frameDrawn, isCalm, worldShown);
   const game = new Phaser.Game({
     type: Phaser.AUTO,
     parent,

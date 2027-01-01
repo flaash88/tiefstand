@@ -133,9 +133,11 @@ function strike(step: Step, { object, def }: BossSetup, fighters: readonly Playe
   const box = reachOf(attack, boss);
   const { struck = [] } = boss.action;
   const { damage, knockback, breaksGuard } = attack;
+  // Einen Schritt länger, damit es auch beim Aufschlag noch gilt.
+  const trailSeconds = attack.rocks && boss.rocks.length > 0 ? Math.max(...boss.rocks.map(({ secondsLeft }) => secondsLeft)) + STEP_SECONDS : 0;
   const hit = fighters.filter((player) => {
     if (struck.includes(player.id) || !overlaps(boxOfPlayer(step, player), box)) return false;
-    return hurtPlayer(step, player.id, { by: boss.boss, attacker: boss.id, damage, knockback, from: boss.position, breaksGuard }) !== "missed";
+    return hurtPlayer(step, player.id, { by: boss.boss, attacker: boss.id, damage, knockback, from: boss.position, breaksGuard, trailSeconds }) !== "missed";
   });
   const now = findBoss(step.state, object.id);
   if (hit.length > 0 && now?.action.phase === "attack") updateBoss(step, boss.id, { action: { ...now.action, struck: [...struck, ...hit.map(({ id }) => id)] } });
@@ -188,10 +190,12 @@ export function advanceRocks(step: Step, setup: BossSetup): void {
   if (!boss || !rocks || boss.rocks.length === 0) return;
   const moved = boss.rocks.map((rock) => ({ ...rock, secondsLeft: countDown(rock.secondsLeft) }));
   updateBoss(step, boss.id, { rocks: moved.filter(({ secondsLeft }) => secondsLeft > 0) });
-  for (const rock of moved.filter(({ secondsLeft }) => secondsLeft === 0)) land(step, setup, rock, rocks);
+  /** Wer schon einen davon abbekommen oder abgefangen hat. */
+  const struck = new Set<PlayerId>();
+  for (const rock of moved.filter(({ secondsLeft }) => secondsLeft === 0)) land(step, setup, rock, rocks, struck);
 }
 
-function land(step: Step, setup: BossSetup, rock: FallingRock, { damage, width }: { readonly damage: number; readonly width: number }): void {
+function land(step: Step, setup: BossSetup, rock: FallingRock, { damage, width }: { readonly damage: number; readonly width: number }, struck: Set<PlayerId>): void {
   const boss = findBoss(step.state, setup.object.id);
   if (!boss) return;
   const { pillar } = rock;
@@ -201,7 +205,8 @@ function land(step: Step, setup: BossSetup, rock: FallingRock, { damage, width }
   const half = (pillar === undefined ? width : PILLAR_WIDTH) / 2;
   const path: Box = { left: at.x - half, right: at.x + half, top: setup.object.arena.y, bottom: at.y };
   for (const player of step.state.players) {
-    if (!overlaps(boxOfPlayer(step, player), path)) continue;
-    hurtPlayer(step, player.id, { by: boss.boss, attacker: "", damage, knockback: ROCK_KNOCKBACK, from: { x: at.x, y: player.position.y } });
+    if (struck.has(player.id) || !overlaps(boxOfPlayer(step, player), path)) continue;
+    const outcome = hurtPlayer(step, player.id, { by: boss.boss, attacker: "", damage, knockback: ROCK_KNOCKBACK, from: { x: at.x, y: player.position.y } });
+    if (outcome !== "missed") struck.add(player.id);
   }
 }
