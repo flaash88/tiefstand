@@ -401,6 +401,10 @@ kbd {
 .sluice .fall span { color: var(--salt-dim); }
 .sluice .fall em { font-style: normal; color: var(--brass); }
 /* Muss man scrollen, bleiben die Knöpfe trotzdem im Bild. */
+.sluice .chalk-row { display: flex; align-items: center; gap: 14px; margin: 0 14px; padding: 10px 0 12px; border-top: 2px solid var(--line-dim); }
+.sluice .chalk-row p { flex: 1; margin: 0; font-size: 14px; line-height: 1.35; color: var(--salt-dim); }
+#ui .sluice .chalk-row.hidden { display: none; }
+#ui .sluice .chalk-row .link { display: flex; align-items: center; gap: 7px; text-decoration: none; color: var(--salt); }
 .sluice .choices { position: sticky; bottom: 0; margin: 12px 0 0; padding: 3px; background: var(--ink); }
 #ui .choice:disabled { --frame: var(--ink-soft); background: transparent; color: var(--salt-dim); cursor: default; transform: none; }
 #ui .choice.main { --frame: var(--brass); background: #5a3c17; }

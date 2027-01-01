@@ -26,7 +26,7 @@ function make<K extends keyof HTMLElementTagNameMap>(tag: K, text = "", ...child
   return node;
 }
 
-/** Kleine Tafel: die sechs Lagen, ihre Tasten und am Ende das Ergebnis. */
+/** Kleine Tafel: die Lagen, ihre Tasten und am Ende das Ergebnis. */
 export function showPracticePanel(parent: HTMLElement, session: GameSession, practice: Practice): void {
   const log = createBoutLog();
   for (const name of HEARD) session.events.on(name, (payload) => log.hear(name, payload, session.state.tick));

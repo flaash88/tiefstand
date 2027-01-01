@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
-import loot from "../../content/beute.json";
-import type { GameContent, RecipeDef, StorageState } from "../contracts";
+import type { GameContent, StorageState } from "../contracts";
 import { loadWorld } from "../engine/content";
 import { createSoloSession } from "../core/soloSession";
 import { almostReady, carriedGroups, lootToShow, sorted, storedText, stepped, usesOf } from "./carried";
@@ -36,10 +35,8 @@ describe("Tasche", () => {
 /** Die Preise aus dem Spielbuch, Abschnitt 9, als Rezepte. */
 const withLoot: GameContent = {
   ...content,
-  items: [...content.items, ...["ledge-clamp", "deflector-wedge"].map((id): GameContent["items"][number] => ({ id, kind: "gadget", use: { kind: "wedge", reach: 2, raiseSeconds: 0.5 } }))],
   recipes: [
     ...content.recipes,
-    ...loot.prices.filter(({ id }) => ["ledge-clamp", "deflector-wedge"].includes(id)).map(({ id, cost }): RecipeDef => ({ id, station: "harbor", cost, result: { item: id, count: 1 } })),
     { id: "jacke", station: "harbor", cost: [{ item: "shell-shard", count: 3 }], result: { item: "bucket", count: 1 } },
   ],
 };
