@@ -321,7 +321,7 @@ class Game:
         self.report(f"Treibholz aus der Kiste gesammelt, Leitern gecraftet und eine gebaut ({self.built}).")
 
     def outer_to_scrap(self):
-        self.walk(34.15)
+        self.walk(33.55)  # westlich der Beckenmauer
         self.move(0, 1, "f.nearbyObject==='wrackblech-west'", timeout=45000)
 
     def faint_and_recover(self):
@@ -332,7 +332,7 @@ class Game:
         drop = self.page.evaluate("k3Events.find(e=>e.type==='bundleDropped')")
         assert drop["items"] == [{"item":"scrap-metal","count":4}], drop
         self.wait("!p.blackout && p.position.x>50 && !p.inventory.counts['scrap-metal']")
-        self.walk(drop["position"]["x"] + 0.18)
+        self.walk(min(33.55, drop["position"]["x"] + 0.18))
         self.move(0, 1, "k3Events.some(e=>e.type==='bundleCollected')", timeout=25000)
         self.wait("p.inventory.counts['scrap-metal']===4 && (s.bundles??[]).length===0")
         self.report("Luft aufgebraucht, im Hafen erwacht und die vier Teile aus dem Bündel zurückgeholt.")

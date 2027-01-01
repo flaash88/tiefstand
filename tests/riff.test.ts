@@ -173,7 +173,17 @@ function isReachable(game: ReefGame, content: GameContent, target: MapObject): b
 }
 
 /** Vom Hafen außen um den westlichen Hang. Start und Ziel kommen aus der Karte. */
+function pastBasin(game: ReefGame): void {
+  if (game.state().water.surfaceY === finalSurface) {
+    follow(game, "Am Boot", { moveX: -1 }, () => xOf(game) <= 40.55);
+    game.step({ a: { jump: true } });
+    follow(game, "Am Becken hoch", { moveY: -1 }, () => yOf(game) <= 11.1);
+    game.step({ a: { jump: true, moveX: -1 } });
+  }
+}
+
 function westToPickup(game: ReefGame, content: GameContent, target: PickupObject): void {
+  pastBasin(game);
   const underKeel = isUnderKeel(target);
   const column = underKeel ? keelWallX : target.x + 0.6;
   follow(game, `Riffhang zu ${target.id}`, { moveX: -1 }, () => xOf(game) <= column || isReachable(game, content, target), 20);
@@ -465,7 +475,9 @@ function gather(game: ReefGame, cacheId: (typeof caches)[number], dry: boolean):
     enterEastGrotto(game);
     climbSteps(game, cache.x + 0.6);
   } else if (dry) {
-    follow(game, "Wrackblech am trockenen Riffhang", { moveX: -1 }, () => game.focus().nearbyObject === cache.id);
+    pastBasin(game);
+    follow(game, "Über dem Wrackblech", { moveX: -1 }, () => xOf(game) <= cache.x + 0.55);
+    follow(game, "Wrackblech am trockenen Riffhang", {}, () => game.focus().nearbyObject === cache.id);
   } else {
     at(game, cache.id);
   }
@@ -495,7 +507,8 @@ describe("Pflichtmaterial und Fortschritt", () => {
     expect(game.counts()).toEqual({});
     const cache = object("wrackblech-west");
     if (cache.kind !== "pickup") throw new Error("Wrackblech-Fund fehlt");
-    follow(game, "Wrackblech am Riffhang", { moveX: -1, moveY: 1 }, () => game.focus().nearbyObject === cache.id);
+    follow(game, "Westlich an Eddas Becken vorbei", { moveX: -1 }, () => xOf(game) <= cache.x + 0.55);
+    follow(game, "Wrackblech am Riffhang", { moveY: 1 }, () => game.focus().nearbyObject === cache.id);
     game.press("a", { interact: true });
     expect(game.counts()[cache.contents.item]).toBe(cache.contents.count);
     mineLimestone(game, rawCosts.limestone ?? 0, cache);
