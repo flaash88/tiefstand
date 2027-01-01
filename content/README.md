@@ -11,8 +11,10 @@ Kodo pflegt die Inhaltsdaten, Mira die angezeigten Namen, Beschreibungen und Dia
 | `gegner.json` | `SpeciesFile` | Gestrandete: Zahlen, Schwäche, Beute | Kodo |
 | `beute.json` | Daten für F16 | Beutetabelle, Bonusregeln und Beutepreise | Kodo |
 | `bosse.json` | `BossFile` | Bosse: Abschnitte, Angriffe, was die Wahl am Ende bringt. **Spoiler** | Kodo |
+| `kalkruecken-belohnungen.json` | Daten für Boss-Rezepte | Stücke und Preise für die beiden Ausgänge. **Spoiler** | Kodo |
 | `spielwerte.json` | `TuningFile` | Tempo, Sprung, Luft, Tageslänge, Dauer des Absenkens, Regeln für den Kampf | Kodo |
 | `karten/riff.json` | `MapFile` | Karte und Objekte des Riffs | Kodo |
+| `karten/riff-arena.json` | `MapFile` | Östlicher Kartenabschnitt mit Arena | Kodo |
 | `quests.json` | `QuestFile` | Ablauf der Quests: Schritte, Bedingungen, Folgen | Kodo |
 | `entscheidungen.json` | `DecisionFile` | Was sich das Spiel merkt | Kodo |
 | `texte/gegenstaende.json` | `ItemTextFile` | Namen und Beschreibungen der Gegenstände | Mira |
@@ -23,6 +25,8 @@ Kodo pflegt die Inhaltsdaten, Mira die angezeigten Namen, Beschreibungen und Dia
 
 Die Engine lädt diese Inhaltsdateien. `beute.json` beschreibt die Beuteplanung und wird in den Inhaltstests mit dem Spiel abgeglichen.
 Wer spielbare Inhalte ändert, überschreibt die jeweiligen Daten.
+Die Kalkrücken-Belohnungen sind als Datengrundlage für den Anschluss der Stücke, Namen und
+Rezeptfreigabe vorgesehen.
 
 ## Regeln
 

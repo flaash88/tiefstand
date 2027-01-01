@@ -9,9 +9,9 @@
         "pinch": {"damage": 18, "announceSeconds": 0.7, "attackSeconds": 0.25, "recoverSeconds": 0.6, "knockback": 5, "from": 0, "to": 4.8, "height": 1.5}
       },
       "sections": [
-        {"health": 120, "width": 8, "height": 5.5, "speed": 2.5, "crustHits": 3, "softHeight": 2.5, "shoves": true, "pattern": ["sweep", "hammer", "sweep"], "pauseSeconds": 0.8},
-        {"health": 140, "width": 7, "height": 5, "speed": 3, "crustHits": 3, "isClosed": true, "bumps": 3, "dazedSeconds": 3.5, "shoves": true, "pattern": ["roll"], "pauseSeconds": 0.8},
-        {"health": 140, "width": 3, "height": 2, "speed": 6, "wetSpeedFactor": 0.25, "pattern": ["pinch"], "pauseSeconds": 1}
+        {"health": 640, "width": 8, "height": 5.5, "speed": 2.5, "crustHits": 3, "softHeight": 2.5, "shoves": true, "pattern": ["sweep", "hammer", "sweep"], "pauseSeconds": 0.8},
+        {"health": 840, "width": 7, "height": 5, "speed": 3, "crustHits": 3, "isClosed": true, "bumps": 3, "dazedSeconds": 3.5, "shoves": true, "pattern": ["roll"], "pauseSeconds": 0.8},
+        {"health": 940, "width": 3, "height": 2, "speed": 6, "wetSpeedFactor": 0.25, "pattern": ["pinch"], "pauseSeconds": 1}
       ],
       "rocks": {"damage": 18, "fallSeconds": 1, "width": 1.2, "spread": 4},
       "fates": {

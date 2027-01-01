@@ -1,0 +1,25 @@
+{
+  "boss": "limeback",
+  "upgrades": ["boat-hook", "salt-hammer", "harpoon", "oar"],
+  "outcomes": [
+    {
+      "option": "slain", "piece": {"item": "hull-plate", "count": 1}, "effect": "simple-guard",
+      "device": {
+        "id": "tilt-step", "station": "harbor",
+        "cost": [{"item": "driftwood", "count": 2}, {"item": "limestone", "count": 2}, {"item": "scrap-metal", "count": 1}]
+      }
+    },
+    {
+      "option": "released", "piece": {"item": "limeback-claw", "count": 1}, "effect": "hammer-throws-large",
+      "device": {
+        "id": "lure-stone", "station": "harbor",
+        "cost": [{"item": "limestone", "count": 3}, {"item": "sailcloth", "count": 1}, {"item": "algae-fiber", "count": 1}]
+      }
+    }
+  ],
+  "memento": {
+    "id": "limeback-memento", "station": "harbor",
+    "cost": [{"item": "driftwood", "count": 1}, {"item": "limestone", "count": 1}]
+  },
+  "laterTrade": {"afterNextSluice": true, "anyLoot": 1}
+}

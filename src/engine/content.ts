@@ -1,6 +1,7 @@
 import items from "../../content/gegenstaende.json";
 import tiles from "../../content/kacheln.json";
 import map from "../../content/karten/riff.json";
+import arena from "../../content/karten/riff-arena.json";
 import decisions from "../../content/entscheidungen.json";
 import bosses from "../../content/bosse.json";
 import species from "../../content/gegner.json";
@@ -30,7 +31,7 @@ import { joinSections } from "../core/sections";
 /** So viel Himmel liegt mindestens über Reihe 0. */
 export const SKY_ROWS = 30;
 /** Was zum Riff dazukommt. Jede Datei nennt mit `x` und `y` selbst, wo sie liegt. */
-const MORE_SECTIONS: readonly MapFile[] = [];
+const MORE_SECTIONS: readonly MapFile[] = [arena as unknown as MapFile];
 
 /** Die Inhalte mit der ganzen Welt als Karte, so wie sie gespielt werden. */
 export function loadWorld(): GameContent {

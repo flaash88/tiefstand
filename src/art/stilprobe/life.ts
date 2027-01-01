@@ -5,16 +5,24 @@ import { type Canvas, clouds, hash, mix, noise, smooth } from "./pixels";
 import type { Relief } from "./relief";
 
 /** Umriss einer Figur aus runden Strichen. Danach bekommt er eine Lichtkante. */
-export class Silhouette {
-  private readonly filled = new Set<number>();
+/** Stoff im Licht, im Halblicht und im Schatten. */
+export interface Fabric {
+  readonly light: number;
+  readonly main: number;
+  readonly dark: number;
+}
 
-  limb(from: Vec2, to: Vec2, start: number, end: number): void {
+export class Silhouette {
+  /** Was gefüllt ist und womit. Ohne Stoff ist es die dunkle Gestalt selbst. */
+  private readonly filled = new Map<number, Fabric | undefined>();
+
+  limb(from: Vec2, to: Vec2, start: number, end: number, fabric?: Fabric): void {
     const steps = Math.ceil(Math.hypot(to.x - from.x, to.y - from.y) * 2) + 1;
     for (let i = 0; i <= steps; i++) {
       const t = i / steps;
       const [cx, cy, radius] = [from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t, start + (end - start) * t];
       for (let y = Math.floor(cy - radius); y <= cy + radius; y++) {
-        for (let x = Math.floor(cx - radius); x <= cx + radius; x++) if (Math.hypot(x - cx, y - cy) <= radius) this.filled.add(this.key(x, y));
+        for (let x = Math.floor(cx - radius); x <= cx + radius; x++) if (Math.hypot(x - cx, y - cy) <= radius) this.filled.set(this.key(x, y), fabric);
       }
     }
   }
@@ -22,14 +30,14 @@ export class Silhouette {
   private readonly key = (x: number, y: number) => (y + 512) * 4096 + x + 512;
 
   /** Von Hand gezeichneter Umriss: Jedes `i` ist gefüllt. */
-  stamp(left: number, top: number, rows: readonly string[]): void {
-    for (const [y, row] of rows.entries()) for (const [x, sign] of [...row].entries()) if (sign === "i") this.filled.add(this.key(left + x, top + y));
+  stamp(left: number, top: number, rows: readonly string[], fabric?: Fabric): void {
+    for (const [y, row] of rows.entries()) for (const [x, sign] of [...row].entries()) if (sign === "i") this.filled.set(this.key(left + x, top + y), fabric);
   }
 
   /** Der äußerste Punkt links und rechts in jeder Zeile. Beine sind zu schmal für Kanten auf beiden Seiten, sie bekommen nur diese. */
   private outline(): ReadonlyMap<number, { readonly left: number; readonly right: number }> {
     const outer = new Map<number, { left: number; right: number }>();
-    for (const key of this.filled) {
+    for (const key of this.filled.keys()) {
       const [x, y] = [key % 4096, Math.floor(key / 4096)];
       const span = outer.get(y) ?? { left: x, right: x };
       outer.set(y, { left: Math.min(span.left, x), right: Math.max(span.right, x) });
@@ -40,7 +48,7 @@ export class Silhouette {
   /** `light` liegt auf jeder Kante zum Licht, `bounce` schwach auf der Seite im Schatten. So geht die Figur nirgends verloren. */
   drawLit(canvas: Canvas, body: number, light: number, bounce: number, hip: number): void {
     const outer = this.outline();
-    for (const key of this.filled) {
+    for (const key of this.filled.keys()) {
       const x = (key % 4096) - 512;
       const y = Math.floor(key / 4096) - 512;
       const isFree = (dx: number, dy: number) => !this.filled.has(this.key(x + dx, y + dy));
@@ -55,12 +63,12 @@ export class Silhouette {
 
   /** Nur ein Hauch der Gestalt, um `shift` versetzt. */
   drawGhost(canvas: Canvas, color: number, amount: number, shift: number): void {
-    for (const key of this.filled) canvas.wash((key % 4096) - 512 + shift, Math.floor(key / 4096) - 512, color, amount, 8);
+    for (const key of this.filled.keys()) canvas.wash((key % 4096) - 512 + shift, Math.floor(key / 4096) - 512, color, amount, 8);
   }
 
   /** Licht von oben, nur auf den Kanten, die dorthin zeigen. */
   draw(canvas: Canvas, body: number, edge: number): void {
-    for (const key of this.filled) {
+    for (const key of this.filled.keys()) {
       const x = (key % 4096) - 512;
       const y = Math.floor(key / 4096) - 512;
       const isFree = (dx: number, dy: number) => !this.filled.has(this.key(x + dx, y + dy));
@@ -75,7 +83,7 @@ export class Silhouette {
    */
   drawRimmed(canvas: Canvas, body: number, edge: number): void {
     const outer = this.outline();
-    for (const key of this.filled) {
+    for (const [key, fabric] of this.filled) {
       const x = (key % 4096) - 512;
       const y = Math.floor(key / 4096) - 512;
       const isFree = (dx: number, dy: number) => !this.filled.has(this.key(x + dx, y + dy));
@@ -84,7 +92,10 @@ export class Silhouette {
       const isSide = isFree(-1, 0) || isFree(1, 0);
       const isThin = isFree(-1, 0) && isFree(1, 0);
       const light = isFree(0, -1) ? 1 : isSide ? (isOuter || isThin ? 0.94 : 0.45) : isFree(0, 1) ? 0.88 : 0;
-      canvas.set(x, y, mix(body, edge, light));
+      // Stoff bekommt innen noch eine helle und eine dunkle Seite. Für mehr ist er zu klein.
+      const color = fabric ? (light > 0 || isFree(-2, 0) ? fabric.light : isFree(2, 0) ? fabric.dark : fabric.main) : body;
+      // Er ist selbst heller als die Gestalt, darum genügt an den Seiten weniger Licht, und man sieht mehr von seiner Farbe.
+      canvas.set(x, y, mix(color, edge, fabric && light < 1 ? light * 0.72 : light));
     }
   }
 }

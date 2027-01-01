@@ -39,9 +39,16 @@ export interface PlayerLook {
   readonly gaze?: SwimGaze;
   /** Waffe in der Hand. Fehlt sie, hält die Figur keine. */
   readonly holds?: ItemId;
+  /** Kleidung, je Platz ein Teil. Was fehlt oder noch kein Bild hat, sieht man nicht. */
+  readonly wears?: WornClothes;
+  /** Die Kleidung ist noch nass, weil die Figur gerade aus dem Wasser kommt: Der Stoff ist dunkel und tropft. Beim Schwimmen ist er es immer. */
+  readonly soaked?: boolean;
   /** Geht der Haltung vor. */
   readonly action?: FigureAction;
 }
+
+/** `null`: Der Platz ist leer. */
+export type WornClothes = Readonly<Partial<Record<"head" | "chest" | "legs" | "feet", ItemId | null>>>;
 
 /** Richtung im Bild, also bevor die Engine spiegelt: `front` ist rechts, `back` links, egal wohin der Körper schwimmt. */
 export type SwimGaze = "front" | "front-up" | "up" | "back-up" | "back" | "back-down" | "down" | "front-down";
