@@ -1,7 +1,7 @@
-import type { GameHandle, MapObject } from "../contracts";
+import type { GameHandle, TilePos } from "../contracts";
 import type { LocateWorld } from "../contracts/modules";
 import texts from "../../content/texte/oberflaeche.json";
-import { el, pixelArt, setText } from "./dom";
+import { button, el, onTap, pixelArt, setText } from "./dom";
 import { drawMouse } from "./pixels";
 import { liftOver, snap, toScreen, type Box } from "./place";
 import { callingRadio } from "./views";
@@ -15,10 +15,17 @@ const MARGIN = 10;
 /** So träge steigt er über die Luftblasen und wieder herunter. */
 const LIFT_MS = 55;
 
+type Thing = TilePos & { readonly id: string };
+
 interface Use {
-  /** Ein Ding der Karte oder etwas Gebautes, das sich umstellen lässt. Bei dem fehlt `kind`. */
-  readonly object: Pick<MapObject, "id" | "x" | "y"> & { readonly kind?: MapObject["kind"] };
-  readonly label: string;
+  /** Ein Ding der Karte oder etwas Gebautes, das sich umstellen lässt. */
+  readonly object: Thing;
+  /** Über Köpfen hängt kein Pfeil, siehe Spielbuch, Abschnitt 13. Wer dort steht, ist nicht zu verwechseln. */
+  readonly isPerson?: boolean;
+  /** Was E tut. `null`: gerade nichts, es geht nur um `other`. */
+  readonly label: string | null;
+  /** Eine zweite Möglichkeit mit eigener Taste, etwa am Bett. */
+  readonly other?: string | null;
   /** Die Maus zeigt darauf. Dann geht auch ein Rechtsklick. */
   readonly isAimed: boolean;
 }
@@ -32,10 +39,14 @@ export interface Prompt {
 }
 
 /** Steht über dem Ding, um das es geht, und nie auf den Luftblasen. So muss niemand raten, was „Ansehen“ meint. */
-export function createPrompt(game: GameHandle, locate?: LocateWorld): Prompt {
+export function createPrompt(game: GameHandle, chooseOther: () => void, locate?: LocateWorld): Prompt {
   const mouse = pixelArt(drawMouse("right"), 2, "hidden");
   const label = el("span");
-  const box = el("p", "prompt framed", el("kbd", "", texts.prompt.key), mouse, label);
+  const first = el("span", "first", el("kbd", "", texts.prompt.key), mouse, label);
+  const otherLabel = el("span");
+  const other = button("other", "", el("kbd", "", texts.sleep.key), otherLabel);
+  onTap(other, chooseOther);
+  const box = el("p", "prompt framed", first, other);
   const node = el("div", "above hidden", box, el("i", "pointer"));
   /** Jemand hat gefunkt, und niemand hat je geantwortet: Das Gerät blinkt, bis man hingeht. */
   const calling = el("div", "above calling receiving hidden", el("div", "signal", el("i"), el("i"), el("i"), el("i")));
@@ -43,7 +54,7 @@ export function createPrompt(game: GameHandle, locate?: LocateWorld): Prompt {
   /** Messen kostet jedes Mal ein neues Layout, darum nur, wenn sich der Inhalt ändert. */
   const sizes = new Map<HTMLElement, { readonly content: string; readonly half: number; readonly height: number }>();
   const sizeOf = (target: HTMLElement) => {
-    const content = `${target.textContent} ${target.className} ${mouse.className}`;
+    const content = `${target.textContent} ${target.className} ${mouse.className} ${first.className} ${other.className}`;
     const known = sizes.get(target);
     if (known?.content === content && known.height > MARGIN) return known;
     const size = { content, half: target.offsetWidth / 2 + MARGIN, height: target.offsetHeight + MARGIN };
@@ -53,7 +64,7 @@ export function createPrompt(game: GameHandle, locate?: LocateWorld): Prompt {
 
   let shown: { readonly id: string; readonly box: Box; readonly lift: number; readonly at: number } | null = null;
 
-  const put = (target: HTMLElement, { id, x, y }: Use["object"], above: number, inTheWay: readonly (Box | null)[] = []) => {
+  const put = (target: HTMLElement, { id, x, y }: Thing, above: number, inTheWay: readonly (Box | null)[] = []) => {
     const at = toScreen(locate, { x: x + 0.5, y: y + 1 - above });
     const { innerWidth, innerHeight } = window;
     // Ein Zeichen am Rand, unter dem nichts ist, würde nur verwirren.
@@ -78,9 +89,14 @@ export function createPrompt(game: GameHandle, locate?: LocateWorld): Prompt {
     update(use, inTheWay) {
       if (use) {
         mouse.classList.toggle("hidden", !use.isAimed);
-        setText(label, use.label);
-        // Über Köpfen hängt kein Pfeil, siehe Spielbuch, Abschnitt 13. Wer dort steht, ist nicht zu verwechseln.
-        node.classList.toggle("person", use.object.kind === "voice");
+        first.classList.toggle("hidden", use.label === null);
+        if (use.label !== null) setText(label, use.label);
+        other.classList.toggle("hidden", !use.other);
+        if (use.other) {
+          setText(otherLabel, use.other);
+          other.setAttribute("aria-label", use.other);
+        }
+        node.classList.toggle("person", use.isPerson ?? false);
         shown = put(node, use.object, ABOVE, inTheWay);
       } else {
         shown = null;

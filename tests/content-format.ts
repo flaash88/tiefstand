@@ -101,7 +101,7 @@ function condition(value: unknown, path: string): void {
 const conditions = list(condition);
 const conditionCheck = tagged("is", {
   decided: { decision: checkId }, quest: { quest: checkId, status: oneOf("active", "done", "missed") }, sluiceRepaired: { sluice: checkId },
-  sluiceOpened: { sluice: checkId }, stationBuilt: { station: checkId }, collected: { pickup: checkId }, voiceFound: { voice: checkId }, messageReceived: { message: checkId },
+  sluiceOpened: { sluice: checkId }, stationBuilt: { station: checkId }, basin: { wheel: checkId, stands: oneOf("full", "empty") }, collected: { pickup: checkId }, voiceFound: { voice: checkId }, messageReceived: { message: checkId },
   dialogEnded: { dialog: checkId }, hasItems: stackFields, playersAtLeast: { count }, not: { condition }, any: { conditions },
 }, {}, {}, { decided: { option: checkId } });
 
@@ -123,8 +123,8 @@ const objects = list(tagged("kind", {
   spawn: {}, radio: {}, harbor: { width: count, height: count }, sluice: { repairCost: list(stack), lowersToY: whole },
   voice: { voice: checkId }, stranded: { species: checkId }, boss: {
     boss: checkId, arena: area, floor: shape({ from: whole, to: whole }), outside: tilePosition, building: area, homeX: zeroOrMore,
-  }, pickup: { contents: stack }, prop: { look: checkId, usable: bool }, bed: {},
-}, { id: checkId, x: whole, y: whole }, { when: conditions, entrance: tilePosition }, { pickup: { forEach: bool }, boss: { pillars: list(zeroOrMore), basin: area, grazing: list(tilePosition, 1) } }), 1);
+  }, pickup: { contents: stack }, prop: { look: checkId, usable: bool }, bed: {}, wheel: { basin: area, seconds: positive },
+}, { id: checkId, x: whole, y: whole }, { when: conditions, entrance: tilePosition }, { pickup: { forEach: bool }, sluice: { isLast: bool }, boss: { pillars: list(zeroOrMore), basin: area, grazing: list(tilePosition, 1) } }), 1);
 
 const questTarget = tagged("to", {
   object: { object: checkId },
@@ -132,9 +132,13 @@ const questTarget = tagged("to", {
 }, {}, {}, { area: { entrance: tilePosition } });
 const questWait = shape({ on: oneOf("hour"), hour });
 
+const zones = list(tagged("kind", {
+  core: {}, work: { tiles: list(checkId, 1) }, basin: {},
+}, { id: checkId, x: whole, y: whole, width: count, height: count }, {}, { core: { keepsWater: bool } }));
+
 export const mapFormat = shape({
   id: checkId, name: checkText, stage: count, startSurfaceY: whole, legend: dictionary(checkId), rows: list(row, 1), objects,
-});
+}, { zones, x: numberIn(-Infinity, Infinity, true), y: numberIn(-Infinity, Infinity, true) });
 
 const attack = tagged("kind", {
   strike: { activeSeconds: positive, recoverSeconds: zeroOrMore },
@@ -143,9 +147,10 @@ const attack = tagged("kind", {
   strike: { around: bool, pulls: bool, breaksCrust: bool, knocksDown: bool, wide: bool, counters: shape({}, { wetThrowFactor: positive }) },
   shot: { close: shape({ within: positive, factor: ratio }), leashSeconds: positive },
 });
-const pour = shape({
-  kind: oneOf("pour"), charges: count, windupSeconds: positive, recoverSeconds: zeroOrMore,
-  fillSeconds: positive, reach: positive, width: positive,
+const gadgetUse = tagged("kind", {
+  pour: { charges: count, windupSeconds: positive, recoverSeconds: zeroOrMore, fillSeconds: positive, reach: positive, width: positive },
+  clamp: { holdSeconds: positive, ropeLength: positive, descendSpeed: positive },
+  wedge: { reach: positive, raiseSeconds: positive },
 });
 const foodBoost = shape({ seconds: positive }, { airBonusSeconds: positive, damageFactor: positive });
 const species = shape({
@@ -156,7 +161,7 @@ const species = shape({
     attackSeconds: positive, openSeconds: positive, pauseSeconds: positive, knockback: zeroOrMore,
   }, { speed: positive, breaksGuard: bool }),
 }, {
-  bonus: list(stack, 1), crustHits: count, wetSpeedFactor: ratio,
+  bonus: list(stack, 1), marks: list(checkId, 1), crustHits: count, wetSpeedFactor: ratio,
   wetFlight: shape({ seconds: positive, snapAfterSeconds: zeroOrMore }),
   wetAttack: shape({}, {
     damage: positive, reach: zeroOrMore, announceSeconds: numberIn(0.4, Infinity),
@@ -210,7 +215,7 @@ export const formats: Readonly<Record<string, Check>> = {
     material: {}, tool: {}, placeable: { places: checkId },
     fixture: { sets: oneOf("restPlace", "pump", "storage") },
     weapon: { slot: oneOf("melee", "ranged"), light: attack, heavy: attack },
-    gadget: { use: pour }, food: { heals: positive, eatSeconds: positive },
+    gadget: { use: gadgetUse }, food: { heals: positive, eatSeconds: positive },
   }, { id: checkId }, {}, { tool: { miningPower: zeroOrMore, airBonusSeconds: zeroOrMore }, placeable: { mirrored: checkId }, fixture: { takeSeconds: positive }, food: { boost: foodBoost } }), 1) }),
   "rezepte.json": shape({
     recipes: list(shape({ id: checkId, station: oneOf("anywhere", "harbor"), cost: list(stack), result: stack }, {
@@ -218,6 +223,15 @@ export const formats: Readonly<Record<string, Check>> = {
     })),
   }, { stations: list(shape({ id: checkId, cost: list(stack, 1) })) }),
   "gegner.json": shape({ species: list(species) }),
+  "kleidung.json": shape({
+    station: oneOf("sewing-table"),
+    pieces: list(tagged("slot", {
+      head: { effect: shape({ saltStormSightTiles: count }) },
+      chest: { effect: shape({ jellyfishAndMorayAirSavedSeconds: positive }) },
+      legs: { effect: shape({ climbSpeedFactor: positive }) },
+      feet: { effect: shape({ hearingRangeFactor: numberIn(0, 1) }) },
+    }, { id: checkId, protectionPercent: numberIn(1, 10, true), cost: list(stack, 1) }), 4),
+  }),
   "beute.json": shape({
     materials: list(checkId, 1),
     rules: shape({
@@ -234,6 +248,15 @@ export const formats: Readonly<Record<string, Check>> = {
     firstUpgrade: shape({ regionalMaterialCount: count, lootCount: count, lootByEquipment: dictionary(checkId) }),
   }),
   "bosse.json": shape({ bosses: list(boss) }),
+  "kalkruecken-belohnungen.json": shape({
+    boss: checkId, upgrades: list(checkId, 1),
+    outcomes: list(shape({
+      option: checkId, piece: stack, effect: checkId,
+      device: shape({ id: checkId, station: oneOf("harbor"), cost: list(stack, 1) }),
+    }), 2),
+    memento: shape({ id: checkId, station: oneOf("harbor"), cost: list(stack, 1) }),
+    laterTrade: shape({ afterNextSluice: bool, anyLoot: count }),
+  }),
   "spielwerte.json": shape({
     player: shape({
       width: positive, height: positive, runSpeed: positive, climbSpeed: positive, swimSpeed: positive, jumpHeight: positive,

@@ -27,11 +27,14 @@ export class WaterLayer {
       if (!def || !this.isPiece(def)) return world.isSolid(x, y);
       return (def.holdsWater ?? def.solid) && [0, 1].some((side) => world.isWetBehind(x + side, y + 0.5) || world.isWetBehind(x + side - 0.001, y + 0.5));
     };
+    /** Becken, die gerade leer oder voll laufen, haben ihre Oberfläche mitten in dieser Reihe. */
+    const movingTops = (y: number) => (water.basins ?? []).map(({ surfaceY }) => surfaceY).filter((top) => top !== y && Math.floor(top) === y);
     for (let y = area.top; y <= area.bottom; y++) {
       const inSea = (x: number) => y >= surfaceRow && (sea[world.indexOf(x, y)] === 1 || isTinted(x, y));
       const isPool = (x: number) => !world.isSolid(x, y) && world.isInPool(x, y);
       // Ein Restsee steht auch dann voll, wenn das Meer daneben gerade durch dieselbe Reihe sinkt.
-      this.addStrips(area, y, y, (x) => isPool(x), colors);
+      this.addStrips(area, y, y, (x) => isPool(x) && world.poolTop(x, y) === y, colors);
+      for (const top of movingTops(y)) this.addStrips(area, y, top, (x) => isPool(x) && world.poolTop(x, y) === top, colors);
       this.addStrips(area, y, Math.max(y, water.surfaceY), (x) => inSea(x) && !isPool(x), colors);
     }
     for (let i = this.used; i < this.strips.length; i++) this.strips[i]?.setVisible(false);

@@ -16,6 +16,8 @@ const GAZES: Readonly<Record<SwimGaze, { readonly direction: Vec2; readonly mask
 /** So weit sitzt die Maske vor der Mitte des Kopfs. */
 const FORWARD = 2.3;
 
+export const gazeOf = (gaze: SwimGaze): Vec2 => GAZES[gaze].direction;
+
 /** Wohin der Kopf rückt: ein wenig zum Blick hin. Schaut sie über die Schulter, hebt er sich vom Rücken ab, sonst läge die Maske im Schal. */
 export function headShift(gaze: SwimGaze | undefined, ahead: Vec2, spine: Vec2): Vec2 {
   if (!gaze) return { x: 0, y: 0 };

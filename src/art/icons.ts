@@ -17,6 +17,10 @@ const METAL: Palette = { s: 0x333e4a, d: 0x5b6b78, m: 0x82939f, l: 0xc0ccd3, r: 
 const CLOTH: Palette = { o: 0x6b6250, d: 0xb3a98f, m: 0xdcd3ba, l: 0xf5efdd };
 const ALGAE: Palette = { o: 0x163d33, d: 0x2b6b50, m: 0x3f9a6b, l: 0x8fd694 };
 const CORAL: Palette = { o: 0x6d3b38, d: 0xb98a7c, m: 0xdcb9a6, l: 0xf6e6d8 };
+/** Segeltuch, je Teil verschieden ausgeblichen wie an der Figur. Die Stiefel sind geteert. */
+const CANVAS_TAN: Palette = { o: 0x3d3627, d: 0x726548, m: 0xa3946f, l: 0xc9bb97, t: 0xf0e6c8 };
+const CANVAS_SLATE: Palette = { o: 0x25333a, d: 0x3f5057, m: 0x647980, l: 0x90a1a2, t: 0xc4b184, f: 0x93835c };
+const TARRED: Palette = { o: 0x2a1a18, d: 0x4a2f28, m: 0x6d483b, l: 0x99705b, t: 0xdccdab };
 const POUCH: Palette = { o: 0x1f3a44, s: 0xb98a58, d: 0x3f7f8c, m: 0x62aab5, l: 0xb7e3e6, w: 0xf3ffff };
 /** Dieselben Farben wie in der Hand: heller Schaft, Eisen, stumpfes Salz, Algenschnur und Wasser im Eimer. */
 const GEAR: Palette = { k: 0x37424c, w: 0xe2c79b, o: 0x9a6f47, l: 0xd5e2da, i: 0x8fa3a5, c: 0xf0e4c8, s: 0xb7a585, g: 0x58b27c, b: 0x4fa9bd, v: 0xc4eef0 };
@@ -25,6 +29,8 @@ const SOUP: Palette = { k: 0x2a1c1a, g: 0x4fa36a, m: 0x2f7a58, l: 0xa9dc8f, b: 0
 const CAMP: Palette = { k: 0x2a211f, c: 0xece0c4, s: 0xccba98, d: 0x806e5c, L: 0xffce70, R: 0xc4683e, r: 0xe08a56, b: 0x7c4a38, o: 0x9a6f47 };
 const SALTS: Palette = { k: 0x4b4242, w: 0xfcf6e2, l: 0xf0e4c8, c: 0xdccfb0, s: 0xb0a080 };
 const SHELL: Palette = { k: 0x3a1a1c, l: 0xf0a878, m: 0xd0664a, h: 0xf7d0a6, d: 0x94402f };
+/** Aus Beute gebaut: dieselbe Schale, dazu Wrackblech oder Kalk. */
+const BEAST_GEAR: Palette = { ...SHELL, s: 0xd5e2da, i: 0x8fa3a5, g: 0x56666f, r: 0x58b27c, c: 0xf0e4c8, b: 0xb7a585 };
 const VENOM: Palette = { k: 0x1f3328, l: 0xcee896, w: 0xf4ffd8, m: 0x8ebe78, g: 0xb6dc88, d: 0x548058, o: 0xb98a7c, e: 0xdcb9a6 };
 const SALT: Palette = { x: 0xf3ead4, o: 0x24404d };
 
@@ -179,6 +185,74 @@ const ITEMS: Readonly<Record<string, readonly [readonly string[], Palette]>> = {
     ],
     CORAL,
   ],
+  "sailcloth-cap": [
+    [
+      "............",
+      "............",
+      "...oooooo...",
+      "..olllmtmo..",
+      ".ollmmmtmmo.",
+      ".olmmmmtmmdo",
+      "olmmmmmtmddo",
+      "odtdtdtdtddo",
+      "ooooollllllo",
+      "....oodddddo",
+      "......ooooo.",
+      "............",
+    ],
+    CANVAS_TAN,
+  ],
+  "sailcloth-jacket": [
+    [
+      "...oo..oo...",
+      "..ollooldo..",
+      ".ollmlodmdo.",
+      "ollmmmommmdo",
+      "olomttommodo",
+      "olommmtmmodo",
+      "olomttommodo",
+      "ttommmtmmott",
+      "ooommmommooo",
+      "..ommmtmdo..",
+      "..otmtmtmo..",
+      "..ooooooo...",
+    ],
+    CANVAS_TAN,
+  ],
+  "sailcloth-trousers": [
+    [
+      "..oooooooo..",
+      "..otttttto..",
+      "..olmmommo..",
+      "..olmmommdo.",
+      "..olmmoomdo.",
+      ".olmmdoomdo.",
+      ".olttt.ottto",
+      ".oltft.otfto",
+      ".olttt.ottto",
+      ".olmdo.olmdo",
+      ".otttto.otto",
+      "..oooo..ooo.",
+    ],
+    CANVAS_SLATE,
+  ],
+  "sailcloth-boots": [
+    [
+      "............",
+      ".ooooo.oooo.",
+      ".otttttotttt",
+      ".oolmmdolmdo",
+      "..olmtdolmto",
+      "..olmmdolmdo",
+      "..olmtdolmto",
+      "..olmmdolmmo",
+      ".ollmmmdommo",
+      "ollmmmmdommo",
+      "ottttttttttt",
+      ".oooooooooo.",
+    ],
+    TARRED,
+  ],
   "air-pouch": [
     [
       "....oooo....",
@@ -314,6 +388,40 @@ const ITEMS: Readonly<Record<string, readonly [readonly string[], Palette]>> = {
       "..kkkkkkkk..",
     ],
     GEAR,
+  ],
+  "ledge-clamp": [
+    [
+      "....kkkk..rr",
+      "...ksiigkrr.",
+      "...kikkgrr..",
+      ".kkkiiggkkk.",
+      "ksiiiiiiiggk",
+      "khlmkkkkmmdk",
+      "khlk....kmdk",
+      "khlk....kmdk",
+      "khlmk..kmmdk",
+      ".khlk..kmdk.",
+      ".kkhk..kdkk.",
+      "...kk..kk...",
+    ],
+    BEAST_GEAR,
+  ],
+  "deflector-wedge": [
+    [
+      "....kkkk....",
+      "....khmk....",
+      "....klmk....",
+      "....klmk....",
+      "...khlmdk...",
+      "...klmmdk...",
+      "...hlkkmd...",
+      "..khlccmdk..",
+      "..klkcbkdk..",
+      ".khlkcbkmdk.",
+      "khlkccbbkmdk",
+      "kkkkkkkkkkkk",
+    ],
+    BEAST_GEAR,
   ],
   "oar-blade": [
     [
@@ -539,6 +647,18 @@ const GLYPHS: Readonly<Record<GlyphName, readonly string[]>> = {
     "............",
   ],
 };
+
+/** Werkplätze, für das Craften-Fenster. */
+export type StationSign = "hand" | "workbench" | "sewing-table" | "kitchen";
+const STATION: Palette = { k: 0x1b232c, i: 0xc0ccd3, s: 0x5b6b78, l: 0xd3ab78, m: 0xa97b4f, d: 0x7d5838, c: 0xf5efdd, e: 0xb3a98f, a: 0xffb347, r: 0xb2583a, h: 0xfff3c8, g: 0x4fa36a };
+const STATIONS: Readonly<Record<StationSign, readonly string[]>> = {
+  hand: ["............", "....kkkk....", "...kckckk...", "...kckckckk.", "...kckckckck", ".kkkccccccck", "kcckccccccck", "kcccccccccek", ".kccccccceek", "..kccccceek.", "...keeeeek..", "...kkkkkkk.."],
+  workbench: [".......kkk..", "......ksisk.", ".kk...kiksk.", "kisk...kdk..", ".kiskkkkdkkk", "kllllllllllk", "kmmmmmmmmmdk", "kkkkkkkkkkkk", ".kmdk..kmdk.", ".kmdkkkkmdk.", ".kmdkddkmdk.", ".kkkk..kkkk."],
+  "sewing-table": ["..........r.", ".kkkkkkkkkrk", ".kaakaakkkik", ".kk....kkkkk", ".ik.ccckkkk.", ".icceccckakk", "kllllllllllk", "kkkkkkkkkkkk", ".ks..ii..sk.", ".ks.i..i.sk.", ".ks..ii..sk.", ".kkkkkkkkkk."],
+  kitchen: ["...c...c....", "....c...c...", "...c...c....", ".kkkkkkkkk..", "ksiiiiiiiskk", "kssggggsssik", ".ksssssssskk", "..kkkkkkkk..", "..krahhark..", ".kdrraarrdk.", ".kddkkkkddk.", ".kkkk..kkkk."],
+};
+/** `null`: Für diesen Werkplatz gibt es noch kein Symbol. */
+export const drawStation = (station: string): PixelImage | null => (Object.hasOwn(STATIONS, station) ? fromRows(STATIONS[station as StationSign], STATION) : null);
 
 export function drawGlyph(name: GlyphName): PixelImage {
   return fromRows(GLYPHS[name], SALT);

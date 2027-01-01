@@ -1,10 +1,12 @@
 import type { AimDirection, FigureAction, ItemId, PixelImage, PlayerLook, PlayerPose, Vec2 } from "../../contracts";
 import { ARMED, at, drawStanding, paintScarf, RIM, scarfOf, type Stance } from "../landscape/figure";
+import { dressArm, dressHips, dressLeg, type Limb, outfitOf, paintCap, trimChest, trimLeg } from "../landscape/clothes";
 import { Silhouette } from "../stilprobe/life";
 import { INK } from "../stilprobe/palette";
 import { Canvas, mix, smooth } from "../stilprobe/pixels";
 import { BOAT_HOOK, HOOK_LENGTH } from "./boatHook";
 import { BUCKET, carried, HARPOON, OAR_BLADE, paintHeld, SALT_HAMMER } from "./gear";
+import { drawPlacing, drawRaising, drawRoping } from "./gadgetMoves";
 import { drawEating, drawFilling, drawHammer, drawHarpoon, drawOar, drawPouring } from "./moves";
 
 /**
@@ -149,18 +151,26 @@ function drawDash(look: PlayerLook, { hip, angle, legs, ghost, scarf }: Dash, ph
   /** Längs des Körpers von der Hüfte zum Kopf, quer dazu zum Bauch hin. */
   const turned = (along: number, across: number): Vec2 => at(hip.x + along * cos - across * sin, hip.y + along * sin + across * cos);
   const figure = new Silhouette();
-  for (const [knee, foot] of legs) {
+  const outfit = outfitOf(look);
+  const limbs = legs.map(([knee, foot]): Limb => ({ hip, knee, foot, toes: at(2.2, 0) }));
+  for (const [i, limb] of limbs.entries()) {
+    const { knee, foot } = limb;
     figure.limb(hip, knee, 2.2, 1.7);
     figure.limb(knee, foot, 1.6, 1.1);
     figure.limb(foot, at(foot.x + 1.6, foot.y), 1, 0.9);
+    dressLeg(figure, limb, outfit, i === 0);
   }
   figure.limb(turned(8, 0), hip, 3.6, 2.9);
+  dressHips(figure, hip, at(-cos, -sin), outfit);
+  if (outfit.chest) figure.limb(turned(8, 0), turned(5, 0), 3.6, 3.5, outfit.chest);
   figure.limb(turned(6.5, -3.4), turned(1, -3), 1.9, 1.7);
   const head = turned(14.5, 0.3);
   figure.limb(head, head, 3.8, 3.8);
   // Zwei Schatten bleiben zurück: In diesem Augenblick trifft sie nichts.
   if (ghost > 0) for (const [shift, share] of [[-26, 0.45], [-13, 1]] as const) figure.drawGhost(canvas, RIM, ghost * share, shift);
   figure.drawRimmed(canvas, INK, RIM);
+  limbs.forEach((limb, i) => trimLeg(canvas, limb, outfit, i === 0));
+  trimChest(canvas, turned(9, 1.5), turned(1, 1.5), outfit);
   const hand = turned(9, 5);
   const carry = carried(look.holds, "run", phase);
   // Der Eimer fliegt am Bügel waagrecht nach hinten, Hammer und Ruderblatt schleifen hinterher, alles andere zeigt nach vorn.
@@ -168,6 +178,7 @@ function drawDash(look: PlayerLook, { hip, angle, legs, ghost, scarf }: Dash, ph
   const arm = new Silhouette();
   arm.limb(turned(7.5, 1), turned(6, 5), 1.4, 1.2);
   arm.limb(turned(6, 5), hand, 1.2, 0.9);
+  dressArm(arm, turned(7.5, 1), turned(6, 5), hand, outfit);
   arm.drawRimmed(canvas, INK, mix(INK, RIM, 0.7));
   const colors = scarfOf(look);
   const neck = turned(10.5, -2.5);
@@ -176,6 +187,7 @@ function drawDash(look: PlayerLook, { hip, angle, legs, ghost, scarf }: Dash, ph
   canvas.line(Math.round(upper.x), Math.round(upper.y), Math.round(lower.x), Math.round(lower.y), colors.main, 2);
   const mask = turned(16.5, 0.8);
   canvas.sprite(Math.round(mask.x) - 2, Math.round(mask.y) - 2, ["iiir", "ighr", "iggr", "iiir"], { g: 0x82c9b5, h: 0xe8fbe4, i: 0x16303a, r: RIM });
+  paintCap(canvas, turned(14.5, 0.3), at(cos, sin), at(sin, -cos), outfit, RIM);
   return canvas.toImage();
 }
 
@@ -218,6 +230,12 @@ export function drawAction(pose: PlayerPose, look: PlayerLook): readonly PixelIm
       return drawFilling({ ...look, breathless: false });
     case "eat":
       return drawEating({ ...look, breathless: false }, pose);
+    case "place":
+      return drawPlacing(action, { ...look, breathless: false }, pose);
+    case "raise":
+      return drawRaising(action, { ...look, breathless: false });
+    case "rope":
+      return drawRoping(action, { ...look, breathless: false });
     case "dodge":
       return DASH.map((dash, i) => drawDash(look, dash, i / DASH.length));
     case "hurt":

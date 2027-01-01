@@ -20,7 +20,7 @@ describe("Pixelschrift", () => {
     const { texts: story } = loadContent();
     const names = [...Object.values(story.items).map(({ name }) => name), ...story.voices.flatMap(allOf), ...Object.values(story.quests).map(({ title }) => title)];
     expect(missingIn(names)).toEqual([]);
-    expect(missingIn([...allOf(texts.desk.sections), ...allOf(texts.bag), ...allOf(texts.sluice), ...allOf(texts.pause), texts.desk.missing, texts.desk.missingMany])).toEqual([]);
+    expect(missingIn([...allOf(texts.desk.sections), ...allOf(texts.bag), ...allOf(texts.sluice), ...allOf(texts.pause), ...allOf(texts.desk.places)])).toEqual([]);
   });
   it("ergibt eine Schriftdatei mit richtiger Prüfsumme und allen Tabellen", () => {
     const file = buildFont();

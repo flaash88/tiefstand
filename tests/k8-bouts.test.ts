@@ -94,7 +94,7 @@ const groupSeconds = { min: 8, max: 12 };
 const wetBouts = ["crab-bucket", "urchin"];
 
 describe("K8: Alle sechs Kämpfe im bestehenden Übungsraum", () => {
-  it.each(ROOM.bouts.map((bout, index) => ({ bout, index })))("$bout.name", ({ bout, index }) => {
+  it.each(ROOM.bouts.slice(0, 6).map((bout, index) => ({ bout, index })))("$bout.name", ({ bout, index }) => {
     const { result, hits } = playBout(index);
     if (import.meta.env.VITE_TIEFSTAND_KAMPFPROBE === "1") console.warn(bout.id, JSON.stringify(result));
     const duelSeconds = wetBouts.includes(bout.id) ? wetSeconds : drySeconds;

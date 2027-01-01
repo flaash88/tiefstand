@@ -4,7 +4,7 @@ import type { AttackAction, ProjectileKind, SpeciesDef } from "./combat";
 import type { ItemDef, MapObject, TileDef } from "./content";
 import type { LandscapeArt } from "./landscape";
 import type { PlayerPose } from "./player";
-import type { ItemId, Vec2 } from "./world";
+import type { ItemId, TileId, Vec2 } from "./world";
 
 /**
  * Grafik ist reine Pixelberechnung: Die Funktionen liefern Bilddaten, die Engine macht Texturen daraus.
@@ -39,9 +39,16 @@ export interface PlayerLook {
   readonly gaze?: SwimGaze;
   /** Waffe in der Hand. Fehlt sie, hält die Figur keine. */
   readonly holds?: ItemId;
+  /** Kleidung, je Platz ein Teil. Was fehlt oder noch kein Bild hat, sieht man nicht. */
+  readonly wears?: WornClothes;
+  /** Die Kleidung ist noch nass, weil die Figur gerade aus dem Wasser kommt: Der Stoff ist dunkel und tropft. Beim Schwimmen ist er es immer. */
+  readonly soaked?: boolean;
   /** Geht der Haltung vor. */
   readonly action?: FigureAction;
 }
+
+/** `null`: Der Platz ist leer. */
+export type WornClothes = Readonly<Partial<Record<"head" | "chest" | "legs" | "feet", ItemId | null>>>;
 
 /** Richtung im Bild, also bevor die Engine spiegelt: `front` ist rechts, `back` links, egal wohin der Körper schwimmt. */
 export type SwimGaze = "front" | "front-up" | "up" | "back-up" | "back" | "back-down" | "down" | "front-down";
@@ -65,6 +72,15 @@ export type FigureAction =
   | { readonly kind: "pour"; readonly gadget: ItemId; readonly phase: "windup" | "recover"; readonly aim: AimDirection }
   | { readonly kind: "fill"; readonly gadget: ItemId }
   | { readonly kind: "eat"; readonly food: ItemId }
+  /** Rammt ein Ding aus Beute vor sich in den Boden. Im ersten Bild hält sie es noch, danach steht es in der Welt. */
+  | { readonly kind: "place"; readonly gadget: ItemId }
+  /** Richtet einen umgeklappten Prallkeil auf. `behind`: Er liegt hinter ihr, das macht sie mit der Ferse. */
+  | { readonly kind: "raise"; readonly behind: boolean }
+  /**
+   * Seilt sich ab, mit dem Gesicht zur Wand. Diese Bilder laufen im Kreis: `moving` je zwei Felder Weg einmal, sonst alle zwei
+   * Sekunden. `wall`: Vor den Füßen ist Fels, an dem sie sich abstützt. Die Leine kommt von `GadgetArt.ropeHand` herauf.
+   */
+  | { readonly kind: "rope"; readonly moving: boolean; readonly wall: boolean }
   | { readonly kind: "dodge" }
   | { readonly kind: "hurt" };
 
@@ -95,6 +111,8 @@ export interface StrandedLook {
   /** Kurz nach einem Treffer. */
   readonly hurt: boolean;
   readonly rescued: boolean;
+  /** Eines aus `SpeciesDef.marks`. Es muss auch unter der Kruste und im Wasser zu erkennen sein. */
+  readonly mark?: string;
 }
 
 /** Was Licht und Farben der Welt bestimmt. */
@@ -143,6 +161,19 @@ export interface BossArt {
   draw(look: BossLook, index: number): { readonly image: PixelImage; readonly danger?: PixelImage };
   /** Was im Meer um ihn herumschwimmt, läuft im Kreis, etwa 16 Bilder je Sekunde. Mitte und Unterkante wie bei ihm, nie gespiegelt. */
   readonly company?: { readonly frames: number; draw(index: number): PixelImage };
+  /** Säulen und fallende Steine seiner Arena. Fehlt es, malt die Engine einfache. */
+  readonly stones?: BossStonesArt;
+}
+
+/** Je `seed` ein eigenes Stück. Alle stehen mittig auf ihrer Unterkante, nur der Stein dreht sich um seine Mitte. */
+export interface BossStonesArt {
+  /** Von der Decke bis zum Boden, `height` Bildpunkte. */
+  pillar(height: number, seed: number): PixelImage;
+  /** Was stehen bleibt, wenn sie bricht. So breit wie sie. */
+  stump(seed: number): PixelImage;
+  rock(seed: number): PixelImage;
+  /** Zeigt am Boden, wo gleich etwas aufschlägt, `width` Bildpunkte breit. */
+  warning(width: number): PixelImage;
 }
 
 /** Ausschnitt der Welt im Bild, in Feldern. */
@@ -179,7 +210,27 @@ export interface IncomingArt {
   place(flight: IncomingFlight, view: ViewRect): IncomingPlace | null;
 }
 
+/** Hangklemme und Prallkeil, wie sie in der Welt stehen. Alle Bilder einer Liste sind gleich groß. */
+export interface GadgetArt {
+  /**
+   * Mittig auf der Unterkante seines Felds. `fold`: Von links ist etwas dagegen gerollt. Das erste Bild ist der Aufprall, im letzten
+   * liegt er flach. `raise`: Er wird aufgerichtet, von flach bis aufrecht. Wird er frisch hingestellt, läuft das schnell ab.
+   */
+  drawWedge(): { readonly fold: readonly PixelImage[]; readonly raise: readonly PixelImage[] };
+  /**
+   * Mittig, die Unterkante liegt `depth` Bildpunkte im Fels. `bite`: Sie beißt zu, im letzten Bild sitzt sie. `slip`: Gleich gibt sie
+   * nach, läuft im Kreis. Der Zug geht nach rechts. `eye`: Hier hängt die Leine, von der Mitte der Unterkante aus.
+   */
+  drawClamp(): { readonly bite: readonly PixelImage[]; readonly slip: readonly PixelImage[]; readonly eye: Vec2; readonly depth: number };
+  /** Ein Stück Leine, liegend. Aneinandergereiht ist es so lang, wie man will. */
+  drawRope(): PixelImage;
+  /** Wo die Figur beim Abseilen die Leine hält, von der Mitte ihrer Füße aus, Blick nach rechts. */
+  readonly ropeHand: Vec2;
+}
+
 export interface ArtProvider {
+  /** Fehlt es, bleiben sie unsichtbar. */
+  readonly gadgets?: GadgetArt;
   /** Fehlt es, bleibt der Rand dunkel. */
   readonly incoming?: IncomingArt;
   /** Je Verhalten aus content/bosse.json. Fehlt es, bleibt der Boss unsichtbar. */
@@ -194,6 +245,12 @@ export interface ArtProvider {
    * Engine setzt das Bild davor. Fehlt es, gehört jede Kachel zum Gelände.
    */
   isPiece?(tile: TileDef): boolean;
+  /**
+   * Bilder, während aus der Kachel `from` die Kachel `to` wird, etwa eine Tür, die aufschwingt. Sie laufen einmal ab, je Bild 0,05 s,
+   * und stehen mittig auf der Unterkante des Felds aus `tileTurned`. Solange sie laufen, ersetzen sie dort die Kacheln, so hoch wie
+   * das Bild. Fehlt es oder ist die Liste leer, wechselt die Kachel sofort.
+   */
+  drawTurn?(from: TileId, to: TileId, wet: boolean): readonly PixelImage[];
   /** Einzelbilder einer Bewegung, Blick nach rechts, alle gleich groß. Füße stehen mittig auf der Unterkante. */
   drawPlayer(pose: PlayerPose, look: PlayerLook): readonly PixelImage[];
   /** Steht mittig auf der Unterkante des Feldes. `null`: Dieses Objekt ist unsichtbar. */

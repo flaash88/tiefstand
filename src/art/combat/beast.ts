@@ -8,6 +8,8 @@ import { Canvas, type Ramp, smooth } from "../stilprobe/pixels";
 export const DANGER = 0xf2faff;
 /** Altes Salz ist stumpf und warm, damit es nie nach Gefahr aussieht. */
 export const SALT: Ramp = [0x3f363c, 0x655a5b, 0x8d8079, 0xb0a392, 0xcfc2aa];
+/** Alte Wunden und blasse Glieder. Heller als Salz und rosiger, aber nie so kalt wie Gefahr: Man soll sie auch unter der Kruste sehen. */
+export const PALE: Ramp = [0x6e4a48, 0xa87c70, 0xd6ac96, 0xf0d3bb, 0xfbeadb];
 export const GLOSS = 0xd8faec;
 const DROP = 0x9fdccd;
 const RIM = { salt: 0xe6d8c0, wet: 0xc4f0e2, hurt: 0xffd9cc };

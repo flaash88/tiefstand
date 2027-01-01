@@ -13,7 +13,7 @@ import { LOW_SHORE, SHORE } from "./props";
 const SEA = 128;
 /** Die Ferne wandert kaum mit. Himmel, Nadeln und ferne Riffe teilen sich diesen Wert, sonst rutschen sie auseinander. */
 export const FAR_FOLLOW = 0.15;
-export const FAR_WIDTH = 1024;
+export const FAR_WIDTH = 1200;
 export const FAR_LEFT = -60;
 /** So weit reicht der Himmel über die alte Wasserlinie. */
 const ABOVE = 232;

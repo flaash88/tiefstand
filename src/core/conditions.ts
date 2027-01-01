@@ -15,6 +15,8 @@ export function conditionHolds(state: GameState, condition: Condition, actor: Pl
       return progress.repairedSluices.includes(condition.sluice);
     case "sluiceOpened":
       return progress.openedSluices.includes(condition.sluice);
+    case "basin":
+      return state.water.basins?.some(({ wheel, stands }) => wheel === condition.wheel && stands === condition.stands) ?? false;
     case "collected":
       return progress.collectedPickups.includes(condition.pickup);
     case "stationBuilt":

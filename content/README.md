@@ -11,8 +11,10 @@ Kodo pflegt die Inhaltsdaten, Mira die angezeigten Namen, Beschreibungen und Dia
 | `gegner.json` | `SpeciesFile` | Gestrandete: Zahlen, Schwäche, Beute | Kodo |
 | `beute.json` | Daten für F16 | Beutetabelle, Bonusregeln und Beutepreise | Kodo |
 | `bosse.json` | `BossFile` | Bosse: Abschnitte, Angriffe, was die Wahl am Ende bringt. **Spoiler** | Kodo |
+| `kalkruecken-belohnungen.json` | Daten für Boss-Rezepte | Stücke und Preise für die beiden Ausgänge. **Spoiler** | Kodo |
 | `spielwerte.json` | `TuningFile` | Tempo, Sprung, Luft, Tageslänge, Dauer des Absenkens, Regeln für den Kampf | Kodo |
 | `karten/riff.json` | `MapFile` | Karte und Objekte des Riffs | Kodo |
+| `karten/riff-arena.json` | `MapFile` | Östlicher Kartenabschnitt mit Arena | Kodo |
 | `quests.json` | `QuestFile` | Ablauf der Quests: Schritte, Bedingungen, Folgen | Kodo |
 | `entscheidungen.json` | `DecisionFile` | Was sich das Spiel merkt | Kodo |
 | `texte/gegenstaende.json` | `ItemTextFile` | Namen und Beschreibungen der Gegenstände | Mira |
@@ -21,8 +23,10 @@ Kodo pflegt die Inhaltsdaten, Mira die angezeigten Namen, Beschreibungen und Dia
 | `texte/dialoge.json` | `DialogFile` | Gespräche mit Auswahl | Mira |
 | `texte/funk.json` | `RadioFile` | Funksprüche | Mira |
 
-Die Engine lädt diese Inhaltsdateien. `beute.json` ist bis F16 eine geprüfte Datengrundlage.
+Die Engine lädt diese Inhaltsdateien. `beute.json` beschreibt die Beuteplanung und wird in den Inhaltstests mit dem Spiel abgeglichen.
 Wer spielbare Inhalte ändert, überschreibt die jeweiligen Daten.
+Die Kalkrücken-Belohnungen sind als Datengrundlage für den Anschluss der Stücke, Namen und
+Rezeptfreigabe vorgesehen.
 
 ## Regeln
 
@@ -41,6 +45,25 @@ nass oder nur trocken gibt:
 
 - **Nur nass:** abbaubar, `whenDry` zeigt auf eine Kachel ohne `mining` oder mit anderem Fund.
 - **Nur trocken:** nicht abbaubar, `whenDry` zeigt auf eine Kachel mit `mining`. Beispiel: `coral` wird zu `dead-coral`.
+
+## Becken mit Handrad
+
+Ein Objekt mit `kind: "wheel"` steht neben dem Becken. `basin` ist das Rechteck, in dem alles Offene dazugehört, `seconds` die Zeit von
+voll bis leer. Mit E läuft es leer und wieder voll.
+
+- **Rundum dicht,** auch zum Meer: Seine oberste Reihe ist der Rand, bis zu dem es voll steht. Eine Zone `core` mit `keepsWater` schützt die Wände.
+- **Ein Weg hinaus:** Vom Grund führt immer eine Leiter oder Treppe bis über den Rand. Schwimmend kommt man ohnehin hinauf.
+- **Was auf dem Grund liegt,** bekommt die Bedingung `{"is": "basin", "wheel": "…", "stands": "empty"}`. Dann ist es erst zu sehen, wenn das Becken leer ist.
+- **Ist das Meer gesunken,** kommt nichts mehr nach. Ein volles Becken bleibt ein Tümpel, ein leeres füllt sich nach zwei Tagen.
+
+## Merkmale der Tiere
+
+`marks` in `gegner.json` zählt auf, woran man einzelne Tiere einer Art wiedererkennt. Jedes bekommt eines, das der Startwert der Welt bestimmt.
+
+- **So viele Merkmale wie Plätze dieser Art,** besser eines mehr. Sonst sehen zwei Tiere gleich aus.
+- **Neue Plätze kommen in `riff.json` hinter die alten.** Dazwischen verschieben sie die Merkmale in neuen Welten, begonnene Welten behalten ihre.
+- **Wohnen können Gerettete,** wo sie ganz im Wasser sind und einen Schritt zur Seite können: die Krabbe ab vier Feldern Breite, Seestern und Igel
+  ab zwei. Der Igel braucht dazu zwei Felder Tiefe. Je Tümpel wohnen höchstens fünf, im Meer beliebig viele.
 
 ## Quests, Dialoge und Funksprüche
 
@@ -121,20 +144,28 @@ großen Fischköder. `availability` hält fest, was F16 zuerst umsetzt und was e
 wählt die Umsetzung aus dem passenden Gebiet. Der zweite Spieler zahlt bei der ersten eigenen
 Herstellung keine Tierbeute, wenn der andere das Rezept bereits einmal gebaut hat.
 
-F16 bindet die Daten an den Kern an. Bis dahin gelten im laufenden Spiel die bisherigen Beutelisten
-in `gegner.json` und die Rezepte in `rezepte.json`.
+Im Spiel gelten die Beutelisten aus `gegner.json` und die Kosten aus `rezepte.json`. Die Tests prüfen,
+dass sie für jede bereits spielbare Art und die ersten beiden Beuterezepte der Tabelle entsprechen.
 
 ## Kampf und Materialkette im Riff
 
-- Das östliche Wrackblech reicht zusammen mit dem westlichen auch für die ersten Waffen und die Küche.
-  Salz hat einen Gegenstandseintrag. Eine Fundstelle braucht noch ihr eigenes Bild und gehört zu den
-  trockenen Riffinhalten. Algenfasern für die Suppe holt man aus lebenden Algen.
-- Küche und Rastplatz haben Kosten und Rezepte. Aufbau und Nutzung der Küche sowie Aufstellen und
-  Benutzen des Rastplatzes brauchen noch ihre Spielfunktionen. Der Materialtest bezahlt die Küche,
-  setzt ihren Zustand und gibt ein Salz für den anschließenden Test der Algensuppe.
+- Im Riff liegen 28 Stück Treibholz, 16 Stück Wrackblech und 20 Stück Segeltuch. Es wachsen
+  14 Algenfelder mit je zwei Fasern. Im Materialtest lassen sich Schleuse, beide Werkplätze, persönliche Ausrüstung
+  und alle Bauteile aus diesen Funden bezahlen, auch mit einer zweiten Figur. Die zweite Figur
+  nutzt das gemeinsame Material aus einer Truhe im Hafen.
+- Das Treibholz für die Bauten liegt vor allem an der Ostkante. Das westliche Wrackblech und die
+  Kiste am Hafen behalten ihre bisherigen Mengen für den Weg zur Schleuse.
+- Nach dem Absenken liegen neben Veits Glocke zwei Portionen Salz für die Algensuppe.
 - Gestrandete und Beute sind definiert. Aufstellung und spielbare Begegnungen folgen mit K8.
   Panzersplitter braucht man für Waffenverbesserungen und später die Panzerjacke. Scheren braucht
   man für Scharfen Krebs mit Moorkraut und zum Einrichten. Giftblasen werden Köder, sobald man angeln
   kann, und dienen später als Material für Waffenverbesserungen. Sehnen für die Harpune kommen im Moor.
 - Die Zahlenprobe in `tests/combat-balance.test.ts` rechnet die Ausrüstung anhand fester Situationen
   durch. Die zweite Verbesserung und Scharfer Krebs sind dort Vergleichswerte für spätere Spielstufen.
+
+## Kleidung (K14)
+
+`kleidung.json` enthält die vier Preise am Nähtisch und die Wirkungen für F19.
+Der Schutz wird in Prozentpunkten addiert. Ein Satz kostet sechs Segeltuch und vier Algenfasern.
+Die Rechnung für zwei enthält auch zwei Suppen und zwei Hangklemmen. Die Mütze und die Jacke
+brauchen für die Probe im Spiel noch Salzsturm und Unterwassergefahren.
