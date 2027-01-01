@@ -10,9 +10,13 @@ Ziel: ein Riff, eine Schleuse, eine Stimme. Zuerst allein, dann zu zweit. Regeln
 4. **Daniel testet am PC** und gibt frei oder schickt Feedback
 5. **Nachbessern:** F8, M8, M9, K5. Dann gleichzeitig **Sehen und Hören:** M7 (vorgezogen), M10, M11, M12, K6 und **Fundament:** F9, F10. Danach **Kampf im Riff** mit der Karte, in zwei Hälften:
    - **5a Die drei kleinen Gegner:** F11, dann gleichzeitig F12, K7, M13, M14, danach K8 und M18, nebenbei M20 (die Eröffnung). **Daniel testet die sechs Lagen.** Der Boss beginnt erst, wenn sich der Kampf gut anfühlt.
-   - **5b Der Kalkrücken, die Karte und was noch fehlt:** F13, F14, F15, F16, F17, F18, F19, M15, M16, M17, M19, M21, M22, M23, M24, M25, K9, K10, K11, K12, K13, K14. Daniel testet das ganze Riff.
-6. **Koop:** F5, dann M6, M5 und K4
-7. **Daniel testet zu zweit** und gibt frei. Danach geht es nach `SPIELBUCH.md`, Abschnitt 22, weiter.
+   - **5b Der Kalkrücken, die Karte und was noch fehlt:** F13, F14, F15, F16, F17, F18, F19, M15, M16, M17, M19, M21, M22, M23, M24, M25, K9, K10, K11, K12, K13, K14.
+   - **5c Aus der Prüfung vom 1.1.2027, Teil 1:** zuerst F20, M26, M27, M28, K15, K16, K18 (kleine Fehler und Beute), dann F21, F22, M31, K17 (Kampf fertig). **Daniel testet das ganze Riff.**
+   - **5d Aus der Prüfung, Teil 2:** M29, M30, K20 (die ersten 15 Minuten), M32 (Tasten), F23, M33, M34, K19 (Grundausstattung), F24 (Vorversuch für Steam). Daniel testet die erste Viertelstunde mit jemandem, der das Spiel nicht kennt.
+   - **5e Gefahren unter Wasser:** F25, K21, M35. Daniel testet.
+6. **Der rote Faden** bis zum Ende, nur fürs Team. Die Aufgaben schreibt der Planer, sobald Daniel das Riff freigegeben hat.
+7. **Koop:** F5, dann M6, M5 und K4
+8. **Daniel testet zu zweit** und gibt frei. Danach geht es nach `SPIELBUCH.md`, Abschnitt 22, weiter.
 
 ## Startaufträge
 
@@ -29,6 +33,46 @@ Ziel: ein Riff, eine Schleuse, eine Stimme. Zuerst allein, dann zu zweit. Regeln
 > Du bist Kodo. Lies AGENTS.md, KONZEPT.md, STORY.md und AUFGABEN.md. Erledige K1 und öffne einen Pull Request. Danach stopp.
 
 Für jede weitere Aufgabe denselben Text mit der nächsten Nummer verwenden. Review: „Du bist Kodo. Prüfe PR #… nach AGENTS.md und schreib das Review als Kommentar. Passt alles, merge nach Regel 7.“
+
+## Aus der Prüfung vom 1.1.2027
+
+Eine unabhängige Prüfung liegt in `docs/pruefung/2027-01-01/`. **Was davon heute noch gilt, steht in `docs/pruefung/2027-01-01-abgleich.md`,** Punkt für Punkt. Die Nummern A-01 bis L-02 und UI-01 bis UI-36 in den Aufgaben führen dorthin. `SPOILER-nur-fuer-agenten/` lesen nur die Entwickler und der Planer.
+
+- Zeilennummern in der Prüfung gelten für einen älteren Stand. Vor jeder Änderung selbst nachsehen.
+- Zahlen darin sind Startwerte zum Ausprobieren, keine Vorgaben.
+- Stimmt ein Befund nicht, schreib das in den PR und lass die Stelle, wie sie ist.
+- **Was gut ist, bleibt:** Speichern und Laden, Tastaturbedienung, Treffergefühl, Tasche und Craften, Karte und Kompass.
+
+### Blockiert, bis Daniel entscheidet
+
+Nichts davon beginnen. Die Fragen stehen in `docs/pruefung/2027-01-01/03_ENTSCHEIDUNGEN.md`, P1 bis P3 kamen vom Planer.
+
+| Frage | Worum es geht | Wartet darauf |
+|---|---|---|
+| ENT-02, ENT-26 | Zweite Welle zum Start oder später, Bossstücke zu zweit | Inhalt der Stufen |
+| ENT-03, nach dem Test des Riffs | Wie viel Gewicht hat der Kampf? | mehr Gegner im Riff, zweites Angriffsmuster (D-07, D-12) |
+| ENT-07, ENT-08 | Nebenquests bündeln, Nebenaktivitäten ausbauen | E-04, E-06, E-09 |
+| ENT-09 | Österreichische Wörter in den Texten | Stilblatt, H-01 |
+| ENT-12 | Schwierigkeit mit einzelnen Reglern | D-14 |
+| ENT-15 | Touch-Code entfernen | G-15 |
+| ENT-16 bis ENT-20, ENT-23, ENT-27 | Steam: Stimmen, Shop, Englisch, Erfolge, Zeitplan | G-08, G-14, G-18 |
+| ENT-21 | Koop über Steam oder eigenen Server | J-01, erst nach F24 |
+| ENT-22 | Gamepad zum Start | F-03 |
+| ENT-24, ENT-25, ENT-28 | Stufenwort, zweiter Text je Gegenstand, mitgelieferte Schrift | G-16, G-05 |
+| ENT-10, ENT-11 | Von Hand speichern, Fenster halten die Welt an | G-13 |
+
+**Daniel hat am 1.1.2027 entschieden:**
+
+- **P1, ja:** Den Grund fürs Absenken sieht man schon beim ersten Tauchgang (M29).
+- **P2, ja:** In der Eröffnung heißt es künftig „Es stand immer auf derselben Frequenz.“ (M28).
+- **P3:** „Wackeln und Blitze aus“ wird vorgezogen (F22, M27). „Weiterschlagen durch Halten“ bleibt im Feinschliff.
+- **ENT-04, ja:** Die Gefahren unter Wasser kommen nach seinem Test des Riffs (F25, K21, M35). „Kein Kampf unter Wasser“ bleibt, und der erste Tauchgang bleibt ruhig.
+- **ENT-05, ja:** Der rote Faden kommt vor dem Koop.
+- **ENT-01, ja:** Hauptweg 7 bis 10 Stunden, üblicher Durchgang 15 bis 20, alles 25 bis 30 (`KONZEPT.md`).
+- **ENT-06:** Kurz vor der Veröffentlichung liest ein bezahlter Mensch alle Texte, auch die geheimen. Er antwortet nur dem Team. Die Kosten entscheidet Daniel dann.
+- **ENT-03, später:** Daniel entscheidet nach seinem Test des Riffs.
+
+**Schon vorher beantwortet:** ENT-29 (Eröffnung, freigegeben am 30.12.2026), ENT-13 (versprochen sind zwei Spieler, `KONZEPT.md`), der erste Teil von ENT-09 (Erzähltext bleibt stumm, `SPIELBUCH.md`, Abschnitt 19). ENT-14 entscheidet Daniel, wenn er den Kalkrücken gespielt hat: Die fünf Minuten sind inzwischen eingebaut.
 
 ## Ferdl
 
@@ -213,6 +257,71 @@ Voraussetzung: F18. Regeln in `SPIELBUCH.md`, Abschnitt 8 und 9.
 - Werte und Unterschied zum getragenen Teil sind so abrufbar wie bei Waffen (F17)
 - Alte Spielstände laufen weiter, die Lufttasche liegt dort gleich im Platz für Luft
 
+### F20: Die Uhr am ersten Abend
+Voraussetzung: K13 in `main`. Prüfung A-08. Regeln in `SPIELBUCH.md`, Abschnitt 20.
+
+- Heute kommt der erste Pegeldienst nach 75 Sekunden. Geplant ist er nach dem ersten Tauchgang und dem geleerten Becken.
+- **Nur bis zum ersten Pegeldienst läuft die Uhr langsamer,** sodass 19 Uhr nach rund 8 Minuten kommt. Danach gilt der Tag mit 12 Minuten. Beginn bleibt 16:30 Uhr, daran hängt das Ende der Eröffnung.
+- Die Zahl steht in `content/spielwerte.json`. Schlafen, `?tag=` und alte Spielstände gehen wie bisher.
+- Nebenbei: Der Bildschirmtest aus K15 läuft im CI mit.
+
+Fertig, wenn ein Test zeigt: Wer in gewöhnlichem Tempo spielt, hört den Pegeldienst nach dem Becken. Wer trödelt, hört ihn trotzdem.
+**Daniel testet:** Neues Spiel, Schachbrett, Becken leeren. Erst danach spricht der Funk.
+
+### F21: Belohnung nach dem Kalkrücken
+Voraussetzung: K9 in `main`. Prüfung D-01. Ablauf in `SPIELBUCH-GEHEIM.md`, Abschnitt über die Bosse.
+
+- `content/kalkruecken-belohnungen.json` an den Kern anschließen: Stück, Rezept und Andenken für beide Wege. Gleich viel wert, und das jeweils andere bleibt später erreichbar.
+- Nach drei Niederlagen kommt ein Tipp (`SPIELBUCH.md`, Abschnitt 11). Er hilft und verrät nichts über das Ende.
+- Zu zweit bekommt keiner weniger als allein.
+
+Fertig, wenn beide Wege im normalen Spiel etwas bringen, das man danach benutzt, auch nach dem Laden.
+**Daniel testet:** den Kampf im östlichen Riff. Mehr steht im PR nur unter „Spoiler“.
+
+### F22: Treffer, die man unterscheidet
+Voraussetzung: #181 in `main`. Prüfung D-03, D-05, D-06, J-02.
+
+- **Schwachstelle im Bild:** Der Ton dafür ist da, das Zeichen fehlt. Bild von Mira aus M31.
+- **Wucht abstufen:** Haken kurz, Hammer länger, Schlusstreffer am längsten. Startwerte in der Prüfung. Das Gefühl beim Haken bleibt, wie Daniel es kennt.
+- **Nie zwei Treffer aus einer Ansage.** Wie, steht in `SPOILER_kampf.md`, Punkt 4, die Zahl stimmt Kodo mit K17 ab.
+- „Höchstens drei greifen zugleich an“ gilt je Spieler statt für die ganze Welt.
+- **Wackeln und Blitze lassen sich abschalten,** auch ohne die Einstellung des Betriebssystems. Den Schalter macht Mira mit M27. Warnungen vor Angriffen bleiben dabei gleich gut sichtbar.
+
+Fertig, wenn Tests jeden der fünf Punkte belegen.
+**Daniel testet:** `?kampf`, die Krabbe einmal von vorn und einmal an der Schwachstelle treffen, mit Haken und mit Hammer. Man merkt den Unterschied ohne Zahlen.
+
+### F23: Wenn etwas abstürzt
+Voraussetzung: keine. Prüfung G-04.
+
+- Ein Fänger für alle Fehler, dazu der Fall, dass der Browser die Grafik verliert
+- Daraufhin ein ruhiger Bildschirm von Mira (M33) mit „Spielstand mitnehmen“ und „Neu laden“. Vorher wird gespeichert, wenn es noch geht, aber nie ein kaputter Stand über einen guten.
+- Auslösen lässt er sich zum Testen nur im Entwicklungsserver.
+
+Fertig, wenn ein ausgelöster Fehler den Bildschirm zeigt und der Spielstand danach lädt.
+**Daniel testet:** nichts, Bild im PR.
+
+### F24: Vorversuch für Steam
+Voraussetzung: Daniels Freigabe des Riffs, „Steam als Ziel“ steht in `KONZEPT.md`. Prüfung G-06, Bericht 1. **Ein Versuch von wenigen Tagen, sein Code kommt nicht ins Spiel.**
+
+- Das gebaute Spiel in einer Hülle für Windows starten: Bildrate, Vollbild, Mindestgröße 1280 × 720, Spielstand als Datei
+- Steam mit der öffentlichen Test-Kennung ansprechen, dazu das Overlay. Nichts kaufen, kein Konto anlegen. Was Geld kostet, entscheidet Daniel.
+- Ein Gamepad als weitere Eingabe für Laufen und Springen
+- Schriften und Fenster bei 1280 × 800
+
+Fertig, wenn `docs/steam/vorversuch.md` sagt, was ging, was nicht, und welche Hülle Ferdl empfiehlt. Danach erst fällt die Entscheidung zum Koop (ENT-21) und die Aufgabe für Spielstände als Datei (G-03, G-07).
+**Daniel testet:** ein Programm zum Doppelklicken auf seinem PC.
+
+### F25: Gefahren unter Wasser
+Voraussetzung: Daniels Test des Riffs. Prüfung I-01, I-02. Regeln in `SPIELBUCH.md`, Abschnitt 3.
+
+- Gefahren im Riff kosten Luft, nicht Leben, und jede kündigt sich an. Was im Abschnitt 3 erst für spätere Stufen gedacht ist, bleibt dort.
+- Ausweichen im Wasser, Vertreiben mit der Harpune. **Kein Kampf unter Wasser.**
+- **Der erste Tauchgang bleibt ruhig,** ebenso Eddas Becken und der kürzeste Weg zur Schleuse.
+- Wer an Land vor einem Tier ins Wasser springt, ist dort nicht mehr unbegrenzt sicher. Wie, klärt Ferdl mit Kodo und schlägt es im PR vor. Wasser bleibt die beste Waffe gegen die Kruste.
+
+Fertig, wenn ein Test zeigt: Unter 8 Sekunden Restluft nimmt keine Gefahr mehr als 3 Sekunden, und nach einer Berührung ist man 2 Sekunden sicher.
+**Daniel testet:** im Riff abseits des Wegs tauchen. Man sieht die Gefahr, bevor sie trifft.
+
 ### F5: Koop
 Voraussetzung: Daniels Freigabe des Prototyps
 
@@ -300,7 +409,7 @@ Voraussetzung: F5
 - Beim Beitreten eine andere Schalfarbe wählen, wenn die eigene vergeben ist
 - Fertige Funksprüche und Gesten, Textvarianten für Geschwister. Dazu die acht Rufe, der Zustand des anderen und die Verbindung (`SPIELBUCH.md`, Abschnitt 16).
 - Truhenfenster: Umschalt-Klick, Hälfte nehmen, schützen, einräumen, und wer gerade hineingreift
-- Tasten selbst belegen, als eigener PR
+- Tasten selbst belegen ist nach M32 vorgezogen
 
 ### M6: Die eigene Figur, erste Fassung
 Voraussetzung: F5. Gehört zum Schritt Koop, nicht zum Prototyp. Regeln in `SPIELBUCH.md`, Abschnitt 26.
@@ -473,6 +582,114 @@ Voraussetzung: keine für die Bilder, F19 für den Einbau
 - **Fenster-Chat:** Sechs Plätze um die Figur, drei links, drei rechts. „Schultern“ heißt künftig „Brust“. Ein Klick auf einen Platz zeigt, was hineinpasst, auch was man noch craften könnte.
 - Namen und Beschreibungen im Ton aus `STORY.md`
 
+### M26: Anzeige im kleinen Fenster
+Voraussetzung: keine. Fenster-Chat. Prüfung A-01, A-02, A-03, A-06, F-04, G-09. Alles bei 1280 × 800 nachgestellt.
+
+- **Materialleiste:** höchstens zwei Reihen, zuletzt Verändertes zuerst, der Rest steht in der Tasche. Damit liegt auch der Funkkasten nie mehr darüber.
+- „Schlagen“ und „Abbauen“ stehen immer ganz da. Das Schild richtet sich nach dem Wort.
+- Bei „Klein“ wird auch die Pixelschrift kleiner oder die Zahl bekommt die glatte Schrift.
+- In der Schnellleiste erkennt man das Ding auch bei zweistelliger Menge.
+- Tastenschilder mindestens 12 Bildpunkte, Klickflächen größer
+
+Fertig, wenn K15 in allen drei Größen grün ist. Bilder vorher und nachher.
+**Daniel testet:** das Fenster auf etwa 1280 × 800 ziehen, viel sammeln, das Funkgerät benutzen.
+
+### M27: Kleine Dinge bei der Bedienung
+Voraussetzung: keine. Fenster-Chat. Prüfung A-04, A-05, A-12, A-13, A-15, G-19, G-20.
+
+- **Esc im Gespräch** öffnet die Pause, allein steht dann die Welt. Danach geht das Gespräch an derselben Stelle weiter.
+- **„Musik aus“** neben dem Regler anschließen (`switchMusic` gibt es schon), wie im Bild von M17
+- **Seite „Steuerung“** nennt jede Taste. Vollbild liegt auf Alt+Enter statt auf F, B tut nichts mehr doppelt.
+- **Mit einem Bauteil in der Hand baut der Rechtsklick,** wenn die Vorschau es erlaubt. Benutzen geht dann weiter mit E.
+- **Schalter „Wackeln und Blitze aus“** in den Einstellungen, gehört zum Gerät. Die Wirkung macht Ferdl mit F22.
+- Nach einem Wechsel des Fensters bleibt das Pausenmenü offen, bis man weiterspielt.
+- Überall dieselbe Taste am Knopf zum Schließen, überall dieselbe Schreibweise für Sekunden. Fehlende Zeichen der Pixelschrift ergänzen.
+
+Fertig, wenn jeder Punkt einen Test hat. Spielbuch, Abschnitt 2, im selben PR anpassen.
+**Daniel testet:** mitten im Gespräch Esc drücken, Musik ausschalten, neben dem Schachbrett einen Steg bauen.
+
+### M28: Kleine Texte
+Voraussetzung: keine. Fenster-Chat. Prüfung A-09, A-10, A-11, C-10.
+
+- „Stufe“ sagt nur der Pegeldienst. In der Oberfläche steht an der Stelle etwas anderes.
+- **Eröffnung, von Daniel freigegeben:** statt „fest auf eine Frequenz gestellt“ heißt es „Es stand immer auf derselben Frequenz.“ Sonst ändert sich an der Eröffnung nichts.
+- Eine Zeile verspricht, dass sich jemand etwas merkt. Kodo speichert es mit K18, hier kommt die eine Zeile, die darauf antwortet.
+- Die drei freien Orte im Riff bekommen je einen kurzen Satz beim Ansehen, nass und trocken verschieden. Kein Hinweis auf die Geschichte.
+
+Fertig, wenn ein Test „Stufe“ in der Oberfläche findet und meldet.
+**Daniel testet:** die drei Orte selbst finden.
+
+### M29: Der Grund, den man sieht
+Voraussetzung: K13 in `main`. Beide Chats. Prüfung C-01, C-02, C-05, C-06. Vorschläge in `SPOILER_story.md`, S-01.
+
+- Vor dem Ende des ersten Tauchgangs **sieht** man, warum das Meer sinken soll, und kommt nicht hin. Bild vom Grafik-Chat.
+- Die naheliegende Frage „Warum tauche ich nicht einfach hin?“ ist im Spiel beantwortet.
+- Das große Ziel liegt am Hauptweg statt auf zwei Dingen, die man übersehen kann.
+- Was dabei verloren geht, ahnt man, bevor das Fenster zum Bestätigen kommt.
+
+Fertig, wenn jemand, der das Spiel nicht kennt, nach zehn Minuten in einem Satz sagt, warum er das Meer senkt.
+**Daniel testet:** den Anfang noch einmal von vorn. Bilder im PR zeigen nichts, was er erst finden soll.
+
+### M30: Ohnmacht, die man versteht
+Voraussetzung: keine. Fenster-Chat. Prüfung C-08.
+
+- Vor der ersten Ohnmacht weiß man, dass Funde als Bündel liegen bleiben. Ein kurzer Satz bei der ersten Warnung genügt.
+- Nach dem Aufwachen steht, was wo liegt, bis man sich bewegt. Danach findet man es unter „Nachlesen“.
+- Das Einschlafen und Aufwachen bekommt ein eigenes Bild statt nur Schwarz, höchstens zwei Sekunden länger als heute.
+
+Fertig, wenn man ohne Nachdenken zum Bündel zurückfindet.
+**Daniel testet:** unter Wasser bleiben, bis die Luft ausgeht.
+
+### M31: Bilder und Namen für Kampf und Belohnung
+Voraussetzung: keine für die Bilder. Gehört zu F21 und F22.
+
+- **Grafik-Chat:** Zeichen für den Treffer an der Schwachstelle, auch nachts lesbar. Die Stücke und Geräte aus F21 in der Welt, in der Hand und als Symbole. Die Ansagen, die K17 als unklar meldet.
+- **Fenster-Chat:** Namen und Beschreibungen dazu, der Tipp nach drei Niederlagen
+- Bilder der Belohnung stehen im PR nur unter „Spoiler“.
+
+Fertig, wenn F21 und F22 keine Ersatzbilder mehr brauchen.
+**Daniel testet:** mit F21 und F22.
+
+### M32: Tasten selbst belegen
+Voraussetzung: M27. Fenster-Chat. **Vorgezogen aus M5.** Prüfung F-01, F-02. Zwei PRs.
+
+- **Zuerst** eine einzige Tabelle: Aktion, Taste, angezeigter Name. Alle Abfragen und alle Schilder lesen daraus. Am Spiel ändert sich dabei nichts.
+- **Dann** eine Seite im Pausenmenü zum Umlegen, mit Warnung bei doppelter Belegung und „Zurücksetzen“. Gehört zum Gerät, nicht zum Spielstand.
+- So bauen, dass ein Gamepad später nur eine weitere Spalte ist
+
+Fertig, wenn außerhalb der Tabelle keine Taste mehr fest im Code steht.
+**Daniel testet:** Springen auf eine andere Taste legen, die Schilder ziehen mit.
+
+### M33: Startbildschirm und Fehlerbild
+Voraussetzung: für das Fehlerbild F23. Fenster-Chat. Prüfung G-02, G-04, G-13.
+
+- Am Startbildschirm: Einstellungen (dieselben wie in der Pause), Mitwirkende, Versionsnummer. „Beenden“ kommt erst mit der Hülle für Steam.
+- Der Bildschirm zu F23, im Ton des Spiels
+- Lebenszahl an der Kerze, in den Einstellungen zuschaltbar
+
+Fertig, wenn man die Lautstärke ändern kann, bevor das Spiel beginnt.
+**Daniel testet:** Musik am Startbildschirm leiser stellen.
+
+### M35: Bilder und Klang der Gefahren unter Wasser
+Voraussetzung: Daniels Test des Riffs. Grafik-Chat, Texte vom Fenster-Chat. Gehört zu F25.
+
+- Jede Gefahr hat eine eigene Form, Bewegung und einen eigenen Ton als Ankündigung, lesbar auch nachts.
+- Verlorene Luft sieht man an den Blasen neben der Figur.
+
+Fertig, wenn man jede Gefahr im Standbild erkennt.
+**Daniel testet:** mit F25.
+
+### M34: Klang der Oberfläche
+Voraussetzung: M17 in `main`. Grafik-Chat. Prüfung G-11, G-12.
+
+- Leise Töne für Auswählen, Öffnen, Schließen und „geht nicht“. Holz, Papier und Messing, kein Piepsen.
+- Lautheit aller Szenen einmal messen und im PR nennen
+- **Funk:** nie zwei Sprüche zugleich, nie mitten in der Gefahr, der wichtigere zuerst. Die Regel kommt ins Spielbuch, Abschnitt 19.
+- Datei zum Anhören, mit „Daniel entscheidet:“
+
+Fertig, wenn kein Fenster mehr stumm aufgeht und ein Test zeigt, dass nie zwei Funksprüche zugleich laufen.
+**Daniel testet:** die Datei anhören, dann Tasche und Craften einmal durchklicken.
+
 ## Kodo
 
 ### K1: Inhalte des Riffs
@@ -576,6 +793,78 @@ Voraussetzung: keine für die Daten, F19 für die Prüfung im Spiel
 - Probe: Der Kampf im Riff bleibt mit vollem Segeltuchzeug spannend. Die Zeitfenster der Übungslagen gelten weiter ohne Kleidung.
 - Zu jedem Teil eine Stelle oder Lage im Riff, an der man seine Wirkung merkt. Findet sich keine, schlägt Kodo eine andere Wirkung vor.
 
+### K15: Der Test, der hinschaut
+Voraussetzung: keine. Prüfung A-07. Vorlagen in `docs/pruefung/2027-01-01/belege/ui-skripte/`.
+
+- Startet das gebaute Spiel in einem Browser bei 1280 × 800, 1366 × 768 und 1920 × 1080, in allen drei Größen der Anzeige. Öffnet Tasche, Craften, Truhe, Karte, Pause und Gespräch, mit voller Tasche.
+- Meldet abgeschnittene Wörter und Kästen, die übereinanderliegen
+- Läuft auch auf dem eigenen Rechner mit einem Befehl. Den Schritt im CI macht Ferdl mit F20.
+
+Fertig, wenn er am Stand vor M26 die Fehler A-01 bis A-03 findet und danach grün ist.
+**Daniel testet:** nichts.
+
+### K16: Jeder Stoff hat eine Quelle und einen Zweck
+Voraussetzung: keine. Prüfung B-05, B-06, B-07. Regeln in `SPIELBUCH.md`, Abschnitt 8.
+
+- **Nachwachsen einschalten:** Pflanzen nach 2 Tagen, Treibgut und Vorkommen nach 3. Der Kern kann es schon, in den Kacheln fehlt die Zahl. Lose Funde, die man nur aufhebt, mit Ferdl klären, falls dafür etwas fehlt.
+- **Zwei Tests:** Jede Zutat hat eine Quelle im Spiel. Jeder Stoff steckt in mindestens einem Rezept. Eine Ausnahme braucht einen Grund und die Nummer der Aufgabe, mit der sie wegfällt.
+- **Korallenbruch und Salz** haben je nur eine Verwendung. Mindestens eine weitere im Riff vorschlagen, die einen Grund hat. Kein Rezept nur für die Zahl.
+
+Fertig, wenn die Mengen im Riff allein und zu zweit auch nach fünf Tagen stimmen und der Weg zur Schleuse nicht leichter wird als geplant.
+**Daniel testet:** Algen ernten, zweimal schlafen, nachsehen.
+
+### K17: Den Kampf nachrechnen
+Voraussetzung: K9 und K10 in `main`. Prüfung D-02, D-03, D-04, D-08, D-09, D-13. Einzelheiten in `SPOILER_kampf.md`.
+
+- **Erst messen, dann ändern.** Die Prüfung hat nicht gespielt, und Daniel hat sich der Kampf gut angefühlt. Geändert wird nur, was ein Test belegt.
+- Ist Ausweichen auf „Normal“ besser als Durchhauen? Hat jede der drei Waffen eine Lage, in der sie die beste ist?
+- **Kalkrücken:** Jede Ansage hat eine Antwort, die man lernen kann. Nach den höheren Leben aus K9 neu rechnen, auch ob ein Abschnitt zur Geduldsprobe wird. Fünf Minuten sollen aus dem Ablauf kommen und nicht aus der Lebenszahl.
+- Kein Doppeltreffer aus einer Ansage, die Zahl dazu für F22
+- Veraltete Werte im Übungsraum bereinigen
+
+Fertig, wenn zu jeder der vier Fragen ein Test steht und im PR, was geändert wurde und was nicht.
+**Daniel testet:** mit F21 und F22 das ganze Riff.
+
+### K18: Kleine Daten und Dokumente
+Voraussetzung: K10 in `main`. Prüfung A-11, A-14.
+
+- Die Entscheidung speichern, von der eine Zeile behauptet, dass sie gemerkt wird. Den Satz dazu schreibt Mira mit M28.
+- `tests/prototyp-testanleitung.md` auf den heutigen Anfang bringen, den Knopf „An Land gehen“ gibt es nicht mehr
+- `CHECKLISTE.md` mit dem Spiel vergleichen, soweit K10 es nicht schon getan hat
+
+Fertig, wenn die Anleitung von Anfang bis Ende so abläuft, wie sie dasteht.
+**Daniel testet:** nichts.
+
+### K19: Texte prüfen lassen
+Voraussetzung: keine. Prüfung G-10, H-02.
+
+- Eine Prüfung in `tools/`, die im CI läuft: höchstens 40 Zeichen je Zeile und zwei Zeilen zugleich beim Funk, „Stufe“ nur beim Pegeldienst, keine unbekannten Platzhalter
+- Längere Sprüche werden zuerst nur gemeldet. Mira teilt sie auf, erst dann wird der Test streng.
+- Wörterliste und Ton kommen später dazu, das hängt an ENT-09.
+
+Fertig, wenn eine absichtlich zu lange Zeile den Test rot macht.
+**Daniel testet:** nichts.
+
+### K20: Die erste Viertelstunde messen
+Voraussetzung: K13, F20, für den Aufgabentitel M29. Prüfung C-05, C-09.
+
+- Ein automatischer Durchlauf nennt, wann was geschieht: erster Tauchgang, Becken, Pegeldienst, Grund, erster Bau, Absenken. Der Bericht steht im PR.
+- **Zielmaß:** alles davon in den ersten 90 bis 120 Minuten, die erste Viertelstunde trägt für sich allein
+- Mit M29: Die Aufgabe heißt erst „Die Schleuse reparieren“, wenn man weiß, warum
+- Ein Bogen mit fünf Fragen für Menschen, die das Spiel nicht kennen (L-01). Daniel sucht sie aus.
+
+Fertig, wenn die Zeiten gemessen sind und im Spielbuch, Abschnitt 20, stehen.
+**Daniel testet:** mit jemandem, der das Spiel nicht kennt. Zuschauen und nichts sagen.
+
+### K21: Gefahren unter Wasser verteilen
+Voraussetzung: Daniels Test des Riffs. Gehört zu F25.
+
+- Werte und Orte im Riff. Jede Gefahr steht an einem Umweg, hinter dem etwas liegt, nie am Hauptweg.
+- Die Luft reicht mit Fehler noch immer zurück, wie in `SPIELBUCH.md`, Abschnitt 3, verlangt.
+
+Fertig, wenn der Streckentest mit Gefahren grün ist.
+**Daniel testet:** mit F25.
+
 ### K4: Koop-Prüfung
 Voraussetzung: F5
 
@@ -588,5 +877,7 @@ Voraussetzung: F5
 
 ## Vorgemerkt, noch ohne Termin
 
-- Gamepad (Mira, Ferdl)
-- Höhlen und Vorkommen aus dem Startwert der Welt (Ferdl, Kodo)
+- Gamepad (Mira, Ferdl), baut auf M32 auf, wartet auf ENT-22
+- Höhlen und Vorkommen aus dem Startwert der Welt (Ferdl, Kodo). Termin: vor Stufe 2, nach dem Leben im Hafen
+- Dateischicht für Spielstände und Mindestgröße des Fensters (Ferdl), nach F24
+- Aus der Prüfung mit Schritt 4: eigene Tätigkeiten der zwei gebauten Nebenquests (E-05), fehlende Zwischenteile gleich mitcraften (G-17)

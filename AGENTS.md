@@ -73,7 +73,9 @@ Die Instanzen kennen die Chats der anderen nicht. Was nicht im Repo, in einem Is
 
 - Die Touch-Steuerung aus dem Prototyp darf bleiben, solange sie nicht stört. Niemand baut sie aus, prüft oder repariert sie. Steht sie oder ein Handy-Test im Weg, darf beides weg.
 
-- Gestaltet wird für Tastatur und Maus im Vollbild, Richtgröße 1920 × 1080. Muss auch bei 1366 × 768 und auf breiten Bildschirmen gut aussehen.
+- **Ziel ist Steam,** das hat Daniel am 31.12.2026 entschieden. Bis zum Vorversuch wird weiter im Browser gebaut. Niemand legt Konten an, kauft etwas oder baut eine Hülle ein, bevor es als Aufgabe in `AUFGABEN.md` steht.
+- **Was das heute schon heißt:** Tasten an einer Stelle sammeln, damit ein Gamepad später dazukommen kann. Speichern hinter einer Schnittstelle halten, damit daraus eine Datei werden kann. Texte nur in `content/`, damit eine zweite Sprache möglich bleibt.
+- Gestaltet wird für Tastatur und Maus im Vollbild, Richtgröße 1920 × 1080. Muss auch bei 1366 × 768 und auf breiten Bildschirmen gut aussehen. **Kleinste Prüfgröße ist 1280 × 800,** so groß ist der Bildschirm am Steam Deck.
 - **Mehr Bildschirm heißt mehr Welt im Bild**, nicht größere Pixel. Pixel bleiben immer scharf.
 - Mit der Maus zielt man frei in Reichweite. Alles geht auch nur mit Tastatur.
 - Fenster nutzen den Platz: Hinweise beim Überfahren, mehrere Spalten, Rechtsklick.
@@ -94,4 +96,4 @@ Die Instanzen kennen die Chats der anderen nicht. Was nicht im Repo, in einem Is
 
 ## Grenze
 
-Die Reihenfolge steht in `SPIELBUCH.md`, Abschnitt 22: Prototyp, Kampf im Riff, Koop, Leben im Hafen, der rote Faden bis zum Ende (nur fürs Team), Stufe 2 bis 5, zweite Welle. Nach jedem Schritt gibt Daniel frei. Niemand arbeitet vor.
+Die Reihenfolge steht in `SPIELBUCH.md`, Abschnitt 22: Prototyp, Kampf im Riff, der rote Faden bis zum Ende (nur fürs Team), Koop, Leben im Hafen, Stufe 2 bis 5, zweite Welle. Nach jedem Schritt gibt Daniel frei. Niemand arbeitet vor.

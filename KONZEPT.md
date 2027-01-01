@@ -4,6 +4,8 @@ Du strandest auf einer Felsnadel mitten im Meer und senkst den Wasserspiegel üb
 
 Freigegeben von Daniel am 25.12.2026. Genre: Open World, Survival, Crafting. 2D-Seitenansicht, Pixel-Art, läuft im Browser. Für den PC mit Tastatur und Maus. Das Handy ist kein Ziel (Entscheidung vom 28.12.2026). Allein oder zu zweit.
 
+**Ziel ist eine Veröffentlichung auf Steam** (Entscheidung vom 31.12.2026). Bis dahin wird im Browser gebaut und getestet. Was Steam dafür verlangt, klärt zuerst ein kurzer Vorversuch. Termin, Preis und alles, was Geld kostet, entscheidet Daniel.
+
 **Alles, was es im Spiel gibt, steht im Einzelnen in `SPIELBUCH.md`.** Geschichte, Figuren und Nebenquests stehen in `STORY.md`. **Diese Datei hier ist frei von Spoilern und muss es bleiben.**
 
 ## Anspruch
@@ -98,7 +100,13 @@ Vier Hauptfiguren ziehen ein, dazu vier Menschen, die man am Funk ruft. Jeder Be
 
 ## Spielzeit (Schätzung)
 
-Der Hauptweg dauert rund 7 Stunden, mit allen Nebenquests und Bossen rund 10. Die Rechnung steht in `SPIELBUCH.md`, Abschnitt 15. Begebenheiten und Nebenaktivitäten kommen dazu.
+| Wer spielt wie | Ziel |
+|---|---|
+| Nur der Hauptweg | 7 bis 10 Stunden |
+| Ein üblicher erster Durchgang, mit Umwegen | 15 bis 20 Stunden |
+| Alles, samt zweiter Welle | 25 bis 30 Stunden |
+
+**Das sind Ziele, keine Messwerte.** Gerechnet sind bisher rund 7 Stunden Hauptweg und rund 10 mit allen Nebenquests und Bossen (`SPIELBUCH.md`, Abschnitt 15). Gemessen wird im roten Faden. Reicht der Inhalt nicht, wird die Zeit kürzer und nicht der Weg länger.
 
 ## Aussehen und Klang
 
@@ -112,9 +120,9 @@ Der Hauptweg dauert rund 7 Stunden, mit allen Nebenquests und Bossen rund 10. Di
 
 Ein Riff, eine Schleuse, eine Stimme, auf dem Niveau des fertigen Spiels. 20 bis 25 Minuten Spielzeit. Zuerst allein spielbar, dann dasselbe Riff zu zweit.
 
-**Drin:** ein frei erkundbares Riff zu beiden Seiten des Hafens mit mindestens drei Orten abseits der Hauptgeschichte, Hafen auf der Felsnadel, Riff nass und trocken, Tauchen mit Luftvorrat, rund 6 Materialien und 6 Rezepte, einfaches Bauen, Tageszeit mit dem Pegeldienst um 19 Uhr, Funkgerät mit Veits Stimme, den man trocken finden kann, die Nebenquests „Herr Direktor“ und „Ein Zug pro Tag“, ein versteckter Sender am Funkgerät, Speichern, Tastatur und Maus, dazu Touch-Steuerung.
+**Drin:** ein frei erkundbares Riff zu beiden Seiten des Hafens mit mindestens drei Orten abseits der Hauptgeschichte, Hafen auf der Felsnadel, Riff nass und trocken, Tauchen mit Luftvorrat, rund 6 Materialien und 6 Rezepte, einfaches Bauen, Tageszeit mit dem Pegeldienst um 19 Uhr, Funkgerät mit Veits Stimme, den man trocken finden kann, die Nebenquests „Herr Direktor“ und „Ein Zug pro Tag“, ein versteckter Sender am Funkgerät, Speichern, Tastatur und Maus.
 
-**Nicht drin:** Gegner (kommen direkt danach, siehe `SPIELBUCH.md`, Abschnitt 22), Einzug von Bewohnern, Stufe 2, Enden.
+**Nicht drin:** Gegner (seither dazugekommen, siehe `SPIELBUCH.md`, Abschnitt 22), Einzug von Bewohnern, Stufe 2, Enden.
 
 **Freigegeben von Daniel am 28.12.2026,** mit Nachbesserungen bei Speichern, Orientierung und dem Grund fürs Absenken (`AUFGABEN.md`, F8, M8, M9, K5). Gemessen wurde an diesen Punkten:
 
