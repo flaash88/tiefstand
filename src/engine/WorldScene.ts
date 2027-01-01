@@ -425,7 +425,9 @@ export class WorldScene extends Phaser.Scene {
     const preview = focus.buildPreview;
     const { targetTile } = focus;
     const isTall = targetTile !== null && world.defAt(targetTile.x, targetTile.y)?.carries !== undefined;
-    this.target.update(focus, preview?.tiles ? { tiles: preview.tiles, isWet: world.isWet(preview.at.x, preview.at.y) } : null, isTall);
+    // Wie der Steg läge, zeigt `SpoilsLayer`.
+    if (preview?.step) this.target.hide();
+    else this.target.update(focus, preview?.tiles ? { tiles: preview.tiles, isWet: world.isWet(preview.at.x, preview.at.y) } : null, isTall);
   }
 
   /** Später dazukommende Mitspieler kommen mit F5. */

@@ -102,7 +102,7 @@
       "id": "kalkruecken-kipptritt",
       "kind": "pickup",
       "forEach": true,
-      "x": 98,
+      "x": 102,
       "y": 29,
       "contents": { "item": "tilt-step", "count": 1 },
       "when": [
@@ -114,7 +114,7 @@
       "id": "kalkruecken-wanderstein",
       "kind": "pickup",
       "forEach": true,
-      "x": 98,
+      "x": 102,
       "y": 29,
       "contents": { "item": "lure-stone", "count": 1 },
       "when": [

@@ -173,7 +173,7 @@ export function buildPreview(content: GameContent, state: GameState, world: Worl
   }
   const open = ownChoices(content, player, buildReach).filter((at) => world.isInside(at.x, at.y) && world.tileAt(at.x, at.y) === null);
   const line = player.control.building ? open.filter((at) => continues(player, at)) : open;
-  const at = line.find((candidate) => problemAt(candidate) === null) ?? line[0];
+  const at = line.find((candidate) => problemAt(candidate) === null) ?? (tilt && line.find((candidate) => stepTo(world, tilt, candidate))) ?? line[0];
   return at ? shownAt(at, problemAt(at)) : null;
 }
 
@@ -238,8 +238,8 @@ function ownChoices(content: GameContent, player: PlayerState, buildReach: numbe
   const front = isSolid ? (forward > 0 ? lastTile(edge) + 1 : firstTile(edge) - 1) : column + forward;
   const own = isSolid ? [] : rowsBetween(footRow, headRow).map((y) => ({ x: column, y }));
   const tilt = player.selectedPlaceable !== null && tiltOf(content, player.selectedPlaceable);
-  // Ein Steg schließt an den Boden unter den Füßen an, so lang es geht.
-  if (tilt && vertical === 0) return rowsBetween(tilt.fields, 1).map((fields) => ({ x: column + forward * fields, y: footRow + 1 }));
+  // Ein Steg schließt an den Boden unter den Füßen an, so lang es geht. Bis zur Kante darf noch ein Feld fehlen.
+  if (tilt && vertical === 0) return rowsBetween(tilt.fields + 1, 1).map((fields) => ({ x: column + forward * fields, y: footRow + 1 }));
 
   if (vertical < 0) return [...own, ...rowsBetween(headRow - 1, headRow - reach).map((y) => ({ x: column + lean, y }))];
   if (vertical > 0) return rowsBetween(footRow + 1, footRow + reach).map((y) => ({ x: column + lean, y }));

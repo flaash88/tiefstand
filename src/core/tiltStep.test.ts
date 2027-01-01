@@ -33,6 +33,19 @@ describe("Kipptritt", () => {
     expect(g.focus().buildPreview).toMatchObject({ problem: "noSupport" });
   });
 
+  it("liegt auch ohne Maus in voller Länge, selbst einen Schritt vor der Kante", () => {
+    const ahead = (x: number, placed: readonly TiltStepState[] = []) => {
+      const g = start(x);
+      g.patch({ placed });
+      g.command("a", { type: "selectPlaceable", item: "step" });
+      g.step();
+      return g.focus().buildPreview;
+    };
+    expect(ahead(4)).toMatchObject({ step: { x: 6, fields: 3 }, problem: null });
+    expect(ahead(5)).toMatchObject({ step: { x: 6, fields: 3 }, problem: null });
+    expect(ahead(5, [flat])).toMatchObject({ problem: "occupied" });
+  });
+
   it("legt sich nicht über etwas, das schon an der Wand steht", () => {
     const g = start(3);
     g.patch({ placed: [{ id: "m", kind: "memento", item: "keepsake", x: 6, y: 4 }] });

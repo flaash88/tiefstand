@@ -92,7 +92,7 @@ Diese Liste sorgt dafür, dass nichts Übliches vergessen wird. Sie stammt vom 2
 - [ ] Der erste Pegeldienst kommt nach dem ersten Tauchgang (F20)
 - [x] Algen nach zwei Tagen und Vorkommen nach drei, ohne die geöffnete Kalkrippe zu schließen (K16)
 - [ ] Loses Treibgut nach drei Tagen wieder anspülen (K16, #193)
-- [ ] Belohnung und Tipp beim Kalkrücken (F21, M31)
+- [x] Belohnung und Tipp beim Kalkrücken (F21, M31)
 - [ ] Treffer an der Schwachstelle erkennt man im Bild (F22, M31)
 - [ ] Nie zwei Treffer aus einer Ansage (F22, K17)
 - [ ] Wackeln und Blitze lassen sich abschalten (F22, M27)

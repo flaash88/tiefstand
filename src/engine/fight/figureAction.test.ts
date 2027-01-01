@@ -65,6 +65,18 @@ describe("Was die Figur gerade tut", () => {
     expect(likelyGuises(withClaw, owner).filter(({ guise }) => guise.holds === "hook").every(({ guise }) => guise.fitted === "claw")).toBe(true);
   });
 
+  it("hält den Schild auch beim Zielen nach oben vor sich und reißt ihn nur im leichten Stoß hoch", () => {
+    const plate = { ...content.items.find(({ id }) => id === "hook")!, id: "hull-plate" } as (typeof content.items)[number];
+    const withPlate = { ...content, items: [...content.items, plate] };
+    const g = fight();
+    const owner = { ...g.player("a"), fighter: { ...g.fighter(), equipment: { ...g.fighter().equipment, melee: "hull-plate" } } };
+    const aimOf = (change: Parameters<typeof attack>[0]) => {
+      const look = figureOf(withPlate, { ...owner, fighter: { ...owner.fighter, action: attack({ weapon: "hull-plate", aim: { x: 0, y: -1 }, ...change }) } }, calm).act?.look;
+      return look?.kind === "attack" ? look.aim : null;
+    };
+    expect([aimOf({ heavy: true, phase: "strike" }), aimOf({ phase: "windup" }), aimOf({ phase: "strike" })]).toEqual(["level", "level", "up"]);
+  });
+
   it("geht beim Schieben mit dem Weg, auch nach links vorwärts", () => {
     const share = (x: number, facing: "left" | "right") => of(null, { ...calm, pushes: true }, { position: { x, y: 5 }, facing, pose: "run" }).act;
     expect(share(4.5, "right")).toEqual({ look: { kind: "push", moving: true }, share: 0.25 });
