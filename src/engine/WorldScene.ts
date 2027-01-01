@@ -22,6 +22,7 @@ import { fittingOf } from "../core/striking";
 import { drynessOf } from "../core/water";
 import { createWorld } from "../core/world";
 import { BundleLayer } from "./BundleLayer";
+import { DropLayer } from "./DropLayer";
 import { createAhead } from "./ahead";
 import { LampLayer } from "./LampLayer";
 import { PlacedLayer } from "./PlacedLayer";
@@ -94,6 +95,7 @@ export class WorldScene extends Phaser.Scene {
   private turns!: TurnLayer;
   private objects!: ObjectLayer;
   private bundles!: BundleLayer;
+  private drops!: DropLayer;
   private placed!: PlacedLayer;
   private lamps!: LampLayer;
   private water!: WaterLayer;
@@ -150,6 +152,7 @@ export class WorldScene extends Phaser.Scene {
     this.lamps = new LampLayer(this, this.stage, this.isCalm);
     this.placed = new PlacedLayer(this, this.stage, this.session);
     this.bundles = new BundleLayer(this, this.stage, this.session, this.art.drawBundle?.(), (value) => this.snap(value));
+    this.drops = new DropLayer(this, this.stage, this.session, this.art, (value) => this.snap(value));
     this.water = new WaterLayer(this, this.stage, (value) => this.snap(value), isPiece);
     this.target = new TargetMarker(this, DEPTH.target);
     this.fight = new FightLayer(this, this.stage, this.session, (value) => this.snap(value), this.isCalm, this.art, (seconds) => this.clock.hold(seconds), this.painter);
@@ -183,6 +186,7 @@ export class WorldScene extends Phaser.Scene {
     this.lamps.update(area, world, state, seconds, this.art.landscape?.layerAlpha("night", moment) ?? 0);
     this.placed.update(seconds);
     this.bundles.update(seconds, deltaMs / 1000);
+    this.drops.update(seconds, deltaMs / 1000);
     this.water.update(area, world, state, colors);
     if (!this.isWaiting) {
       const { ranSeconds, pendingSeconds } = this.clock;

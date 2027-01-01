@@ -1,6 +1,6 @@
 import type { GameContent, GameState, MapObject, PlayerState, TilePos, TuningFile, Vec2 } from "../contracts";
 import { allHold } from "./conditions";
-import { canReachTo } from "./sight";
+import { canReachTo, type Solid } from "./sight";
 import type { World } from "./world";
 
 /** Hier beginnt jeder, und hier wacht man auf, wenn die Luft ausgeht. */
@@ -48,7 +48,7 @@ export const middleDistance = ({ position }: PlayerState, at: TilePos, { height 
   Math.hypot(at.x + 0.5 - position.x, at.y + 0.5 - (position.y - height / 2));
 
 /** Nah genug, und kein Fels dazwischen. */
-export const isInReach = ({ tuning }: GameContent, world: World, player: PlayerState, object: MapObject) =>
+export const isInReach = ({ tuning }: GameContent, world: Solid, player: PlayerState, object: MapObject) =>
   gapTo(player, object, tuning.player) <= tuning.player.reach && canReachTo(world, player, object, tuning.player);
 
 const canUse = (content: GameContent, state: GameState, world: World, player: PlayerState, object: MapObject) =>

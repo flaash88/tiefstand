@@ -12,7 +12,8 @@ try {
   state.clock.minuteOfDay = 18 * 60 + 59.5;
   const player = state.players[0];
   player.position = { x: 54.5, y: 8 };
-  player.inventory.counts = Object.fromEntries(content.items.map(({ id, kind }) => [id, kind === "material" || kind === "placeable" ? 23 : 1]));
+  // Wie ein Stand von früher, ohne Fächer: So packt ihn das Spiel beim Laden selbst ein.
+  player.inventory = { counts: Object.fromEntries(content.items.map(({ id, kind }) => [id, kind === "material" || kind === "placeable" ? 23 : 1])) };
   player.fighter.equipment = { melee: "boat-hook", ranged: "harpoon", gadget: "bucket" };
   state.placed = [{ id: "truhe-test", item: "chest", kind: "storage", x: 54, y: 7, inventory: { counts: { limestone: 12, driftwood: 35 } }, name: "Werkzeugtruhe", color: "teal" }];
   process.stdout.write(writeSave(state, new Date().toISOString()));

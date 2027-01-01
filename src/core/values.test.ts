@@ -17,7 +17,7 @@ const content = testContent(testMap(["....", "####"], { x: 1, y: 0 }), {
 
 function valued(item: string, counts: Record<string, number> = {}, worn: { melee?: string; gadget?: string } = {}): ItemValues {
   const g = testGame(content);
-  g.give("a", counts);
+  g.dress("a", counts);
   const { fighter } = g.player();
   if (!fighter) throw new Error("Ohne Kämpfer lässt sich nichts tragen");
   g.patchPlayer("a", { fighter: { ...fighter, equipment: { ...fighter.equipment, ...worn } } });
@@ -44,7 +44,7 @@ describe("Werte der Dinge", () => {
     expect(short(valued("harpoon"))).toEqual([["damage", 18, null], ["heavyDamage", 18, null], ["pace", 0.71, null], ["reach", 10, null]]);
   });
 
-  it("vergleicht Werkzeug mit dem besten, das man hat", () => {
+  it("vergleicht Tauchzeug mit dem getragenen und Werkzeug mit dem besten, das man hat", () => {
     expect(valued("tank", { bottle: 1 })).toEqual({ against: "bottle", isWorn: false, values: [{ kind: "airSeconds", value: 25, worn: 10, difference: 15 }] });
     expect(valued("bottle", { bottle: 1, tank: 1 })).toMatchObject({ against: "tank", isWorn: false, values: [{ difference: -15 }] });
     expect(valued("tank", { bottle: 1, tank: 1 })).toMatchObject({ against: null, isWorn: true });
@@ -64,7 +64,7 @@ describe("Werte der Dinge", () => {
     const closet = { ...content, items: [...content.items, jacket, coat, boots] };
     const at = (item: string, counts: Record<string, number>, worn?: Record<string, string | null>) => {
       const g = testGame(closet);
-      g.give("a", counts);
+      g.dress("a", counts);
       if (worn) g.patchPlayer("a", { worn });
       return valuesOf(closet, g.player(), item);
     };

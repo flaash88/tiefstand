@@ -1,6 +1,7 @@
 import { STEP_SECONDS, type GadgetPreview, type GameContent, type GameState, type ItemId, type PlayerId, type PlayerState, type SpeciesDef, type StrandedState, type TilePos, type WedgeDef, type WedgeState } from "../contracts";
 import { updateFighter } from "./fighter";
 import { EPSILON, lastTile } from "./geometry";
+import { hasItems } from "./inventory";
 import { occupiesTile } from "./objects";
 import { canReachTo } from "./sight";
 import { emit, type Step } from "./step";
@@ -92,8 +93,10 @@ export function hitWedge(step: Step, fromX: number, actor: StrandedState, def: S
   return side;
 }
 
-/** Wer neben einem umgeklappten stehen bleibt, richtet ihn auf. */
+/** Wer neben einem umgeklappten stehen bleibt, richtet ihn auf. Wer seinen weglegt, lässt auch keinen stehen: Das Ding gibt es nur einmal. */
 export function raiseWedges(step: Step): void {
+  const isOwned = ({ owner, item }: WedgeState) => step.state.players.some(({ id, inventory }) => id === owner && hasItems(inventory, { item, count: 1 }));
+  if (!wedgesOf(step.state).every(isOwned)) step.state = { ...step.state, placed: (step.state.placed ?? []).filter((thing) => !isWedge(thing) || isOwned(thing)) };
   for (const wedge of wedgesOf(step.state)) {
     if (!wedge.isFlat) continue;
     const helper = step.state.players.find(

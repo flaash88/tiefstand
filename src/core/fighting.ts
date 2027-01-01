@@ -20,7 +20,7 @@ import {
   type WeaponDef,
 } from "../contracts";
 import { blackOut } from "./blackout";
-import { useUp } from "./bundles";
+import { useUp } from "./carrying";
 import { holdFast, ropeDown } from "./clamp";
 import { effectsOf } from "./clothes";
 import { fighterOf, gadgetOf, handOf, hurtFactorOf, isSafe, updateFighter, weaponInHand } from "./fighter";

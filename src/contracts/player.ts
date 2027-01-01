@@ -101,6 +101,8 @@ export interface PlayerState {
   readonly restPlace?: PlacedId | null;
   /** Ruht sich gerade an diesem Rastplatz aus und heilt. Jede Bewegung und jeder Treffer beendet es. Fehlt oder `null`: nein. */
   readonly resting?: PlacedId | null;
+  /** Eben passte etwas nicht hinein. Solange bleibt `bagFull` still. */
+  readonly isBagFull?: boolean;
   /** Was sie gerade mit der Hand macht. Fehlt oder `null`: nichts. */
   readonly handiwork?: HandiworkState | null;
   /** Fehlt es, hat sie noch nichts selbst gemacht, und der Schalter ist aus. */

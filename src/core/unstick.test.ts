@@ -38,7 +38,7 @@ describe("Ich stecke fest", () => {
   it("ändert nichts an Material, Luft und Leben", () => {
     const g = testGame(testContent(testMap([...PIT.slice(0, 7), PIT[7]!], { x: 2, y: 1 }, 1.2)));
     g.run(1.5, { a: { moveX: 1 } });
-    g.patchPlayer("a", { airSeconds: 11, inventory: { counts: { chalk: 3 } }, gathered: { counts: { chalk: 2 } } });
+    g.patchPlayer("a", { airSeconds: 11, inventory: { counts: { chalk: 3 }, slots: [{ item: "chalk", count: 3 }] }, gathered: { counts: { chalk: 2 } } });
     const before = g.player();
     g.command("a", { type: "unstick" });
     const after = g.player();

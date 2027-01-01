@@ -34,6 +34,19 @@ describe("Benutzen", () => {
     expect(g.heard("objectUsed")).toEqual([]);
   });
 
+  it("lässt einen Fund liegen, der nicht hineinpasst, und sagt es bei jedem Druck", () => {
+    const content = testContent(testMap(ROOM, { x: 2, y: 2 }, 100, [chest]));
+    const g = testGame({ ...content, tuning: { ...content.tuning, bag: { slots: 1, storageSlots: 1, stacks: { material: 5 } } } });
+    g.patchPlayer("a", { inventory: { counts: { ore: 5 }, slots: [{ item: "ore", count: 5 }] } });
+    g.press("a", { interact: true });
+    g.press("a", { interact: true });
+    expect(g.heard("bagFull")).toEqual([{ player: "a", item: "chalk" }, { player: "a", item: "chalk" }]);
+    expect([g.state().progress.collectedPickups, g.heard("objectUsed"), g.heard("itemCollected")]).toEqual([[], [], []]);
+    g.patchPlayer("a", { inventory: { counts: {}, slots: [null] } });
+    g.press("a", { interact: true });
+    expect(g.counts()).toEqual({ chalk: 3 });
+  });
+
   it("findet eine Stimme genau einmal", () => {
     const g = game([{ id: "fund", kind: "voice", x: 3, y: 2, voice: "veit" }]);
     g.press("a", { interact: true });

@@ -1,3 +1,4 @@
+import type { ItemBase } from "./crafting";
 import type { ItemStack } from "./inventory";
 import type { ItemId, StationId } from "./world";
 
@@ -17,8 +18,7 @@ export interface ClothingFile {
 }
 
 /** Beim Tragen zählt es weiter zu `inventory`, braucht dort aber kein Fach, siehe `InventoryState.aside`. */
-export interface ClothingDef {
-  readonly id: ItemId;
+export interface ClothingDef extends ItemBase {
   readonly kind: "clothing";
   readonly slot: Exclude<WornSlot, "air">;
   /** So viele Prozent des Schadens kommen nicht an. Zählt über alle Teile zusammen. */

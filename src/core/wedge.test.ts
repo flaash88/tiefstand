@@ -144,6 +144,16 @@ describe("Prallkeil im Kampf", () => {
     expect(g.wedges()).toMatchObject([{ x: 8, isFlat: false }]);
   });
 
+  it("ist weg, sobald man ihn weglegt, sonst stünde einer, den es nur einmal gibt, zweimal da", () => {
+    const g = hall([], contentOf(), ["a", "b"]);
+    g.patchPlayer("b", { inventory: { counts: { hook: 1 } } });
+    g.set();
+    const slot = g.player("a").inventory.slots?.findIndex((stack) => stack?.item === "wedge") ?? -1;
+    g.command("a", { type: "dropItem", from: { at: "bag", slot }, item: "wedge", count: 1 });
+    g.step();
+    expect(g.wedges()).toEqual([]);
+  });
+
   it("steht nach dem Laden noch da", () => {
     const content = contentOf();
     const g = fight([], content, [SOLO_PLAYER]);

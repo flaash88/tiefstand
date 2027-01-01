@@ -7,6 +7,20 @@ import type { ItemId, ObjectId, RecipeId, StationId } from "./world";
 /** Die Werkbank heißt überall so, auch solange sie noch nicht in den Inhalten steht. */
 export const WORKBENCH = "workbench";
 
+/** Was jeder Gegenstand haben kann. */
+export interface ItemBase {
+  readonly id: ItemId;
+  /** So viele gehen in ein Fach. Fehlt es, gilt `BagTuning.stacks`. */
+  readonly stack?: number;
+  /**
+   * Gehört zu einer Aufgabe, einer Schleuse oder einem Boss: Es braucht keinen Platz, bleibt immer bei der Figur und lässt sich weder
+   * wegwerfen noch in eine Truhe legen.
+   */
+  readonly isImportant?: boolean;
+  /** So wird es, wenn es gut gelingt. Fehlt es, gibt es davon keine gut gelungenen Stücke. */
+  readonly fine?: FineDef;
+}
+
 // ---- Werkplätze zum Hinstellen: Teil von content/gegenstaende.json ----
 
 /** Nur bei `FixtureDef` mit `sets: "station"`. Gecraftet wird er wie jedes Ding, mit einem Rezept. */

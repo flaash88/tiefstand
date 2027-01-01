@@ -1,5 +1,5 @@
 import type { TileChange, TilePos } from "../contracts";
-import { holdsBundle } from "./bundles";
+import { holdsLoose } from "./falling";
 import { firstTile, lastTile } from "./geometry";
 import { reachesPlaced } from "./placed";
 import { roomAt } from "./rooms";
@@ -37,7 +37,7 @@ function hasRoom({ state, content }: Step, at: TilePos, isSolid: boolean): boole
       at.y >= firstTile(position.y - height) &&
       at.y <= lastTile(position.y),
   );
-  return !isTaken && !holdsBundle(state, at);
+  return !isTaken && !holdsLoose(state, at);
 }
 
 /** Liegt das Feld in einem geschlossenen Raum, an dem jemand gebaut hat? */

@@ -11,18 +11,19 @@ import {
   type PlacedId,
   type PlayerId,
   type PlayerState,
+  type SlotStack,
   type StorageState,
   type TilePos,
 } from "../contracts";
-import { useUp } from "./bundles";
-import { addItems, payItems } from "./inventory";
+import { putIn, putInBag, storageSize } from "./bag";
+import { lessFresh, useUp, withBag } from "./carrying";
+import { addItems, countOf, lift, sourcesOf, stackAt, takeOut, unstarred, type Source } from "./inventory";
 import { gapTo, isInHarbor, isInHarborAt, middleDistance } from "./objects";
 import { canReachTo } from "./sight";
 import { emit, findPlayer, updatePlayer, type Step } from "./step";
 import type { World } from "./world";
 
 const storagesOf = ({ placed = [] }: GameState) => placed.filter((thing): thing is StorageState => thing.kind === "storage");
-const countOf = ({ counts }: InventoryState, item: ItemId) => counts[item] ?? 0;
 
 export interface NearbyStorage {
   readonly storage: StorageState;
@@ -48,12 +49,12 @@ export function nearbyStorage(content: GameContent, state: GameState, world: Wor
   return first ?? null;
 }
 
-function setStorage(step: Step, changed: StorageState): void {
-  step.state = { ...step.state, placed: (step.state.placed ?? []).map((thing) => (thing.id === changed.id ? changed : thing)) };
+export function setStorage(step: Step, id: PlacedId, inventory: InventoryState): void {
+  step.state = { ...step.state, placed: (step.state.placed ?? []).map((thing) => (thing.id === id && thing.kind === "storage" ? { ...thing, inventory } : thing)) };
 }
 
 /** Die Truhe, wenn die Figur hinkommt, sonst der Grund, warum nicht. */
-function reachable(step: Step, player: PlayerState, id: PlacedId): StorageState | CommandFailure {
+export function reachable(step: Step, player: PlayerState, id: PlacedId): StorageState | CommandFailure {
   const storage = storagesOf(step.state).find((candidate) => candidate.id === id);
   if (!storage) return "unknownId";
   return isInReach(step.content, step.worldOf(step.state), player, storage) ? storage : "wrongPlace";
@@ -61,17 +62,48 @@ function reachable(step: Step, player: PlayerState, id: PlacedId): StorageState 
 
 const isAmount = (count: number) => Number.isInteger(count) && count > 0;
 
-/** Werkzeug, Waffen und Hilfsmittel bleiben bei der Figur: Davon hat jeder nur eines. */
-export const isStorable = ({ items }: GameContent, id: ItemId) => items.some((item) => item.id === id && item.kind !== "tool" && item.kind !== "weapon" && item.kind !== "gadget" && item.kind !== "clothing");
+/** Alles darf hinein, nur nicht, was man für Aufgaben, Schleusen oder Bosse braucht. */
+export const isStorable = ({ items }: GameContent, id: ItemId) => items.some((item) => item.id === id && !item.isImportant && item.kind !== "bag");
 
-function putIn(step: Step, player: PlayerState, storage: StorageState, items: readonly ItemStack[]): CommandFailure | null {
-  const left = useUp(player, items);
-  if (!left || items.length === 0) return "missingItems";
-  const { selectedPlaceable } = player;
-  const isStillThere = selectedPlaceable !== null && countOf(left.inventory, selectedPlaceable) > 0;
-  updatePlayer(step, player.id, { ...left, selectedPlaceable: isStillThere ? selectedPlaceable : null });
-  setStorage(step, { ...storage, inventory: items.reduce(addItems, storage.inventory) });
-  emit(step, "itemsStored", { player: player.id, storage: storage.id, items });
+interface Wanted {
+  readonly source: Source;
+  readonly count: number;
+}
+
+/** So viel davon und woher, höchstens `count`. */
+function wantedFrom(inventory: InventoryState, item: ItemId, count: number): readonly Wanted[] {
+  let open = count;
+  return sourcesOf(inventory, item).flatMap((source) => {
+    const part = Math.min(open, stackAt(inventory, source)?.count ?? 0);
+    open -= part;
+    return part > 0 ? [{ source, count: part }] : [];
+  });
+}
+
+/** Trägt Stück für Stück von einer Seite auf die andere, so viel Platz hat. Der Rest bleibt, wo er ist. */
+function carryOver(from: InventoryState, to: InventoryState, wanted: readonly Wanted[], put: (to: InventoryState, stack: SlotStack) => { readonly inventory: InventoryState; readonly left: number }) {
+  const moved = new Map<ItemId, number>();
+  let [giver, taker] = [from, to];
+  for (const { source, count } of wanted) {
+    const stack = stackAt(giver, source);
+    if (!stack) continue;
+    const { inventory, left } = put(taker, { ...stack, count });
+    if (left === count) continue;
+    taker = inventory;
+    giver = lift(giver, source, count - left);
+    moved.set(stack.item, (moved.get(stack.item) ?? 0) + count - left);
+  }
+  return { from: giver, to: taker, items: [...moved].map(([item, count]) => ({ item, count })) };
+}
+
+function putAway(step: Step, player: PlayerState, { id, inventory: shelf }: StorageState, wanted: readonly Wanted[]): CommandFailure | null {
+  if (wanted.length === 0) return "missingItems";
+  const size = storageSize(step.content, shelf);
+  const { from, to, items } = carryOver(player.inventory, shelf, wanted, (storage, stack) => putIn(step.content, storage, unstarred(stack), size));
+  if (items.length === 0) return "noSpace";
+  updatePlayer(step, player.id, { ...withBag(player, from), ...lessFresh(player.gathered, items) });
+  setStorage(step, id, to);
+  emit(step, "itemsStored", { player: player.id, storage: id, items });
   return null;
 }
 
@@ -79,32 +111,36 @@ export function storeItem(step: Step, player: PlayerState, { storage: id, item, 
   if (!isAmount(count) || !step.content.items.some((known) => known.id === item)) return "unknownId";
   const storage = reachable(step, player, id);
   if (typeof storage === "string") return storage;
-  if (!isStorable(step.content, item)) return "notReady";
-  const carried = Math.min(count, countOf(player.inventory, item));
-  return putIn(step, player, storage, carried > 0 ? [{ item, count: carried }] : []);
+  if (!isStorable(step.content, item)) return "isImportant";
+  return putAway(step, player, storage, wantedFrom(player.inventory, item, count));
 }
 
-/** „Gleiches einräumen“ */
+/** „Gleiches einräumen“. Was man trägt, in der Hand hat oder zum Arbeiten braucht, bleibt da, ebenso alles mit einem Stern. */
 export function storeMatching(step: Step, player: PlayerState, id: PlacedId): CommandFailure | null {
   const storage = reachable(step, player, id);
   if (typeof storage === "string") return storage;
-  const items = Object.entries(player.inventory.counts)
-    .map(([item, count]) => ({ item, count }))
-    .filter(({ item, count }) => count > 0 && countOf(storage.inventory, item) > 0 && isStorable(step.content, item));
-  return putIn(step, player, storage, items);
+  const inUse = new Set<ItemId | null>(Object.values(player.fighter?.equipment ?? {}));
+  const isTool = (item: ItemId) => step.content.items.some((known) => known.id === item && known.kind === "tool");
+  const wanted = (player.inventory.slots ?? []).flatMap((stack, index) =>
+    stack && !stack.isStarred && countOf(storage.inventory, stack.item) > 0 && !inUse.has(stack.item) && !isTool(stack.item)
+      ? [{ source: { from: "slots", index } as const, count: stack.count }]
+      : [],
+  );
+  return putAway(step, player, storage, wanted);
 }
 
 export function takeItem(step: Step, player: PlayerState, { storage: id, item, count }: ItemStack & { readonly storage: PlacedId }): CommandFailure | null {
   if (!isAmount(count)) return "unknownId";
   const storage = reachable(step, player, id);
   if (typeof storage === "string") return storage;
-  const taken = { item, count: Math.min(count, countOf(storage.inventory, item)) };
-  const inventory = payItems(storage.inventory, [taken]);
-  if (!inventory || taken.count === 0) return "missingItems";
-  setStorage(step, { ...storage, inventory });
+  const wanted = wantedFrom(storage.inventory, item, count);
+  if (wanted.length === 0) return "missingItems";
+  const { from, to, items } = carryOver(storage.inventory, player.inventory, wanted, (bag, stack) => putInBag(step.content, { ...player, inventory: bag }, stack));
+  if (items.length === 0) return "noSpace";
+  setStorage(step, id, from);
   // Was schon einmal verstaut war, gilt als sicher und bleibt bei keiner Ohnmacht liegen.
-  updatePlayer(step, player.id, { inventory: addItems(player.inventory, taken) });
-  emit(step, "itemsTaken", { player: player.id, storage: id, items: [taken] });
+  updatePlayer(step, player.id, withBag(player, to));
+  emit(step, "itemsTaken", { player: player.id, storage: id, items });
   return null;
 }
 
@@ -114,7 +150,8 @@ export function labelStorage(step: Step, player: PlayerState, { storage: id, nam
   const storage = reachable(step, player, id);
   if (typeof storage === "string") return storage;
   const { name: _old, ...unnamed } = storage;
-  setStorage(step, { ...unnamed, ...(text !== "" && { name: text }), color });
+  const labeled: StorageState = { ...unnamed, ...(text !== "" && { name: text }), color };
+  step.state = { ...step.state, placed: (step.state.placed ?? []).map((thing) => (thing.id === id ? labeled : thing)) };
   return null;
 }
 
@@ -130,7 +167,7 @@ export function stockOf(content: GameContent, state: GameState, player: PlayerSt
   const from = countedFor(content, state, player).map(({ inventory }) => inventory);
   const known = counted.get(player.inventory);
   if (known && known.from.length === from.length && known.from.every((inventory, index) => inventory === from[index])) return known.stock;
-  const stock = from.flatMap(({ counts }) => Object.entries(counts)).reduce((sum, [item, count]) => addItems(sum, { item, count }), player.inventory);
+  const stock = from.flatMap(({ counts }) => Object.entries(counts)).reduce<InventoryState>((sum, [item, count]) => addItems(sum, { item, count }), player.inventory);
   counted.set(player.inventory, { from, stock });
   return stock;
 }
@@ -156,9 +193,8 @@ export function pay(step: Step, id: PlayerId, cost: readonly ItemStack[]): boole
   const open = new Map(parts.map(({ item, fromStorage }) => [item, fromStorage]));
   for (const storage of countedFor(step.content, step.state, player)) {
     const taken = [...open].map(([item, count]) => ({ item, count: Math.min(count, countOf(storage.inventory, item)) })).filter(({ count }) => count > 0);
-    const inventory = payItems(storage.inventory, taken);
-    if (!inventory || taken.length === 0) continue;
-    setStorage(step, { ...storage, inventory });
+    if (taken.length === 0) continue;
+    setStorage(step, storage.id, taken.reduce((inventory, stack) => takeOut(inventory, stack) ?? inventory, storage.inventory));
     for (const { item, count } of taken) open.set(item, (open.get(item) ?? 0) - count);
   }
   updatePlayer(step, id, paid);
