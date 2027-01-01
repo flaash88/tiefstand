@@ -2,8 +2,10 @@ import type { GameCommand, GameHandle, ItemId, ItemPlace, PlacedId, StorageState
 import { drawItem } from "../art/icons";
 import texts from "../../content/texte/oberflaeche.json";
 import { el, pixelArt, replay } from "./dom";
+import type { Cargo } from "./drag";
 import type { Hotbar } from "./hotbar";
-import { accepts, halfOf, keyOf, sending, sentTo, stackIn, wornPlace, type Load, type Sent } from "./stowing";
+import { slotOf } from "../core/clothes";
+import { accepts, halfOf, holdsAll, keyOf, sending, sentTo, stackIn, wornPlace, type Load, type Sent } from "./stowing";
 import { itemDef, ownPlayer } from "./views";
 import type { WearSlot } from "./wardrobe";
 
@@ -12,19 +14,26 @@ export interface Mover {
   /** Von hier lässt sich wegziehen und hierher ablegen. */
   attach(node: HTMLElement, place: () => ItemPlace): void;
   attachWorn(node: HTMLElement, slot: WearSlot): void;
+  /** Die Figur selbst: Was man auf sie zieht, zieht sie an oder nimmt sie an sich. */
+  attachFigure(node: HTMLElement): void;
   /** Dorthin, wo es hingehört. Liefert, ob es überhaupt weg kann. */
   send(place: ItemPlace, isHalf?: boolean): boolean;
   /** Wohin Umschalt-Klick es schicken würde. */
   way(place: ItemPlace): Sent;
   /** X: aufnehmen und am nächsten Platz ablegen. */
   lift(place: ItemPlace, isHalf: boolean): void;
-  put(place: ItemPlace): void;
+  /** Liefert, ob man etwas in der Hand hatte. */
+  put(place: ItemPlace): boolean;
   /** Was man mit den Tasten gerade trägt, `over` ist das Feld, auf dem man steht. */
   carry(over: HTMLElement | null): void;
   isCarrying(): boolean;
   /** Das Ding, das man mit den Tasten trägt. */
   held(): ItemId | null;
-  /** Was man trägt, bleibt, wo es war. Liefert, ob man etwas getragen hat. */
+  /** Was man trägt, sonst alles, was an `place` liegt. */
+  grasp(place: ItemPlace | null): Load | null;
+  /** Gibt dem, was man trägt, sonst dem an `place`, einen Stern oder nimmt ihn weg. */
+  star(place: ItemPlace | null): void;
+  /** Was man mit Tasten oder Maus trägt, bleibt, wo es war. Liefert, ob man etwas getragen hat. */
   cancel(): boolean;
   /** Vor die Füße. Trägt man nichts, geht es um `place`. */
   toss(place: ItemPlace | null): boolean;
@@ -39,6 +48,8 @@ interface Entry {
   /** Steht es gerade in einem offenen Fenster? */
   isShown(): boolean;
   readonly isWorn: boolean;
+  /** Die Figur nimmt alles, was man tragen kann, und hat selbst kein Fach. */
+  readonly isFigure?: boolean;
 }
 
 export function createMover(game: GameHandle, hotbar: Hotbar, isWorld: (target: Element) => boolean): Mover {
@@ -54,22 +65,26 @@ export function createMover(game: GameHandle, hotbar: Hotbar, isWorld: (target: 
     for (const command of commands) game.dispatch(command);
     return commands.length > 0;
   };
-  const entryAt = (place: ItemPlace, item: ItemId) => entries.find((entry) => entry.isShown() && keyOf(entry.place(item)) === keyOf(place));
+  const entryAt = (place: ItemPlace, item: ItemId) => entries.find((entry) => !entry.isFigure && entry.isShown() && keyOf(entry.place(item)) === keyOf(place));
   const canPut = (load: Load, to: ItemPlace) => {
     const source = stackAt(load.from);
     return source !== null && accepts(content, load, source.count, to, stackAt(to), source.piece);
   };
   const move = ({ item, count, from }: Load, to: ItemPlace) => order([{ type: "moveItem", from, to, item, count }]);
+  const wornOf = (item: ItemId): ItemPlace => ({ at: "worn", slot: (item && slotOf(itemDef(content, item))) || "head" });
+  const isArm = (item: ItemId) => ["weapon", "gadget"].includes(itemDef(content, item).kind);
+  const arming = (load: Load) => (load.from.at === "bag" && isArm(load.item) ? sending(content, ownPlayer(game), load, null) : []);
+  const isTaking = (entry: Entry, load: Load) => canPut(load, entry.place(load.item)) || (entry.isFigure === true && arming(load).length > 0);
   const loadOf = (place: ItemPlace, isHalf: boolean): Load | null => {
     const stack = stackAt(place);
     return stack && { item: stack.item, count: isHalf ? halfOf(stack.count) : stack.count, from: place };
   };
-  const glow = (load: Load | null, over: Entry | null) => {
+  const glow = (load: Load | null, over: Entry | null, isOnlyForChest = false) => {
     for (const entry of entries) {
-      const isFitting = load !== null && entry.isShown() && canPut(load, entry.place(load.item));
+      const isFitting = load !== null && entry.isShown() && isTaking(entry, load) && (!isOnlyForChest || entry.place(load.item).at === "storage");
       entry.node.classList.toggle("fits", isFitting && entry.isWorn);
       entry.node.classList.toggle("over", isFitting && entry === over);
-      entry.node.classList.toggle("refuses", load !== null && !isFitting && entry === over);
+      entry.node.classList.toggle("refuses", load !== null && !isFitting && entry === over && (!isOnlyForChest || entry.place(load.item).at === "storage"));
     }
   };
   const cancel = () => {
@@ -81,22 +96,52 @@ export function createMover(game: GameHandle, hotbar: Hotbar, isWorld: (target: 
     return true;
   };
 
+  const under = (target: Element | null) => entries.find((entry) => entry.isShown() && entry.node.contains(target)) ?? null;
+  /** Von der Schnellleiste geht es nur in die Truhe, und dann das, was davon in der Tasche liegt. */
+  const loadFrom = ({ item, count, from, bar }: Cargo): Load | null => {
+    if (from) return { item, count, from };
+    const slot = bar === null || storageId === null ? -1 : (ownPlayer(game).inventory.slots ?? []).findIndex((stack) => stack?.item === item);
+    return slot < 0 ? null : loadOf({ at: "bag", slot }, false);
+  };
+
+  /** Von der Leiste gezogen: in die Truhe mit allem, was davon in der Tasche liegt, sonst nur herunter von der Leiste. */
+  const unbar = (cargo: Cargo, bar: number, over: Entry | null): void => {
+    const load = loadFrom(cargo);
+    const to = over?.place(cargo.item);
+    const chest = storage();
+    if (!load || !chest || to?.at !== "storage") return hotbar.clearPlace(bar);
+    // Nimmt das Fach es nicht, springt es zurück auf seinen Platz.
+    if (!canPut(load, to)) return;
+    const all = (ownPlayer(game).inventory.slots ?? []).flatMap((stack, slot) => (stack?.item === load.item ? [{ stack, slot }] : []));
+    if (holdsAll(content, chest, to.slot, all.map(({ stack }) => stack))) hotbar.clearPlace(bar);
+    move(load, to);
+    order(all.slice(1).map(({ stack, slot }) => ({ type: "sendItem", from: { at: "bag", slot }, to: { at: "storage", storage: chest.id }, item: stack.item, count: stack.count })));
+  };
+
   hotbar.addZone({
-    over({ item, count, from }, target) {
-      if (!from) return null;
-      const load = { item, count, from };
-      const over = entries.find((entry) => entry.isShown() && entry.node.contains(target)) ?? null;
-      glow(load, over);
-      if (over) return over.isWorn && canPut(load, over.place(item)) ? texts.pockets.putsOn : null;
-      return target && isWorld(target) ? texts.pockets.drops : null;
+    // Ein Klick mit etwas in der Hand legt es ab. Erst wer zieht, lässt es los.
+    begin: () => void cancel(),
+    over(cargo, target) {
+      const load = loadFrom(cargo);
+      if (!load) return null;
+      const over = under(target);
+      glow(load, over, !cargo.from);
+      if (over) return over.isWorn && isTaking(over, load) ? (isArm(load.item) ? texts.carried.use.wear : texts.pockets.putsOn) : null;
+      return cargo.from && target && isWorld(target) ? texts.pockets.drops : null;
     },
-    drop({ item, count, from }, target) {
-      if (!from) return false;
-      const load = { item, count, from };
-      const over = entries.find((entry) => entry.isShown() && entry.node.contains(target));
+    drop(cargo, target) {
+      const over = under(target);
+      if (cargo.bar !== null) {
+        // Außerhalb des Fensters losgelassen heißt nur verfehlt.
+        if (target !== null) unbar(cargo, cargo.bar, over);
+        return true;
+      }
+      const load = loadFrom(cargo);
+      if (!load) return false;
+      const to = over?.place(load.item);
       // Passt es nicht, springt es zurück. Das sieht man, dazu braucht es keinen Satz.
-      if (over) return canPut(load, over.place(item)) && move(load, over.place(item));
-      return target !== null && isWorld(target) && order([{ type: "dropItem", from, item, count }]);
+      if (over && to) return canPut(load, to) ? move(load, to) : over.isFigure === true && order(arming(load));
+      return target !== null && isWorld(target) && order([{ type: "dropItem", from: load.from, item: load.item, count: load.count }]);
     },
     end: () => glow(null, null),
   });
@@ -109,11 +154,15 @@ export function createMover(game: GameHandle, hotbar: Hotbar, isWorld: (target: 
   const attach = (entry: Omit<Entry, "isShown">) => {
     entries.push({ ...entry, isShown: () => entry.node.checkVisibility() });
     hotbar.attachDrag(entry.node, (isHalf) => {
-      cancel();
       const item = stackAt(entry.place("")) ? entry.place("") : null;
       const load = item && loadOf(item, isHalf);
       return load && { ...load, bar: null };
     });
+  };
+
+  const stop = () => {
+    const wasPulled = hotbar.cancelDrag();
+    return cancel() || wasPulled;
   };
 
   return {
@@ -122,6 +171,9 @@ export function createMover(game: GameHandle, hotbar: Hotbar, isWorld: (target: 
       // Ohne Ding in der Hand geht es um das, was dort steckt.
       const here = () => ownPlayer(game).worn?.[slot] ?? (slot === "feet" ? ownPlayer(game).worn?.fins : null);
       attach({ node, place: (item) => wornPlace(content, slot, item || (here() ?? "")), isWorn: true });
+    },
+    attachFigure(node) {
+      entries.push({ node, place: wornOf, isWorn: true, isFigure: true, isShown: () => node.checkVisibility() });
     },
     send(place, isHalf = false) {
       const load = loadOf(place, isHalf);
@@ -141,13 +193,16 @@ export function createMover(game: GameHandle, hotbar: Hotbar, isWorld: (target: 
       ghost.replaceChildren(pixelArt(drawItem(itemDef(content, load.item)), 3), ...(load.count > 1 ? [el("b", "", String(load.count))] : []));
     },
     put(place) {
-      if (!carried) return;
+      if (!carried) return false;
       const load = carried;
       const to = place.at === "worn" ? wornPlace(content, place.slot === "fins" ? "feet" : place.slot, load.item) : place;
-      if (keyOf(load.from) === keyOf(to)) return void cancel();
-      if (!canPut(load, to)) return void replay(ghost, "shake");
+      if (keyOf(load.from) === keyOf(to)) return cancel();
+      if (!canPut(load, to)) {
+        replay(ghost, "shake");
+        return true;
+      }
       cancel();
-      move(load, to);
+      return move(load, to);
     },
     carry(over) {
       if (!carried) return;
@@ -159,14 +214,20 @@ export function createMover(game: GameHandle, hotbar: Hotbar, isWorld: (target: 
     },
     isCarrying: () => carried !== null,
     held: () => carried?.item ?? null,
-    cancel,
+    grasp: (place) => carried ?? (place && loadOf(place, false)),
+    star(place) {
+      const at = carried?.from ?? place;
+      const stack = at?.at === "bag" ? stackAt(at) : null;
+      if (at?.at === "bag" && stack) order([{ type: "starItem", slot: at.slot, item: stack.item, isStarred: stack.isStarred !== true }]);
+    },
+    cancel: stop,
     toss(place) {
       const load = carried ?? (place && loadOf(place, false));
       cancel();
       return load !== null && order([{ type: "dropItem", from: load.from, item: load.item, count: load.count }]);
     },
     setStorage(id) {
-      cancel();
+      stop();
       storageId = id;
     },
     destroy: stopListening,

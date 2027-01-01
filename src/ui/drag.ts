@@ -16,6 +16,8 @@ export interface Cargo {
 
 /** Ein Teil der Oberfläche, auf den man etwas ziehen kann. Die Teile werden der Reihe nach gefragt. */
 export interface DropZone {
+  /** Aus dem Klick wird ein Ziehen. */
+  begin?(): void;
   /** Die Maus ist über `target`. Liefert, was beim Loslassen geschieht, und `null`, wenn sie nicht hier ist oder es nichts zu sagen gibt. */
   over(cargo: Cargo, target: Element | null): string | null;
   /** Losgelassen. Liefert, ob es hierher gehörte. */
@@ -63,6 +65,7 @@ export function createDrags(draw: (item: ItemId) => PixelImage): Drags {
       isPulling = true;
       // Kein Klick mehr, auch wenn man über demselben Feld wieder loslässt.
       source.dispatchEvent(new PointerEvent("pointercancel"));
+      for (const zone of zones) zone.begin?.();
       node.replaceChildren(pixelArt(draw(cargo.item), 4), ...(cargo.count > 1 ? [el("b", "", String(cargo.count))] : []), label);
       node.classList.remove("hidden");
       source.classList.add(held.button === 2 ? "halved" : "away");

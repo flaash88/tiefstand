@@ -56,9 +56,11 @@ export interface Tagged {
 export interface TagTools {
   readonly hands: Hands;
   readonly guide: Guide;
-  /** An der Truhe wechselt E die Seite, statt das Ding zu benutzen. Hier steht, wie das heißt. */
-  sending(): string | null;
+  /** Tut E etwas anderes, als das Ding zu benutzen? An der Truhe wechselt es die Seite. Hier steht, wie das heißt und ob es gerade geht. */
+  sending(): { readonly does: string; readonly isIdle?: boolean } | null;
   send(): void;
+  /** An der Truhe nimmt ein Rechtsklick die Hälfte. Gebaut wird von dort aus nicht. */
+  readonly isAtChest?: boolean;
   /** Zeigt ein Ding, das man dabeihat. */
   reveal(item: ItemId): void;
 }
@@ -80,7 +82,7 @@ export interface Tag {
 }
 
 /** Der Anhänger am Segeltuch: was das Ding kann, wofür man es braucht und was man damit tun kann. */
-export function createTag(game: GameHandle, { hands, guide, sending, send, reveal }: TagTools, showCraft: ShowCraft): Tag {
+export function createTag(game: GameHandle, { hands, guide, sending, send, isAtChest = false, reveal }: TagTools, showCraft: ShowCraft): Tag {
   const { content } = game;
   let selected: ItemId | null = null;
   let chosen: WearSlot | null = null;
@@ -287,9 +289,10 @@ export function createTag(game: GameHandle, { hands, guide, sending, send, revea
     const isAlone = isSingle(content, id);
     // Das Werkzeug lässt sich nicht weglegen. Ist es schon in der Hand, gibt es nichts zu drücken.
     const isHeldTool = def.kind === "tool" && !isClothes && isUsed;
+    const across = sending();
     const level = gadgetView(content, player, id);
     const inside = level ? (level.full > 0 ? texts.carried.level.replace("{full}", String(level.full)).replace("{total}", String(level.total)) : texts.carried.levelEmpty) : "";
-    setText(amount, isAlone ? [isWorn ? texts.carried.worn : isHeldTool ? texts.carried.held : "", inside].filter(Boolean).join(" ") : texts.carried.count.replace("{count}", String(countOf(player.inventory, id))));
+    setText(amount, isAlone ? [isWorn && across === null ? texts.carried.worn : isHeldTool ? texts.carried.held : "", inside].filter(Boolean).join(" ") : texts.carried.count.replace("{count}", String(countOf(player.inventory, id))));
 
     const verb = verbOf(def);
     act.classList.toggle("hidden", verb === null && def.kind !== "tool");
@@ -301,14 +304,13 @@ export function createTag(game: GameHandle, { hands, guide, sending, send, revea
       useButton.classList.toggle("ready", !isHeldTool);
       useButton.setAttribute("aria-disabled", String(isHeldTool));
     }
-    const across = sending();
     if (across !== null) {
       act.classList.remove("hidden");
       useButton.classList.remove("hidden");
-      useButton.classList.add("ready");
-      useButton.setAttribute("aria-disabled", "false");
-      setText(useLabel, across);
-      useButton.setAttribute("aria-label", `${itemName(content, id)}: ${across}`);
+      useButton.classList.toggle("ready", !across.isIdle);
+      useButton.setAttribute("aria-disabled", String(across.isIdle === true));
+      setText(useLabel, across.does);
+      useButton.setAttribute("aria-label", `${itemName(content, id)}: ${across.does}`);
     }
     const values = factsOf(content, player, id);
     fill(facts, values, () => factNodes(values));
@@ -316,7 +318,7 @@ export function createTag(game: GameHandle, { hands, guide, sending, send, revea
     showHardness(def);
     showOthers(id, def);
     const isAnswer = said?.item === id;
-    setText(hint, isAnswer ? (said?.text ?? "") : def.kind === "placeable" || def.kind === "fixture" ? texts.carried.build : def.kind === "tool" && verb === null ? texts.desk.tool : "");
+    setText(hint, isAnswer ? (said?.text ?? "") : (def.kind === "placeable" || def.kind === "fixture") && !isAtChest ? texts.carried.build : def.kind === "tool" && verb === null ? texts.desk.tool : "");
     hint.classList.toggle("answer", isAnswer);
     hint.classList.toggle("hidden", !hint.textContent);
 

@@ -12,6 +12,7 @@ import type { Page, PageTools } from "./page";
 import { amountsFor, filtersOf, FIVE, groupOf, GROUPS, moved, placeOfRecipe, sectionsOf, timesOf, withShades, type Amount, type AtPlace, type Filter, type Move, type PlaceId, type SectionId, type ShadedSection } from "./recipes";
 import { createSpots, factNodes, fill, itemArt, lackText, markButton, partTitle, piece, trim } from "./sheet";
 import { drawItem } from "../art/icons";
+import { timesFitting } from "./stowing";
 import { drawSign, drawWorkplace, shadeOf } from "./signs";
 import { costView, countOf, crafterOf, isPayable, isSingle, itemDef, itemName, ownPlayer, pricedFor, recipeView, timesCraftable, type CostView } from "./views";
 
@@ -357,7 +358,7 @@ export function createCraftPage(game: GameHandle, { tooltip, search, hotbar, mem
   const pricedOf = (recipe: RecipeDef) => pricedFor(game).recipes.find(({ id }) => id === recipe.id) ?? recipe;
   const viewOf = (recipe: RecipeDef, player: PlayerState) => recipeView(content, pricedOf(recipe), player, inHarbor, stations());
   /** So oft geht es auf einmal. Ein geschenkter Preis gilt nur für das erste. */
-  const timesFor = (recipe: RecipeDef, player: PlayerState) => (isSingle(content, recipe.result.item) || pricedOf(recipe) !== recipe ? 1 : timesCraftable(recipe, player));
+  const timesFor = (recipe: RecipeDef, player: PlayerState) => (isSingle(content, recipe.result.item) || pricedOf(recipe) !== recipe ? 1 : timesFitting(content, ownPlayer(game), recipe, timesCraftable(recipe, player)));
   /** Woran es liegt, wenn man am falschen Ort steht oder dort noch etwas fehlt. */
   const wrongPlaceOf = ({ station, needs }: RecipeDef) => {
     if (station === "harbor" && !inHarbor) return texts.desk.harborOnly;

@@ -41,6 +41,13 @@ export function unroll(node: HTMLElement, columns: number, rows: number, game: G
   const { left, right, top, bottom } = node.getBoundingClientRect();
   const isCovered = x + HALF_FIGURE * tile > left && x - HALF_FIGURE * tile < right && y + (figure / 2) * tile > top && y - (figure / 2) * tile < bottom;
   if (isCovered) node.classList.toggle("raised", y > height / 2);
+  // Hängt es oben, liegt der Funk darunter.
+  const ui = node.closest<HTMLElement>("#ui");
+  if (!ui || !node.classList.contains("raised")) return;
+  const hung = node.getBoundingClientRect();
+  setVar(ui, "--cloth-left", `${Math.round(hung.left / zoom)}px`);
+  setVar(ui, "--cloth-width", `${Math.round(hung.width / zoom)}px`);
+  setVar(ui, "--cloth-bottom", `${Math.round(hung.bottom / zoom)}px`);
 }
 
 /** „7 von 24“ */
@@ -120,6 +127,10 @@ export interface Cursor {
   /** Worum es gerade geht: das Ding unter der Maus, sonst das gewählte. */
   meant(): Spot | null;
   select(key: string | null): void;
+  /** Wählt, worum es gerade geht. Eine Taste wirkt so auf das, was am Anhänger steht. */
+  take(): Spot | null;
+  /** Worauf man gerade zeigt, auch ein leeres Fach, sonst das gewählte. Dorthin legt man etwas ab. */
+  under(): Spot | null;
   /** Diese Plätze gibt es jetzt. */
   offer(spots: readonly Spot[]): void;
   /** Liefert, ob es eine Taste zum Wählen war. */
@@ -132,8 +143,8 @@ export interface Cursor {
 
 export interface CursorActs {
   changed(): void;
-  /** Ein Klick auf das schon gewählte Fach, mit einem Ding in der Hand des Spielers. */
-  picked(spot: Spot): void;
+  /** Ein einfacher Klick. Liefert, ob er etwas abgelegt hat, das man in der Hand hatte. */
+  picked(spot: Spot): boolean;
   twice(spot: Spot): void;
   shifted(spot: Spot): void;
   right(spot: Spot): void;
@@ -146,7 +157,7 @@ export function createCursor({ changed, picked, twice, shifted, right }: CursorA
   let key: string | null = null;
   let hovered: Spot | null = null;
   let since = 0;
-  let last: { readonly key: string; readonly at: number } | null = null;
+  let last: { readonly key: string; readonly at: number; readonly hasPut: boolean } | null = null;
   const at = () => spots.find((spot) => spot.key === key) ?? null;
   const select = (next: string | null) => {
     key = next;
@@ -173,20 +184,30 @@ export function createCursor({ changed, picked, twice, shifted, right }: CursorA
     onTap(node, (isShift) => {
       const now = performance.now();
       const isSecond = last?.key === spot.key && now - last.at < DOUBLE_MS;
-      last = isSecond || isShift ? null : { key: spot.key, at: now };
+      // Wer mit einem Doppelklick ablegt, will es nicht gleich benutzen.
+      const isSpent = isSecond && last?.hasPut === true;
+      last = null;
       select(spot.key);
       if (isShift) shifted(spot);
+      else if (isSpent) return;
       else if (isSecond) twice(spot);
-      else picked(spot);
+      else last = { key: spot.key, at: now, hasPut: picked(spot) };
     });
     onRightTap(node, () => {
       select(spot.key);
       right(spot);
     });
   };
+  const meant = () => (hovered?.item() != null || hovered?.slot != null ? hovered : at());
   return {
     at,
-    meant: () => (hovered?.item() != null || hovered?.slot != null ? hovered : at()),
+    meant,
+    take() {
+      const spot = meant();
+      if (spot && spot.key !== key) select(spot.key);
+      return spot;
+    },
+    under: () => hovered ?? at(),
     select,
     offer(next) {
       spots = next;

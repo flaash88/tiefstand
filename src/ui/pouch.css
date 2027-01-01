@@ -72,9 +72,15 @@
 .carried-along .falls { position: absolute; left: 50%; top: 100%; translate: -50% 6px; padding: 2px 7px; white-space: nowrap; font: 700 13px/1.3 var(--plain); color: #2b1f16; background: #ecdfbd; }
 .carried-along .falls:empty { display: none; }
 
+/* Die Suche findet nichts. */
+.sheet > .nothing { display: none; }
+:is(.sheet, .pair).unfound .nothing { position: absolute; z-index: 1; display: block; right: calc(8 * var(--u)); top: calc(50% + 12 * var(--u)); width: calc(158 * var(--u)); margin: 0; translate: 0 -50%; text-align: center; pointer-events: none; }
+.sheet > .nothing { padding: 8px 0; font-size: 15px; color: #fff3d6; background: #3b2c1e; box-shadow: 0 0 0 2px #76633f; }
+
 /* ---- Die Figur auf dem Tuch ---- */
 
 .cloth .stand { box-sizing: border-box; width: calc(30 * var(--u)); height: calc(58 * var(--u)); min-height: 0; margin: 0; overflow: hidden; background: none; box-shadow: none; }
+.cloth .stand.over { background: rgb(255 241 184 / 0.22); box-shadow: inset 0 0 0 var(--u) var(--strong); }
 .cloth .stand .me { --dot: var(--figure-dot); position: absolute; left: calc(50% - 40 * var(--dot)); bottom: calc(5 * var(--u)); }
 .cloth .numbers-of { display: flex; align-items: center; justify-content: space-between; gap: 4px; width: calc(70 * var(--u)); height: calc(11 * var(--u)); color: #3b2c1e; background: #b7a47c; font-size: min(12px, 4 * var(--u)); white-space: nowrap; }
 .cloth .numbers-of b { margin-right: 2px; font-size: min(13px, 4.3 * var(--u)); color: var(--on-cloth); }
@@ -124,7 +130,10 @@
 .crowded .tag .detail { max-height: calc(0.5 * var(--vh) - 84px); }
 .crowded .tag .string { display: none; }
 .crowded.raised .tag { bottom: auto; top: calc(100% + 10px); }
-.crowded .slip { display: none; }
+.crowded .slip, .raised .slip { display: none; }
+/* Und der Funk spricht darunter weiter, neben dem Anhänger. */
+#ui[data-controls="keys"]:has(> .cloth.raised:not(.hidden)) .radio { top: calc(var(--cloth-bottom) + 10px); --side: max(var(--cloth-left), 296px); left: var(--side); width: min(560px, var(--cloth-left) + var(--cloth-width) - var(--side)); transform: none; }
+#ui[data-controls="keys"]:has(> .cloth.raised.crowded:not(.hidden)) .radio { --side: var(--cloth-left); width: min(560px, var(--cloth-width) - 300px); }
 /* An der Truhe geht es ums Einräumen. Alles, wofür man es braucht, steht in der Tasche. */
 .chest .crowded .tag .use:nth-child(n + 3), .chest.crowded .tag .use:nth-child(n + 3) { display: none; }
 #ui .tag .detail .name { font-size: var(--t2); }
@@ -159,11 +168,19 @@
 
 .cloth .sheet-head { position: absolute; left: calc(9 * var(--u)); right: calc(9 * var(--u)); top: calc(13 * var(--u)); height: calc(11 * var(--u)); display: flex; align-items: center; gap: 6px; }
 .wooden .filled { color: #fff3d6; }
+.wooden .sheet-head { container: wood / inline-size; }
+@container wood (width < 465px) { .wooden .sorts span { display: none; } }
+@container wood (width < 401px) { #ui .wooden .on-wood { gap: 4px; padding: 0 4px; font-size: 12px; } }
 .on-roll { position: absolute; left: calc(26 * var(--u)); top: 0; height: calc(9 * var(--u)); display: flex; align-items: center; font: 400 var(--t2)/1 var(--pixel); color: var(--on-cloth); }
 .plate-name { position: absolute; left: calc(9 * var(--u)); right: calc(9 * var(--u)); top: var(--u); height: calc(11 * var(--u)); display: flex; align-items: center; gap: 12px; }
 #ui .cloth .chest-name { color: #fff3d6; border-color: #5f4129; }
 #ui .cloth .chest-name::placeholder { color: #fff3d6; }
 #ui .cloth .chest-name:focus { border-color: #ffcf7a; }
+/* Mit N ist man hier, geschrieben wird erst nach Enter. */
+.rename { display: none; }
+.chest-name:read-only:focus + .rename { display: block; position: static; }
+/* O meint die Seite, auf der die Auswahl steht. */
+.pair.inside > .sheet:not(.wooden) .sorts kbd, .pair:not(.inside) > .wooden .sorts kbd { opacity: 0.35; }
 .cloth .swatch { --frame: #3b2c1e; }
 #ui .cloth .swatch[aria-pressed="true"] { --frame: #fff3d6; }
 

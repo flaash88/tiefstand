@@ -11,7 +11,7 @@ import { finds, groupOfItem } from "./recipes";
 import { createSelfie } from "./selfie";
 import { fill, itemArt, lackText, partTitle } from "./sheet";
 import { drawPlace, drawWorkplace } from "./signs";
-import { wornPlace } from "./stowing";
+import { isSpare, wornPlace } from "./stowing";
 import { createTag, placeName, type ShowCraft } from "./tag";
 import { countOf, crafterOf, itemDef, itemName, ownPlayer } from "./views";
 import { LEFT, RIGHT, WEAR_SLOTS } from "./wardrobe";
@@ -34,6 +34,8 @@ export function createBagPage(game: GameHandle, { hands, mover, memory, guide, n
   const { content, localPlayer } = game;
   const words = texts.pockets;
   let seen: readonly unknown[] = [];
+  /** Eben aufgegangen, gewählt ist noch nichts. */
+  let isFresh = false;
   let inHarbor = false;
   const icon = (id: ItemId) => itemArt(content, id);
   const known = () => guide.unveiled().content;
@@ -43,7 +45,7 @@ export function createBagPage(game: GameHandle, { hands, mover, memory, guide, n
 
   const cursor = createCursor({
     changed: () => describe(),
-    picked: ({ place }) => place && mover.put(place),
+    picked: ({ place }) => place !== null && mover.put(place),
     twice: (spot) => use(spot),
     shifted: ({ place }) => place && mover.send(place),
     right(spot) {
@@ -52,14 +54,17 @@ export function createBagPage(game: GameHandle, { hands, mover, memory, guide, n
       if (item === null) return;
       const { kind } = itemDef(content, item);
       // Mit einem Bauteil in der Hand will man hinaus. Alles andere geht auch mit offener Tasche.
-      if (kind !== "placeable" && kind !== "fixture") return tag.use(item);
+      if (kind !== "placeable" && kind !== "fixture") return use(spot);
       if (!hands.isUsed(item)) hands.use(item);
       close();
     },
   });
-  function use({ slot, item }: Spot): void {
+  const isClothes = (item: ItemId | null) => item !== null && slotOf(itemDef(content, item)) !== null;
+  function use({ slot, place, item }: Spot): void {
     const thing = item();
     if (slot !== null) tag.useFitting(slot);
+    // Angezogen wird genau dieses Stück, nicht irgendeines davon.
+    else if (place && isClothes(thing)) mover.send(place);
     else if (thing !== null) tag.use(thing);
   }
 
@@ -128,7 +133,9 @@ export function createBagPage(game: GameHandle, { hands, mover, memory, guide, n
     return items.map(tiedSpot);
   };
 
-  const cloth = el("div", "sheet", pockets.node, stand, numbers, ...wear.map(({ spot }) => spot.node), tied);
+  mover.attachFigure(stand);
+  const nothing = el("p", "nothing", texts.carried.nothing);
+  const cloth = el("div", "sheet", pockets.node, nothing, stand, numbers, ...wear.map(({ spot }) => spot.node), tied);
   cloth.id = "tuch";
   cloth.tabIndex = -1;
   cloth.setAttribute("role", "listbox");
@@ -167,8 +174,15 @@ export function createBagPage(game: GameHandle, { hands, mover, memory, guide, n
     {
       hands,
       guide,
-      sending: () => null,
-      send: () => {},
+      sending() {
+        const meant = cursor.meant();
+        if (meant?.place?.at !== "bag" || !isClothes(meant.item())) return null;
+        return isSpare(content, ownPlayer(game), meant.place) ? { does: texts.carried.alreadyWorn, isIdle: true } : { does: texts.carried.use.wear };
+      },
+      send() {
+        const place = cursor.meant()?.place;
+        if (place) mover.send(place);
+      },
       reveal: (item) => cursor.select([...pockets.spots, ...wear.map(({ spot }) => spot)].find((spot) => spot.item() === item)?.key ?? null),
     },
     showCraft,
@@ -178,7 +192,7 @@ export function createBagPage(game: GameHandle, { hands, mover, memory, guide, n
     if (!isShown()) return;
     const at = cursor.at();
     const held = mover.held();
-    const meant = held === null ? cursor.meant() : at;
+    const meant = held === null ? cursor.meant() : cursor.under();
     tag.show(held === null ? { item: meant?.item() ?? null, slot: meant?.slot ?? null } : { item: held, slot: null });
     const { keys } = words;
     const stack = starOf(meant);
@@ -190,7 +204,7 @@ export function createBagPage(game: GameHandle, { hands, mover, memory, guide, n
           : [],
       held !== null,
     );
-    mover.carry(at?.node ?? null);
+    mover.carry((held === null ? at : meant)?.node ?? null);
     for (const reader of [cloth, search]) {
       if (at) reader.setAttribute("aria-activedescendant", at.node.id);
       else reader.removeAttribute("aria-activedescendant");
@@ -237,10 +251,10 @@ export function createBagPage(game: GameHandle, { hands, mover, memory, guide, n
     cursor.select(first?.key ?? null);
   }
   const carryKey = (isHalf: boolean) => {
-    const place = cursor.at()?.place;
-    if (!place) return;
-    if (mover.isCarrying()) mover.put(place);
-    else mover.lift(place, isHalf);
+    const spot = mover.isCarrying() ? cursor.under() : cursor.take();
+    if (!spot?.place) return;
+    if (!mover.isCarrying()) mover.lift(spot.place, isHalf);
+    else if (mover.put(spot.place)) cursor.select(spot.key);
     describe();
   };
 
@@ -250,6 +264,9 @@ export function createBagPage(game: GameHandle, { hands, mover, memory, guide, n
     head: [filled, sortButton],
     open() {
       seen = [];
+      isFresh = true;
+      cursor.rest();
+      cloth.classList.remove("unfound");
       tag.forget();
       mover.setStorage(null);
     },
@@ -259,12 +276,15 @@ export function createBagPage(game: GameHandle, { hands, mover, memory, guide, n
       const query = search.value.trim();
       // Beim Tippen ist immer der erste Treffer gewählt. Nichts davon rückt von der Stelle.
       const hit = query === "" ? undefined : pockets.spots.find(({ item }) => isHit(item(), query));
-      if (hit) cursor.select(hit.key);
+      if (hit) {
+        cursor.select(hit.key);
+        isFresh = false;
+      }
       cloth.classList.toggle("unfound", query !== "" && !hit);
     },
     pointed: (byKeys) => {
       if (byKeys) cursor.rest();
-      return cursor.meant()?.item() ?? null;
+      return mover.held() ?? cursor.meant()?.item() ?? null;
     },
     first({ code, repeat }) {
       if (!mover.isCarrying()) return false;
@@ -277,7 +297,6 @@ export function createBagPage(game: GameHandle, { hands, mover, memory, guide, n
     },
     handleKey({ code, repeat }) {
       if (cursor.step(code)) return true;
-      const at = cursor.at();
       if (code === "KeyO") {
         if (!repeat) sort();
         return true;
@@ -287,9 +306,7 @@ export function createBagPage(game: GameHandle, { hands, mover, memory, guide, n
         return true;
       }
       if (code === "KeyG") {
-        const stack = starOf(cursor.meant());
-        const place = cursor.meant()?.place;
-        if (!repeat && stack && place?.at === "bag") game.dispatch({ type: "starItem", slot: place.slot, item: stack.item, isStarred: stack.isStarred !== true });
+        if (!repeat) mover.star(cursor.meant()?.place ?? null);
         return true;
       }
       if (code === "KeyK") {
@@ -300,7 +317,8 @@ export function createBagPage(game: GameHandle, { hands, mover, memory, guide, n
       if (code === "KeyE" || code === "Enter" || code === "NumpadEnter") {
         // Steht der Fokus auf einem Knopf außerhalb, drückt Enter diesen Knopf.
         if (code !== "KeyE" && document.activeElement instanceof HTMLButtonElement) return false;
-        if (!repeat && at) use(at);
+        const spot = repeat ? null : cursor.take();
+        if (spot) use(spot);
         return true;
       }
       return false;
@@ -320,10 +338,12 @@ export function createBagPage(game: GameHandle, { hands, mover, memory, guide, n
       const { progress } = game.state;
       const now = [player.inventory, crafterOf(game).inventory, known(), news(), memory.now().found, inHarbor, progress.stations, progress.crafted, player.selectedPlaceable, player.hotbar, player.worn, player.fighter?.equipment, player.fighter?.hand, player.fighter?.charges, progress.repairedSluices, progress.openedSluices];
       if (now.every((value, index) => value === seen[index])) return;
-      const isFirst = seen.length === 0 && search.value.trim() === "";
       seen = now;
       draw(player);
-      if (isFirst) begin();
+      if (isFresh && search.value.trim() === "") {
+        begin();
+        isFresh = false;
+      }
       showAlmost();
       tag.refresh(inHarbor);
       describe();

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { ItemDef, ItemPlace, SlotStack } from "../contracts";
 import { createSoloSession } from "../core/soloSession";
 import { loadWorld } from "../engine/content";
-import { accepts, halfOf, keyOf, nearStorages, sending, sentTo, stackIn, wornPlace } from "./stowing";
+import { accepts, halfOf, holdsAll, isSpare, keyOf, nearStorages, sending, sentTo, stackIn, timesFitting, toBar, wornPlace, wouldStore } from "./stowing";
 import { ownPlayer } from "./views";
 
 const content = loadWorld();
@@ -11,6 +11,8 @@ const bag = (slot: number): ItemPlace => ({ at: "bag", slot });
 const chest = (slot: number): ItemPlace => ({ at: "storage", storage: "t", slot });
 const load = (item: string, count = 1, from = bag(0)) => ({ item, count, from });
 const stack = (item: string, count: number): SlotStack => ({ item, count });
+/** Lauter volle Fächer, `free` bleiben übrig. */
+const crammed = (free: number) => Array.from({ length: (content.tuning.bag?.slots ?? 0) - free }, () => stack("bucket", 1));
 
 describe("Was wohin passt", () => {
   it("nimmt ein leeres Fach alles, auch die Hälfte", () => {
@@ -73,6 +75,68 @@ describe("Plätze", () => {
   it("findet nur Truhen in Reichweite", () => {
     const { x, y } = start.position;
     const at = (id: string, dx: number) => ({ id, kind: "storage" as const, item: "chest", x: Math.floor(x) + dx, y: Math.floor(y), inventory: { counts: {} } });
-    expect(nearStorages({ placed: [at("nah", 1), at("fern", 40)] }, start, content.tuning.player).map(({ id }) => id)).toEqual(["nah"]);
+    const near = (isSolid: boolean) => nearStorages(content, { placed: [at("nah", 2), at("fern", 40)] }, { isSolid: () => isSolid }, start).map(({ id }) => id);
+    // Hinter einer Wand kommt man nicht heran, auch wenn sie nah ist.
+    expect([near(false), near(true)]).toEqual([["nah"], []]);
+  });
+});
+
+describe("Von der Truhe auf die Schnellleiste", () => {
+  const empty = { ...start, inventory: { counts: {}, slots: [null, null] } };
+  it("kommt das Ding zuerst in die Tasche", () => {
+    expect(toBar(content, empty, load("algae-soup", 2, chest(4)), 4)).toMatchObject([
+      { type: "sendItem", from: chest(4), to: { at: "bag" }, item: "algae-soup", count: 2 },
+      { type: "arrangeHotbar", hotbar: { places: [null, "algae-soup", null, null, null, null] } },
+    ]);
+  });
+  it("lässt sich auch eine Waffe gleich tragen", () => {
+    expect(toBar(content, empty, load("boat-hook", 1, chest(4)), 1)).toMatchObject([{ type: "sendItem" }, { type: "equip", item: "boat-hook" }]);
+  });
+  it("bleibt der Platz, wie er war, wenn die Tasche voll ist", () => {
+    const full = { ...start, inventory: { counts: {}, slots: crammed(0) } };
+    expect(toBar(content, full, load("algae-soup", 2, chest(4)), 4).map(({ type }) => type)).toEqual(["sendItem"]);
+  });
+  it("geht nichts, was dort nicht hingehört", () => {
+    expect(toBar(content, empty, load("driftwood", 2, chest(4)), 4)).toEqual([]);
+  });
+});
+
+describe("Was man schon trägt", () => {
+  const dressed = { ...start, worn: { head: "sailcloth-cap" }, inventory: { counts: {}, slots: [stack("sailcloth-cap", 1), { ...stack("sailcloth-cap", 1), piece: { upgrades: 1 } }], aside: [stack("sailcloth-cap", 1)] } } as typeof start;
+  const head: ItemPlace = { at: "worn", slot: "head" };
+  it("tauscht man nicht gegen dasselbe Stück, gegen ein besseres schon", () => {
+    expect([bag(0), bag(1)].map((from) => isSpare(content, dressed, from))).toEqual([true, false]);
+    expect([bag(0), bag(1)].map((from) => sending(content, dressed, load("sailcloth-cap", 1, from), null).length)).toEqual([0, 1]);
+    expect([bag(0), bag(1)].map((from) => accepts(content, load("sailcloth-cap", 1, from), 1, head, stackIn(dressed, null, head), stackIn(dressed, null, from)?.piece))).toEqual([false, true]);
+  });
+});
+
+describe("Was in eine Truhe passt", () => {
+  const filledWith = (...slots: (SlotStack | null)[]) => ({ id: "t", item: "chest", kind: "storage" as const, x: 0, y: 0, inventory: { counts: Object.fromEntries(slots.flatMap((each) => (each ? [[each.item, each.count]] : []))), slots } });
+  it("zählt alle Stapel zusammen, und was getauscht wird, macht Platz", () => {
+    const walls = [stack("limestone-wall", 20), stack("limestone-wall", 3)];
+    expect(holdsAll(content, filledWith(null, null), 0, walls)).toBe(true);
+    expect(holdsAll(content, filledWith(null, stack("driftwood", 20)), 0, walls)).toBe(false);
+    expect(holdsAll(content, filledWith(null, stack("driftwood", 20)), 1, walls)).toBe(true);
+  });
+  it("gehört hinein, was sie schon kennt, aber nichts mit Stern und nichts in der Hand", () => {
+    const carrying = (...slots: SlotStack[]) => ({ ...start, fighter: start.fighter && { ...start.fighter, equipment: { ...start.fighter.equipment, melee: "boat-hook" } }, inventory: { counts: {}, slots } });
+    const known = filledWith(stack("driftwood", 20), stack("pickaxe", 1), stack("boat-hook", 1));
+    const does = (each: SlotStack) => wouldStore(content, carrying(each), known);
+    expect([stack("driftwood", 2), { ...stack("driftwood", 2), isStarred: true }, stack("limestone", 2), stack("pickaxe", 1), stack("boat-hook", 1)].map(does)).toEqual([true, false, false, false, false]);
+  });
+});
+
+describe("Mehrmals craften", () => {
+  const ladder = { id: "l", station: "anywhere" as const, cost: [{ item: "driftwood", count: 1 }], result: { item: "ladder", count: 2 } };
+  const carrying = (...own: (SlotStack | null)[]) => {
+    const slots = [...own, ...crammed(own.length)];
+    return { ...start, inventory: { counts: Object.fromEntries(slots.flatMap((each) => (each ? [[each.item, each.count]] : []))), slots } };
+  };
+  it("geht nur so oft, wie die Leitern hineinpassen", () => {
+    expect(timesFitting(content, carrying(stack("driftwood", 20), null), ladder, 20)).toBe(10);
+  });
+  it("macht Platz, was dabei verbraucht ist", () => {
+    expect(timesFitting(content, carrying(stack("driftwood", 11), null), ladder, 11)).toBe(11);
   });
 });

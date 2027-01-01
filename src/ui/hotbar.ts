@@ -9,6 +9,7 @@ import type { Hands } from "./hands";
 import { drawMouse } from "./pixels";
 import { clear, FIXED, itemAt, placeOf, PLACES, put, settled, shift, takes } from "./places";
 import { drawPlace } from "./signs";
+import { holding, toBar, type Load } from "./stowing";
 import type { Tooltip } from "./tooltip";
 import { countOf, itemDef, itemName, ownPlayer } from "./views";
 
@@ -29,8 +30,8 @@ export interface Hotbar {
   /** Von hier lässt sich etwas wegziehen, auf die Leiste oder auf einen Teil, den `addZone` kennt. */
   attachDrag(source: HTMLElement, cargo: (isHalf: boolean) => Cargo | null): void;
   addZone(zone: DropZone): void;
-  /** Legt ein Ding auf einen Platz. Liefert `false`, wenn es dort nicht hingehört oder schon liegt. */
-  put(item: ItemId, place: number): boolean;
+  /** Legt ein Ding auf einen Platz. Liefert `false`, wenn es dort nicht hingehört oder schon liegt. `load`: Wo es herkommt, etwa aus einer Truhe. */
+  put(item: ItemId, place: number, load?: Load | null): boolean;
   /** Nimmt ein Ding von der Leiste. Liefert `false`, wenn es dort nicht oder fest liegt. */
   clear(item: ItemId): boolean;
   /** Der Platz unter der Maus, ab 0. `null`: Sie ist nicht auf der Leiste. */
@@ -53,6 +54,9 @@ interface Slot {
 const WORN = ["melee", "ranged", "gadget"] as const;
 /** So viele Rechenschritte bekommt die Spiellogik, Neues einzuordnen, bevor die Leiste noch einmal fragt. */
 const PATIENCE = 30;
+
+/** Was an der Maus hängt und aus einem Fach kommt. */
+const loaded = ({ item, count, from }: Cargo): Load | null => from && { item, count, from };
 
 /** Volle und leere Tropfen. Eine Zahl müsste man lesen, die sieht man. */
 const drops = (full: number, total: number) => Array.from({ length: total }, (_, index) => el("i", index < full ? "drop full" : "drop"));
@@ -175,29 +179,32 @@ export function createHotbar(game: GameHandle, tooltip: Tooltip, hands: Hands, n
     for (const command of commands) game.dispatch(command);
     return commands.length > 0;
   };
+  const putCommands = (item: ItemId, place: number, load: Load | null) => (load ? toBar(content, ownPlayer(game), load, place) : put(content, ownPlayer(game), item, place));
   const drags = createDrags((item) => drawItem(itemDef(content, item)));
   drags.addZone({
-    over({ item }, target) {
+    over(cargo, target) {
       tooltip.hide();
+      const load = loaded(cargo);
+      const owner = load ? holding(ownPlayer(game), load) : ownPlayer(game);
       const over = placeUnder(target);
       numbered.forEach(({ node: slot }, place) => {
-        const isFitting = takes(content, ownPlayer(game), item, place);
+        const isFitting = takes(content, owner, cargo.item, place);
         slot.classList.toggle("takes", isFitting);
         slot.classList.toggle("refuses", !isFitting);
         slot.classList.toggle("over", isFitting && place === over);
       });
       return null;
     },
-    drop({ item, bar }, target) {
+    drop(cargo, target) {
+      const { item, bar } = cargo;
       const to = placeUnder(target);
       const player = ownPlayer(game);
       if (to < 0) {
-        // Daneben auf der Leiste ist kein Wegwerfen, nur verfehlt.
-        if (bar !== null && !node.contains(target)) order(clear(player, bar));
-        return bar !== null || node.contains(target);
+        // Daneben auf der Leiste ist kein Wegwerfen, nur verfehlt, und außerhalb des Fensters auch.
+        return node.contains(target);
       }
       const slot = numbered[to]?.node;
-      if (order(bar === null ? put(content, player, item, to) : shift(content, player, bar, to)) && slot) replay(slot, "landed");
+      if (order(bar === null ? putCommands(item, to, loaded(cargo)) : shift(content, player, bar, to)) && slot) replay(slot, "landed");
       return true;
     },
     end() {
@@ -343,9 +350,9 @@ export function createHotbar(game: GameHandle, tooltip: Tooltip, hands: Hands, n
     eat,
     attachDrag: drags.attach,
     addZone: drags.addZone,
-    put: (item, place) => {
+    put: (item, place, load = null) => {
       const slot = numbered[place]?.node;
-      const isPut = order(put(content, ownPlayer(game), item, place));
+      const isPut = order(putCommands(item, place, load));
       if (isPut && slot) replay(slot, "landed");
       return isPut;
     },

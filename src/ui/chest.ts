@@ -9,10 +9,11 @@ import { button, dropFocus, el, keepConfirmKeys, onTap, replay } from "./dom";
 import { createFinder } from "./finder";
 import type { Guide } from "./guide";
 import type { Hands } from "./hands";
+import type { Hotbar } from "./hotbar";
 import type { Mover } from "./mover";
-import { createCursor, createPockets, showFilled, unroll } from "./pouch";
+import { createCursor, createPockets, showFilled, unroll, type Spot } from "./pouch";
 import { finds, groupOfItem } from "./recipes";
-import { countIn, nearStorages } from "./stowing";
+import { countIn, nearStorages, wouldStore } from "./stowing";
 import { createTag, type ShowCraft } from "./tag";
 import type { Tooltip } from "./tooltip";
 import { countOf, isBeside, itemName, ownPlayer } from "./views";
@@ -37,6 +38,7 @@ export interface ChestWindow {
 export interface ChestOptions {
   readonly tooltip: Tooltip;
   readonly hands: Hands;
+  readonly hotbar: Hotbar;
   readonly mover: Mover;
   readonly guide: Guide;
   /** Führt vom Anhänger zum Rezept. */
@@ -56,11 +58,13 @@ const keyed = (className: string, text: string, key: string, run: () => void) =>
 };
 
 /** Eine Truhe: links ihr Holz mit allem darin, rechts das Tuch mit dem, was man dabeihat. Das Spiel läuft weiter. */
-export function createChest(game: GameHandle, { tooltip, hands, mover, guide, showCraft, onToggle, release, say, locate }: ChestOptions): ChestWindow {
+export function createChest(game: GameHandle, { tooltip, hands, hotbar, mover, guide, showCraft, onToggle, release, say, locate }: ChestOptions): ChestWindow {
   const { content, localPlayer } = game;
   const words = texts.chest;
   let open: PlacedId | null = null;
   let seen: readonly unknown[] = [];
+  /** Eben aufgegangen, gewählt ist noch nichts. */
+  let isFresh = false;
 
   const storage = () => game.state.placed?.find((thing): thing is StorageState => thing.id === open && thing.kind === "storage");
 
@@ -79,8 +83,20 @@ export function createChest(game: GameHandle, { tooltip, hands, mover, guide, sh
     const text = name.value.trim();
     if (now && ((now.name ?? "") !== text || (now.color ?? STORAGE_COLORS[0]) !== color)) game.dispatch({ type: "labelStorage", storage: now.id, name: text, color });
   };
-  name.addEventListener("blur", () => label());
+  name.addEventListener("blur", () => {
+    name.readOnly = false;
+    label();
+  });
+  name.addEventListener("pointerdown", () => void (name.readOnly = false));
   name.addEventListener("keydown", (event) => {
+    // Mit N ist man erst nur darauf. Geschrieben wird nach Enter, bis dahin geht N weiter zu den Farben.
+    if (name.readOnly) {
+      if (event.key !== "Enter") return;
+      event.preventDefault();
+      event.stopPropagation();
+      name.readOnly = false;
+      return name.select();
+    }
     // Was hier getippt wird, ist Text und bewegt niemanden.
     event.stopPropagation();
     if (event.isComposing) return;
@@ -105,44 +121,75 @@ export function createChest(game: GameHandle, { tooltip, hands, mover, guide, sh
 
   const cursor = createCursor({
     changed: () => describe(),
-    picked: ({ place }) => place && mover.put(place),
-    twice: ({ place }) => place && mover.send(place),
+    picked: ({ place }) => place !== null && mover.put(place),
+    twice: (spot) => act(spot),
     shifted: ({ place }) => place && mover.send(place),
     right: ({ place }) => place && mover.send(place, true),
   });
   const wood = createPockets(content, mover, "truhe", 0, drawWood, (slot) => ({ at: "storage", storage: open ?? "", slot }));
   const bag = createPockets(content, mover, "dabei", 0, (slots) => drawCloth(slots, false), (slot) => ({ at: "bag", slot }));
+  /** Auf die andere Seite. Was nicht in die Truhe darf, nimmt man in die Hand. */
+  function act({ place, item }: Spot): void {
+    const thing = item();
+    if (place && thing !== null && !mover.send(place)) tag.use(thing);
+  }
   const isInside = () => cursor.at()?.place?.at === "storage";
 
   /* ---- Knöpfe ---- */
 
-  const storeSame = () => void (open !== null && game.dispatch({ type: "storeMatching", storage: open }));
+  function storeSame(): void {
+    asked = 0;
+    if (open !== null) game.dispatch({ type: "storeMatching", storage: open });
+  }
   /** Jede Truhe in Reichweite nimmt, was sie schon kennt. */
-  const near = () => nearStorages(game.state, ownPlayer(game), content.tuning.player);
+  const near = () => nearStorages(content, game.state, game.world, ownPlayer(game));
   function storeNear(): void {
-    const { slots = [] } = ownPlayer(game).inventory;
-    const wanted = near().filter(({ inventory }) => slots.some((stack) => stack && !stack.isStarred && countOf(inventory, stack.item) > 0));
+    const wanted = near().filter((each) => wouldStore(content, ownPlayer(game), each));
     if (wanted.length === 0) return say(words.nothingSame);
     allSince = game.state.tick;
+    asked = wanted.length;
+    answered = 0;
+    refused = [];
     for (const { id } of wanted) game.dispatch({ type: "storeMatching", storage: id });
   }
-  /** Hat die erste Truhe schon alles genommen, sagt die nächste ab. Das ist keine Nachricht. */
   let allSince = -Infinity;
+  let asked = 0;
+  let answered = 0;
+  let refused: CommandFailure[] = [];
+  const isForAll = () => asked > 0 && game.state.tick - allSince < ANSWERED;
+  /** Haben alle Truhen geantwortet, steht fest, ob etwas liegen geblieben ist. Die Absage einer einzelnen ist keine Nachricht. */
+  function tally(reason: CommandFailure | null): void {
+    answered++;
+    if (reason !== null) refused.push(reason);
+    if (answered < asked) return;
+    asked = 0;
+    const isLeft = near().some((each) => wouldStore(content, ownPlayer(game), each));
+    if (!isLeft && refused.length < answered) return;
+    const other = refused.find((each) => each !== "missingItems") ?? (isLeft ? "noSpace" : "missingItems");
+    complain(nearButton, other);
+  }
+  function complain(asker: HTMLElement, reason: CommandFailure): void {
+    replay(asker, "nod");
+    say(reason === "missingItems" ? words.nothingSame : texts.notes[reason]);
+  }
   function takeAll(): void {
     const id = open;
     const now = storage();
     if (id === null || !now) return;
     (now.inventory.slots ?? []).forEach((stack, slot) => stack && game.dispatch({ type: "sendItem", from: { at: "storage", storage: id, slot }, to: { at: "bag" }, item: stack.item, count: stack.count }));
   }
-  function sort(): void {
+  function sort(isChest: boolean): void {
     mover.cancel();
-    if (open !== null) game.dispatch({ type: "sortItems", in: isInside() ? { at: "storage", storage: open } : { at: "bag" } });
+    if (open !== null) game.dispatch({ type: "sortItems", in: isChest ? { at: "storage", storage: open } : { at: "bag" } });
   }
   const { keys } = words;
   const sameButton = keyed("on-wood", words.same, keys.same, storeSame);
   const takeButton = keyed("on-wood", words.takeAll, keys.takeAll, takeAll);
   const nearButton = keyed("on-cloth near hidden", words.near, keys.near, storeNear);
-  const sortButton = keyed("on-cloth", texts.pockets.sort, texts.pockets.keys.sort, sort);
+  const sortBag = keyed("on-cloth sorts", texts.pockets.sort, texts.pockets.keys.sort, () => sort(false));
+  const sortChest = keyed("on-wood sorts", texts.pockets.sort, texts.pockets.keys.sort, () => sort(true));
+  // Auf schmalem Holz steht dort nur die Taste.
+  tooltip.attach(sortChest, () => [el("strong", "", texts.pockets.sort)]);
   const inside = el("span", "filled");
   const filled = el("span", "filled");
 
@@ -156,6 +203,7 @@ export function createChest(game: GameHandle, { tooltip, hands, mover, guide, sh
       draw(ownPlayer(game));
       const hit = query === "" ? undefined : [...wood.spots, ...bag.spots].find(({ item }) => isHit(item(), query));
       if (hit) cursor.select(hit.key);
+      list.classList.toggle("unfound", query !== "" && !hit);
     },
     rest: () => list.focus({ preventScroll: true }),
     tab: () => cross(),
@@ -175,12 +223,13 @@ export function createChest(game: GameHandle, { tooltip, hands, mover, guide, sh
         const meant = cursor.meant();
         const item = meant?.item() ?? null;
         if (!meant?.place || item === null) return null;
-        return meant.place.at === "storage" ? words.take : isStorable(content, item) ? words.put : null;
+        return meant.place.at === "storage" ? { does: words.take } : isStorable(content, item) ? { does: words.put } : null;
       },
       send() {
         const place = cursor.meant()?.place;
         if (place) mover.send(place);
       },
+      isAtChest: true,
       reveal: (item) => cursor.select(bag.spots.find((spot) => spot.item() === item)?.key ?? null),
     },
     showCraft,
@@ -189,28 +238,30 @@ export function createChest(game: GameHandle, { tooltip, hands, mover, guide, sh
     if (open === null) return;
     const at = cursor.at();
     const held = mover.held();
-    const meant = held === null ? cursor.meant() : at;
+    const meant = held === null ? cursor.meant() : cursor.under();
     const item = held ?? meant?.item() ?? null;
     tag.show({ item, slot: null });
     const own = texts.pockets;
     const count = item === null ? 0 : countIn(meant?.place?.at === "storage" ? storage()?.inventory : ownPlayer(game).inventory, meant?.place ?? null);
+    const stack = meant?.place?.at === "bag" ? (ownPlayer(game).inventory.slots?.[meant.place.slot] ?? null) : null;
+    list.classList.toggle("inside", isInside());
     tag.tell(
       held !== null
         ? [[own.keys.lift, own.put], [texts.carried.takeOffKey, own.toss], [texts.bag.closeKey, own.back]]
         : item === null
           ? []
-          : [[own.keys.lift, own.lift], ...(count > 1 ? [[own.keys.half, own.half] as const] : [])],
+          : [[own.keys.lift, own.lift], ...(count > 1 ? [[own.keys.half, own.half] as const] : []), ...(stack ? [[own.keys.star, stack.isStarred ? own.unstar : own.star] as const] : [])],
       held !== null,
     );
-    mover.carry(at?.node ?? null);
+    mover.carry((held === null ? at : meant)?.node ?? null);
     if (at) list.setAttribute("aria-activedescendant", at.node.id);
   }
 
   const list = el(
     "div",
     "pair",
-    el("div", "sheet wooden", wood.node, el("div", "plate-name", name, paints), el("div", "sheet-head", inside, takeButton, sameButton)),
-    el("div", "sheet", bag.node, el("strong", "on-roll", texts.carried.title), el("div", "sheet-head", filled, sortButton, finder.node, createCloseButton(close)), nearButton),
+    el("div", "sheet wooden", wood.node, el("div", "plate-name", name, el("kbd", "rename", words.keys.rename), paints), el("div", "sheet-head", inside, takeButton, sameButton, sortChest)),
+    el("div", "sheet", bag.node, el("p", "nothing", texts.carried.nothing), el("strong", "on-roll", texts.carried.title), el("div", "sheet-head", filled, sortBag, finder.node, createCloseButton(close)), nearButton),
   );
   list.tabIndex = -1;
   list.setAttribute("role", "listbox");
@@ -240,10 +291,17 @@ export function createChest(game: GameHandle, { tooltip, hands, mover, guide, sh
     onToggle(false);
   }
 
+  const stopCounting = game.events.on("itemsStored", ({ player }) => {
+    if (player === localPlayer && isForAll()) tally(null);
+  });
   const stopListening = game.events.on("storageOpened", ({ player, storage: id }) => {
       if (player !== localPlayer || open === id) return;
       open = id;
       seen = [];
+      isFresh = true;
+      cursor.rest();
+      finder.input.value = "";
+      list.classList.remove("unfound");
       tag.forget();
       mover.setStorage(id);
       name.value = storage()?.name ?? "";
@@ -272,17 +330,27 @@ export function createChest(game: GameHandle, { tooltip, hands, mover, guide, sh
     cursor.rest();
     cursor.select(to[Math.min(Math.max(0, index), to.length - 1)]?.key ?? null);
   }
+  /** Eine Zahl legt auf die Schnellleiste, wie in der Tasche. Passt es dort nicht hin, nimmt sie den Platz in die Hand. */
+  function lay(place: number): boolean {
+    const pointed = mover.isCarrying() ? null : hotbar.pointed();
+    if (pointed !== null) return hotbar.shift(pointed, place);
+    const load = mover.grasp(cursor.meant()?.place ?? null);
+    mover.cancel();
+    return load !== null && hotbar.put(load.item, place, load);
+  }
   /** N: reihum durch Name, Farben und was am Anhänger zu drücken ist. */
   function nextPart(): void {
     const parts = [name, ...swatches.map((swatch) => swatch.node), ...tag.node.querySelectorAll<HTMLButtonElement>("button:not(.make, .keyed)")].filter((part) => part.checkVisibility());
     const at = parts.findIndex((part) => part === document.activeElement);
-    parts[(at + 1) % parts.length]?.focus();
+    const next = parts[(at + 1) % parts.length];
+    name.readOnly = next === name;
+    next?.focus();
   }
   const carryKey = (isHalf: boolean) => {
-    const place = cursor.at()?.place;
-    if (!place) return;
-    if (mover.isCarrying()) mover.put(place);
-    else mover.lift(place, isHalf);
+    const spot = mover.isCarrying() ? cursor.under() : cursor.take();
+    if (!spot?.place) return;
+    if (!mover.isCarrying()) mover.lift(spot.place, isHalf);
+    else if (mover.put(spot.place)) cursor.select(spot.key);
     describe();
   };
 
@@ -291,9 +359,8 @@ export function createChest(game: GameHandle, { tooltip, hands, mover, guide, sh
     close,
     isOpen: () => open !== null,
     refuse(reason) {
-      if (reason === "missingItems" && game.state.tick - allSince < ANSWERED) return;
-      replay(sameButton, "nod");
-      say(reason === "missingItems" ? words.nothingSame : texts.notes[reason]);
+      if (isForAll()) tally(reason);
+      else complain(sameButton, reason);
     },
     update(player, inHarbor) {
       if (open === null) return;
@@ -305,10 +372,10 @@ export function createChest(game: GameHandle, { tooltip, hands, mover, guide, sh
       tag.walk();
       const next = [now, player.inventory, player.worn, player.fighter?.equipment, inHarbor];
       if (next.every((value, index) => value === seen[index])) return;
-      const isFirst = seen.length === 0 && finder.input.value === "";
       seen = next;
       draw(player);
-      if (isFirst) cursor.select(([...bag.spots, ...wood.spots].find(({ item }) => item() !== null) ?? bag.spots[0])?.key ?? null);
+      if (isFresh) cursor.select(([...bag.spots, ...wood.spots].find(({ item }) => item() !== null) ?? bag.spots[0])?.key ?? null);
+      isFresh = false;
       for (const { color, node: swatch } of swatches) swatch.setAttribute("aria-pressed", String((now.color ?? STORAGE_COLORS[0]) === color));
       tag.refresh(inHarbor);
       describe();
@@ -329,6 +396,8 @@ export function createChest(game: GameHandle, { tooltip, hands, mover, guide, sh
         if (!repeat) run();
         return true;
       };
+      const number = /^(?:Digit|Numpad)([1-9])$/.exec(code)?.[1];
+      if (number) return repeat || lay(Number(number) - 1);
       switch (code) {
         case "Tab":
           return once(cross);
@@ -337,15 +406,15 @@ export function createChest(game: GameHandle, { tooltip, hands, mover, guide, sh
         case "KeyE":
           if (code !== "KeyE" && document.activeElement instanceof HTMLButtonElement) return false;
           return once(() => {
-            const place = cursor.at()?.place;
-            if (mover.isCarrying()) carryKey(false);
-            else if (place) mover.send(place);
+            if (mover.isCarrying()) return carryKey(false);
+            const spot = cursor.take();
+            if (spot) act(spot);
           });
         case "KeyX":
         case "KeyH":
           return once(() => carryKey(code === "KeyH"));
         case "KeyO":
-          return once(sort);
+          return once(() => sort(isInside()));
         case "KeyT":
           return once(takeAll);
         case "KeyV":
@@ -358,20 +427,28 @@ export function createChest(game: GameHandle, { tooltip, hands, mover, guide, sh
             if (item !== null && guide.hasSpot(item)) guide.toggle(item);
           });
         case "KeyN":
-          nextPart();
-          return true;
+          return once(nextPart);
+        case "KeyG":
+          return once(() => mover.star(cursor.meant()?.place ?? null));
         case "KeyR":
           finder.enter();
           return true;
         case "Delete":
         case "Backspace":
-          return mover.isCarrying() && once(() => void mover.toss(null));
+          return once(() => {
+            if (mover.isCarrying()) return void mover.toss(null);
+            const pointed = hotbar.pointed();
+            const item = cursor.meant()?.item() ?? null;
+            if (pointed !== null) hotbar.clearPlace(pointed);
+            else if (item !== null) hotbar.clear(item);
+          });
         default:
           return false;
       }
     },
     destroy() {
       stopListening();
+      stopCounting();
       tag.destroy();
       finder.destroy();
       window.removeEventListener("pointerdown", clickedAway, { capture: true });

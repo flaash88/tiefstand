@@ -208,7 +208,7 @@
     "same": "Gleiches einräumen",
     "near": "In alle nahen Truhen",
     "nothingSame": "Davon hast du nichts dabei.",
-    "keys": { "same": "V", "takeAll": "T", "near": "U" }
+    "keys": { "same": "V", "takeAll": "T", "near": "U", "rename": "Enter" }
   },
   "bag": {
     "close": "Schließen",
@@ -310,6 +310,8 @@
     "air": "Luft",
     "almost": "Fast beisammen",
     "alreadyHeld": "Schon in der Hand",
+    "alreadyWorn": "Trägst du schon",
+    "nothing": "So etwas trägst du nicht mit dir herum.",
     "found": "Zuletzt gefunden",
     "comesFrom": "Zu finden",
     "manages": "Schafft",
@@ -636,7 +638,9 @@
           { "key": "Umschalt + Klick", "does": "Dasselbe mit der Maus" },
           { "key": "Rechtsklick", "does": "Nur die Hälfte" },
           { "key": "X, H", "does": "Aufnehmen, die Hälfte aufnehmen" },
-          { "key": "Entf", "does": "Vor die Füße legen" },
+          { "key": "1 bis 9", "does": "Auf die Leiste legen" },
+          { "key": "Entf", "does": "Von der Leiste nehmen, vor die Füße legen" },
+          { "key": "G", "does": "Stern" },
           { "key": "V", "does": "Gleiches einräumen" },
           { "key": "U", "does": "In alle nahen Truhen" },
           { "key": "T", "does": "Alles nehmen" },

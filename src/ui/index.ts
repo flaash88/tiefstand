@@ -71,7 +71,7 @@ import { wheelLabel } from "./wheel";
 import { countOf, crafterOf, dialogView, itemDef, miningRefusal, miningView, ownPlayer, pricedFor } from "./views";
 
 /** Alles, was einen Klick selbst nimmt. Stick und Knopffläche sind am PC unsichtbar, dort geht die Maus in die Welt. */
-const WINDOWS = "button, .framed, .dialog, .pause, .chart, .rotate, .intro, .chip";
+const WINDOWS = "button, .framed, .cloth, .dialog, .pause, .chart, .rotate, .intro, .chip";
 
 /** Umräumen. */
 const MOVES: ReadonlySet<GameCommand["type"]> = new Set(["moveItem", "sendItem", "dropItem", "starItem"]);
@@ -157,7 +157,7 @@ export const mountUi: MountUi = (root, game, saves, display, sound, locate, worl
   const bag = createBag(game, (isOpen) => sideToggled(isOpen ? bag : null));
   const guide = createGuide(game, memory, () => compass);
   const desk = createDesk(game, { tooltip, hands, hotbar, mover, memory, guide, news, onToggle: (isOpen) => sideToggled(isOpen ? desk : null), release: releaseAll, locate });
-  const chest = createChest(game, { tooltip, hands, mover, guide, showCraft: desk.showCraft, onToggle: (isOpen) => sideToggled(isOpen ? chest : null), release: releaseAll, say: notes.show, locate });
+  const chest = createChest(game, { tooltip, hands, hotbar, mover, guide, showCraft: desk.showCraft, onToggle: (isOpen) => sideToggled(isOpen ? chest : null), release: releaseAll, say: notes.show, locate });
   const sluice = createSluice(game, hud, chalk, notes.show, (isOpen) => sideToggled(isOpen ? sluice : null));
   const radio = createRadio(game, calm, sound);
   const breath = createBreath(game, calm, isTouch, radio.node, locate);
@@ -406,9 +406,11 @@ export const mountUi: MountUi = (root, game, saves, display, sound, locate, worl
       checked = inventory;
       const { slots = [] } = inventory;
       const free = slots.filter((stack) => stack === null).length;
-      // Rechtzeitig, solange noch Platz ist. Wer gerade in der Tasche kramt, sieht es selbst.
-      if (free < spare && free <= FEW && free > 0 && spare > FEW && spare !== Infinity && !isSideOpen()) notes.show(texts.pockets.almostFull);
-      spare = free;
+      // Rechtzeitig, solange noch Platz ist. Mit offenem Fenster liest es niemand, dann kommt es beim nächsten Fund danach.
+      if (!isSideOpen()) {
+        if (free < spare && free <= FEW && free > 0 && spare > FEW && spare !== Infinity) notes.show(texts.pockets.almostFull);
+        spare = free;
+      }
       const first = firstSeen(memory.now(), inventory);
       if (first.length > 0) memory.change({ owned: [...memory.now().owned, ...first] });
     }

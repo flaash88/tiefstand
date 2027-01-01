@@ -1,4 +1,4 @@
-import type { GameHandle, GameState, PlacedId, TileId, TilePos } from "../contracts";
+import type { GameEventMap, GameHandle, GameState, PlacedId, TileId, TilePos } from "../contracts";
 import { createLids } from "../art/things/lids";
 import { placedAt } from "../core/placed";
 import type { Material, SoundName } from "./sounds";
@@ -43,6 +43,12 @@ export function materialOfPlaced(state: GameState, at: TilePos): Material | null
   return thing ? (WOODEN.has(thing.item) ? "wood" : "stone") : null;
 }
 
+/** Wie es klingt, wenn etwas in eine Truhe geht oder herauskommt. `null`: Es blieb auf derselben Seite. */
+export function chestSound({ from, to }: Pick<GameEventMap["itemMoved"], "from" | "to">): { readonly name: SoundName; readonly storage: PlacedId } | null {
+  if (to.at === "storage") return from.at === "storage" && from.storage === to.storage ? null : { name: "chest-store", storage: to.storage };
+  return from.at === "storage" ? { name: "chest-take", storage: from.storage } : null;
+}
+
 const middle = (x: number, y: number) => ({ x: x + 0.5, y: y + 0.5 });
 
 /** Alles, was man selbst gebaut hat und benutzt. Jeder in der Nähe hört es. */
@@ -64,6 +70,10 @@ export function createHomeEars(game: Pick<GameHandle, "events" | "state">, playA
     }),
     events.on("itemsStored", ({ storage }) => atStorage("chest-store", storage)),
     events.on("itemsTaken", ({ storage }) => atStorage("chest-take", storage)),
+    events.on("itemMoved", (moved) => {
+      const sound = chestSound(moved);
+      if (sound) atStorage(sound.name, sound.storage);
+    }),
     events.on("fixtureBuilt", ({ x, y, item }) => {
       const set = FURNITURE[item];
       if (set) playAt(set.name, middle(x, y), { gain: set.gain ?? 1, pitch: set.pitch ?? 1 });

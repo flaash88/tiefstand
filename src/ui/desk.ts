@@ -116,7 +116,10 @@ export function createDesk(game: GameHandle, { tooltip, hands, hotbar, mover, me
     node.classList.toggle("cloth", isBag);
     node.classList.toggle("framed", !isBag);
     node.parentElement?.classList.toggle("cloth-open", isBag);
-    if (isBag) node.parentElement?.classList.remove("desk-left");
+    if (isBag) {
+      node.classList.remove("on-left");
+      node.parentElement?.classList.remove("desk-left");
+    }
     search.placeholder = isBag ? texts.carried.searchFor : texts.desk.searchFor;
     search.setAttribute("aria-label", isBag ? texts.carried.search : texts.desk.search);
     search.setAttribute("aria-controls", pages[next].list.id);
@@ -165,10 +168,10 @@ export function createDesk(game: GameHandle, { tooltip, hands, hotbar, mover, me
     search.value = "";
     byKeys = false;
     node.classList.remove("hidden", "on-left", "raised");
+    // Zuerst gehen andere Fenster zu. Sie räumen dabei dieselben Klassen weg.
+    onToggle(true);
     node.parentElement?.classList.add("desk-open");
     bringUp(next);
-    onToggle(true);
-    // Erst jetzt: Ein anderes Fenster, das dabei zugeht, gibt den Fokus ab.
     pages[tab].list.focus({ preventScroll: true });
   }
   function close(): void {
@@ -222,7 +225,10 @@ export function createDesk(game: GameHandle, { tooltip, hands, hotbar, mover, me
       // Passt es dort nicht hin oder liegt schon da, nimmt die Zahl den Platz in die Hand, wie sonst auch.
       if (place) {
         if (repeat) return true;
-        return held !== null ? hotbar.shift(held, Number(place) - 1) : item !== null && hotbar.put(item, Number(place) - 1);
+        if (held !== null && !mover.isCarrying()) return hotbar.shift(held, Number(place) - 1);
+        // Was man gerade trägt, liegt damit auf der Leiste. Die Hand ist wieder leer.
+        mover.cancel();
+        return item !== null && hotbar.put(item, Number(place) - 1);
       }
       if (code === "Delete" || code === "Backspace") {
         if (repeat) return true;
