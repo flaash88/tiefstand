@@ -16,7 +16,7 @@ const CRACKLES = [0.5, 2.6] as const;
 const CRACKLES_WITHIN = 20;
 
 /** Werkbank und Esse zum Hinstellen. Jeder in der Nähe hört sie, das Feuer auch, wenn niemand arbeitet. */
-export function createBenchEars(game: Pick<GameHandle, "events" | "state" | "content" | "localPlayer">, playAt: PlayAt, random: () => number) {
+export function createBenchEars(game: Pick<GameHandle, "events" | "state" | "content" | "localPlayer">, playAt: PlayAt, random: () => number, isByHand: (player: PlayerId) => boolean) {
   const benchOf = (item: string) => {
     const def = game.content.items.find(({ id }) => id === item);
     return def?.kind === "fixture" ? def.bench : undefined;
@@ -28,9 +28,15 @@ export function createBenchEars(game: Pick<GameHandle, "events" | "state" | "con
     const kind = station && benchKind(station.station);
     if (kind) playAt(`${kind}-${what}`, middleOf(station));
   };
-  /** Wer von Hand arbeitet, hat jeden Schlag schon gehört. */
-  const byHand = new Set<PlayerId>();
-  const done = new Set<PlayerId>();
+  /** Per Knopf gemacht, am nächsten passenden Werkplatz. Wer von Hand arbeitet, hat jeden Schlag schon gehört. */
+  const atWork = (player: PlayerId, needs: StationId | undefined) => {
+    const kind = needs === undefined ? null : benchKind(needs);
+    const own = game.state.players.find(({ id }) => id === player)?.position;
+    if (!kind || !own || isByHand(player)) return;
+    const far = (station: StationState) => Math.hypot(middleOf(station).x - own.x, middleOf(station).y - own.y);
+    const nearest = stations().filter(({ station }) => station === needs).toSorted((one, other) => far(one) - far(other))[0];
+    if (nearest) playAt(`${kind}-work`, middleOf(nearest));
+  };
   const crackleAt = new Map<PlacedId, number>();
 
   const { events } = game;
@@ -42,30 +48,16 @@ export function createBenchEars(game: Pick<GameHandle, "events" | "state" | "con
     }),
     events.on("stationOpened", ({ placed }) => at(placed, "open")),
     events.on("stationUpgraded", ({ placed }) => at(placed, "grown")),
-    events.on("workStarted", ({ player }) => {
-      byHand.add(player);
-      done.delete(player);
-    }),
-    events.on("workStopped", ({ player }) => byHand.delete(player)),
-    events.on("workFinished", ({ player }) => done.add(player)),
     events.on("itemCrafted", ({ player, recipe }) => {
       const def = game.content.recipes.find(({ id }) => id === recipe);
       // `harbor` ohne `needs` heißt: an der Werkbank.
-      const needs = def?.needs ?? (def?.station === "harbor" ? WORKBENCH : undefined);
-      const kind = needs === undefined ? null : benchKind(needs);
-      const own = game.state.players.find(({ id }) => id === player)?.position;
-      if (!kind || !own || byHand.has(player)) return;
-      const far = (station: StationState) => Math.hypot(middleOf(station).x - own.x, middleOf(station).y - own.y);
-      const nearest = stations().filter(({ station }) => station === needs).toSorted((one, other) => far(one) - far(other))[0];
-      if (nearest) playAt(`${kind}-work`, middleOf(nearest));
+      atWork(player, def?.needs ?? (def?.station === "harbor" ? WORKBENCH : undefined));
     }),
+    events.on("itemUpgraded", ({ player, item, upgrades }) => atWork(player, game.content.upgrades?.find((def) => def.item === item && def.step === upgrades)?.needs)),
   ];
 
   return {
     update(): void {
-      // Was im selben Rechenschritt fertig wurde, ist jetzt durch.
-      for (const player of done) byHand.delete(player);
-      done.clear();
       const now = game.state.tick / TICKS_PER_SECOND;
       const forges = stations().filter(({ station }) => benchKind(station) === "forge");
       for (const forge of forges) {

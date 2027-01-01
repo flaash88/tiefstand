@@ -10,6 +10,7 @@ const fixture = (station: string, width: number) => ({ id: `${station}-item`, ki
 const content = {
   items: [fixture("workbench", 2), fixture("forge", 3), fixture("kitchen", 2), { id: "chest", kind: "fixture", sets: "storage" }],
   recipes: [{ id: "hook", station: "harbor" }, { id: "blade", station: "harbor", needs: "forge" }, { id: "ladder", station: "anywhere" }],
+  upgrades: [{ item: "blade", step: 1, needs: "forge" }],
 } as unknown as GameContent;
 const station = (id: string, kind: string, x: number) => ({ id, kind: "station", station: kind, item: `${kind}-item`, x, y: 3, level: 1 });
 
@@ -17,10 +18,12 @@ function workshop(placed: readonly object[] = [station("w", "workbench", 2), sta
   const events = createEventBus();
   let state = { tick: 0, players: [{ id: "a", position: { x: 4, y: 4 } }], placed } as unknown as GameState;
   const heard: [string, number][] = [];
-  const ears = createBenchEars({ events, content, localPlayer: "a", get state() { return state; } }, (name, { x }) => heard.push([name, x]), () => 0.5);
+  const byHand = new Set<string>();
+  const ears = createBenchEars({ events, content, localPlayer: "a", get state() { return state; } }, (name, { x }) => heard.push([name, x]), () => 0.5, (player) => byHand.has(player));
   const emit = <K extends keyof GameEventMap>(name: K, payload: unknown) => events.emit({ name, payload } as unknown as GameEvent);
   return {
     heard,
+    byHand,
     ears,
     emit,
     patch: (next: object) => (state = { ...state, ...next } as GameState),
@@ -58,18 +61,17 @@ describe("Werkbank und Esse klingen", () => {
     expect(w.heard).toEqual([["bench-work", 2], ["forge-work", 7.5]]);
   });
 
-  it("wer selbst geschmiedet hat, hört die Schläge nicht noch einmal, per Knopf danach schon", () => {
+  it("auch eine Aufwertung klingt am Werkplatz, aber wer von Hand arbeitet, hört es nicht noch einmal", () => {
     const w = workshop();
-    const craft = () => w.emit("itemCrafted", { player: "a", recipe: "blade", result: { item: "blade", count: 1 } });
-    w.emit("workStarted", { player: "a", placed: "e" });
-    w.emit("workFinished", { player: "a", isFine: true });
-    craft();
+    const both = () => {
+      w.emit("itemCrafted", { player: "a", recipe: "blade", result: { item: "blade", count: 1 } });
+      w.emit("itemUpgraded", { player: "a", item: "blade", upgrades: 1, isFine: false });
+    };
+    w.byHand.add("a");
+    both();
     expect(w.heard).toEqual([]);
-    w.ears.update();
-    craft();
-    w.emit("workStarted", { player: "a", placed: "e" });
-    w.emit("workStopped", { player: "a", reason: "left" });
-    craft();
+    w.byHand.clear();
+    both();
     expect(w.heard.map(([name]) => name)).toEqual(["forge-work", "forge-work"]);
   });
 

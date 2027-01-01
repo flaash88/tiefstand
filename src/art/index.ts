@@ -7,6 +7,7 @@ import { gadgets } from "./combat/gadgets";
 import { drawLoot } from "./combat/loot";
 import { drawProjectile } from "./combat/projectiles";
 import { drawDanger, drawStranded } from "./combat/stranded";
+import { drawSmithing } from "./forging/smithing";
 import { drawItem } from "./icons";
 import { landscape } from "./landscape";
 import { incoming } from "./combat/incoming";
@@ -71,6 +72,7 @@ function deckAt(x: number, y: number, variant: number): number {
 
 export const art: ArtProvider = {
   drawStation: drawStationPicture,
+  drawSmithing,
   incoming,
   gadgets,
   spoils,
