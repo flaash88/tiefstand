@@ -678,7 +678,7 @@ Eimer, Schwamm und die vier neuen Hilfsmittel bleiben, wie sie sind.
 
 ### Gestrandete
 
-**Schaden** gilt für 100 Leben auf „Normal“. Am Anfang verzeiht das Spiel neun bis zehn Treffer, später mit passender Rüstung sieben bis zehn. Die trockenen Einzelkämpfe der sechs Übungslagen dauern 4 bis 7 Sekunden. Mit Wasser sind schon 2,5 Sekunden in Ordnung. Gegen Große sind 8 bis 15 Sekunden das Ziel.
+**Schaden** gilt für 100 Leben auf „Normal“. Ohne Rüstung und Heilung führt bei der Salzkrabbe der neunte Treffer zur Ohnmacht, beim Spuckseestern der zehnte und beim Kalkigel der achte. Später sind es mit passender Rüstung sieben bis zehn. Die trockenen Einzelkämpfe der sechs Übungslagen dauern 4 bis 7 Sekunden. Mit Wasser sind schon 2,5 Sekunden in Ordnung. Gegen Große sind 8 bis 15 Sekunden das Ziel.
 
 | Stufe | Wer | Leben | Schaden | Kruste | Verhalten | Schwäche | Nass |
 |---|---|---|---|---|---|---|---|

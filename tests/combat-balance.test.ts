@@ -125,11 +125,30 @@ describe("K7: Kampfprobe", () => {
       const seconds = Math.min(duel.fight, duel.withWater?.fight ?? Infinity);
       requireContent(duel.fight >= 3 && seconds <= 7, `${context}: trocken ${duel.fight.toFixed(2)} s, beste Vorbereitung ${seconds.toFixed(2)} s`);
     }
-    const winners = profiles.flatMap(({ name }) => species.map(({ id }) =>
-      duels.filter(({ profile, enemy }) => profile === name && enemy === id).toSorted((a, b) => a.seconds - b.seconds)[0]?.weapon));
-    // Beim reinen Angriff bleiben die drei bisherigen Waffen je einmal vorn.
-    // Den Vorteil des Ruderblatts gegen einen angekündigten Angriff prüft k10-oar.test.ts mit Gegner-KI.
-    expect(new Set(winners)).toEqual(new Set(["boat-hook", "harpoon", "salt-hammer"]));
+  });
+
+  it("gibt jeder Angriffswaffe schon im Riff einen eigenen Vorteil", () => {
+    const basic = profiles[0];
+    const crab = species.find(e => e.id === "salt-crab");
+    if (!crab) throw new Error("Salzkrabbe fehlt");
+    const fastest = (water: Water) => weapons.map(weapon => ({
+      id: weapon.id, seconds: probe(weapon, crab, basic, water).seconds,
+    })).sort((a, b) => a.seconds - b.seconds);
+    for (const [water, winner] of [["none", "salt-hammer"], ["carried", "boat-hook"]] as const) {
+      const [best, next] = fastest(water);
+      expect(best?.id).toBe(winner);
+      expect(best?.seconds).toBeLessThan(next?.seconds ?? 0);
+    }
+    // Freie Schussbahn über eine fünf Felder breite Lücke, keine Kante für den Nahkampf.
+    expect(weapons.filter(w => Math.max(w.light.reach, w.heavy.reach) >= 5).map(w => w.id)).toEqual(["harpoon"]);
+  });
+
+  it("zählt auf Normal ohne Rüstung den Treffer, der die Figur umwirft", () => {
+    const health = tuning.health;
+    expect(health).toBe(100);
+    expect(Object.fromEntries(species.map(e => [e.id, Math.ceil(health / e.attack.damage)]))).toEqual({
+      "salt-crab": 9, "spitting-star": 10, "lime-urchin": 8,
+    });
   });
 
   it("behält schnelle Waffen und halbiert den Schaden an intakter Kruste", () => {
