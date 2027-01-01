@@ -21,6 +21,7 @@ import { isMourning } from "./mourning";
 import { createOpening, createOpeningDesk, MELODY, type Opening, type OpeningPlayer } from "./opening";
 import { OPENING_RECIPES, type OpeningSound } from "./openingSounds";
 import { materialOf, type SoundName } from "./sounds";
+import { createSpoilEars } from "./spoils";
 import { createStage, type Placement, type Sounding, type Stage } from "./stage";
 import { listen, type Surroundings } from "./surroundings";
 import { createRandom, type Samples } from "./synth";
@@ -322,6 +323,7 @@ export const mountAudio: MountAudio = (game) => {
   const loot = createLootEars(game, play);
   const home = createHomeEars(game, playAt);
   const basins = createBasinEars(game, playAt);
+  const spoils = createSpoilEars(game, playAt);
   /** Wie ernst es gerade ist. Danach richtet sich der Rhythmus. */
   const threatOf = (own: PlayerState | undefined): Threat => {
     const isThreatened = game.focusOf(game.localPlayer).isThreatened ?? false;
@@ -575,6 +577,7 @@ export const mountAudio: MountAudio = (game) => {
       boss.stop();
       home.destroy();
       basins.destroy();
+      spoils.destroy();
       void context?.close().catch(() => {});
       context = null;
       stage = null;
