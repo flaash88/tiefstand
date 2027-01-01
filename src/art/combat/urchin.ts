@@ -1,7 +1,7 @@
 import type { StrandedLook, Vec2 } from "../../contracts";
 import { INK } from "../stilprobe/palette";
 import { type Canvas, clamp, hash, mix, noise, pick, type Ramp, smooth } from "../stilprobe/pixels";
-import { at, Beast, DANGER, type Eyes, GLOSS, HURT, lerp, paintEye, paintTuft, point, SALT, TURN } from "./beast";
+import { at, Beast, DANGER, type Eyes, GLOSS, HURT, lerp, paintEye, paintTuft, PALE, point, SALT, TURN } from "./beast";
 import { Body, type Spot } from "./body";
 
 /**
@@ -33,6 +33,13 @@ const SPINES: readonly Place[] = Array.from({ length: 58 }, (_, i) => {
 }).filter(({ x, y, z }) => y * 0.93 + z * 0.3 + x * 0.1 < 0.72);
 const BELLY_AT: Place = { x: 0.1, y: 0.93, z: 0.35 };
 const EYES: readonly Place[] = [{ x: 0.28, y: -0.1, z: 0.95 }, { x: 0.88, y: -0.1, z: 0.46 }];
+
+/** Hier fehlen Stacheln: oben hinten, wo man es am Umriss sieht. */
+const GAP: Place = { x: -0.5, y: -0.82, z: 0.28 };
+/** Der eine lange, blasse Stachel. */
+const PALE_SPINE: Place = { x: 0.42, y: -0.86, z: 0.29 };
+/** Der Sprung läuft von oben zwischen den Augen vorbei nach hinten. */
+const CRACK: readonly Place[] = [{ x: 0.1, y: -0.95, z: 0.3 }, { x: -0.22, y: -0.62, z: 0.75 }, { x: -0.02, y: -0.38, z: 0.92 }, { x: -0.42, y: -0.08, z: 0.9 }, { x: -0.3, y: 0.28, z: 0.91 }];
 
 interface Pose {
   readonly center: Vec2;
@@ -108,6 +115,8 @@ interface Skin {
   readonly crust: StrandedLook["crust"];
   readonly wet: boolean;
   readonly hurt: boolean;
+  /** Woran man genau diesen wiedererkennt. */
+  readonly mark: string | undefined;
 }
 
 /** Wie dick das Salz hier liegt, 0 bis 1. Am Bauch haftet keines. */
@@ -121,6 +130,14 @@ function saltAt(crust: Skin["crust"], { x, y, z }: Place): number {
 const turnBack = (roll: number, x: number, y: number, z: number): Place => ({ x: x * Math.cos(roll) + y * Math.sin(roll), y: y * Math.cos(roll) - x * Math.sin(roll), z });
 const turn = (roll: number, { x, y, z }: Place): Place => ({ x: x * Math.cos(roll) - y * Math.sin(roll), y: x * Math.sin(roll) + y * Math.cos(roll), z });
 const facing = (a: Place, b: Place) => a.x * b.x + a.y * b.y + a.z * b.z;
+/** Abstand zum Sprung auf der Kugel. */
+const fromCrack = (spot: Place) =>
+  CRACK.slice(1).reduce((near, end, i) => {
+    const start = CRACK[i] ?? end;
+    const [dx, dy, dz] = [end.x - start.x, end.y - start.y, end.z - start.z];
+    const t = clamp(((spot.x - start.x) * dx + (spot.y - start.y) * dy + (spot.z - start.z) * dz) / (dx * dx + dy * dy + dz * dz));
+    return Math.min(near, Math.hypot(spot.x - start.x - dx * t, spot.y - start.y - dy * t, spot.z - start.z - dz * t));
+  }, 9);
 
 function ballColor(skin: Skin, { center, roll }: Pose, { x, y, level }: Spot): number {
   const [nx, ny] = [clamp((x - center.x) / RADIUS, -1, 1), clamp((y - center.y) / RADIUS, -1, 1)];
@@ -140,7 +157,12 @@ function ballColor(skin: Skin, { center, roll }: Pose, { x, y, level }: Spot): n
       color = isCrack ? (skin.shell[0] ?? 0) : pick(SALT, level * 0.8 + 0.18, x, y, 0.25);
     }
   }
-  if (skin.wet && level > 0.95) color = GLOSS;
+  if (skin.mark === "missing-spine" && facing(spot, GAP) > 0.86) color = pick(PALE, 0.25 + level * 0.6, x, y, 0.15);
+  if (skin.mark === "crack") {
+    const away = fromCrack(spot);
+    if (away < 0.2) color = away < 0.09 ? INK : pick(PALE, 0.3 + level * 0.6, x, y, 0.15);
+  }
+  if (skin.wet && level > 0.95 && skin.mark !== "missing-spine") color = GLOSS;
   return skin.hurt ? mix(color, HURT, 0.55) : color;
 }
 
@@ -163,11 +185,15 @@ function paintBelly(canvas: Canvas, { hurt }: Skin, { center, roll }: Pose, amou
 function paintSpines(canvas: Canvas, skin: Skin, { center, roll, spines, droop, sweep }: Pose, inFront: boolean): void {
   const all = SPINES.map((spine) => ({ spine, now: turn(roll, spine) })).filter(({ now }) => now.z >= 0 === inFront);
   for (const { spine, now } of all.toSorted((a, b) => a.now.z - b.now.z)) {
+    if (skin.mark === "missing-spine" && facing(spine, GAP) > 0.72) continue;
+    if (skin.mark === "crack" && fromCrack(spine) < 0.34) continue;
+    // Auf der hinteren Hälfte sind sie abgebrochen, kurz und mit hellen Enden.
+    const isBroken = skin.mark === "broken-spines" && spine.x < -0.05;
     const root = at(center.x + now.x * RADIUS * 0.9, center.y + now.y * RADIUS * 0.9);
     const flat = Math.hypot(now.x, now.y);
     const salt = saltAt(skin.crust, spine);
     // Mit Salz verklebt sind sie kürzer und stumpf, daran sieht man die Kruste schon am Umriss.
-    const length = spines * (0.45 + 0.55 * flat) * (salt > 0.5 ? 0.72 : 1) * (0.86 + 0.28 * hash(Math.round(spine.x * 50), Math.round(spine.y * 50), 933));
+    const length = spines * (0.45 + 0.55 * flat) * (salt > 0.5 ? 0.72 : 1) * (0.86 + 0.28 * hash(Math.round(spine.x * 50), Math.round(spine.y * 50), 933)) * (isBroken ? 0.42 : 1);
     const angle = Math.atan2(now.y, now.x) + sweep;
     const bend = at(Math.cos(angle) * length, Math.sin(angle) * length + droop * 3.2);
     const tip = at(root.x + bend.x, Math.min(-1, root.y + bend.y));
@@ -175,6 +201,11 @@ function paintSpines(canvas: Canvas, skin: Skin, { center, roll, spines, droop, 
     const shade = inFront ? 0 : 0.4;
     const tint = (color: number) => (skin.hurt ? mix(color, HURT, 0.45) : mix(color, INK, shade));
     const middle = at(lerp(root.x, tip.x, 0.55), lerp(root.y, tip.y, 0.55));
+    if (isBroken) {
+      canvas.line(root.x, root.y, tip.x, tip.y, tint(pick(skin.shell, lit * 0.8, root.x, root.y, 0.2)), 2);
+      canvas.rect(Math.round(tip.x) - 1, Math.round(tip.y) - 1, 2, 2, tint(PALE[3] ?? 0));
+      continue;
+    }
     if (salt > 0.5) {
       canvas.line(root.x, root.y, tip.x, tip.y, tint(pick(SALT, lit * 0.7 + 0.1, tip.x, tip.y, 0.2)), 2);
       canvas.set(tip.x, tip.y, tint(SALT[4] ?? 0));
@@ -183,6 +214,19 @@ function paintSpines(canvas: Canvas, skin: Skin, { center, roll, spines, droop, 
     canvas.line(root.x, root.y, middle.x, middle.y, tint(pick(skin.shell, lit * 0.7, root.x, root.y, 0.2)), 2);
     canvas.line(middle.x, middle.y, tip.x, tip.y, tint(pick(skin.shell, 0.45 + lit * 0.5, tip.x, tip.y, 0.2)));
   }
+}
+
+/** Dick, blass und viel länger als die anderen. An ihm hält kein Salz. */
+function paintPaleSpine(canvas: Canvas, { hurt }: Skin, { center, roll, spines, droop, sweep }: Pose): void {
+  const now = turn(roll, PALE_SPINE);
+  const root = at(center.x + now.x * RADIUS * 0.8, center.y + now.y * RADIUS * 0.8);
+  const angle = Math.atan2(now.y, now.x) + sweep * 0.6;
+  const length = Math.min(15, spines * 0.7 + 7);
+  const tip = at(root.x + Math.cos(angle) * length, Math.min(-1, root.y + Math.sin(angle) * length + droop * 2));
+  new Body().limb(root, tip, 1.7, 0.8).paint(canvas, ({ x, y, level }) => {
+    const color = pick(PALE, 0.3 + level * 0.65, x, y, 0.1);
+    return hurt ? mix(color, HURT, 0.45) : color;
+  }, 0.4);
 }
 
 /** Schlieren hinter der rollenden Kugel und ein Kranz, der sich mitdreht. */
@@ -206,13 +250,14 @@ function drawFrame(look: StrandedLook, t: number): Beast {
   const { rescued, hurt } = look;
   const wet = look.wet || rescued;
   const crust = rescued ? "none" : look.crust;
-  const skin: Skin = { shell: wet ? WET : DRY, crust, wet, hurt };
+  const skin: Skin = { shell: wet ? WET : DRY, crust, wet, hurt, mark: look.mark };
   const posed = poseOf(look, t);
   const pose: Pose = hurt ? { ...posed, center: at(posed.center.x - 2, posed.center.y), squash: posed.squash + 0.1, eyes: posed.eyes === "tucked" ? "tucked" : "shut" } : posed;
   const { center, roll, squash } = pose;
   paintSpines(canvas, skin, pose, false);
   new Body().dome(center, RADIUS * (1 + squash), RADIUS * (1 - squash), 0).paint(canvas, (spot) => ballColor(skin, pose, spot), 0.4);
   paintSpines(canvas, skin, pose, true);
+  if (look.mark === "pale-spine") paintPaleSpine(canvas, skin, pose);
   if (rescued) paintTuft(canvas, [-4, 0, 4].map((x) => at(center.x + x, center.y - RADIUS - 2)), t);
   if ((pose.belly ?? 0) > 0.3) paintBelly(canvas, skin, pose, pose.belly ?? 0);
   if (pose.eyes !== "tucked") {
