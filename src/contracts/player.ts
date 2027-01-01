@@ -1,5 +1,6 @@
 import type { ActorId } from "./actors";
 import type { BossFocus } from "./boss";
+import type { Outfit, WornState } from "./clothing";
 import type { FighterState } from "./combat";
 import type { ItemDef } from "./content";
 import type { InputFrame } from "./input";
@@ -91,6 +92,8 @@ export interface PlayerState {
   readonly blackout?: Blackout | null;
   /** Fehlt in Ständen aus der Zeit davor: volles Leben, nichts ausgerüstet, Werkzeug in der Hand. */
   readonly fighter?: FighterState;
+  /** Fehlt es, hat der Spieler noch an keinem Platz etwas entschieden. */
+  readonly worn?: WornState;
   /** Rastplatz, an dem die Figur nach einer Ohnmacht aufwacht. Fehlt er oder steht er nicht mehr, ist es der Hafen. */
   readonly restPlace?: PlacedId | null;
   /** Ruht sich gerade an diesem Rastplatz aus und heilt. Jede Bewegung und jeder Treffer beendet es. Fehlt oder `null`: nein. */
@@ -217,6 +220,8 @@ export interface PlayerFocus {
   readonly trajectory?: readonly Vec2[] | null;
   /** Was Hangklemme oder Prallkeil gerade täten. `null`: nichts davon in der Hand, oder hier gibt es nichts zu tun. */
   readonly gadgetPreview?: GadgetPreview | null;
+  /** Was sie gerade anhat, auch im Schlaf. */
+  readonly outfit?: Outfit;
   /** Steht die Figur im Hafen? Dann gehen auch Rezepte mit `station: "harbor"`. */
   readonly inHarbor: boolean;
 }

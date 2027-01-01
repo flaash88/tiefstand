@@ -14,6 +14,8 @@ const fittings = ["limestone-wall", "wood-wall", "door", "railing", "lantern", "
 // Ein Durchgang mit leerer Tasche, ohne nachwachsende oder mehrfach gezählte Funde.
 const beforeSluice = ["ladder", "pickaxe", "air-pouch", "plank-platform", "sluice-bracket"];
 const beforeCombat = ["reef-block", "boat-hook", "salt-hammer", "harpoon", "bucket", "rest-place", "algae-soup"];
+/** Kleidung aus F19 und K14. Jeder braucht seine eigene. */
+const clothes = ["sailcloth-cap", "sailcloth-jacket", "sailcloth-trousers", "sailcloth-boots"];
 const afterCombat = ["ledge-clamp", "deflector-wedge"];
 const futureUses = {
   "venom-sac": "Köder für große Fische braucht Angeln, später Verbesserung in der Esse",
@@ -25,7 +27,7 @@ describe.each(players)("Materialkette im Riff, $mode", ({ ids }) => {
   it("bezahlt jedes Rezept und die Schleuse aus den Funden des richtigen Abschnitts", () => {
     const game = testGame(reef, ids);
     expect(game.counts()).toEqual({});
-    expect(reef.recipes.map(({ id }) => id).toSorted()).toEqual([...beforeSluice, ...beforeCombat, ...afterCombat, ...fittings].toSorted());
+    expect(reef.recipes.map(({ id }) => id).toSorted()).toEqual([...beforeSluice, ...beforeCombat, ...afterCombat, ...fittings, ...clothes].toSorted());
 
     const gathered = new Set<string>();
     const tiles = new Map(reef.tiles.map((tile) => [tile.id, tile]));
@@ -97,6 +99,8 @@ describe.each(players)("Materialkette im Riff, $mode", ({ ids }) => {
     setUp("kitchen");
     for (const id of beforeCombat) craft(id);
     for (const id of fittings) craft(id);
+    for (const id of clothes) craft(id);
+    expect(game.focus().outfit).toMatchObject({ head: "sailcloth-cap", chest: "sailcloth-jacket", legs: "sailcloth-trousers", feet: "sailcloth-boots" });
     // K11 prüft separat, dass die beiden Stücke aus echten Begegnungen kommen.
     game.give("a", { ...game.counts(), "crab-claw": 1, "shell-shard": 1 });
     for (const id of afterCombat) craft(id);
@@ -113,7 +117,7 @@ describe.each(players)("Materialkette im Riff, $mode", ({ ids }) => {
       const storage = game.state().placed?.find(({ kind }) => kind === "storage");
       if (!storage) throw new Error("Die Truhe steht noch nicht im Hafen");
       game.patchPlayer("a", { position: { x: chestTile.x - 0.5, y: harbor.y } });
-      const personal = ["pickaxe", "air-pouch", "boat-hook", "salt-hammer", "harpoon", "bucket"];
+      const personal = ["pickaxe", "air-pouch", "boat-hook", "salt-hammer", "harpoon", "bucket", ...clothes];
       const ingredients = new Set(reef.recipes.filter(({ id: recipe }) => personal.includes(recipe)).flatMap(({ cost }) => cost.map(({ item }) => item)));
       for (const item of ingredients) {
         const count = game.counts()[item] ?? 0;

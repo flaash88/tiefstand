@@ -31,7 +31,7 @@ import type {
 import { costFor } from "../core/crafting";
 import { dangerOf } from "../audio/heartbeat";
 import { visibleChoices } from "../core/dialogs";
-import { bestTool } from "../core/inventory";
+import { airBonusOf } from "../core/clothes";
 import { stockOf } from "../core/storage";
 import { afterLowering } from "../core/water";
 import { createWorld } from "../core/world";
@@ -67,12 +67,13 @@ export interface AirView {
   readonly danger: number;
 }
 
-export function airView({ airSeconds, maxAirSeconds, inventory }: PlayerState, content: GameContent): AirView {
+export function airView(player: PlayerState, content: GameContent): AirView {
+  const { airSeconds, maxAirSeconds } = player;
   const filled = (Math.max(0, airSeconds) / maxAirSeconds) * BUBBLES;
   return {
     visible: airSeconds < maxAirSeconds,
     bubbles: Array.from({ length: BUBBLES }, (_, index) => Math.min(1, Math.max(0, filled - index))),
-    shell: shellOf(bestTool(content, inventory, "airBonusSeconds")),
+    shell: shellOf(airBonusOf(content, player)),
     danger: dangerOf(airSeconds, content.tuning.air.warningSeconds),
   };
 }
@@ -216,7 +217,7 @@ export function pricedFor({ content, state, localPlayer: player }: Pick<GameHand
 }
 
 /** Davon braucht man nur eines: Werkzeug, Waffen und Hilfsmittel. Ein zweites gleiches lehnt die Spiellogik ab. */
-export const isSingle = ({ items }: GameContent, item: ItemId) => items.some(({ id, kind }) => id === item && (kind === "tool" || kind === "weapon" || kind === "gadget"));
+export const isSingle = ({ items }: GameContent, item: ItemId) => items.some(({ id, kind }) => id === item && (kind === "tool" || kind === "weapon" || kind === "gadget" || kind === "clothing"));
 
 export const timesCraftable = ({ cost }: RecipeDef, { inventory }: PlayerState) =>
   Math.min(...cost.map(({ item, count }) => Math.floor(countOf(inventory, item) / count)));

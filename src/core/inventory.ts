@@ -21,7 +21,7 @@ export function payItems(inventory: InventoryState, cost: readonly ItemStack[]):
 }
 
 /** Bester Wert unter den Werkzeugen, die jemand besitzt. */
-export function bestTool(content: GameContent, inventory: InventoryState, value: "miningPower" | "airBonusSeconds"): number {
+export function bestTool(content: GameContent, inventory: InventoryState, value: "miningPower"): number {
   let best = 0;
   for (const item of content.items) {
     if (item.kind === "tool" && countOf(inventory, item.id) > 0) best = Math.max(best, item[value] ?? 0);
