@@ -6,7 +6,8 @@ import { Body, type Spot } from "./body";
 
 /**
  * Der Kalkigel, Blick nach rechts. Eine Kugel voller Stacheln, darunter ein weicher, blasser Bauch. Abzulesen ist alles an den
- * Stacheln: Liegen sie an, ist Ruhe. Stehen sie lang nach allen Seiten, rollt er gleich los. Zeigt er den Bauch, ist er offen.
+ * Stacheln: Liegen sie an, ist Ruhe. Legt er sie nach hinten und kippt zurück, rollt er gleich los. Steht er gerade und stellt sie
+ * ringsum gleich lang auf, sticht er nach beiden Seiten zu. Zeigt er den Bauch, ist er offen.
  */
 
 const DRY: Ramp = [0x101a22, 0x21363f, 0x3d5f66, 0x6d938e, 0xb9d0bb];
@@ -51,17 +52,25 @@ interface Pose {
   /** Schlaff hängen sie, im Rollen legt sie der Schwung nach hinten. */
   readonly droop: number;
   readonly sweep: number;
+  /** So weit kämmt er sie nach hinten oben, 0 bis 1: vorn kurz, hinten lang. */
+  readonly comb?: number;
+  /** Ringsum ein Kranz gleich langer, gerader Stacheln, 0 bis 1. */
+  readonly crown?: number;
   readonly eyes: Eyes | "tucked";
   readonly danger: number;
   readonly glint?: number;
+  /** Hier blitzt es, von der Mitte aus. Nach jeder Seite, die getroffen wird, einmal. */
+  readonly glints?: readonly Vec2[];
   readonly spinning?: boolean;
   /** Der Bauch liegt frei und wölbt sich heraus, 0 bis 1. */
   readonly belly?: number;
 }
 
 const REST: Pose = { center: at(0, -11), roll: 0, squash: 0, spines: 6.5, droop: 0, sweep: 0.25, eyes: "open", danger: 0 };
-/** Aufgestellt: Er hebt sich auf die Spitzen und ist auf einmal doppelt so groß. */
-const BRISTLED: Pose = { center: at(-2, -17), roll: -0.55, squash: 0, spines: 13, droop: 0, sweep: 0, eyes: "tucked", danger: 1 };
+/** Zurückgekippt wie ein Rad, das man aufzieht: vorn fast blank, hinten ein hoher Kamm. So rollt er gleich los. */
+const WOUND: Pose = { center: at(-2, -13.5), roll: -0.7, squash: 0, spines: 11.5, droop: 0, sweep: 0, comb: 1, eyes: "tucked", danger: 1 };
+/** Hoch auf den Spitzen, genau über seinem Platz, nach allen Seiten gleich. So sticht er gleich ringsum zu. */
+const PLANTED: Pose = { center: at(0, -17), roll: 0, squash: 0, spines: 9, droop: 0, sweep: 0, crown: 1, eyes: "wild", danger: 1 };
 /** Vom Aufprall umgekippt, der Bauch liegt frei. */
 const TIPPED: Pose = { center: at(-1, -9), roll: -1.95, squash: 0.08, spines: 6.5, droop: 1, sweep: 0, eyes: "tucked", danger: 0, belly: 1 };
 
@@ -72,6 +81,8 @@ const blend = (a: Pose, b: Pose, t: number): Pose => ({
   spines: lerp(a.spines, b.spines, t),
   droop: lerp(a.droop, b.droop, t),
   sweep: lerp(a.sweep, b.sweep, t),
+  comb: lerp(a.comb ?? 0, b.comb ?? 0, t),
+  crown: lerp(a.crown ?? 0, b.crown ?? 0, t),
   eyes: t < 0.5 ? a.eyes : b.eyes,
   danger: lerp(a.danger, b.danger, t),
   belly: lerp(a.belly ?? 0, b.belly ?? 0, t),
@@ -79,7 +90,7 @@ const blend = (a: Pose, b: Pose, t: number): Pose => ({
 
 const FRAMES = { idle: 12, moving: 8, announce: 14, attack: 8, open: 12, down: 8 } as const;
 
-function poseOf({ phase, moving }: StrandedLook, t: number): Pose {
+function poseOf({ phase, moving, wet, mark }: StrandedLook, t: number): Pose {
   const wave = Math.sin(t * TURN);
   switch (phase) {
     case "idle": {
@@ -88,12 +99,21 @@ function poseOf({ phase, moving }: StrandedLook, t: number): Pose {
       return { ...REST, center: at(0, -11 - breath * 0.6), spines: 6.2 + breath, eyes: t > 0.88 ? "shut" : "open" };
     }
     case "announce": {
-      // Ducken, dann schnellen alle Stacheln heraus. Danach ruckt er rückwärts wie ein Rad, das man aufzieht.
+      // Erst ducken. Ob er rollt oder zusticht, muss man danach ohne Farbe sehen.
       if (t < 0.08) return { ...REST, center: at(0, -10), squash: 0.14, spines: 3.5, eyes: "wild", danger: 0.5 };
-      const up = blend(REST, BRISTLED, smooth(0.02, 0.22, t));
       const shiver = t > 0.22 ? (Math.round(t * FRAMES.announce) % 2 === 0 ? 0.6 : -0.6) : 0;
+      const glint = smooth(0.55, 0.9, t);
+      if (wet) {
+        // Er stemmt sich senkrecht hoch und bleibt stehen. Nur die Stacheln zittern.
+        const up = blend(REST, PLANTED, smooth(0.02, 0.22, t));
+        return { ...up, spines: up.spines + shiver, danger: Math.max(0.6, up.danger), glint, glints: [at(-20, 0), at(20, 0)] };
+      }
+      // Er kippt zurück und ruckt dabei immer weiter nach hinten.
+      const back = blend(REST, WOUND, smooth(0.02, 0.22, t));
       const wound = smooth(0.25, 1, t);
-      return { ...up, center: at(up.center.x - wound * 3 + shiver, up.center.y), roll: up.roll - wound * 0.7, spines: up.spines + shiver * 0.8, danger: Math.max(0.6, up.danger), glint: smooth(0.55, 0.9, t) };
+      // Hinten sind sie ihm abgebrochen, darum kippt er tiefer.
+      const sunk = mark === "broken-spines" ? 3 * smooth(0.02, 0.22, t) : 0;
+      return { ...back, center: at(back.center.x - wound * 2 + shiver, back.center.y + sunk), roll: back.roll - wound * 0.7, spines: back.spines + shiver * 0.8, danger: Math.max(0.6, back.danger), glint, glints: [at(14, 1)] };
     }
     case "attack":
       // Eine ganze Drehung je Durchgang, das passt zu rund vier Feldern Weg.
@@ -181,8 +201,33 @@ function paintBelly(canvas: Canvas, { hurt }: Skin, { center, roll }: Pose, amou
   canvas.set(mouth.x, mouth.y, INK);
 }
 
+/** Dorthin kämmt er die Stacheln beim Zurückkippen. */
+const COMB = { x: 0.75, y: 0.4 };
+/** So viele Stacheln hat der Kranz, von Boden zu Boden. */
+const CROWN = 13;
+
+/** Der Kranz steht gleichmäßig und links wie rechts gleich, damit man sieht: Hier trifft es auf beiden Seiten. */
+function paintCrown(canvas: Canvas, skin: Skin, { center, spines }: Pose, amount: number): void {
+  const tint = (color: number) => (skin.hurt ? mix(color, HURT, 0.45) : color);
+  for (let i = 0; i < CROWN; i++) {
+    const angle = -Math.PI / 2 + ((i - (CROWN - 1) / 2) / (CROWN - 1)) * TURN * 0.74;
+    const spot: Place = { x: Math.cos(angle), y: Math.sin(angle), z: 0 };
+    // Auch hier erkennt man genau diesen wieder.
+    if (skin.mark === "missing-spine" && facing(spot, GAP) > 0.8) continue;
+    const isBroken = skin.mark === "broken-spines" && spot.x < -0.05;
+    // Auf den beiden äußersten steht er.
+    const isFoot = i === 0 || i === CROWN - 1;
+    const length = isFoot ? (-1 - center.y) / spot.y - RADIUS : (spines + 6) * amount * (isBroken ? 0.55 : 1);
+    const [root, tip] = [point(center, angle, RADIUS * 0.8), point(center, angle, RADIUS + length)];
+    const middle = at(lerp(root.x, tip.x, 0.7), Math.min(-1, lerp(root.y, tip.y, 0.7)));
+    canvas.line(root.x, root.y, middle.x, middle.y, tint(skin.shell[2] ?? 0), 2);
+    if (isBroken) canvas.rect(Math.round(tip.x) - 1, Math.min(-2, Math.round(tip.y) - 1), 2, 2, tint(PALE[3] ?? 0));
+    else canvas.line(middle.x, middle.y, tip.x, Math.min(-1, tip.y), tint(skin.shell[4] ?? 0));
+  }
+}
+
 /** Stacheln vor oder hinter der Kugel. */
-function paintSpines(canvas: Canvas, skin: Skin, { center, roll, spines, droop, sweep }: Pose, inFront: boolean): void {
+function paintSpines(canvas: Canvas, skin: Skin, { center, roll, spines, droop, sweep, comb = 0 }: Pose, inFront: boolean): void {
   const all = SPINES.map((spine) => ({ spine, now: turn(roll, spine) })).filter(({ now }) => now.z >= 0 === inFront);
   for (const { spine, now } of all.toSorted((a, b) => a.now.z - b.now.z)) {
     if (skin.mark === "missing-spine" && facing(spine, GAP) > 0.72) continue;
@@ -195,7 +240,7 @@ function paintSpines(canvas: Canvas, skin: Skin, { center, roll, spines, droop, 
     // Mit Salz verklebt sind sie kürzer und stumpf, daran sieht man die Kruste schon am Umriss.
     const length = spines * (0.45 + 0.55 * flat) * (salt > 0.5 ? 0.72 : 1) * (0.86 + 0.28 * hash(Math.round(spine.x * 50), Math.round(spine.y * 50), 933)) * (isBroken ? 0.42 : 1);
     const angle = Math.atan2(now.y, now.x) + sweep;
-    const bend = at(Math.cos(angle) * length, Math.sin(angle) * length + droop * 3.2);
+    const bend = at((Math.cos(angle) - comb * COMB.x) * length, (Math.sin(angle) - comb * COMB.y) * length + droop * 3.2);
     const tip = at(root.x + bend.x, Math.min(-1, root.y + bend.y));
     const lit = clamp(0.62 - 0.3 * now.x * 0.6 - 0.45 * now.y);
     const shade = inFront ? 0 : 0.4;
@@ -255,6 +300,7 @@ function drawFrame(look: StrandedLook, t: number): Beast {
   const pose: Pose = hurt ? { ...posed, center: at(posed.center.x - 2, posed.center.y), squash: posed.squash + 0.1, eyes: posed.eyes === "tucked" ? "tucked" : "shut" } : posed;
   const { center, roll, squash } = pose;
   paintSpines(canvas, skin, pose, false);
+  if (pose.crown) paintCrown(canvas, skin, pose, pose.crown);
   new Body().dome(center, RADIUS * (1 + squash), RADIUS * (1 - squash), 0).paint(canvas, (spot) => ballColor(skin, pose, spot), 0.4);
   paintSpines(canvas, skin, pose, true);
   if (look.mark === "pale-spine") paintPaleSpine(canvas, skin, pose);
@@ -270,7 +316,7 @@ function drawFrame(look: StrandedLook, t: number): Beast {
   if (look.wet && !rescued) beast.drip([at(-9, -9), at(1, -8), at(10, -9)], t);
   beast.outline({ ...look, crust }, BARE, pose.danger);
   if (pose.spinning) paintSpin(glow, pose);
-  if (pose.glint) beast.glint(at(center.x + 9, center.y - 15), pose.glint);
+  for (const { x, y } of pose.glints ?? []) if (pose.glint) beast.glint(at(center.x + x, center.y + y), pose.glint);
   return beast;
 }
 
