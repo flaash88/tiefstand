@@ -5,7 +5,7 @@ import type { ItemId, StationId } from "./world";
 
 /**
  * Hierhin gehört, was man trägt. Zu sehen sind sechs Plätze: `fins` liegt neben `feet` bereit und wechselt sich mit ihm ab, siehe
- * `Outfit`. `light` ist für das Leuchtglas, bis dahin passt dort nichts hinein.
+ * `Outfit`. `light` ist für Leuchtglas und Gürtellaterne.
  */
 export const WORN_SLOTS = ["head", "chest", "legs", "feet", "fins", "air", "light"] as const;
 export type WornSlot = (typeof WORN_SLOTS)[number];
@@ -16,11 +16,11 @@ export interface ClothingFile {
   readonly pieces: readonly (Omit<ClothingDef, "kind"> & { readonly cost: readonly ItemStack[] })[];
 }
 
-/** Jeder hat jedes Teil höchstens einmal. Beim Tragen bleibt es in `inventory`. */
+/** Beim Tragen zählt es weiter zu `inventory`, braucht dort aber kein Fach, siehe `InventoryState.aside`. */
 export interface ClothingDef {
   readonly id: ItemId;
   readonly kind: "clothing";
-  readonly slot: "head" | "chest" | "legs" | "feet" | "fins";
+  readonly slot: Exclude<WornSlot, "air">;
   /** So viele Prozent des Schadens kommen nicht an. Zählt über alle Teile zusammen. */
   readonly protectionPercent: number;
   readonly effect: ClothingEffect;
@@ -38,11 +38,14 @@ export interface ClothingEffect {
   readonly saltStormSightTiles?: number;
   /** So viel Luft weniger kosten Quallen und Muränen. Wirkt, sobald es sie gibt. */
   readonly jellyfishAndMorayAirSavedSeconds?: number;
+  /** Leuchtet an der Figur so viele Felder weit, wie `TileDef.light`. */
+  readonly light?: number;
 }
 
 /**
- * Was der Spieler je Platz entschieden hat. `null`: Er hat dort etwas abgelegt. Fehlt der Eintrag, trägt die Figur von selbst das Beste,
- * das sie dafür hat. Was sie wirklich trägt, sagt `wornAt` in src/core/clothes.ts.
+ * Was die Figur je Platz trägt. Fehlt der Eintrag oder ist er `null`, ist der Platz leer: Von selbst zieht sich nichts an. Das Stück
+ * selbst liegt so lange in `InventoryState.aside`. In Ständen aus der Zeit vor den Fächern hieß ein fehlender Eintrag „das Beste, das sie
+ * dafür hat“, das gleicht das Laden aus.
  */
 export type WornState = Readonly<Partial<Record<WornSlot, ItemId | null>>>;
 

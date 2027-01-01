@@ -455,20 +455,58 @@
     "wordDone": "fertig",
     "full": "Mehr Zeichen passen nicht auf das Papier.",
     "keys": {
-      "mouse": [
-        { "key": "Mausrad", "does": "näher und weiter" },
-        { "key": "Ziehen", "does": "verschieben" },
-        { "key": "Leertaste", "does": "zu dir" },
-        { "key": "Klick", "does": "Zeichen setzen" },
-        { "key": "Rechtsklick", "does": "Zeichen löschen" }
-      ],
-      "letters": [
-        { "key": "+ −", "does": "näher und weiter" },
-        { "key": "WASD", "does": "verschieben" },
-        { "key": "Leertaste", "does": "zu dir" },
-        { "key": "E", "does": "Zeichen setzen" },
-        { "key": "Entf", "does": "Zeichen löschen" }
-      ],
+      "mouse": {
+        "free": [
+          { "key": "Mausrad", "does": "näher und weiter" },
+          { "key": "Ziehen", "does": "Karte verschieben" },
+          { "key": "1 bis 6", "does": "Zeichen nehmen" },
+          { "key": "Leertaste", "does": "zu dir" }
+        ],
+        "sign": [
+          { "key": "Klick", "does": "Wort ändern" },
+          { "key": "Ziehen", "does": "Zeichen versetzen" },
+          { "key": "Rechtsklick", "does": "Zeichen löschen" }
+        ],
+        "held": [
+          { "key": "Klick", "does": "Zeichen setzen" },
+          { "key": "Umschalt + Klick", "does": "gleich noch eines" },
+          { "key": "Ziehen", "does": "Karte verschieben" },
+          { "key": "Rechtsklick", "does": "Zeichen weglegen" }
+        ],
+        "pan": [
+          { "key": "Ziehen", "does": "Karte verschieben" }
+        ],
+        "carry": [
+          { "key": "Loslassen", "does": "Zeichen hierher" },
+          { "key": "Esc", "does": "doch nicht" }
+        ]
+      },
+      "letters": {
+        "free": [
+          { "key": "+ −", "does": "näher und weiter" },
+          { "key": "WASD", "does": "Karte verschieben" },
+          { "key": "1 bis 6", "does": "Zeichen nehmen" },
+          { "key": "Leertaste", "does": "zu dir" }
+        ],
+        "sign": [
+          { "key": "E", "does": "Wort ändern" },
+          { "key": "Entf", "does": "Zeichen löschen" },
+          { "key": "WASD", "does": "Karte verschieben" }
+        ],
+        "held": [
+          { "key": "E", "does": "Zeichen setzen" },
+          { "key": "Umschalt + E", "does": "gleich noch eines" },
+          { "key": "WASD", "does": "Karte verschieben" },
+          { "key": "Esc", "does": "Zeichen weglegen" }
+        ],
+        "pan": [
+          { "key": "Ziehen", "does": "Karte verschieben" }
+        ],
+        "carry": [
+          { "key": "Loslassen", "does": "Zeichen hierher" },
+          { "key": "Esc", "does": "doch nicht" }
+        ]
+      },
       "close": "Schließen"
     }
   },
@@ -670,6 +708,8 @@
     "notReady": "So weit ist es noch nicht.",
     "away": "Komm erst einmal zurück.",
     "unknownId": "Das kennt hier niemand.",
+    "noSpace": "Kein Platz mehr.",
+    "isImportant": "Das brauchst du noch.",
     "notStored": "Der Browser merkt sich gerade nichts. Ohne Sicherung bleibt die Schleuse zu.",
     "notImplemented": "Das kann hier noch niemand.",
     "tooHard": "Der Stein ist stur. Es braucht besseres Werkzeug.",

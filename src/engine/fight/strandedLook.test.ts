@@ -89,6 +89,19 @@ describe("Nass angegriffen", () => {
     expect(lookOf(crab({ action: wetAction("attack") }), calm, "scuttle").phase).toBe("attack");
   });
 
+  it("trocknet der Igel mitten in der Ansage, steht er weiter da wie einer, der gleich zusticht, und braucht dafür kein neues Bild", () => {
+    const known = new Set(likelyLooks(defOf("urchin")).map((look) => keyOf("urchin", look)));
+    for (const phase of ["announce", "attack"] as const) {
+      const [wet, dry] = [0.5, 0].map((wetSeconds) => lookOf(stranded("urchin", 0, 0, { wetSeconds, action: wetAction(phase) }), calm, "roll"));
+      expect(dry).toEqual(wet);
+      expect(dry).toMatchObject({ phase: "announce", wet: true });
+      expect(known).toContain(keyOf("urchin", dry!));
+    }
+    // Danach sieht man, dass er trocken ist. Die Krabbe kneift nass wie trocken, bei ihr zählt nur die Nässe.
+    expect(lookOf(stranded("urchin", 0, 0, { action: wetAction("open") }), calm, "roll")).toMatchObject({ wet: false, crust: "whole" });
+    expect(lookOf(crab({ action: wetAction("announce") }), calm, "scuttle").wet).toBe(false);
+  });
+
   it("schnellen die Stacheln beim Zustechen in alle Richtungen heraus und gehen wieder zurück", () => {
     const at = (elapsedSeconds: number) => stingAt({ ...wetAction("attack"), elapsedSeconds }, defOf("urchin"));
     expect(at(0)).toBe(0);

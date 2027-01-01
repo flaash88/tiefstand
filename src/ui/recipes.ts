@@ -40,6 +40,8 @@ function groupByKind(content: GameContent, id: ItemId): Group {
       return "tool";
     case "clothing":
       return item.slot === "fins" ? "diving" : "clothing";
+    case "bag":
+      return "clothing";
     case "tool":
       return item.airBonusSeconds === undefined ? "tool" : "diving";
     case "placeable":
