@@ -291,6 +291,7 @@
             },
             {
               "id": "beleidigen",
+              "effects": [{"do": "decide", "decision": "direktor-beleidigt", "option": "ja"}],
               "text": "Du schaust aus wie eine nasse Socke.",
               "next": "beleidigt"
             },
@@ -453,6 +454,7 @@
             },
             {
               "id": "beleidigen",
+              "effects": [{"do": "decide", "decision": "direktor-beleidigt", "option": "ja"}],
               "text": "Haben Sie zugenommen?",
               "next": "beleidigt"
             },

@@ -17,9 +17,6 @@ const beforeCombat = ["reef-block", "boat-hook", "salt-hammer", "harpoon", "buck
 /** Kleidung aus F19 und K14. Jeder braucht seine eigene. */
 const clothes = ["sailcloth-cap", "sailcloth-jacket", "sailcloth-trousers", "sailcloth-boots"];
 const afterCombat = ["ledge-clamp", "deflector-wedge"];
-const futureUses = {
-  "venom-sac": "Köder für große Fische braucht Angeln, später Verbesserung in der Esse",
-};
 
 const players = [{ mode: "allein", ids: ["a"] }, { mode: "zu zweit", ids: ["a", "b"] }] as const;
 
@@ -129,9 +126,80 @@ describe.each(players)("Materialkette im Riff, $mode", ({ ids }) => {
 
 });
 
-it("nennt für jedes Beutestück einen Verwendungszweck und den fehlenden Teil im Riff", () => {
-  const drops = new Set(reef.species?.flatMap((enemy) => enemy.drops.map(({ item }) => item)));
-  const used = new Set(reef.recipes.flatMap(({ cost }) => cost.map(({ item }) => item)));
-  expect([...drops].filter((item) => !used.has(item)).toSorted()).toEqual(Object.keys(futureUses).toSorted());
-  for (const purpose of Object.values(futureUses)) expect(purpose).not.toBe("");
+it("erreicht jede Zutat von den Quellen im Riff aus, ohne Rezeptkreise als Quelle zu zählen", () => {
+  const sources = new Set<string>();
+  const collect = (items: readonly ItemStack[]) => items.forEach(({ item }) => sources.add(item));
+  const game = testGame(reef);
+  const gather = () => {
+    const world = game.world();
+    const tiles = new Set(reef.map.rows.flatMap((row, y) => Array.from(row, (_, x) => world.tileAt(x, y))));
+    for (const tile of reef.tiles) if (tiles.has(tile.id)) collect(tile.mining?.drops ?? []);
+    for (const o of reef.map.objects) {
+      if (!isPresent(game.state(), o)) continue;
+      if (o.kind === "pickup") collect([o.contents]);
+      if (o.kind === "stranded") {
+        const enemy = reef.species?.find(({ id }) => id === o.species);
+        if (enemy) collect([...enemy.drops, ...(enemy.bonus ?? [])]);
+      }
+    }
+  };
+  gather();
+  game.patch({ progress: { ...game.state().progress, openedSluices: [gate.id] } });
+  game.run(reef.tuning.water.loweringSeconds + 1);
+  gather();
+  const possible = (cost: readonly ItemStack[]) => cost.every(({ item }) => sources.has(item));
+  for (let size = -1; size !== sources.size;) {
+    size = sources.size;
+    for (const recipe of reef.recipes) {
+      const station = !recipe.needs || reef.stations?.some(s => s.id === recipe.needs && possible(s.cost));
+      if (station && possible(recipe.cost)) sources.add(recipe.result.item);
+    }
+  }
+  for (const { id, cost } of [...reef.recipes, ...(reef.stations ?? []), { id: gate.id, cost: gate.repairCost }]) {
+    expect(cost.filter(({ item }) => !sources.has(item)).map(({ item }) => `${id}: ${item}`)).toEqual([]);
+  }
+});
+
+it("verwendet jeden Stoff in Rezepten oder Reparaturen und meldet veraltete Ausnahmen", () => {
+  const costs = [...reef.recipes, ...(reef.stations ?? [])].flatMap(({ cost }) => cost);
+  const used = new Set([...costs, ...gate.repairCost].map(({ item }) => item));
+  const unused = reef.items.filter(i => i.kind === "material" && !used.has(i.id)).map(i => i.id);
+  // F16, Nachtrag nach Daniels Test des Riffs: Erst der Spuckbalg verbraucht die Giftblase.
+  expect(unused).toEqual(["venom-sac"]);
+});
+
+describe.each(players)("Nachwuchs im gemeinsamen Riff, $mode", ({ ids }) => {
+  it("ersetzt in fünf Tagen Algen nach zwei und Kalk nach drei Nächten, ohne die Rippe zu schließen", () => {
+    const g = testGame(reef, ids);
+    const home = g.player().position;
+    // Die Pflanze braucht ihren Boden. Den Kalk ein Feld daneben abbauen.
+    const mine = (x: number, y: number) => {
+      g.patchPlayer("a", { position: { x: x + 0.5, y }, velocity: { x: 0, y: 0 } });
+      g.run(0.9, { a: { mine: true, aim: { x: x + 0.5, y: y + 0.5 } } });
+      expect(g.world().tileAt(x, y), `${x},${y}`).toBeNull();
+      g.patchPlayer("a", { position: home });
+      g.step();
+    };
+    g.give("a", { pickaxe: 1 });
+    mine(41, 15);
+    mine(43, 14);
+    g.patchPlayer("a", { position: { x: 55.5, y: 22 } });
+    g.run(0.1, { a: { mine: true, aim: { x: 54.5, y: 21.5 } } });
+    g.patchPlayer("a", { position: home });
+    for (let day = 2; day <= 6; day++) {
+      g.patch({ clock: { day: day - 1, minuteOfDay: 1439.999 } });
+      g.step();
+      expect(g.state().clock.day).toBe(day);
+      expect(g.world().tileAt(54, 21)).toBeNull();
+      expect(g.world().tileAt(41, 15)).toBe(day % 2 === 1 ? "algae" : null);
+      expect(g.world().tileAt(43, 14)).toBe(day === 4 ? "limestone" : null);
+      if (day % 2 === 1) mine(41, 15);
+      if (day === 4) mine(43, 14);
+    }
+    expect(g.counts()["algae-fiber"]).toBe(6);
+    expect(g.counts().limestone).toBe(3);
+    expect(ids.slice(1).map(id => g.counts(id))).toEqual(ids.slice(1).map(() => ({})));
+    expect(g.state().progress.repairedSluices).toEqual([]);
+    expect(g.state().progress.openedSluices).toEqual([]);
+  });
 });

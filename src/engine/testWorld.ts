@@ -47,6 +47,13 @@ function around(reef: MapFile): MapFile[] {
     };
     if (at === 0) return [deep];
     const rows = (isTrench ? caves(x, 0, width, depth, true) : reef.rows).map((row, y) => (y >= TUNNEL[0] && y <= TUNNEL[1] ? ".".repeat(width) : row));
+    // Die Kopien haben kein Handrad zum Füllen. Öffne dort die Westwand zum Meer.
+    if (!isTrench) for (const object of reef.objects) {
+      if (object.kind !== "wheel") continue;
+      const { x: column, y } = object.basin;
+      const wall = rows[y];
+      if (wall) rows[y] = wall.slice(0, column - 1) + "." + wall.slice(column);
+    }
     return [{ ...reef, id: `riff${at}`, objects: [], x, rows }, deep];
   });
 }

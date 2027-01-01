@@ -219,7 +219,7 @@ describe("Haltung am Meeresboden", () => {
       ["flach", [[0.4, { moveX: forward, moveY: -0.3 }], [1.5, { moveX: forward }]]],
       ["mit Umkehren", [[0.8, { moveX: forward, moveY: -0.7 }], [0.8, { moveX: -forward, moveY: 0.7 }]]],
     ] satisfies [string, Part[]][])("schwimmt schräg am Boden entlang: %s", (_, parts) => {
-      const { names, shown } = swim(forward > 0 ? 73 : 82, Y, [WAIT, ...parts, WAIT], conditions);
+      const { names, shown } = swim(forward > 0 ? 73 : 82, forward > 0 ? Y : 17, [WAIT, ...parts, WAIT], conditions);
       expect(names().length).toBeGreaterThan(2);
       expect(tooShort(shown)).toEqual([]);
       expect(leaps(names())).toEqual([]);
@@ -242,7 +242,7 @@ describe("Haltung am Meeresboden", () => {
   it("flackert auch bei wildem Schwimmen nicht, mit und ohne Luft", () => {
     let random = 1;
     const next = () => (random = (random * 48271) % 2147483647) / 2147483647;
-    for (const [i, [x, y]] of [[77, 18], [37.4, 15.2], [68, 24], [80, 24.4]].entries()) {
+    for (const [i, [x, y]] of [[77, 18], [37.5, 17], [68, 24], [80, 24.4]].entries()) {
       const parts = Array.from({ length: 200 }, (): Part => [0.02 + next() * 0.4, { moveX: Math.round(next() * 2 - 1), moveY: Math.round(next() * 2 - 0.7), jump: next() > 0.8 }]);
       const { names, shown } = swim(x ?? X, y ?? Y, parts, { facing: "right", breathless: i % 2 === 1, every: 1 });
       expect(shown.length).toBeGreaterThan(30);
