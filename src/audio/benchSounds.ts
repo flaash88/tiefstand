@@ -66,7 +66,7 @@ export const BENCH_SOUNDS: Readonly<Record<BenchSound, Recipe>> = {
     parts: [
       { seconds: 0.12, level: 0.6, paint: (track) => track.ring({ gain: 1, strike: 0.001, modes: tool.map(([hertz, seconds, gain]) => [track.vary(hertz), seconds, gain]) }) },
       { at: 0.12, seconds: 0.2, level: 1, paint: (track) => track.ring({ gain: 1, strike: 0.002, modes: wood(track.vary(285), 0.065) }) },
-      { at: 0.14, seconds: 0.22, level: 0.3, paint: (track) => track.hiss({ from: 760, to: 380, decay: 0.1, attack: 0.02, gain: 1, sharpness: 0.9 }) },
+      { at: 0.17, seconds: 0.22, level: 0.3, paint: (track) => track.hiss({ from: 760, to: 380, decay: 0.1, attack: 0.02, gain: 1, sharpness: 0.9 }) },
     ],
   },
   // Zwei Züge mit der Säge, dann sitzt es mit zwei Schlägen.
