@@ -7,8 +7,8 @@ import { Relief } from "../stilprobe/relief";
  * Entwurf für M39: ein Stimmungsbild der Kalkhöhlen, nass und trocken. Ein erfundener Ausschnitt, nicht die Karte. Wo die Höhlen
  * liegen und wie man hineinkommt, legt Kodo fest.
  *
- * Gewöhnlicher Kalk ist rund und liegt in Bändern. Was sich abbauen lässt, ist kantig und steht in schrägen Stufen heraus. So
- * erkennt man es an der Form, auch ohne Farbe.
+ * Gewöhnlicher Kalk ist rund und liegt in Bändern. Was sich abbauen lässt, sitzt als Ader darin: in der Mitte dicht und kantig, nach
+ * außen läuft sie in Rissen aus. So erkennt man es an der Form, auch ohne Farbe.
  */
 export type CaveTide = "wet" | "dry";
 
@@ -44,8 +44,13 @@ export const CAVE_HEIGHT = 360;
 /** Wo das Wasser nach dem Absenken steht. */
 const LOW_WATER = 16 * TILE_SIZE + 6;
 
-/** Der Stein aus den Kalkhöhlen: ein mattes Rosa, das es im Riff sonst nirgends gibt. */
-export const SPAR: Ramp = [0x2b2034, 0x4d3654, 0x7b5a7e, 0xab86a6, 0xd6b5c8, 0xf5e0e6];
+/**
+ * Der Stein aus den Kalkhöhlen: blauviolett wie Flussspat. Das gibt es im Riff sonst nirgends, Korallen sind rosa, Wasser und Algen
+ * grün, Bernstein gehört dem Menschen und kaltes Weiß der Gefahr.
+ */
+export const SPAR: Ramp = [0x1f1f3a, 0x33346a, 0x50549c, 0x7a80c6, 0xa9aee2, 0xd2d3f0];
+/** Darin schimmert es je nach Fläche ins Blaugrüne, wie Öl auf Wasser. */
+const SHEEN: Ramp = [0x1b2a3c, 0x2b4a68, 0x427a98, 0x6eaebd, 0xa4d2d4, 0xd0e8e2];
 /** Schatten im Kalk ist hier kühl, damit der warme Schein der Lampe etwas zu wärmen hat. */
 const STONE: Ramp = [0x1d2029, 0x343640, 0x57555a, 0x847e76, 0xb3a994, 0xd8ccb0, 0xf4ecd6];
 
@@ -60,43 +65,82 @@ function bandAt(x: number, y: number): number {
   return (hash(layer, 0, 2003) - 0.5) * 0.2 + (within < 0.16 ? -0.13 : within > 0.84 ? 0.07 : 0);
 }
 
-/**
- * Kantige Brocken, jeder in drei schräge Flächen gebrochen: eine hell, eine mittel, eine dunkel. Kein Brocken ist wie der andere,
- * sonst sähe die Ader aus wie ein Dach aus Ziegeln.
- */
-function sparAt(x: number, y: number): { readonly level: number; readonly isSpark: boolean } {
-  // Gedreht und gestaucht, damit die Kanten schräg im Fels liegen.
-  const [u, v] = [(x * 0.86 + y * 0.5) / 11, (y * 0.86 - x * 0.5) / 7];
-  let [nearest, second, cx, cy, du, dv] = [Infinity, Infinity, 0, 0, 0, 0];
-  for (let row = Math.floor(v) - 1; row <= Math.floor(v) + 1; row++) {
-    for (let column = Math.floor(u) - 1; column <= Math.floor(u) + 1; column++) {
-      const [a, b] = [u - column - 0.1 - 0.8 * hash(column, row, 2011), v - row - 0.1 - 0.8 * hash(column, row, 2012)];
-      // Betrag statt Kreis: So werden die Grenzen gerade und die Ecken spitz.
-      const distance = Math.abs(a) + Math.abs(b);
-      if (distance < nearest) [second, nearest, cx, cy, du, dv] = [nearest, distance, column, row, a, b];
-      else if (distance < second) second = distance;
-    }
+/** Die Mitten aller Felder mit einer Ader, in Bildpunkten. Am Rand eines mehr, damit sie dort nicht abbrechen. */
+function sparTiles(ground: Relief): readonly Vec2[] {
+  const centers: Vec2[] = [];
+  for (let y = -TILE_SIZE / 2; y < CAVE_HEIGHT + TILE_SIZE; y += TILE_SIZE) {
+    for (let x = -TILE_SIZE / 2; x < CAVE_WIDTH + TILE_SIZE; x += TILE_SIZE) if (ground.tileAt(x, y) === "spar") centers.push({ x, y });
   }
-  const tone = (hash(cx, cy, 2013) - 0.5) * 0.2;
-  const facet = dv < -0.06 - du * 0.5 ? 0.24 : du > 0.12 ? -0.2 : 0;
-  return { level: 0.5 + tone + facet - (second - nearest < 0.1 ? 0.3 : 0), isSpark: hash(cx, cy, 2014) > 0.45 && Math.abs(du + 0.12) < 0.07 && Math.abs(dv + 0.2) < 0.1 };
+  return centers;
 }
 
-/** Wo die Ader ins Freie reicht, stehen Kristalle heraus. Kurz und stumpf: Lange, spitze sähen aus, als täten sie weh. */
-function paintCrystals(canvas: Canvas, ground: Relief): void {
-  for (let x = 6; x < CAVE_WIDTH - 6; x += 4) {
-    for (let y = 8; y < CAVE_HEIGHT - 8; y += 3) {
-      if (!ground.isSolid(x, y) || ground.depth(x, y) > 2.6 || !isSpar(ground, x, y) || hash(x, y, 2061) < 0.35) continue;
-      const normal = ground.normal(x, y);
-      const lean = (hash(x, y, 2062) - 0.5) * 0.9;
-      const [dx, dy] = [normal.x + lean * -normal.y, normal.y + lean * normal.x];
-      const length = 2 + hash(x, y, 2063) * 5;
-      for (let i = -3; i < length; i += 0.5) {
-        const half = i > length - 1 ? 1.4 : 2.4;
-        for (let w = -half; w <= half; w += 0.5) canvas.set(x + dx * i - dy * w, y + dy * i + dx * w, SPAR[w < -half * 0.25 ? 5 : w < half * 0.45 ? 3 : 1] ?? 0);
-      }
+/** Abstand zur nächsten Ader in der Karte, 0 mitten in ihr, rund 0,7 am Rand ihres Felds. */
+function veinAt(tiles: readonly Vec2[], x: number, y: number): number {
+  let nearest = Infinity;
+  for (const tile of tiles) {
+    // Quadrat mit weichen Ecken. Nebeneinander liegende Felder gehen ohne Naht ineinander über.
+    const [ax, ay] = [Math.max(0, Math.abs(x + 0.5 - tile.x) - 3) / 7, Math.max(0, Math.abs(y + 0.5 - tile.y) - 3) / 7];
+    if (ax < nearest && ay < nearest) nearest = Math.min(nearest, Math.sqrt(ax * ax + ay * ay));
+  }
+  return nearest;
+}
+
+interface SparCell {
+  /** `crystal`: ein Kristall. `socket`: der dunkle Rand, in dem er steckt. `crack`: ein feiner Riss, der zum nächsten führt. */
+  readonly part: "crystal" | "socket" | "crack";
+  readonly level: number;
+  readonly isSheen: boolean;
+}
+const GRID = 7.5;
+
+/**
+ * Was an dieser Stelle vom Spat zu sehen ist, `null` für gewöhnlichen Fels. Kantige Kristalle stecken einzeln im Kalk, in der Mitte
+ * des Felds groß und dicht, nach außen kleiner, am Ende bleibt nur ein Riss.
+ */
+function sparFor(tiles: readonly Vec2[], x: number, y: number, far: number): SparCell | null {
+  if (far > 2.1) return null;
+  const [column, row] = [Math.floor(x / GRID), Math.floor(y / GRID)];
+  let best: { readonly gap: number; readonly u: number; readonly v: number; readonly size: number; readonly id: number } | null = null;
+  for (let j = row - 1; j <= row + 1; j++) {
+    for (let i = column - 1; i <= column + 1; i++) {
+      const [cx, cy] = [(i + 0.2 + 0.6 * hash(i, j, 2011)) * GRID, (j + 0.2 + 0.6 * hash(i, j, 2012)) * GRID];
+      const reach = veinAt(tiles, cx, cy);
+      const size = (2.3 + hash(i, j, 2013) * 2.5) * (reach < 0.6 ? 1 : 1 - (reach - 0.6) / 1.3);
+      if (size < 1.2) continue;
+      // Alle liegen ungefähr gleich schräg, wie gewachsen.
+      const turn = -0.75 + (hash(i, j, 2014) - 0.5) * 0.9;
+      const [dx, dy] = [x - cx, y - cy];
+      const [u, v] = [dx * Math.cos(turn) + dy * Math.sin(turn), dy * Math.cos(turn) - dx * Math.sin(turn)];
+      // Ein längliches Sechseck: gerade Seiten, stumpfe Enden.
+      const gap = Math.max(Math.abs(v) * 1.35, Math.abs(u) * 0.72 + Math.abs(v) * 0.6) - size;
+      if (!best || gap < best.gap) best = { gap, u, v, size, id: hash(i, j, 2019) };
     }
   }
+  if (best && best.gap <= 0) {
+    // Drei Flächen: die obere hell, die vordere mittel, die untere dunkel.
+    const { u, v, size, id } = best;
+    const face = v < -size * 0.16 ? (u > size * 0.5 ? 0.5 : 0.74) : u > size * 0.55 ? 0.2 : 0.38;
+    return { part: "crystal", level: face + (id - 0.5) * 0.12 + (v < -size * 0.42 && u < 0 ? 0.16 : 0), isSheen: id > 0.7 };
+  }
+  if (best && best.gap < 1.15) return { part: "socket", level: 0.14, isSheen: false };
+  const bent = (noise(x / 8, y / 8, 2015) - 0.5) * 8;
+  const isCrack = Math.abs(noise((x * 0.75 + y * 0.66 + bent) / 13, (y * 0.75 - x * 0.66 + bent) / 7, 2017) - 0.5) < 0.035 * (2.1 - far);
+  return isCrack ? { part: "crack", level: 0.42 - far * 0.08, isSheen: false } : null;
+}
+
+/** Fels und Adern sind nass und trocken gleich, darum wird beides nur einmal gerechnet. */
+let veins: { readonly far: Float32Array; readonly spar: readonly (SparCell | null)[] } | null = null;
+function veinsOf(ground: Relief): NonNullable<typeof veins> {
+  if (veins) return veins;
+  const tiles = sparTiles(ground);
+  const size = { length: CAVE_WIDTH * CAVE_HEIGHT };
+  const far = Float32Array.from(size, (_, i) => veinAt(tiles, i % CAVE_WIDTH, Math.floor(i / CAVE_WIDTH)));
+  const spar = Array.from(size, (_, i) => {
+    const [x, y] = [i % CAVE_WIDTH, Math.floor(i / CAVE_WIDTH)];
+    return ground.isSolid(x, y) ? sparFor(tiles, x, y, far[i] ?? Infinity) : null;
+  });
+  veins = { far, spar };
+  return veins;
 }
 
 /** Zapfen und Säulen: oben breit, unten spitz, mit einem Lichtstreifen. */
@@ -140,7 +184,6 @@ export function paintCave(tide: CaveTide): CavePicture {
   for (const [x, width, length] of STANDING) paintDripstone(lit, STONE, { x, y: surfaceFrom(ground, x, 150, 1) + 1 }, length, width, false, 0.56);
   for (const [x, width, length] of LOW) paintDripstone(lit, STONE, { x, y: surfaceFrom(ground, x, 300, 1) + 1 }, length, width, false, 0.5);
   paintRock(lit, ground, tide);
-  paintCrystals(lit, ground);
   paintLadder(lit);
   if (tide === "dry") paintDryDetails(lit, ground);
   shade(lit, dark, ground, water);
@@ -160,17 +203,12 @@ function paintBackWall(canvas: Canvas, ground: Relief): void {
 }
 
 function paintRock(canvas: Canvas, ground: Relief, tide: CaveTide): void {
+  const { far, spar: spars } = veinsOf(ground);
   canvas.each((x, y) => {
     if (!ground.isSolid(x, y)) return;
     const depth = ground.depth(x, y);
     const normal = ground.normal(x, y);
     const facing = clamp(-normal.y * 0.8 - normal.x * 0.3);
-    if (isSpar(ground, x, y)) {
-      const { level, isSpark } = sparAt(x, y);
-      // Die Ader steht ein Stück aus dem Fels heraus, darum bleibt ihre Kante hell.
-      canvas.set(x, y, isSpark ? (SPAR[5] ?? 0) : pick(SPAR, level + (depth < 1.6 ? 0.12 : 0) - smooth(8, 34, depth) * 0.12, x, y, 0.15));
-      return;
-    }
     const surface = Math.exp(-depth / 11);
     const isTread = normal.y < -0.5 && depth < 2.4;
     const under = normal.y > 0.3 ? 0.12 : 0;
@@ -179,28 +217,21 @@ function paintRock(canvas: Canvas, ground: Relief, tide: CaveTide): void {
     else if (normal.y < -0.5 && depth < 4.2) level = 0.2;
     // Rundum eine helle Kante: Hier hört die Luft auf.
     else if (depth < 1.6) level = 0.66 - clamp(normal.y) * 0.1;
-    canvas.set(x, y, pick(STONE, level, x, y, 0.22));
+    const index = y * CAVE_WIDTH + x;
+    const near = smooth(2.2, 0.3, far[index] ?? Infinity);
+    const spar = spars[index];
+    if (spar) {
+      // Die Trittkante läuft über die Ader weiter, sonst bräche der Boden dort ab.
+      const color = spar.part === "socket" ? pick(STONE, isTread ? 0.6 : spar.level, x, y, 0.1) : pick(spar.isSheen ? SHEEN : SPAR, spar.level + (isTread ? 0.1 : 0), x, y, 0.05);
+      canvas.set(x, y, color);
+      return;
+    }
+    const stone = pick(STONE, level, x, y, 0.22);
+    // Um die Ader färbt sich der Kalk. So wächst sie aus dem Fels und klebt nicht darauf.
+    canvas.set(x, y, mix(stone, SPAR[2] ?? 0, near * 0.4));
     // Nasser Stein glänzt noch, lange nachdem das Wasser weg ist.
     if (tide === "dry" && depth < 5 && facing > 0.25 && noise(x / 3, y / 8, 2032) > 0.74) canvas.wash(x, y, FOAM, 0.35);
   });
-  paintSparRim(canvas, ground);
-}
-
-/** Die Grenze der Ader läuft in Zacken, nicht in Wellen. */
-function isSpar(ground: Relief, x: number, y: number): boolean {
-  const jag = (seed: number) => (hash(Math.floor((x + y * 0.5) / 5), Math.floor(y / 6), seed) - 0.5) * 9;
-  const id = ground.tileAt(x + jag(2041), y + jag(2042));
-  return id === "spar" || (id === null && ground.tileAt(x, y) === "spar");
-}
-
-/** Um die Ader läuft eine dunkle Fuge. Daran sieht man, dass sie sich herauslösen lässt. */
-function paintSparRim(canvas: Canvas, ground: Relief): void {
-  const joints: Vec2[] = [];
-  canvas.each((x, y) => {
-    if (!ground.isSolid(x, y) || isSpar(ground, x, y)) return;
-    if ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx = 0, dy = 0]) => ground.isSolid(x + dx, y + dy) && isSpar(ground, x + dx, y + dy))) joints.push({ x, y });
-  });
-  for (const { x, y } of joints) canvas.set(x, y, 0x1a1620);
 }
 
 /** Eine Leiter im Einstieg, bis ins Wasser. Nur ein Vorschlag: Den Zugang legt Kodo fest. */
@@ -230,20 +261,22 @@ function paintDryDetails(canvas: Canvas, ground: Relief): void {
 function shade(lit: Canvas, dark: Canvas, ground: Relief, water: number): void {
   const image = lit.toImage();
   const isFlooded = water < 0;
+  const { spar: spars } = veinsOf(ground);
   lit.each((x, y) => {
     const at = (y * CAVE_WIDTH + x) * 4;
     const color = ((image.data[at] ?? 0) << 16) | ((image.data[at + 1] ?? 0) << 8) | (image.data[at + 2] ?? 0);
     const isOpen = !ground.isSolid(x, y);
-    // Kristalle ragen ins Freie. Dort erkennt man sie an ihrer Farbe.
-    const isSparHere = SPAR.includes(color) || (!isOpen && isSpar(ground, x, y));
+    const part = spars[y * CAVE_WIDTH + x]?.part;
+    const isSparHere = part === "crystal" || part === "crack";
     const day = smooth(110, 20, Math.abs(x - 142 - y * 0.28)) * smooth(230, 20, y) * (isOpen ? 1 : Math.exp(-ground.depth(x, y) / 5));
     // Tief im Fels ist kein Wasser. Ohne das liefe der Pegel als gerade Linie durch den Stein.
     const isUnder = y >= water && (isOpen || isFlooded || isSparHere || ground.depth(x, y) < 5 + noise(x / 6, y / 6, 2071) * 5);
-    let bright = color;
-    let dim: Color = mix(isSparHere ? 0x2b2034 : isFlooded ? 0x07202c : 0x0f141e, color, (isSparHere ? 0.42 : isOpen ? 0.24 : 0.07) + day * 0.42);
+    // Warmes Licht frisst Blau. Damit der Spat auch in der Lampe violett bleibt, bekommt er dort mehr davon.
+    let bright = isSparHere ? mix(color, 0x3f74ff, isFlooded ? 0.5 : 0.36) : color;
+    let dim: Color = mix(isSparHere ? 0x14162c : isFlooded ? 0x07202c : 0x0f141e, color, (isSparHere ? 0.3 : isOpen ? 0.24 : 0.07) + day * 0.42);
     if (isUnder) {
       const down = isFlooded ? 60 : y - water;
-      bright = mix(color, WATER[6] ?? 0, isSparHere ? 0.06 : 0.4 + Math.min(0.2, down / 500));
+      bright = mix(bright, WATER[6] ?? 0, isSparHere ? 0.06 : 0.4 + Math.min(0.2, down / 500));
       dim = mix(dim, WATER[3] ?? 0, isSparHere ? 0.16 : isOpen ? 0.72 : isFlooded ? 0.3 : 0.28);
       dim = mix(dim, WATER[7] ?? 0, day * (isOpen ? 0.5 : 0.22));
       if (isOpen && !isFlooded && down < 2) bright = dim = down < 1 ? (WATER[8] ?? 0) : mix(dim, WATER[7] ?? 0, 0.5);
