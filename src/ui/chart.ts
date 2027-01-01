@@ -4,7 +4,7 @@ import type { Chalk } from "./chalk";
 import { createRegions, type Region } from "./bearing";
 import { INK_BLOCK, inkBlock, noiseAt, SEA_LINE, waveAt } from "./chartInk";
 import { paintBoat, paintHouse, paintMark, paintPaper, paintSign, pictureOf, pictureSize } from "./chartPictures";
-import { dryRows, drawnArea, FIRST_ZOOM, goalText, keepNear, levelLines, marksOf, nextZoom, onSheet, originOf, placeWords, signAt, startAt, startZoom, tileAt, zoomAt, type Frame, type Run, type Wording } from "./chartView";
+import { dryRows, drawnArea, FIRST_ZOOM, goalText, keepNear, levelLines, marksOf, nextZoom, onSheet, originOf, placeWords, seaAt, signAt, startAt, startZoom, tileAt, zoomAt, type Frame, type Run, type Wording } from "./chartView";
 import type { Compass } from "./compass";
 import { button, dropFocus, el, keepConfirmKeys, keepFocusIn, onTap, setText } from "./dom";
 import { toggleFullscreen } from "./fullscreen";
@@ -478,12 +478,13 @@ export function createChart(game: GameHandle, compass: Compass, chalk: Chalk, on
     const from = origin();
     const level = Math.round(surfaceY * frame.zoom);
     if (from.y + level < 0 || from.y + level >= frame.height) return null;
+    const isSea = isNow ? seaAt(game) : () => true;
     let free = 0;
     let place: Vec2 | null = null;
     for (let x = 0; x < frame.width; x++) {
       const px = x - from.x;
       const py = level + waveAt(px);
-      const isFree = isOpenAt(px, py);
+      const isFree = isOpenAt(px, py) && isSea((px + 0.5) / frame.zoom);
       free = isFree && isOpenAt(px, py - 9) ? free + 1 : 0;
       if (free === 28 && !place) place = { x: x - 27, y: from.y + level };
       if (!isFree) continue;

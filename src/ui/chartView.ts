@@ -171,6 +171,17 @@ export function levelLines({ state: { water }, world }: Pick<GameHandle, "state"
   ];
 }
 
+/**
+ * Steht an dieser Spalte (mit Nachkommastellen) wirklich das Meer? Ein Becken oder eine trockene Höhle auf derselben Höhe gehört nicht dazu.
+ * Am Ufer ist das Wasser auf der Karte weich gemalt, darum zählt auch das nächste Feld daneben.
+ */
+export function seaAt({ state: { water }, world }: Pick<GameHandle, "state" | "world">): (x: number) => boolean {
+  const row = Math.ceil(water.surfaceY);
+  const pooled = new Set(water.pools.flatMap(({ cells }) => cells.filter(({ y }) => y === row).map(({ x }) => x)));
+  const isSea = (x: number) => world.isWet(x, row) && !pooled.has(x);
+  return (x) => isSea(Math.floor(x)) || (world.isSolid(Math.floor(x), row) && (isSea(Math.floor(x - 0.5)) || isSea(Math.floor(x + 0.5))));
+}
+
 export interface Wording {
   /** Wovon das Wort spricht. Es steht daneben, nie darauf. */
   readonly box: Box;
