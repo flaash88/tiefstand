@@ -1,3 +1,4 @@
+import { loadWorld } from "../../engine/content";
 import { describe, expect, it, vi } from "vitest";
 import { BLOCK_TILES, TILE_SIZE, type GameState, type PixelImage, type PlayerPose, type SwimHeading, type TerrainPatch } from "../../contracts";
 import { allHold } from "../../core/conditions";
@@ -177,7 +178,7 @@ describe("Ebenen", () => {
   });
 
   it("die Ferne ist breit genug, dass ihre Naht nie ins Bild kommt", () => {
-    const [width, widest] = [(map.rows[0]?.length ?? 0) * TILE_SIZE, 54 * TILE_SIZE];
+    const [width, widest] = [(loadWorld().map.rows[0]?.length ?? 0) * TILE_SIZE, 54 * TILE_SIZE];
     expect((width - widest) * FAR_FOLLOW + widest).toBeLessThanOrEqual(FAR_WIDTH);
   });
 
@@ -469,6 +470,25 @@ describe("Kulissen", () => {
     const wetOnly = landscape.scenery(map).filter(({ id, only }) => /^(schwarm|blasen)-/.test(id) && only === "wet");
     expect(wetOnly.length).toBeGreaterThan(3);
     for (const { when } of wetOnly) expect(when).toEqual([{ is: "not", condition: { is: "sluiceOpened", sluice: "riffschleuse" } }]);
+  });
+
+  it("jeder Fischschwarm schwimmt im Wasser, solange das Meer hoch steht", () => {
+    const shoals = landscape.scenery(map).filter(({ id }) => id.startsWith("schwarm-"));
+    expect(shoals.length).toBeGreaterThan(3);
+    const stranded = shoals.filter(({ id, x, y }) => {
+      const [image] = landscape.drawScenery(id);
+      if (!image) return true;
+      let [inWater, all] = [0, 0];
+      for (let i = 0; i < image.width * image.height; i++) {
+        if (image.data[i * 4 + 3] !== 255) continue;
+        const [column, row] = [Math.floor(x + ((i % image.width) - image.width / 2) / TILE_SIZE), Math.floor(y + (Math.floor(i / image.width) - image.height) / TILE_SIZE)];
+        all++;
+        if (start.isWet(column, row) && !start.isSolid(column, row)) inWater++;
+      }
+      // Am Rand darf einer hinter einem Stein verschwinden.
+      return inWater < 0.8 * all;
+    });
+    expect(stranded.map(({ id }) => id)).toEqual([]);
   });
 
   it("die Möwen am Schott warten, bis es unter ihren Füßen trocken ist", () => {

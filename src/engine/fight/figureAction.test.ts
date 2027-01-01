@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { FighterAction, PlayerState } from "../../contracts";
 import { fight, fightContent } from "../../core/testCombat";
-import { figureOf, frameOf, guiseOf, likelyGuises, watchHarpoon, type Facts } from "./figureAction";
+import { figureOf, frameOf, guiseOf, likelyGuises, ropesOf, watchHarpoon, type Facts } from "./figureAction";
 
 const content = fightContent(["....", "####"], { x: 1, y: 0 });
 const calm: Facts = { hurtSeconds: 0, sinceCatch: Infinity, isHarpoonOut: false };
@@ -51,6 +51,25 @@ describe("Was die Figur gerade tut", () => {
     expect(guiseOf(eating, { ...plain, pose: "climb" })).toEqual({ action: { kind: "eat", food: "soup" }, holds: "hook" });
     expect(guiseOf(eating, { ...plain, pose: "idle" })).toEqual({ action: { kind: "eat", food: "soup" } });
     expect(guiseOf({ act: eating.act }, { ...plain, pose: "climb" })).toEqual({ action: { kind: "eat", food: "soup" } });
+  });
+
+  it("kniet kurz, wenn sie etwas hinstellt, im Laufen kürzer und nie mitten in einem Schlag", () => {
+    const placed = (age: number) => ({ ...calm, placed: { gadget: "klemme", age } });
+    expect(of(null, placed(0.17)).act).toMatchObject({ look: { kind: "place", gadget: "klemme" }, share: 0.5 });
+    expect(of(null, placed(0.17), { pose: "run" }).act).toBeNull();
+    expect(of(null, placed(1)).act).toBeNull();
+    expect(of(attack(), placed(0.1)).act?.look.kind).toBe("attack");
+  });
+
+  it("an der Leine zählen die Felder, hängend die Zeit, und sie sieht, ob vor ihr eine Wand ist", () => {
+    const rope = { gadget: "klemme", at: { x: 4, y: 2 }, to: { x: 3.5, y: 9 } };
+    const hanging = { ...fight().player("a"), pose: "climb", rope, position: { x: 3.5, y: 5 }, velocity: { x: 0, y: 4 } } as const;
+    const world = { isSolid: (x: number, y: number) => x === 4 && y >= 2 && y < 6 };
+    expect(ropesOf({ tick: 0 }, world, hanging)).toEqual({ moving: true, wall: true, share: 0.5 });
+    expect(ropesOf({ tick: 60 }, world, { ...hanging, velocity: { x: 0, y: 0 }, position: { x: 3.5, y: 7.4 } })).toEqual({ moving: false, wall: false, share: 0.5 });
+    expect(ropesOf({ tick: 0 }, world, { ...hanging, rope: null })).toBeNull();
+    const act = of(null, { ...calm, ropes: { moving: true, wall: true, share: 0.5 } }, { pose: "climb" });
+    expect(guiseOf(act, { breathless: false, backward: false, pose: "climb" })).toEqual({ action: { kind: "rope", moving: true, wall: true }, holds: "hook" });
   });
 
   it("zuckt bei einem Treffer, aber nicht mitten im eigenen Schlag", () => {
