@@ -82,6 +82,15 @@ describe("Hangklemme mit Tier", () => {
     expect(actor?.kind === "stranded" && actor.leash).toEqual(g.actor()?.leash);
   });
 
+  it("wer die Klemme weglegt, lässt das Tier los", () => {
+    const g = cliff([crab(12.4)]);
+    g.hookAndClamp();
+    g.throwAway("clamp");
+    g.step();
+    expect(g.actor()?.leash).toBeNull();
+    expect(g.heard("clampLoosened")).toHaveLength(1);
+  });
+
   it("nach fünf Sekunden ist es wieder frei", () => {
     const g = cliff([crab(12.4)]);
     g.hookAndClamp();
@@ -195,6 +204,17 @@ describe("Abseilen", () => {
     expect(g.actor()?.leash).toBeNull();
     expect(g.heard("clampLoosened")).toMatchObject([{ player: "a", at: { x: 10.5, y: 4 } }]);
     expect(g.heard("clampSet")).toHaveLength(2);
+  });
+
+  it("wer die Klemme weglegt, hängt nicht mehr daran", () => {
+    const g = atEdge(6);
+    g.press("a", { build: true });
+    g.run(0.3);
+    expect(g.player().rope).toBeTruthy();
+    g.throwAway("clamp");
+    g.step();
+    expect(g.player().rope).toBeNull();
+    expect(g.heard("clampLoosened")).toHaveLength(1);
   });
 
   it("die Klemme des anderen bleibt dabei, wo sie ist", () => {

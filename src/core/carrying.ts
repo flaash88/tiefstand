@@ -7,13 +7,14 @@ import { emit, findPlayer, updatePlayer, type Step } from "./step";
 
 const NOTHING: InventoryState = { counts: {} };
 
-/** Ohne eine Waffe in der Hand geht das Ausholen nicht weiter. */
+/** Ohne eine Waffe in der Hand geht das Ausholen nicht weiter, ohne den Eimer auch das Füllen nicht. */
 function disarmed(fighter: FighterState, inventory: InventoryState): FighterState {
   const { equipment, hand, action } = fighter;
   const isGone = (slot: keyof typeof equipment) => equipment[slot] !== null && countOf(inventory, equipment[slot]) === 0;
-  if (!isGone("melee") && !isGone("ranged") && !isGone("gadget")) return fighter;
+  const isInterrupted =
+    (action?.kind === "attack" && countOf(inventory, action.weapon) === 0) || ((action?.kind === "pour" || action?.kind === "fill") && countOf(inventory, action.gadget) === 0);
+  if (!isInterrupted && !isGone("melee") && !isGone("ranged") && !isGone("gadget")) return fighter;
   const isEmptyHanded = hand !== "tool" && isGone(hand);
-  const isInterrupted = (action?.kind === "attack" && countOf(inventory, action.weapon) === 0) || (action?.kind === "pour" && isGone("gadget"));
   return {
     ...fighter,
     equipment: { melee: isGone("melee") ? null : equipment.melee, ranged: isGone("ranged") ? null : equipment.ranged, gadget: isGone("gadget") ? null : equipment.gadget },
@@ -21,6 +22,13 @@ function disarmed(fighter: FighterState, inventory: InventoryState): FighterStat
     action: isInterrupted ? null : action,
     queued: null,
   };
+}
+
+const inSlots = (stacks: InventoryState["slots"] = [], item: ItemId) => stacks.reduce((sum, stack) => sum + (stack?.item === item ? stack.count : 0), 0);
+
+/** Ob in den Fächern irgendwo mehr Platz ist als vorher. */
+function isRoomier(before: InventoryState, { slots = [] }: InventoryState): boolean {
+  return slots.includes(null) || Object.keys(before.counts).some((item) => inSlots(slots, item) < inSlots(before.slots, item));
 }
 
 /** Die Figur mit dieser Tasche. Was sie nicht mehr hat, hält, baut und trägt sie auch nicht mehr. */
@@ -33,7 +41,7 @@ export function withBag(player: PlayerState, inventory: InventoryState): PlayerS
     selectedPlaceable: selectedPlaceable !== null && countOf(inventory, selectedPlaceable) > 0 ? selectedPlaceable : null,
     ...(fighter && { fighter: disarmed(fighter, inventory) }),
     ...(worn && Object.values(worn).some((item) => item !== null && !isWorn(item)) && { worn: Object.fromEntries(Object.entries(worn).filter(([, item]) => isWorn(item))) }),
-    ...(player.isBagFull && inventory.slots?.includes(null) && { isBagFull: false }),
+    ...(player.isBagFull && isRoomier(player.inventory, inventory) && { isBagFull: false }),
   };
 }
 
@@ -70,7 +78,7 @@ export function give(step: Step, id: PlayerId, stack: SlotStack, at?: Vec2): num
   return stack.count - left;
 }
 
-/** Sagt es einmal, bis wieder ein Fach frei war. `isAsked`: Jemand hat es eben mit einer Taste versucht, dann braucht es jedes Mal eine Antwort. */
+/** Sagt es einmal, bis wieder Platz war. `isAsked`: Jemand hat es eben mit einer Taste versucht, dann braucht es jedes Mal eine Antwort. */
 export function sayFull(step: Step, id: PlayerId, item: ItemId, isAsked = false): void {
   if (findPlayer(step.state, id)?.isBagFull && !isAsked) return;
   updatePlayer(step, id, { isBagFull: true });

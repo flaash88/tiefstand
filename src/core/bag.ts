@@ -72,14 +72,18 @@ export function onto(aside: readonly SlotStack[], stack: SlotStack): SlotStack[]
 const KINDS = ["tool", "weapon", "gadget", "clothing", "food", "placeable", "fixture", "material", "bag"];
 const orderOf = ({ items }: GameContent) => new Map(items.map(({ id, kind }, index) => [id, KINDS.indexOf(kind) * items.length + index]));
 
+/** Bloße Mengen, von jedem Ding ein einziger Haufen, in der Folge des Spiels. */
+export function heaps(content: GameContent, { counts }: InventoryState): readonly SlotStack[] {
+  const order = orderOf(content);
+  return Object.entries(counts)
+    .map(([item, count]) => ({ item, count }))
+    .toSorted((a, b) => (order.get(a.item) ?? 0) - (order.get(b.item) ?? 0));
+}
+
 /** Verteilt bloße Mengen auf `size` Fächer. Reichen sie nicht, werden es mehr, damit nichts herausfällt. */
 export function shelved(content: GameContent, inventory: InventoryState, size = content.tuning.bag?.storageSlots ?? Infinity): InventoryState {
   if (inventory.slots) return inventory;
-  const order = orderOf(content);
-  const stacks = Object.entries(inventory.counts)
-    .map(([item, count]) => ({ item, count }))
-    .toSorted((a, b) => (order.get(a.item) ?? 0) - (order.get(b.item) ?? 0));
-  return stacks.reduce((chest, stack) => putIn(content, chest, stack, Infinity).inventory, composed({ counts: inventory.counts }, emptySlots(size)));
+  return heaps(content, inventory).reduce((chest, stack) => putIn(content, chest, stack, Infinity).inventory, composed({ counts: inventory.counts }, emptySlots(size)));
 }
 export const storageSize = (content: GameContent, { slots = [] }: InventoryState): number => Math.max(slots.length, content.tuning.bag?.storageSlots ?? Infinity);
 
