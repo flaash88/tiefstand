@@ -2,8 +2,8 @@ import type { ActorState } from "./actors";
 import type { BossId, BossState } from "./boss";
 import type { EncounterState, ProjectileState } from "./combat";
 import type { ChartState } from "./chart";
-import type { DropState, ItemStack } from "./inventory";
-import type { PlacedState } from "./placed";
+import type { DropId, DropState, ItemStack } from "./inventory";
+import type { PlacedId, PlacedState } from "./placed";
 import type { PlayerState } from "./player";
 import type { DecisionMemory, DialogState, PendingMessage, QuestState } from "./story";
 import type { ClockState } from "./time";
@@ -103,6 +103,16 @@ export interface CraftedState {
   readonly players: readonly PlayerId[];
 }
 
+/** Nach einem Update passte nicht mehr alles in die Tasche. Es steht oder liegt jetzt am Hafen. */
+export interface KeptItems {
+  /** In diesen Truhen, neuen oder alten. */
+  readonly storages: readonly PlacedId[];
+  /** Hatte auch dort nichts mehr Platz, liegt der Rest dort, wo man aufwacht. */
+  readonly drops: readonly DropId[];
+  /** Alles zusammen, jedes Ding einmal. */
+  readonly items: readonly ItemStack[];
+}
+
 /**
  * Der ganze Spielzustand. Enthält nur, was sich ohne Verlust als JSON schreiben lässt, und wirklich alles,
  * wovon der nächste Rechenschritt abhängt: Gleicher Zustand und gleiche Eingaben ergeben denselben Folgezustand.
@@ -130,6 +140,8 @@ export interface GameState {
   readonly projectiles?: readonly ProjectileState[];
   /** Pumpen, Lager, Rastplätze. Fehlt in Ständen aus der Zeit davor. */
   readonly placed?: readonly PlacedState[];
+  /** Was beim Laden in keine Tasche mehr passte. Der nächste Rechenschritt meldet es als `itemsKept`, dann fehlt es wieder. */
+  readonly kept?: KeptItems;
   /**
    * Fassung der Regeln, nach denen die Zufallshöhlen dieser Welt entstehen. Sie bleibt, solange es den Stand gibt, sonst lägen nach
    * einem Update plötzlich andere Gänge unter dem Hafen. Fehlt sie, gilt 1.

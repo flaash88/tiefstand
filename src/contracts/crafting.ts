@@ -39,6 +39,8 @@ export interface StationInReach {
   readonly level: number;
   /** `null`: Er steht fest im Haus oder zählt über einen ausgebauten Rastplatz mit. */
   readonly placed: PlacedId | null;
+  /** Nur bei `placed: null`: der nächste dieser Art, der in Reichweite steht, aber nicht so weit ausgebaut ist. Ihn kann man hier ausbauen. */
+  readonly standing?: { readonly placed: PlacedId; readonly level: number };
 }
 
 // ---- Rezepte lernen: Teil von content/rezepte.json ----

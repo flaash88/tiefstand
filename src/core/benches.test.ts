@@ -244,6 +244,30 @@ describe("Craften an Werkplätzen", () => {
   });
 });
 
+describe("Werkbank neben einem ausgebauten Rastplatz", () => {
+  const camp: PlacedState = { id: "camp", kind: "restPlace", item: "camp", x: 22, y: 3, isUpgraded: true };
+  const beside = (id: string, x: number): StationState => ({ id, kind: "station", item: "workbench", station: WORKBENCH, level: 1, width: 2, x, y: 3 });
+  const atCamp = (...others: readonly StationState[]) => {
+    const g = yard();
+    const [home] = stations(g.state());
+    g.patch({ placed: [...(home ? [{ ...home, level: 2 }] : []), ...others, camp] });
+    return g;
+  };
+
+  it("nennt auch die nächste, die hier steht, wenn die im Hafen besser ist, und sie lässt sich ausbauen", () => {
+    const g = atCamp(beside("far", 26), beside("near", 18));
+    expect(g.focus().stations).toEqual([{ station: WORKBENCH, level: 2, placed: null, standing: { placed: "near", level: 1 } }]);
+    g.give("a", { chalk: 3 });
+    g.command("a", { type: "upgradeStation", placed: "near", level: 2 });
+    expect(g.rejections()).toEqual([]);
+    expect(g.focus().stations).toEqual([{ station: WORKBENCH, level: 2, placed: "near" }]);
+  });
+
+  it("nennt keine, wenn hier keine steht", () => {
+    expect(atCamp().focus().stations).toEqual([{ station: WORKBENCH, level: 2, placed: null }]);
+  });
+});
+
 describe("E am Werkplatz", () => {
   it("öffnet den nächsten, und was näher ist, geht vor", () => {
     const g = yard({ x: 7, y: 4 });

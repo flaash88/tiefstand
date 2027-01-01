@@ -68,7 +68,15 @@ export function stationsInReach(content: GameContent, state: GameState, player: 
     for (const { station, level } of benches.filter(isHome)) count({ station, level, placed: null });
   }
   if (isResting || isInHarbor(content, state, player)) for (const station of fixedIn(content, state)) count({ station, level: 1, placed: null });
-  return [...best.values()];
+  return [...best.values()].map((found) => (found.placed === null ? withStanding(content, player, benches, found) : found));
+}
+
+/** Zählt ein besserer von woanders, steht vielleicht trotzdem einer hier, den man ausbauen kann. */
+function withStanding(content: GameContent, player: PlayerState, benches: readonly StationState[], found: StationInReach): StationInReach {
+  const [nearest] = benches
+    .filter((bench) => bench.station === found.station && isAround(content, player, bench))
+    .toSorted((a, b) => gapToThing(content, player, a) - gapToThing(content, player, b));
+  return nearest ? { ...found, standing: { placed: nearest.id, level: nearest.level } } : found;
 }
 
 export interface NearbyBench {
