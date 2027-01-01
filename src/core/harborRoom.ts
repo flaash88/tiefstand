@@ -56,7 +56,9 @@ export function withRoomForBenches(content: GameContent, before: GameState, worl
   for (const thing of benchesOf(before)) {
     const { placed = [] } = state;
     const rest = { ...state, placed: placed.filter(({ id }) => id !== thing.id) };
-    const fits = standingOn(thing).every((at) => world.isInside(at.x, at.y) && !world.isSolid(at.x, at.y) && !holdsPlaced(rest, at));
+    // Ein Stein darf auf ihn rollen. Deshalb rückt er nicht weg.
+    const fixed = { ...rest, placed: rest.placed.filter(({ kind }) => kind !== "lureStone") };
+    const fits = standingOn(thing).every((at) => world.isInside(at.x, at.y) && !world.isSolid(at.x, at.y) && !holdsPlaced(fixed, at));
     if (fits || !benchOf(content, thing.item)) continue;
     const at = harborTile(content, rest, world, thing.width);
     const upgrades = thing.level - 1;

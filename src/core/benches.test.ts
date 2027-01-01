@@ -345,6 +345,11 @@ describe("Alte Stände", () => {
     expect(state.drops?.map(({ stack }) => stack)).toEqual([{ item: "workbench", count: 1, piece: { upgrades: 2 } }]);
   });
 
+  it("lassen ihn stehen, wenn nur ein Stein auf ihm liegt", () => {
+    const stone: PlacedState = { id: "s", kind: "lureStone", item: "stone", x: 12, y: 3, position: { x: 12.6, y: 4 }, velocity: { x: 0, y: 0 } };
+    expect(stations(update([stone, bench(12)], content()))).toEqual([bench(12)]);
+  });
+
   it("halten eine unsinnige Breite aus", () => {
     const state = update([bench(4), bench(12, { id: "x", item: "gone", width: 9e15 })], content());
     expect(stations(state).map(({ id, x, width }) => [id, x, width])).toEqual([["bank", 4, 2], ["x", 12, 1]]);

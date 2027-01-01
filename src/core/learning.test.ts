@@ -152,4 +152,16 @@ describe("Rezepte in alten Ständen", () => {
     const loaded = readSave(writeSave(old, ""), used);
     expect("state" in loaded && learned(loaded.state)).toEqual(["chest", "ladder", "sack"]);
   });
+
+  it("hält nicht für gebaut, was nur vertrocknet ist", () => {
+    const blocks: readonly ItemDef[] = [{ id: "reef-block", kind: "placeable", places: "dead-coral" }];
+    const base = content([recipe("reef-block", { by: "material", item: "ore" })]);
+    const used = { ...base, items: [...base.items, ...blocks] };
+    const dried = { x: 12, y: 3, tile: "dead-coral" };
+    const learnedFrom = (change: GameState["tileChanges"][number]) => {
+      const loaded = readSave(writeSave({ ...testGame(used, ["solo"]).state(), tileChanges: [change] }, ""), used);
+      return "state" in loaded && learned(loaded.state);
+    };
+    expect([learnedFrom(dried), learnedFrom({ ...dried, day: 1 })]).toEqual([[], ["reef-block"]]);
+  });
 });
