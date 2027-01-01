@@ -670,6 +670,8 @@
     "notReady": "So weit ist es noch nicht.",
     "away": "Komm erst einmal zurück.",
     "unknownId": "Das kennt hier niemand.",
+    "noSpace": "Kein Platz mehr.",
+    "isImportant": "Das brauchst du noch.",
     "notStored": "Der Browser merkt sich gerade nichts. Ohne Sicherung bleibt die Schleuse zu.",
     "notImplemented": "Das kann hier noch niemand.",
     "tooHard": "Der Stein ist stur. Es braucht besseres Werkzeug.",

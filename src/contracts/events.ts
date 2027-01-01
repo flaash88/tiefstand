@@ -1,8 +1,9 @@
 import type { ActorId, SpeciesId } from "./actors";
 import type { BossAttackId, BossFate, BossId } from "./boss";
 import type { Difficulty, EncounterState, ProjectileKind } from "./combat";
+import type { BlowResult, RecipeWay, WorkTarget } from "./crafting";
 import type { CommandFailure, GameCommand } from "./game";
-import type { ItemStack } from "./inventory";
+import type { DropId, ItemPlace, ItemStack, ItemTarget } from "./inventory";
 import type { Blackout, PlayerPresence } from "./player";
 import type { PlacedId } from "./placed";
 import type { BundleId } from "./save";
@@ -74,7 +75,17 @@ export interface GameEventMap {
 
   /** Material ist im Inventar gelandet. `at`: Mitte des Tiers, aus dem es kommt, nur bei `loot`. `mark`: dessen Merkmal. */
   itemCollected: ByPlayer & ItemStack & { source: "mined" | "pickup" | "gift" | "loot"; at?: Vec2; mark?: string };
-  itemCrafted: ByPlayer & { recipe: RecipeId; result: ItemStack };
+  /** `isFine`: gut gelungen. */
+  itemCrafted: ByPlayer & { recipe: RecipeId; result: ItemStack; isFine?: boolean };
+  /** Umgeräumt, `to` ist der Platz, an dem es jetzt liegt. Auch beim Anziehen und Ablegen. */
+  itemMoved: ByPlayer & ItemStack & { from: ItemPlace; to: ItemPlace };
+  itemsSorted: ByPlayer & { in: ItemTarget };
+  /** Liegt jetzt in der Welt. `noSpace`: Es passte nicht hinein, sonst hat es jemand weggeworfen. */
+  itemDropped: ByPlayer & ItemStack & { drop: DropId; at: Vec2; noSpace: boolean };
+  /** Jemand hat etwas aufgehoben, das schon in der Welt lag. Dafür kommt kein `itemCollected`. `left`: So viel blieb liegen. */
+  dropCollected: ByPlayer & ItemStack & { drop: DropId; left: number };
+  /** Etwas passt nicht mehr hinein. Kommt erst wieder, wenn dazwischen Platz war. */
+  bagFull: ByPlayer & { item: ItemId };
   tileMined: ByPlayer & TilePos & { tile: TileId };
   /** „Ich stecke fest“ hat die Figur versetzt. */
   playerUnstuck: ByPlayer & { from: Vec2; to: Vec2 };
@@ -102,8 +113,11 @@ export interface GameEventMap {
   playerWokeUp: ByPlayer & Pick<Blackout, "cause">;
   /** Kommt vor `playerWokeUp`, aber nur, wenn etwas liegen bleibt. */
   bundleDropped: ByPlayer & { bundle: BundleId; position: Vec2; items: readonly ItemStack[] };
-  /** `owner` hat das Bündel verloren, `player` hat es jetzt. Dafür kommt kein `itemCollected`, das Material war schon einmal gefunden. */
-  bundleCollected: ByPlayer & { bundle: BundleId; owner: PlayerId; items: readonly ItemStack[] };
+  /**
+   * `owner` hat das Bündel verloren, `player` hat es jetzt. Dafür kommt kein `itemCollected`, das Material war schon einmal gefunden. `left`: Das passte
+   * nicht mehr hinein und liegt weiter da. Fehlt es, ist das Bündel weg.
+   */
+  bundleCollected: ByPlayer & { bundle: BundleId; owner: PlayerId; items: readonly ItemStack[]; left?: readonly ItemStack[] };
   playerPresenceChanged: ByPlayer & { presence: PlayerPresence };
 
   /** Die Figur holt aus. Ob leicht oder schwer, steht erst bei `attackSwung` fest. */
@@ -161,6 +175,28 @@ export interface GameEventMap {
   /** Die Figur ruht sich aus und wacht künftig hier auf. */
   restPlaceUsed: ByPlayer & { restPlace: PlacedId };
   stationBuilt: ByPlayer & { station: StationId };
+  /** Jemand hat mit `interact` das Craften an einem Werkplatz geöffnet. */
+  stationOpened: ByPlayer & { placed: PlacedId; station: StationId };
+  /** Ausgebaut, `level` ist die neue Stufe. */
+  stationUpgraded: ByPlayer & { placed: PlacedId; station: StationId; level: number };
+  /** Ab jetzt können alle diese Rezepte. `player` hat es ausgelöst. */
+  recipesLearned: ByPlayer & { recipes: readonly RecipeId[]; by: RecipeWay["by"] };
+  /** Ein Stück ist verbessert, `upgrades` mal insgesamt. */
+  itemUpgraded: ByPlayer & { item: ItemId; upgrades: number; isFine: boolean };
+  /** Nachgebessert und jetzt gut gelungen. */
+  itemRefined: ByPlayer & { item: ItemId };
+
+  workStarted: ByPlayer & { work: WorkTarget; placed: PlacedId };
+  /** Ein Schlag. `left`: So viele braucht es noch. */
+  workStruck: ByPlayer & { result: BlowResult; left: number };
+  /** Heiß genug, es geht weiter. */
+  workHeated: ByPlayer;
+  /** Kalt geworden oder mit Absicht zurückgelegt, es liegt wieder im Feuer. */
+  workCooled: ByPlayer;
+  /** Fertig. Danach kommt `itemCrafted`, `itemUpgraded` oder, nur wenn es diesmal gut gelungen ist, `itemRefined`. */
+  workFinished: ByPlayer & { work: WorkTarget; isFine: boolean };
+  /** Aufgehört, das Material ist noch da. `missingItems`, `noSpace`: Beim letzten Schlag fehlte inzwischen etwas. */
+  workStopped: ByPlayer & { reason: "left" | "hurt" | "missingItems" | "noSpace" };
 
   /** Ein Angriff kündigt sich an. Er kommt nach `seconds`, wenn ihn nichts unterbricht. */
   strandedAnnounced: OfStranded & { seconds: number };
