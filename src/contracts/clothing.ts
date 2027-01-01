@@ -43,8 +43,9 @@ export interface ClothingEffect {
 }
 
 /**
- * Was der Spieler je Platz entschieden hat. `null`: Er hat dort etwas abgelegt. Fehlt der Eintrag, trägt die Figur von selbst das Beste,
- * das sie dafür hat. Was sie wirklich trägt, sagt `wornAt` in src/core/clothes.ts.
+ * Was die Figur je Platz trägt. Fehlt der Eintrag oder ist er `null`, ist der Platz leer: Von selbst zieht sich nichts an. Das Stück
+ * selbst liegt so lange in `InventoryState.aside`. In Ständen aus der Zeit vor den Fächern hieß ein fehlender Eintrag „das Beste, das sie
+ * dafür hat“, das gleicht das Laden aus.
  */
 export type WornState = Readonly<Partial<Record<WornSlot, ItemId | null>>>;
 

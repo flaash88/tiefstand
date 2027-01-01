@@ -31,9 +31,9 @@ export type GameCommand =
   | { readonly type: "selectPlaceable"; readonly item: ItemId | null }
   /** Waffe oder Hilfsmittel an seinen Platz stecken. Was dort war, bleibt in der Tasche. */
   | { readonly type: "equip"; readonly item: ItemId }
-  /** Kleidung oder Tauchzeug an seinen Platz ziehen. Was dort war, bleibt in der Tasche. Geht überall und jederzeit. */
+  /** Kleidung oder Tauchzeug an seinen Platz ziehen. Was dort war, kommt dafür in die Tasche. Geht überall und jederzeit. */
   | { readonly type: "wear"; readonly item: ItemId }
-  /** Einen Platz leeren. Das Teil bleibt in der Tasche, und der Platz bleibt leer, bis man etwas anzieht oder etwas Neues dafür craftet. */
+  /** Einen Platz leeren. Das Teil kommt in die Tasche und braucht dort ein Fach (`noSpace`). */
   | { readonly type: "takeOff"; readonly slot: WornSlot }
   /** Belegt die eigenen Plätze der Schnellleiste neu, immer alle auf einmal. Man darf auch hinlegen, was man noch nicht hat. */
   | { readonly type: "arrangeHotbar"; readonly hotbar: HotbarState }
@@ -58,13 +58,13 @@ export type GameCommand =
   /** Werkplatz im Hafen aufbauen, einmal für alle. */
   | { readonly type: "buildStation"; readonly station: StationId }
   /**
-   * Etwas aus der Tasche in eine Truhe in Reichweite legen. Ist weniger da als `count`, zählt, was da ist. Werkzeug, Waffen,
-   * Hilfsmittel und Kleidung bleiben in der Tasche (`notReady`).
+   * Etwas aus der Tasche in eine Truhe in Reichweite legen. Ist weniger da oder Platz als `count`, zählt, was geht. Nur was
+   * `isImportant` ist, bleibt bei der Figur.
    */
   | { readonly type: "storeItem"; readonly storage: PlacedId; readonly item: ItemId; readonly count: number }
-  /** Aus einer Truhe in Reichweite nehmen. Ist weniger da als `count`, zählt, was da ist. */
+  /** Aus einer Truhe in Reichweite nehmen. Ist weniger da oder Platz als `count`, zählt, was geht. */
   | { readonly type: "takeItem"; readonly storage: PlacedId; readonly item: ItemId; readonly count: number }
-  /** „Gleiches einräumen“: alles aus der Tasche, wovon in der Truhe schon etwas liegt. */
+  /** „Gleiches einräumen“: alles aus der Tasche, wovon in der Truhe schon etwas liegt. Nicht, was einen Stern hat, getragen oder benutzt wird. */
   | { readonly type: "storeMatching"; readonly storage: PlacedId }
   /** Name und Farbe einer Truhe in Reichweite. Ein leerer Name nimmt ihr den alten. */
   | { readonly type: "labelStorage"; readonly storage: PlacedId; readonly name: string; readonly color: StorageColor }
@@ -72,6 +72,8 @@ export type GameCommand =
    * Umräumen: `count` Stück von `from` nach `to`. Ein leeres Fach nimmt sie auf, auf gleiches wird gestapelt, so viel Platz hat, anderes
    * tauscht, wenn der ganze Stapel bewegt wird. Nimmt man die Hälfte, ist `count` eben die Hälfte. `item` ist, was die Oberfläche dort
    * gesehen hat: Liegt inzwischen etwas anderes oder weniger da, passiert nichts (`missingItems`), so wirkt zu zweit nichts doppelt.
+   * `wrongPlace`: Es gehört dort nicht hin, oder beim Tauschen das andere nicht hierher. `noSpace`: Der Stapel dort ist voll, oder man
+   * wollte nur einen Teil tauschen.
    */
   | { readonly type: "moveItem"; readonly from: ItemPlace; readonly to: ItemPlace; readonly item: ItemId; readonly count: number }
   /** Umschalt-Klick: dorthin, wo es hingehört. Passt nicht alles, bleibt der Rest, wo er ist. `from`, `item` und `count` wie bei `moveItem`. */
