@@ -17,7 +17,8 @@
   margin: 0;
   padding: 0;
   display: block;
-  translate: -50% 0;
+  /* `--aside`: Auf kleinen Bildschirmen rückt ein breites Tuch zur Seite, damit der Anhänger daneben passt. */
+  translate: calc(-50% + var(--aside, 0px)) 0;
   background: none;
   box-shadow: none;
   animation: roll-out 0.18s steps(6) both;
@@ -130,6 +131,7 @@
 .crowded .tag .detail { max-height: calc(0.5 * var(--vh) - 84px); }
 .crowded .tag .string { display: none; }
 .crowded.raised .tag { bottom: auto; top: calc(100% + 10px); }
+.crowded.raised .tag .detail { max-height: calc(var(--vh) - var(--cloth-bottom) - var(--bottom) - 90px); }
 .crowded .slip, .raised .slip { display: none; }
 /* Und der Funk spricht darunter weiter, neben dem Anhänger. */
 #ui[data-controls="keys"]:has(> .cloth.raised:not(.hidden)) .radio { top: calc(var(--cloth-bottom) + 10px); --side: max(var(--cloth-left), 296px); left: var(--side); width: min(560px, var(--cloth-left) + var(--cloth-width) - var(--side)); transform: none; }

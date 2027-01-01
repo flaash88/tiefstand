@@ -367,8 +367,9 @@ export function createChest(game: GameHandle, { tooltip, hands, hotbar, mover, g
       if (open === null) return;
       const now = storage();
       if (!now || !isBeside(player, now, content.tuning.player)) return close();
-      const rows = Math.max(rowsFor(now.inventory.slots?.length ?? 0), rowsFor(player.inventory.slots?.length ?? 0));
-      unroll(node, 2 * widthOf() + GAP, heightOf(rows), game, player, locate);
+      const sizes = [now, player].map(({ inventory }) => inventory.slots?.length ?? 0);
+      const width = sizes.reduce((sum, slots) => sum + widthOf(slots), GAP);
+      unroll(node, width, heightOf(Math.max(...sizes.map(rowsFor))), game, player, locate);
       nearButton.classList.toggle("hidden", near().length < MANY);
       tag.walk();
       const next = [now, player.inventory, player.worn, player.fighter?.equipment, benches];

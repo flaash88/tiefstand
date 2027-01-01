@@ -328,7 +328,7 @@ export function createBagPage(game: GameHandle, { hands, mover, memory, guide, n
       benches = around;
       const slots = player.inventory.slots?.length ?? 0;
       const box = node.closest<HTMLElement>(".desk");
-      if (box) unroll(box, widthOf(FIGURE), heightOf(rowsFor(slots)), game, player, locate);
+      if (box) unroll(box, widthOf(slots, FIGURE), heightOf(rowsFor(slots)), game, player, locate);
       selfie.refresh(player);
       tag.walk();
       setText(life.value, String(Math.ceil(player.fighter?.health ?? 0)));

@@ -3,7 +3,7 @@ import type { LocateWorld } from "../contracts/modules";
 import texts from "../../content/texte/oberflaeche.json";
 import type { Compass } from "./compass";
 import { button, el, onTap, replay } from "./dom";
-import { createInTheWay } from "./place";
+import { createInTheWay, overlaps, type Box } from "./place";
 import { ownPlayer, questViews, type QuestView } from "./views";
 
 /** So lange bleibt eine beendete Quest noch stehen. */
@@ -16,8 +16,8 @@ export interface QuestList {
   readonly node: HTMLElement;
   /** Dieselbe Liste für das Pausenmenü. Hier wählt man, wohin der Kompass zeigt. */
   readonly pauseNode: HTMLElement;
-  /** `isHidden`: Am Handy läuft gerade Funk an derselben Stelle oder ein Gespräch. Die Neuigkeit wartet so lange. */
-  update(isHidden: boolean): void;
+  /** `isHidden`: Am Handy läuft gerade Funk an derselben Stelle oder ein Gespräch. Die Neuigkeit wartet so lange. `open`: das offene Fenster, unter dem nichts hervorschauen soll. */
+  update(isHidden: boolean, open?: Box): void;
   destroy(): void;
 }
 
@@ -104,10 +104,11 @@ export function createQuestList(game: GameHandle, compass: Pick<Compass, "isOn" 
   return {
     node,
     pauseNode: choice.node,
-    update(isHidden) {
+    update(isHidden, open) {
       choice.update();
       // Im Pausenmenü steht sie weiter.
-      const isYielding = isInTheWay(node.getBoundingClientRect(), ownPlayer(game));
+      const box = node.getBoundingClientRect();
+      const isYielding = isInTheWay(box, ownPlayer(game)) || (open !== undefined && overlaps(box, open));
       const isCovered = isHidden || isYielding;
       const now = performance.now();
       const passed = now - last;

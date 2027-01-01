@@ -606,7 +606,7 @@ export const mountUi: MountUi = (root, game, saves, display, sound, locate, worl
     sluice.update(player);
     radio.update();
     radioWindow.update();
-    quests.update(intro?.isOpen() || isFighting || dialogView(game) !== null || breath.isTelling() || !radio.node.classList.contains("hidden"));
+    quests.update(intro?.isOpen() || isFighting || dialogView(game) !== null || breath.isTelling() || !radio.node.classList.contains("hidden"), openWindow()?.getBoundingClientRect());
     bag.update(player, benches);
     desk.update(player, benches);
     learned.update(player, dialogView(game) !== null || chart.isOpen() || performance.now() - wokeAt < WAKING_MS);

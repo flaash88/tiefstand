@@ -1,7 +1,7 @@
 import type { GameContent, GameHandle, InventoryState, ItemId, ItemPlace, PixelImage, PlayerState, SlotStack } from "../contracts";
 import type { LocateWorld } from "../contracts/modules";
 import { stepped, type Step } from "./carried";
-import { dotFor, drawPlate, FIGURE, heightOf, plateFor, pocketAt, widthOf } from "./cloth";
+import { columnsFor, COLUMNS, dotFor, drawPlate, FIGURE, heightOf, plateFor, pocketAt, widthOf } from "./cloth";
 import texts from "../../content/texte/oberflaeche.json";
 import { el, onRightTap, onTap, setText, setVar, sizedArt } from "./dom";
 import type { Mover } from "./mover";
@@ -17,6 +17,8 @@ const LOOKED_MS = 350;
 const TAG_ROOM = 222;
 /** Ein Punkt der Figur ist etwas feiner als einer des Tuchs, sonst passte sie nicht in ihren Ausschnitt. */
 const FIGURE_DOT = 0.7;
+/** So viel bleibt am Bildrand frei, in Bildpunkten der Fenster. */
+const EDGE = 16;
 /** Halbe Breite der Figur mit etwas Luft, in Feldern. */
 const HALF_FIGURE = 0.45;
 
@@ -40,7 +42,7 @@ export function unroll(node: HTMLElement, columns: number, rows: number, game: G
 /** Die Holzplatte zum Craften, an derselben Stelle und im selben Raster wie die Tasche. */
 export function layPlate(node: HTMLElement, plate: HTMLElement, game: GameHandle, player: PlayerState, locate?: LocateWorld): void {
   const screen = screenOf(node);
-  const dot = dotFor(widthOf(FIGURE), heightOf(3), screen);
+  const dot = dotFor(widthOf(3 * COLUMNS, FIGURE), heightOf(3), screen);
   const { columns, rows } = plateFor(dot, screen);
   const size = `${columns} ${rows}`;
   if (plate.dataset.size !== size) {
@@ -52,17 +54,30 @@ export function layPlate(node: HTMLElement, plate: HTMLElement, game: GameHandle
   layOut(node, columns, dot, screen, game, player, locate);
 }
 
-function layOut(node: HTMLElement, columns: number, dot: number, { width, height, density, zoom }: ReturnType<typeof screenOf>, game: GameHandle, player: PlayerState, locate?: LocateWorld): void {
+function layOut(node: HTMLElement, columns: number, dot: number, { width, density, zoom }: ReturnType<typeof screenOf>, game: GameHandle, player: PlayerState, locate?: LocateWorld): void {
   const unit = density * zoom;
   setVar(node, "--u", `${dot / unit}px`);
   setVar(node, "--figure-dot", `${Math.max(1, Math.floor(dot * FIGURE_DOT)) / unit}px`);
-  node.classList.toggle("crowded", (width / zoom - (columns * dot) / unit) / 2 < TAG_ROOM);
 
   const figure = game.content.tuning.player.height;
   const { x, y, tile } = figureOnScreen(locate, player, figure);
-  const { left, right, top, bottom } = node.getBoundingClientRect();
-  const isCovered = x + HALF_FIGURE * tile > left && x - HALF_FIGURE * tile < right && y + (figure / 2) * tile > top && y - (figure / 2) * tile < bottom;
-  if (isCovered) node.classList.toggle("raised", y > height / 2);
+  /** So viel von der Figur liegt gerade darunter, in Bildpunkten ihrer Höhe. */
+  const coveredBy = ({ left, right, top, bottom }: DOMRect) =>
+    x + HALF_FIGURE * tile > left && x - HALF_FIGURE * tile < right ? Math.max(0, Math.min(bottom, y + (figure / 2) * tile) - Math.max(top, y - (figure / 2) * tile)) : 0;
+  const box = node.getBoundingClientRect();
+  const covered = coveredBy(box);
+  // Messen kostet ein neues Layout. Geht es nirgends ganz, reicht es, nach jeder Bewegung neu zu schauen.
+  const place = `${Math.round(x)} ${Math.round(y)} ${Math.round(box.height)}`;
+  if (covered > 0 && node.dataset.tried !== place) {
+    node.dataset.tried = place;
+    node.classList.toggle("raised");
+    if (coveredBy(node.getBoundingClientRect()) >= covered) node.classList.toggle("raised");
+  }
+  const beside = width / zoom - (columns * dot) / unit;
+  // Reicht es für den Anhänger nur auf einer Seite, rückt das Tuch zur anderen. Oben stünde es dann auf dem Pegel.
+  const isShifted = beside / 2 < TAG_ROOM && beside >= TAG_ROOM + EDGE && !node.classList.contains("chest") && !node.classList.contains("raised");
+  setVar(node, "--aside", isShifted ? `${-TAG_ROOM / 2}px` : "0px");
+  node.classList.toggle("crowded", beside / 2 < TAG_ROOM && !isShifted);
   // Hängt es oben, liegt der Funk darunter.
   const ui = node.closest<HTMLElement>("#ui");
   if (!ui || !node.classList.contains("raised")) return;
@@ -111,7 +126,6 @@ export function createPockets(content: GameContent, mover: Mover, name: string, 
       shown = inventory;
       for (let slot = pockets.length; slot < slots.length; slot++) {
         const pocket = createPocket(content, `${name}-${slot}`);
-        pin(pocket.node, pocketAt(slot, left));
         mover.attach(pocket.node, () => placeAt(slot));
         pockets.push(pocket);
         spots.push({
@@ -127,6 +141,8 @@ export function createPockets(content: GameContent, mover: Mover, name: string, 
       if (drawn !== slots.length) {
         drawn = slots.length;
         pockets.length = spots.length = slots.length;
+        // Wird das Tuch breiter, rücken alle Fächer nach.
+        for (const [slot, pocket] of pockets.entries()) pin(pocket.node, pocketAt(slot, left, columnsFor(slots.length)));
         node.replaceChildren(sizedArt(draw(slots.length), "weave"), ...pockets.map((pocket) => pocket.node));
       }
       pockets.forEach((pocket, slot) => {
