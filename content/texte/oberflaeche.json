@@ -170,19 +170,45 @@
     "after": "Danach"
   },
   "fittings": { "open": "Öffnen", "close": "Schließen", "turn": "Drehen", "raise": "Hochklappen", "chest": "Truhe", "blocked": "Da steht noch jemand in der Tür." },
+  "pockets": {
+    "empty": "Leeres Fach",
+    "filled": "{used} von {all}",
+    "almostFull": "Die Tasche ist fast voll.",
+    "full": "Die Tasche ist voll. Der Rest bleibt liegen.",
+    "noRoom": "Kein Platz in der Tasche.",
+    "inChest": "Liegt schon in einer Truhe.",
+    "lies": "{count} {item} liegt noch da",
+    "sort": "Sortieren",
+    "protection": "Schutz",
+    "putsOn": "Anziehen",
+    "drops": "Hinlegen",
+    "lift": "Aufnehmen",
+    "half": "Hälfte",
+    "put": "Ablegen",
+    "toss": "Vor die Füße",
+    "back": "Zurück",
+    "star": "Stern",
+    "unstar": "Stern weg",
+    "keys": {
+      "sort": "O",
+      "lift": "X",
+      "half": "H",
+      "star": "G"
+    }
+  },
   "chest": {
     "title": "Truhe",
     "name": "Name der Truhe",
     "color": "Farbe",
     "colors": { "wood": "Holz", "rust": "Rost", "amber": "Bernstein", "moss": "Moos", "teal": "Lagune", "plum": "Pflaume" },
-    "inside": "In der Truhe",
-    "carried": "In der Tasche",
-    "nothingInside": "Leer. Riecht nach Treibholz.",
-    "nothingCarried": "Nichts dabei, das hier hineingehört.",
+    "search": "Truhe und Tasche durchsuchen",
+    "put": "Hineinlegen",
+    "take": "Herausnehmen",
+    "takeAll": "Alles nehmen",
     "same": "Gleiches einräumen",
+    "near": "In alle nahen Truhen",
     "nothingSame": "Davon hast du nichts dabei.",
-    "how": "Klick: alles. Rechtsklick: die Hälfte.",
-    "keys": { "same": "R", "side": "Tab", "move": "E" }
+    "keys": { "same": "V", "takeAll": "T", "near": "U" }
   },
   "bag": {
     "close": "Schließen",
@@ -270,7 +296,6 @@
     "title": "Tasche",
     "search": "Tasche durchsuchen",
     "searchFor": "Suchen",
-    "nothing": "So etwas trägst du nicht mit dir herum.",
     "count": "{count} in der Tasche",
     "use": { "hold": "In die Hand", "putAway": "Weglegen", "wear": "Tragen", "undress": "Ablegen", "eat": "Essen" },
     "worn": "Trägst du.",
@@ -283,9 +308,6 @@
     "takeOffKey": "Entf",
     "life": "Leben",
     "air": "Luft",
-    "sortKey": "O",
-    "sort": "Ordnen nach",
-    "sorts": { "group": "Gruppe", "new": "Neu", "name": "Name", "amount": "Menge" },
     "almost": "Fast beisammen",
     "alreadyHeld": "Schon in der Hand",
     "found": "Zuletzt gefunden",
@@ -507,6 +529,7 @@
           { "key": "Esc", "does": "doch nicht" }
         ]
       },
+      "putAway": "Weglegen",
       "close": "Schließen"
     }
   },
@@ -588,15 +611,17 @@
           { "key": "Tab", "does": "Tasche oder Craften" },
           { "key": "Pfeile", "does": "Wählen" },
           { "key": "Pos1, Ende", "does": "Zum Anfang, zum Ende" },
-          { "key": "E, Enter", "does": "Craften, in die Hand" },
+          { "key": "E, Enter", "does": "Craften, anziehen, in die Hand" },
           { "key": "Rechtsklick", "does": "Mehrere craften, losbauen" },
-          { "key": "X", "does": "Wie viele auf einmal" },
+          { "key": "Rechts ziehen", "does": "Nur die Hälfte" },
+          { "key": "Umschalt + Klick", "does": "Dorthin, wo es hingehört" },
+          { "key": "X", "does": "Aufnehmen, ablegen. Beim Craften: wie viele" },
           { "key": "1 bis 9", "does": "Auf die Leiste legen" },
-          { "key": "Entf", "does": "Von der Leiste nehmen" },
-          { "key": "G", "does": "Liebling" },
-          { "key": "H", "does": "An den Bildschirmrand heften" },
+          { "key": "Entf", "does": "Von der Leiste nehmen, vor die Füße legen" },
+          { "key": "G", "does": "Stern, Liebling" },
+          { "key": "H", "does": "Hälfte aufnehmen. Beim Craften: anheften" },
           { "key": "K", "does": "Fundort auf den Kompass" },
-          { "key": "O", "does": "Tasche anders ordnen" },
+          { "key": "O", "does": "Tasche sortieren" },
           { "key": "R", "does": "Suchen" },
           { "key": "N", "does": "Zum nächsten Knopf" }
         ]
@@ -608,8 +633,17 @@
           { "key": "Pos1, Ende", "does": "Zum Anfang, zum Ende" },
           { "key": "Tab", "does": "Andere Seite" },
           { "key": "E", "does": "Alles davon hinüber" },
+          { "key": "Umschalt + Klick", "does": "Dasselbe mit der Maus" },
           { "key": "Rechtsklick", "does": "Nur die Hälfte" },
-          { "key": "R", "does": "Gleiches einräumen" }
+          { "key": "X, H", "does": "Aufnehmen, die Hälfte aufnehmen" },
+          { "key": "Entf", "does": "Vor die Füße legen" },
+          { "key": "V", "does": "Gleiches einräumen" },
+          { "key": "U", "does": "In alle nahen Truhen" },
+          { "key": "T", "does": "Alles nehmen" },
+          { "key": "O", "does": "Diese Seite sortieren" },
+          { "key": "R", "does": "Suchen" },
+          { "key": "K", "does": "Fundort auf den Kompass" },
+          { "key": "N", "does": "Zum nächsten Knopf" }
         ]
       },
       {

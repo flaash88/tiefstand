@@ -6,7 +6,7 @@ import { createSoloSession } from "../core/soloSession";
 import { loadWorld } from "../engine/content";
 import { finds } from "./recipes";
 import { itemName, ownPlayer } from "./views";
-import { fittedOn, fittingsFor, gearOf, hasVeiled, LEFT, RIGHT, wandered, WEAR_SLOTS, type Chosen, type WearSlot } from "./wardrobe";
+import { fittedOn, fittingsFor, gearOf, hasVeiled, LEFT, RIGHT, WEAR_SLOTS, type WearSlot } from "./wardrobe";
 
 const content = loadWorld();
 const start = ownPlayer(createSoloSession(content, { seed: 1 }));
@@ -73,24 +73,5 @@ describe("Was an der Waffe sitzt", () => {
 describe("Namen mit weichem Trennstrich", () => {
   it("findet man wie geschrieben", () => {
     expect([finds("segeltuchjacke", itemName(content, "sailcloth-jacket")), finds("tuchstiefel", itemName(content, "sailcloth-boots"))]).toEqual([true, true]);
-  });
-});
-
-describe("Mit den Pfeilen", () => {
-  const slots = [0, 1, 2].flatMap((row) => [{ x: 20, y: row * 50 }, { x: 200, y: row * 50 }]);
-  /** Die Liste ist gerollt: Ihre erste Reihe steckt hinter der Figur. */
-  const things = [{ x: 20, y: 90 }, { x: 70, y: 90 }, { x: 180, y: 90 }, { x: 20, y: 230 }];
-  const go = (zone: Chosen["zone"], index: number, step: Parameters<typeof wandered>[3]) => Object.values(wandered(slots, things, { zone, index }, step));
-  it("geht es aus der ersten Reihe der Tasche hinauf zum nächsten Platz und wieder hinunter", () => {
-    expect([go("things", 0, "up"), go("things", 2, "up"), go("things", 3, "up")]).toEqual([["slots", 4], ["slots", 5], ["things", 0]]);
-    expect([go("slots", 4, "down"), go("slots", 5, "down"), go("slots", 0, "down")]).toEqual([["things", 0], ["things", 2], ["slots", 2]]);
-  });
-  it("bleibt man seitlich und ganz oben, wo man ist, und Anfang und Ende meinen die Tasche", () => {
-    expect([go("things", 0, "left"), go("slots", 5, "right"), go("slots", 1, "up"), go("slots", 0, "right")]).toEqual([["things", 0], ["slots", 5], ["slots", 1], ["slots", 1]]);
-    expect([go("slots", 2, "first"), go("slots", 2, "last")]).toEqual([["things", 0], ["things", 3]]);
-  });
-  it("bleibt man bei leerer Tasche auf den Plätzen und kommt auch hinauf", () => {
-    expect([wandered(slots, [], { zone: "slots", index: 5 }, "down"), wandered(slots, [], { zone: "slots", index: 2 }, "first")]).toEqual([{ zone: "slots", index: 5 }, { zone: "slots", index: 2 }]);
-    expect(wandered(slots, [], { zone: "things", index: -1 }, "up")).toEqual({ zone: "slots", index: 4 });
   });
 });

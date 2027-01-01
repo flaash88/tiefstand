@@ -432,12 +432,12 @@ Das meiste baut man ab. Je Stufe verlangt mindestens ein Stoff einen eigenen Han
 Was hier steht, geht vor, falls eine Regel weiter unten noch von der unbegrenzten Tasche ausgeht.
 
 
-- **C öffnet ein Fenster mit zwei Reitern:** Tasche und Craften. Die Tasche zeigt alles, was man dabei hat, in denselben Gruppen wie das Craften und dazu Material, mit Menge, Beschreibung und wofür man es braucht.
+- **C öffnet ein Fenster mit zwei Reitern:** Tasche und Craften. Die Tasche ist ein Segeltuch, das sich unter der Figur ausrollt, mit einem Fach je Platz. In der Welt bleibt die Figur zu sehen. Wer nach einer Gruppe wie „Bauteile“ sucht, sieht sie eingefärbt. Der Anhänger am Tuch zeigt Beschreibung, Werte und wofür man das gewählte Ding braucht.
 - **Was nur in etwas anderem steckt, ist Material,** auch wenn man es craftet, etwa die Halterung für die Schleuse. Bauteile sind nur Dinge, die man hinstellt.
 - **Sechs Plätze um die Figur,** von Anfang an sichtbar und leer: Kopf, Brust, Beine und Füße, dazu Luft und Licht. Was wohin gehört, steht in Abschnitt 9 unter „Rüstung“.
   - *Ein Klick auf einen Platz* zeigt, was hineinpasst: zuerst, was man trägt, dann, was in der Tasche liegt, dann, was man craften könnte und was dafür fehlt. Was man noch nicht kennt, steht als „Noch unbekannt“ da.
   - *E oder Rechtsklick* zieht das Oberste an oder legt es ab. Trägt und hat man nichts, führt E zum Rezept.
-  - *Nur mit Tastatur:* Von der ersten Reihe der Tasche geht es mit dem Pfeil hinauf zu den Plätzen.
+  - *Nur mit Tastatur:* Vom linken Rand der Fächer geht es mit dem Pfeil nach links zu den Plätzen. X nimmt ein Ding auf, H die Hälfte, die Pfeile tragen es, X legt es ab. Entf legt es vor die Füße, Esc zurück.
 - **Die Schnellleiste füllt man selbst:** Ding aus Tasche oder Craften auf einen Platz ziehen, oder darüberfahren und die Zahl drücken. Zeigt die Maus auf nichts, gilt das gewählte Ding, so geht es auch nur mit Tastatur. Entf nimmt es wieder herunter. Plätze tauscht man durch Ziehen, hinausziehen leert den Platz, das Ding bleibt in der Tasche. Platz 1 bis 3 nehmen nur Werkzeug, Nahkampf und Fernwaffe, 4 bis 9 alles, was man in die Hand nehmen, bauen oder essen kann.
 - **Oben rechts steht nur, was sich zuletzt verändert hat:** Material in höchstens zwei Reihen, das Neueste zuerst. Passt nicht alles hinein, steht am Ende „…“, der Rest ist in der Tasche. Der Funk liegt nie darüber.
 - **Auch im kleinen Fenster bleibt alles lesbar,** ab 1280 × 800 und in jeder Größe der Anzeige: Die Schilder neben der Schnellleiste sind so breit wie ihr Wort, die Zahl verdeckt das Ding nicht. Tastenschilder sind mindestens 12 Bildpunkte groß, Klickflächen in den Fenstern mindestens 24.
@@ -446,13 +446,13 @@ Was hier steht, geht vor, falls eine Regel weiter unten noch von der unbegrenzte
 - **Die Tasche zeigt, wer du bist:** deine Figur mit allem, was sie trägt, drei Plätze links und drei rechts.
 - **Zu jedem Ding stehen Werte, die man vergleichen kann:** Schaden, Tempo, Reichweite, Luft oder was es sonst tut, dazu der Unterschied zu dem, was man gerade trägt, als Pfeil und Zahl. Beim Tempo steht ein Wort, „schneller“ oder „langsamer“. Verglichen wird mit dem, was am selben Platz steckt, bei Werkzeug mit dem besten, das man hat. Bei Waffen und Werkzeug sieht man auch die Stufen der Verbesserung und was die nächste bringt.
 - **„Gebraucht für“** nennt die Rezepte, in denen ein Ding steckt. Ein Klick führt dorthin.
-- **Fast beisammen:** Ist unter den Dingen noch Platz, stehen dort bis zu zwei Rezepte oder Werkplätze, für die am wenigsten fehlt.
-- **Rechts steht immer etwas, das beim Entscheiden hilft.** Wird es eng, fällt zuerst weg, was nur nett ist, bevor man rollen muss.
+- **Fast beisammen:** Ist links neben dem Tuch noch Platz, hängt dort ein Zettel mit bis zu zwei Rezepten oder Werkplätzen, für die am wenigsten fehlt.
+- **Am Anhänger steht immer etwas, das beim Entscheiden hilft,** auch nur mit Tastatur. Wird es eng, fällt zuerst weg, was nur nett ist, bevor man rollen muss.
 - **Gewicht und Haltbarkeit gibt es nicht.** Suchen und Gruppen färben nur ein, was passt, sie verschieben nichts.
 - **Neues Rezept, neues Ding:** trägt einen kleinen Punkt, bis man es angesehen hat. Ein Ding ist neu, wenn es zum ersten Mal in der Tasche liegt. Ein Rezept ist neu, sobald man es lernt (Abschnitt 9, „Wie man Rezepte bekommt“). Der Punkt steht auch am Reiter und an der Tasche oben rechts, solange dort etwas wartet.
 - **Truhe:** 4 Treibholz, überall aufstellbar, so viele man will. Man gibt ihr einen Namen und eine Farbe. „Gleiches einräumen“ legt alles hinein, was dort schon liegt. Sie hat 24 Fächer und wird gebraucht, sobald man mehr sammelt, als man tragen kann. Dazu ist sie für Ordnung, fürs eigene Zuhause und zum Teilen zu zweit. Im Hafen und an Stützpunkten zählt der Inhalt beim Craften mit. Gegner lassen sie in Ruhe, und volle Truhen kann man nicht abbauen.
   - *Aufstellen:* auf festem Boden, auch unter Wasser. Leer kommt sie mit der linken Maustaste in 0,6 Sekunden zurück in die Tasche.
-  - *Benutzen:* E oder Rechtsklick öffnet sie, links ihr Inhalt, rechts die Tasche. Ein Klick legt alles davon auf die andere Seite, Rechtsklick die Hälfte. Mit Tasten: Pfeile wählen, Tab wechselt die Seite, E verschiebt, R räumt Gleiches ein. Der Name hat höchstens 20 Zeichen, es gibt sechs Farben. Wer weggeht, schließt sie.
+  - *Benutzen:* E oder Rechtsklick öffnet sie, links ihr Inhalt, rechts die Tasche. Ein Klick wählt, Umschalt-Klick oder Doppelklick legt alles davon auf die andere Seite, Rechtsklick die Hälfte. Mit Tasten: Pfeile wählen, Tab wechselt die Seite, E verschiebt, R sucht wie in der Tasche, O sortiert diese Seite, V räumt Gleiches ein, U in alle nahen Truhen, T nimmt alles. Der Name hat höchstens 20 Zeichen, es gibt sechs Farben. Wer weggeht, schließt sie.
   - *Alles darf hinein,* auch Werkzeug, Waffen und Kleidung. Was für Aufgaben, Schleusen oder Bosse wichtig ist, bleibt bei der Figur.
   - *Beim Craften im Hafen* zahlt zuerst die Tasche, dann die Truhen dort. Auch Werkplätze lassen sich so bezahlen.
 

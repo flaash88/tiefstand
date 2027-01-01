@@ -1,0 +1,211 @@
+import type { GameContent, GameHandle, InventoryState, ItemId, ItemPlace, PixelImage, PlayerState, SlotStack } from "../contracts";
+import type { LocateWorld } from "../contracts/modules";
+import { stepped, type Step } from "./carried";
+import { dotFor, pocketAt } from "./cloth";
+import texts from "../../content/texte/oberflaeche.json";
+import { el, onRightTap, onTap, setText, setVar, sizedArt } from "./dom";
+import type { Mover } from "./mover";
+import { figureOnScreen } from "./place";
+import { createPocket, type Pocket, type PocketMarks } from "./pocket";
+import type { WearSlot } from "./wardrobe";
+
+/** Ein zweiter Klick auf dasselbe Fach zählt als Doppelklick, wenn er so schnell kommt. */
+const DOUBLE_MS = 400;
+/** So lange liegt die Maus auf einem Ding, bis man es angesehen hat. */
+const LOOKED_MS = 350;
+/** So viel Platz braucht der Anhänger neben dem Tuch, in Bildpunkten der Fenster. Sonst hängt er darüber. */
+const TAG_ROOM = 222;
+/** Ein Punkt der Figur ist etwas feiner als einer des Tuchs, sonst passte sie nicht in ihren Ausschnitt. */
+const FIGURE_DOT = 0.7;
+/** Halbe Breite der Figur mit etwas Luft, in Feldern. */
+const HALF_FIGURE = 0.45;
+
+/** Setzt etwas auf das Tuch, in Rasterpunkten von seiner linken oberen Ecke. */
+export function pin(node: HTMLElement, { x, y }: { readonly x: number; readonly y: number }): void {
+  setVar(node, "--x", String(x));
+  setVar(node, "--y", String(y));
+}
+
+/** Breitet das Tuch aus: so groß, wie es geht, ohne die Figur zu verdecken. Steht sie tief im Bild, hängt es oben. */
+export function unroll(node: HTMLElement, columns: number, rows: number, game: GameHandle, player: PlayerState, locate?: LocateWorld): void {
+  const zoom = Number(node.closest<HTMLElement>("#ui")?.style.getPropertyValue("--zoom")) || 1;
+  const { innerWidth: width, innerHeight: height, devicePixelRatio: density } = window;
+  const dot = dotFor(columns, rows, { width, height, density, zoom });
+  const unit = density * zoom;
+  setVar(node, "--u", `${dot / unit}px`);
+  setVar(node, "--figure-dot", `${Math.max(1, Math.floor(dot * FIGURE_DOT)) / unit}px`);
+  node.classList.toggle("crowded", (width / zoom - (columns * dot) / unit) / 2 < TAG_ROOM);
+
+  const figure = game.content.tuning.player.height;
+  const { x, y, tile } = figureOnScreen(locate, player, figure);
+  const { left, right, top, bottom } = node.getBoundingClientRect();
+  const isCovered = x + HALF_FIGURE * tile > left && x - HALF_FIGURE * tile < right && y + (figure / 2) * tile > top && y - (figure / 2) * tile < bottom;
+  if (isCovered) node.classList.toggle("raised", y > height / 2);
+}
+
+/** „7 von 24“ */
+export function showFilled(line: HTMLElement, { slots = [] }: InventoryState): void {
+  const used = slots.filter((stack) => stack !== null).length;
+  setText(line, texts.pockets.filled.replace("{used}", String(used)).replace("{all}", String(slots.length)));
+  line.classList.toggle("full", used === slots.length);
+}
+
+/** Etwas, auf dem die Auswahl stehen kann. */
+export interface Spot {
+  readonly key: string;
+  readonly node: HTMLElement;
+  /** `null`: Es hat kein Fach, etwa das Teil für die Schleuse. */
+  readonly place: ItemPlace | null;
+  readonly slot: WearSlot | null;
+  item(): ItemId | null;
+}
+
+/** Die Fächer einer Tasche oder Truhe. */
+export interface Pockets {
+  readonly node: HTMLElement;
+  readonly spots: readonly Spot[];
+  show(inventory: InventoryState, marks: (stack: SlotStack, slot: number) => PocketMarks): void;
+}
+
+/** Legt die Fächer auf ihr Bild. Wächst die Tasche, wächst das Tuch mit. */
+export function createPockets(content: GameContent, mover: Mover, name: string, left: number, draw: (slots: number) => PixelImage, placeAt: (slot: number) => ItemPlace): Pockets {
+  const node = el("div", "pockets");
+  const pockets: Pocket[] = [];
+  const spots: Spot[] = [];
+  let shown: InventoryState | null = null;
+  let drawn = 0;
+  return {
+    node,
+    spots,
+    show(inventory, marks) {
+      const slots = inventory.slots ?? [];
+      shown = inventory;
+      for (let slot = pockets.length; slot < slots.length; slot++) {
+        const pocket = createPocket(content, `${name}-${slot}`);
+        pin(pocket.node, pocketAt(slot, left));
+        mover.attach(pocket.node, () => placeAt(slot));
+        pockets.push(pocket);
+        spots.push({
+          key: `${name}:${slot}`,
+          node: pocket.node,
+          get place() {
+            return placeAt(slot);
+          },
+          slot: null,
+          item: () => shown?.slots?.[slot]?.item ?? null,
+        });
+      }
+      if (drawn !== slots.length) {
+        drawn = slots.length;
+        pockets.length = spots.length = slots.length;
+        node.replaceChildren(sizedArt(draw(slots.length), "weave"), ...pockets.map((pocket) => pocket.node));
+      }
+      pockets.forEach((pocket, slot) => {
+        const stack = slots[slot] ?? null;
+        pocket.show(stack, stack ? marks(stack, slot) : {});
+      });
+    },
+  };
+}
+
+const middleOf = ({ node }: Spot) => {
+  const { left, top, width, height } = node.getBoundingClientRect();
+  return { x: left + width / 2, y: top + height / 2 };
+};
+const STEPS: Readonly<Record<string, Step>> = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", ArrowDown: "down", Home: "first", End: "last" };
+
+export interface Cursor {
+  /** Was gewählt ist. */
+  at(): Spot | null;
+  /** Worum es gerade geht: das Ding unter der Maus, sonst das gewählte. */
+  meant(): Spot | null;
+  select(key: string | null): void;
+  /** Diese Plätze gibt es jetzt. */
+  offer(spots: readonly Spot[]): void;
+  /** Liefert, ob es eine Taste zum Wählen war. */
+  step(code: string): boolean;
+  /** Was man eben lange genug angesehen hat. */
+  looked(): ItemId | null;
+  /** Die Maus liegt nur da. */
+  rest(): void;
+}
+
+export interface CursorActs {
+  changed(): void;
+  /** Ein Klick auf das schon gewählte Fach, mit einem Ding in der Hand des Spielers. */
+  picked(spot: Spot): void;
+  twice(spot: Spot): void;
+  shifted(spot: Spot): void;
+  right(spot: Spot): void;
+}
+
+/** Die Auswahl auf dem Tuch, mit Maus und Pfeiltasten. */
+export function createCursor({ changed, picked, twice, shifted, right }: CursorActs): Cursor {
+  const known = new WeakSet<HTMLElement>();
+  let spots: readonly Spot[] = [];
+  let key: string | null = null;
+  let hovered: Spot | null = null;
+  let since = 0;
+  let last: { readonly key: string; readonly at: number } | null = null;
+  const at = () => spots.find((spot) => spot.key === key) ?? null;
+  const select = (next: string | null) => {
+    key = next;
+    for (const spot of spots) {
+      spot.node.classList.toggle("selected", spot.key === key);
+      spot.node.setAttribute("aria-selected", String(spot.key === key));
+    }
+    changed();
+  };
+  const listen = (spot: Spot) => {
+    const { node } = spot;
+    known.add(node);
+    node.addEventListener("pointerenter", ({ pointerType }) => {
+      if (pointerType !== "mouse") return;
+      hovered = spot;
+      since = performance.now();
+      changed();
+    });
+    node.addEventListener("pointerleave", () => {
+      if (hovered !== spot) return;
+      hovered = null;
+      changed();
+    });
+    onTap(node, (isShift) => {
+      const now = performance.now();
+      const isSecond = last?.key === spot.key && now - last.at < DOUBLE_MS;
+      last = isSecond || isShift ? null : { key: spot.key, at: now };
+      select(spot.key);
+      if (isShift) shifted(spot);
+      else if (isSecond) twice(spot);
+      else picked(spot);
+    });
+    onRightTap(node, () => {
+      select(spot.key);
+      right(spot);
+    });
+  };
+  return {
+    at,
+    meant: () => (hovered?.item() != null || hovered?.slot != null ? hovered : at()),
+    select,
+    offer(next) {
+      spots = next;
+      for (const spot of next) if (!known.has(spot.node)) listen(spot);
+      if (hovered && !next.includes(hovered)) hovered = null;
+      if (key !== null && !next.some((spot) => spot.key === key)) select(next[0]?.key ?? null);
+    },
+    step(code) {
+      const step = STEPS[code];
+      if (!step) return false;
+      hovered = null;
+      // Anfang und Ende meinen immer die Fächer, nicht die Plätze um die Figur.
+      const isEnd = step === "first" || step === "last";
+      const ordered = spots.filter(({ place, slot }) => !isEnd || (place !== null && slot === null)).map((spot) => ({ spot, ...middleOf(spot) })).toSorted((a, b) => (Math.abs(a.y - b.y) > 2 ? a.y - b.y : a.x - b.x));
+      const now = ordered.findIndex(({ spot }) => spot.key === key);
+      select(ordered[now < 0 && !isEnd ? 0 : stepped(ordered, Math.max(0, now), step)]?.spot.key ?? null);
+      return true;
+    },
+    looked: () => (hovered && performance.now() - since > LOOKED_MS ? hovered.item() : null),
+    rest: () => void (hovered = null),
+  };
+}

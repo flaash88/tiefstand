@@ -1,4 +1,5 @@
 import type { CommandFailure, GameHandle, ItemId, PlayerState, RecipeDef, RecipeId, StationDef, StationId } from "../contracts";
+import { craftProblem } from "../core/craftable";
 import texts from "../../content/texte/oberflaeche.json";
 import { storedText } from "./carried";
 import { button, el, onRightClick, onTap, replay, setText, sizedArt as art } from "./dom";
@@ -102,7 +103,7 @@ export function createCraftPage(game: GameHandle, { tooltip, search, hotbar, mem
         select(recipe.id, false);
         craftMany(recipe);
       });
-      hotbar.attachDrag(node, () => item);
+      hotbar.attachDrag(node, (isHalf) => (isHalf ? null : { item, count: 1, from: null, bar: null }));
       return [recipe.id, { recipe, node, star, dot, label }] as const;
     }),
   );
@@ -492,9 +493,11 @@ export function createCraftPage(game: GameHandle, { tooltip, search, hotbar, mem
       node.setAttribute("aria-pressed", String(choices.includes(amount) ? id === amount : id === "one"));
       setText(node, texts.desk.amounts[id].replace("{count}", String(timesOf("most", possible))));
     }
-    const label = isOwned ? texts.bag.owned : builds ? texts.desk.buildStation.replace("{station}", placeText(missing.id).name) : many > 1 ? texts.desk.makeMany.replace("{count}", String(many)) : texts.bag.make;
+    const label = isOwned ? (countOf(own.inventory, item) > 0 || Object.values(own.worn ?? {}).includes(item) ? texts.bag.owned : texts.pockets.inChest) : builds ? texts.desk.buildStation.replace("{station}", placeText(missing.id).name) : many > 1 ? texts.desk.makeMany.replace("{count}", String(many)) : texts.bag.make;
+    // Sonst merkt man erst nach dem Drücken, dass es nicht in die Tasche passt.
+    const isCramped = status === "ready" && !missing && craftProblem(content, game.state, own, recipe) === "noSpace";
     // Welcher Werkplatz fehlt, steht schon darüber.
-    offer(label, builds ? "" : name, builds || status === "ready", isOwned || missing ? "" : (wrongPlaceOf(recipe) ?? ""));
+    offer(label, builds ? "" : name, builds || (status === "ready" && !isCramped), isOwned || missing ? "" : isCramped ? texts.pockets.noRoom : (wrongPlaceOf(recipe) ?? ""));
 
     const rest = status === "ready" ? cost.map(({ item: part, need, have }) => ({ part, left: have - need })) : [];
     fill(leftOver, rest, () => (rest.length === 0 ? [] : [partTitle(texts.desk.leftOver), el("div", "line", ...rest.map(({ part, left }) => piece(drawItem(itemDef(content, part)), `${left} ${itemName(content, part)}`)))]));

@@ -294,6 +294,7 @@ export const mountAudio: MountAudio = (game) => {
     }),
     // Alles auf einmal wieder da, das klingt wie ein Geschenk.
     events.on("bundleCollected", ({ player }) => player === game.localPlayer && collected("gift")),
+    events.on("itemMoved", ({ player }) => player === game.localPlayer && play("stow")),
     events.on("itemCrafted", ({ player }) => player === game.localPlayer && play("craft")),
     events.on("stationBuilt", ({ player }) => player === game.localPlayer && play("station-built")),
     events.on("waterLoweringStarted", ({ sluice }) => {

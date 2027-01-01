@@ -10,6 +10,7 @@ import { bubble, chime, clink, debris, groanWood, shimmer, type Part, type Recip
 import { OAR_SOUNDS, type OarSound } from "./oarSounds";
 import { OPENING_RECIPES, type OpeningSound } from "./openingSounds";
 import { SPOIL_SOUNDS, type SpoilSound } from "./spoilSounds";
+import { BAG_SOUNDS, type BagSound } from "./bagSounds";
 import { render, type Samples } from "./synth";
 
 /** Wonach etwas klingt, wenn man darauf tritt oder schlägt. */
@@ -76,7 +77,8 @@ export type SoundName =
   | GadgetSound
   | HomeSound
   | BasinSound
-  | SpoilSound;
+  | SpoilSound
+  | BagSound;
 
 const RECIPES: Readonly<Record<SoundName, Recipe>> = {
   // Schritte: Ferse, Ballen, und was darunter nachgibt. Weich angesetzt, nie wie ein Schlag.
@@ -864,6 +866,7 @@ const RECIPES: Readonly<Record<SoundName, Recipe>> = {
   ...HOME_SOUNDS,
   ...BASIN_SOUNDS,
   ...SPOIL_SOUNDS,
+  ...BAG_SOUNDS,
 };
 
 export const SOUND_NAMES = Object.keys(RECIPES) as SoundName[];

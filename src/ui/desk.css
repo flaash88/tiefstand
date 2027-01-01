@@ -31,7 +31,7 @@
   font-size: var(--small);
 }
 /* Tasche und Craften sind immer gleich hoch. Sonst spränge das Fenster bei jedem Reiter und jedem Ding. */
-.desk:not(.chest) { height: min(560px, calc(var(--vh) - var(--top) - var(--bottom) - 156px)); }
+.desk:not(.cloth) { height: min(560px, calc(var(--vh) - var(--top) - var(--bottom) - 156px)); }
 .desk.on-left { right: auto; left: calc(var(--left) + 2px); }
 #ui.desk-left :is(.quests, .level) { visibility: hidden; }
 #ui[data-controls="touch"] .desk { display: none; }
@@ -216,36 +216,21 @@
 
 /* ---- Die eigene Figur ---- */
 
-.who { flex: none; display: grid; grid-template-columns: 42px minmax(0, 1fr) 42px; gap: 6px 4px; padding: 3px 3px 0; }
-.flank { display: grid; gap: 6px; justify-items: center; align-content: space-between; }
-.slot-of { display: grid; justify-items: center; gap: 5px; }
-.desk .slot-of small { font-size: 12px; line-height: 1; overflow-wrap: normal; }
 .stand { --frame: var(--line-dim); position: relative; overflow: hidden; margin: 3px; background: linear-gradient(#1d4a59 0 34%, #245a66 34% 62%, #2f6d72 62%); box-shadow: var(--edge); }
 /* Ihr Bild ist breiter als der Rahmen, was übersteht, ist leer. Sie steht etwas links, damit vor ihr auch der Hammer Platz hat. */
 .stand .me { --dot: var(--p2); position: absolute; z-index: 1; left: calc(50% - 43 * var(--dot)); bottom: 9px; }
 .ground { position: absolute; left: 0; right: 0; bottom: 0; height: 12px; background: #7d5838; box-shadow: inset 0 3px 0 #a97b4f, inset 0 -3px 0 #4a3325; }
 .numbers-of { grid-column: 1 / -1; display: flex; justify-content: center; gap: 18px; color: var(--salt-dim); }
 .numbers-of b { color: var(--salt); font-size: 14px; }
-.sorting { flex: none; display: flex; align-items: center; gap: 4px; margin: 7px 0 4px; padding: 5px 0; border: solid #1d3a47; border-width: 2px 0; }
-.sorting kbd { position: static; }
-#ui .sort { min-height: var(--click); padding: 0 6px; color: var(--salt-dim); }
 .soon { flex: none; margin-top: auto; padding: 8px 6px 0 4px; border-top: 2px solid #1d3a47; }
 #ui .soon.hidden, #ui .soon .hidden { display: none; }
 .pegs { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 3px; max-width: 52px; }
 /* Volle Kästchen hat man, leere fehlen. So braucht es kein Rot, das gehört der Luft. */
 .pegs i { width: 8px; height: 8px; box-sizing: border-box; border: 2px solid #7d8b8b; }
 .pegs .on { background: var(--salt); border-color: var(--salt); }
-/* Der Knopf steht immer unten, dort sucht ihn die Hand. */
-.carrying .act { margin-top: auto; }
 
 /* ---- Tasche ---- */
 
-.carrying .workspace { --cell: 40px; --cell-gap: 6px; --gap: 12px; grid-template-columns: calc(5 * var(--cell) + 4 * var(--cell-gap) + 18px) minmax(0, 1fr); }
-.things { flex: 0 1 auto; display: flex; flex-wrap: wrap; align-content: flex-start; align-items: flex-start; gap: 9px calc(2 * var(--cell-gap)); overflow-x: hidden; scrollbar-gutter: stable; }
-.pack { flex: none; }
-#ui .things h2 { margin: 0 0 6px; white-space: nowrap; }
-.cells { display: flex; flex-wrap: wrap; gap: var(--cell-gap); }
-.pack .cells { width: calc(var(--columns, 5) * var(--cell) + (var(--columns, 5) - 1) * var(--cell-gap)); }
 #ui .cell { --frame: var(--line-dim); --dot: var(--icon); position: relative; box-sizing: border-box; width: var(--cell); height: var(--cell); min-height: 0; display: grid; place-items: center; background: var(--panel); box-shadow: var(--edge); scroll-margin: 8px; }
 #ui .cell:hover:not(.selected) { background: var(--ink-soft); }
 #ui .cell.selected { --frame: var(--salt); background: var(--picked); z-index: 1; }
@@ -287,18 +272,6 @@
 /* Klein zu sehen und trotzdem leicht zu treffen. So bleibt der Platz dem Namen. */
 .swatch::after { content: ""; position: absolute; inset: calc((18px - var(--click)) / 2); }
 #ui .swatch[aria-pressed="true"] { --frame: var(--salt); }
-.chest .workspace { --gap: 20px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.chest-side { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
-#ui .chest-side h2 { display: flex; align-items: center; gap: 8px; min-height: 18px; margin: 0 0 4px 4px; }
-.chest-side kbd { position: static; }
-.chest-side kbd.hidden { display: none; }
-.chest .cells { min-height: calc(2 * var(--cell) + var(--cell-gap)); align-content: flex-start; }
-.chest .cells:has(+ .nothing:not(.hidden)) { display: none; }
-#ui .chest .nothing { min-height: calc(2 * var(--cell) + var(--cell-gap)); padding: 8px 4px; box-sizing: border-box; }
-#ui .chest .nothing.hidden { display: none; }
-.chest .act { position: static; margin-top: 10px; }
-#ui .chest .hint { min-height: 1.4em; padding: 10px 0 2px; text-align: center; color: var(--salt-dim); }
-#ui .chest .hint.nod { color: var(--salt); animation: nod 0.24s steps(4); }
 
 /* ---- Ziehen ---- */
 
@@ -319,7 +292,7 @@ html.dragging #ui button:hover { filter: none; }
 
 /* ---- Was sonst noch dasteht, weicht in den freien Teil aus ---- */
 
-#ui[data-controls="keys"].desk-open .radio { --wide: min(560px, var(--vw) - var(--desk-width) - 31px - var(--from)); left: max((var(--vw) - var(--desk-width) + 186px) / 2, var(--from) + var(--wide) / 2); }
+#ui[data-controls="keys"].desk-open:not(.cloth-open) .radio { --wide: min(560px, var(--vw) - var(--desk-width) - 31px - var(--from)); left: max((var(--vw) - var(--desk-width) + 186px) / 2, var(--from) + var(--wide) / 2); }
 #ui[data-controls="keys"].desk-left .radio { left: calc((var(--vw) + var(--desk-width) - 114px) / 2); width: min(560px, calc(var(--vw) - var(--desk-width) - 180px)); }
 
 /* Hier ist die Zeile oben zu kurz für das Wort. Die Taste und ein Kreuz sagen dasselbe. */
@@ -334,11 +307,6 @@ html.dragging #ui button:hover { filter: none; }
 #ui[data-tight] .desk { --list: 190px; --row: 31px; --gap: 12px; --cell: 40px; --cell-gap: 7px; --name: 14.5px; padding: 10px 10px 8px 26px; }
 #ui[data-tight] .desk .scale-line { margin: 6px 0; }
 #ui[data-tight] .detail { gap: 6px; }
-#ui[data-tight] .who { row-gap: 3px; }
-#ui[data-tight] .slot-of { gap: 3px; }
-#ui[data-tight] .sorting { margin: 4px 0 3px; padding: 3px 0; }
-#ui[data-tight] .carrying .values { --label: 56px; font-size: 12px; }
-#ui[data-tight] .carrying .value { grid-template-columns: var(--label) minmax(10px, 1fr) auto minmax(var(--unit), auto); gap: 4px; }
 #ui[data-tight] .detail .about { gap: 10px; }
 #ui[data-tight] .desk .make { height: 32px; }
 
@@ -355,8 +323,7 @@ html.dragging #ui button:hover { filter: none; }
   .desk-tabs { gap: 18px; }
   .finder { height: 30px; }
   .desk .scale-line { margin: 10px 0 14px; }
-  .desk:not(.chest) { height: min(680px, calc(var(--vh) - var(--top) - var(--bottom) - 156px)); }
-  .carrying .workspace { --cell: 48px; --cell-gap: 8px; --gap: 20px; }
+  .desk:not(.cloth) { height: min(680px, calc(var(--vh) - var(--top) - var(--bottom) - 156px)); }
   .detail { gap: 12px; }
   .crafting { gap: 12px; }
   .marks { justify-content: flex-start; column-gap: 16px; margin-top: 0; }
@@ -376,12 +343,8 @@ html.dragging #ui button:hover { filter: none; }
   .station .line b { font-size: 13.5px; }
   .shape { width: 46px; height: 42px; }
   .shape .picture { --dot: var(--p3); }
-  .who { grid-template-columns: 54px minmax(0, 1fr) 54px; column-gap: 8px; }
   .stand .me { left: calc(50% - 40 * var(--dot)); }
-  .desk .slot-of small { font-size: 12.5px; }
   .numbers-of b { font-size: 16px; }
-  .sorting { margin: 10px 0 6px; }
-  #ui .sort { min-height: max(26px, var(--click)); padding: 0 9px; }
   #ui .amount-of { min-height: 30px; padding: 0 9px; font-size: 15px; }
   .pegs i { width: 9px; height: 9px; }
   #ui .desk .make { height: 45px; }

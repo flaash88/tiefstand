@@ -146,8 +146,13 @@ export function createChart(game: GameHandle, calm: Pick<Calm, "isOn">, compass:
     levels,
     chalkPart,
   );
-  const closeButton = button("chart-close", texts.chart.keys.close, el("kbd", "", texts.bag.closeKey), texts.chart.keys.close);
-  onTap(closeButton, close);
+  const closeLabel = el("span", "", texts.chart.keys.close);
+  const closeButton = button("chart-close", texts.chart.keys.close, el("kbd", "", texts.bag.closeKey), closeLabel);
+  // Esc legt erst weg, was in der Hand ist. Der Knopf daneben sagt und tut dasselbe.
+  onTap(closeButton, () => {
+    if (!hand.putAway()) close();
+    isDirty = true;
+  });
   const hints = el("div", "");
   const foot = el("footer", "chart-foot", hints, closeButton);
   const node = el("section", "chart hidden", desk, rail, foot);
@@ -784,6 +789,9 @@ export function createChart(game: GameHandle, calm: Pick<Calm, "isOn">, compass:
   let railFor: readonly unknown[] = [];
   const updateRail = () => {
     choice.update();
+    const leaving = texts.chart.keys[hand.kind() === null ? "close" : "putAway"];
+    setText(closeLabel, leaving);
+    if (closeButton.getAttribute("aria-label") !== leaving) closeButton.setAttribute("aria-label", leaving);
     for (const { id, node: option } of signs) option.setAttribute("aria-pressed", String(id === hand.kind()));
     const { water, clock } = game.state;
     setText(when, texts.chart.when.replace("{day}", String(clock.day)).replace("{time}", clockText(clock.minuteOfDay)));

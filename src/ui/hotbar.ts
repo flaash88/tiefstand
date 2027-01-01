@@ -2,7 +2,7 @@ import type { EquipmentSlot, GameCommand, GameHandle, ItemId, PixelImage, Player
 import { drawGlyph, drawItem } from "../art/icons";
 import texts from "../../content/texte/oberflaeche.json";
 import { button, el, onTap, pixelArt, replay, setText, setVar } from "./dom";
-import { createDrags } from "./drag";
+import { createDrags, type Cargo, type DropZone } from "./drag";
 import { boostText, createEffect } from "./effect";
 import { biteWait, foodFor, gadgetView, isRefusal, leftView, nextGrip, rightView, type LeftView, type RightView } from "./fight";
 import type { Hands } from "./hands";
@@ -26,8 +26,9 @@ export interface Hotbar {
   turn(direction: 1 | -1): void;
   /** Q. */
   eat(): void;
-  /** Von hier lässt sich ein Ding auf die Leiste ziehen. */
-  attachDrag(source: HTMLElement, item: () => ItemId | null): void;
+  /** Von hier lässt sich etwas wegziehen, auf die Leiste oder auf einen Teil, den `addZone` kennt. */
+  attachDrag(source: HTMLElement, cargo: (isHalf: boolean) => Cargo | null): void;
+  addZone(zone: DropZone): void;
   /** Legt ein Ding auf einen Platz. Liefert `false`, wenn es dort nicht hingehört oder schon liegt. */
   put(item: ItemId, place: number): boolean;
   /** Nimmt ein Ding von der Leiste. Liefert `false`, wenn es dort nicht oder fest liegt. */
@@ -174,9 +175,9 @@ export function createHotbar(game: GameHandle, tooltip: Tooltip, hands: Hands, n
     for (const command of commands) game.dispatch(command);
     return commands.length > 0;
   };
-  const drags = createDrags({
-    draw: (item) => drawItem(itemDef(content, item)),
-    onMove(item, target) {
+  const drags = createDrags((item) => drawItem(itemDef(content, item)));
+  drags.addZone({
+    over({ item }, target) {
       tooltip.hide();
       const over = placeUnder(target);
       numbered.forEach(({ node: slot }, place) => {
@@ -185,25 +186,32 @@ export function createHotbar(game: GameHandle, tooltip: Tooltip, hands: Hands, n
         slot.classList.toggle("refuses", !isFitting);
         slot.classList.toggle("over", isFitting && place === over);
       });
+      return null;
     },
-    onDrop(item, from, target) {
+    drop({ item, bar }, target) {
       const to = placeUnder(target);
       const player = ownPlayer(game);
       if (to < 0) {
         // Daneben auf der Leiste ist kein Wegwerfen, nur verfehlt.
-        if (from !== null && !node.contains(target)) order(clear(player, from));
-        return;
+        if (bar !== null && !node.contains(target)) order(clear(player, bar));
+        return bar !== null || node.contains(target);
       }
       const slot = numbered[to]?.node;
-      if (order(from === null ? put(content, player, item, to) : shift(content, player, from, to)) && slot) replay(slot, "landed");
+      if (order(bar === null ? put(content, player, item, to) : shift(content, player, bar, to)) && slot) replay(slot, "landed");
+      return true;
     },
-    onEnd() {
+    end() {
       for (const { node: slot } of numbered) slot.classList.remove("takes", "refuses", "over");
     },
   });
   // Geordnet wird mit offenem Fenster. Im Kampf soll ein verrutschter Klick nichts umräumen.
   const isOpen = () => node.parentElement?.classList.contains("desk-open") ?? false;
-  numbered.forEach((slot, place) => drags.attach(slot.node, () => (isOpen() && place > 0 ? itemAt(content, ownPlayer(game), place) : null), place));
+  numbered.forEach((slot, place) =>
+    drags.attach(slot.node, (isHalf) => {
+      const item = isHalf || !isOpen() || place === 0 ? null : itemAt(content, ownPlayer(game), place);
+      return item === null ? null : { item, count: 1, from: null, bar: place };
+    }),
+  );
 
   /* ---- Was die beiden Maustasten tun ---- */
 
@@ -333,7 +341,8 @@ export function createHotbar(game: GameHandle, tooltip: Tooltip, hands: Hands, n
       if (next) hands.grip(next);
     },
     eat,
-    attachDrag: (source, item) => drags.attach(source, item),
+    attachDrag: drags.attach,
+    addZone: drags.addZone,
     put: (item, place) => {
       const slot = numbered[place]?.node;
       const isPut = order(put(content, ownPlayer(game), item, place));
