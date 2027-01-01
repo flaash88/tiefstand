@@ -70,7 +70,9 @@ function paintHammer(canvas: Canvas, grip: Vec2, angle: number, behind: number, 
   const end = HAMMER_LENGTH - behind;
   // Die Schere sitzt auf der Rückseite. Zieht sie ihn hinter sich her, liegt er andersherum, sonst schleifte die Schere im Boden.
   const back = angle > Math.PI / 2 ? 1 : -1;
-  if (fitted === OLD_CLAW) paintFittedClaw(canvas, spot(end - 5, back * 6), angle + (back * Math.PI) / 2);
+  // Steht er neben ihr auf dem Kopf, lehnt sie am Stiel.
+  const isStood = angle === Math.PI / 2;
+  if (fitted === OLD_CLAW) paintFittedClaw(canvas, isStood ? spot(end - 9, -4) : spot(end - 5, back * 6), isStood ? angle + Math.PI : angle + (back * Math.PI) / 2);
   paintShaft(canvas, spot(-behind, 0), spot(end - 8, 0), angle);
   fill(canvas, spot, [end - 10, end, 8], () => INK);
   // Hell ist, was nach oben links zeigt.

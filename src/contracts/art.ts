@@ -236,10 +236,10 @@ export interface GadgetArt {
 export interface SpoilsArt {
   /**
    * Steg an einer Wand, der zur Rampe kippt. Die Wand ist links. `fields`: So lang ist er. `drop`: So viele Felder sinkt sein Ende,
-   * höchstens so viele, wie er lang ist. `tip`: Er kippt und rastet im letzten Bild ein. `raise`: zurück, im letzten Bild liegt er
+   * von 0,5 bis zu vier Fünfteln seiner Länge, steiler wird er nicht. `tip`: Er kippt, rastet im Bild `latch` ein und federt nach. `raise`: zurück, im letzten Bild liegt er
    * flach. `hinge`: Hier im Bild trifft seine Oberseite die Wand. `end`: von dort bis zur Oberkante der unteren Spitze. Alles in Bildpunkten.
    */
-  drawTiltStep(fields: 1 | 2 | 3, drop: number): { readonly tip: readonly PixelImage[]; readonly raise: readonly PixelImage[]; readonly hinge: Vec2; readonly end: Vec2 };
+  drawTiltStep(fields: 1 | 2 | 3, drop: number): { readonly tip: readonly PixelImage[]; readonly latch: number; readonly raise: readonly PixelImage[]; readonly hinge: Vec2; readonly end: Vec2 };
   /**
    * Hohler Stein zum Anschieben. Alle Bilder mittig auf seiner Mitte, sein Halbmesser ist ein halbes Feld. `roll`: eine Umdrehung nach
    * rechts, das sind gut drei Felder Weg. Nach links laufen sie rückwärts. `reach`: So weit vor den Füßen liegt seine Mitte beim Schieben. `call`: ein Aufschlag, den Tiere hören, läuft einmal ab.

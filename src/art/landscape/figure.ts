@@ -83,7 +83,7 @@ export function drawStanding({ bob = 0, lean = 0, legs, arms, scarf, phase, held
   if (held && isStowed) {
     // Der Eimer hängt am Tornister, alles andere steckt quer darin.
     if (held.item === BUCKET) paintHeld(canvas, { ...held, angle: 0.1, behind: 2 }, at(-9, top + 11));
-    else if (held.item === HULL_PLATE) paintHeld(canvas, { ...held, angle: Math.PI }, at(-3, top + 15));
+    else if (held.item === HULL_PLATE) paintHeld(canvas, { ...held, angle: Math.PI }, at(-3, top + 13));
     else paintHeld(canvas, { ...held, angle: held.isStowed ? held.angle : -1.15, behind: Math.max(held.behind, held.isStowed ? 0 : 16) }, at(-3, top + 13), look.fitted);
   }
   const figure = new Silhouette();

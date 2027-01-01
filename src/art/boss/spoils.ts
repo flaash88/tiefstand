@@ -24,10 +24,14 @@ const RATCHET = 10;
 
 /** Wie tief er hängt: Anteil des ganzen Wegs. Er kippt, schlägt auf, federt und rastet ein. */
 const TIPS = [0.05, 0.2, 0.5, 0.88, 1.03, 0.97, 1] as const;
+/** In diesem Bild rastet er ein, danach federt er nur noch nach. */
+const LATCH = 4;
+/** Steiler käme niemand mehr hinauf: Sinus des Winkels, gut 50 Grad. */
+const STEEPEST = 0.8;
 /** Zurück geht es Zahn um Zahn. */
 const RAISES = [0.9, 0.78, 0.62, 0.66, 0.44, 0.24, 0.28, 0.1, 0] as const;
 
-function paintTiltStep(canvas: Canvas, length: number, angle: number, isCaught: boolean): void {
+function paintTiltStep(canvas: Canvas, length: number, angle: number, ground: number, isCaught: boolean): void {
   const place = turned({ x: 0, y: 0 }, angle);
   // Der Beschlag sitzt an der Wand und bewegt sich nie.
   canvas.rect(-4, -4, 4, 14, INK);
@@ -40,10 +44,13 @@ function paintTiltStep(canvas: Canvas, length: number, angle: number, isCaught: 
     for (const [far, color] of [[RATCHET + (i % 4 < 2 ? 1 : 0), INK], [RATCHET - 1, STEEL.middle], [RATCHET - 2, INK]] as const) canvas.set(Math.cos(turn) * far, 3 + Math.sin(turn) * far, color);
   }
   // Der Kalk darunter zieht ihn hinunter, sobald jemand weit genug draußen steht.
-  const weight = place(length * 0.62, BOARD + 1);
+  const weight = place(length * 0.75, BOARD + 1);
+  const size = Math.min(4.6, length * 0.2);
   for (let dy = -2; dy <= 7; dy++) for (let dx = -5; dx <= 5; dx++) {
-    const edge = Math.hypot(dx / 4.6, (dy - 2.5) / 4);
-    if (edge < 1.25) canvas.set(weight.x + dx, weight.y + dy, edge >= 1 ? INK : pick(DRY_LIME, 0.82 - 0.32 * (dy / 6) - 0.1 * (dx / 5) + 0.16 * (hash(dx >> 1, dy >> 1, 988) - 0.5), 0, 0, 0));
+    const edge = Math.hypot(dx / size, (dy - size * 0.54) / (size * 0.87));
+    const y = Math.round(weight.y) + dy;
+    // Ist darunter wenig Platz, liegt er platt am Boden auf.
+    if (y < ground && edge < 1 + 1.15 / size) canvas.set(weight.x + dx, y, edge >= 1 || y === ground - 1 ? INK : pick(DRY_LIME, 0.82 - 0.32 * (dy / 6) - 0.1 * (dx / 5) + 0.16 * (hash(dx >> 1, dy >> 1, 988) - 0.5), 0, 0, 0));
   }
   const grow = (from: number, to: number, top: number, bottom: number, color: (along: number, across: number) => number) => {
     for (let along = from; along <= to; along += 0.5) for (let across = top; across <= bottom; across += 0.5) {
@@ -73,14 +80,15 @@ function paintTiltStep(canvas: Canvas, length: number, angle: number, isCaught: 
 
 const drawTiltStep: SpoilsArt["drawTiltStep"] = (fields, drop) => {
   const length = fields * FIELD;
-  const down = Math.asin(clamp((drop * FIELD) / length, 0, 0.97));
+  const down = Math.asin(clamp((drop * FIELD) / length, 0, STEEPEST));
   const draw = (share: number, isCaught = false): PixelImage => {
     const canvas = new Canvas(length + ROOM.left + ROOM.right, Math.round(drop * FIELD) + ROOM.above + ROOM.below, -ROOM.left, -ROOM.above);
-    paintTiltStep(canvas, length, down * share, isCaught);
+    paintTiltStep(canvas, length, down * share, Math.round(drop * FIELD), isCaught);
     return canvas.toImage();
   };
   return {
-    tip: TIPS.map((share, i) => draw(share, i === 4)),
+    tip: TIPS.map((share, i) => draw(share, i === LATCH)),
+    latch: LATCH,
     raise: RAISES.map((share) => draw(share)),
     hinge: { x: ROOM.left, y: ROOM.above },
     end: { x: Math.round(Math.cos(down) * length), y: Math.round(Math.sin(down) * length) },
@@ -202,11 +210,11 @@ const drawMementoWith = (sway: readonly number[], hit: number): PixelImage => {
 
 const drawMemento: SpoilsArt["drawMemento"] = () => ({
   still: drawMementoWith([0, 0, 0], 0),
-  // Gezupft von links. Kurze Schnüre schwingen schneller, am Ende hängen alle wieder still.
+  // Angestoßen von links, sie schwingen zuerst weg. Kurze Schnüre schwingen schneller, am Ende hängen alle wieder still.
   ring: Array.from({ length: CHIME_FRAMES }, (_, i) => {
     const age = i / CHIME_FRAMES;
     const calm = (1 - smooth(0.1, 1, age)) * 0.5;
-    return drawMementoWith(CHIMES.map(([, cord], k) => -calm * Math.cos(age * TURN * (4.4 - cord * 0.22) + k * 0.5)), 1 - age * 4);
+    return drawMementoWith(CHIMES.map(([, cord]) => calm * Math.sin(age * TURN * (4.4 - cord * 0.22) + 0.35)), 1 - age * 4);
   }),
   framesPerSecond: 14,
 });

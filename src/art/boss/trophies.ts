@@ -75,7 +75,10 @@ export function paintPlate(canvas: Canvas, place: Place, { half: [wide, high], b
 
 /** Als Schild von der Seite: ein gewölbtes, hohes Stück. Die Hand hält innen einen Riemen aus Leder. */
 export function paintShield(canvas: Canvas, grip: Vec2, angle: number, gleam?: number): void {
-  const place = turned(grip, angle);
+  // Auf dem Rücken ist sie gespiegelt statt gedreht, sonst stünde sie kopf.
+  const isBehind = Math.cos(angle) < 0;
+  const upright = turned(grip, isBehind ? angle - Math.PI : angle);
+  const place: Place = (along, across) => upright(isBehind ? -along : along, across);
   for (const side of [-4, 4]) {
     const [from, to] = [place(0, side * 0.3), place(3, side)];
     canvas.line(from.x, from.y, to.x, to.y, INK, 3);

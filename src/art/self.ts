@@ -208,7 +208,7 @@ function paintSelf(look: PlayerLook, { hand, back = [], belt, pouch = false }: W
 
   back.slice(0, STOWED.length).forEach((item, i) => {
     const way = STOWED[i];
-    if (way) paintLarge(canvas, { item, angle: item === HULL_PLATE ? Math.PI : way.angle, behind: way.behind }, at(-3, top + 30), look.fitted);
+    if (way) paintLarge(canvas, { item, angle: item === HULL_PLATE ? Math.PI : way.angle, behind: way.behind }, at(item === SALT_HAMMER && look.fitted ? 0 : -3, top + 30), look.fitted);
   });
   paintScarfTail(canvas, look, at(-7, top + 17), at(-13, 27), 5, phase * 2 + 0.35, true);
 
@@ -311,7 +311,7 @@ function paintSelf(look: PlayerLook, { hand, back = [], belt, pouch = false }: W
   const hold = hand ? HOLDS[hand] : undefined;
   const wrist = hold ? at(hold.x, shoulder.y + 8) : at(8, shoulder.y + 17);
   const elbow = hold ? at(hold.x / 2 + 2, shoulder.y + 9) : at(8.5, shoulder.y + 9);
-  if (hand && hold) paintLarge(canvas, { item: hand, angle: hold.angle, behind: hold.behind }, wrist);
+  if (hand && hold) paintLarge(canvas, { item: hand, angle: hold.angle, behind: hold.behind }, wrist, look.fitted);
   part(canvas, 0.85, (shape) => {
     shape.limb(at(6, shoulder.y + 1), elbow, 3.2 + wide(jacket), 2.7 + wide(jacket), jacket);
     shape.limb(elbow, wrist, 2.6 + wide(jacket), 2.1 + wide(jacket), jacket);
