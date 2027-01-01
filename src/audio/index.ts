@@ -24,7 +24,7 @@ import { materialOf, type SoundName } from "./sounds";
 import { createStage, type Placement, type Sounding, type Stage } from "./stage";
 import { listen, type Surroundings } from "./surroundings";
 import { createRandom, type Samples } from "./synth";
-import { CHANNELS, createVolumes, loudnessOf } from "./volume";
+import { CHANNELS, createVolumes } from "./volume";
 
 export { mountTitleMusic } from "./title";
 
@@ -78,6 +78,8 @@ const FADE_OUT_MS = 180;
 const GESTURES = ["pointerdown", "pointerup", "keydown"] as const;
 /** Der Regler meldet beim Ziehen jeden Schritt, zu hören sind einzelne Proben. */
 const SAMPLE_GAP_MS = 140;
+/** Mit dem Schalter ist die Musik fast sofort weg, aber ohne Knacks. */
+const SWITCH_FADE = 0.25;
 
 interface Feet {
   readonly motion: Motion;
@@ -169,7 +171,7 @@ export const mountAudio: MountAudio = (game) => {
   function build(): void {
     if (!context || !loops || stage) return;
     stage = createStage(context, loops, takes);
-    music = createMusicPlayer(game, stage, random);
+    music = createMusicPlayer(game, stage, createRandom(13));
     for (const piece of waitingMusic.splice(0)) music.add(piece);
     for (const rhythm of waitingRhythm.splice(0)) music.addRhythm(rhythm);
     for (const piece of waitingBoss.splice(0)) music.addBoss(piece);
@@ -214,9 +216,9 @@ export const mountAudio: MountAudio = (game) => {
   function wake(): void {
     clearTimeout(sleep);
     if (!context) return;
-    const loudness = isPresent ? loudnessOf(volumes.read("all")) : 0;
-    for (const channel of CHANNELS) stage?.setLoudness(channel, channel === "all" ? loudness : loudnessOf(volumes.read(channel)));
-    for (const channel of ["all", "world", "radio", "music"] as const) desk?.setLoudness(channel, channel === "all" ? loudness : loudnessOf(volumes.read(channel)));
+    const loudness = isPresent ? volumes.loudnessOf("all") : 0;
+    for (const channel of CHANNELS) stage?.setLoudness(channel, channel === "all" ? loudness : volumes.loudnessOf(channel));
+    for (const channel of ["all", "world", "radio", "music"] as const) desk?.setLoudness(channel, channel === "all" ? loudness : volumes.loudnessOf(channel));
     // Ohne Erlaubnis des Browsers schlägt das fehl. Die nächste Taste versucht es wieder.
     if (loudness > 0) context.resume().catch(() => {});
     else sleep = window.setTimeout(() => void context?.suspend().catch(() => {}), FADE_OUT_MS);
@@ -445,7 +447,7 @@ export const mountAudio: MountAudio = (game) => {
       wake();
     }
     opening.follow(openingSeconds, now, desk);
-    stage.setLoudness("world", loudnessOf(volumes.read("world")) * opening.mix.world);
+    stage.setLoudness("world", volumes.loudnessOf("world") * opening.mix.world);
     stage.radio(opening.mix.radio);
     if (melodist || openingSeconds < MELODY.from - MELODY_LEAD) return;
     melodist = new Worker(new URL("./render.worker.ts", import.meta.url), { type: "module", name: "title" });
@@ -462,7 +464,7 @@ export const mountAudio: MountAudio = (game) => {
     for (const name of Object.keys(OPENING_RECIPES) as OpeningSound[]) takes.delete(name);
     stage?.radio(0);
     // Das Spiel kommt über `hush` weich dazu, auch wenn jemand gleich am Anfang überspringt.
-    stage?.setLoudness("world", loudnessOf(volumes.read("world")));
+    stage?.setLoudness("world", volumes.loudnessOf("world"));
   };
   const isShortOfAir = () => {
     const own = playerOf(game.localPlayer);
@@ -488,19 +490,23 @@ export const mountAudio: MountAudio = (game) => {
     if (now - listenedAt > LISTEN_EVERY_MS) {
       listenedAt = now;
       const own = playerOf(game.localPlayer);
-      prepareBoss();
+      if (volumes.isMusicOn()) prepareBoss();
       if (own) around = listen(game.world, earOf(own), game.state.water.surfaceY);
       if (around) stage.surround(around, mixAt(loweringTime()));
       stage.hush(opening ? Number(opening.mix.world > 0) : isResting ? PAUSED : own?.blackout ? FAINT : 1);
     }
     stage.giveWay(!isResting && (fight.isWarned() || boss.isWarned()) ? "warning" : isShortOfAir() ? "life" : radioNoise === null ? null : "voice");
     if (!opening) stage.radio(radioNoise === null || isResting ? 0 : 0.3 + 0.7 * radioNoise);
+    if (!volumes.isMusicOn()) {
+      music?.halt(SWITCH_FADE);
+      conductedAt = now;
+    }
     if (game.paused || opening) {
       music?.rest();
       conductedAt = now;
       return;
     }
-    if (around && now - conductedAt > LISTEN_EVERY_MS) {
+    if (volumes.isMusicOn() && around && now - conductedAt > LISTEN_EVERY_MS) {
       music?.update((now - conductedAt) / 1000, around, loweringTime(), radioNoise !== null, threatOf(playerOf(game.localPlayer)));
       conductedAt = now;
     }
@@ -528,6 +534,14 @@ export const mountAudio: MountAudio = (game) => {
       else if (channel === "music") {
         if (context?.state === "running") music?.sample();
       } else stage?.play("found", { direct: "world" });
+    },
+    isMusicOn: volumes.isMusicOn,
+    switchMusic(isOn) {
+      if (isOn === volumes.isMusicOn()) return;
+      volumes.switchMusic(isOn);
+      wake();
+      // Ein paar Töne zur Antwort. Beim Ausschalten antwortet die Stille.
+      if (isOn && context?.state === "running") music?.sample();
     },
     radio(noise, message) {
       if ((noise === null) !== (radioNoise === null)) play(noise === null ? "radio-off" : "radio-on", { direct: "radio" });

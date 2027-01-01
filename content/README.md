@@ -11,8 +11,10 @@ Kodo pflegt die Inhaltsdaten, Mira die angezeigten Namen, Beschreibungen und Dia
 | `gegner.json` | `SpeciesFile` | Gestrandete: Zahlen, Schwäche, Beute | Kodo |
 | `beute.json` | Daten für F16 | Beutetabelle, Bonusregeln und Beutepreise | Kodo |
 | `bosse.json` | `BossFile` | Bosse: Abschnitte, Angriffe, was die Wahl am Ende bringt. **Spoiler** | Kodo |
+| `kalkruecken-belohnungen.json` | Daten für Boss-Rezepte | Stücke und Preise für die beiden Ausgänge. **Spoiler** | Kodo |
 | `spielwerte.json` | `TuningFile` | Tempo, Sprung, Luft, Tageslänge, Dauer des Absenkens, Regeln für den Kampf | Kodo |
 | `karten/riff.json` | `MapFile` | Karte und Objekte des Riffs | Kodo |
+| `karten/riff-arena.json` | `MapFile` | Östlicher Kartenabschnitt mit Arena | Kodo |
 | `quests.json` | `QuestFile` | Ablauf der Quests: Schritte, Bedingungen, Folgen | Kodo |
 | `entscheidungen.json` | `DecisionFile` | Was sich das Spiel merkt | Kodo |
 | `texte/gegenstaende.json` | `ItemTextFile` | Namen und Beschreibungen der Gegenstände | Mira |
@@ -21,8 +23,10 @@ Kodo pflegt die Inhaltsdaten, Mira die angezeigten Namen, Beschreibungen und Dia
 | `texte/dialoge.json` | `DialogFile` | Gespräche mit Auswahl | Mira |
 | `texte/funk.json` | `RadioFile` | Funksprüche | Mira |
 
-Die Engine lädt diese Inhaltsdateien. `beute.json` ist bis F16 eine geprüfte Datengrundlage.
+Die Engine lädt diese Inhaltsdateien. `beute.json` ist eine geprüfte Datengrundlage.
 Wer spielbare Inhalte ändert, überschreibt die jeweiligen Daten.
+Die Kalkrücken-Belohnungen sind als Datengrundlage für den Anschluss der Stücke, Namen und
+Rezeptfreigabe vorgesehen.
 
 ## Regeln
 
@@ -145,8 +149,8 @@ in `gegner.json` und die Rezepte in `rezepte.json`.
 
 ## Kampf und Materialkette im Riff
 
-- Im Riff liegen 28 Stück Treibholz und 16 Stück Wrackblech. An den vorhandenen Stellen wachsen
-  14 Algenfelder. Im Materialtest lassen sich Schleuse, beide Werkplätze, persönliche Ausrüstung
+- Im Riff liegen 28 Stück Treibholz, 16 Stück Wrackblech und 20 Stück Segeltuch. Es wachsen
+  14 Algenfelder mit je zwei Fasern. Im Materialtest lassen sich Schleuse, beide Werkplätze, persönliche Ausrüstung
   und alle Bauteile aus diesen Funden bezahlen, auch mit einer zweiten Figur. Die zweite Figur
   nutzt das gemeinsame Material aus einer Truhe im Hafen.
 - Das Treibholz für die Bauten liegt vor allem an der Ostkante. Das westliche Wrackblech und die
@@ -159,3 +163,10 @@ in `gegner.json` und die Rezepte in `rezepte.json`.
   kann, und dienen später als Material für Waffenverbesserungen. Sehnen für die Harpune kommen im Moor.
 - Die Zahlenprobe in `tests/combat-balance.test.ts` rechnet die Ausrüstung anhand fester Situationen
   durch. Die zweite Verbesserung und Scharfer Krebs sind dort Vergleichswerte für spätere Spielstufen.
+
+## Kleidung (K14)
+
+`kleidung.json` enthält die vier Preise am Nähtisch und die Wirkungen für F19.
+Der Schutz wird in Prozentpunkten addiert. Ein Satz kostet sechs Segeltuch und vier Algenfasern.
+Die Rechnung für zwei enthält auch zwei Suppen und zwei Hangklemmen. Die Mütze und die Jacke
+brauchen für die Probe im Spiel noch Salzsturm und Unterwassergefahren.

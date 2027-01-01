@@ -9,13 +9,12 @@ import { listenToBosses } from "./bossEffects";
 function watched() {
   const f = bossFight();
   const events = createEventBus();
-  const log = { shown: [] as EffectKind[], bursts: [] as Burst[], rattles: [] as number[], holds: [] as number[], flinches: [] as [string, number, boolean][], gone: [] as string[] };
+  const log = { shown: [] as EffectKind[], bursts: [] as Burst[], rattles: [] as number[], holds: [] as number[], flinches: [] as [string, number, boolean][] };
   listenToBosses(
     { content: f.content, events, playerAt: (id) => f.state().players.find((player) => player.id === id)?.position },
     {
       flinch: (id, side, isHurt) => void log.flinches.push([id, side, isHurt]),
       boxOf: () => ({ left: 34, right: 42, top: 5, bottom: 11 }),
-      vanish: (id) => void log.gone.push(id),
     },
     {
       show: (kind, _, burst) => void (log.shown.push(kind), log.bursts.push(burst)),
@@ -76,8 +75,10 @@ it("ein Stein rieselt erst unter der Decke, dann staubt es, wo er aufschlägt", 
   expect(log.bursts.at(-1)?.at.y).toBeGreaterThan(10);
 });
 
-it("ist es entschieden, verschwindet er", () => {
+it("geht er ins Wasser, spritzt es. Sonst bleibt es still", () => {
   const { events, log } = watched();
   say(events, "bossSettled", { ...ofBoss, fate: "slay" });
-  expect(log.gone).toEqual(["boss-1"]);
+  expect(log.bursts).toEqual([]);
+  say(events, "bossSettled", { ...ofBoss, fate: "release" });
+  expect(log.shown).toEqual(["splash"]);
 });

@@ -1,0 +1,9 @@
+{
+  "station": "sewing-table",
+  "pieces": [
+    {"id": "sailcloth-cap", "slot": "head", "protectionPercent": 2, "effect": {"saltStormSightTiles": 3}, "cost": [{"item": "sailcloth", "count": 1}, {"item": "algae-fiber", "count": 1}]},
+    {"id": "sailcloth-jacket", "slot": "chest", "protectionPercent": 4, "effect": {"jellyfishAndMorayAirSavedSeconds": 1}, "cost": [{"item": "sailcloth", "count": 2}, {"item": "algae-fiber", "count": 1}]},
+    {"id": "sailcloth-trousers", "slot": "legs", "protectionPercent": 3, "effect": {"climbSpeedFactor": 1.25}, "cost": [{"item": "sailcloth", "count": 2}, {"item": "algae-fiber", "count": 1}]},
+    {"id": "sailcloth-boots", "slot": "feet", "protectionPercent": 1, "effect": {"hearingRangeFactor": 0.75}, "cost": [{"item": "sailcloth", "count": 1}, {"item": "algae-fiber", "count": 1}]}
+  ]
+}

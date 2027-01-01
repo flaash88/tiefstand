@@ -42,7 +42,7 @@
     ".........H####....####################################################################K#CC..H...K.......",
     ".........H####...C########################################################################CKKaa.........",
     "....====.####################################################################################CC..#......",
-    "....=..=.######################################################################################..###....",
+    "....=..=.######################################################################################..#######",
     ".......=.######################################################################################CK.......",
     ".........########################################################################################.......",
     ".......###########################################################################################C.....",
@@ -82,15 +82,19 @@
     {"id": "treibholz-ost", "kind": "pickup", "x": 72, "y": 15, "contents": {"item": "driftwood", "count": 19}},
     {"id": "wrackblech-west", "kind": "pickup", "x": 33, "y": 19, "contents": {"item": "scrap-metal", "count": 4}},
     {"id": "wrackblech-ost", "kind": "pickup", "x": 81, "y": 23, "contents": {"item": "scrap-metal", "count": 12}},
-    {"id": "segel-west", "kind": "pickup", "x": 24, "y": 24, "contents": {"item": "sailcloth", "count": 4}},
-    {"id": "segel-ost", "kind": "pickup", "x": 91, "y": 27, "contents": {"item": "sailcloth", "count": 4}},
+    {"id": "segel-west", "kind": "pickup", "x": 24, "y": 24, "contents": {"item": "sailcloth", "count": 8}},
+    {"id": "segel-ost", "kind": "pickup", "x": 91, "y": 27, "contents": {"item": "sailcloth", "count": 8}},
     {"id": "kielbogen", "kind": "prop", "x": 5, "y": 34, "look": "wreck-keel", "usable": false},
     {"id": "lotnische", "kind": "prop", "x": 69, "y": 22, "look": "sounding-niche", "usable": false},
     {"id": "salzfenster", "kind": "prop", "x": 96, "y": 30, "look": "salt-window", "usable": false},
     {"id": "treibholz-kielbogen", "kind": "pickup", "x": 6, "y": 34, "contents": {"item": "driftwood", "count": 3}},
-    {"id": "segel-lotnische", "kind": "pickup", "x": 67, "y": 22, "contents": {"item": "sailcloth", "count": 2}},
+    {"id": "segel-lotnische", "kind": "pickup", "x": 67, "y": 22, "contents": {"item": "sailcloth", "count": 4}},
     {"id": "salzkrabbe-restsee", "kind": "stranded", "species": "salt-crab", "x": 71, "y": 18, "when": [{"is": "sluiceOpened", "sluice": "riffschleuse"}]},
     {"id": "spuckseestern-riffhang", "kind": "stranded", "species": "spitting-star", "x": 98, "y": 26, "when": [{"is": "sluiceOpened", "sluice": "riffschleuse"}]},
     {"id": "kalkigel-aussenkante", "kind": "stranded", "species": "lime-urchin", "x": 99, "y": 29, "when": [{"is": "sluiceOpened", "sluice": "riffschleuse"}]}
+
+  ],
+  "zones": [
+    {"id": "kalkruecken-baugrund", "kind": "work", "x": 116, "y": 18, "width": 49, "height": 12, "tiles": ["limestone", "planks", "ladder"]}
   ]
 }
