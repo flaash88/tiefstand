@@ -1,4 +1,5 @@
 import type { BuiltTile, GameContent, GameState, MapObject, PlayerId, PlayerState, TileDef, TilePos, TuningFile, Vec2 } from "../contracts";
+import { nearbyBench, type NearbyBench } from "./benches";
 import { builderOf } from "./bossArena";
 import { holdsLoose } from "./falling";
 import { EPSILON } from "./geometry";
@@ -69,6 +70,7 @@ export interface Usable {
   readonly object: MapObject | null;
   readonly fitting: NearbyFitting | null;
   readonly storage: NearbyStorage | null;
+  readonly bench: NearbyBench | null;
 }
 
 /** Was `interact` gerade benutzt, höchstens eines davon: worauf man zeigt, sonst was am nächsten ist. */
@@ -77,13 +79,15 @@ export function nearbyUsable(content: GameContent, state: GameState, world: Worl
   const object = aimed ?? nearestObject(content, state, world, player);
   const fitting = nearbyFitting(content, world, player);
   const storage = nearbyStorage(content, state, world, player);
-  const none: Usable = { object: null, fitting: null, storage: null };
+  const bench = nearbyBench(content, state, world, player);
+  const none: Usable = { object: null, fitting: null, storage: null, bench: null };
   if (aimed) return { ...none, object: aimed };
   if (storage?.isAimed) return { ...none, storage };
+  if (bench?.isAimed) return { ...none, bench };
   if (fitting?.isAimed) return { ...none, fitting };
   const far = Infinity;
-  const [toObject, toFitting, toStorage] = [object ? middleDistance(player, object, content.tuning.player) : far, fitting?.distance ?? far, storage?.distance ?? far];
-  const nearest = Math.min(toObject, toFitting, toStorage);
+  const [toObject, toFitting, toStorage, toBench] = [object ? middleDistance(player, object, content.tuning.player) : far, fitting?.distance ?? far, storage?.distance ?? far, bench?.distance ?? far];
+  const nearest = Math.min(toObject, toFitting, toStorage, toBench);
   if (nearest === far) return none;
   if (toFitting === nearest && toObject !== nearest) return { ...none, fitting };
   const isObject = toObject === nearest;
@@ -94,7 +98,8 @@ export function nearbyUsable(content: GameContent, state: GameState, world: Worl
   // Ein Rastplatz gleich neben der Truhe oder etwas zum Ansehen soll erreichbar bleiben, auch ohne Maus.
   const place = nearbyRestPlace(content, state, world, player);
   if (place && middleDistance(player, place, content.tuning.player) < nearest) return none;
-  return isObject ? { ...none, object } : { ...none, storage };
+  if (isObject) return { ...none, object };
+  return toStorage === nearest ? { ...none, storage } : { ...none, bench };
 }
 
 /** Öffnet, schließt oder dreht. Zu geht eine Tür nur, wenn nichts darin steht. */

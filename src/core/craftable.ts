@@ -1,9 +1,9 @@
 /** Ob sich etwas gerade craften lässt. Die Oberfläche fragt dasselbe wie der Kern, so sieht man es vorher. */
-import type { CommandFailure, GameContent, GameState, ItemDef, PlayerState, RecipeDef } from "../contracts";
+import { WORKBENCH, type CommandFailure, type GameContent, type GameState, type ItemDef, type PlayerState, type RecipeDef } from "../contracts";
 import { bagSize, putInBag } from "./bag";
+import { stationsInReach } from "./benches";
 import { costFor } from "./crafting";
 import { hasItems } from "./inventory";
-import { isInHarbor } from "./objects";
 import { isKnownRecipe } from "./spoils";
 import { findPlayer, type Step } from "./step";
 import { pay, stockOf } from "./storage";
@@ -13,10 +13,13 @@ const ONE_IS_ENOUGH: readonly ItemDef["kind"][] = ["weapon", "gadget", "tool", "
 
 /** Warum es nicht geht, der wichtigste Grund zuerst. `null`: Es geht. `noSpace` rechnet mit, was beim Bezahlen frei wird. */
 export function craftProblem(content: GameContent, state: GameState, player: PlayerState, recipe: RecipeDef): CommandFailure | null {
-  const { result, needs, station } = recipe;
+  const { result, needs, station, level = 1 } = recipe;
   if (!isKnownRecipe(content, state, recipe)) return "notReady";
-  if (station === "harbor" && !isInHarbor(content, state, player)) return "wrongPlace";
-  if (needs !== undefined && !(state.progress.stations ?? []).includes(needs)) return "wrongPlace";
+  if (station === "harbor" || needs !== undefined) {
+    const place = stationsInReach(content, state, player).find((candidate) => candidate.station === (needs ?? WORKBENCH));
+    if (!place) return "wrongPlace";
+    if (place.level < level) return "notReady";
+  }
   const made = content.items.find((item) => item.id === result.item);
   if (made && ONE_IS_ENOUGH.includes(made.kind) && hasItems(stockOf(content, state, player), { item: made.id, count: 1 })) return "alreadyDone";
   if (made?.kind === "bag" && made.slots <= bagSize(content, player)) return "alreadyDone";

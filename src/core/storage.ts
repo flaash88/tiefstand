@@ -155,9 +155,12 @@ export function labelStorage(step: Step, player: PlayerState, { storage: id, nam
   return null;
 }
 
-/** Diese Truhen zählen beim Craften mit: die im Hafen, solange die Figur selbst dort ist. */
-const countedFor = (content: GameContent, state: GameState, player: PlayerState): readonly StorageState[] =>
-  isInHarbor(content, state, player) ? storagesOf(state).filter(({ x, y }) => isInHarborAt(content, state, { x: x + 0.5, y: y + 0.5 })) : [];
+/** Diese Truhen zählen beim Craften mit: alle in der Nähe, und im Hafen alle, die dort stehen. */
+export function countedFor(content: GameContent, state: GameState, player: PlayerState): readonly StorageState[] {
+  const { stationReach = -1, player: tuning } = content.tuning;
+  const isHome = isInHarbor(content, state, player);
+  return storagesOf(state).filter((storage) => (isHome && isInHarborAt(content, state, { x: storage.x + 0.5, y: storage.y + 0.5 })) || gapTo(player, storage, tuning) <= stationReach);
+}
 
 /** Zuletzt gezählt, je Tasche. Die Oberfläche fragt in jedem Bild und merkt an derselben Antwort, dass sich nichts geändert hat. */
 const counted = new WeakMap<InventoryState, { readonly from: readonly InventoryState[]; readonly stock: InventoryState }>();

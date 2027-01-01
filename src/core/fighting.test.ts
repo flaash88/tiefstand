@@ -57,9 +57,9 @@ describe("Herstellen", () => {
   const recipes = [
     { id: "hook", station: "anywhere", cost: [{ item: "chalk", count: 1 }], result: { item: "hook", count: 1 } },
     { id: "hammer", station: "anywhere", cost: [{ item: "chalk", count: 1 }], result: { item: "hammer", count: 1 } },
-    { id: "bucket", station: "anywhere", needs: "forge", cost: [], result: { item: "bucket", count: 1 } },
+    { id: "bucket", station: "harbor", needs: "forge", cost: [], result: { item: "bucket", count: 1 } },
   ] as const;
-  const workshop = { ...fightContent(["....", "....", "....", "####"], { x: 1, y: 2 }), recipes };
+  const workshop = { ...fightContent(["....", "....", "....", "####"], { x: 1, y: 2 }, [{ id: "h", kind: "harbor", x: 0, y: 0, width: 4, height: 3 }]), recipes };
 
   it("steckt das Neue gleich ein, wenn sein Platz frei ist, und macht nichts doppelt", () => {
     const g = testGame(workshop);

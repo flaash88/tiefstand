@@ -40,6 +40,7 @@ export function joinSections(sections: readonly MapFile[], skyRows: number): Map
 
   const saltY = shared(placed, "Salzschichten", ({ saltY: salt, y = 0 }) => salt !== undefined ? salt + y : undefined);
   const zones = placed.flatMap(({ map }) => (map.zones ?? []).map((zone): MapZone => ({ ...zone, ...shift(map, zone) })));
+  const [workbench] = placed.flatMap(({ map }) => (map.workbench ? [shift(map, map.workbench)] : []));
   return {
     id: base.id,
     name: base.name,
@@ -50,6 +51,7 @@ export function joinSections(sections: readonly MapFile[], skyRows: number): Map
     rows,
     objects: onlyOnce(placed.flatMap(({ map }) => map.objects.map((object) => moved(map, object)))),
     ...(zones.length > 0 && { zones }),
+    ...(workbench && { workbench }),
     x: left,
     y: top,
     sections,

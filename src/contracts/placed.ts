@@ -74,10 +74,12 @@ export interface LureStoneState extends PlacedBase {
   readonly velocity: Vec2;
 }
 
-/** Werkplatz zum Hinstellen. (x,y) ist sein linkes unteres Feld, wie breit er ist, steht in `BenchDef.width`. */
+/** Werkplatz zum Hinstellen. (x,y) ist sein linkes unteres Feld, wie breit er ist, steht in `width`. */
 export interface StationState extends PlacedBase {
   readonly kind: "station";
   readonly station: StationId;
+  /** So breit wie `BenchDef.width`, beim Laden nachgezogen. Fehlt es, ein Feld. */
+  readonly width?: number;
   /** Ab 1. Beim Abbauen geht sie in `PieceState.upgrades` mit in die Tasche. */
   readonly level: number;
 }

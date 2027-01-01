@@ -13,16 +13,17 @@ import {
   type TilePos,
   type TiltDef,
 } from "../contracts";
+import { stationAt } from "./benches";
 import { builderOf } from "./bossArena";
 import { isBossContested } from "./bossState";
 import { emptyStorage } from "./bag";
-import { find, give, useUp } from "./carrying";
+import { find, give, lessFresh, useUp, withBag } from "./carrying";
 import { holdsLoose } from "./falling";
 import { baseOf, holdsPlayer, partsOf, reachesInto } from "./fittings";
 import { EPSILON, firstTile, lastTile, stickDirection } from "./geometry";
-import { bestTool } from "./inventory";
+import { bestTool, lift, sourcesOf, stackAt, worthOf } from "./inventory";
 import { occupiesTile, spawnPoint } from "./objects";
-import { holdsPlaced, placedAt, reachesPlaced, takingSeconds } from "./placed";
+import { benchOf, holdsPlaced, placedAt, reachesPlaced, spread, standingOn, takingSeconds } from "./placed";
 import { holdsStranded, isContested } from "./stranded";
 import { holdsTiltStep, tiltStepsOf } from "./ramps";
 import { canReachTo } from "./sight";
@@ -113,8 +114,13 @@ function mineTarget(content: GameContent, state: GameState, world: World, player
     // Mit dem Boden geht auch der Bewuchs, also darf er ebenfalls nicht geschützt sein.
     return [{ at, def }, ...growthOn(world, at)].every((loosened) => mayChange(content.map, loosened.at, loosened.def.id));
   };
+  /** Was mehrere Felder breit ist, gilt überall als dasselbe Ziel. */
+  const wholeOf = (at: TilePos): TilePos => {
+    const thing = placedAt(state, at);
+    return thing?.kind === "station" ? { x: thing.x, y: thing.y } : baseOf(world, at);
+  };
   const aimed = aimedTile(content, world, player, content.tuning.player.reach);
-  if (aimed !== undefined) return aimed && isMineable(aimed) ? { at: baseOf(world, aimed), needsPress: isFitted(aimed) } : null;
+  if (aimed !== undefined) return aimed && isMineable(aimed) ? { at: wholeOf(aimed), needsPress: isFitted(aimed) } : null;
 
   // Jeder Strahl ist eine Reihe von Feldern, die nächsten zuerst.
   const distances = rowsBetween(1, reach);
@@ -142,7 +148,7 @@ function mineTarget(content: GameContent, state: GameState, world: World, player
   const halfWidth = content.tuning.player.width / 2;
   const ground = vertical === 0 ? [column, firstTile(x - halfWidth), lastTile(x + halfWidth)].map((at) => ({ x: at, y: footRow + 1 })) : [];
   const rest = [...ground.filter((at) => isMineable(at) && !isFitted(at)), ...reached, ...own][0];
-  return rest ? { at: baseOf(world, rest), needsPress: true } : null;
+  return rest ? { at: wholeOf(rest), needsPress: true } : null;
 }
 
 /** Wo das gewählte Bauteil landen würde. */
@@ -159,9 +165,10 @@ export function buildPreview(content: GameContent, state: GameState, world: Worl
   if (!problemAt) return null;
   const tile = placedTile(content, player);
   const tilt = tiltOf(content, item);
+  const width = benchOf(content, item)?.width ?? 1;
   const shownAt = (at: TilePos, problem: BuildProblem | null): BuildPreview => {
     const step = tilt && stepTo(world, tilt, at);
-    return { at, item, problem, ...(tile && { tiles: partsOf(tile, at) }), ...(step && { step }) };
+    return { at, item, problem, ...(tile && { tiles: partsOf(tile, at) }), ...(width > 1 && { width }), ...(step && { step }) };
   };
   const { aim } = player.control.lastInput;
   const { buildReach = content.tuning.player.reach } = content.tuning.player;
@@ -171,9 +178,15 @@ export function buildPreview(content: GameContent, state: GameState, world: Worl
     // Bei etwas Hohem darf man auch auf die obere Hälfte zeigen.
     const below = { x: pointed.x, y: pointed.y + 1 };
     const at = tile?.carries !== undefined && world.tileAt(below.x, below.y) === null && world.isSolid(below.x, below.y + 1) && !world.isSolid(below.x, below.y) ? below : pointed;
-    return shownAt(at, isNear(content, player, at, buildReach) ? problemAt(at) : "tooFar");
+    // Breites liegt mit der Mitte unter dem Zeiger und weicht zur Seite aus, wenn es nur so passt.
+    const offCenter = ({ x }: TilePos) => Math.abs(at.x - x - (width - 1) / 2);
+    const spots = spread({ x: at.x - width + 1, y: at.y }, width).toReversed().toSorted((a, b) => offCenter(a) - offCenter(b));
+    const spot = spots.find((candidate) => problemAt(candidate) === null) ?? spots[0] ?? at;
+    return shownAt(spot, isNear(content, player, at, buildReach) ? problemAt(spot) : "tooFar");
   }
-  const open = ownChoices(content, player, buildReach).filter((at) => world.isInside(at.x, at.y) && world.tileAt(at.x, at.y) === null);
+  // Nach links reicht es von der Figur weg, nicht durch sie hindurch.
+  const shift = player.facing === "left" ? width - 1 : 0;
+  const open = ownChoices(content, player, buildReach).map(({ x, y }) => ({ x: x - shift, y })).filter((at) => world.isInside(at.x, at.y) && world.tileAt(at.x, at.y) === null);
   const line = player.control.building ? open.filter((at) => continues(player, at)) : open;
   // Ein Steg geht von der Wand unter den Füßen aus. Erst wenn dort keiner hält, nimmt man die gegenüber.
   const ahead = player.facing === "left" ? -1 : 1;
@@ -210,6 +223,7 @@ function problemsOf(content: GameContent, state: GameState, world: World, player
     return isDryOnly && world.isWet(at.x, at.y) ? "wet" : null;
   };
   const tilt = item && tiltOf(content, item.id);
+  const width = benchOf(content, player.selectedPlaceable)?.width ?? 1;
   return (at) => {
     const problem = problemAt(at, tile);
     if (problem) return problem;
@@ -222,7 +236,13 @@ function problemsOf(content: GameContent, state: GameState, world: World, player
       const obstacle = problemAt(above, upper);
       if (obstacle) return obstacle;
     }
-    const isGrounded = world.isSolid(at.x, at.y + 1);
+    const fields = spread(at, width);
+    for (const field of fields.slice(1)) {
+      if (!world.isInside(field.x, field.y) || world.tileAt(field.x, field.y) !== null) return "occupied";
+      const obstacle = problemAt(field, undefined, true);
+      if (obstacle) return obstacle;
+    }
+    const isGrounded = fields.every(({ x, y }) => world.isSolid(x, y + 1));
     return hasNeighbor(at) && (isGrounded || (tile && !tile.stands)) ? null : "noSupport";
   };
 }
@@ -312,11 +332,14 @@ export function mine(step: Step, id: PlayerId, input: InputFrame, isNewPress: bo
   }
 }
 
-function takeDown(step: Step, id: PlayerId, { id: placed, item, x, y }: PlacedState): void {
+function takeDown(step: Step, id: PlayerId, thing: PlacedState): void {
+  const { id: placed, item, x, y } = thing;
   const player = findPlayer(step.state, id);
   if (!player) return;
-  step.state = { ...step.state, placed: (step.state.placed ?? []).filter((thing) => thing.id !== placed) };
-  give(step, id, { item, count: 1 }, middleOf({ x, y }));
+  step.state = { ...step.state, placed: (step.state.placed ?? []).filter((other) => other.id !== placed) };
+  // Ein Werkplatz behält seine Stufe.
+  const upgrades = thing.kind === "station" ? thing.level - 1 : 0;
+  give(step, id, { item, count: 1, ...(upgrades > 0 && { piece: { upgrades } }) }, middleOf({ x: x + (standingOn(thing).length - 1) / 2, y }));
   emit(step, "fixtureTaken", { player: id, x, y, placed, item });
 }
 
@@ -381,17 +404,21 @@ function build(step: Step, id: PlayerId): TilePos | null {
 /** Stellt etwas mit eigenem Zustand auf. Am eigenen Rastplatz wacht man auch auf, ohne sich erst hinzusetzen. */
 function setUp(step: Step, player: PlayerState, def: FixtureDef, at: TilePos): void {
   const { id: item, sets } = def;
-  const paid = useUp(player, [{ item, count: 1 }]);
+  // Vom selben Ding zuerst das beste Stück: Wer zwei Werkbänke trägt, will die ausgebaute.
+  const [source] = sourcesOf(player.inventory, item).toSorted((a, b) => worthOf(stackAt(player.inventory, b)?.piece) - worthOf(stackAt(player.inventory, a)?.piece));
+  if (!source) return;
+  const upgrades = stackAt(player.inventory, source)?.piece?.upgrades;
+  const paid = { ...withBag(player, lift(player.inventory, source, 1)), ...lessFresh(player.gathered, [{ item, count: 1 }]) };
   // Die Pumpe kommt mit ihrer eigenen Aufgabe.
-  const thing = paid && thingFrom(step, player, `${sets}-${player.id}-${step.state.tick}`, def, at);
-  if (!paid || !thing) return;
+  const thing = thingFrom(step, player, `${sets}-${player.id}-${step.state.tick}`, def, at, upgrades);
+  if (!thing) return;
   const { id } = thing;
   step.state = { ...step.state, placed: [...(step.state.placed ?? []), thing] };
   updatePlayer(step, player.id, { ...paid, ...(sets === "restPlace" && { restPlace: id }) });
   emit(step, "fixtureBuilt", { player: player.id, ...at, placed: id, item });
 }
 
-function thingFrom(step: Step, player: PlayerState, id: string, { id: item, sets, tilt }: FixtureDef, at: TilePos): PlacedState | null {
+function thingFrom(step: Step, player: PlayerState, id: string, { id: item, sets, tilt, bench }: FixtureDef, at: TilePos, upgrades = 0): PlacedState | null {
   const base = { id, item, ...at };
   switch (sets) {
     case "restPlace":
@@ -402,6 +429,8 @@ function thingFrom(step: Step, player: PlayerState, id: string, { id: item, sets
       return stoneBefore(step, player, { ...base, kind: sets, ...stoneAt(at) });
     case "memento":
       return { ...base, kind: sets };
+    case "station":
+      return bench ? stationAt({ id, item, bench }, at, upgrades + 1) : null;
     case "tiltStep": {
       const lie = tilt && stepTo(step.worldOf(step.state), tilt, at);
       return lie ? { ...base, ...lie, kind: sets, drop: 0 } : null;

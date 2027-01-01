@@ -1,0 +1,284 @@
+import { describe, expect, it } from "vitest";
+import { WORKBENCH, type GameContent, type ItemDef, type MapObject, type PlacedState, type RecipeDef, type SlotStack, type StationState } from "../contracts";
+import { readSave, writeSave } from "./saves";
+import { testContent, testItems, testMap } from "./testContent";
+import { testGame } from "./testGame";
+
+const benches: readonly ItemDef[] = [
+  { id: "workbench", kind: "fixture", sets: "station", takeSeconds: 0.5, bench: { station: WORKBENCH, width: 2, upgrades: [{ cost: [{ item: "chalk", count: 3 }] }, { cost: [{ item: "chalk", count: 9 }] }] } },
+  { id: "forge", kind: "fixture", sets: "station", takeSeconds: 0.5, bench: { station: "forge", width: 3, upgrades: [] } },
+  { id: "chest", kind: "fixture", sets: "storage", takeSeconds: 0.5 },
+  { id: "camp", kind: "fixture", sets: "restPlace" },
+  { id: "hook", kind: "weapon", slot: "melee", light: { kind: "strike", windupSeconds: 0.1, activeSeconds: 0.1, recoverSeconds: 0.2, damage: 10, reach: 3, knockback: 6 }, heavy: { kind: "strike", windupSeconds: 0.1, activeSeconds: 0.1, recoverSeconds: 0.2, damage: 10, reach: 3, knockback: 6 } },
+];
+const recipes: readonly RecipeDef[] = [
+  { id: "ladder", station: "anywhere", cost: [{ item: "chalk", count: 1 }], result: { item: "ladder", count: 1 } },
+  { id: "pickaxe", station: "harbor", cost: [{ item: "chalk", count: 1 }], result: { item: "pickaxe", count: 1 } },
+  { id: "bottle", station: "harbor", level: 2, cost: [{ item: "chalk", count: 1 }], result: { item: "bottle", count: 1 } },
+  { id: "hook", station: "harbor", needs: "forge", cost: [{ item: "ore", count: 1 }], result: { item: "hook", count: 1 } },
+];
+const harbor: MapObject = { id: "h", kind: "harbor", x: 0, y: 0, width: 8, height: 4 };
+const AIR = "........................................";
+const GROUND = "########################################";
+/** Hafen links, rechts davon freies Land. Die Werkbank steht am Anfang bei (4,3). */
+function content(rows = [AIR, AIR, AIR, AIR, GROUND], more: Partial<GameContent["map"]> = {}): GameContent {
+  const base = testContent({ ...testMap(rows, { x: 1, y: 3 }, 100, [harbor]), workbench: { x: 4, y: 3 }, ...more }, { items: [...testItems, ...benches], recipes, stations: [{ id: "table", cost: [] }] });
+  return { ...base, tuning: { ...base.tuning, player: { ...base.tuning.player, buildReach: 6 }, stationReach: 8, bag: { slots: 6, storageSlots: 4, stacks: { material: 20 } } } };
+}
+function yard(at = { x: 20.5, y: 4 }, used = content(), ids?: string[]) {
+  const g = testGame(used, ids);
+  for (const { id } of g.state().players) g.patchPlayer(id, { position: at });
+  return g;
+}
+const stations = (state: { readonly placed?: readonly PlacedState[] }) => (state.placed ?? []).filter((thing): thing is StationState => thing.kind === "station");
+const bag = (...stacks: readonly SlotStack[]) => {
+  const slots = [...stacks, ...Array.from({ length: 6 - stacks.length }, () => null)];
+  const counts: Record<string, number> = {};
+  for (const { item, count } of stacks) counts[item] = (counts[item] ?? 0) + count;
+  return { counts, slots, aside: [] };
+};
+type Game = ReturnType<typeof yard>;
+const put = (g: Game, item: string, aim = { x: 21.5, y: 3.5 }) => {
+  g.command("a", { type: "selectPlaceable", item });
+  g.press("a", { build: true, aim });
+};
+
+describe("Werkbank am Anfang", () => {
+  it("steht dort, wo die Karte sie vorsieht, und gehört allen", () => {
+    expect(stations(testGame(content(), ["a", "b"]).state())).toEqual([expect.objectContaining({ item: "workbench", station: WORKBENCH, x: 4, y: 3, width: 2, level: 1 })]);
+  });
+
+  it("fehlt, solange es sie in den Inhalten nicht gibt: Dann ist der Hafen die Werkbank", () => {
+    const old = content();
+    const g = testGame({ ...old, items: testItems });
+    expect(stations(g.state())).toEqual([]);
+    expect(g.focus().stations).toEqual([{ station: WORKBENCH, level: 1, placed: null }]);
+    g.give("a", { chalk: 1 });
+    g.command("a", { type: "craft", recipe: "pickaxe" });
+    expect(g.counts()).toEqual({ pickaxe: 1 });
+  });
+});
+
+describe("Werkplatz aufstellen", () => {
+  it("steht auf allen Feldern, über die er reicht, und ist aus der Tasche weg", () => {
+    const g = yard();
+    g.patchPlayer("a", { inventory: bag({ item: "forge", count: 1 }) });
+    put(g, "forge", { x: 23.5, y: 3.5 });
+    expect(stations(g.state())[1]).toMatchObject({ station: "forge", x: 22, y: 3, width: 3, level: 1 });
+    expect(g.counts()).toEqual({});
+    expect(g.heard("fixtureBuilt")).toEqual([expect.objectContaining({ player: "a", x: 22, y: 3, item: "forge" })]);
+  });
+
+  it("zeigt vorher, wo er stünde, auch ohne Maus und nach links", () => {
+    const g = yard();
+    g.patchPlayer("a", { inventory: bag({ item: "forge", count: 1 }), selectedPlaceable: "forge" });
+    expect(g.focus().buildPreview).toEqual({ at: { x: 21, y: 3 }, item: "forge", problem: null, width: 3 });
+    g.patchPlayer("a", { facing: "left" });
+    expect(g.focus().buildPreview).toEqual({ at: { x: 17, y: 3 }, item: "forge", problem: null, width: 3 });
+  });
+
+  it("weicht unter der Maus so weit zur Seite, dass er passt", () => {
+    const g = yard({ x: 20.5, y: 4 }, content(["........................#...............", "........................#...............", "........................#...............", "........................#...............", GROUND]));
+    g.patchPlayer("a", { inventory: bag({ item: "forge", count: 1 }), selectedPlaceable: "forge" });
+    g.step({ a: { aim: { x: 23.5, y: 3.5 } } });
+    expect(g.focus().buildPreview).toMatchObject({ at: { x: 21, y: 3 }, problem: null });
+  });
+
+  it.each([
+    ["ohne festen Boden unter jedem Feld", "noSupport", ["######################..################"], 100],
+    ["nur im Trockenen", "wet", [GROUND], 1],
+  ])("geht %s nicht", (_, problem, ground, surfaceY) => {
+    const used = content([AIR, AIR, AIR, AIR, ...ground, GROUND], { startSurfaceY: surfaceY });
+    const g = yard({ x: 20.5, y: 4 }, used);
+    g.patchPlayer("a", { inventory: bag({ item: "forge", count: 1 }), selectedPlaceable: "forge" });
+    g.step({ a: { aim: { x: 22.5, y: 3.5 } } });
+    expect(g.focus().buildPreview?.problem).toBe(problem);
+  });
+
+  it("geht nicht, wo schon etwas steht, und neben ihm hat eine Truhe wieder Platz", () => {
+    const g = yard();
+    g.patchPlayer("a", { inventory: bag({ item: "forge", count: 2 }, { item: "chest", count: 2 }) });
+    put(g, "forge", { x: 22.5, y: 3.5 });
+    put(g, "chest", { x: 23.5, y: 3.5 });
+    put(g, "chest", { x: 24.5, y: 3.5 });
+    expect((g.state().placed ?? []).map(({ item, x }) => [item, x])).toEqual([["workbench", 4], ["forge", 21], ["chest", 24]]);
+  });
+
+  it("hält den Boden unter sich fest", () => {
+    const g = yard({ x: 20.5, y: 4 }, content([AIR, AIR, AIR, AIR, "####################kkkkkkkk############", GROUND]));
+    g.patchPlayer("a", { inventory: bag({ item: "workbench", count: 1 }) });
+    put(g, "workbench", { x: 21.5, y: 3.5 });
+    g.run(1, { a: { mine: true, aim: { x: 22.5, y: 4.5 } } });
+    expect(g.world().tileAt(22, 4)).toBe("chalk");
+    g.run(1, { a: { mine: true, aim: { x: 20.5, y: 4.5 } } });
+    expect(g.world().tileAt(20, 4)).toBeNull();
+  });
+});
+
+describe("Werkplatz versetzen und ausbauen", () => {
+  it("kommt beim Abbauen mit seiner Stufe zurück und steht danach mit ihr wieder da", () => {
+    const g = yard({ x: 7.5, y: 4 });
+    g.patchPlayer("a", { inventory: bag({ item: "chalk", count: 4 }) });
+    const [bench] = stations(g.state());
+    g.command("a", { type: "upgradeStation", placed: bench?.id ?? "", level: 2 });
+    expect(g.heard("stationUpgraded")).toEqual([{ player: "a", placed: bench?.id, station: WORKBENCH, level: 2 }]);
+    g.run(0.6, { a: { mine: true, aim: { x: 5.5, y: 3.5 } } });
+    expect(stations(g.state())).toEqual([]);
+    expect(g.player().inventory.slots).toContainEqual({ item: "workbench", count: 1, piece: { upgrades: 1 } });
+    g.patchPlayer("a", { position: { x: 20.5, y: 4 } });
+    put(g, "workbench");
+    expect(stations(g.state())).toEqual([expect.objectContaining({ x: 21, level: 2 })]);
+  });
+
+  it("nimmt von zweien zuerst den besseren aus der Tasche", () => {
+    const g = yard();
+    g.patchPlayer("a", { inventory: bag({ item: "workbench", count: 1 }, { item: "workbench", count: 1, piece: { upgrades: 1 } }) });
+    put(g, "workbench");
+    expect(stations(g.state())[1]).toMatchObject({ level: 2 });
+    expect(g.player().inventory.slots?.filter(Boolean)).toEqual([{ item: "workbench", count: 1 }]);
+  });
+
+  it("nennt den Grund, wenn der Ausbau nicht geht, und nimmt dann nichts", () => {
+    const g = yard({ x: 7.5, y: 4 });
+    const placed = stations(g.state())[0]?.id ?? "";
+    const upgrade = (level: number, id = placed) => g.command("a", { type: "upgradeStation", placed: id, level });
+    upgrade(2, "nobody");
+    upgrade(2);
+    g.patchPlayer("a", { inventory: bag({ item: "chalk", count: 9 }) });
+    upgrade(3);
+    g.patchPlayer("a", { position: { x: 20.5, y: 4 } });
+    upgrade(2);
+    g.patchPlayer("a", { position: { x: 7.5, y: 4 } });
+    upgrade(2);
+    upgrade(2);
+    upgrade(3);
+    upgrade(4);
+    expect(g.rejections()).toEqual(["unknownId", "missingItems", "notReady", "wrongPlace", "alreadyDone", "missingItems", "unknownId"]);
+    expect(g.counts()).toEqual({ chalk: 6 });
+  });
+
+  it("wirkt zu zweit nicht doppelt", () => {
+    const g = yard({ x: 7.5, y: 4 }, content(), ["a", "b"]);
+    for (const id of ["a", "b"]) g.patchPlayer(id, { inventory: bag({ item: "chalk", count: 3 }) });
+    const command = { type: "upgradeStation", placed: stations(g.state())[0]?.id ?? "", level: 2 } as const;
+    g.step({}, [{ player: "a", command }, { player: "b", command }]);
+    expect([g.counts("a"), g.counts("b"), g.rejections()]).toEqual([{}, { chalk: 3 }, ["alreadyDone"]]);
+  });
+});
+
+describe("Craften an Werkplätzen", () => {
+  it("gilt bis acht Felder weit, auch draußen, und nicht mehr im ganzen Hafen", () => {
+    const g = yard({ x: 14, y: 4 });
+    g.give("a", { chalk: 5 });
+    g.command("a", { type: "craft", recipe: "pickaxe" });
+    expect(g.counts()).toEqual({ chalk: 4, pickaxe: 1 });
+    g.give("a", { chalk: 5 });
+    g.patchPlayer("a", { position: { x: 14.6, y: 4 } });
+    g.command("a", { type: "craft", recipe: "pickaxe" });
+    expect(g.rejections()).toEqual(["wrongPlace"]);
+  });
+
+  it("verlangt die nötige Stufe, und von zwei gleichen zählt die bessere", () => {
+    const g = yard();
+    g.patchPlayer("a", { inventory: bag({ item: "workbench", count: 1 }, { item: "chalk", count: 5 }) });
+    put(g, "workbench");
+    g.command("a", { type: "craft", recipe: "bottle" });
+    expect(g.rejections()).toEqual(["notReady"]);
+    g.patchPlayer("a", { inventory: bag({ item: "workbench", count: 1, piece: { upgrades: 1 } }, { item: "chalk", count: 5 }) });
+    put(g, "workbench", { x: 18.5, y: 3.5 });
+    expect(g.focus().stations).toEqual([{ station: WORKBENCH, level: 2, placed: stations(g.state())[2]?.id }]);
+    g.command("a", { type: "craft", recipe: "bottle" });
+    expect(g.counts()).toEqual({ chalk: 4, bottle: 1 });
+  });
+
+  it("zählt Truhen in der Nähe mit, auch außerhalb des Hafens, und weiter entfernte nicht", () => {
+    const g = yard();
+    const chest = (id: string, x: number): PlacedState => ({ id, kind: "storage", item: "chest", x, y: 3, inventory: { counts: { chalk: 1 } } });
+    g.patch({ placed: [chest("near", 27), chest("far", 31)] });
+    g.command("a", { type: "craft", recipe: "ladder" });
+    g.command("a", { type: "craft", recipe: "ladder" });
+    expect([g.counts(), g.rejections()]).toEqual([{ ladder: 1 }, ["missingItems"]]);
+  });
+
+  it("geht am ausgebauten Rastplatz mit allem, was im Hafen steht, nur nicht mit der Esse", () => {
+    const g = yard();
+    const [bench] = stations(g.state());
+    const forge: PlacedState = { id: "f", kind: "station", item: "forge", station: "forge", level: 1, width: 3, x: 0, y: 3 };
+    const camp = (isUpgraded: boolean): PlacedState => ({ id: "camp", kind: "restPlace", item: "camp", x: 22, y: 3, isUpgraded });
+    const placed = bench ? [{ ...bench, level: 2 }, forge] : [];
+    g.patch({ placed: [...placed, camp(false)], progress: { ...g.state().progress, stations: ["table"] } });
+    expect(g.focus().stations).toEqual([]);
+    g.patch({ placed: [...placed, camp(true)] });
+    expect(g.focus().stations).toEqual([{ station: WORKBENCH, level: 2, placed: null }, { station: "table", level: 1, placed: null }]);
+  });
+});
+
+describe("E am Werkplatz", () => {
+  it("öffnet den nächsten, und was näher ist, geht vor", () => {
+    const g = yard({ x: 7, y: 4 });
+    const [bench] = stations(g.state());
+    expect(g.focus().nearbyStation).toEqual({ id: bench?.id, isAimed: false });
+    g.press("a", { interact: true });
+    expect(g.heard("stationOpened")).toEqual([{ player: "a", placed: bench?.id, station: WORKBENCH }]);
+    g.patch({ placed: [...(g.state().placed ?? []), { id: "c", kind: "storage", item: "chest", x: 7, y: 3, inventory: { counts: {} } }] });
+    expect([g.focus().nearbyStation, g.focus().nearbyStorage]).toEqual([null, { id: "c", isAimed: false }]);
+    g.step({ a: { aim: { x: 5.5, y: 3.5 } } });
+    expect([g.focus().nearbyStation, g.focus().nearbyStorage]).toEqual([{ id: bench?.id, isAimed: true }, null]);
+  });
+});
+
+describe("Werkstatt außerhalb des Hafens", () => {
+  it("aufstellen, ausbauen, dort craften, und nach dem Laden steht alles noch", () => {
+    const used = content();
+    const g = yard({ x: 20.5, y: 4 }, used, ["solo"]);
+    const send = (command: Parameters<typeof g.command>[1]) => g.command("solo", command);
+    g.patchPlayer("solo", { inventory: bag({ item: "workbench", count: 1 }, { item: "forge", count: 1 }, { item: "chest", count: 1 }, { item: "chalk", count: 9 }, { item: "ore", count: 2 }) });
+    for (const [item, x] of [["workbench", 17.5], ["forge", 22.5], ["chest", 20.5]] as const) {
+      send({ type: "selectPlaceable", item });
+      g.press("solo", { build: true, aim: { x, y: 3.5 } });
+    }
+    const [, mine] = stations(g.state());
+    send({ type: "upgradeStation", placed: mine?.id ?? "", level: 2 });
+    for (const recipe of ["pickaxe", "bottle", "hook"]) send({ type: "craft", recipe });
+    expect(g.rejections()).toEqual([]);
+    expect(g.counts("solo")).toEqual({ chalk: 4, ore: 1, pickaxe: 1, bottle: 1, hook: 1 });
+
+    const loaded = readSave(writeSave(g.state(), ""), used);
+    const state = "state" in loaded ? loaded.state : null;
+    expect(state?.placed).toEqual(g.state().placed);
+    expect(state && g.simulation.focusOf(state, "solo").stations).toEqual(g.focus("solo").stations);
+  });
+});
+
+describe("Alte Stände", () => {
+  const reload = (used: GameContent, change: (state: ReturnType<ReturnType<typeof testGame>["state"]>) => object) => {
+    const state = testGame(used, ["solo"]).state();
+    const loaded = readSave(writeSave({ ...state, ...change(state) }, ""), used);
+    if ("problem" in loaded) throw new Error(loaded.problem);
+    return loaded.state;
+  };
+
+  it("finden eine Werkbank vor, wo sie hingehört, oder daneben, wenn dort schon etwas steht", () => {
+    expect(stations(reload(content(), () => ({ placed: undefined })))).toEqual([expect.objectContaining({ x: 4, y: 3, width: 2, level: 1 })]);
+    const chest: PlacedState = { id: "c", kind: "storage", item: "chest", x: 5, y: 3, inventory: { counts: {} } };
+    const [bench] = stations(reload(content(), () => ({ placed: [chest] })));
+    expect([bench?.y, [3, 4, 5].includes(bench?.x ?? 5)]).toEqual([3, false]);
+  });
+
+  it("bekommen keine zweite, solange jemand seine in der Tasche oder in einer Truhe hat", () => {
+    const held = reload(content(), ({ players }) => ({ placed: [], players: players.map((player) => ({ ...player, inventory: bag({ item: "workbench", count: 1 }) })) }));
+    const stored = reload(content(), () => ({ placed: [{ id: "c", kind: "storage", item: "chest", x: 6, y: 3, inventory: { counts: { workbench: 1 } } }] }));
+    expect([stations(held), stations(stored)]).toEqual([[], []]);
+  });
+
+  it("legen sie hin, wenn im ganzen Hafen kein Platz ist", () => {
+    const tight = content([AIR, AIR, AIR, AIR, `#.#.#.#.${GROUND.slice(8)}`, GROUND], { workbench: undefined });
+    const state = reload(tight, () => ({ placed: [] }));
+    expect([stations(state), state.drops?.map(({ stack }) => stack)]).toEqual([[], [{ item: "workbench", count: 1 }]]);
+  });
+
+  it("richten sich nach den heutigen Inhalten, wenn sich Breite oder Stufen geändert haben", () => {
+    const [bench] = stations(reload(content(), ({ placed = [] }) => ({ placed: placed.map((thing) => ({ ...thing, level: 9, width: 1 })) })));
+    expect(bench).toMatchObject({ level: 3, width: 2 });
+  });
+});
