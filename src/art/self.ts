@@ -1,5 +1,6 @@
 import type { ItemId, PixelImage, PlayerLook, Vec2 } from "../contracts";
 import { BUCKET, HARPOON, type Held, OAR_BLADE, paintHeld, SALT_HAMMER } from "./combat/gear";
+import { HULL_PLATE } from "./boss/trophies";
 import { BOAT_HOOK } from "./combat/boatHook";
 import { RIM, scarfOf } from "./landscape/figure";
 import { type Garment, outfitOf, paintDrips, shaded } from "./landscape/clothes";
@@ -55,10 +56,10 @@ function doubled({ width, height, data }: PixelImage, onto: Canvas, left: number
 }
 
 /** Ein Ding aus der Welt, so groß wie die Figur hier. `grip`: Hier hält es die Hand. */
-function paintLarge(canvas: Canvas, held: Held, grip: Vec2): void {
+function paintLarge(canvas: Canvas, held: Held, grip: Vec2, fitted?: ItemId): void {
   const reach = 50;
   const small = new Canvas(2 * reach, 2 * reach, -reach, -reach);
-  paintHeld(small, held, at(0, 0));
+  paintHeld(small, held, at(0, 0), fitted);
   doubled(small.toImage(), canvas, Math.round(grip.x) - 2 * reach, Math.round(grip.y) - 2 * reach);
 }
 
@@ -114,6 +115,7 @@ const HOLDS: Readonly<Record<ItemId, { readonly angle: number; readonly behind: 
   [OAR_BLADE]: { angle: UP, behind: 14, x: 20 },
   [SALT_HAMMER]: { angle: DOWN, behind: 18, x: 19 },
   [BUCKET]: { angle: 0.05, behind: 3, x: 16 },
+  [HULL_PLATE]: { angle: 0, behind: 0, x: 11 },
 };
 
 /** Stoff liegt lockerer als der Anzug darunter. */
@@ -206,7 +208,7 @@ function paintSelf(look: PlayerLook, { hand, back = [], belt, pouch = false }: W
 
   back.slice(0, STOWED.length).forEach((item, i) => {
     const way = STOWED[i];
-    if (way) paintLarge(canvas, { item, angle: way.angle, behind: way.behind }, at(-3, top + 30));
+    if (way) paintLarge(canvas, { item, angle: item === HULL_PLATE ? Math.PI : way.angle, behind: way.behind }, at(-3, top + 30), look.fitted);
   });
   paintScarfTail(canvas, look, at(-7, top + 17), at(-13, 27), 5, phase * 2 + 0.35, true);
 

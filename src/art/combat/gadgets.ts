@@ -1,8 +1,10 @@
 import type { GadgetArt, PixelImage, Vec2 } from "../../contracts";
 import { RIM } from "../landscape/figure";
-import { ALGAE, DRY_LIME, INK, IRON } from "../stilprobe/palette";
-import { Canvas, hash, mix, pick, type Ramp } from "../stilprobe/pixels";
+import { DRY_LIME, INK, IRON } from "../stilprobe/palette";
+import { Canvas, hash, pick, type Ramp } from "../stilprobe/pixels";
+import { paintCarriedSpoil } from "../boss/spoils";
 import { at, lerp } from "./beast";
+import { CORD_COLORS } from "./cord";
 
 /**
  * Hangklemme und Prallkeil. Beide sind aus dem gemacht, was die Tiere hergeben, und sehen auch so aus: Die Klemme ist eine Schere,
@@ -130,8 +132,8 @@ const drawClamp: GadgetArt["drawClamp"] = () => ({
 
 // ---- Leine ----
 
-/** Aus Algenfaser gedreht. Unten dunkel, damit sie auch vor hellem Himmel steht. */
-export const CORD = { light: mix(ALGAE[5] ?? 0, 0xfaf0d6, 0.45), main: mix(ALGAE[4] ?? 0, 0xd8b872, 0.35), dark: ALGAE[1] ?? 0 };
+/** Aus Algenfaser gedreht. */
+export const CORD = CORD_COLORS;
 const CORD_LENGTH = 6;
 
 const drawRope: GadgetArt["drawRope"] = () => {
@@ -151,7 +153,7 @@ export const gadgets: GadgetArt = { drawWedge, drawClamp, drawRope, ropeHand: RO
 /** Was sie in den Händen hat, bevor es am Boden sitzt. `grip`: die vordere Hand. */
 export function paintGadget(canvas: Canvas, id: string, { x, y }: Vec2): void {
   if (id === LEDGE_CLAMP) paintClamp(canvas, WIDE, at(Math.round(x) + 1, Math.round(y) + 9));
-  if (id !== DEFLECTOR_WEDGE) return;
+  if (id !== DEFLECTOR_WEDGE) return paintCarriedSpoil(canvas, id, { x, y });
   // Zusammengelegt: zwei Platten Rücken an Rücken.
   const packed = new Canvas(16, 18, -8, -17);
   packed.sprite(-4, -14, ["..hhll..", ".hlmmmd.", "hllmmmdd", "hlmddmmd", "hllmmmdd", "hlmddmmd", "hllmmmdd", "hlmddmmd", "hllmmmdd", "hlmddmmd", ".lmmmmd.", "..ddcc.."], { h: SHELL[4] ?? 0, l: SHELL[3] ?? 0, m: SHELL[2] ?? 0, d: SHELL[1] ?? 0, c: DRY_LIME[4] ?? 0 });
