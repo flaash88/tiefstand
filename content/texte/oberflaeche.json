@@ -685,6 +685,9 @@
   "bosses": {
     "limeback": "Der Kalkrücken"
   },
+  "bossAdvice": {
+    "limeback": "Veit hat dazu sicher eine Meinung. Er hat zu allem eine."
+  },
   "obstacles": {
     "tooFar": "Zu weit weg",
     "blocked": "Da ist etwas dazwischen",
