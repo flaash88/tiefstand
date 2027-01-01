@@ -16,8 +16,9 @@ export function scatter(a: number, b: number): number {
 /** Nach so vielen Millisekunden steht der Text vollständig und sauber da. */
 export const typingMs = (text: string, noise: number) => text.length * MS_PER_SIGN + noise * LONGEST_STATIC_MS;
 
-/** `noise` wie in content/texte/funk.json: 0 ist klar, 1 ist lange unverständlich. */
-export function noisyText(text: string, noise: number, elapsedMs: number): string {
+/** `noise` wie in content/texte/funk.json: 0 ist klar, 1 ist lange unverständlich. Mit `isCalm` flackert nichts, der Text steht gleich da. */
+export function noisyText(text: string, noise: number, elapsedMs: number, isCalm = false): string {
+  if (isCalm) return elapsedMs > 0 ? text : "";
   let shown = "";
   for (const [index, sign] of [...text].entries()) {
     const since = elapsedMs - (index + 1) * MS_PER_SIGN;

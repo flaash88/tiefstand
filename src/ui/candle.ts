@@ -1,5 +1,6 @@
 import type { GameHandle, PixelImage, PlayerState } from "../contracts";
 import texts from "../../content/texte/oberflaeche.json";
+import type { Calm } from "./calm";
 import { el, replay } from "./dom";
 import { candleView, type CandleView } from "./fight";
 import type { Tooltip } from "./tooltip";
@@ -118,14 +119,13 @@ export interface Candle {
 }
 
 /** Leben als Kerze neben der Messlatte. Wer keinen Kratzer hat und niemandem begegnet, sieht sie nie. */
-export function createCandle(game: GameHandle, tooltip: Tooltip): Candle {
+export function createCandle(game: GameHandle, calm: Pick<Calm, "isOn">, tooltip: Tooltip): Candle {
   const canvas = el("canvas", "pixels");
   const context = canvas.getContext("2d");
   const node = el("div", "candle", canvas);
   node.setAttribute("role", "meter");
   node.setAttribute("aria-label", texts.hud.health);
   node.setAttribute("aria-valuemin", "0");
-  const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
   let shown: CandleView | null = null;
   let neededAt = -Infinity;
   let drawnAt = -Infinity;
@@ -160,7 +160,7 @@ export function createCandle(game: GameHandle, tooltip: Tooltip): Candle {
       if (!isShown || (now - drawnAt < REDRAW_MS && !hasChanged)) return;
       drawnAt = now;
       const drained = Math.min(1, (now - lost.at) / DRAIN_MS);
-      const { data, width, height } = drawCandle({ ...view, before: drained < 1 ? lost.from : 0, frame: calm.matches ? 0 : Math.floor(now / REDRAW_MS) });
+      const { data, width, height } = drawCandle({ ...view, before: drained < 1 ? lost.from : 0, frame: calm.isOn() ? 0 : Math.floor(now / REDRAW_MS) });
       if (canvas.width !== width || canvas.height !== height) {
         canvas.width = width;
         canvas.height = height;

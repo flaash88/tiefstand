@@ -1,6 +1,7 @@
 import type { ObjectId } from "../contracts";
 import texts from "../../content/texte/oberflaeche.json";
 import band from "../../content/texte/skala.json";
+import type { Calm } from "./calm";
 import { button, el, setText } from "./dom";
 import { GRAB, grab, hear, noiseAt, STATION_WIDTH, type Station } from "./tuning";
 
@@ -35,7 +36,7 @@ export interface Dial {
 }
 
 /** Die Frequenzskala am Funkgerät. `onTuned` kommt einmal, sobald der Zeiger auf einem Sender ruht. */
-export function createDial(onTuned: (radio: ObjectId, frequency: number) => void): Dial {
+export function createDial(calm: Pick<Calm, "isOn">, onTuned: (radio: ObjectId, frequency: number) => void): Dial {
   let at = home;
   /** Hierhin gleitet der Zeiger gerade. */
   let goal: number | null = null;
@@ -48,7 +49,6 @@ export function createDial(onTuned: (radio: ObjectId, frequency: number) => void
   let leaving: number | null = null;
   let tuned: number | null = null;
   let last = performance.now();
-  const isCalm = window.matchMedia("(prefers-reduced-motion: reduce)");
 
   const move = (next: number) => {
     if (settled !== null && next !== at) {
@@ -181,7 +181,7 @@ export function createDial(onTuned: (radio: ObjectId, frequency: number) => void
       strip.style.transform = `translateX(${Math.round((from - at) * KHZ_PX)}px)`;
       setText(reading, `${shown} ${words.unit}`);
       if (scale.getAttribute("aria-valuenow") !== shown) scale.setAttribute("aria-valuenow", shown);
-      let line = hear(at, stations, scraps, isCalm.matches ? 0 : now);
+      let line = hear(at, stations, scraps, calm.isOn() ? 0 : now);
       if (at === home) line = words.known;
       else if (station && tuned !== null) line = isBusy ? words.tuned : words.between;
       setText(sound, line);

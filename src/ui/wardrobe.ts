@@ -2,6 +2,7 @@
 import type { GameContent, ItemId, PlayerState, RecipeDef, StationId, WornSlot } from "../contracts";
 import type { Worn } from "../art/self";
 import { slotOf, wornAt } from "../core/clothes";
+import { fittingOf } from "../core/striking";
 import { stepped, type Spot, type Step } from "./carried";
 import { countOf, itemDef, recipeView, type CostView, type RecipeView } from "./views";
 
@@ -49,6 +50,10 @@ export function gearOf(player: PlayerState, hasAir: boolean): Worn {
   const back = [equipment?.melee, equipment?.ranged].filter((item): item is ItemId => !!item && item !== held);
   return { hand: held, back, belt: equipment?.gadget ?? null, pouch: hasAir };
 }
+
+/** Was an einer der Waffen sitzt, die sie in der Hand oder auf dem Rücken trägt. */
+export const fittedOn = (content: GameContent, player: PlayerState, { hand, back = [] }: Worn): ItemId | undefined =>
+  [hand, ...back].flatMap((weapon) => (weapon ? (fittingOf(content, player, weapon)?.id ?? []) : []))[0];
 
 export interface Chosen {
   readonly zone: "slots" | "things";

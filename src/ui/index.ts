@@ -39,7 +39,8 @@ import { createPauseMenu } from "./pause";
 import chartStyles from "./chart.css?inline";
 import pcStyles from "./pc.css?inline";
 import deskStyles from "./desk.css?inline";
-import { createPictures } from "./picture";
+import { createPictures, sightBeside } from "./picture";
+import { toScreen } from "./place";
 import { defineCursors, drawChartSign, drawMenu, type CursorName } from "./pixels";
 import { createNote } from "./note";
 import { createObstacleSign } from "./obstacle";
@@ -93,7 +94,8 @@ export const mountUi: MountUi = (root, game, saves, display, sound, locate, worl
   const pad = createActionPad(presses);
   const tooltip = createTooltip();
   const isTouch = () => root.dataset.controls === "touch";
-  const hud = createHud(game, tooltip);
+  const calm = createCalm(() => localStorage, window.matchMedia("(prefers-reduced-motion: reduce)"), signal);
+  const hud = createHud(game, calm, tooltip);
   const prompt = createPrompt(game, sleepOther, locate);
   const sideBox = () => sideWindows().find((window) => window.isOpen())?.node.getBoundingClientRect() ?? null;
   const radioBottom = () => (radio.node.classList.contains("hidden") ? 0 : radio.node.getBoundingClientRect().bottom);
@@ -119,7 +121,6 @@ export const mountUi: MountUi = (root, game, saves, display, sound, locate, worl
   const hands = createHands(game);
   const hotbar = createHotbar(game, tooltip, hands, notes.show);
   const trajectory = createTrajectory(locate);
-  const calm = createCalm(() => localStorage, () => window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   const lifebars = createLifebars(game, calm, locate);
   const chalk = createChalk(game);
   const chalkLine = createChalkLine(chalk, game, locate);
@@ -145,9 +146,9 @@ export const mountUi: MountUi = (root, game, saves, display, sound, locate, worl
   const desk = createDesk(game, { tooltip, hands, hotbar, memory, guide: createGuide(game, memory, () => compass), news, onToggle: (isOpen) => sideToggled(isOpen ? desk : null), release: releaseAll, locate });
   const chest = createChest(game, { tooltip, onToggle: (isOpen) => sideToggled(isOpen ? chest : null), release: releaseAll, locate });
   const sluice = createSluice(game, hud, chalk, notes.show, (isOpen) => sideToggled(isOpen ? sluice : null));
-  const radio = createRadio(game, sound);
-  const breath = createBreath(game, isTouch, radio.node, locate);
-  const radioWindow = createRadioWindow(game, radio, notes.show, (isOpen) => sideToggled(isOpen ? radioWindow : null));
+  const radio = createRadio(game, calm, sound);
+  const breath = createBreath(game, calm, isTouch, radio.node, locate);
+  const radioWindow = createRadioWindow(game, radio, calm, notes.show, (isOpen) => sideToggled(isOpen ? radioWindow : null));
   function closeSide(): void {
     for (const window of sideWindows()) window.close();
   }
@@ -161,9 +162,9 @@ export const mountUi: MountUi = (root, game, saves, display, sound, locate, worl
     presses.releaseAll();
     if (isOpen) closeSide();
   }, (id, ...heard) => memory.change({ talks: withHeard(memory.now().talks, id, [game.state.tick, ...heard]) }), locate);
-  const compass = createCompass(game, saves?.slot);
+  const compass = createCompass(game, calm, saves?.slot);
   const quests = createQuestList(game, compass, locate);
-  const chart = createChart(game, compass, chalk, (isOpen) => {
+  const chart = createChart(game, calm, compass, chalk, (isOpen) => {
     root.classList.toggle("chart-open", isOpen);
     if (isOpen) closeSide();
     tooltip.hide();
@@ -211,20 +212,29 @@ export const mountUi: MountUi = (root, game, saves, display, sound, locate, worl
   const isOnPicture = createPictures(art);
   /**
    * Zeigt die Maus auf ein Ding, das ein Rechtsklick benutzt? Auf seinem Feld weiß es das Spiel. Vor dem nächsten zählt auch, was von
-   * seinem Bild übersteht.
+   * seinem Bild übersteht. `sight`: Das gilt auch für einen Ort zum Ansehen, wenn E gerade etwas anderes nähme.
    */
-  const usesObject = (focus: PlayerFocus) => {
+  const rightUse = (focus: PlayerFocus): { readonly isUse: boolean; readonly sight: MapObject | null } => {
     const player = ownPlayer(game);
     const { aim } = player.control.lastInput;
     const nearby = focus.nearbyObject === null ? undefined : objects.get(focus.nearbyObject);
-    return rightClick(player, focus, () => Boolean(aim && nearby && isOnPicture(nearby, aim))) === "interact";
+    let sight: MapObject | null = null;
+    const isOnSomething = () => {
+      if (aim && nearby && isOnPicture(nearby, aim)) return true;
+      sight = sightBeside(game, player, focus, isOnPicture);
+      return sight !== null;
+    };
+    return { isUse: rightClick(player, focus, isOnSomething) === "interact", sight };
   };
   const mouse = createMouse(window, {
     now: () => performance.now(),
     presses,
     isWorld,
     tick: () => game.state.tick,
-    rightAction: () => (usesObject(game.focusOf(game.localPlayer)) ? "interact" : "build"),
+    rightAction: () => {
+      const { isUse, sight } = rightUse(game.focusOf(game.localPlayer));
+      return { action: isUse ? "interact" : "build", at: sight && toScreen(locate, { x: sight.x + 0.5, y: sight.y + 0.5 }) };
+    },
     turnWheel: (direction) => {
       if (!loading.isOpen()) hotbar.turn(direction);
     },
@@ -442,7 +452,7 @@ export const mountUi: MountUi = (root, game, saves, display, sound, locate, worl
     const def = content.tiles.find(({ id }) => id === nearbyTile.tile);
     return texts.fittings[def?.solid ? "open" : def?.holdsWater ? "close" : "turn"];
   };
-  const updateUse = (player: PlayerState, focus: PlayerFocus) => {
+  const updateUse = (player: PlayerState, focus: PlayerFocus, isAimed: boolean) => {
     const { nearbyTile, nearbyStorage } = focus;
     const storage = nearbyStorage && storageOf(nearbyStorage.id);
     const nearby = storage ? { id: storage.id, x: storage.x, y: storage.y } : nearbyTile ? { ...nearbyTile, id: `${nearbyTile.x},${nearbyTile.y}` } : focus.nearbyObject === null ? game.state.placed?.find(({ id }) => id === focus.nearbyStep) : objects.get(focus.nearbyObject);
@@ -457,8 +467,8 @@ export const mountUi: MountUi = (root, game, saves, display, sound, locate, worl
     const inTheWay = [isUnder ? breath.box() : null, ...hints.boxes()];
     rest = restView(game, player, focus);
     if (isSideOpen() || dialogView(game) || performance.now() - wokeAt < WAKING_MS) prompt.update(null);
-    else if (rest) prompt.update({ object: rest.at, label: rest.label, other: rest.other?.label ?? null, isAimed: usesObject(focus) }, inTheWay);
-    else prompt.update(nearby && label !== null ? { object: nearby, isPerson: objects.get(nearby.id)?.kind === "voice", label, isAimed: usesObject(focus) } : null, inTheWay);
+    else if (rest) prompt.update({ object: rest.at, label: rest.label, other: rest.other?.label ?? null, isAimed }, inTheWay);
+    else prompt.update(nearby && label !== null ? { object: nearby, isPerson: objects.get(nearby.id)?.kind === "voice", label, isAimed } : null, inTheWay);
   };
 
   const updatePad = (player: PlayerState, focus: PlayerFocus) => {
@@ -480,9 +490,9 @@ export const mountUi: MountUi = (root, game, saves, display, sound, locate, worl
   };
 
   /** Der Zeiger sagt, was ein Klick hier bewirkt. Ruht die Maus, verschwindet er. */
-  const updateCursor = (player: PlayerState, focus: PlayerFocus) => {
+  const updateCursor = (player: PlayerState, focus: PlayerFocus, isUse: boolean) => {
     let cursor: CursorName | "none" = "none";
-    if (mouse.pointer()) cursor = usesObject(focus) ? "use" : focus.targetTile || isArmed(player) ? "aim" : "far";
+    if (mouse.pointer()) cursor = isUse ? "use" : focus.targetTile || isArmed(player) ? "aim" : "far";
     if (page.dataset.cursor !== cursor) page.dataset.cursor = cursor;
   };
 
@@ -539,15 +549,16 @@ export const mountUi: MountUi = (root, game, saves, display, sound, locate, worl
     bossbar.update(focus);
     trajectory.update(focus);
     compass.update(player);
-    hotbar.update(player, mouse.isResting() ? "keys" : "mouse", usesObject(focus) ? labelNear(focus) : null);
+    const { isUse, sight } = rightUse(focus);
+    hotbar.update(player, mouse.isResting() ? "keys" : "mouse", sight ? labelOf(sight.id) : isUse ? labelNear(focus) : null);
     answerMining(player, focus);
     answerLying(player, focus);
-    updateUse(player, focus);
+    updateUse(player, focus, isUse && !sight);
     loot.update(player);
     notes.update(player);
-    obstacle.update(player, focus, dialogView(game) !== null || intro?.isOpen() === true || usesObject(focus));
+    obstacle.update(player, focus, dialogView(game) !== null || intro?.isOpen() === true || isUse);
     updatePad(player, focus);
-    updateCursor(player, focus);
+    updateCursor(player, focus, isUse);
     giveWay();
     hints.update(player, focus, input.read(), intro?.isOpen() || isFighting || isSideOpen() || Boolean(player.sleep) || performance.now() - wokeAt < WAKING_MS || dialogView(game) !== null);
     // Zu zweit läuft die Welt unter der Karte weiter.
