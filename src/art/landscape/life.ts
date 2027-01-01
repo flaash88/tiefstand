@@ -325,7 +325,7 @@ export const LIFE: Props = [
   ["tang-schleuse", kelp({ x: 31.6, y: 23 }, 24, 2)],
   ["tang-stufe", kelp({ x: 31.5, y: 20 }, 40, 2)],
   ["tang-bogen", kelp({ x: 80.6, y: 17 }, 62, 5)],
-  ["tang-bogen-ost", kelp({ x: 85, y: 17 }, 44, 3)],
+  ["tang-bogen-ost", kelp({ x: 84, y: 17 }, 44, 3)],
   ["tang-grund", kelp({ x: 99, y: 30 }, 50, 3)],
   ["schwarm-west", shoal({ x: 15.4, y: 26 }, 9, false, "always")],
   ["schwarm-kiel", shoal({ x: 3.4, y: 34 }, 7, true, "always")],
