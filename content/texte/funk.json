@@ -526,6 +526,29 @@
       ]
     },
     {
+      "id": "veit-kalkruecken-tipp",
+      "voice": "veit",
+      "start": {
+        "on": {
+          "on": "bossWaits",
+          "boss": "kalkruecken"
+        },
+        "when": [
+          {
+            "is": "bossUnbeaten",
+            "boss": "kalkruecken",
+            "times": 3
+          }
+        ]
+      },
+      "delaySeconds": 8,
+      "noise": 0.15,
+      "lines": [
+        "Dreimal hat es im Osten gerumst, und dreimal war es danach still. Ich zähle mit. Ich hab sonst nichts.",
+        "Nach jedem dritten Hieb geht ihm die Luft aus. Und wenn er rollt: Säulen kann er nicht ausweichen. Du schon."
+      ]
+    },
+    {
       "id": "veit-zurueckgetragen",
       "voice": "veit",
       "start": {

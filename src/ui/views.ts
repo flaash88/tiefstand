@@ -32,6 +32,7 @@ import { costFor } from "../core/crafting";
 import { dangerOf } from "../audio/heartbeat";
 import { visibleChoices } from "../core/dialogs";
 import { airBonusOf } from "../core/clothes";
+import { isKnownRecipe } from "../core/spoils";
 import { stockOf } from "../core/storage";
 import { afterLowering } from "../core/water";
 import { createWorld } from "../core/world";
@@ -202,17 +203,19 @@ export function recipeView(content: GameContent, recipe: RecipeDef, player: Play
   return { cost, status };
 }
 
-let priced: { readonly content: GameContent; readonly crafted: ProgressState["crafted"]; readonly player: PlayerId; readonly result: GameContent } | null = null;
+let priced: { readonly content: GameContent; readonly crafted: ProgressState["crafted"]; readonly learned: string; readonly player: PlayerId; readonly result: GameContent } | null = null;
 
-/** Die Inhalte mit den Preisen, die für einen selbst gelten. Hat ein anderer etwas schon gebaut, fehlt darin beim ersten Mal die Tierbeute. */
+/** Die Inhalte mit den Preisen, die für einen selbst gelten, ohne das, was die Gruppe erst lernen muss. Hat ein anderer etwas schon gebaut, fehlt darin beim ersten Mal die Tierbeute. */
 export function pricedFor({ content, state, localPlayer: player }: Pick<GameHandle, "content" | "state" | "localPlayer">): GameContent {
   const { crafted } = state.progress;
-  if (priced?.content === content && priced.crafted === crafted && priced.player === player) return priced.result;
-  const recipes = content.recipes.map((recipe) => {
+  const known = content.recipes.filter((recipe) => isKnownRecipe(content, state, recipe));
+  const learned = known.flatMap(({ id, lesson }) => (lesson ? [id] : [])).join();
+  if (priced?.content === content && priced.crafted === crafted && priced.learned === learned && priced.player === player) return priced.result;
+  const recipes = known.map((recipe) => {
     const cost = costFor(content, state, player, recipe);
     return cost.length === recipe.cost.length ? recipe : { ...recipe, cost };
   });
-  priced = { content, crafted, player, result: recipes.every((recipe, i) => recipe === content.recipes[i]) ? content : { ...content, recipes } };
+  priced = { content, crafted, learned, player, result: recipes.length === content.recipes.length && recipes.every((recipe, i) => recipe === content.recipes[i]) ? content : { ...content, recipes } };
   return priced.result;
 }
 

@@ -2,7 +2,7 @@ import { TILE_SIZE, type ArtProvider, type MapObjectKind, type PixelImage } from
 import { drawBundle } from "./bundle";
 import { drawEffect, drawEffectLight } from "./combat/effects";
 import { drawAction } from "./combat/fighting";
-import { spoils } from "./boss/spoils";
+import { drawSpoil, spoils } from "./boss/spoils";
 import { gadgets } from "./combat/gadgets";
 import { drawLoot } from "./combat/loot";
 import { drawProjectile } from "./combat/projectiles";
@@ -102,7 +102,7 @@ export const art: ArtProvider = {
 
   drawObject(object) {
     if (isScenic(object)) return null;
-    const drawn = drawMapObject(object);
+    const drawn = drawMapObject(object) ?? (object.kind === "pickup" ? drawSpoil(object.contents.item) : null);
     if (drawn) return drawn;
     if (object.kind === "pickup" && object.contents.item === "limestone") return drawItem({ id: "limestone", kind: "material" });
     if (object.kind === "pickup" && object.contents.item === "salt") return drawItem({ id: "salt", kind: "material" });

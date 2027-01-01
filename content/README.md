@@ -25,8 +25,8 @@ Kodo pflegt die Inhaltsdaten, Mira die angezeigten Namen, Beschreibungen und Dia
 
 Die Engine lädt diese Inhaltsdateien. `beute.json` beschreibt die Beuteplanung und wird in den Inhaltstests mit dem Spiel abgeglichen.
 Wer spielbare Inhalte ändert, überschreibt die jeweiligen Daten.
-Die Kalkrücken-Belohnungen sind als Datengrundlage für den Anschluss der Stücke, Namen und
-Rezeptfreigabe vorgesehen.
+Aus `kalkruecken-belohnungen.json` macht die Engine Rezepte für die Werkbank. Sie erscheinen erst, wenn die Gruppe sie gelernt hat.
+Stück und Probegerät liegen danach als Funde in `karten/riff-arena.json`.
 
 ## Regeln
 

@@ -36,6 +36,8 @@ export type Trigger =
   /** Jemand hat am Funkgerät genau diese Frequenz eingestellt, siehe Befehl `tuneRadio`. */
   | { readonly on: "radioTuned"; readonly radio: ObjectId; readonly frequency: number }
   | { readonly on: "sluiceRepaired"; readonly sluice: ObjectId }
+  /** Der Boss liegt wieder da und wartet auf den nächsten Versuch. */
+  | { readonly on: "bossWaits"; readonly boss: ObjectId }
   | { readonly on: "waterLoweringStarted"; readonly sluice: ObjectId }
   | { readonly on: "waterLoweringFinished"; readonly sluice: ObjectId }
   | { readonly on: "voiceFound"; readonly voice: VoiceId }

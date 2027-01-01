@@ -232,6 +232,8 @@ export function movePlayer(
     if (ramp !== null && ramp < y && !blocked(x, ramp)) y = ramp;
     else if (wasOnRamp && walled(x) && y - ledge <= RAMP_SNAP && !blocked(x, ledge)) y = ledge;
     else if (ramp !== null && !blocked(x, y + CONTACT) && !isOnPlank({ x, y }, world, tuning)) y = ramp;
+    // Sein Ende liegt selten genau auf einer Feldkante. Das letzte Stück ist kein Sturz.
+    else if (ramp === null && wasOnRamp && Math.ceil(y) - y <= RAMP_SNAP && !blocked(x, Math.ceil(y)) && blocked(x, Math.ceil(y) + CONTACT)) y = Math.ceil(y);
   }
 
   /** So weit kommt man von `from` nach `to`, ohne dass die Mitte der Figur über eine Kante hinausragt. */

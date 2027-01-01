@@ -16,6 +16,8 @@ const BOUNCE = 0.3;
 /** So weit darf die Figur schon in ihm stecken und schiebt trotzdem. Weiter drin geht sie einfach hindurch. */
 const GRIP = 0.35;
 const CONTACT = 2 * EPSILON;
+/** So weit hält sie ihn mit ausgestreckten Armen vor sich her. */
+const ARM = 0.25;
 /** So schnell steigt er im Wasser. Dort bremst es ihn auch. */
 const RISE = 3;
 const BUOYANCY = 20;
@@ -48,7 +50,7 @@ export function pushSide(content: GameContent, world: World, player: PlayerState
   const { moveX } = player.control.lastInput;
   const side = moveX > 0 ? 1 : moveX < 0 ? -1 : 0;
   if (side === 0 || player.presence !== "here" || player.blackout || player.talk || player.fighter?.action || player.pose === "climb" || player.pose === "jump" || player.pose === "fall") return 0;
-  const gap = (position.x - player.position.x) * side - (width + BODY.width) / 2;
+  const gap = (position.x - player.position.x) * side - (width + BODY.width) / 2 - ARM;
   const isLevel = player.position.y > position.y - BODY.height + 0.2 && player.position.y - height < position.y - 0.2;
   if (!isLevel || gap > CONTACT * 10 || gap < -GRIP) return 0;
   const isStopped = overlapsSolid({ x: position.x + side * 0.02, y: position.y }, world, BODY) && !canLift(world, position, side);
@@ -121,7 +123,7 @@ function roll(step: Step, stone: LureStoneState): void {
 
   if (pusher) {
     // Wer schiebt, geht nur so schnell wie der Stein.
-    const edge = x - (pusher.side * (width + BODY.width)) / 2;
+    const edge = x - pusher.side * ((width + BODY.width) / 2 + ARM);
     const { position, velocity } = pusher.player;
     const isFree = !overlapsSolid({ x: edge, y: position.y }, world, content.tuning.player);
     if ((position.x - edge) * pusher.side > 0 && isFree) updatePlayer(step, pusher.player.id, { position: { x: edge, y: position.y }, velocity: { x: vx, y: velocity.y } });

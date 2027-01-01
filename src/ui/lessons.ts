@@ -88,7 +88,7 @@ export function situations({ content, world }: Omit<Game, "state">, player: Play
   } else if (content.items.some(({ id, kind }) => (kind === "placeable" || kind === "fixture") && countOf(player.inventory, id) > 0)) {
     found.push(at("build"));
   }
-  if (content.recipes.some((recipe) => recipeView(content, recipe, player, focus.inHarbor).status === "ready")) found.push(at("craft"));
+  if (content.recipes.some((recipe) => !recipe.lesson && recipeView(content, recipe, player, focus.inHarbor).status === "ready")) found.push(at("craft"));
   return found;
 }
 

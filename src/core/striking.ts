@@ -144,9 +144,15 @@ export function sweep(step: Step, id: PlayerId, action: Extract<FighterAction, {
 
 const strengthOf = (content: GameContent, player: PlayerState, { damage }: AttackDef, factor: number) => damage * factor * (boostOf(content, player)?.damageFactor ?? 1);
 
-/** So viel weiter wirft diese Waffe mit dem, was an ihr sitzt. */
-const throwFactorOf = ({ items }: GameContent, { inventory }: PlayerState, weapon: string): number =>
-  items.reduce((best, item) => (item.kind === "tool" && item.fits?.weapon === weapon && (inventory.counts[item.id] ?? 0) > 0 ? Math.max(best, item.fits.throwFactor) : best), 1);
+/** Das sitzt an dieser Waffe, sobald man es bei sich hat. */
+export const fittingOf = ({ items }: GameContent, { inventory }: Pick<PlayerState, "inventory">, weapon: string) =>
+  items.find((item) => item.kind === "tool" && item.fits?.weapon === weapon && (inventory.counts[item.id] ?? 0) > 0);
+
+/** So viel weiter wirft diese Waffe damit. */
+function throwFactorOf(content: GameContent, player: PlayerState, weapon: string): number {
+  const fitting = fittingOf(content, player, weapon);
+  return (fitting?.kind === "tool" && fitting.fits?.throwFactor) || 1;
+}
 
 interface Blow {
   readonly weapon: string;

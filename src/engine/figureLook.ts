@@ -38,8 +38,8 @@ export interface FigureLook {
 
 const clothesKey = (wears: WornClothes | undefined): string => (wears ? [wears.head, wears.chest, wears.legs, wears.feet].filter(Boolean).join("+") : "");
 
-const keyOf = (kind: "standing" | "lying" | "turning", posture: PlayerPose | SwimHeading, { breathless, backward, gaze, holds, wears, soaked, action }: Guise): string =>
-  [kind, posture, breathless && "breathless", backward && "backward", gaze, holds, clothesKey(wears), soaked && "soaked", action && Object.values(action).join("_")].filter(Boolean).join("-");
+const keyOf = (kind: "standing" | "lying" | "turning", posture: PlayerPose | SwimHeading, { breathless, backward, gaze, holds, fitted, wears, soaked, action }: Guise): string =>
+  [kind, posture, breathless && "breathless", backward && "backward", gaze, holds, fitted && `with-${fitted}`, clothesKey(wears), soaked && "soaked", action && Object.values(action).join("_")].filter(Boolean).join("-");
 
 /**
  * Malt die Bilder einer Figur. Ohne Waffe und Blick sind alle gleich da, der Rest entsteht, sobald er gebraucht wird oder schon

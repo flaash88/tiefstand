@@ -168,7 +168,7 @@
     "draw": "Nachziehen",
     "after": "Danach"
   },
-  "fittings": { "open": "Öffnen", "close": "Schließen", "turn": "Drehen", "chest": "Truhe", "blocked": "Da steht noch jemand in der Tür." },
+  "fittings": { "open": "Öffnen", "close": "Schließen", "turn": "Drehen", "raise": "Hochklappen", "chest": "Truhe", "blocked": "Da steht noch jemand in der Tür." },
   "chest": {
     "title": "Truhe",
     "name": "Name der Truhe",

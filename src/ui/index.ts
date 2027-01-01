@@ -63,7 +63,7 @@ import storyStyles from "./story.css?inline";
 import styles from "./ui.css?inline";
 import { createVolumePanel } from "./volume";
 import { wheelLabel } from "./wheel";
-import { countOf, crafterOf, dialogView, itemDef, miningRefusal, miningView, ownPlayer } from "./views";
+import { countOf, crafterOf, dialogView, itemDef, miningRefusal, miningView, ownPlayer, pricedFor } from "./views";
 
 /** Alles, was einen Klick selbst nimmt. Stick und Knopffläche sind am PC unsichtbar, dort geht die Maus in die Welt. */
 const WINDOWS = "button, .framed, .dialog, .pause, .chart, .rotate, .intro, .chip";
@@ -103,14 +103,15 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
   const obstacle = createObstacleSign(game, () => [sideBox(), ...overFigure(), loot.box(), bossbar.box(), ...lifebars.boxes()], locate);
   const { search } = window.location;
   const isTrial = isTestWorld(search) || isPracticeRoom(search);
-  const memory = createMemory(game.state, saves?.slot, () => firstMemories(content, ownPlayer(game).inventory), () => (isTrial ? null : localStorage));
+  const memory = createMemory(game.state, saves?.slot, () => firstMemories(pricedFor(game), ownPlayer(game).inventory), () => (isTrial ? null : localStorage));
   let newsFor: readonly unknown[] = [];
   let latestNews: News = { items: new Set(), recipes: new Set() };
   const news = () => {
     const { inventory } = ownPlayer(game);
     const { owned, items, recipes } = memory.now();
-    const now = [inventory, owned, items, recipes];
-    if (now.some((value, index) => value !== newsFor[index])) latestNews = newsOf(content, memory.now(), inventory);
+    const known = pricedFor(game);
+    const now = [inventory, owned, items, recipes, known];
+    if (now.some((value, index) => value !== newsFor[index])) latestNews = newsOf(known, memory.now(), inventory);
     newsFor = now;
     return latestNews;
   };
@@ -428,11 +429,12 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
   };
   const storageOf = (id: string) => game.state.placed?.find((thing): thing is StorageState => thing.id === id && thing.kind === "storage");
   /** Was mit dem geschieht, was gerade in Reichweite ist. */
-  const labelNear = ({ nearbyTile, nearbyStorage, aimedObject, nearbyObject }: PlayerFocus) => {
+  const labelNear = ({ nearbyTile, nearbyStorage, nearbyStep, aimedObject, nearbyObject }: PlayerFocus) => {
     if (nearbyStorage) return storageOf(nearbyStorage.id)?.name ?? texts.fittings.chest;
     if (!nearbyTile) {
       const id = aimedObject ?? nearbyObject;
-      return id === null ? null : labelOf(id);
+      if (id === null) return nearbyStep ? texts.fittings.raise : null;
+      return labelOf(id);
     }
     const def = content.tiles.find(({ id }) => id === nearbyTile.tile);
     return texts.fittings[def?.solid ? "open" : def?.holdsWater ? "close" : "turn"];
@@ -440,7 +442,7 @@ export const mountUi: MountUi = (root, game, saves, _display, sound, locate, wor
   const updateUse = (player: PlayerState, focus: PlayerFocus) => {
     const { nearbyTile, nearbyStorage } = focus;
     const storage = nearbyStorage && storageOf(nearbyStorage.id);
-    const nearby = storage ? { id: storage.id, x: storage.x, y: storage.y } : nearbyTile ? { ...nearbyTile, id: `${nearbyTile.x},${nearbyTile.y}` } : focus.nearbyObject === null ? undefined : objects.get(focus.nearbyObject);
+    const nearby = storage ? { id: storage.id, x: storage.x, y: storage.y } : nearbyTile ? { ...nearbyTile, id: `${nearbyTile.x},${nearbyTile.y}` } : focus.nearbyObject === null ? game.state.placed?.find(({ id }) => id === focus.nearbyStep) : objects.get(focus.nearbyObject);
     const label = labelNear(focus);
     const { interact } = pad.buttons;
     interact.node.classList.toggle("hidden", label === null);

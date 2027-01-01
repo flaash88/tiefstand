@@ -1,6 +1,6 @@
 import { STEP_SECONDS, type AimDirection, type FigureAction, type GameContent, type GameState, type ItemId, type PlayerId, type PlayerPose, type PlayerState, type Vec2, type WeaponDef, type WornClothes, type WorldView } from "../../contracts";
 import { weaponInHand } from "../../core/fighter";
-import { harpoonOf } from "../../core/striking";
+import { fittingOf, harpoonOf } from "../../core/striking";
 import { GAZES, type Guise } from "../figureLook";
 
 /** So lange sieht sie nach einem Treffer getroffen aus. */
@@ -17,6 +17,10 @@ const ROPE_CYCLE = 2;
 const HANG_SECONDS = 2;
 /** Ab hier zielt sie nach oben oder unten statt geradeaus. */
 const STEEP = 0.35;
+/** Einmal Schieben durch sind so viele Felder Weg. */
+const PUSH_CYCLE = 2;
+/** Schützt nur vor sich. Darum hält sie ihn nie über den Kopf, auch wenn sie nach oben zielt. */
+const SHIELD = "hull-plate";
 
 /** Was nicht im Zustand steht. */
 export interface Facts {
@@ -33,10 +37,14 @@ export interface Facts {
   readonly raising?: { readonly behind: boolean; readonly share: number } | null;
   /** Sie hängt an der Hangklemme. */
   readonly ropes?: { readonly moving: boolean; readonly wall: boolean; readonly share: number } | null;
+  /** Sie schiebt gerade einen Stein vor sich her. */
+  readonly pushes?: boolean;
 }
 
 export interface FigureNow {
   readonly holds?: ItemId;
+  /** Bossstück an der Waffe in der Hand. */
+  readonly fitted?: ItemId;
   /** Geht der Haltung vor. `share`: So viel davon ist vorbei, 0 bis 1. */
   readonly act: { readonly look: FigureAction; readonly share: number } | null;
 }
@@ -67,10 +75,15 @@ export function ropesOf({ tick }: Pick<GameState, "tick">, world: Pick<WorldView
 }
 
 /** Was hat die Figur in der Hand, und was tut sie damit? */
-export function figureOf(content: GameContent, player: PlayerState, { hurtSeconds, sinceCatch, isHarpoonOut, hasCaught = false, placed, raising, ropes }: Facts): FigureNow {
+export function figureOf(content: GameContent, player: PlayerState, facts: Facts): FigureNow {
+  const weapon = !player.blackout && player.pose !== "swim" ? weaponInHand(content, player) : null;
+  const fitting = weapon && fittingOf(content, player, weapon.id);
+  return { ...doingOf(content, player, weapon, facts), ...(fitting && { fitted: fitting.id }) };
+}
+
+function doingOf(content: GameContent, player: PlayerState, weapon: WeaponDef | null, { hurtSeconds, sinceCatch, isHarpoonOut, hasCaught = false, placed, raising, ropes, pushes = false }: Facts): FigureNow {
   const { fighter, pose, blackout } = player;
   const isFree = !blackout && pose !== "swim";
-  const weapon = isFree ? weaponInHand(content, player) : null;
   const isShooter = weapon?.light.kind === "shot";
   const holds = weapon && !(isShooter && isHarpoonOut) ? { holds: weapon.id } : {};
   const action = fighter?.action ?? null;
@@ -85,6 +98,10 @@ export function figureOf(content: GameContent, player: PlayerState, { hurtSecond
   if (ropes && isFree) return { ...holds, act: { look: { kind: "rope", moving: ropes.moving, wall: ropes.wall }, share: ropes.share } };
   if (placed && placed.age < (pose === "idle" ? PLACE_SECONDS : PLACE_RUNNING) && (pose === "idle" || pose === "run")) {
     return { ...holds, act: { look: { kind: "place", gadget: placed.gadget }, share: placed.age / PLACE_SECONDS } };
+  }
+  if (pushes && isFree) {
+    const turns = (player.position.x / PUSH_CYCLE) * (player.facing === "left" ? -1 : 1);
+    return { ...holds, act: { look: { kind: "push", moving: true }, share: turns - Math.floor(turns) } };
   }
   if (raising && isFree) return { ...holds, act: { look: { kind: "raise", behind: raising.behind }, share: raising.share } };
   if (weapon && isShooter && sinceCatch < CATCH_SECONDS && pose !== "climb") {
@@ -101,7 +118,7 @@ function actOf({ items, tuning }: GameContent, action: NonNullable<NonNullable<P
       if (weapon?.kind !== "weapon") return null;
       const { heavy, phase } = action;
       const caught = hasCaught && heavy && phase === "recover";
-      return { look: { kind: "attack", weapon: weapon.id, heavy, phase, aim: directionOf(action.aim), ...(caught && { caught }) }, share: share(secondsOf(weapon, heavy, phase)) };
+      return { look: { kind: "attack", weapon: weapon.id, heavy, phase, aim: weapon.id === SHIELD ? shieldedOf(directionOf(action.aim), heavy || phase === "windup") : directionOf(action.aim), ...(caught && { caught }) }, share: share(secondsOf(weapon, heavy, phase)) };
     }
     case "pour":
     case "fill": {
@@ -131,6 +148,8 @@ function secondsOf({ light, heavy }: WeaponDef, isHeavy: boolean, phase: "windup
 
 const directionOf = ({ y }: Vec2): AimDirection => (y < -STEEP ? "up" : y > STEEP ? "down" : "level");
 
+const shieldedOf = (aim: AimDirection, isGuard: boolean): AimDirection => (isGuard && aim === "up" ? "level" : aim);
+
 /** Einmal durch und am Ende stehen bleiben. */
 export const frameOf = (share: number, frames: number): number => Math.max(0, Math.min(frames - 1, Math.floor(share * frames + 1e-6)));
 
@@ -138,7 +157,13 @@ export const frameOf = (share: number, frames: number): number => Math.max(0, Ma
 const KEEPS: ReadonlySet<FigureAction["kind"]> = new Set<FigureAction["kind"]>(["dodge", "hurt", "rope"]);
 
 /** Nur was das Bild ändert, sonst entstünde dasselbe mehrmals. */
-export function guiseOf({ holds, act }: FigureNow, { breathless, backward, pose }: { readonly breathless: boolean; readonly backward: boolean; readonly pose: PlayerPose }): Guise {
+export function guiseOf(now: FigureNow, situation: { readonly breathless: boolean; readonly backward: boolean; readonly pose: PlayerPose }): Guise {
+  const guise = plainGuiseOf(now, situation);
+  const isShown = guise.holds !== undefined || guise.action?.kind === "attack";
+  return now.fitted !== undefined && isShown ? { ...guise, fitted: now.fitted } : guise;
+}
+
+function plainGuiseOf({ holds, act }: FigureNow, { breathless, backward, pose }: { readonly breathless: boolean; readonly backward: boolean; readonly pose: PlayerPose }): Guise {
   if (!act) return { ...(breathless && { breathless }), ...(backward && { backward }), ...(holds !== undefined && { holds }) };
   const { look: action } = act;
   // Auf der Leiter bleibt die Waffe auf dem Rücken, sonst legt sie sie zum Essen weg.
@@ -147,15 +172,18 @@ export function guiseOf({ holds, act }: FigureNow, { breathless, backward, pose 
 }
 
 /** Alles, was mit dieser Ausrüstung und Kleidung gleich vorkommen kann, das Wichtigste zuerst. So ist es gemalt, bevor es jemand braucht. */
-export function likelyGuises({ items }: GameContent, { fighter }: PlayerState, wears?: WornClothes): readonly { readonly pose: PlayerPose; readonly guise: Guise }[] {
+export function likelyGuises(content: GameContent, player: PlayerState, wears?: WornClothes): readonly { readonly pose: PlayerPose; readonly guise: Guise }[] {
+  const { items } = content;
+  const { fighter } = player;
   if (!fighter) return [];
   const { melee, ranged, gadget } = fighter.equipment;
   const defs = [melee, ranged].flatMap((id) => items.flatMap((item) => (item.id === id && item.kind === "weapon" ? [item] : [])));
   const calm = { breathless: false };
-  const now = (pose: PlayerPose, act: FigureAction | null, holds?: ItemId, backward = false) => ({
-    pose,
-    guise: guiseOf({ ...(holds !== undefined && { holds }), act: act && { look: act, share: 0 } }, { ...calm, backward, pose }),
-  });
+  const now = (pose: PlayerPose, act: FigureAction | null, holds?: ItemId, backward = false) => {
+    const weapon = act?.kind === "attack" ? act.weapon : holds;
+    const fitted = weapon === undefined ? undefined : fittingOf(content, player, weapon)?.id;
+    return { pose, guise: guiseOf({ ...(holds !== undefined && { holds }), ...(fitted !== undefined && { fitted }), act: act && { look: act, share: 0 } }, { ...calm, backward, pose }) };
+  };
   const attacks = (aim: AimDirection) =>
     defs.flatMap(({ id: weapon, light, heavy: strong }) =>
       (
@@ -167,7 +195,7 @@ export function likelyGuises({ items }: GameContent, { fighter }: PlayerState, w
           ...(light.kind === "strike" ? [["recover", true] as const] : []),
           ...(strong.kind === "strike" && strong.counters ? [["recover", true, { caught: true }] as const] : []),
         ] as const
-      ).flatMap(([phase, heavy, caught]) => (["idle", "run"] as const).map((pose) => now(pose, { kind: "attack", weapon, heavy, phase, aim, ...caught }))),
+      ).filter(([phase, isHeavy]) => weapon !== SHIELD || aim !== "up" || (!isHeavy && phase !== "windup")).flatMap(([phase, heavy, caught]) => (["idle", "run"] as const).map((pose) => now(pose, { kind: "attack", weapon, heavy, phase, aim, ...caught }))),
     );
   const use = items.flatMap((item) => (item.id === gadget && item.kind === "gadget" ? [item.use.kind] : []))[0];
   const pours = (aim: AimDirection) =>

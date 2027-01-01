@@ -195,8 +195,8 @@ function problemsOf(content: GameContent, state: GameState, world: World, player
   // Auch der Rückkehrpunkt bleibt frei, sonst wacht jemand mitten in einer Planke auf.
   const isKeptFree = (at: TilePos) => holdsPlayer(content, state, at) || reachesInto(spawnPoint(content.map), at, content.tuning.player);
   const hasNeighbor = ({ x, y }: TilePos) => [[0, 1], [-1, 0], [1, 0], [0, -1]].some(([dx = 0, dy = 0]) => world.tileAt(x + dx, y + dy) !== null);
-  const problemAt = (at: TilePos, part: TileDef | undefined): BuildProblem | null => {
-    if (!canReachTo(world, player, at, content.tuning.player)) return "blocked";
+  const problemAt = (at: TilePos, part: TileDef | undefined, isInSight = canReachTo(world, player, at, content.tuning.player)): BuildProblem | null => {
+    if (!isInSight) return "blocked";
     if (holdsPlaced(state, at) || content.map.objects.some((object) => object.x === at.x && object.y === at.y && occupiesTile(state, object))) return "occupied";
     if (isSolid && holdsBundle(state, at)) return "occupied";
     if (isSolid && (isKeptFree(at) || holdsStranded(content, state, at))) return "someoneThere";
@@ -208,7 +208,8 @@ function problemsOf(content: GameContent, state: GameState, world: World, player
   return (at) => {
     const problem = problemAt(at, tile);
     if (problem) return problem;
-    if (tilt) return stepProblem(stepTo(world, tilt, at), (part) => problemAt(part, undefined));
+    // Nur sein Ende muss man sehen, den Rest schiebt man zur Wand.
+    if (tilt) return stepProblem(stepTo(world, tilt, at), (part) => problemAt(part, undefined, true));
     const upper = tile?.carries === undefined ? undefined : content.tiles.find(({ id }) => id === tile.carries);
     if (upper) {
       const above = { x: at.x, y: at.y - 1 };

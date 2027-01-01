@@ -17,6 +17,8 @@ const beforeCombat = ["reef-block", "boat-hook", "salt-hammer", "harpoon", "buck
 /** Kleidung aus F19 und K14. Jeder braucht seine eigene. */
 const clothes = ["sailcloth-cap", "sailcloth-jacket", "sailcloth-trousers", "sailcloth-boots"];
 const afterCombat = ["ledge-clamp", "deflector-wedge"];
+/** Lernt man erst nach dem Boss, siehe `kalkruecken-belohnungen.json`. */
+const afterBoss = ["tilt-step", "lure-stone", "limeback-memento"];
 
 const players = [{ mode: "allein", ids: ["a"] }, { mode: "zu zweit", ids: ["a", "b"] }] as const;
 
@@ -24,7 +26,7 @@ describe.each(players)("Materialkette im Riff, $mode", ({ ids }) => {
   it("bezahlt jedes Rezept und die Schleuse aus den Funden des richtigen Abschnitts", () => {
     const game = testGame(reef, ids);
     expect(game.counts()).toEqual({});
-    expect(reef.recipes.map(({ id }) => id).toSorted()).toEqual([...beforeSluice, ...beforeCombat, ...afterCombat, ...fittings, ...clothes].toSorted());
+    expect(reef.recipes.map(({ id }) => id).toSorted()).toEqual([...beforeSluice, ...beforeCombat, ...afterCombat, ...afterBoss, ...fittings, ...clothes].toSorted());
 
     const gathered = new Set<string>();
     const tiles = new Map(reef.tiles.map((tile) => [tile.id, tile]));

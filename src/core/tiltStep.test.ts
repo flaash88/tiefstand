@@ -33,6 +33,14 @@ describe("Kipptritt", () => {
     expect(g.focus().buildPreview).toMatchObject({ problem: "noSupport" });
   });
 
+  it("legt sich nicht über etwas, das schon an der Wand steht", () => {
+    const g = start(3);
+    g.patch({ placed: [{ id: "m", kind: "memento", item: "keepsake", x: 6, y: 4 }] });
+    g.command("a", { type: "selectPlaceable", item: "step" });
+    g.step({ a: { aim: { x: 8.5, y: 4.5 } } });
+    expect(g.focus().buildPreview).toMatchObject({ step: { fields: 3 }, problem: "occupied" });
+  });
+
   it("zeigt vorher, wie er läge, und geht an beiden Seiten", () => {
     const g = start();
     g.command("a", { type: "selectPlaceable", item: "step" });
@@ -72,6 +80,25 @@ describe("Kipptritt", () => {
     expect(isAlwaysDown).toBe(true);
   });
 
+  it("behält beim Kippen seine Länge: Sein Ende rückt zur Wand, und dahinter steht man am Boden", () => {
+    const g = start();
+    g.patch({ placed: [{ ...flat, drop: 2 }] });
+    const end = 6 + Math.sqrt(9 - 4);
+    for (const [x, y] of [[end - 0.1, 6 - 0.2 / Math.sqrt(5)], [end + 0.1, 6]] as const) {
+      g.patchPlayer("a", { position: { x, y: 4.9 }, velocity: { x: 0, y: 0 }, pose: "fall" });
+      g.run(0.6);
+      expect(g.player().position.y).toBeCloseTo(y, 2);
+    }
+  });
+
+  it("hält die Felder frei, durch die er beim Zurückstellen schwingt", () => {
+    const g = start(4);
+    g.patch({ placed: [{ ...flat, drop: 2 }] });
+    g.command("a", { type: "selectPlaceable", item: "stone" });
+    g.step({ a: { aim: { x: 8.5, y: 4.5 } } });
+    expect(g.focus().buildPreview).toMatchObject({ problem: "occupied" });
+  });
+
   it("wird nicht steiler als erlaubt und endet über tiefem Boden in der Luft", () => {
     const g = start();
     g.patch({ placed: [{ ...flat, fields: 1 }] });
@@ -105,8 +132,8 @@ describe("Kipptritt", () => {
   it("lässt sich unten zurückstellen, aber nicht, solange jemand darauf steht", () => {
     const g = start(4, { ids: ["a", "b"] });
     g.patch({ placed: [{ ...flat, drop: 2 }] });
-    g.patchPlayer("a", { position: { x: 9.6, y: 6 } });
-    g.patchPlayer("b", { position: { x: 7.5, y: 5 } });
+    g.patchPlayer("a", { position: { x: 9.2, y: 6 } });
+    g.patchPlayer("b", { position: { x: 7.5, y: 4 + 3 / Math.sqrt(5) } });
     g.step();
     g.press("a", { interact: true });
     expect(g.tilt()?.drop).toBe(2);

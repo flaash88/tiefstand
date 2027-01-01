@@ -97,7 +97,31 @@
     {"id": "salzkrabbe-restsee", "kind": "stranded", "species": "salt-crab", "x": 71, "y": 18, "when": [{"is": "sluiceOpened", "sluice": "riffschleuse"}]},
     {"id": "spuckseestern-riffhang", "kind": "stranded", "species": "spitting-star", "x": 98, "y": 26, "when": [{"is": "sluiceOpened", "sluice": "riffschleuse"}]},
     {"id": "kalkigel-aussenkante", "kind": "stranded", "species": "lime-urchin", "x": 99, "y": 29, "when": [{"is": "sluiceOpened", "sluice": "riffschleuse"}]}
-
+,
+    {
+      "id": "kalkruecken-kipptritt",
+      "kind": "pickup",
+      "forEach": true,
+      "x": 98,
+      "y": 29,
+      "contents": { "item": "tilt-step", "count": 1 },
+      "when": [
+        { "is": "decided", "decision": "limeback", "option": "slain" },
+        { "is": "bossSettled", "boss": "kalkruecken" }
+      ]
+    },
+    {
+      "id": "kalkruecken-wanderstein",
+      "kind": "pickup",
+      "forEach": true,
+      "x": 98,
+      "y": 29,
+      "contents": { "item": "lure-stone", "count": 1 },
+      "when": [
+        { "is": "decided", "decision": "limeback", "option": "released" },
+        { "is": "bossSettled", "boss": "kalkruecken" }
+      ]
+    }
   ],
   "zones": [
     {"id": "eddas-becken", "kind": "core", "x": 34, "y": 10, "width": 6, "height": 7, "keepsWater": true},

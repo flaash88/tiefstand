@@ -2,7 +2,7 @@ import type { BuildProblem, GameContent, GameState, PlacedId, PlayerId, PlayerSt
 import { bossesOf, setupOf, boxesOf } from "./bossState";
 import { EPSILON } from "./geometry";
 import { holdsPlaced } from "./placed";
-import { alongStep, outerEdge, tiltStepsOf, topOf } from "./ramps";
+import { alongStep, depthIn, outerEdge, reachOf, tiltStepsOf, topOf, wallEdge } from "./ramps";
 import { emit, findPlayer, type Step } from "./step";
 import { speciesOf, strandedOf } from "./stranded";
 import type { World } from "./world";
@@ -38,8 +38,7 @@ export function stepProblem(lie: Lie | null, problemAt: (at: TilePos) => BuildPr
   if (!lie) return "noSupport";
   for (const at of tilesOf(lie)) {
     const problem = problemAt(at);
-    // Nur sein Ende muss in Reichweite liegen, den Rest schiebt man zur Wand.
-    if (problem && problem !== "blocked") return problem;
+    if (problem) return problem;
   }
   return null;
 }
@@ -64,23 +63,33 @@ function dropOf({ items }: GameContent, world: World, lie: TiltStepState): numbe
   const def = items.find(({ id }) => id === lie.item);
   const steepness = (def?.kind === "fixture" && def.tilt?.steepness) || 0;
   const most = steepness * lie.fields;
-  const column = lie.x + lie.side * (lie.fields - 1);
-  for (let row = lie.y + 1; row < lie.y + most; row++) if (world.isSolid(column, row)) return row - lie.y;
+  for (let drop = 1; drop < most; drop++) {
+    const column = lie.x + lie.side * (Math.ceil(reachOf({ ...lie, drop })) - 1);
+    if (world.isSolid(column, lie.y + drop)) return drop;
+  }
   return most;
+}
+
+/** Bis hierher kommt er an dieser Stelle hinunter, auch nur im Vorbeischwingen. */
+function sweepTo(tipped: TiltStepState, x: number): number {
+  const top = topOf(tipped, x);
+  const along = (x - wallEdge(tipped)) * tipped.side;
+  if (top !== null || along < 0 || along > tipped.fields) return top ?? -Infinity;
+  return tipped.y + Math.min(tipped.drop, Math.sqrt(tipped.fields ** 2 - along ** 2));
 }
 
 /** Ist unter ihm etwas im Weg: Festes, Aufgestelltes, eine Figur oder ein Tier? */
 function isBlockedBelow({ content, state }: Step, world: World, lie: TiltStepState, drop: number): boolean {
   const tipped = { ...lie, drop };
   for (const [column, { x }] of tilesOf(lie).entries()) {
-    const low = lie.y + (drop * (column + 1)) / lie.fields;
+    const low = lie.y + depthIn(tipped, column);
     for (let row = lie.y; row < low - EPSILON; row++) {
       if (world.isSolid(x, row) || (row > lie.y && holdsPlaced(state, { x, y: row }))) return true;
     }
   }
   const isInWay = (x: number, y: number, width: number, height: number) => {
-    const nearest = [x - width / 2, x, x + width / 2].map((edge) => topOf(tipped, edge)).filter((top) => top !== null);
-    return y > lie.y + ON && nearest.some((top) => y - height < top);
+    const nearest = [x - width / 2, x, x + width / 2].map((edge) => sweepTo(tipped, edge));
+    return y > lie.y + ON && nearest.some((low) => y - height < low);
   };
   const { width, height } = content.tuning.player;
   return (

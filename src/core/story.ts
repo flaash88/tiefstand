@@ -44,6 +44,8 @@ function momentOf({ name, payload }: GameEvent, { species = [] }: GameContent): 
     case "waterLoweringStarted":
     case "waterLoweringFinished":
       return { trigger: { on: name, sluice: payload.sluice }, actor: null };
+    case "bossWaits":
+      return { trigger: { on: name, boss: payload.boss }, actor: null };
     case "voiceFound":
       return { trigger: { on: name, voice: payload.voice }, actor: payload.player };
     case "strandedSettled":
