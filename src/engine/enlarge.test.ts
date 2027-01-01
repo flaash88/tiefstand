@@ -17,6 +17,17 @@ describe("kleines Bild der Welt", () => {
     expect(smallPictureOf(SCREEN, { x: 32, y: 16 }, 3)).toEqual({ x: 32, y: 16, width: 641, height: 361, shift: { x: 0, y: 0 } });
   });
 
+  it("bleibt beim Heranrücken gleich groß, sonst entstünde es in jedem Bild neu", () => {
+    for (const zoom of [3, 3.7, 4.51, 6]) {
+      const small = smallPictureOf(SCREEN, { x: 100, y: 50 }, zoom, 3);
+      expect([small.width, small.height]).toEqual([641, 361]);
+      const mapping = mappingOf(small, small.shift, SCREEN.height, zoom);
+      const shown = (at: number) => Math.floor((Math.round(100 * zoom) + at + 0.5) / zoom);
+      for (const at of [0, 7, 500, 1079]) expect(small.x + pixelAt(mapping, small, at, 0).x).toBe(shown(at));
+      for (const at of [0, 1079]) expect(small.y + pixelAt(mapping, small, 0, at).y).toBe(Math.floor((Math.round(50 * zoom) + at + 0.5) / zoom));
+    }
+  });
+
   it("verschiebt sich um Bruchteile, damit die Kamera gleitet", () => {
     expect(smallPictureOf(SCREEN, { x: 32 + 2 / 3, y: 16 + 1 / 3 }, 3)).toMatchObject({ x: 32, y: 16, shift: { x: 2, y: 1 } });
   });
