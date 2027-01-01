@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { isSilent } from "../audio/music/conductor";
 import { STEP_SECONDS } from "../contracts";
 import { visibleChoices } from "../core/dialogs";
 import { testGame } from "../core/testGame";
@@ -61,6 +62,16 @@ describe("Der erste Abend", () => {
     expect(heardDuty()).toBe(false);
     lingerUntil(8.1);
     expect(heardDuty()).toBe(true);
+  });
+
+  it("lässt die Musik vor dem Pegeldienst nicht länger schweigen als sonst", () => {
+    const { game, lingerUntil } = newGame();
+    const { dayLengthSeconds } = loadContent().tuning.time;
+    const calm = { dayLengthSeconds, isOnAir: false, isLowering: false, sinceLowering: Infinity, isInDanger: false, isTalking: false };
+    lingerUntil(7.5);
+    expect(isSilent({ ...calm, minuteOfDay: game.state().clock.minuteOfDay })).toBe(false);
+    lingerUntil(7.7);
+    expect(isSilent({ ...calm, minuteOfDay: game.state().clock.minuteOfDay })).toBe(true);
   });
 
   it("ist vorbei, wenn er gesprochen hat: Der nächste kommt nach einem Tag von 12 Minuten", () => {

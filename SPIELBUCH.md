@@ -117,7 +117,7 @@ Du lebst auf einer Felsnadel im Meer und senkst es Stufe für Stufe ab. Was eben
 
 **Ein Tag dauert 12 Minuten.** Das hat Daniel nach seinem Test am 28.12.2026 entschieden. Licht, Himmel und Klang ändern sich fließend, die Tagesabschnitte wachsen im gleichen Verhältnis mit.
 
-**Nur am ersten Abend geht die Uhr langsamer,** von 16:30 bis 18:30 Uhr. So kommt 19 Uhr nach 8 Minuten statt nach 75 Sekunden, und der erste Pegeldienst erst nach dem ersten Tauchgang und dem geleerten Becken (Abschnitt 20). Die Zahl steht in `content/spielwerte.json`.
+**Nur am ersten Abend geht die Uhr langsamer,** von 16:30 bis 18 Uhr. So kommt 19 Uhr nach 8 Minuten statt nach 75 Sekunden, und der erste Pegeldienst erst nach dem ersten Tauchgang und dem geleerten Becken (Abschnitt 20). Die Zahl steht in `content/spielwerte.json`.
 
 An vier Fragen messen wir das auch in späteren Stufen: Schafft man einen Ausflug samt Heimweg an einem Tag? Freut man sich auf 19 Uhr, oder stört es? Ist die Nacht lang genug, um schön zu sein, und kurz genug, um nicht zu nerven? Hat man Zeit, den Bewohnern zuzusehen?
 
