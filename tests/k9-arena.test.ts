@@ -115,9 +115,14 @@ function fight(game: Game) {
   }
   const boss = bossOf(game);
   const seconds = (game.state().tick - (starts[0] ?? 0)) * STEP_SECONDS;
+  const ticks = [...starts, game.state().tick];
+  const sections = starts.map((tick, i) => ((ticks[i + 1] ?? tick) - tick) * STEP_SECONDS);
+  expect(sections).toHaveLength(3);
+  for (const duration of sections) {
+    expect(duration).toBeGreaterThan(seconds / 6);
+    expect(duration).toBeLessThan(seconds / 2);
+  }
   if (import.meta.env.VITE_TIEFSTAND_KAMPFPROBE === "1") {
-    const ticks = [...starts, game.state().tick];
-    const sections = starts.map((tick, i) => ((ticks[i + 1] ?? tick) - tick) * STEP_SECONDS);
     console.warn(JSON.stringify({ seconds, sections, mode: boss.mode, hits: game.heard("playerHurt").length }));
   }
   expect(boss.mode).toBe("yielded");

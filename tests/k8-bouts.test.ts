@@ -23,6 +23,7 @@ function playBout(index: number, dodges = false) {
   for (const name of HEARD) session.events.on(name, (payload) => log.hear(name, payload, session.state.tick));
   practice.choose(index);
   session.step(IDLE_INPUT);
+  expect(session.state.players[0]?.fighter?.difficulty).toBe("normal");
   log.begin(bout.id, bout.actors.length);
   const soaked = new Set<string>();
   const crustChanges: GameEventMap["crustChanged"]["change"][] = [];
@@ -159,4 +160,28 @@ describe("K8: Alle sechs Kämpfe im bestehenden Übungsraum", () => {
     const [wary, waryDry] = ["crab-bucket", "crab-hammer"].map((id) => playBout(ROOM.bouts.findIndex((bout) => bout.id === id), true).result.seconds);
     expect(wary).toBeLessThan(waryDry ?? 0);
   });
+});
+
+it("vergleicht Ausweichen und Durchhauen auf Normal in denselben sechs Lagen", () => {
+  const pairs = ROOM.bouts.slice(0, 6).map(({ id }, index) => {
+    const rash = playBout(index).result;
+    const wary = playBout(index, true).result;
+    if (import.meta.env.VITE_TIEFSTAND_KAMPFPROBE === "1") console.warn("Vergleich", id, rash.hits, wary.hits, rash.damage, wary.damage, rash.seconds, wary.seconds);
+    expect([rash.isWon, wary.isWon]).toEqual([true, true]);
+    expect(wary.damage).toBeLessThanOrEqual(rash.damage);
+    return { rash, wary };
+  });
+  expect(pairs.filter(({ rash, wary }) => wary.hits < rash.hits).length).toBeGreaterThan(3);
+  expect(pairs.reduce((sum, { rash, wary }) => sum + rash.damage - 2 * wary.damage, 0)).toBeGreaterThanOrEqual(0);
+});
+
+it("verwendet im Übungsraum genau die Kampfwerte, Ausrüstung und Tiere aus dem Riff", () => {
+  const reef = loadWorld();
+  expect(content.tuning.combat).toEqual(reef.tuning.combat);
+  expect(content.items).toEqual(reef.items);
+  expect(content.species).toEqual(reef.species);
+  for (const bout of ROOM.bouts) {
+    for (const item of bout.gear) expect(reef.items.some(def => def.id === item)).toBe(true);
+    for (const actor of bout.actors) expect(reef.species?.some(def => def.id === actor.species)).toBe(true);
+  }
 });
