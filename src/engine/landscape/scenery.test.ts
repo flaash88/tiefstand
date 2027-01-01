@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { GameState, MapFile, SceneryDef, VoiceObject } from "../../contracts";
 import { testTiles } from "../../core/testContent";
 import { createWorld } from "../../core/world";
-import { looksThatWay, isSceneryShown, placeScenery, sceneryOf } from "./scenery";
+import { basinOf, looksThatWay, isSceneryShown, placeScenery, sceneryOf, sinkWith } from "./scenery";
 
 const def = (change: Partial<SceneryDef> = {}): SceneryDef => ({ id: "k", x: 3.5, y: 8, place: "behindFigures", ...change });
 
@@ -73,5 +73,21 @@ describe("Kulissen", () => {
       expect([isShown("wet", 0.5, surfaceY), isShown("dry", 0.5, surfaceY)]).toEqual([true, false]);
       expect([isShown("wet", 0, surfaceY), isShown("dry", 0, surfaceY)]).toEqual([false, true]);
     }
+  });
+
+  it("sinken mit dem Becken ihres Handrads", () => {
+    const wheel = { id: "rad", kind: "wheel", x: 1, y: 9, basin: { x: 3, y: 10, width: 2, height: 4 }, seconds: 5 } as const;
+    const hung = def({ basin: { wheel: "rad", shows: "surface" } });
+    const at = (surfaceY: number) => ({ water: { basins: [{ wheel: "rad", to: "empty", stands: null, surfaceY }] } }) as unknown as GameState;
+    const wetFrom = (top: number) => ({ isWet: (_x: number, y: number) => y >= top });
+    expect(basinOf(def(), at(10), [wheel], wetFrom(10))).toBeNull();
+    expect(basinOf(hung, at(10), [], wetFrom(10))).toBeNull();
+    expect(basinOf(hung, at(10), [wheel], wetFrom(10))).toEqual({ drop: 0, share: 0 });
+    expect(basinOf(hung, at(11.5), [wheel], wetFrom(11))).toEqual({ drop: 1.5, share: 0.375 });
+    expect(basinOf(hung, at(14), [wheel], wetFrom(99))).toEqual({ drop: 4, share: 1 });
+    // Ausgelaufen, ohne dass jemand gedreht hat: Es zählt, was da ist.
+    expect(basinOf(hung, at(10), [wheel], wetFrom(12))).toEqual({ drop: 2, share: 0.5 });
+    expect(sinkWith(1.5, 72, Math.round)).toEqual({ down: 24, visible: 48 });
+    expect(sinkWith(9, 72, Math.round).visible).toBe(0);
   });
 });
