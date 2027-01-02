@@ -76,6 +76,21 @@
     "limeback-claw": {"name": "Alte Schere", "description": "Er hat sie dagelassen. Mit ihr holt der Salzhammer weiter aus."},
     "tilt-step": {"name": "Kipptritt", "description": "Ein Steg, bis du ganz außen stehst. Danach eine Rampe."},
     "lure-stone": {"name": "Wanderstein", "description": "Hohl, rund und laut. Wer ihn hört, geht nachschauen."},
-    "limeback-memento": {"name": "Kalkspiel", "description": "Drei Platten an einem krummen Ast. Stößt du dagegen, erzählen sie von ihm."}
+    "limeback-memento": {"name": "Kalkspiel", "description": "Drei Platten an einem krummen Ast. Stößt du dagegen, erzählen sie von ihm."},
+    "board": {"name": "Brett", "description": "War eben noch Treibholz. Jetzt hat es Pläne."},
+    "metal-plate": {"name": "Blechplatte", "description": "Flach geklopft. Nimmt dir nichts krumm."},
+    "workbench": {"name": "Werkbank", "description": "Wartet geduldig, bis du weißt, was du willst."},
+    "stool": {"name": "Schemel", "description": "Wackelt nicht. Das kann hier draußen nicht jeder von sich sagen."},
+    "rope": {"name": "Seil", "description": "Viele dünne Fasern, die beschlossen haben, zusammenzuhalten."},
+    "belt-lantern": {"name": "Gürtel\u00adlaterne", "description": "Beide Hände frei. Für alles, was sie anleuchtet."},
+    "shelf": {"name": "Regal", "description": "Für Dinge, die man nicht braucht und trotzdem ansieht."},
+    "seabag": {"name": "Seesack", "description": "Fasst mehr, als dein Rücken gutheißt."},
+    "forge": {"name": "Esse", "description": "Ein Feuer, an dem keiner lange sitzt."},
+    "calcite": {"name": "Kalkspat", "description": "Kalk, der lange genug im Dunkeln nachgedacht hat."},
+    "fitting": {"name": "Beschlag", "description": "Ein kleines Stück Blech, das sich sehr ernst nimmt."},
+    "mortar": {"name": "Mörtel", "description": "Zwischen zwei Steinen der Einzige, der nachgibt."},
+    "hearth-wall": {"name": "Herdwand", "description": "Zeigt dem Feuer, wo es aufhört."},
+    "plinth": {"name": "Sockel", "description": "Ein Stück höher sieht alles gleich wichtiger aus."},
+    "showcase": {"name": "Schaukasten", "description": "Ein Stück Höhle für die Wand. Die Dunkelheit bleibt unten."}
   }
 }
