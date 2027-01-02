@@ -21,6 +21,13 @@
     {"id": "waymark-right", "solid": false, "climbable": false, "turnsTo": "waymark-down", "mining": {"seconds": 0.3, "power": 0, "drops": [{"item": "waymark", "count": 1}]}},
     {"id": "waymark-down", "solid": false, "climbable": false, "turnsTo": "waymark-left", "mining": {"seconds": 0.3, "power": 0, "drops": [{"item": "waymark", "count": 1}]}},
     {"id": "waymark-left", "solid": false, "climbable": false, "turnsTo": "waymark-up", "mining": {"seconds": 0.3, "power": 0, "drops": [{"item": "waymark", "count": 1}]}},
-    {"id": "waymark-up", "solid": false, "climbable": false, "turnsTo": "waymark-right", "mining": {"seconds": 0.3, "power": 0, "drops": [{"item": "waymark", "count": 1}]}}
+    {"id": "waymark-up", "solid": false, "climbable": false, "turnsTo": "waymark-right", "mining": {"seconds": 0.3, "power": 0, "drops": [{"item": "waymark", "count": 1}]}},
+    {"id": "cave-stone", "solid": true, "climbable": false},
+    {"id": "calcite-vein", "solid": true, "climbable": false, "regrowDays": 3, "mining": {"seconds": 1, "power": 1, "drops": [{"item": "calcite", "count": 1}]}},
+    {"id": "stool", "solid": false, "climbable": false, "mining": {"seconds": 0.5, "power": 0, "drops": [{"item": "stool", "count": 1}]}},
+    {"id": "shelf", "solid": false, "climbable": false, "mining": {"seconds": 0.5, "power": 0, "drops": [{"item": "shelf", "count": 1}]}},
+    {"id": "hearth-wall", "solid": false, "climbable": false, "mining": {"seconds": 0.5, "power": 0, "drops": [{"item": "hearth-wall", "count": 1}]}},
+    {"id": "pedestal", "solid": false, "climbable": false, "mining": {"seconds": 0.5, "power": 0, "drops": [{"item": "pedestal", "count": 1}]}},
+    {"id": "display-case", "solid": false, "climbable": false, "mining": {"seconds": 0.5, "power": 0, "drops": [{"item": "display-case", "count": 1}]}}
   ]
 }

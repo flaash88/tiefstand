@@ -14,10 +14,12 @@
     "reach": 2,
     "buildReach": 6
   },
+  "stationReach": 8,
+  "handiwork": {"forge": {"heatSeconds": 2, "coolSeconds": 9, "beatSeconds": 1.4, "windowSeconds": 0.12, "blows": 6, "fineBlows": 5}},
   "bag": {
     "slots": 24,
     "storageSlots": 24,
-    "stacks": { "material": 20, "placeable": 20, "fixture": 20, "food": 10 }
+    "stacks": { "material": 5, "placeable": 5, "fixture": 5, "food": 10 }
   },
   "air": {
     "baseSeconds": 30,

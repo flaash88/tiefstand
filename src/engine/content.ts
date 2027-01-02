@@ -39,7 +39,7 @@ import { spoilsRecipes } from "../core/spoils";
 /** So viel Himmel liegt mindestens über Reihe 0. */
 export const SKY_ROWS = 30;
 /** Was zum Riff dazukommt. Jede Datei nennt mit `x` und `y` selbst, wo sie liegt. */
-const MORE_SECTIONS: readonly MapFile[] = [arena as unknown as MapFile, caves];
+const MORE_SECTIONS: readonly MapFile[] = [arena as unknown as MapFile, caves as MapFile];
 
 /** Die Inhalte mit der ganzen Welt als Karte, so wie sie gespielt werden. */
 export function loadWorld(): GameContent {

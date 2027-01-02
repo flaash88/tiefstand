@@ -518,7 +518,7 @@ describe("Pflichtmaterial und Fortschritt", () => {
     consent(game);
     game.run(water.loweringSeconds + 1);
     expect(game.state().water.surfaceY).toBe(finalSurface);
-    expect(strandedOf(game.state())).toHaveLength(3);
+    expect(strandedOf(game.state())).toHaveLength(4);
     at(game, "start");
     const voice = object("fundort-veit");
     const stone = object("warmer-stein");
@@ -542,7 +542,7 @@ describe("Pflichtmaterial und Fortschritt", () => {
 });
 
 describe("K8: Gestrandete nach der ersten Schleuse", () => {
-  it("hat vor dem Absenken keine und danach drei auf trockenem Grund mit Wasser in Reichweite", () => {
+  it("hat vor dem Absenken keine und danach vier auf trockenem Grund mit Wasser in Reichweite", () => {
     const game = testGame(reef);
     game.run(1);
     expect(strandedOf(game.state())).toEqual([]);
@@ -552,7 +552,7 @@ describe("K8: Gestrandete nach der ersten Schleuse", () => {
     game.run(1);
 
     const actors = strandedOf(game.state());
-    expect(actors.map(({ species }) => species).toSorted()).toEqual(["lime-urchin", "salt-crab", "spitting-star"]);
+    expect(actors.map(({ species }) => species).toSorted()).toEqual(["lime-urchin", "lime-urchin", "salt-crab", "spitting-star"]);
     const world = game.world();
     const voice = object("fundort-veit");
     for (const actor of actors) {
@@ -734,6 +734,7 @@ describe("Bauen und den Rückweg freihalten", () => {
   it("holt aus der selbst gebauten Plankenwand je einen Steg zurück und macht den Ausgang frei", () => {
     // Wo die Wand steht, steht sonst das Bett.
     const game = testGame({ ...reef, map: { ...reef.map, objects: reef.map.objects.filter(({ kind }) => kind !== "bed") } });
+    game.patch({ placed: [] }); // Hier steht sonst auch die Startwerkbank.
     use(game, "kiste");
     at(game, "start");
     for (let i = 0; i < 3; i++) game.command("a", { type: "craft", recipe: "plank-platform" });

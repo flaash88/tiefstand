@@ -7,7 +7,7 @@
     {"id": "algae-fiber", "kind": "material"},
     {"id": "coral-fragment", "kind": "material"},
     {"id": "ladder", "kind": "placeable", "places": "ladder"},
-    {"id": "pickaxe", "kind": "tool", "miningPower": 1},
+    {"id": "pickaxe", "fine": {"gives": {"miningSpeedFactor": 1.05}, "refineCost": [{"item": "scrap-metal", "count": 1}]}, "kind": "tool", "miningPower": 1},
     {"id": "air-pouch", "kind": "tool", "airBonusSeconds": 15},
     {"id": "plank-platform", "kind": "placeable", "places": "planks"},
     {"id": "sluice-bracket", "kind": "material", "isImportant": true},
@@ -19,12 +19,12 @@
     {"id": "lantern", "kind": "placeable", "places": "lantern"},
     {"id": "waymark", "kind": "placeable", "places": "waymark-right", "mirrored": "waymark-left"},
     {
-      "id": "boat-hook", "kind": "weapon", "slot": "melee",
+      "id": "boat-hook", "fine": {"gives": {"damageFactor": 1.05}, "refineCost": [{"item": "scrap-metal", "count": 1}]}, "kind": "weapon", "slot": "melee",
       "light": {"kind": "strike", "windupSeconds": 0.12, "activeSeconds": 0.1, "recoverSeconds": 0.23, "damage": 12, "reach": 3, "knockback": 5},
       "heavy": {"kind": "strike", "windupSeconds": 0.4, "activeSeconds": 0.15, "recoverSeconds": 0.35, "damage": 12, "reach": 3, "knockback": 0, "pulls": true}
     },
     {
-      "id": "salt-hammer", "kind": "weapon", "slot": "melee",
+      "id": "salt-hammer", "fine": {"gives": {"damageFactor": 1.05}, "refineCost": [{"item": "scrap-metal", "count": 1}]}, "kind": "weapon", "slot": "melee",
       "light": {"kind": "strike", "windupSeconds": 0.35, "activeSeconds": 0.1, "recoverSeconds": 0.45, "damage": 22, "reach": 2, "knockback": 8},
       "heavy": {"kind": "strike", "windupSeconds": 0.6, "activeSeconds": 0.15, "recoverSeconds": 0.45, "damage": 30, "reach": 2, "knockback": 9, "around": true, "breaksCrust": true, "knocksDown": true}
     },
@@ -34,7 +34,7 @@
       "heavy": {"kind": "strike", "windupSeconds": 0.18, "activeSeconds": 0.35, "recoverSeconds": 0.35, "damage": 18, "reach": 2.5, "knockback": 8, "counters": {"wetThrowFactor": 2}}
     },
     {
-      "id": "harpoon", "kind": "weapon", "slot": "ranged",
+      "id": "harpoon", "fine": {"gives": {"damageFactor": 1.05}, "refineCost": [{"item": "scrap-metal", "count": 1}]}, "kind": "weapon", "slot": "ranged",
       "light": {"kind": "shot", "windupSeconds": 0.2, "damage": 19, "reach": 10, "knockback": 4, "speed": 20, "cycleSeconds": 1.4, "close": {"within": 2, "factor": 0.5}},
       "heavy": {"kind": "shot", "windupSeconds": 0.5, "damage": 18, "reach": 10, "knockback": 0, "speed": 20, "cycleSeconds": 1.7, "close": {"within": 2, "factor": 0.5}, "leashSeconds": 2.7}
     },
@@ -56,6 +56,21 @@
     {"id": "limeback-claw", "kind": "tool", "fits": {"weapon": "salt-hammer", "throwFactor": 1.6}},
     {"id": "tilt-step", "kind": "fixture", "sets": "tiltStep", "takeSeconds": 0.6, "tilt": {"fields": 3, "steepness": 0.7}},
     {"id": "lure-stone", "kind": "fixture", "sets": "lureStone", "takeSeconds": 0.6, "lure": {"pushSpeed": 2.6, "hearing": 10, "seconds": 6}},
-    {"id": "limeback-memento", "kind": "fixture", "sets": "memento", "takeSeconds": 0.6}
+    {"id": "limeback-memento", "kind": "fixture", "sets": "memento", "takeSeconds": 0.6},
+    {"id": "board", "kind": "material"},
+    {"id": "rope", "kind": "material"},
+    {"id": "metal-plate", "kind": "material"},
+    {"id": "fitting", "kind": "material"},
+    {"id": "mortar", "kind": "material"},
+    {"id": "calcite", "kind": "material"},
+    {"id": "sea-bag", "kind": "bag", "slots": 32},
+    {"id": "belt-lantern", "kind": "clothing", "slot": "light", "protectionPercent": 0, "effect": {"light": 4}},
+    {"id": "workbench", "kind": "fixture", "sets": "station", "bench": {"station": "workbench", "width": 2, "upgrades": [{"cost": [{"item": "board", "count": 2}, {"item": "metal-plate", "count": 1}, {"item": "coral-fragment", "count": 2}, {"item": "salt", "count": 1}]}]}, "takeSeconds": 0.6},
+    {"id": "forge", "kind": "fixture", "sets": "station", "bench": {"station": "forge", "width": 2, "upgrades": [], "needsFire": true}, "takeSeconds": 0.6},
+    {"id": "stool", "kind": "placeable", "places": "stool"},
+    {"id": "shelf", "kind": "placeable", "places": "shelf"},
+    {"id": "hearth-wall", "kind": "placeable", "places": "hearth-wall"},
+    {"id": "pedestal", "kind": "placeable", "places": "pedestal"},
+    {"id": "display-case", "kind": "placeable", "places": "display-case"}
   ]
 }

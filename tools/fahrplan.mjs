@@ -86,7 +86,7 @@ const route = [
   [33, "Zweiter Gang", { Kalkspat: 2, Salz: 1, Kalk: 3, Holz: 3 }, "Mörtel", "Brett", "Brett"],
   [37, "Unterwasserbogen", { Kalkspat: 2, Bauplan: 1 }, "Beschlag", "Schaukasten"],
   [41, "Ostkrabbe", { Schere: 1, Faser: 3, Holz: 2, Blech: 2 }, "Seil", "Blechplatte", "Blechplatte", "Harpune"],
-  [45, "Rückweg am zweiten Igel", { Blech: 2, Splitter: 1 }, "Beschlag", "Harpune+", "Prallkeil"],
+  [45, "Rückweg am Westigel", { Blech: 2, Splitter: 1 }, "Beschlag", "Harpune+", "Prallkeil"],
 ];
 const essentials = new Set(["Leiter", "Steg", "Spitzhacke", "Blechplatte", "Bootshaken", "Halterung", "Schleuse"]);
 const checkpoints = [10, 20, 30, 45];
