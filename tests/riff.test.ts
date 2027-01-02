@@ -736,6 +736,7 @@ describe("Bauen und den Rückweg freihalten", () => {
     const game = testGame({ ...reef, map: { ...reef.map, objects: reef.map.objects.filter(({ kind }) => kind !== "bed") } });
     game.patch({ placed: [] }); // Hier steht sonst auch die Startwerkbank.
     use(game, "kiste");
+    use(game, "holz-44-13");
     at(game, "start");
     for (let i = 0; i < 3; i++) game.command("a", { type: "craft", recipe: "plank-platform" });
     expect(game.counts()["plank-platform"]).toBe(6);

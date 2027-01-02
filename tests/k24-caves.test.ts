@@ -1,4 +1,5 @@
 import { expect, it } from "vitest";
+import { readSave, writeSave } from "../src/core/saves";
 import { testGame } from "../src/core/testGame";
 import { loadWorld } from "../src/engine/content";
 
@@ -76,4 +77,39 @@ it("lernt den Schaukasten erst am Bauplan im unteren Bogen", () => {
   g.patchPlayer("a", { position: { x: plan.x + 0.5, y: plan.y + 1 } });
   g.press("a", { interact: true });
   expect(g.state().progress.learned).toContain("display-case");
+});
+
+it("übernimmt alte Funde und den Nähtisch ohne erneute Suche oder Bauplan", () => {
+  const before = testGame(content, ["solo"]).state();
+  const { learned: _, ...progress } = before.progress;
+  const old = {
+    ...before, progress: { ...progress, stations: ["sewing-table"] },
+    players: before.players.map(p => ({ ...p, inventory: { counts: { driftwood: 19, "scrap-metal": 12 } } })),
+  };
+  const loaded = readSave(writeSave(old, ""), content);
+  if (!("state" in loaded)) throw new Error("Alter Spielstand nicht lesbar");
+  expect(loaded.state.players[0]?.inventory.counts).toMatchObject({ driftwood: 19, "scrap-metal": 12 });
+  expect(loaded.state.progress.learned).toEqual(expect.arrayContaining(["board", "metal-plate", "air-pouch", "sea-bag"]));
+  expect(loaded.state.progress.learned).not.toContain("display-case");
+});
+
+it("hat zwei sichere Splitter ohne Bonus und ohne Rückkehr eines Tiers", () => {
+  const sources = map.objects.flatMap(o => {
+    if (o.kind !== "stranded") return [];
+    const species = content.species?.find(s => s.id === o.species);
+    return species?.drops.some(d => d.item === "shell-shard" && d.count >= 1) ? [o.x] : [];
+  });
+  expect(sources.some(x => x < 40)).toBe(true);
+  expect(sources.some(x => x > 65)).toBe(true);
+});
+
+it("hält die Funde klein und den Seesack größer als die Starttasche", () => {
+  expect(content.tuning.bag).toMatchObject({ slots: 24, stacks: { material: 5, placeable: 5 } });
+  expect(content.items.find(i => i.id === "sea-bag")).toMatchObject({ slots: 32 });
+  const limits: Record<string, number> = { driftwood: 4, "scrap-metal": 3, sailcloth: 3, salt: 1 };
+  for (const o of map.objects) {
+    if (o.kind !== "pickup") continue;
+    const max = limits[o.contents.item];
+    if (max) expect(o.contents.count, o.id).toBeLessThanOrEqual(max);
+  }
 });

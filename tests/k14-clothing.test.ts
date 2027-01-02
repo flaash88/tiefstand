@@ -32,11 +32,16 @@ describe("Segeltuchzeug vor F19", () => {
     const harvest = reef.map.rows.flatMap(row => [...row].flatMap(sign =>
       reef.tiles.find(tile => tile.id === reef.map.legend[sign])?.mining?.drops ?? []));
     const costs = recipes.stations.flatMap(s => s.cost);
-    for (const id of ["rest-place", "lantern", "air-pouch", "harpoon", "algae-soup", "ledge-clamp"]) {
+    for (const id of ["rest-place", "lantern", "air-pouch", "harpoon", "sea-bag", "belt-lantern", "algae-soup", "ledge-clamp"]) {
       const recipe = reef.recipes.find(r => r.id === id) ?? loot.prices.find(r => r.id === id);
       if (!recipe) throw new Error(id);
       const n = ["rest-place", "lantern"].includes(id) ? 1 : players;
-      for (let i = 0; i < n; i++) costs.push(...recipe.cost);
+      for (let i = 0; i < n; i++) {
+        costs.push(...recipe.cost);
+        const rope = reef.recipes.find(r => r.id === "rope");
+        if (!rope) throw new Error("Seil fehlt");
+        for (let j = 0; j < sum(recipe.cost, "rope"); j++) costs.push(...rope.cost);
+      }
     }
     for (const item of ["sailcloth", "algae-fiber"]) {
       const available = sum([...finds, ...harvest], item);
