@@ -114,14 +114,14 @@ describe("Was man schon trägt", () => {
 describe("Was in eine Truhe passt", () => {
   const filledWith = (...slots: (SlotStack | null)[]) => ({ id: "t", item: "chest", kind: "storage" as const, x: 0, y: 0, inventory: { counts: Object.fromEntries(slots.flatMap((each) => (each ? [[each.item, each.count]] : []))), slots } });
   it("zählt alle Stapel zusammen, und was getauscht wird, macht Platz", () => {
-    const walls = [stack("limestone-wall", 20), stack("limestone-wall", 3)];
+    const walls = [stack("limestone-wall", 5), stack("limestone-wall", 3)];
     expect(holdsAll(content, filledWith(null, null), 0, walls)).toBe(true);
-    expect(holdsAll(content, filledWith(null, stack("driftwood", 20)), 0, walls)).toBe(false);
-    expect(holdsAll(content, filledWith(null, stack("driftwood", 20)), 1, walls)).toBe(true);
+    expect(holdsAll(content, filledWith(null, stack("driftwood", 5)), 0, walls)).toBe(false);
+    expect(holdsAll(content, filledWith(null, stack("driftwood", 5)), 1, walls)).toBe(true);
   });
   it("gehört hinein, was sie schon kennt, aber nichts mit Stern und nichts in der Hand", () => {
     const carrying = (...slots: SlotStack[]) => ({ ...start, fighter: start.fighter && { ...start.fighter, equipment: { ...start.fighter.equipment, melee: "boat-hook" } }, inventory: { counts: {}, slots } });
-    const known = filledWith(stack("driftwood", 20), stack("pickaxe", 1), stack("boat-hook", 1));
+    const known = filledWith(stack("driftwood", 5), stack("pickaxe", 1), stack("boat-hook", 1));
     const does = (each: SlotStack) => wouldStore(content, carrying(each), known);
     expect([stack("driftwood", 2), { ...stack("driftwood", 2), isStarred: true }, stack("limestone", 2), stack("pickaxe", 1), stack("boat-hook", 1)].map(does)).toEqual([true, false, false, false, false]);
   });
@@ -134,9 +134,9 @@ describe("Mehrmals craften", () => {
     return { ...start, inventory: { counts: Object.fromEntries(slots.flatMap((each) => (each ? [[each.item, each.count]] : []))), slots } };
   };
   it("geht nur so oft, wie die Leitern hineinpassen", () => {
-    expect(timesFitting(content, carrying(stack("driftwood", 20), null), ladder, 20)).toBe(10);
+    expect(timesFitting(content, carrying(stack("driftwood", 5), null), ladder, 5)).toBe(2);
   });
   it("macht Platz, was dabei verbraucht ist", () => {
-    expect(timesFitting(content, carrying(stack("driftwood", 11), null), ladder, 11)).toBe(11);
+    expect(timesFitting(content, carrying(stack("driftwood", 3), null), ladder, 3)).toBe(3);
   });
 });

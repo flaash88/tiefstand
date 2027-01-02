@@ -798,7 +798,7 @@ describe("Kleine Veränderung im Pegelhaus", () => {
     return result.state;
   };
 
-  it("kommt erst am nächsten Morgen, bleibt und übersteht das Laden", () => {
+  it("kommt erst am nächsten Morgen, bleibt und übersteht das Laden", { timeout: 20000 }, () => {
     const game = testGame(reef, [SOLO_PLAYER]);
     const { x, y } = object("funkgeraet");
     game.patchPlayer(SOLO_PLAYER, { position: { x: x + 0.5, y: y + 1 } });

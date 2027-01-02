@@ -30,11 +30,11 @@ describe("Plätze um die Figur", () => {
   it("lässt Abgelegtes in der Tasche liegen", () => {
     expect(at("chest", carrying({ "sailcloth-jacket": 1 }, { chest: null }))).toEqual([["carried", "sailcloth-jacket"]]);
   });
-  it("zählt Flossen zu den Füßen und die Lufttasche zur Luft, für Licht gibt es noch nichts", () => {
+  it("zählt Flossen zu den Füßen und die Lufttasche zur Luft, die Gürtellaterne zum Licht", () => {
     const fins: GameContent = { ...content, items: [...content.items, { id: "flossen", kind: "clothing", slot: "fins", protectionPercent: 0, effect: { swimSpeedFactor: 1.2 } }] };
     expect(at("feet", carrying({ "sailcloth-boots": 1, flossen: 1 }, { feet: "sailcloth-boots", fins: "flossen" }), fins)).toEqual([["worn", "sailcloth-boots"], ["worn", "flossen"]]);
     expect(at("air", carrying({ "air-pouch": 1 }, { air: "air-pouch" }))).toEqual([["worn", "air-pouch"]]);
-    expect(at("light", carrying({}))).toEqual([]);
+    expect(at("light", carrying({}))).toEqual([["recipe", "belt-lantern"]]);
   });
   it("weiß, wo noch etwas im Dunkeln liegt", () => {
     const veiled = content.recipes.filter(({ id }) => id === "sailcloth-boots");
