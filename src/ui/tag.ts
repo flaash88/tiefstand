@@ -3,7 +3,7 @@ import { drawItem } from "../art/icons";
 import texts from "../../content/texte/oberflaeche.json";
 import { benchesNow, type Benches } from "./benches";
 import { slotOf } from "../core/clothes";
-import { bestPiece } from "../core/inventory";
+import { bestPiece, worthOf } from "../core/inventory";
 import { isPresent } from "../core/objects";
 import { isAtHand, usesOf, type Use } from "./carried";
 import { button, el, onTap, replay, setText, sizedArt } from "./dom";
@@ -279,9 +279,11 @@ export function createTag(game: GameHandle, { hands, guide, sending, send, isAtC
   function describeThing(id: ItemId): void {
     const player = ownPlayer(game);
     const def = itemDef(content, id);
-    if (detail.dataset.shown !== id) {
-      detail.dataset.shown = id;
-      portrait.replaceChildren(icon(id));
+    const best = bestPiece(player.inventory, id);
+    const shown = `${id} ${worthOf(best)}`;
+    if (detail.dataset.shown !== shown) {
+      detail.dataset.shown = shown;
+      portrait.replaceChildren(itemArt(content, id, "picture", best));
       setText(title, itemName(content, id));
       setText(words, content.texts.items[id]?.description ?? "");
       detail.scrollTop = 0;
@@ -295,7 +297,7 @@ export function createTag(game: GameHandle, { hands, guide, sending, send, isAtC
     const across = sending();
     const level = gadgetView(content, player, id);
     const inside = level ? (level.full > 0 ? texts.carried.level.replace("{full}", String(level.full)).replace("{total}", String(level.total)) : texts.carried.levelEmpty) : "";
-    setText(amount, isAlone ? [isWorn && across === null ? texts.carried.worn : isHeldTool ? texts.carried.held : "", isAlone ? pieceWords(bestPiece(player.inventory, id)) : "", inside].filter(Boolean).join(" ") : texts.carried.count.replace("{count}", String(countOf(player.inventory, id))));
+    setText(amount, isAlone ? [isWorn && across === null ? texts.carried.worn : isHeldTool ? texts.carried.held : "", isAlone ? pieceWords(best) : "", inside].filter(Boolean).join(" ") : texts.carried.count.replace("{count}", String(countOf(player.inventory, id))));
 
     const verb = verbOf(def);
     act.classList.toggle("hidden", verb === null && def.kind !== "tool");

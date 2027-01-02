@@ -23,17 +23,18 @@ export function createSelfie(game: GameHandle) {
       const { content, state, localPlayer } = game;
       const { head = null, chest = null, legs = null, feet = null } = game.focusOf(localPlayer).outfit ?? NOTHING;
       const isDressed = (head ?? chest ?? legs ?? feet) !== null;
-      const { pose, position } = player;
+      const light = wornAt(content, player, "light")?.id ?? null;
+      const { pose, position, bag } = player;
       const soaked = isDressed && (pose === "swim" || game.world.isWet(Math.floor(position.x), Math.floor(position.y - content.tuning.player.height)));
       const gear = gearOf(player, wornAt(content, player, "air") !== null);
       const fitted = fittedOn(content, player, gear);
-      const wanted = JSON.stringify([head, chest, legs, feet, soaked, gear, fitted]);
+      const wanted = JSON.stringify([head, chest, legs, feet, light, bag, soaked, gear, fitted]);
       if (wanted !== painted) {
         painted = wanted;
         frames = [];
       }
       const index = calm.matches ? 0 : Math.floor(performance.now() / FRAME_MS) % SELF_FRAMES;
-      const look: PlayerLook = { slot: Math.max(0, state.players.findIndex(({ id }) => id === localPlayer)), local: true, wears: { head, chest, legs, feet }, soaked, ...(fitted && { fitted }) };
+      const look: PlayerLook = { slot: Math.max(0, state.players.findIndex(({ id }) => id === localPlayer)), local: true, wears: { head, chest, legs, feet, light }, soaked, ...(bag && { bag }), ...(fitted && { fitted }) };
       const frame = (frames[index] ??= drawSelfAt(look, gear, index));
       if (frame === shown) return;
       shown = frame;

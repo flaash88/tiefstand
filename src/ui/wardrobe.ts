@@ -3,6 +3,7 @@ import type { GameContent, ItemId, PlayerState, RecipeDef, WornSlot } from "../c
 import type { Benches } from "./benches";
 import type { Worn } from "../art/self";
 import { slotOf, wornAt } from "../core/clothes";
+import { bestPiece } from "../core/inventory";
 import { fittingOf } from "../core/striking";
 import { countOf, itemDef, recipeView, type CostView, type RecipeView } from "./views";
 
@@ -43,12 +44,13 @@ export function fittingsFor(content: GameContent, slot: WearSlot, player: Player
 /** Liegt für diesen Platz noch etwas im Dunkeln? */
 export const hasVeiled = (content: GameContent, slot: WearSlot, veiled: readonly RecipeDef[]) => veiled.some(({ result }) => isAt(content, result.item, slot));
 
-/** Was sie in der Hand, auf dem Rücken und am Gürtel trägt. */
+/** Was sie in der Hand, auf dem Rücken und am Gürtel trägt, und was daran schon gemacht ist. */
 export function gearOf(player: PlayerState, hasAir: boolean): Worn {
   const { equipment, hand = "tool" } = player.fighter ?? {};
   const held = hand === "tool" ? null : (equipment?.[hand] ?? null);
   const back = [equipment?.melee, equipment?.ranged].filter((item): item is ItemId => !!item && item !== held);
-  return { hand: held, back, belt: equipment?.gadget ?? null, pouch: hasAir };
+  const pieces = Object.fromEntries([equipment?.melee, equipment?.ranged].flatMap((item) => (item ? [[item, bestPiece(player.inventory, item)]] : [])));
+  return { hand: held, back, belt: equipment?.gadget ?? null, pouch: hasAir, pieces };
 }
 
 /** Was an einer der Waffen sitzt, die sie in der Hand oder auf dem Rücken trägt. */
