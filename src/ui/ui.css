@@ -159,10 +159,10 @@ kbd {
 
 /* ---- Ohnmacht ---- */
 
-.dark { position: absolute; inset: 0; background: #03080e; opacity: var(--dark, 0); }
+.blackout .dark { position: absolute; inset: 0; background: #03080e; opacity: var(--dark, 0); }
 /* Kurz bleiben die Augen noch zu, dann kommt der Hafen langsam wieder. */
-.dark.lifting { animation: lift 2.6s ease-in both; }
-.dark.blinks { animation: lift 0.7s ease-in both; }
+.blackout .dark.lifting { animation: lift 2.6s ease-in both; }
+.blackout .dark.blinks { animation: lift 0.7s ease-in both; }
 /* Unter der Figur, im Hafen ist dort dunkler Fels. */
 #ui .waking {
   position: absolute;
