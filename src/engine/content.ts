@@ -3,6 +3,7 @@ import clothing from "../../content/kleidung.json";
 import tiles from "../../content/kacheln.json";
 import map from "../../content/karten/riff.json";
 import arena from "../../content/karten/riff-arena.json";
+import caves from "../../content/karten/kalkhoehlen.json";
 import decisions from "../../content/entscheidungen.json";
 import bosses from "../../content/bosse.json";
 import limebackSpoils from "../../content/kalkruecken-belohnungen.json";
@@ -38,7 +39,7 @@ import { spoilsRecipes } from "../core/spoils";
 /** So viel Himmel liegt mindestens über Reihe 0. */
 export const SKY_ROWS = 30;
 /** Was zum Riff dazukommt. Jede Datei nennt mit `x` und `y` selbst, wo sie liegt. */
-const MORE_SECTIONS: readonly MapFile[] = [arena as unknown as MapFile];
+const MORE_SECTIONS: readonly MapFile[] = [arena as unknown as MapFile, caves];
 
 /** Die Inhalte mit der ganzen Welt als Karte, so wie sie gespielt werden. */
 export function loadWorld(): GameContent {

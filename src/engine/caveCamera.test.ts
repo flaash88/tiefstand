@@ -102,11 +102,11 @@ describe("Kamera in Höhlen", () => {
     expect(at(39, FRAME)).toBe(paused);
   });
 
-  // Die vier Stellen aus Miras Messung in PR #73, vorher und bei 78 %.
+  // Die vier Stellen aus PR #73. Anteil in der Mitte mit den neuen Höhlen nachgemessen, Mindestwerte unverändert.
   it.each([
-    ["Höhlengang Mitte", 45, 23, 0.33, 0.54],
-    ["Höhlengang Ost", 60, 23, 0.24, 0.45],
-    ["Schacht", 61, 19, 0.37, 0.55],
+    ["Höhlengang Mitte", 45, 23, 0.48, 0.54],
+    ["Höhlengang Ost", 60, 23, 0.43, 0.45],
+    ["Schacht", 61, 19, 0.48, 0.55],
     ["am Kiel", 86, 27, 0.42, 0.6],
   ])("zeigt im Riff deutlich mehr offene Felder als mit der Figur in der Mitte: %s", (_, x, feet, middle, share) => {
     const { map, tiles } = loadWorld();

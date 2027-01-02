@@ -228,7 +228,7 @@ function provePickup(content: GameContent, target: PickupObject, opened: readonl
   }
   const phase = opened.at(-1) ?? "vor dem Absenken";
   requireContent(isPresent(game.state(), target), `${target.id} fehlt im Abschnitt ${phase}`);
-  game.give("a", { "air-pouch": 1 });
+  game.dress("a", { "air-pouch": 1 });
   game.run(air.refillSeconds);
   const trip = measureAir(game);
   // Für Funde an neuen Stellen kommt der dortige Weg hinzu. Die Suche prüft ihn mit Spielereingaben.
@@ -334,7 +334,7 @@ describe("K10: Luftreserve auf den Riffwegen", () => {
   it.each(reefTrips.flatMap((route) => kits.map((kit) => ({ route, kit }))))("$route.name mit $kit.name", ({ route, kit }) => {
     const probes = [0, wrongTurn].map((delay) => {
       const game = testGame(reef);
-      game.give("a", { ...(route.shortcut !== null && { pickaxe: 1 }), ...kit.items });
+      game.dress("a", { ...(route.shortcut !== null && { pickaxe: 1 }), ...kit.items });
       game.step();
       if (kit.food) {
         const soup = reef.items.find(({ id }) => id === "algae-soup");
@@ -766,11 +766,11 @@ describe("Bauen und den Rückweg freihalten", () => {
     const game = testGame(reef);
     game.give("a", { "plank-platform": 2 });
     game.command("a", { type: "selectPlaceable", item: "plank-platform" });
-    game.patchPlayer("a", { position: { x: 51.5, y: 8 } });
-    game.step({ a: { aim: aimAt(58, 7) } });
+    game.patchPlayer("a", { position: { x: 54.5, y: 8 } });
+    game.step({ a: { aim: aimAt(61, 7) } });
     expect(game.focus().buildPreview?.problem).toBe("tooFar");
-    game.step({ a: { build: true, aim: aimAt(57, 7) } });
-    expect(game.world().tileAt(57, 7)).toBe("planks");
+    game.step({ a: { build: true, aim: aimAt(60, 7) } });
+    expect(game.world().tileAt(60, 7)).toBe("planks");
   });
 
   it("lässt das feste Hafendeck selbst mit der Spitzhacke stehen", () => {

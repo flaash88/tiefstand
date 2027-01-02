@@ -1,3 +1,5 @@
+import caves from "../../../content/karten/kalkhoehlen.json";
+import { joinSections } from "../../core/sections";
 import { loadWorld } from "../../engine/content";
 import { describe, expect, it, vi } from "vitest";
 import { BLOCK_TILES, TILE_SIZE, type GameState, type PixelImage, type PlayerPose, type SwimHeading, type TerrainPatch } from "../../contracts";
@@ -507,12 +509,14 @@ describe("Kulissen", () => {
   });
 
   it.each([["nass", map.startSurfaceY], ["trocken", 31]] as const)("wohin man auch kommt, mindestens drei Dinge bewegen sich von selbst, %s", (_, surfaceY) => {
-    const worldThen = createWorld(map, content.tiles)({ tileChanges: [], water: { surfaceY, lowering: null, pools: [] } });
+    // An der Unterkante zählt der Boden im nächsten Abschnitt. Im Schacht ist dort Wasser.
+    const connected = joinSections([map, caves], 0);
+    const worldThen = createWorld(connected, content.tiles)({ tileChanges: [], water: { surfaceY, lowering: null, pools: [] } });
     const moving = landscape.scenery(map).filter((def) => (def.framesPerSecond || def.sway) && isSceneryShown(def, surfaceY, worldThen));
     const lonely: string[] = [];
     for (let y = 2; y < map.rows.length; y++) {
       for (let x = 0; x < (map.rows[0]?.length ?? 0); x++) {
-        if (isSolid(x, y) || !isSolid(x, y + 1)) continue;
+        if (worldThen.isSolid(x, y) || !worldThen.isSolid(x, y + 1)) continue;
         // Halbes Bild am Laptop, in Feldern: 1366 × 768 bei dreifacher Vergrößerung.
         const seen = moving.filter((def) => Math.abs(def.x - x) < 14 && Math.abs(def.y - y) < 8);
         if (seen.length < 3) lonely.push(`${x},${y}: ${seen.map(({ id }) => id).join(" ")}`);
