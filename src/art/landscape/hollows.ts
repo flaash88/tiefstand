@@ -36,15 +36,17 @@ const feathers = ({ x, y }: Spot, heights: readonly number[]): Prop => {
   };
 };
 
+/** Gedämpft, als stünden sie ein Stück weiter hinten. Hell wären sie so hell wie der Rand der Figur, und die schwimmt davor vorbei. */
+const PLUME: readonly number[] = [1, 2, 3].map((level) => mix(IVORY[level] ?? 0, 0x24424c, 0.42));
 function feather(canvas: Canvas, foot: number, floor: number, height: number, turn: number): void {
   for (let s = 0; s < height; s++) {
     const up = s / height;
     const px = Math.round(foot - up * 2 + Math.sin(turn - up * 2.2) * 3.4 * up ** 1.5);
-    canvas.set(px, floor - s, IVORY[up < 0.3 ? 2 : 3] ?? 0);
+    canvas.set(px, floor - s, PLUME[up < 0.3 ? 0 : 1] ?? 0);
     // Erst kommt ein kahler Stiel, dann werden die Fahnen breit und oben wieder schmal.
     if (up < 0.28 || s % 2 === 1) continue;
     const reach = Math.round(1 + 4.4 * Math.sin(((up - 0.28) / 0.72) * Math.PI) ** 0.7);
-    for (const side of [-1, 1]) for (let d = 1; d <= reach; d++) canvas.set(px + side * d, floor - s - (d >> 1), IVORY[d === reach ? 4 : side < 0 ? 3 : 2] ?? 0);
+    for (const side of [-1, 1]) for (let d = 1; d <= reach; d++) canvas.set(px + side * d, floor - s - (d >> 1), PLUME[d === reach ? 2 : side < 0 ? 1 : 0] ?? 0);
   }
 }
 

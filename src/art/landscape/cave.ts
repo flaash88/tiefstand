@@ -198,14 +198,14 @@ export class Cave {
     let color = stone ?? this.stoneAt(wx, wy, depth, normal, tread, isWet);
     if (spar) {
       // Die Trittkante läuft über die Ader weiter, sonst bräche der Boden dort ab.
-      color = spar.part === "socket" ? pick(STONE, isTread ? 0.6 : spar.level, wx, wy, 0.1) : pick(spar.isSheen ? SHEEN : SPAR, spar.level + (isTread ? 0.1 : 0), wx, wy, 0.05);
+      color = spar.part === "socket" ? pick(STONE, isTread ? 0.6 : spar.level, wx, wy, 0.1) : pick(spar.isSheen ? SHEEN : SPAR, isTread ? Math.max(0.74, spar.level + 0.16) : spar.level, wx, wy, 0.05);
       // Warmes Licht und Wasser fressen Blau. Ohne das sähe der Spat in der Lampe nach Koralle aus.
       if (isWet && spar.part !== "socket") color = mix(color, 0x3f74ff, 0.24);
     } else color = mix(color, SPAR[2] ?? 0, smooth(VEIN_REACH, 0.3, far) * 0.4);
     canvas.set(x, y, color);
     const isShining = spar?.part === "crystal" || spar?.part === "crack";
     // Kanten bleiben zu erkennen, Adern schimmern, tief im Stein ist nichts zu sehen.
-    const shown = isShining ? 0.46 : isTread ? (isWet ? 0.62 : 0.5) + 0.22 * tread : isTop && depth < 1.7 ? 0.5 : 0.08 + 0.26 * Math.exp(-depth / 3);
+    const shown = isShining && !isTread ? 0.46 : isTread ? (isWet ? 0.62 : 0.5) + 0.22 * tread : isTop && depth < 1.7 ? 0.5 : 0.08 + 0.26 * Math.exp(-depth / 3);
     this.darken(shade, x, y, shown, isShining ? 0x14162c : isWet ? 0x06222e : 0x0f141e, smooth(5, 14, depth) * this.nearAt(x, y));
   }
 
@@ -238,9 +238,9 @@ export class Cave {
     const far = smooth(0.5, 0.72, niche);
     const level = 0.2 + bandAt(wx * 0.7, wy * 0.8 + 300) * 0.3 - far * 0.14 + (column < 0.14 ? 0.03 : 0) + smooth(0.5, 0.46, niche) * smooth(0.42, 0.46, niche) * 0.1;
     const stone = this.dripstoneAt(x, y) ?? mix(pick(STONE, level, wx, wy, 0.3), 0x2f4a62, 0.42);
-    canvas.wash(x, y, isWet ? mix(stone, WATER[2] ?? 0, 0.55) : stone, share);
+    canvas.wash(x, y, mix(isWet ? mix(stone, WATER[2] ?? 0, 0.55) : stone, 0x0a141c, 0.14), share);
     // Davor steht die Figur. Mehr Dunkel nähme auch ihr die Kante, darum ist die Wand selbst schon gedämpft.
-    this.darken(shade, x, y, 0.68, isWet ? 0x06222e : 0x0f141e);
+    this.darken(shade, x, y, 0.75, isWet ? 0x06222e : 0x0f141e);
   }
 
   /** Zapfen von der Decke und Kegel vom Boden, an der Rückwand. Keiner gleicht dem anderen, und unten sind sie stumpfer als oben. */

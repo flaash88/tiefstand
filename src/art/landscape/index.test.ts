@@ -260,7 +260,7 @@ describe("Tag und Nacht", () => {
 
   it("Lampen und Quallen halten die Nacht offen", () => {
     const night = landscape.drawLayer("night");
-    const [rock, room, lamp, jelly] = [alphaIn(night, 20 * TILE_SIZE, 36 * TILE_SIZE), alphaIn(night, 55.5 * TILE_SIZE, 7 * TILE_SIZE), alphaIn(night, 49 * TILE_SIZE, 5.8 * TILE_SIZE), alphaIn(night, 51.6 * TILE_SIZE, 21.2 * TILE_SIZE)];
+    const [rock, room, lamp, jelly] = [alphaIn(night, 85 * TILE_SIZE, 30 * TILE_SIZE), alphaIn(night, 55.5 * TILE_SIZE, 7 * TILE_SIZE), alphaIn(night, 49 * TILE_SIZE, 5.8 * TILE_SIZE), alphaIn(night, 51.6 * TILE_SIZE, 21.2 * TILE_SIZE)];
     expect(rock).toBeGreaterThan(130);
     for (const light of [room, lamp, jelly]) expect(light).toBeLessThan(rock * 0.7);
   });

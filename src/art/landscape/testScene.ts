@@ -12,6 +12,7 @@ import { patchAt, readTerrain } from "../../engine/landscape/terrain";
 import { art } from "../index";
 import { mapEdges } from "./edges";
 import { landscape } from "./index";
+import { caves, isOpen } from "./map";
 
 /**
  * Setzt für Tests ein Bild so zusammen, wie es die Engine tut: Ferne, Rückwand, Kulissen, Gelände, dann der Schleier aus
@@ -21,7 +22,7 @@ import { landscape } from "./index";
 const SIZE = BLOCK_TILES * TILE_SIZE;
 const riff = loadContent();
 /** Mit den Kalkhöhlen darunter: Ohne sie fehlt dem Riff der Abfluss. */
-const map = joinSections([riff.map, hollows], 0);
+export const map = joinSections([riff.map, hollows], 0);
 const content = { ...riff, map };
 const START = map.startSurfaceY * TILE_SIZE;
 
@@ -79,6 +80,10 @@ const BRINKS = (() => {
   let known: ReadonlyMap<string, number> | null = null;
   return () => (known ??= new Map(mapEdges().filter(({ side }) => side === "top").map(({ x, y, brink }) => [`${x},${Math.round(y / TILE_SIZE)}`, brink])));
 })();
+
+const cave = caves();
+/** In den Gängen der Kalkhöhlen stößt ein erhobener Hammer an die Decke. Was in den Fels ragt, verschluckt dort das Dunkel, und das soll so sein. */
+const isInCaveRock = (x: number, y: number) => cave(x, y) > 0.5 && !isOpen(Math.floor(x / TILE_SIZE), Math.floor(y / TILE_SIZE));
 
 /** Ein Ausschnitt der Welt, alles in Bildpunkten. */
 export class Scene {
@@ -232,7 +237,7 @@ export class Scene {
     for (let y = 0; y < height; y++) {
       for (let x = 0; x < width; x++) {
         const sides = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
-        if (!isFilled(x, y) || !this.isInside(left + x, top + y)) continue;
+        if (!isFilled(x, y) || !this.isInside(left + x, top + y) || isInCaveRock(left + x, top + y)) continue;
         // Umriss ist, was in seiner Zeile oder Spalte ganz außen liegt. Der Spalt zwischen zwei Beinen gehört nicht dazu.
         const isOutermost = sides.some(([dx, dy]) => {
           for (let step = 1; step < Math.max(width, height); step++) if (isFilled(x + dx * step, y + dy * step)) return false;

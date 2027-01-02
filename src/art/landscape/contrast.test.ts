@@ -9,7 +9,7 @@ import { FOSSILS } from "../stilprobe/strata";
 import { drawDummyShot } from "./dummies";
 import { mapEdges } from "./edges";
 import { landscape } from "./index";
-import { contrast, luminance, Scene, share, type Tide } from "./testScene";
+import { contrast, luminance, map, Scene, share, type Tide } from "./testScene";
 
 /**
  * Misst an Bildern, ob man bei jedem Licht sieht, was sich bewegt und worauf man steht: mindestens 3 zu 1 zum Hintergrund.
@@ -17,7 +17,6 @@ import { contrast, luminance, Scene, share, type Tide } from "./testScene";
  */
 vi.setConfig({ testTimeout: 60_000 });
 
-const { map } = loadContent();
 const [DAWN, DAY, DUSK, NIGHT] = [6 * 60, 12 * 60, 18 * 60 + 40, 23 * 60];
 const look = { slot: 0, local: true };
 const first = (images: readonly PixelImage[]): PixelImage => images[0] ?? raise("Bild fehlt");
@@ -43,7 +42,9 @@ function longest(treads: ReturnType<Scene["treads"]>, holds: (contrast: number) 
 const isScarf = ([red, green, blue]: readonly [number, number, number]) => red > 150 && red > green * 1.1 && green > blue * 1.2;
 const isSole = (_: unknown, up: number) => up < 2;
 
-const [COLUMNS, ROWS] = [map.rows[0]?.length ?? 0, Math.floor(map.rows.length / BLOCK_TILES) * BLOCK_TILES];
+/** Der untere Abschnitt zählt mit, sobald seine Gänge aus Höhlenfels sind. Aus gewöhnlichem Fels wären sie nicht ausgeleuchtet. */
+const DEEPEST = Object.values(map.legend).includes("cave-stone") ? map.rows.length : loadContent().map.rows.length;
+const [COLUMNS, ROWS] = [map.rows[0]?.length ?? 0, Math.floor(DEEPEST / BLOCK_TILES) * BLOCK_TILES];
 const whole = { x: 0, y: 0, width: COLUMNS * TILE_SIZE, height: ROWS * TILE_SIZE };
 const at = (column: number, row: number) => map.rows[row]?.[column];
 const isFree = (column: number, row: number) => at(column, row) === "." && at(column, row - 1) === ".";
