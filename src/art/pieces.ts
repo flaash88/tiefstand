@@ -3,13 +3,14 @@ import { AMBER, GLOW, HOT, INK } from "./stilprobe/palette";
 import { Canvas } from "./stilprobe/pixels";
 import { halfOf, paintDoor, swingDoor } from "./things/door";
 import { paintDisplayCase, paintHearthWall, paintPedestal, paintShelf, paintStool } from "./things/furniture";
+import { paintClothFlotsam, paintMetalFlotsam, paintWoodFlotsam } from "./things/flotsam";
 import { paintLantern } from "./things/lantern";
 import { paintLimestoneWall, paintRailing, paintWoodWall } from "./things/walls";
 import { paintWaymark } from "./things/waymark";
 import { drown } from "./things/wet";
 
 /** Bauteile, die als einzelnes Bild dastehen und nicht ins gewachsene Gelände gehören. */
-type Paint = (canvas: Canvas, variant: number) => void;
+type Paint = (canvas: Canvas, variant: number, isWet: boolean) => void;
 const SINGLE: Readonly<Record<TileId, Paint>> = {
   "limestone-wall": paintLimestoneWall,
   "wood-wall": paintWoodWall,
@@ -20,6 +21,9 @@ const SINGLE: Readonly<Record<TileId, Paint>> = {
   "hearth-wall": paintHearthWall,
   pedestal: paintPedestal,
   "display-case": paintDisplayCase,
+  "flotsam-wood": paintWoodFlotsam,
+  "flotsam-metal": paintMetalFlotsam,
+  "flotsam-cloth": paintClothFlotsam,
   "waymark-right": (canvas) => paintWaymark(canvas, "right"),
   "waymark-down": (canvas) => paintWaymark(canvas, "down"),
   "waymark-left": (canvas) => paintWaymark(canvas, "left"),
@@ -46,7 +50,7 @@ export function drawPiece(tile: TileId, isWet: boolean, variant = 0): PixelImage
   const door = DOORS[tile];
   if (door) return halfOf(isWet ? drown(paintDoor(door.open)) : paintDoor(door.open).toImage(), door.isUpper);
   const canvas = new Canvas(TILE_SIZE, TILE_SIZE);
-  SINGLE[tile]?.(canvas, variant % TILE_VARIANTS);
+  SINGLE[tile]?.(canvas, variant % TILE_VARIANTS, isWet);
   return isWet ? drown(canvas, SHINES) : canvas.toImage();
 }
 

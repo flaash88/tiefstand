@@ -2,6 +2,7 @@ import { BLOCK_BORDER, BLOCK_TILES, TILE_SIZE, type TerrainPatch, type Vec2 } fr
 import { clamp, noise } from "../stilprobe/pixels";
 import type { Frame, Ground, PlacedTile } from "../stilprobe/relief";
 import { isPlank, isWood } from "../stilprobe/terrain";
+import { clearOfFlotsam } from "../things/flotsam";
 import { Cave, CAVE_STONE, isCaveStone, VEIN } from "./cave";
 
 const SPAN = BLOCK_TILES + 2 * BLOCK_BORDER;
@@ -32,7 +33,11 @@ export class PatchGround implements Ground {
   /** `null`: Hier sind keine Kalkhöhlen in der Nähe. */
   readonly cave: Cave | null;
 
-  constructor(private readonly patch: TerrainPatch) {
+  private readonly patch: TerrainPatch;
+
+  constructor(given: TerrainPatch) {
+    const patch = { ...given, tiles: given.tiles.map(clearOfFlotsam) };
+    this.patch = patch;
     this.frame = { width: BLOCK_SIZE, height: BLOCK_SIZE, left: patch.column * TILE_SIZE, top: patch.row * TILE_SIZE };
     this.shoreLine = patch.startSurfaceY * TILE_SIZE - this.frame.top;
     this.rock = Uint8Array.from(patch.tiles, (id) => (PASSABLE.has(id) ? 0 : 1));

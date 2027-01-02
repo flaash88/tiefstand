@@ -11,6 +11,7 @@ import { createPhases } from "../../engine/landscape/phases";
 import { isSceneryShown } from "../../engine/landscape/scenery";
 import { patchAt, readTerrain, type Terrain } from "../../engine/landscape/terrain";
 import { art } from "../index";
+import { isPiece } from "../pieces";
 import { HOUSE, LEVER_COLUMN } from "../stilprobe/harbor";
 import { SUN } from "../stilprobe/palette";
 import funk from "../../../content/texte/funk.json";
@@ -77,7 +78,8 @@ describe.each(["nass", "trocken"] as const)("Gelände im ganzen Riff, %s", (stat
       for (let y = 0; y < BLOCK_TILES; y++) {
         for (let x = 0; x < BLOCK_TILES; x++) {
           const id = ground.tiles[(y + 6) * 20 + x + 6];
-          if (id === null || id === undefined) continue;
+          // Was als einzelnes Bild dasteht, malt das Spiel selbst.
+          if (id === null || id === undefined || isPiece(id)) continue;
           const isSolid = content.tiles.find((tile) => tile.id === id)?.solid;
           const [px, py] = [x * TILE_SIZE, y * TILE_SIZE];
           const isDrawn = area(front, px, py, TILE_SIZE, TILE_SIZE).some((line) => line.some((value, i) => i % 4 === 3 && value > 0));
@@ -86,6 +88,16 @@ describe.each(["nass", "trocken"] as const)("Gelände im ganzen Riff, %s", (stat
       }
     }
     expect(missing).toEqual([]);
+  });
+
+  it("ein Haufen Treibgut ist kein Fels: Das Gelände bleibt genau, wie es ohne ihn ist", () => {
+    const ground = patch(COLUMNS.length >> 1, 1);
+    const heaps = ["flotsam-wood", "flotsam-metal", "flotsam-cloth"];
+    const tiles = ground.tiles.map((id, i) => (id === null && ground.tiles[i + 20] === "rock" ? (heaps[i % 3] ?? null) : id));
+    expect(tiles.filter((id) => id?.startsWith("flotsam-")).length).toBeGreaterThan(3);
+    const [bare, strewn] = [paint(ground), paint({ ...ground, tiles })];
+    expect(strewn.front.data.join()).toBe(bare.front.data.join());
+    expect(strewn.back.data.join()).toBe(bare.back.data.join());
   });
 });
 
