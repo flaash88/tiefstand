@@ -372,6 +372,30 @@ describe("Alte Stände", () => {
     expect([stations(full), full.placed?.map(({ x }) => x), full.drops?.map(({ stack }) => stack.item)]).toEqual([[], [4, 1, 6], ["workbench"]]);
   });
 
+  it("räumen den Platz der Werkbank frei, bevor Truhen für Überzähliges die letzten Felder nehmen", () => {
+    const walls = `#.#..#.#${AIR.slice(8)}`;
+    const narrow = content([walls, walls, walls, walls, GROUND], { workbench: { x: 3, y: 3 } });
+    const chest: PlacedState = { id: "c", kind: "storage", item: "chest", x: 4, y: 3, inventory: { counts: { chalk: 5 } } };
+    // Sechs Fächer trägt sie, vier fasst eine Truhe: Es bräuchte beide freien Felder.
+    const state = reload(narrow, ({ players }) => ({ placed: [chest], players: players.map((player) => ({ ...player, inventory: { counts: { chalk: 20 * 11 } } })) }));
+    expect(stations(state)).toEqual([expect.objectContaining({ x: 3, y: 3 })]);
+    const chests = (state.placed ?? []).flatMap((thing) => (thing.kind === "storage" ? [thing] : []));
+    expect(chests.map(({ x }) => x).toSorted()).toEqual([1, 6]);
+    const all = [...state.players.map(({ inventory }) => inventory), ...chests.map(({ inventory }) => inventory)].reduce((sum, { counts }) => sum + (counts.chalk ?? 0), 0);
+    expect(all + (state.drops ?? []).reduce((sum, { stack }) => sum + stack.count, 0)).toBe(225);
+    const again = readSave(writeSave(state, ""), narrow);
+    expect("state" in again && again.state.placed).toEqual(state.placed);
+  });
+
+  it("nehmen den alten Platz der Werkbank für eine Truhe, wenn sie längst woanders steht", () => {
+    const walls = `#.#..###${AIR.slice(8)}`;
+    const narrow = content([walls, walls, walls, walls, GROUND], { workbench: { x: 3, y: 3 } });
+    const moved: PlacedState = { id: "bank", kind: "station", item: "workbench", station: WORKBENCH, x: 12, y: 3, width: 2, level: 1 };
+    const state = reload(narrow, ({ players }) => ({ placed: [moved], players: players.map((player) => ({ ...player, inventory: { counts: { chalk: 20 * 14 } } })) }));
+    expect(state.placed?.flatMap(({ kind, x }) => (kind === "storage" ? [x] : [])).toSorted()).toEqual([1, 3]);
+    expect(state.drops ?? []).toEqual([]);
+  });
+
   it("bekommen keine zweite, solange jemand seine in der Tasche oder in einer Truhe hat", () => {
     const held = reload(content(), ({ players }) => ({ placed: [], players: players.map((player) => ({ ...player, inventory: bag({ item: "workbench", count: 1 }) })) }));
     const stored = reload(content(), () => ({ placed: [{ id: "c", kind: "storage", item: "chest", x: 6, y: 3, inventory: { counts: { workbench: 1 } } }] }));

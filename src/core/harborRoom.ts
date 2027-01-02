@@ -78,8 +78,11 @@ export function withRoomForBenches(content: GameContent, before: GameState, worl
 
 const workbenchOf = ({ items }: GameContent) => items.find((item): item is FixtureDef => item.kind === "fixture" && item.bench?.station === WORKBENCH);
 
+/** Steht in dieser Welt noch keine, und hat sie auch niemand bei sich? */
+const lacksWorkbench = (state: GameState, item: ItemId): boolean => !benchesOf(state).some(({ station }) => station === WORKBENCH) && !isSomewhere(state, item);
+
 /** Die Felder, auf denen die erste Werkbank steht. */
-export function workbenchSpot(content: GameContent): readonly TilePos[] {
+function workbenchSpot(content: GameContent): readonly TilePos[] {
   const width = workbenchOf(content)?.bench?.width;
   return content.map.workbench && width !== undefined ? spread(content.map.workbench, width) : [];
 }
@@ -98,6 +101,17 @@ function withClearSpot(content: GameContent, before: GameState, world: World): G
 }
 
 /**
+ * Bekommt die Welt gleich ihre erste Werkbank, ist deren Platz danach leer. `kept`: Diese Felder nimmt bis dahin nichts ein. `left`: Das
+ * sucht gerade selbst einen Platz.
+ */
+export function withSpotKept(content: GameContent, before: GameState, world: World, left: readonly SlotStack[]): { readonly state: GameState; readonly kept: readonly TilePos[] } {
+  const item = workbenchOf(content)?.id;
+  const isNeeded = item !== undefined && lacksWorkbench(before, item) && !left.some((stack) => stack.item === item);
+  const state = isNeeded ? withClearSpot(content, before, world) : null;
+  return state ? { state, kept: workbenchSpot(content) } : { state: before, kept: [] };
+}
+
+/**
  * Jede Welt hat von Anfang an eine Werkbank. Ein Stand aus der Zeit davor findet sie vor. Verloren gehen kann sie nicht, also fehlt sie
  * nur dort. Ein Übungsraum ohne Hafen hat keine.
  */
@@ -105,7 +119,7 @@ export function withWorkbench(content: GameContent, before: GameState, world: Wo
   const { workbench, objects } = content.map;
   if (!workbench && !objects.some(({ kind }) => kind === "harbor")) return before;
   const def = workbenchOf(content);
-  if (!def?.bench || benchesOf(before).some(({ station }) => station === WORKBENCH) || isSomewhere(before, def.id)) return before;
+  if (!def?.bench || !lacksWorkbench(before, def.id)) return before;
   const { bench, id: item } = def;
   const isOpen = workbench && spread(workbench, bench.width).every((field) => isFree(content, before, world, field));
   const beside = isOpen ? workbench : harborTile(content, before, world, { width: bench.width });
