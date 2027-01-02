@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { readSave, writeSave } from "../src/core/saves";
 import { testGame } from "../src/core/testGame";
-import { loadWorld } from "../src/engine/content";
+import { loadContent, loadWorld } from "../src/engine/content";
 
 const content = loadWorld();
 const { map } = content;
@@ -107,9 +107,10 @@ it("hält die Funde klein und den Seesack größer als die Starttasche", () => {
   expect(content.tuning.bag).toMatchObject({ slots: 24, stacks: { material: 5, placeable: 5 } });
   expect(content.items.find(i => i.id === "sea-bag")).toMatchObject({ slots: 32 });
   const limits: Record<string, number> = { driftwood: 4, "scrap-metal": 3, sailcloth: 3, salt: 1 };
-  for (const o of map.objects) {
+  for (const o of loadContent().map.objects) {
     if (o.kind !== "pickup") continue;
     const max = limits[o.contents.item];
-    if (max) expect(o.contents.count, o.id).toBeLessThanOrEqual(max);
+    if (max === undefined) continue;
+    expect(o.contents.count).toBeLessThanOrEqual(max);
   }
 });

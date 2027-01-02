@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { ItemStack } from "../src/contracts";
 import { isPresent } from "../src/core/objects";
 import { testGame } from "../src/core/testGame";
-import { loadWorld } from "../src/engine/content";
+import { loadContent, loadWorld } from "../src/engine/content";
 import { requireContent } from "./content-format";
 
 const loadedReef = loadWorld();
@@ -43,7 +43,8 @@ describe.each(players)("Materialkette im Riff, $mode", ({ ids }) => {
         gathered.add(key);
         finds[stack.item] = (finds[stack.item] ?? game.counts()[stack.item] ?? 0) + stack.count;
       }
-      for (const object of reef.map.objects) {
+      // Keine Vorräte vom Vorplatz der Arena einrechnen.
+      for (const object of loadContent().map.objects) {
         if (object.kind === "pickup" && isPresent(game.state(), object)) take(object.id, object.contents);
       }
       const world = game.world();
