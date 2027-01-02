@@ -28,9 +28,13 @@ const KEPT_MS = 9000;
 export function whereKept({ storages, drops }: Pick<KeptItems, "storages" | "drops">): string {
   const words = texts.kept;
   if (storages.length === 0) return words.ground;
-  if (drops.length > 0) return words.both;
-  return storages.length === 1 ? words.chest : words.chests;
+  const isOne = storages.length === 1;
+  if (drops.length > 0) return isOne ? words.chestAndGround : words.both;
+  return isOne ? words.chest : words.chests;
 }
+
+/** So viele Dinge stehen selbst da. Bleibt nur eines übrig, steht es statt „und 1 weitere“ da. */
+export const shownOf = (count: number) => (count === MOST + 1 ? count : Math.min(count, MOST));
 
 /** Neue Rezepte, kurz am rechten Rand, ohne anzuhalten: Bild und Name. Im Koop sehen es alle, denn das Wissen gehört allen. */
 export function createLearnedNote(game: GameHandle) {
@@ -71,8 +75,9 @@ export function createLearnedNote(game: GameHandle) {
       const isWaiting = isBusy || Boolean(player.blackout || player.sleep);
       if (kept && !isWaiting) {
         const { items } = kept;
-        const rows = items.slice(0, MOST).map(({ item, count }) => line(item, count));
-        show(texts.kept.title, whereKept(kept), items.length > MOST ? [...rows, el("li", "more", texts.kept.more.replace("{count}", String(items.length - MOST)))] : rows, KEPT_MS);
+        const shown = shownOf(items.length);
+        const rows = items.slice(0, shown).map(({ item, count }) => line(item, count));
+        show(texts.kept.title, whereKept(kept), items.length > shown ? [...rows, el("li", "more", texts.kept.more.replace("{count}", String(items.length - shown)))] : rows, KEPT_MS);
         kept = null;
         return;
       }
