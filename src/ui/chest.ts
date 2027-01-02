@@ -243,8 +243,8 @@ export function createChest(game: GameHandle, { tooltip, hands, hotbar, mover, g
     const item = held ?? meant?.item() ?? null;
     // Hier liegen vielleicht zwei davon. Es zählt das Stück, auf das man zeigt.
     const pointed = held === null ? meant?.place : null;
-    const inside = pointed?.at === "storage" ? storage()?.inventory : ownPlayer(game).inventory;
-    tag.show({ item, slot: null, ...(pointed && pointed.at !== "worn" && { piece: inside?.slots?.[pointed.slot]?.piece ?? {} }) });
+    const pouch = pointed?.at === "storage" ? storage()?.inventory : ownPlayer(game).inventory;
+    tag.show({ item, slot: null, ...(pointed && pointed.at !== "worn" && { piece: pouch?.slots?.[pointed.slot]?.piece ?? {} }) });
     const own = texts.pockets;
     const count = item === null ? 0 : countIn(meant?.place?.at === "storage" ? storage()?.inventory : ownPlayer(game).inventory, meant?.place ?? null);
     const stack = meant?.place?.at === "bag" ? (ownPlayer(game).inventory.slots?.[meant.place.slot] ?? null) : null;

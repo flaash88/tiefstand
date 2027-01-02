@@ -476,8 +476,8 @@ export function createCraftPage(game: GameHandle, { tooltip, search, hotbar, mem
     for (const node of [leftOver, others]) node.classList.toggle("hidden", !recipe);
     if (recipe) describeRecipe(recipe);
     trim(aside, [others, leftOver]);
-    // Wird es eng, zählen die Werte. Was es ist, zeigt das Bild.
-    trim(told, [words]);
+    // Wird es eng, zählen die Werte. Was es ist, zeigt das Bild, und alles steht auch am Anhänger in der Tasche.
+    trim(told, [words, ...facts.querySelectorAll<HTMLElement>(".special")]);
   }
   function describeRecipe(recipe: Listed): void {
     const { item } = recipe.result;

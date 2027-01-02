@@ -61,6 +61,8 @@
 .plank .detail::before { content: ""; position: absolute; left: 50%; top: 4px; width: 6px; height: 6px; margin-left: -3px; background: #56666f; box-shadow: 0 0 0 1px #24191a, inset 2px 2px 0 #b9c7c6; }
 .plank .detail > div { min-height: 0; min-width: 0; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #a58b5c transparent; }
 .plank .detail .portrait { --dot: var(--p3); padding: 5px; background: var(--hole); }
+#ui .plank .told .spared { display: none; }
+@media (max-height: 880px) { .plank .detail .told { gap: 4px; } .plank .told .value { min-height: 17px; } }
 .plank .detail .marks { position: sticky; bottom: 0; flex: none; margin: auto 0 0; justify-content: flex-start; background: #ecdfbd; }
 .plank .marks .word { display: inline; }
 .plank .made-of .costs { flex: 1 1 auto; min-height: 0; overflow-y: auto; align-content: start; }

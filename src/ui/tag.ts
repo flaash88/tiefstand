@@ -184,7 +184,7 @@ export function createTag(game: GameHandle, { hands, guide, sending, send, isAtC
       if (!recipe || !improves) return [];
       const after = pieceAfter(improves);
       const gains = gainsOf(content, ownPlayer(game), id, after, improves.piece).join(", ");
-      return [partTitle(texts.carried.improve), useRow(itemArt(content, id, "picture", after), texts.desk.smith[improves.step], null, () => showCraft.recipe(recipe.id), gains)];
+      return [useRow(itemArt(content, id, "picture", after), texts.desk.smith[improves.step], null, () => showCraft.recipe(recipe.id), gains)];
     });
   }
   /** Bei Waffen stehen die anderen da, sonst das Rezept für mehr davon. */

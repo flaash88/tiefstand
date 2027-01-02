@@ -134,7 +134,7 @@
 .crowded.raised .tag .detail { max-height: calc(var(--vh) - var(--cloth-bottom) - var(--bottom) - 90px); }
 .crowded .slip, .raised .slip, .shifted .slip { display: none; }
 /* Im schmalen Fenster reicht der Anhänger bis zu den Knöpfen am Rand. An der Tasche steht ohnehin, was sie schließt. */
-@media (max-width: 1700px) { #ui:has(> .cloth.raised:not(.hidden)) :is(.bag-button, .chart-button, .menu-button) { visibility: hidden; } }
+@media (max-width: 1880px) { #ui:has(> .cloth.raised:not(.hidden)) :is(.bag-button, .chart-button, .menu-button) { visibility: hidden; } }
 /* Und der Funk spricht darunter weiter, neben dem Anhänger. */
 #ui[data-controls="keys"]:has(> .cloth.raised:not(.hidden)) .radio { top: calc(var(--cloth-bottom) + 10px); --side: max(var(--cloth-left), 296px); left: var(--side); width: min(560px, var(--cloth-left) + var(--cloth-width) - var(--side)); transform: none; }
 #ui[data-controls="keys"]:has(> .cloth.raised.crowded:not(.hidden)) .radio { --side: var(--cloth-left); width: min(560px, var(--cloth-width) - 300px); }
