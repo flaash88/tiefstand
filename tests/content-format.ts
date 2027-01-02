@@ -266,7 +266,7 @@ export const formats: Readonly<Record<string, Check>> = {
       waterGravityFactor: ratio, reach: positive,
     }, { buildReach: positive }),
     air: shape({ baseSeconds: positive, warningSeconds: zeroOrMore, refillSeconds: positive }),
-    water: shape({ loweringSeconds: positive }),
+    water: shape({ loweringSeconds: positive }, { zeroY: whole }),
     time: shape({ dayLengthSeconds: positive, startMinuteOfDay: zeroOrMore }, {
       firstEvening: shape({ until: positive, seconds: positive }),
       sleep: shape({ morning: positive, evening: positive, dutyEnds: positive, fallAsleepSeconds: positive }),

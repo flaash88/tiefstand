@@ -14,7 +14,7 @@ import { createWheel } from "./mouse";
 import type { Box } from "./place";
 import { createQuestChoice } from "./quests";
 import type { Waterline } from "../core/waterline";
-import { clockText, metersText, ownPlayer } from "./views";
+import { clockText, levelAt, metersText, ownPlayer } from "./views";
 
 const LEVELS_KEY = "tiefstand.karte.pegel";
 /** So groß ist ein Bildpunkt der Karte, in CSS-Bildpunkten. Er rastet auf ganze Bildpunkte des Geräts ein. */
@@ -621,8 +621,9 @@ export function createChart(game: GameHandle, calm: Pick<Calm, "isOn">, compass:
     const isNearChalk = (y: number) => after !== null && Math.abs(y - onSheet(frame, { x: 0, y: after.surfaceY }).y) <= 9;
     const floor = Math.min(bottom, onSheet(frame, { x: 0, y: world.height }).y);
     if (floor > Math.max(top, sea)) target.fillRect(4, Math.max(top, sea), 5, floor - Math.max(top, sea));
-    for (let meters = 0; meters <= world.height - (world.top ?? 0); meters++) {
-      const y = onSheet(frame, { x: 0, y: world.height - meters }).y;
+    for (let row = world.height; row >= (world.top ?? 0); row--) {
+      const meters = levelAt(game.content, row);
+      const y = onSheet(frame, { x: 0, y: row }).y;
       if (y < top || y > bottom) continue;
       const isTen = meters % 10 === 0;
       if (frame.zoom < 4 && meters % 5 !== 0) continue;
@@ -805,7 +806,7 @@ export function createChart(game: GameHandle, calm: Pick<Calm, "isOn">, compass:
     chalkPart.classList.toggle("hidden", drawn === null);
     chalkSwitch.setAttribute("aria-pressed", String(!chalk.isWiped()));
     if (drawn) {
-      const below = el("p", "is-chalk", el("i"), el("span", "", texts.chalk.after), el("b", "", metersText(game.world.height - drawn.surfaceY)));
+      const below = el("p", "is-chalk", el("i"), el("span", "", texts.chalk.after), el("b", "", metersText(levelAt(game.content, drawn.surfaceY))));
       chalkLevel.replaceChildren(chalk.isWiped() ? el("small", "", texts.chalk.wiped) : below);
     }
     levels.replaceChildren(
