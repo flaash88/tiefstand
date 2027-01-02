@@ -42,6 +42,25 @@ describe("Bühne", () => {
     expect(noise()).toBeCloseTo(harbor, 5);
   });
 
+  it("bei der Arbeit treten Meer und Wind um 6 bis 10 dB zurück, Hammer und Feuer nicht", () => {
+    const { device, stage, play, noise } = setUp();
+    stage.surround(HARBOR, STILL);
+    const near = (["smith-good", "forge-crackle"] as const).flatMap((name) => play(name));
+    const loudness = () => near.map(device.loudness);
+    const [sea, work] = [noise(), loudness()];
+    stage.concentrate(true);
+    const quieter = 20 * Math.log10(noise() / sea);
+    expect(quieter).toBeLessThan(-6);
+    expect(quieter).toBeGreaterThan(-10);
+    expect(loudness()).toEqual(work);
+    // Die Stille nach dem Absenken bleibt trotzdem viel leiser.
+    const atWork = noise();
+    stage.concentrate(false);
+    expect(noise()).toBeCloseTo(sea, 5);
+    stage.surround(HARBOR, mixAt({ share: null, since: 5 }));
+    expect(noise()).toBeLessThan(atWork / 2);
+  });
+
   it("geht die Luft aus, macht alles andere Platz, am meisten die Umgebung", () => {
     const { device, stage, play } = setUp();
     const [heart] = play("heart", { direct: "world" });

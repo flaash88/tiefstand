@@ -53,6 +53,29 @@ describe("Schmieden klingt", () => {
     expect(Math.max(...f.heard.map(({ pitch }) => pitch))).toBe(2);
   });
 
+  it("ganz bei der Sache ist nur, wer selbst schmiedet, bis das fertige Stück zu hören war", () => {
+    const f = forge();
+    const isBusy = () => f.ears.isAbsorbed("a");
+    expect(isBusy()).toBe(false);
+    // Auch nach dem Laden mittendrin, da beginnt nichts neu.
+    f.wait(0.5, heating);
+    expect([isBusy(), f.ears.isAbsorbed("b")]).toEqual([true, false]);
+    f.emit("workFinished", { player: "a", isFine: true });
+    f.patch("a", { handiwork: null });
+    f.wait(SHOWN_AFTER - 0.1);
+    expect([isBusy(), f.names().includes("smith-fine")]).toEqual([true, false]);
+    f.wait(0.2);
+    expect([isBusy(), f.names().includes("smith-fine")]).toEqual([false, true]);
+  });
+
+  it("wer aufhört, hört das Meer wieder", () => {
+    const f = forge();
+    f.emit("workStarted", { player: "a", placed: "e" });
+    f.wait(0.5, heating);
+    f.emit("workStopped", { player: "a" });
+    expect(f.ears.isAbsorbed("a")).toBe(false);
+  });
+
   it("zu früh klingt anders als zu spät", () => {
     const f = forge();
     f.strike("early");
