@@ -418,6 +418,16 @@ describe("Was sich beim Absenken ändert", () => {
     expect(changes({ "algae-fiber": 3 })[0]?.tool?.have).toBe(3);
   });
 
+  it("zählt auch, was daheim in einer Truhe liegt", () => {
+    if (!gate) throw new Error("keine Schleuse");
+    const game = createSoloSession(reef, { seed: 1 });
+    const toolWith = (counts: Record<string, number>) => {
+      const placed: GameState["placed"] = [{ id: "t", kind: "storage", item: "chest", x: 52, y: 7, inventory: { counts } }];
+      return loweringChanges({ content: game.content, localPlayer: game.localPlayer, state: { ...game.state, placed } }, gate)[0]?.tool;
+    };
+    expect([toolWith({ "algae-fiber": 1 })?.have, toolWith({ "air-pouch": 1 })]).toEqual([1, null]);
+  });
+
   it("fragt nicht nach Material für ein Werkzeug, das man schon hat", () => {
     expect(changes({ "air-pouch": 1 })[0]).toEqual({ item: "algae-fiber", change: "gone", tool: null });
   });

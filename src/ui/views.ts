@@ -320,19 +320,21 @@ function forecast(content: GameContent, state: GameState, { id, lowersToY: toY }
 /** Was vertrocknet und was dazukommt, wenn diese Schleuse aufgeht, und ob das Material für ein Werkzeug noch fehlt. */
 export function loweringChanges(game: Pick<GameHandle, "content" | "state" | "localPlayer">, sluice: Pick<SluiceObject, "id" | "lowersToY">): LoweringChange[] {
   const { content, state } = game;
-  const { inventory } = ownPlayer(game);
+  const own = ownPlayer(game).inventory;
+  // Was daheim in einer Truhe liegt, fehlt auch nicht.
+  const has = (item: ItemId) => (state.placed ?? []).reduce((sum, thing) => sum + (thing.kind === "storage" ? countOf(thing.inventory, item) : 0), countOf(own, item));
   const toolFor = (item: ItemId): LoweringChange["tool"] => {
     for (const { result, cost } of content.recipes) {
       // Auch das Seil der Lufttasche braucht Fasern. Bereits fertige Teile nicht doppelt zählen.
       const need = cost.reduce((sum, part) => {
         if (part.item === item) return sum + part.count;
-        const missing = part.count - countOf(inventory, part.item);
+        const missing = part.count - has(part.item);
         const recipe = content.recipes.find(r => r.result.item === part.item);
         const raw = recipe?.cost.find(c => c.item === item);
         return recipe && raw && missing > 0 ? sum + Math.ceil(missing / recipe.result.count) * raw.count : sum;
       }, 0);
       const isTool = content.items.some(({ id, kind }) => id === result.item && kind === "tool");
-      if (need && isTool && countOf(inventory, result.item) === 0) return { item: result.item, need, have: countOf(inventory, item) };
+      if (need && isTool && has(result.item) === 0) return { item: result.item, need, have: has(item) };
     }
     return null;
   };
