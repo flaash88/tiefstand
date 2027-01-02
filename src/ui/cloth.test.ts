@@ -3,7 +3,7 @@ import type { PixelImage } from "../contracts";
 import { drawItem } from "../art/icons";
 import { contrast, luminance } from "../art/landscape/testScene";
 import { loadWorld } from "../engine/content";
-import { COLUMNS, dotFor, drawCloth, drawWood, FIGURE, heightOf, pocketAt, rowsFor, widthOf, POCKET } from "./cloth";
+import { columnsFor, COLUMNS, dotFor, drawCloth, drawWood, FIGURE, heightOf, pocketAt, rowsFor, widthOf, POCKET } from "./cloth";
 
 const SLOTS = 24;
 /** So viel heller oder dunkler muss sein, was sich abhebt. Wie bei der Kante, auf der man steht. */
@@ -49,13 +49,25 @@ describe("Fächer im Segeltuch und in der Truhe", () => {
 });
 
 describe("Größe des Tuchs", () => {
-  const top = (width: number, height: number, zoom = 1, density = 1) => {
-    const [columns, rows] = [widthOf(FIGURE), heightOf(rowsFor(SLOTS))];
+  const top = (width: number, height: number, zoom = 1, density = 1, slots = SLOTS) => {
+    const [columns, rows] = [widthOf(slots, FIGURE), heightOf(rowsFor(slots))];
     const dot = dotFor(columns, rows, { width, height, density, zoom }) / density;
     return { dot, top: height - 70 * zoom - rows * dot, width: columns * dot };
   };
-  it("hat für jede Reihe acht Fächer", () => {
-    expect([rowsFor(24), rowsFor(32), rowsFor(33), COLUMNS]).toEqual([3, 4, 5, 8]);
+  it("hat acht Fächer je Reihe und höchstens vier Reihen, danach wird es breiter", () => {
+    expect([8, 24, 32, 33, 40, 48].map((slots) => [columnsFor(slots), rowsFor(slots)])).toEqual([[COLUMNS, 1], [8, 3], [8, 4], [9, 4], [10, 4], [12, 4]]);
+  });
+  it("legt auch im breiten Tuch kein Fach über den Rand", () => {
+    for (const slots of [24, 32, 40]) {
+      const { x, y } = pocketAt(slots - 1, FIGURE, columnsFor(slots));
+      expect(x + POCKET).toBeLessThan(widthOf(slots, FIGURE));
+      expect(y + POCKET).toBeLessThan(heightOf(rowsFor(slots)));
+    }
+  });
+  it.each([32, 40])("bleibt mit %i Fächern auf 1280 × 800 unter der halben Höhe und lässt Platz für den Anhänger", (slots) => {
+    const roll = top(1280, 800, 1, 1, slots);
+    expect(roll.top).toBeGreaterThanOrEqual(400);
+    expect(1280 - roll.width).toBeGreaterThan(222 + 16);
   });
   it.each([[1280, 800], [1366, 768], [1920, 1080], [2560, 1440], [3440, 1440]])("lässt bei %i × %i die Mitte frei, dort steht die Figur", (width, height) => {
     const roll = top(width, height);

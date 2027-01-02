@@ -432,7 +432,7 @@ Das meiste baut man ab. Je Stufe verlangt mindestens ein Stoff einen eigenen Han
 Was hier steht, geht vor, falls eine Regel weiter unten noch von der unbegrenzten Tasche ausgeht.
 
 
-- **C öffnet ein Fenster mit zwei Reitern:** Tasche und Craften. Die Tasche ist ein Segeltuch, das sich unter der Figur ausrollt, mit einem Fach je Platz. In der Welt bleibt die Figur zu sehen. Wer nach einer Gruppe wie „Bauteile“ sucht, sieht sie eingefärbt. Der Anhänger am Tuch zeigt Beschreibung, Werte und wofür man das gewählte Ding braucht.
+- **C öffnet ein Fenster mit zwei Reitern:** Tasche und Craften. Die Tasche ist ein Segeltuch, das sich unter der Figur ausrollt, mit einem Fach je Platz. In der Welt bleibt die Figur zu sehen: Das Tuch hat höchstens vier Reihen und wird ab der Rückentrage breiter statt höher. Steht die Figur tiefer im Bild, hängt es oben. Wer nach einer Gruppe wie „Bauteile“ sucht, sieht sie eingefärbt. Der Anhänger am Tuch zeigt Beschreibung, Werte und wofür man das gewählte Ding braucht.
 - **Was nur in etwas anderem steckt, ist Material,** auch wenn man es craftet, etwa die Halterung für die Schleuse. Bauteile sind nur Dinge, die man hinstellt.
 - **Sechs Plätze um die Figur,** von Anfang an sichtbar und leer: Kopf, Brust, Beine und Füße, dazu Luft und Licht. Was wohin gehört, steht in Abschnitt 9 unter „Rüstung“.
   - *Ein Klick auf einen Platz* zeigt, was hineinpasst: zuerst, was man trägt, dann, was in der Tasche liegt, dann, was man craften könnte und was dafür fehlt. Was man noch nicht kennt, steht als „Noch unbekannt“ da.
