@@ -46,7 +46,7 @@ add("Prallkeil", advanced, "Splitter", { Splitter: 1, Kalk: 2 });
 add("Mörtel", bench, "Kalkspat", { Kalkspat: 1, Kalk: 1, Salz: 1 });
 add("Beschlag", forge, forge, { Kalkspat: 1, Blech: 1 });
 add("Herdwand", forge, forge, { Mörtel: 1, Brett: 1 });
-add("Sockel", forge, forge, { Mörtel: 1, Koralle: 1 });
+add("Sockel", forge, forge, { Mörtel: 1, Koralle: 1, Kalkspat: 1 });
 add("Schaukasten", bench, "Bauplan", { Mörtel: 1, Beschlag: 1, Brett: 2 });
 
 // Bau im Haus, Ausbau, Reparatur und Verbesserungen sind keine neuen Rezepte.
@@ -82,14 +82,29 @@ const route = [
   [20, "Rippe", { Kalk: 2 }, "Schleuse"],
   [23, "Trockener Osten", { Salz: 1, Kalk: 3, Blech: 3, Koralle: 2 }, "Brett", "Brett", "Blechplatte", advanced],
   [26, "Salzbank", { Salz: 1, Kalk: 3, Blech: 2 }, "Blechplatte", "Blechplatte", forge],
-  [30, "Oberer Stollen", { Kalkspat: 2, Splitter: 1 }, "Beschlag", "Bootshaken+"],
+  [30, "Oberer Stollen und Ostigel", { Kalkspat: 2, Splitter: 1 }, "Beschlag", "Bootshaken+"],
   [33, "Zweiter Gang", { Kalkspat: 2, Salz: 1, Kalk: 3, Holz: 3 }, "Mörtel", "Brett", "Brett"],
   [37, "Unterwasserbogen", { Kalkspat: 2, Bauplan: 1 }, "Beschlag", "Schaukasten"],
-  [41, "Westhang", { Schere: 1, Faser: 3, Holz: 2, Blech: 2 }, "Seil", "Blechplatte", "Blechplatte", "Harpune"],
-  [45, "Rückweg", { Blech: 2, Splitter: 1 }, "Beschlag", "Harpune+", "Prallkeil"],
+  [41, "Ostkrabbe", { Schere: 1, Faser: 3, Holz: 2, Blech: 2 }, "Seil", "Blechplatte", "Blechplatte", "Harpune"],
+  [45, "Rückweg über den Ostigel", { Blech: 2, Splitter: 1 }, "Beschlag", "Harpune+", "Prallkeil"],
 ];
 const essentials = new Set(["Leiter", "Steg", "Spitzhacke", "Blechplatte", "Bootshaken", "Halterung", "Schleuse"]);
 const checkpoints = [10, 20, 30, 45];
+// Aufgestellte Truhe und Möbel, getragene Kleidung und Schleusenteile bleiben draußen.
+// Sonst alles mitnehmen, auch die Lufttasche. Keine Einlagerung unterstellt.
+function slots(stock) {
+  const outside = new Set(["Truhe", "Schaukasten", "Seesack", "Gürtellaterne", "Schleuse", "Halterung"]);
+  const single = new Set(["Spitzhacke", "Bootshaken", "Harpune", "Lufttasche", "Prallkeil"]);
+  let used = 0;
+  for (const [name, count] of stock) {
+    if (outside.has(name)) continue;
+    const size = single.has(name.replace(/\+$/, "")) ? 1 : name === "Algensuppe" ? 10 : 20;
+    used += Math.ceil(count / size);
+  }
+  const capacity = stock.has("Seesack") ? 32 : 24;
+  assert(used <= capacity);
+  return used + "/" + capacity;
+}
 function run(short) {
   const stock = new Map(), known = new Set(), stations = new Set([bench]);
   const seen = new Set();
@@ -131,8 +146,9 @@ function run(short) {
       if (name.endsWith("+")) stock.delete(name.slice(0, -1));
       receive({ [name]: recipe?.amount ?? 1 });
     }
+    const occupied = slots(stock);
     if (checkpoints.includes(minute))
-      report(minute, short ? "Direktweg" : place, [...stations].join(", "), [...stock].filter(([,n]) => n).map(([k,n]) => n + "×" + k).join(" "));
+      report(minute, occupied, short ? "Direktweg" : place, [...stations].join(", "), [...stock].filter(([,n]) => n).map(([k,n]) => n + "×" + k).join(" "));
   }
   assert(stock.has("Schleuse"));
   if (!short) {

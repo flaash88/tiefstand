@@ -35,7 +35,7 @@ Die Minute sagt, wann man das Stück ungefähr machen kann. Bei Alternativen rei
 11. **Beschlag** · 30, an der ersten Esse gelernt. 1 Kalkspat und 1 Blech verstärken Werkzeug und Waffen.
 12. **Mörtel** · 33, Werkbank 1 nach dem ersten Kalkspat. 1 Kalkspat, 1 Kalk und 1 Salz binden die steinernen Möbel.
 13. **Herdwand** · 33, an der ersten Esse gelernt. 1 Mörtel und 1 Brett rahmen die Feuerstelle optisch ein.
-14. **Sockel** · 35, an der ersten Esse gelernt. 1 Mörtel und 1 Korallenbruch ergeben einen farbigen Fuß für die Werkstattecke.
+14. **Sockel** · 35, an der ersten Esse gelernt. 1 Mörtel, 1 Korallenbruch und 1 Kalkspat ergeben einen hellen Fuß für die Werkstatt im Hafen.
 15. **Schaukasten** · 37, Werkbank 1 nach dem Bauplan im unteren Bogen. 1 Mörtel, 1 Beschlag und 2 Bretter bringen das Adermuster als Wandbild ins Haus.
 
 ## Was die bekannten Dinge kosten
@@ -75,16 +75,21 @@ Werkbank und Esse je zwei Felder breit, acht Felder Reichweite. Links neben der 
 - Holz im Hafen 3, im Osten 4, am Kielbogen weiter 3.
 - Blech West 2, Ost 3. Tuch West 3, Ost 3, Lotnische 2. Salz bei Veit 1.
 - Zusätzliche kleine Funde am Ufer, an den Seitenwegen und auf den trockenen Bänken. Pro Stelle höchstens 4 Holz, 3 Kalk, 3 Blech, 3 Fasern, 3 Tuch oder ein Stück Salz, Korallenbruch oder Kalkspat. Zwei Steine in einem Gang liegen an zwei Adern.
-- Für einmal alles einschließlich Ausbau und Schleuse braucht man 33 Holz, 34 Kalk, 20 Blech, 21 Fasern, 14 Tuch, 5 Korallenbruch, 6 Salz, 8 Kalkspat, 2 Scheren und 4 Splitter. Für den Bau abseits des Weges zusätzliche Vorräte einplanen, ohne auf Nachwachsen zu warten.
+- Für einmal alles einschließlich Ausbau und Schleuse braucht man 33 Holz, 34 Kalk, 20 Blech, 21 Fasern, 14 Tuch, 5 Korallenbruch, 6 Salz, 9 Kalkspat, 2 Scheren und 4 Splitter. Für den Bau abseits des Weges zusätzliche Vorräte einplanen, ohne auf Nachwachsen zu warten.
+
+Die Beute stammt aus dem Osten. Für den ersten Beschlag führt der Weg vom Stollen zum Igel bei x 99, für die Harpune zur Krabbe bei x 71. Der zweite Splitter kommt auf dem Rückweg vom Igel oder als Bonus der Krabbe. Für K24 gelten zusätzlich die Mindestmengen aus Abschnitt 8, auch zu zweit. Die sechs Adern am Probeweg sind nur ein Teil davon.
 
 **Kalkhöhlen · von oben nach unten**
 
 - Zwei Mündungen in der Mitte unter dem bisherigen Boden, etwa bei x 40 und 65. Der Westweg führt direkt zur ersten Ader, der Ostweg dient auch als Rückweg. Keine bestehende Stelle verschieben.
 - Oberer Quergang auf Höhe 27–30, vier helle Adern auf dunklem Fels. Vorher mit Lufttasche und Licht erreichbar, nachher trockener Platz für die eigene Werkbank.
-- Ab Zeile 31 bleibt Wasser. Zwei Schächte verbinden den Gang mit dem neuen Kartenteil ab Zeile 39. Unten im Bogen vier weitere Adern und der Bauplan am Umkehrpunkt. Nur die Adern brechen. Die Ausgänge bleiben frei.
+- Ab Zeile 31 bleibt Wasser. Zwei Schächte verbinden den Gang mit dem neuen Kartenteil ab Zeile 39. Unten im Bogen mindestens fünf weitere Adern und der Bauplan am Umkehrpunkt. Nur die Adern brechen. Die Ausgänge bleiben frei.
+- Ein dauerhafter Abfluss führt auf Höhe 34 nach Westen ins offene Meer. Ohne ihn staut sich ein Restsee bis zu den Mündungen. K24 prüft am echten Pegelwechsel, dass der Quergang trocken wird, die Schächte ab Zeile 31 nass bleiben und man oben bauen kann.
 - Licht zeigt den Weg, kein unsichtbares Schloss. Mit Umweg und Abbau mindestens acht Sekunden Luft bis zum Auftauchen lassen. Die Strecke wird auf der Karte nachgerechnet.
 
 **Tasche** · Material und Bauteile bis 20, Essen bis 10, Werkzeug, Waffen, Hilfsmittel und Kleidung einzeln. Die sechs Körperplätze und wichtige Aufgabenstücke zählen nicht. Seesack und Laterne sieht man an der Figur. Ziel ist eine volle kleine Tasche nach einem langen Ausflug um Minute 20. Wer gleich einlagert, hat länger Platz. Alte Spielstände behalten Ausrüstung und Wissen, Überhang kommt in eine Hafentruhe.
+
+**Der Seesack kommt noch zu früh.** Bei Minute 10, 20, 30 und 45 belegt die Runde 9, 10, 11 und 13 Fächer, selbst ohne Einlagern. Dabei stehen Truhe und Schaukasten, die Lufttasche ist im Gepäck. K24 prüft die Fundverteilung für einen langen Ausflug vor der Rückkehr. Der Seesack ist auf diesem Weg freiwillig.
 
 ## Runde 2 als Vorschlag
 
@@ -100,4 +105,4 @@ Dann zieht sich der Weg zur Schleuse bis etwa Minute 60. Bis Minute 10 Grundwerk
 
 ## Nachrechnen
 
-`node tools/fahrplan.mjs` rechnet beide Wege aus leerem Bestand. Die Ausgabe zählt Gebautes und Lager zusammen, auch gesetzte Stücke. Jede Zeile im Weg fasst mehrere einzelne Funde zusammen. Der Test prüft Preise, Werkplätze und Rezeptzugänge. Er misst weder Laufzeiten noch Taschenbelegung. Das folgt mit K26.
+`node tools/fahrplan.mjs` rechnet beide Wege aus leerem Bestand. Die Ausgabe zählt Gebautes und Lager zusammen, auch gesetzte Stücke. Jede Zeile im Weg fasst mehrere einzelne Funde zusammen. Der Test prüft Preise, Werkplätze und Rezeptzugänge. Er zählt belegte Fächer an jedem Halt. Echte Laufzeiten und Packverhalten misst K26.
