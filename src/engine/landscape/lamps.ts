@@ -3,7 +3,7 @@ import type { World } from "../../core/world";
 import type { TileArea } from "../TileLayer";
 
 /** Weiter leuchtet nichts, egal was in den Inhalten steht. So weit ringsum muss gesucht werden, was noch ins Bild scheint. */
-const FARTHEST = 12;
+export const FARTHEST = 12;
 /** So viel vom Licht davor bekommt die Oberfläche einer Wand ab. */
 const ON_WALLS = 0.6;
 
@@ -89,31 +89,73 @@ export function shareOf(light: LampLight, all: readonly LampLight[]): number {
   return sum > 0 ? 1 / sum : 1;
 }
 
+/** So hell ist es an dieser Stelle, von 0 bis 1. `x` und `y` in Feldern, die Mitte eines Felds liegt bei einem halben. */
+export function brightnessAt({ left, top, size, values }: LampLight, x: number, y: number): number {
+  const [fromLeft, fromTop] = [x - 0.5 - left, y - 0.5 - top];
+  const [column, row] = [Math.floor(fromLeft), Math.floor(fromTop)];
+  const [along, down] = [fromLeft - column, fromTop - row];
+  const at = (dx: number, dy: number) => {
+    const isInside = column + dx >= 0 && row + dy >= 0 && column + dx < size && row + dy < size;
+    return isInside ? (values[(row + dy) * size + column + dx] ?? 0) : 0;
+  };
+  return (at(0, 0) * (1 - along) + at(1, 0) * along) * (1 - down) + (at(0, 1) * (1 - along) + at(1, 1) * along) * down;
+}
+
+/**
+ * So viel ihrer Helligkeit behält eine Lampe an der Figur. `standing`: wie hell es dort schon durch feste Lampen ist. `carried`:
+ * dasselbe durch andere Figuren. Die festen behalten ihr Licht, sonst flackerten sie, sobald jemand vorbeigeht.
+ */
+export const carriedShare = (standing: number, carried: number): number => Math.max(0, 1 - standing) / (1 + carried);
+
+/** So stark kommt der warme Schein dazu: in der Sonne kaum, nachts und in Höhlen deutlich. */
+const GLOW = { bright: 0.12, dark: 0.4 };
+/** So viel nimmt eine Lampe der Nacht weg. Ganz hell wie am Tag wird es nicht. */
+const OPENING = 0.82;
+/** Die Flamme atmet ein wenig. */
+const BREATH = 0.05;
+const BREATH_SECONDS = 3.4;
+
+/** Wie ihr Bild gerade deckt: als Schein auf der Welt und als Loch im Schleier. `dark`: wie dunkel es ohne sie wäre. */
+export function lampAlpha(dark: number, share: number, seconds: number, phase: number, isCalm: boolean): { readonly glow: number; readonly hole: number } {
+  const strength = share * (isCalm ? 1 : 1 + BREATH * Math.sin((seconds / BREATH_SECONDS + phase) * 2 * Math.PI));
+  return { glow: (GLOW.bright + (GLOW.dark - GLOW.bright) * dark) * strength, hole: OPENING * dark * strength };
+}
+
 /** Abstufungen im Bild. Dazwischen wird gepunktet, wie überall. */
 const STEPS = 8;
 const DITHER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 
-/** Bernsteinfarbener Schein. Die Deckkraft ist die Helligkeit, zwischen den Mitten der Felder geht sie weich über. */
-export function drawLampLight({ size, values }: LampLight): PixelImage {
+/**
+ * Bernsteinfarbener Schein. Die Deckkraft ist die Helligkeit, zwischen den Mitten der Felder geht sie weich über. `into`: ein
+ * gleich großes Bild, das übermalt wird. Das Licht an der Figur entsteht in jedem Bild neu, da soll kein Abfall liegen bleiben.
+ */
+export function drawLampLight({ size, values }: LampLight, into?: PixelImage): PixelImage {
   const width = size * TILE_SIZE;
-  const data = new Uint8ClampedArray(width * width * 4);
-  const valueAt = (column: number, row: number) => (column < 0 || row < 0 || column >= size || row >= size ? 0 : (values[row * size + column] ?? 0));
+  const data = into?.data ?? new Uint8ClampedArray(width * width * 4);
+  /** Eine Zeile Helligkeit, je Feld, mit einem dunklen Feld davor und dahinter. */
+  const line = new Float32Array(size + 2);
   for (let y = 0; y < width; y++) {
     const fromTop = (y + 0.5) / TILE_SIZE - 0.5;
     const row = Math.floor(fromTop);
     const down = fromTop - row;
+    for (let column = 0; column < size; column++) {
+      const above = row < 0 ? 0 : (values[row * size + column] ?? 0);
+      const below = row + 1 >= size ? 0 : (values[(row + 1) * size + column] ?? 0);
+      line[column + 1] = above * (1 - down) + below * down;
+    }
     for (let x = 0; x < width; x++) {
-      const fromLeft = (x + 0.5) / TILE_SIZE - 0.5;
+      const fromLeft = (x + 0.5) / TILE_SIZE + 0.5;
       const column = Math.floor(fromLeft);
       const along = fromLeft - column;
-      const light =
-        (valueAt(column, row) * (1 - along) + valueAt(column + 1, row) * along) * (1 - down) +
-        (valueAt(column, row + 1) * (1 - along) + valueAt(column + 1, row + 1) * along) * down;
-      if (light <= 0) continue;
+      const light = (line[column] ?? 0) * (1 - along) + (line[column + 1] ?? 0) * along;
       const threshold = ((DITHER[(y % 4) * 4 + (x % 4)] ?? 0) + 0.5) / DITHER.length;
-      const level = Math.min(STEPS, Math.floor(light * STEPS + threshold));
-      data.set([255, 176, 72, (level / STEPS) * 255], (y * width + x) * 4);
+      const level = light <= 0 ? 0 : Math.min(STEPS, Math.floor(light * STEPS + threshold));
+      const at = (y * width + x) * 4;
+      data[at] = 255;
+      data[at + 1] = 176;
+      data[at + 2] = 72;
+      data[at + 3] = (level / STEPS) * 255;
     }
   }
-  return { width, height: width, data };
+  return into ?? { width, height: width, data };
 }

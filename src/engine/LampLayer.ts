@@ -2,19 +2,11 @@ import * as Phaser from "phaser";
 import { TILE_SIZE, type GameState } from "../contracts";
 import type { World } from "../core/world";
 import { DEPTH } from "./depth";
-import { drawLampLight, lampsIn, shareOf, spreadLamp, shinesInto, type Lamp, type LampLight } from "./landscape/lamps";
+import { brightnessAt, drawLampLight, lampAlpha, lampsIn, shareOf, spreadLamp, shinesInto, type Lamp, type LampLight } from "./landscape/lamps";
 import { lightIn } from "./landscape/light";
 import type { Stage } from "./Stage";
 import { addTexture } from "./textures";
 import type { TileArea } from "./TileLayer";
-
-/** So stark kommt der warme Schein dazu: in der Sonne kaum, nachts und in Höhlen deutlich. */
-const GLOW = { bright: 0.12, dark: 0.4 };
-/** So viel nimmt eine Laterne der Nacht weg. Ganz hell wie am Tag wird es nicht. */
-const OPENING = 0.82;
-/** Die Flamme atmet ein wenig. */
-const BREATH = 0.05;
-const BREATH_SECONDS = 3.4;
 
 interface Shown {
   readonly texture: string;
@@ -52,11 +44,16 @@ export class LampLayer {
       this.drawnChanges = tileChanges;
     }
     for (const { glow, hole, phase, gloom, share } of this.shown.values()) {
-      const strength = share * (this.isCalm() ? 1 : 1 + BREATH * Math.sin((seconds / BREATH_SECONDS + phase) * 2 * Math.PI));
       const dark = Math.max(night, gloom);
-      glow.setAlpha((GLOW.bright + (GLOW.dark - GLOW.bright) * dark) * strength);
-      hole?.setAlpha(OPENING * dark * strength).setVisible(dark > 0);
+      const alpha = lampAlpha(dark, share, seconds, phase, this.isCalm());
+      glow.setAlpha(alpha.glow);
+      hole?.setAlpha(alpha.hole).setVisible(dark > 0);
     }
+  }
+
+  /** Wie hell es an dieser Stelle durch diese Lampen ist. In Feldern. */
+  brightnessAt(x: number, y: number): number {
+    return [...this.shown.values()].reduce((sum, { light, share }) => sum + share * brightnessAt(light, x, y), 0);
   }
 
   private find(area: TileArea, world: World, others: readonly Lamp[], isRebuilt: boolean): void {
