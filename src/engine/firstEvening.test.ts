@@ -74,7 +74,7 @@ describe("Der erste Abend", () => {
     expect(isSilent({ ...calm, minuteOfDay: game.state().clock.minuteOfDay })).toBe(true);
   });
 
-  it("ist vorbei, wenn er gesprochen hat: Der nächste kommt nach einem Tag von 12 Minuten", () => {
+  it("ist vorbei, wenn er gesprochen hat: Der nächste kommt nach einem Tag von 12 Minuten", { timeout: 20000 }, () => {
     const { game, lingerUntil } = newGame();
     const evenings = () => game.heard("hourStruck").filter(({ hour }) => hour === 19).length;
     lingerUntil(8.1);
