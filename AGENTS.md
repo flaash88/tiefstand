@@ -30,10 +30,11 @@ Dein Startauftrag nennt deinen Namen. Fehlt er, frag Daniel, bevor du etwas änd
    - Beides steht in der PR-Beschreibung unter „Verträge“, damit es die anderen sehen.
 5. Nimm nur Aufgaben aus `AUFGABEN.md`, die deinen Namen tragen und deren Voraussetzungen in `main` sind.
 6. Kodo prüft PRs von Ferdl und Mira. Ferdl prüft PRs von Kodo. Das Review kommt als Kommentar und beginnt mit `Review von <Name>:`.
-   **Vertretung:** Sagt Daniel, dass jemand am Limit ist, gilt bis zu dessen Rückkehr ohne weitere Erlaubnis:
+   **Vertretung:** Sie gilt bis zur Rückkehr und ohne weitere Erlaubnis, wenn Daniel sagt, dass jemand am Limit ist, **oder von selbst:** Ein fertiger PR wartet seit zwei Stunden auf seine Prüfung, und vom Prüfer kam in dieser Zeit weder Review noch Commit noch Meldung in Issue #222 (Daniel, 2.1.2027).
    - Fehlt Kodo, prüft Ferdl die PRs von Mira und Mira (Fenster-Chat) die von Ferdl.
    - Fehlt Mira, prüft Kodo wie sonst. Fehlt Ferdl, prüft Mira (Fenster-Chat) die PRs von Kodo.
    - Ist nur einer übrig, prüft der Planer (der Chat, der die Planungs-PRs schreibt). Er merged nur nach Daniels Ja.
+   - Wer einspringt, schreibt zuerst „<Name> prüft in Vertretung“ in den PR, damit nicht zwei zugleich prüfen. Wer zurückkommt, liest das vor seiner ersten Prüfung und lässt diesen PR aus.
    - Wer vertritt, schreibt das ins Review. Niemand prüft oder merged den eigenen PR, und was Daniel entscheidet, bleibt bei Daniel. Was in Vertretung gemergt wurde, wird später nicht noch einmal geprüft.
 7. **Der Prüfer merged selbst**, wenn das CI grün ist, sein Review keine offenen Punkte hat und der Branch auf dem Stand von `main` ist. **Ausnahme:** Kamen in `main` seit dem letzten Abgleich nur Dokumente dazu (`.md`-Dateien und `docs/`) und gibt es keinen Konflikt, darf er ohne neuen Abgleich mergen. Niemand merged seinen eigenen PR. Kommen nach dem Review neue Commits dazu, wird neu geprüft. **Fehlt nur der Abgleich, holt der Prüfer `main` selbst in den Branch**, wenn es keinen Konflikt gibt. Danach genügen ein Blick auf den Abgleich und grünes CI. Bei einem Konflikt macht es der Besitzer. Fehlt dem Prüfer das Recht zu mergen, schreibt er das in den PR.
    **Daniel entscheidet vor dem Merge** bei: Miras Stilprobe (M2), Änderungen an `KONZEPT.md`, `STORY.md` oder diesen Regeln, größere Änderungen am Spielbuch (Zahlen abstimmen darf Kodo selbst), neuen laufenden Kosten oder Diensten. Prototyp und Koop gibt er nach dem Testen frei. Solche PRs beginnen mit „Daniel entscheidet:“ und einer klaren Frage.
