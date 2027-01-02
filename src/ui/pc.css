@@ -101,6 +101,11 @@ html[data-cursor="none"] { cursor: none; }
 .learned strong { font: 400 var(--t2)/1 var(--pixel); }
 .learned ul { display: grid; gap: 4px; margin: 7px 0 0; padding: 0; list-style: none; }
 .learned li { display: grid; grid-template-columns: 24px minmax(0, 1fr); align-items: center; gap: 9px; font-size: 14px; font-weight: 600; }
+#ui .learned p { margin: 7px 0 0; font-size: 13.5px; line-height: 1.35; }
+#ui .learned p:not(.hidden) + ul { margin-top: 10px; }
+.learned li:has(small) { grid-template-columns: 24px minmax(0, 1fr) auto; }
+.learned small { font-size: 13px; color: #5d4a2c; }
+.learned li.more { display: block; color: #5d4a2c; }
 .learned.arrives { animation: arrives 0.28s ease-out; }
 @keyframes arrives { from { translate: 30px 0; opacity: 0; } }
 .pinned.done { animation: farewell 1.8s ease-in both; }

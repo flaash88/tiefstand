@@ -3,7 +3,7 @@ import { drawItem } from "../art/icons";
 import { drawStationPicture } from "../art/things/stations";
 import { isLearned } from "../core/spoils";
 import texts from "../../content/texte/oberflaeche.json";
-import { benchDef, benchFor, levelIn, type Benches } from "./benches";
+import { benchDef, benchFor, growing, levelIn, type Benches } from "./benches";
 import { button, el, onTap, replay, setText, sizedArt as art } from "./dom";
 import type { Guide } from "./guide";
 import { fill, itemArt, partTitle } from "./sheet";
@@ -86,8 +86,8 @@ export function createBenchPane(game: GameHandle, guide: Guide, tooltip: Tooltip
   const hint = el("p", "hint");
   const node = el("section", "bench hidden", el("header", "", title, level), el("div", "grows", stages, el("div", "", about, opens)), el("div", "price", costs, go, hint));
 
-  function nextOf(id: StationId, { reach, standing }: Benches): Next {
-    const best = standing.get(id) ?? 0;
+  function nextOf(id: StationId, around: Benches): Next {
+    const best = around.standing.get(id) ?? 0;
     const movable = benchDef(content, id);
     const player = crafterOf(game);
     if (best === 0) {
@@ -97,7 +97,7 @@ export function createBenchPane(game: GameHandle, guide: Guide, tooltip: Tooltip
       if (!recipe) return { kind: "done" };
       return guide.unveiled().content.recipes.some((known) => known.id === recipe.id) ? { kind: "make", recipe: recipe.id } : { kind: "learn", way: wayOf(recipe) };
     }
-    const near = reach.find((bench) => bench.station === id);
+    const near = growing(around, id);
     const now = near?.level ?? best;
     const cost = movable?.bench.upgrades[now - 1]?.cost;
     return cost ? { kind: "upgrade", cost: costView(cost, player), level: now + 1, placed: near?.placed ?? null } : { kind: "done" };
@@ -107,10 +107,10 @@ export function createBenchPane(game: GameHandle, guide: Guide, tooltip: Tooltip
   const isListed = ({ id }: RecipeDef) => guide.unveiled().content.recipes.some((known) => known.id === id);
   /** Darf man diesen Stoff schon beim Namen nennen? */
   const isNamed = (item: ItemId) => guide.unveiled().isKnown(item) || guide.unveiled().content.recipes.some(({ cost }) => cost.some((part) => part.item === item));
-  /** Was diese Stufe öffnet. Wofür noch ein Stoff fehlt oder was man anders lernt, bleibt ein Schattenriss. */
+  /** Was diese Stufe öffnet. Wofür noch ein Stoff fehlt oder was man anders lernt, bleibt ein Schattenriss. Zählt schon eine bessere von daheim, kommt nichts dazu. */
   const openedBy = (id: StationId, target: number) =>
     content.recipes
-      .filter((recipe) => benchFor(recipe) === id && (recipe.level ?? 1) === target && (!recipe.lesson || isLearned(content, game.state, recipe.lesson)))
+      .filter((recipe) => !(benches && levelIn(benches, id) >= target) && benchFor(recipe) === id && (recipe.level ?? 1) === target && (!recipe.lesson || isLearned(content, game.state, recipe.lesson)))
       .slice(0, MOST)
       .map((recipe) => ({ item: recipe.result.item, isDark: !isListed(recipe) && (recipe.learnedBy?.by !== "station" || guide.unveiled().isDark(recipe)) }));
 
@@ -153,7 +153,7 @@ export function createBenchPane(game: GameHandle, guide: Guide, tooltip: Tooltip
     const id = station;
     const next = nextOf(id, benches);
     const best = benches.standing.get(id) ?? 0;
-    const now = levelIn(benches, id) || best;
+    const now = growing(benches, id)?.level ?? best;
     const most = 1 + (benchDef(content, id)?.bench.upgrades.length ?? 0);
     const text = placeText(id);
     node.classList.toggle("grown-up", next.kind === "done");
