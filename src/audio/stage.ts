@@ -53,6 +53,8 @@ export interface Stage {
   giveWay(to: Urgent | null): void;
   /** Dämpft nur die Welt, zum Beispiel in der Pause. */
   hush(share: number): void;
+  /** Ganz bei der Arbeit vor sich: Meer und Wind treten zurück. Danach kommen sie langsam wieder. */
+  concentrate(isBusy: boolean): void;
 }
 
 /** Was Vorrang vor allem Übrigen hat, siehe `Rank` in crowd.ts: ein Angriff, der gleich kommt, die eigene Luft, dann eine Stimme. */
@@ -67,6 +69,11 @@ const FREE = { voice: 1, own: 1, foes: 1, music: 1, ambience: 1 };
 /** So schnell machen alle Platz, in Sekunden. Eine Warnung ist schon halb vorbei, bis das andere so weit wäre. */
 const MAKES_WAY: Readonly<Record<Urgent, number>> = { warning: 0.03, life: 0.2, voice: 0.2 };
 const COMES_BACK = 0.2;
+/** So viel bleibt bei der Arbeit von Meer und Wind: 8 dB weniger. Die Stille nach dem Absenken bleibt viel leiser. */
+export const FARAWAY = 0.4;
+/** So träge treten sie zurück und kommen wieder, in Sekunden. Gehen sie, rückt gerade das Bild heran. Kommen sie, klingt das fertige Stück noch nach. */
+const RECEDES = 0.4;
+const RETURNS = 1.3;
 /** So schnell verstummt, wer für etwas Wichtigeres Platz macht, in Sekunden. */
 const CUT = 0.03;
 
@@ -140,6 +147,8 @@ export function createStage(context: BaseAudioContext, loops: Loops, takes: Read
   const warnings = gain(1, world);
   const ambience = gain(1, air);
   const ground = gain(1, world);
+  /** Meer und Wind allein, siehe `concentrate`. */
+  const weather = gain(1, ambience);
   const busOf: Readonly<Record<Rank, GainNode>> = { warning: warnings, life: own, own, foe: foes, world: ambience };
   const radio = gain(1, channels.radio);
   const score = gain(1, channels.music);
@@ -167,7 +176,7 @@ export function createStage(context: BaseAudioContext, loops: Loops, takes: Read
 
   // Meer: unten Brandung, darüber Gischt, die mit jeder Welle kommt und geht.
   const wavesSide = context.createStereoPanner();
-  wavesSide.connect(ambience);
+  wavesSide.connect(weather);
   const waves = gain(0, wavesSide);
   const surge = gain(0.6 * LEVELS.waves, waves);
   sway(surge.gain, 0.45 * LEVELS.waves, 8.3, 5.1);
@@ -178,13 +187,13 @@ export function createStage(context: BaseAudioContext, loops: Loops, takes: Read
   loop(soft, filter("bandpass", 1500, 0.4, spray));
 
   // Wind: ein breites Band, dessen Tonhöhe wandert, und ein Pfeifen, das erst bei Sturm dazukommt.
-  const wind = gain(0, ambience);
+  const wind = gain(0, weather);
   const gust = gain(0.65 * LEVELS.wind, wind);
   sway(gust.gain, 0.35 * LEVELS.wind, 11.7, 4.3);
   const howl = filter("bandpass", 420, 0.9, gust);
   sway(howl.frequency, 170, 11.7, 6.9);
   loop(soft, howl);
-  const whistle = gain(0, ambience);
+  const whistle = gain(0, weather);
   const reed = filter("bandpass", 1050, 14, whistle);
   sway(reed.frequency, 330, 13.1, 5.7);
   loop(soft, reed);
@@ -226,6 +235,7 @@ export function createStage(context: BaseAudioContext, loops: Loops, takes: Read
   };
 
   let urgent: Urgent | null = null;
+  let wasBusy = false;
   let wasSubmerged = false;
 
   return {
@@ -325,5 +335,10 @@ export function createStage(context: BaseAudioContext, loops: Loops, takes: Read
       glide(score.gain, share.music, pace);
     },
     hush: (share) => glide(world.gain, share, 0.25),
+    concentrate(isBusy) {
+      if (isBusy === wasBusy) return;
+      wasBusy = isBusy;
+      glide(weather.gain, isBusy ? FARAWAY : 1, isBusy ? RECEDES : RETURNS);
+    },
   };
 }
