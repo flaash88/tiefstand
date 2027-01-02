@@ -199,6 +199,8 @@ describe("Inhaltsverweise", () => {
     const height = map.rows.length;
     expect(path).toBe(`${root}karten/${map.id}.json`);
     expect(map.startSurfaceY).toBeLessThan(height);
+    expect(map.startSurfaceY + (map.y ?? 0)).toBeGreaterThanOrEqual(0);
+    expect(map.objects.length).toBeGreaterThanOrEqual((map.y ?? 0) === 0 ? 1 : 0);
     for (const [sign, tile] of Object.entries(map.legend)) {
       expect(sign).toHaveLength(1);
       expect([" ", "."]).not.toContain(sign);
