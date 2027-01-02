@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import type { ItemPlace, PlacedState, SlotStack } from "../contracts";
+import type { ItemPlace, PlacedState, SlotStack, WorkTarget } from "../contracts";
 import { bagOf, forgeContent, FORGE, smithy } from "../core/testForge";
 import { gainsOf, factsOf } from "./facts";
-import { bestOf, commandFor, improved, itemOfWork, pieceAfter, pieceWords, pinnedAs, waysFor, withImprovements, type Listed } from "./improving";
+import { bestOf, commandFor, improved, itemOfWork, pieceAfter, pieceFrom, pieceUnder, pieceWords, pinnedAs, waysFor, withImprovements, type Listed } from "./improving";
 import { benchesFor } from "./benches";
 import { recipeView } from "./views";
 
@@ -121,11 +121,36 @@ describe("Was man davon sieht", () => {
   });
 
   it("nennt danach nur, was besser wurde", () => {
-    const g = yard(hook({ upgrades: 1 }));
-    const gains = gainsOf(content, g.player("a"), "hook", {});
+    const g = yard(hook());
+    const gains = gainsOf(content, g.player("a"), "hook", { upgrades: 1 }, {});
     expect(gains).toContain("Reichweite ▲ 1");
     expect(gains.some((gain) => gain.startsWith("Tempo"))).toBe(false);
-    expect(gainsOf(content, yard(hook()).player("a"), "hook", {})).toEqual([]);
+    expect(gainsOf(content, g.player("a"), "hook", {}, {})).toEqual([]);
+  });
+
+  it.each<[string, SlotStack["piece"], WorkTarget]>([
+    ["verbessert", undefined, { kind: "upgrade", upgrade: "hook-1", at: { at: "storage", storage: "truhe", slot: 0 } }],
+    ["nachgebessert", { upgrades: 2 }, { kind: "refine", item: "hook", at: { at: "storage", storage: "truhe", slot: 0 } }],
+  ])("nennt es auch richtig, wenn das Stück aus der Truhe kommt und dort %s wird", (_, piece, work) => {
+    const g = yard();
+    g.patch({ placed: [...(g.state().placed ?? []), chestWith(hook(piece))] });
+    g.command("a", { type: "startWork", work });
+    g.untilHot();
+    const before = pieceUnder(content, g.state(), g.player("a"), work);
+    expect(before).toEqual(piece ?? {});
+    g.finish();
+    const after = pieceFrom(content, work, before, true);
+    expect(g.state().placed?.find(({ id }) => id === "truhe")).toMatchObject({ inventory: { slots: [{ item: "hook", piece: after }, null, null, null] } });
+    const gains = gainsOf(content, g.player("a"), "hook", after, before);
+    expect(gains.length).toBeGreaterThan(0);
+    expect(gains.join()).not.toContain("▼");
+  });
+
+  it("weiß nach der zweiten Verbesserung, was die erste schon konnte", () => {
+    const work: WorkTarget = { kind: "upgrade", upgrade: "hook-2", at: { at: "storage", storage: "truhe", slot: 0 } };
+    const after = pieceFrom(content, work, { upgrades: 1, isFine: true }, false);
+    expect(after).toEqual({ upgrades: 2, isFine: true });
+    expect(gainsOf(content, yard().player("a"), "hook", after, { upgrades: 1, isFine: true }).join()).not.toMatch(/▼|Reichweite/);
   });
 
   it("sagt, was für ein Stück es ist", () => {

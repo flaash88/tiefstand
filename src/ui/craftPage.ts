@@ -58,10 +58,10 @@ export interface CraftPage extends Page {
   revealStation(id: StationId): void;
 }
 
-/** Craften auf der Holzplatte: oben die Werkplätze, links die Rezepte, in der Mitte das gewählte auf einem Zettel, rechts sein Werkplatz. */
 /** So merkt sich der Zettel am Rand, worum es geht. */
 const pinOf = (recipe: Listed | null) => recipe?.improves?.upgrade?.id ?? recipe?.id ?? null;
 
+/** Craften auf der Holzplatte: oben die Werkplätze, links die Rezepte, in der Mitte das gewählte auf einem Zettel, rechts sein Werkplatz. */
 export function createCraftPage(game: GameHandle, { tooltip, search, hotbar, memory, guide, news, locate, isShown }: PageTools): CraftPage {
   const { content } = game;
   const favourites = createFavourites();

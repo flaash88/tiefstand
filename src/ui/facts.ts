@@ -145,9 +145,9 @@ export function hardnessOf({ items, tiles }: GameContent, miningPower: number): 
   return { manages: all.filter(([, power]) => power <= miningPower).map(([item]) => item), tooHard: all.filter(([, power]) => power > miningPower).map(([item]) => item) };
 }
 
-/** Was ein Stück jetzt mehr kann als vorher: „Schaden ▲ 3“, „Reichweite ▲ 1“. */
-export function gainsOf(content: GameContent, player: PlayerState, item: string, before: PieceState): readonly string[] {
-  const { rows } = factsOf(content, player, item, bestPiece(player.inventory, item) ?? {}, before);
+/** Was ein Stück jetzt mehr kann als vorher: „Schaden ▲ 3“, „Reichweite ▲ 1“. Es darf auch in einer Truhe liegen. */
+export function gainsOf(content: GameContent, player: PlayerState, item: string, after: PieceState, before: PieceState): readonly string[] {
+  const { rows } = factsOf(content, player, item, after, before);
   const light = rows.find(({ kind }) => kind === "damage")?.difference?.text;
   // Trifft beides gleich viel härter, genügt es einmal.
   return rows.flatMap(({ kind, label, text, difference }) => (difference && !(kind === "heavyDamage" && difference.text === light) ? [`${label} ${difference.text === "▲" ? text : difference.text}`] : []));

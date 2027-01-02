@@ -88,6 +88,8 @@
 .quests { position: absolute; left: var(--left); top: calc(var(--top) + min(0.42 * var(--vh), 170px * var(--hud, 1)) + 26px); width: 270px; display: grid; gap: 10px; transition: opacity 0.25s; }
 /* Im Weg ist im Weg, auch im Kampf, beim Absenken und während „Fertig“ dasteht. */
 :is(.quests, .pinned).yielding { opacity: 0 !important; }
+/* Beim Schmieden schaut man aufs Eisen. */
+#ui:has(.smithing > .working:not(.hidden)) :is(.quests, .pinned) { opacity: 0 !important; }
 .quest { padding: 9px 12px 10px; background: rgb(11 30 42 / 0.92); border-left: 3px solid var(--brass); }
 .quest strong { display: block; margin-bottom: 4px; color: var(--brass); }
 .quest p { font-size: 14px; line-height: 1.35; }

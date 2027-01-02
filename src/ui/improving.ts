@@ -1,7 +1,7 @@
 /** Was sich aus einem Ding machen lässt, das man schon hat, und ob es mit der Hand oder per Knopf geht. Ohne Browser, damit es sich testen lässt. */
 import type { GameCommand, GameContent, GameState, ItemId, ItemPlace, PieceState, PlayerState, RecipeDef, UpgradeDef, WorkTarget } from "../contracts";
 import texts from "../../content/texte/oberflaeche.json";
-import { jobOf } from "../core/craftable";
+import { jobOf, pieceAt } from "../core/craftable";
 import { costFor, mustMakeByHand } from "../core/crafting";
 import { countedFor } from "../core/storage";
 
@@ -105,6 +105,19 @@ export function commandFor(recipe: Listed, isByHand: boolean): GameCommand {
   if (isByHand) return { type: "startWork", work: workOf(recipe) };
   const { id, improves } = recipe;
   return improves?.upgrade ? { type: "upgradeItem", upgrade: improves.upgrade.id, at: improves.at } : { type: "craft", recipe: id };
+}
+
+/** So ist das Stück, das gerade auf dem Amboss liegt, ob aus der Tasche oder aus einer Truhe. Was neu entsteht, ist vorher noch nichts. */
+export function pieceUnder(content: GameContent, state: GameState, player: PlayerState, work: WorkTarget): PieceState {
+  const item = itemOfWork(content, work);
+  return (work.kind !== "recipe" && item !== null && pieceAt(content, state, player, work.at, item)?.piece) || {};
+}
+
+/** Und so ist es nach dem letzten Schlag. Nachsehen geht dann nicht mehr sicher: Die Truhe kann vom Amboss aus zu weit weg sein. */
+export function pieceFrom(content: GameContent, work: WorkTarget, before: PieceState, isFineNow: boolean): PieceState {
+  const isFine = Boolean(before.isFine) || isFineNow;
+  const upgrades = work.kind === "upgrade" ? content.upgrades?.find(({ id }) => id === work.upgrade)?.step : before.upgrades;
+  return { ...(upgrades !== undefined && { upgrades }), ...(isFine && { isFine }) };
 }
 
 /** Um welches Ding es bei dieser Arbeit geht. */

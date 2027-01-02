@@ -4,7 +4,7 @@ import { SHOWN_AFTER } from "../audio/smith";
 import texts from "../../content/texte/oberflaeche.json";
 import { el, replay, setText } from "./dom";
 import { gainsOf } from "./facts";
-import { bestOf, itemOfWork } from "./improving";
+import { itemOfWork, pieceFrom, pieceUnder } from "./improving";
 import { figureOnScreen, snap } from "./place";
 import { itemName, ownPlayer } from "./views";
 
@@ -61,7 +61,7 @@ export function createSmithing(game: GameHandle, say: (text: string) => void, lo
   const now = () => game.state.tick * STEP_SECONDS;
   let saidAt = -Infinity;
   let done: Done | null = null;
-  /** So war das Stück, bevor die Arbeit anfing. */
+  /** So ist das Stück auf dem Amboss. Der letzte Schlag ändert es, darum merkt sich jedes Bild, wie es davor war. */
   let before: PieceState = {};
 
   const finish = (target: WorkTarget, isFine: boolean) => {
@@ -69,15 +69,13 @@ export function createSmithing(game: GameHandle, say: (text: string) => void, lo
     const item = itemOfWork(content, target);
     if (item === null) return;
     if (target.kind === "refine" && !isFine) return say(words.notRefined);
-    done = { since: now(), from: player.position.x, title: isFine ? words.fine : words.plain, name: itemName(content, item), gains: gainsOf(content, player, item, before), isFine };
+    done = { since: now(), from: player.position.x, title: isFine ? words.fine : words.plain, name: itemName(content, item), gains: gainsOf(content, player, item, pieceFrom(content, target, before, isFine), before), isFine };
   };
   const stops = [
-    events.on("workStarted", ({ player, work: target }) => {
+    events.on("workStarted", ({ player }) => {
       if (player !== localPlayer) return;
       done = null;
       saidAt = -Infinity;
-      const item = itemOfWork(content, target);
-      before = (target.kind !== "recipe" && item !== null && bestOf(content, game.state, ownPlayer(game), item)?.piece) || {};
     }),
     events.on("workStruck", ({ player, result: blow }) => {
       if (player !== localPlayer) return;
@@ -112,6 +110,7 @@ export function createSmithing(game: GameHandle, say: (text: string) => void, lo
     },
     update(player, isBusy) {
       const { handiwork } = player;
+      if (handiwork) before = pieceUnder(content, game.state, player, handiwork.work);
       const isWorking = Boolean(handiwork) && !isBusy;
       work.classList.toggle("hidden", !isWorking);
       if (handiwork && isWorking) {
