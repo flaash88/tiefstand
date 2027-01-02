@@ -1,5 +1,7 @@
+import hollows from "../../../content/karten/kalkhoehlen.json";
 import { BLOCK_TILES, TILE_SIZE, type GameState, type MapObject, type PixelImage, type TerrainBlock } from "../../contracts";
 import { allHold } from "../../core/conditions";
+import { joinSections } from "../../core/sections";
 import { testGame } from "../../core/testGame";
 import { createWorld } from "../../core/world";
 import { loadContent } from "../../engine/content";
@@ -17,8 +19,10 @@ import { landscape } from "./index";
  */
 
 const SIZE = BLOCK_TILES * TILE_SIZE;
-const content = loadContent();
-const { map } = content;
+const riff = loadContent();
+/** Mit den Kalkhöhlen darunter: Ohne sie fehlt dem Riff der Abfluss. */
+const map = joinSections([riff.map, hollows], 0);
+const content = { ...riff, map };
 const START = map.startSurfaceY * TILE_SIZE;
 
 export type Tide = "nass" | "trocken";
