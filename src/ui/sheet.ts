@@ -1,4 +1,4 @@
-import type { GameContent, ItemId, PixelImage } from "../contracts";
+import type { GameContent, ItemId, PieceState, PixelImage } from "../contracts";
 import { drawItem } from "../art/icons";
 import texts from "../../content/texte/oberflaeche.json";
 import { button, el, onTap, setText, setVar, sizedArt } from "./dom";
@@ -43,7 +43,7 @@ export function factNodes({ rows, against, traits }: Facts): readonly HTMLElemen
   ];
 }
 
-export const itemArt = (content: GameContent, id: ItemId, className = "picture") => sizedArt(drawItem(itemDef(content, id)), className);
+export const itemArt = (content: GameContent, id: ItemId, className = "picture", made?: PieceState) => sizedArt(drawItem(itemDef(content, id), made), className);
 
 /** Klein, mit Bild und einem Wort. Mit `open` ein Knopf. */
 export function piece(image: PixelImage, text: string, open?: () => void): HTMLElement {

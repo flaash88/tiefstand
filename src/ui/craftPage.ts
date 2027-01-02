@@ -16,6 +16,7 @@ import { amountsFor, filtersOf, FIVE, moved, sectionsOf, timesOf, withShades, ty
 import { layPlate } from "./pouch";
 import { createSpots, factNodes, fill, itemArt, markButton, partTitle, piece, trim } from "./sheet";
 import { drawItem } from "../art/icons";
+import { worthOf } from "../core/inventory";
 import { timesFitting } from "./stowing";
 import { drawSign, drawWorkplace, shadeOf } from "./signs";
 import { countOf, crafterOf, isSingle, itemDef, itemName, ownPlayer, pricedFor, recipeView, timesCraftable, type CostView } from "./views";
@@ -467,7 +468,9 @@ export function createCraftPage(game: GameHandle, { tooltip, search, hotbar, mem
     const { improves } = recipe;
     const held = improves?.piece ?? bestOf(content, game.state, ownPlayer(game), item)?.piece;
     const name = itemName(content, item);
-    introduce(recipe.id, () => icon(item), name, content.texts.items[item]?.description ?? "");
+    // Beim Verbessern steht da, wie es danach aussieht.
+    const look = improves ? pieceAfter(improves) : undefined;
+    introduce(`${recipe.id} ${worthOf(look)}`, () => itemArt(content, item, "picture", look), name, content.texts.items[item]?.description ?? "");
     const player = crafterOf(game);
     const own = ownPlayer(game);
     const view = viewOf(recipe, player);

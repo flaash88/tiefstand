@@ -44,8 +44,15 @@ describe("Plätze um die Figur", () => {
     const { fighter } = start;
     if (!fighter) throw new Error("Ohne Kampfwerte trägt sie keine Waffe.");
     const armed = (hand: "tool" | "melee"): PlayerState => ({ ...start, fighter: { ...fighter, hand, equipment: { ...fighter.equipment, melee: "boat-hook", ranged: "harpoon", gadget: "bucket" } } });
-    expect(gearOf(armed("melee"), true)).toEqual({ hand: "boat-hook", back: ["harpoon"], belt: "bucket", pouch: true });
-    expect(gearOf(armed("tool"), false)).toEqual({ hand: null, back: ["boat-hook", "harpoon"], belt: "bucket", pouch: false });
+    expect(gearOf(armed("melee"), true)).toEqual({ hand: "boat-hook", back: ["harpoon"], belt: "bucket", pouch: true, pieces: {} });
+    expect(gearOf(armed("tool"), false)).toEqual({ hand: null, back: ["boat-hook", "harpoon"], belt: "bucket", pouch: false, pieces: {} });
+  });
+  it("zeigt an ihr den Beschlag vom besten Stück in der Tasche", () => {
+    const { fighter } = start;
+    if (!fighter) throw new Error("Ohne Kampfwerte trägt sie keine Waffe.");
+    const slots = [{ item: "boat-hook", count: 1 }, { item: "boat-hook", count: 1, piece: { upgrades: 1, isFine: true } }];
+    const player: PlayerState = { ...start, inventory: { counts: { "boat-hook": 2 }, slots }, fighter: { ...fighter, hand: "melee", equipment: { ...fighter.equipment, melee: "boat-hook" } } };
+    expect(gearOf(player, false).pieces).toEqual({ "boat-hook": { upgrades: 1, isFine: true } });
   });
 });
 
