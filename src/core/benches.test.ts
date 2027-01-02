@@ -348,6 +348,30 @@ describe("Alte Stände", () => {
     expect([bench?.y, [3, 4, 5].includes(bench?.x ?? 5)]).toEqual([3, false]);
   });
 
+  it("finden sie an ihrem Platz, auch wenn eine Truhe für Überzähliges dazukommt", () => {
+    const state = reload(content(undefined, { workbench: { x: 1, y: 3 } }), ({ players }) => ({
+      placed: [],
+      players: players.map((player) => ({ ...player, inventory: { counts: { chalk: 150 } } })),
+    }));
+    expect(stations(state)).toEqual([expect.objectContaining({ x: 1, y: 3 })]);
+    expect(state.placed?.filter(({ kind }) => kind === "storage")).toHaveLength(1);
+    expect(state.drops ?? []).toEqual([]);
+  });
+
+  it("rücken eine Truhe beiseite, wenn die Werkbank sonst nirgends Platz hat, und sonst nichts", () => {
+    const walls = `#.#..#.#${AIR.slice(8)}`;
+    const narrow = content([walls, walls, walls, walls, GROUND], { workbench: { x: 3, y: 3 } });
+    const chest: PlacedState = { id: "c", kind: "storage", item: "chest", x: 4, y: 3, inventory: { counts: { chalk: 5 } } };
+    const { placed = [], drops = [] } = reload(narrow, () => ({ placed: [chest] }));
+    expect(stations({ placed })).toEqual([expect.objectContaining({ x: 3, y: 3 })]);
+    const moved = placed.find(({ id }) => id === "c");
+    expect([1, 6]).toContain(moved?.x);
+    expect(moved).toMatchObject({ kind: "storage", inventory: { counts: { chalk: 5 } } });
+    expect(drops).toEqual([]);
+    const full = reload(narrow, () => ({ placed: [chest, { ...chest, id: "d", x: 1 }, { ...chest, id: "e", x: 6 }] }));
+    expect([stations(full), full.placed?.map(({ x }) => x), full.drops?.map(({ stack }) => stack.item)]).toEqual([[], [4, 1, 6], ["workbench"]]);
+  });
+
   it("bekommen keine zweite, solange jemand seine in der Tasche oder in einer Truhe hat", () => {
     const held = reload(content(), ({ players }) => ({ placed: [], players: players.map((player) => ({ ...player, inventory: bag({ item: "workbench", count: 1 }) })) }));
     const stored = reload(content(), () => ({ placed: [{ id: "c", kind: "storage", item: "chest", x: 6, y: 3, inventory: { counts: { workbench: 1 } } }] }));

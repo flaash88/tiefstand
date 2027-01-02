@@ -4,7 +4,7 @@ import { bagSize, emptyStorage, heaps, isImportant, onto, putIn, shelved, stackL
 import { withBag } from "./carrying";
 import { formerlyWorn, slotOf } from "./clothes";
 import { composed, unstarred } from "./inventory";
-import { harborTile, layAtSpawn, unusedId } from "./harborRoom";
+import { harborTile, layAtSpawn, unusedId, workbenchSpot } from "./harborRoom";
 import { isInHarborAt } from "./objects";
 import type { World } from "./world";
 
@@ -122,10 +122,12 @@ function fitPlayer(content: GameContent, before: PlayerState, more: readonly Slo
 function keepAtHarbor(content: GameContent, before: GameState, world: World, left: readonly SlotStack[]): GameState {
   const def = content.items.find((item): item is FixtureDef => item.kind === "fixture" && item.sets === "storage");
   let state = before;
+  // Alte Stände bekommen ihre Werkbank erst danach, und die soll dort stehen, wo sie hingehört.
+  const without = workbenchSpot(content);
   // Gleiches zusammen, wie jeder Haufen in der Welt.
   let open: readonly SlotStack[] = left.reduce<readonly SlotStack[]>(onto, []);
   while (open.length > 0) {
-    const at = def && harborTile(content, state, world);
+    const at = def && harborTile(content, state, world, { without });
     if (!at) {
       const filled = fillChests(content, state, open);
       return layAtSpawn(content, filled.state, filled.left);
