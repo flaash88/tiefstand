@@ -10,6 +10,7 @@ import {
   type PlayerId,
   type PlayerLook,
   type PlayerState,
+  type StationState,
   type SwimGaze,
   type TileDef,
   type Vec2,
@@ -43,6 +44,7 @@ import { createPostures, middleOf, situationOf } from "./landscape/posture";
 import { cutPicture, pictureArea } from "./harborPicture";
 import { createGazes, createPointerWatch, isMovingBackward } from "./looking";
 import { createLoweringCamera } from "./loweringCamera";
+import { closerBy, closeUp, createNearCamera } from "./nearCamera";
 import { ObjectLayer } from "./ObjectLayer";
 import { lyingAt } from "./sleeper";
 import { createSleepShade } from "./sleepShade";
@@ -115,6 +117,12 @@ export class WorldScene extends Phaser.Scene {
   /** Baut die eigene Figur gerade ab oder etwas hin? */
   private isWorking = false;
   private readonly lowering = createLoweringCamera(() => this.isCalm());
+  private readonly near = createNearCamera(() => this.isCalm());
+  /** Wie nah das Bild an der eigenen Arbeit ist, von 0 bis 1, und so weit liegt deren Mitte neben der Figur, in Bildpunkten. */
+  private nearness = 0;
+  private workOffset = 0;
+  /** Vergrößerung, wenn es nicht nah ist. */
+  private usualZoom = 1;
   /** Verdeckt die Welt, bis gemalt ist, was man sieht. `null`: ganz offen. */
   private curtain: Phaser.GameObjects.Rectangle | null = null;
   private readonly opening = createCurtain();
@@ -181,6 +189,8 @@ export class WorldScene extends Phaser.Scene {
     this.frameDrawn(now);
     if (!this.isWaiting) this.advance(deltaMs);
     const blend = this.clock.pendingSeconds / STEP_SECONDS;
+    // Zuerst die Vergrößerung: Auf ihre Bildpunkte rundet alles, was danach seinen Platz bekommt.
+    this.comeCloser();
     this.placeFigures(blend, deltaMs / 1000);
     const { world, state } = this.session;
     const area = this.moveCamera();
@@ -209,7 +219,7 @@ export class WorldScene extends Phaser.Scene {
     this.ahead.run(this.isWaiting ? figures : [...this.fight.painters(), ...figures], since);
     if (this.isWaiting) return;
     // Malt sofort. Was klein gezeichnet wird, muss darum schon am Platz sein, sonst hinkt es ein Bild hinterher.
-    this.stage.draw(rect, this.cameras.main.zoom, this.snap(state.water.surfaceY * TILE_SIZE), layers ?? [], colors);
+    this.stage.draw(rect, this.cameras.main.zoom, this.usualZoom, this.snap(state.water.surfaceY * TILE_SIZE), layers ?? [], colors);
     this.showTarget();
     this.photograph();
     if (this.isShown) return;
@@ -284,7 +294,7 @@ export class WorldScene extends Phaser.Scene {
 
   /** Wo die Welt am Bildschirm liegt. `null`, solange noch nichts gezeichnet ist. */
   readonly locate: LocateWorld = () =>
-    this.stage ? placeOf(this.game.canvas.getBoundingClientRect(), this.currentView(), this.corner) : null;
+    this.stage ? placeOf(this.game.canvas.getBoundingClientRect(), this.shownView(), this.corner) : null;
 
   readonly isSoaked: IsSoaked = (player) => this.dressing.isSoaked(player, this.seconds);
 
@@ -300,20 +310,21 @@ export class WorldScene extends Phaser.Scene {
     const input = this.inputSource.read();
     const pointer = this.inputSource.pointer?.() ?? null;
     this.pointerWatch.see(pointer);
-    const aim = pointer && aimAt(pointer, this.game.canvas.getBoundingClientRect(), this.currentView(), this.corner);
+    const aim = pointer && aimAt(pointer, this.game.canvas.getBoundingClientRect(), this.shownView(), this.corner);
     return aim ? { ...input, aim } : input;
   }
 
   /**
    * Folgt der eigenen Figur bis zum Rand der Welt und liefert die Felder im Bild. Es zählt die Mitte der Trefferfläche. Mit der
    * Lage des Bilds spränge die Welt, wenn sich die Figur hinlegt oder aufsteht. In Höhlen rückt das Bild dorthin, wo mehr Raum
-   * ist, bei einem Sprung bleibt es unten, und sinkt das Meer, führt die Wasserlinie mit.
+   * ist, bei einem Sprung bleibt es unten, und sinkt das Meer, führt die Wasserlinie mit. Bei der Arbeit an der Esse ist es nah dran.
+   * Die Felder gelten dann trotzdem fürs ganze Bild: Geht es zurück, soll dort schon alles gemalt sein.
    */
   private moveCamera(): TileArea {
     const { world, localPlayer, state, content } = this.session;
     const camera = this.cameras.main;
     const { x: middleX, y: middleY } = this.figures.get(localPlayer)?.middle ?? { x: 0, y: 0 };
-    const [width, height] = [camera.width / camera.zoom, camera.height / camera.zoom];
+    const [width, height] = [camera.width / this.usualZoom, camera.height / this.usualZoom];
 
     const middle = { x: middleX / TILE_SIZE, y: middleY / TILE_SIZE };
     const shown = { columns: width / TILE_SIZE, rows: height / TILE_SIZE };
@@ -323,19 +334,21 @@ export class WorldScene extends Phaser.Scene {
     const followed = keepInView(this.cave.look(held, halfHeight, shown, world, this.seconds, this.isWorking), middle.y + halfHeight, shown.rows);
     const { top, shake } = this.lowering.look(followed, middle.y, shown.rows, state.water, this.seconds);
     const jolt = this.fight.shake;
-    const along = (wanted: number, trembling: number, screen: number, view: number, from: number, to: number) => {
+    const far = { x: inside(middleX - width / 2, width, world.left, world.width), y: inside(top * TILE_SIZE, height, world.top, world.height), width, height };
+    const near = closeUp(far, { x: middleX + this.workOffset, y: (held.y + halfHeight) * TILE_SIZE }, this.nearness);
+    const along = (wanted: number, trembling: number, screen: number, view: number, whole: readonly [start: number, length: number], from: number, to: number) => {
       const start = this.snap(inside(inside(wanted, view, from, to) + trembling, view, from, to));
-      // Phaser zoomt um die Bildmitte, bei roundPixels abgerundet auf einen ganzen Bildpunkt.
-      const origin = Math.floor(screen / 2);
+      // Phaser zoomt um die Bildmitte, bei roundPixels und ganzer Vergrößerung abgerundet auf einen ganzen Bildpunkt.
+      const origin = Number.isInteger(camera.zoom) ? Math.floor(screen / 2) : screen / 2;
       return {
         start,
         scroll: start - origin + origin / camera.zoom,
-        first: Math.max(from, Math.floor(start / TILE_SIZE)),
-        last: Math.min(to - 1, Math.floor((start + view) / TILE_SIZE)),
+        first: Math.max(from, Math.floor(Math.min(start, whole[0]) / TILE_SIZE)),
+        last: Math.min(to - 1, Math.floor(Math.max(start + view, whole[0] + whole[1]) / TILE_SIZE)),
       };
     };
-    const x = along(middleX - width / 2, shake.x + jolt.x, camera.width, width, world.left, world.width);
-    const y = along(top * TILE_SIZE, shake.y + jolt.y, camera.height, height, world.top, world.height);
+    const x = along(near.x, shake.x + jolt.x, camera.width, near.width, [far.x, width], world.left, world.width);
+    const y = along(near.y, shake.y + jolt.y, camera.height, near.height, [far.y, height], world.top, world.height);
     camera.setScroll(x.scroll, y.scroll);
     this.corner = { x: x.start, y: y.start };
     return { left: x.first, right: x.last, top: y.first, bottom: y.last };
@@ -484,6 +497,24 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private fitCamera(): void {
-    this.cameras.main.setZoom(this.currentView().zoom);
+    this.usualZoom = this.currentView().zoom;
+    this.cameras.main.setZoom(this.usualZoom * closerBy(this.nearness));
+  }
+
+  /** Nur wer selbst an der Esse steht, hat das nahe Bild. Sinkt das Meer, geht das vor. */
+  private comeCloser(): void {
+    const { state, localPlayer } = this.session;
+    const player = state.players.find(({ id }) => id === localPlayer);
+    const station = player?.handiwork && state.placed?.find((thing): thing is StationState => thing.kind === "station" && thing.id === player.handiwork?.placed);
+    // In der Mitte liegt, was zwischen ihr und der Mitte der Esse ist: das Eisen auf dem Amboss.
+    if (player && station) this.workOffset = ((station.x + (station.width ?? 1) / 2 - player.position.x) / 2) * TILE_SIZE;
+    const isBusy = state.water.lowering === null && (Boolean(station) || this.smiths.isSeen(localPlayer));
+    this.nearness = this.near.follow(isBusy, this.seconds);
+    this.cameras.main.setZoom(this.usualZoom * closerBy(this.nearness));
+  }
+
+  /** Was gerade am Bildschirm ist. */
+  private shownView(): View {
+    return { ...this.currentView(), zoom: this.cameras.main.zoom };
   }
 }

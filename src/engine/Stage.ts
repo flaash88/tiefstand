@@ -71,14 +71,14 @@ export class Stage {
     return light;
   }
 
-  draw(view: Rect, zoom: number, seaY: number, layers: readonly FarLayer[], { sky, water }: Atmosphere): void {
+  draw(view: Rect, zoom: number, usualZoom: number, seaY: number, layers: readonly FarLayer[], { sky, water }: Atmosphere): void {
     if (!this.small) {
       this.scene.cameras.main.setBackgroundColor(sky);
       return;
     }
     const { texture, things, picture } = this.small;
     const { width, height } = this.scene.scale;
-    const small = smallPictureOf({ width, height }, view, zoom);
+    const small = smallPictureOf({ width, height }, view, zoom, usualZoom);
     if (texture.width !== small.width || texture.height !== small.height) texture.setSize(small.width, small.height, false);
     texture.camera.setScroll(small.x, small.y);
     const veil = this.veil?.draw(small, height, zoom);
