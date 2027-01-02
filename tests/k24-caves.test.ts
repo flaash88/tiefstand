@@ -1,27 +1,24 @@
 import { expect, it } from "vitest";
-import caves from "../content/karten/kalkhoehlen.json";
-import type { FixtureDef, MapFile } from "../src/contracts";
-import { joinSections } from "../src/core/sections";
+import type { FixtureDef } from "../src/contracts";
 import { testGame } from "../src/core/testGame";
-import { loadWorld, SKY_ROWS } from "../src/engine/content";
+import { loadWorld } from "../src/engine/content";
 
-const world = loadWorld();
-const sections = world.map.sections ?? [];
-const map = joinSections([...sections.filter(section => section.id !== caves.id), caves as MapFile], SKY_ROWS);
-const content = { ...world, map };
+const content = loadWorld();
+const { map } = content;
 // Bis zum zweiten Teil von K24 nur im Test vorhanden.
 const bench: FixtureDef = { id: "workbench", kind: "fixture", sets: "station", takeSeconds: 0.5,
   bench: { station: "workbench", width: 2, upgrades: [] } };
-const items = world.items.some(item => item.id === bench.id) ? world.items : [...world.items, bench];
+const items = content.items.some(item => item.id === bench.id) ? content.items : [...content.items, bench];
 
 it("hält im Pegelhaus zwei Felder für die gemeinsame Werkbank frei", () => {
-  const game = testGame({ ...world, items }, ["a", "b"]);
+  const game = testGame({ ...content, items }, ["a", "b"]);
   expect(game.state().placed).toContainEqual(expect.objectContaining({ station: "workbench", x: 51, y: 7, width: 2 }));
-  expect(world.map.objects.filter(o => o.y === 7 && [51, 52].includes(o.x))).toEqual([]);
+  expect(map.objects.filter(o => o.y === 7 && [51, 52].includes(o.x))).toEqual([]);
 });
 
 it("entwässert den Quergang beim echten Pegelwechsel und lässt Platz zum Bauen", () => {
   const game = testGame({ ...content, items });
+  for (let y = 8; y <= 30; y++) expect(game.world().tileAt(61, y)).toBe("ladder");
   const gate = map.objects.find(o => o.id === "riffschleuse");
   if (gate?.kind !== "sluice") throw new Error("Schleuse fehlt");
   for (let x = 40; x <= 65; x++) expect(game.world().isWet(x, 29)).toBe(true);
