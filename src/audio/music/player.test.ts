@@ -7,7 +7,8 @@ import type { Stage } from "../stage";
 import type { Surroundings } from "../surroundings";
 import { createRandom } from "../synth";
 import { BAR_SECONDS, LAND, PIECE_NAMES, PLACES, type RenderedMusic } from "./fragments";
-import { createMusicPlayer, LEVELS } from "./player";
+import { PIECES_OF_DAY } from "./pieces";
+import { createMusicPlayer, LEVELS, PIECE_LEVEL } from "./player";
 import { LAYERS, PHRASES } from "./rhythm";
 
 const content = loadContent();
@@ -52,7 +53,7 @@ function setup(at: { readonly x: number; readonly y: number }, change: Partial<G
       player.update(0.1, around, still, false, { isThreatened: true, isUrgent: false });
     }
   };
-  return { played, player, pass, fight, change: (next: Partial<GameState>) => (state = { ...state, ...next }) };
+  return { played, player, pass, fight, now: () => clock, change: (next: Partial<GameState>) => (state = { ...state, ...next }) };
 }
 
 describe("Musik im Spiel", () => {
@@ -247,5 +248,114 @@ describe("Musik im Spiel", () => {
     player.rest();
     expect(played[0]?.gain).toBeLessThan(gain);
     expect(played[0]?.side).toBe(side);
+  });
+});
+
+describe("Das Stück zur Tageszeit", () => {
+  const DAY = content.tuning.time.dayLengthSeconds;
+  /** Wie `setup`, nur läuft die Uhr mit, und wer angespielt wird, hört nach seiner Länge auf. */
+  function live(minuteOfDay: number, at = HARBOR) {
+    const game = setup(at, { clock: { day: 2, minuteOfDay } });
+    const daily = () => game.played.filter(({ music }) => "piece" in music && (PIECES_OF_DAY as readonly string[]).includes(music.piece));
+    const lengths = { fragment: 8, daily: 62 };
+    let sounding: readonly (typeof game.played)[number][] = [];
+    let [seconds, most, clock] = [0, 0, { day: 2, minuteOfDay }];
+    const pass = (time: number, around = outside, isOnAir = false) => {
+      for (let step = 0; step < time; step += 0.5) {
+        const wanted = game.player.wants();
+        if (wanted) game.player.addPiece({ piece: wanted, channels: [new Float32Array(1), new Float32Array(1)] });
+        const before = game.played.length;
+        game.pass(0.5, around, isOnAir);
+        const all = [...sounding, ...game.played.slice(before)];
+        const isOver = (entry: (typeof all)[number]) => entry.stoppedIn !== null || game.now() - entry.at >= (daily().includes(entry) ? lengths.daily : lengths.fragment);
+        sounding = all.filter((entry) => !isOver(entry));
+        for (const entry of all) if (isOver(entry) && entry.stoppedIn === null) entry.options.ended?.();
+        most = Math.max(most, sounding.length);
+        if (sounding.length > 0) seconds += 0.5;
+        const later = clock.minuteOfDay + (0.5 / DAY) * 1440;
+        clock = later < 1440 ? { ...clock, minuteOfDay: later } : { day: clock.day + 1, minuteOfDay: later - 1440 };
+        game.change({ clock });
+      }
+    };
+    return { ...game, pass, daily, clock: () => clock, isSounding: () => sounding.length > 0, seconds: () => seconds, most: () => most };
+  }
+
+  it("erklingt morgens im Hafen einmal, draußen nicht", () => {
+    const home = live(5.5 * 60);
+    home.pass(160);
+    expect(home.daily()).toHaveLength(1);
+    expect(home.daily()[0]).toMatchObject({ gain: PIECE_LEVEL, stoppedIn: null });
+    const outsideOfIt = live(5.5 * 60, { x: 110, y: 8 });
+    outsideOfIt.pass(160);
+    expect(outsideOfIt.daily()).toHaveLength(0);
+  });
+
+  it("tritt für ein Gespräch zurück und kommt wieder, dem Funk weicht es ganz", () => {
+    const game = live(6 * 60);
+    game.pass(20);
+    const [piece] = game.daily();
+    game.change({ dialogs: [{ startedBy: session.localPlayer } as GameState["dialogs"][number]] });
+    game.pass(2);
+    expect(piece?.gain).toBeLessThan(PIECE_LEVEL / 2);
+    game.change({ dialogs: [] });
+    game.pass(2);
+    expect(piece).toMatchObject({ gain: PIECE_LEVEL, stoppedIn: null });
+    game.pass(1, outside, true);
+    expect(piece?.stoppedIn).toBeLessThan(2);
+  });
+
+  it("wird leiser, wenn man geht, und hört auf, wenn man fort ist", () => {
+    const game = live(6 * 60);
+    game.pass(20);
+    const [piece] = game.daily();
+    game.change({ players: playersAt({ x: HARBOR.x + 25, y: 8 }) });
+    game.pass(1);
+    expect(piece?.gain).toBeLessThan(PIECE_LEVEL * 0.8);
+    expect(piece?.stoppedIn).toBeNull();
+    game.change({ players: playersAt({ x: HARBOR.x + 50, y: 8 }) });
+    game.pass(1);
+    expect(piece?.stoppedIn).toBeGreaterThan(3);
+  });
+
+  it("macht dem Kampf Platz", () => {
+    const game = live(6 * 60);
+    game.pass(20);
+    game.fight(1);
+    expect(game.daily()[0]?.stoppedIn).toBeLessThan(2);
+  });
+
+  it("fängt nach dem Fensterwechsel nicht von vorn an", () => {
+    const game = live(6 * 60);
+    game.pass(20);
+    game.player.halt();
+    game.pass(80);
+    expect(game.daily()).toHaveLength(1);
+  });
+
+  it("schläft man, beginnt nichts", () => {
+    const game = live(6 * 60);
+    const asleep = playersAt(HARBOR).map((player) => ({ ...player, sleep: { isBed: true, seconds: 0 } }) as (typeof session.state.players)[number]);
+    game.change({ players: asleep });
+    game.pass(80);
+    expect(game.played).toHaveLength(0);
+  });
+
+  it("ein ganzer Tag im Hafen: nie zwei zugleich, still um 19 Uhr, und deutlich mehr Stille als Musik", () => {
+    const game = live(0);
+    const days = 4;
+    const tooLate: number[] = [];
+    for (let half = 0; half < days * DAY * 2; half++) {
+      const { minuteOfDay } = game.clock();
+      const fromNews = ((minuteOfDay - 19 * 60) / 1440) * DAY;
+      // Um 19 Uhr rauscht es eine halbe Minute lang.
+      game.pass(0.5, outside, fromNews >= 0 && fromNews < 30);
+      if (fromNews > -11 && fromNews < 40 && game.isSounding()) tooLate.push(fromNews);
+    }
+    expect(tooLate).toEqual([]);
+    expect(game.most()).toBe(1);
+    expect(game.daily()).toHaveLength(2 * days);
+    const share = game.seconds() / (days * DAY);
+    expect(share).toBeGreaterThan(0.17);
+    expect(share).toBeLessThan(0.36);
   });
 });
