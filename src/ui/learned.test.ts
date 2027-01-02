@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { queued } from "./learned";
+import texts from "../../content/texte/oberflaeche.json";
+import { queued, whereKept } from "./learned";
 
 const learned = (by: "station" | "material", ...recipes: string[]) => ({ player: "a", by, recipes });
 
@@ -15,5 +16,13 @@ describe("Hinweis beim Lernen", () => {
     const notes = queued([], learned("station", ...many));
     expect(notes.map(({ recipes }) => recipes.length)).toEqual([6, 2]);
     expect(notes.flatMap(({ recipes }) => recipes)).toEqual(many);
+  });
+});
+
+describe("Hinweis nach dem Laden", () => {
+  it("sagt, ob es in einer Truhe steht, in mehreren oder am Boden liegt", () => {
+    const where = (storages: readonly string[], drops: readonly string[]) => whereKept({ storages, drops });
+    const { chest, chests, both, ground } = texts.kept;
+    expect([where(["a"], []), where(["a", "b"], []), where(["a"], ["d"]), where([], ["d"])]).toEqual([chest, chests, both, ground]);
   });
 });
