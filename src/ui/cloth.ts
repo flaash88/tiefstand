@@ -5,6 +5,8 @@ import type { PixelImage } from "../contracts";
 export const POCKET = 18;
 export const PITCH = 20;
 export const COLUMNS = 8;
+/** Höher wird ein Tuch nie, sonst verdeckte es auf kleinen Bildschirmen die Figur. Wächst die Tasche weiter, wird es breiter. */
+const MOST_ROWS = 4;
 /** Hier beginnen die Fächer, darüber stehen Name und Knöpfe. */
 export const TOP = 25;
 /** So breit ist der Streifen links, auf dem die Figur steht. */
@@ -33,12 +35,13 @@ const BRASS = { base: 0xe0a945, hi: 0xffdf8f } as const;
 export const HOLE = 0x241b14;
 const HOLE_TOP = 0x17100b;
 
-export const rowsFor = (slots: number) => Math.max(1, Math.ceil(slots / COLUMNS));
+export const columnsFor = (slots: number) => Math.max(COLUMNS, Math.ceil(slots / MOST_ROWS));
+export const rowsFor = (slots: number) => Math.max(1, Math.ceil(slots / columnsFor(slots)));
 export const heightOf = (rows: number) => TOP + rows * PITCH + 5;
 /** `left`: So breit ist der Streifen vor den Fächern. */
-export const widthOf = (left = 0) => left + MARGIN + COLUMNS * PITCH - 2 + MARGIN + 2;
-/** Linke obere Ecke eines Fachs. */
-export const pocketAt = (slot: number, left = 0) => ({ x: left + MARGIN + (slot % COLUMNS) * PITCH, y: TOP + Math.floor(slot / COLUMNS) * PITCH });
+export const widthOf = (slots: number, left = 0) => left + MARGIN + columnsFor(slots) * PITCH - 2 + MARGIN + 2;
+/** Linke obere Ecke eines Fachs. `columns`: So viele liegen in einer Reihe. */
+export const pocketAt = (slot: number, left = 0, columns = COLUMNS) => ({ x: left + MARGIN + (slot % columns) * PITCH, y: TOP + Math.floor(slot / columns) * PITCH });
 
 /**
  * So viele Bildpunkte des Geräts ist ein Rasterpunkt groß. Möglichst groß, aber so, dass die Figur in der Mitte darüber zu sehen bleibt.
@@ -98,7 +101,7 @@ const buckled = (rect: Rect, x: number) => {
 /** Das Tuch. Oben ist noch etwas aufgerollt: Von dort kommt mit einer größeren Tasche die nächste Reihe. */
 export function drawCloth(slots: number, hasFigure: boolean): PixelImage {
   const left = hasFigure ? FIGURE : 0;
-  const [width, height] = [widthOf(left), heightOf(rowsFor(slots))];
+  const [width, height] = [widthOf(slots, left), heightOf(rowsFor(slots))];
   return painted(width, height, (rect) => {
     rect(CLOTH.dark, 1, 8, width - 2, height - 9);
     rect(CLOTH.dark, 0, 9, width, height - 11);
@@ -124,7 +127,7 @@ export function drawCloth(slots: number, hasFigure: boolean): PixelImage {
     }
     stitched(rect, left + 4, 12, width - left - 8, height - 17);
     for (let slot = 0; slot < slots; slot++) {
-      const { x, y } = pocketAt(slot, left);
+      const { x, y } = pocketAt(slot, left, columnsFor(slots));
       pocket(rect, x, y, CLOTH.seam, CLOTH.hi);
     }
     buckled(rect, left + 12);
@@ -171,11 +174,11 @@ function planked(rect: Rect, width: number, height: number): void {
 
 /** Die Truhe: Holz und darin die Fächer. */
 export function drawWood(slots: number): PixelImage {
-  const [width, height] = [widthOf(), heightOf(rowsFor(slots))];
+  const [width, height] = [widthOf(slots), heightOf(rowsFor(slots))];
   return painted(width, height, (rect) => {
     planked(rect, width, height);
     for (let slot = 0; slot < slots; slot++) {
-      const { x, y } = pocketAt(slot);
+      const { x, y } = pocketAt(slot, 0, columnsFor(slots));
       pocket(rect, x, y, WOOD.edge, WOOD.hi);
     }
   });
