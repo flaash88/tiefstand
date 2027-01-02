@@ -129,6 +129,12 @@ describe("Auswählen", () => {
     expect(nextGrip(content, player(), -1)).toEqual({ hand: "ranged", placeable: null });
   });
 
+  it("lässt auf der Leiste auch Truhe und Werkbank nicht aus", () => {
+    const withChest = { ...content, items: [...content.items, { id: "truhe", kind: "fixture", sets: "storage" }] } as unknown as GameContent;
+    const now = player({ hand: "ranged" }, { inventory: { counts: { truhe: 1 } }, hotbar: { places: [null, "truhe"], isArranged: true }, selectedPlaceable: null });
+    expect(nextGrip(withChest, now, 1)).toEqual({ hand: "tool", placeable: "truhe" });
+  });
+
   it("findet zurück, wenn das gewählte Bauteil gerade aus ist, und bietet ohne alles nichts an", () => {
     expect(nextGrip(content, player({}, { selectedPlaceable: "leiter" }), 1)).toEqual({ hand: "melee", placeable: null });
     expect(nextGrip(content, player({ equipment: { melee: null, ranged: null, gadget: null } }), 1)).toBeNull();

@@ -57,7 +57,7 @@ function differenceOf({ kind, difference }: ItemValue): Fact["difference"] {
   if (kind === "pace") return { text: texts.facts[isBetter ? "faster" : "slower"], isBetter };
   const size = Math.abs(difference);
   // „1 Feld“ neben „2 Felder“ wäre doppelt. Nur bei Zeiten und Anteilen steht die Einheit noch einmal dabei.
-  return { text: `${isBetter ? "▲" : "▼"} ${TIMES.has(kind) || SHARES.has(kind) ? textOf(kind, size) : TWO.format(size)}`, isBetter };
+  return { text: `${isBetter ? "▲" : "▼"} ${TIMES.has(kind) || SHARES.has(kind) ? textOf(kind, size) : (FACTORS.has(kind) ? TWO : NUMBERS).format(size)}`, isBetter };
 }
 
 /** Werkzeug für mehr Luft zeigt den ganzen Vorrat, denn danach taucht man. */
@@ -111,7 +111,8 @@ export function factsOf(content: GameContent, player: PlayerState, id: ItemId, p
         return { ...entry, worn, difference: worn === null ? null : Math.round((entry.value - worn) * 100) / 100 };
       })
     : plainValues;
-  const rows = values.map((plain): Fact => {
+  // „Schutz 0 %“ sagt nichts, außer es ist weniger als das Getragene.
+  const rows = values.filter(({ kind, value, difference }) => kind !== "protection" || value !== 0 || Boolean(difference)).map((plain): Fact => {
     const value = withBase(content, id, plain, isWorn);
     const partOf = (amount: number) => Math.min(1, Math.max(0, amount / FULL[value.kind]));
     return {

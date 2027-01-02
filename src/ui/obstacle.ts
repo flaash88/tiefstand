@@ -115,7 +115,7 @@ export function createObstacleSign(game: GameHandle, inTheWay: () => readonly (B
       if (!isAsked && box === null && now - since < wait) return;
       setText(line, texts.obstacles[obstacle.reason]);
       node.classList.remove("hidden");
-      const tile: Box = { left: corner.x, top: corner.y, right: corner.x + corner.tile, bottom: corner.y + corner.tile };
+      const tile: Box = { left: corner.x, top: corner.y, right: corner.x + corner.tile * (focus.buildPreview?.width ?? 1), bottom: corner.y + corner.tile };
       const { height } = game.content.tuning.player;
       const figure = figureOnScreen(locate, player, height);
       const [halfWidth, halfHeight] = [corner.tile / 2, (height * corner.tile) / 2];

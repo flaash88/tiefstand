@@ -121,7 +121,8 @@ export const mountUi: MountUi = (root, game, saves, display, sound, locate, worl
   const around = { side: sideBox, ceiling: radioBottom, locate };
   const loot = createLootSign(game, { ...around, inTheWay: () => [...overFigure(), bossbar.box(), ...lifebars.boxes()] });
   const notes = createNote(game, { ...around, inTheWay: () => [...overFigure(), loot.box(), bossbar.box()] });
-  const obstacle = createObstacleSign(game, () => [sideBox(), ...overFigure(), loot.box(), bossbar.box(), ...lifebars.boxes()], locate);
+  const questBox = () => (quests.node.checkVisibility() ? quests.node.getBoundingClientRect() : null);
+  const obstacle = createObstacleSign(game, () => [sideBox(), questBox(), ...overFigure(), loot.box(), bossbar.box(), ...lifebars.boxes()], locate);
   const { search } = window.location;
   const isTrial = isTestWorld(search) || isPracticeRoom(search);
   const memory = createMemory(game.state, saves?.slot, () => firstMemories(pricedFor(game), ownPlayer(game).inventory), () => (isTrial ? null : localStorage));
@@ -526,7 +527,7 @@ export const mountUi: MountUi = (root, game, saves, display, sound, locate, worl
     rest = restView(game, player, focus);
     if (isSideOpen() || player.handiwork || smithing.isAdmiring(player) || dialogView(game) || performance.now() - wokeAt < WAKING_MS) prompt.update(null);
     else if (rest) prompt.update({ object: rest.at, label: rest.label, other: rest.other?.label ?? null, isAimed }, inTheWay);
-    else prompt.update(nearby && label !== null ? { object: nearby, isPerson: objects.get(nearby.id)?.kind === "voice", label, isAimed } : null, inTheWay);
+    else prompt.update(nearby && label !== null ? { object: nearby, isPerson: objects.get(nearby.id)?.kind === "voice", label, isAimed, isTall: storage?.kind === "station" && storage.level > 1 } : null, inTheWay);
   };
 
   const updatePad = (player: PlayerState, focus: PlayerFocus) => {

@@ -4,7 +4,7 @@ import texts from "../../content/texte/oberflaeche.json";
 import type { Benches } from "./benches";
 import { countedFor } from "../core/storage";
 import { bonusOf } from "../core/stranded";
-import { costView, countOf, recipeView, type CostView, type RecipeView } from "./views";
+import { costView, countOf, isOwned, recipeView, type CostView, type RecipeView } from "./views";
 
 /** Etwas, wofür nicht mehr viel fehlt: ein Rezept oder ein Werkplatz. */
 export interface Almost {
@@ -24,7 +24,7 @@ export function almostReady(content: GameContent, player: PlayerState, stations:
     return have === 0 || have === need ? [] : [{ kind, id, missing: cost.filter((part) => part.have < part.need), need, have }];
   };
   return [
-    ...content.recipes.filter(({ result }) => countOf(player.inventory, result.item) === 0).flatMap((recipe) => near("recipe", recipe.id, costView(recipe.cost, player))),
+    ...content.recipes.filter(({ result }) => countOf(player.inventory, result.item) === 0 && !isOwned(content, player, result.item)).flatMap((recipe) => near("recipe", recipe.id, costView(recipe.cost, player))),
     ...(content.stations ?? []).filter(({ id }) => !stations.includes(id)).flatMap(({ id, cost }) => near("station", id, costView(cost, player))),
   ].toSorted((a, b) => a.need - a.have - (b.need - b.have) || b.have / b.need - a.have / a.need);
 }

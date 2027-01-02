@@ -153,6 +153,7 @@
     "pickup": "Nehmen",
     "radio": "Funken",
     "sluice": "Schleuse",
+    "blueprint": "Abzeichnen",
     "voice": "Hallo?",
     "prop": "Ansehen",
     "bed": "Hinlegen",
@@ -219,6 +220,7 @@
     "nothingToBuild": "Noch nichts zum Hinstellen. Unter „Craften“ ändert sich das.",
     "make": "Craften",
     "owned": "Schon in der Tasche",
+    "ownedInChest": "In einer Truhe",
     "harborOnly": "Nur im Haus",
     "take": "Nehmen",
     "putAway": "Weglegen"
@@ -284,6 +286,7 @@
     "ways": {
       "upgrade": "{bench} ausbauen",
       "place": "{bench} hinstellen",
+      "build": "{bench} aufbauen",
       "material": "neuer Stoff",
       "loot": "von einem Tier",
       "blueprint": "irgendwo aufgezeichnet",
@@ -310,6 +313,7 @@
       "upgrade": "Verbessern",
       "refine": "Nachbessern",
       "button": "Per Knopf",
+      "buttonMany": "Per Knopf ×{count}",
       "byHand": "Selbst schmieden",
       "steps": "Was du daran machst",
       "first": "Das erste Mal machst du es selbst.",
@@ -345,8 +349,8 @@
     "manages": "Schafft",
     "tooHard": "Noch zu hart",
     "improve": "Verbessern",
-    "nextPick": { "name": "Die nächste Hacke", "about": "Den Stoff dafür kennst du noch nicht." },
     "owned": "In der Tasche",
+    "stored": "In einer Truhe",
     "others": "Andere Waffen",
     "more": "Mehr davon",
     "moreFrom": "aus {list}",
@@ -409,6 +413,7 @@
     "mark": "{item} auf den Kompass"
   },
   "pin": {
+    "improve": "{item} verbessern",
     "ready": "Alles beisammen. C öffnet das Craften.",
     "harborOnly": "Alles beisammen. Geht nur im Haus.",
     "stationMissing": "Alles beisammen. Nur der Werkplatz fehlt noch.",

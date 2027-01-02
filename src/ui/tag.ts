@@ -1,4 +1,4 @@
-import type { GameHandle, ItemDef, ItemId, RecipeId, StationId } from "../contracts";
+import type { GameHandle, ItemDef, ItemId, PieceState, RecipeId, StationId } from "../contracts";
 import { drawItem } from "../art/icons";
 import texts from "../../content/texte/oberflaeche.json";
 import { benchesNow, type Benches } from "./benches";
@@ -7,11 +7,11 @@ import { bestPiece, worthOf } from "../core/inventory";
 import { isPresent } from "../core/objects";
 import { isAtHand, usesOf, type Use } from "./carried";
 import { button, el, onTap, replay, setText, sizedArt } from "./dom";
-import { factsOf, hardnessOf } from "./facts";
+import { factsOf, gainsOf, hardnessOf } from "./facts";
 import { gadgetView } from "./fight";
 import type { Guide } from "./guide";
 import type { Hands } from "./hands";
-import { pieceWords, withImprovements } from "./improving";
+import { pieceAfter, pieceWords, withImprovements, type Listed } from "./improving";
 import { NOTE_MS } from "./note";
 import { fits, placeOf, PLACES } from "./places";
 import { createSpots, factNodes, fill, itemArt, lackText, markButton, partTitle, piece, trim } from "./sheet";
@@ -54,6 +54,8 @@ const useRow = (picture: HTMLElement, name: string, need: number | null, open?: 
 export interface Tagged {
   readonly item: ItemId | null;
   readonly slot: WearSlot | null;
+  /** Genau dieses Stück. Fehlt es, gilt das beste in der Tasche. */
+  readonly piece?: PieceState;
 }
 
 export interface TagTools {
@@ -89,6 +91,7 @@ export function createTag(game: GameHandle, { hands, guide, sending, send, isAtC
   const { content } = game;
   let selected: ItemId | null = null;
   let chosen: WearSlot | null = null;
+  let exact: PieceState | undefined;
   let benches: Benches = benchesNow(game);
   const icon = (id: ItemId) => itemArt(content, id);
   const known = () => guide.unveiled().content;
@@ -118,7 +121,8 @@ export function createTag(game: GameHandle, { hands, guide, sending, send, isAtC
   const uses = el("div", "uses");
   const nextKey = el("kbd", "", texts.desk.keys.next);
   const usedFor = el("div", "used-for", partTitle(texts.carried.usedFor, nextKey), uses);
-  const detail = el("div", "detail hidden", el("div", "about", portrait, el("div", "", title, words, amount)), facts, found, hardness, usedFor, others, act, way, off, legend);
+  const nextStep = el("div", "next-step");
+  const detail = el("div", "detail hidden", el("div", "about", portrait, el("div", "", title, words, amount)), facts, found, hardness, nextStep, usedFor, others, act, way, off, legend);
 
   let said: { readonly item: ItemId; readonly text: string } | null = null;
   let saidTimer = 0;
@@ -161,7 +165,7 @@ export function createTag(game: GameHandle, { hands, guide, sending, send, isAtC
     });
     spots.refresh();
   }
-  /** Was die Hacke aus dem Fels holt, und dass es noch eine bessere gibt. */
+  /** Was die Hacke aus dem Fels holt. */
   function showHardness(def: ItemDef): void {
     const power = def.kind === "tool" ? def.miningPower : undefined;
     fill(hardness, power ?? null, () => {
@@ -169,13 +173,18 @@ export function createTag(game: GameHandle, { hands, guide, sending, send, isAtC
       const { manages, tooHard } = hardnessOf(content, power);
       const { isKnown } = guide.unveiled();
       const line = (label: string, items: readonly ItemId[]) => (items.length === 0 ? [] : [partTitle(label), el("div", "line", ...items.map((item) => piece(drawItem(itemDef(content, item)), itemName(content, item))))]);
-      const { name, about } = texts.carried.nextPick;
-      return [
-        ...line(texts.carried.manages, manages.filter(isKnown)),
-        ...line(texts.carried.tooHard, tooHard.filter(isKnown)),
-        partTitle(texts.carried.improve),
-        el("div", "grade", el("span", "", el("strong", "", name), el("small", "", about)), el("div", "shape", sizedArt(shadeOf(drawItem(def)), "picture"))),
-      ];
+      return [...line(texts.carried.manages, manages.filter(isKnown)), ...line(texts.carried.tooHard, tooHard.filter(isKnown))];
+    });
+  }
+  /** Was sich an dem Stück als Nächstes machen lässt und was es bringt. Ein Klick zeigt den Preis. */
+  function showNextStep(id: ItemId): void {
+    const recipe = withImprovements(known(), game.state, ownPlayer(game)).recipes.find(({ result }): boolean => result.item === id) as Listed | undefined;
+    const improves = recipe?.improves;
+    fill(nextStep, recipe && improves ? [recipe.id, improves.step, improves.piece] : null, () => {
+      if (!recipe || !improves) return [];
+      const after = pieceAfter(improves);
+      const gains = gainsOf(content, ownPlayer(game), id, after, improves.piece).join(", ");
+      return [partTitle(texts.carried.improve), useRow(itemArt(content, id, "picture", after), texts.desk.smith[improves.step], null, () => showCraft.recipe(recipe.id), gains)];
     });
   }
   /** Bei Waffen stehen die anderen da, sonst das Rezept für mehr davon. */
@@ -184,11 +193,12 @@ export function createTag(game: GameHandle, { hands, guide, sending, send, isAtC
     const player = crafterOf(game);
     const rowOf = (item: ItemId) => {
       const recipe = recipes.find(({ result }) => result.item === item);
-      const isCarried = countOf(player.inventory, item) > 0;
+      const isCarried = countOf(ownPlayer(game).inventory, item) > 0;
+      const isStored = !isCarried && countOf(player.inventory, item) > 0;
       if (!recipe) return [];
       const view = recipeView(content, recipe, player, benches);
       const missing = view.cost.filter(({ need, have }) => have < need);
-      const stand = def.kind === "weapon" && isCarried ? texts.carried.owned : view.status === "missingItems" ? lackText(content, missing) : view.status === "owned" ? texts.carried.uses.owned : texts.carried.uses[view.status];
+      const stand = def.kind === "weapon" && (isCarried || isStored) ? texts.carried[isCarried ? "owned" : "stored"] : view.status === "missingItems" ? lackText(content, missing) : view.status === "owned" ? texts.carried.uses.owned : texts.carried.uses[view.status];
       return [{ item, recipe: recipe.id, cost: recipe.cost, isCarried, stand, isReady: view.status === "ready" }];
     };
     const isWeapon = def.kind === "weapon";
@@ -274,12 +284,12 @@ export function createTag(game: GameHandle, { hands, guide, sending, send, isAtC
     if (chosen !== null) return describeSlot(chosen);
     if (selected === null) return;
     describeThing(selected);
-    trim(detail, [others, hardness, way, off]);
+    trim(detail, [others, hardness, way, off, nextStep]);
   }
   function describeThing(id: ItemId): void {
     const player = ownPlayer(game);
     const def = itemDef(content, id);
-    const best = bestPiece(player.inventory, id);
+    const best = exact ?? bestPiece(player.inventory, id);
     const shown = `${id} ${worthOf(best)}`;
     if (detail.dataset.shown !== shown) {
       detail.dataset.shown = shown;
@@ -317,10 +327,11 @@ export function createTag(game: GameHandle, { hands, guide, sending, send, isAtC
       setText(useLabel, across.does);
       useButton.setAttribute("aria-label", `${itemName(content, id)}: ${across.does}`);
     }
-    const values = factsOf(content, player, id);
+    const values = factsOf(content, player, id, exact);
     fill(facts, values, () => factNodes(values));
     showOrigin(id, def.kind === "material");
     showHardness(def);
+    showNextStep(id);
     showOthers(id, def);
     const isAnswer = said?.item === id;
     setText(hint, isAnswer ? (said?.text ?? "") : (def.kind === "placeable" || def.kind === "fixture") && !isAtChest ? texts.carried.build : def.kind === "tool" && verb === null ? texts.desk.tool : "");
@@ -376,6 +387,7 @@ export function createTag(game: GameHandle, { hands, guide, sending, send, isAtC
       if (said && said.item !== next.item) said = null;
       selected = next.slot === null ? next.item : null;
       chosen = next.slot;
+      exact = next.piece;
       describe();
     },
     refresh(around) {

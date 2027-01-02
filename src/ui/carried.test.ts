@@ -105,6 +105,13 @@ describe("Fast beisammen", () => {
     expect(near.map(({ id }) => id)).toEqual(["boat-hook", "air-pouch"]);
     expect(near[0]).toMatchObject({ kind: "recipe", need: 4, have: 3, missing: [{ item: "metal-plate" }] });
   });
+  it("zählt den Seesack, den man schon trägt, als erledigt", () => {
+    const bags = { ...content, recipes: content.recipes.filter(({ id }) => id === "sea-bag"), stations: [] };
+    const cost = bags.recipes[0]?.cost ?? [];
+    const player = carrying({ [cost[0]?.item ?? ""]: 1 });
+    const ids = (bag?: string) => almostReady(bags, { ...player, ...(bag && { bag }) }).map(({ id }) => id);
+    expect([ids(), ids("sea-bag")]).toEqual([["sea-bag"], []]);
+  });
   it("schweigt zu Fertigem, zu Vorhandenem und zu dem, wofür man noch gar nichts hat", () => {
     expect(almostReady(small, carrying({ driftwood: 1 })).map(({ id }) => id)).toEqual(["boat-hook"]);
     expect(almostReady(small, carrying({ driftwood: 1, "boat-hook": 1 }))).toEqual([]);

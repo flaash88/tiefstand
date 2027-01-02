@@ -84,8 +84,8 @@ export function pinnedAs(content: GameContent, state: GameState, player: PlayerS
   return next?.improves?.upgrade?.id === pinned ? next : null;
 }
 
-/** Wie es danach ist, damit man vorher sieht, was es bringt. */
-export const pieceAfter = ({ step, upgrade, piece }: Improvement): PieceState => (step === "refine" ? { ...piece, isFine: true } : { ...piece, upgrades: upgrade?.step ?? 0 });
+/** Wie es danach ist, damit man vorher sieht, was es bringt. `isSure`: Das gelingt einem immer gut. */
+export const pieceAfter = ({ step, upgrade, piece }: Improvement, isSure = false): PieceState => (step === "refine" ? { ...piece, isFine: true } : { ...piece, upgrades: upgrade?.step ?? 0, ...(isSure && { isFine: true }) });
 
 /** Womit es geht. Nachgebessert wird immer mit der Hand. */
 export function waysFor(content: GameContent, player: PlayerState, { id, handiwork, improves }: Listed): { readonly byHand: boolean; readonly byButton: boolean } {
@@ -99,6 +99,9 @@ const workOf = ({ id, result, improves }: Listed): WorkTarget => {
   const { upgrade, at } = improves;
   return upgrade ? { kind: "upgrade", upgrade: upgrade.id, at } : { kind: "refine", item: result.item, at };
 };
+
+/** Liegt genau das schon auf dem Amboss? Noch einmal anfangen hieße, die Schläge bis dahin zu verlieren. */
+export const isUnderWay = (recipe: Listed, { handiwork }: PlayerState): boolean => Boolean(handiwork) && JSON.stringify(handiwork?.work) === JSON.stringify(workOf(recipe));
 
 /** Der Befehl dazu. */
 export function commandFor(recipe: Listed, isByHand: boolean): GameCommand {

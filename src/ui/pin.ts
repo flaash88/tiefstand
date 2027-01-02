@@ -33,8 +33,9 @@ export function createPin(game: GameHandle, memory: Memory, chipsBottom: () => n
   let isWaiting = false;
 
   const icon = (item: string, scale: number) => pixelArt(drawItem(itemDef(content, item)), scale);
-  const head = (item: ItemId) => {
-    return el("div", "head", icon(item, 2), el("strong", "", itemName(content, item)));
+  const head = (item: ItemId, isImproved = false) => {
+    const name = itemName(content, item);
+    return el("div", "head", icon(item, 2), el("strong", "", isImproved ? words.improve.replace("{item}", name) : name));
   };
 
   const finished = (player: string, id: string | undefined, item: ItemId) => {
@@ -74,7 +75,7 @@ export function createPin(game: GameHandle, memory: Memory, chipsBottom: () => n
           isWaiting = false;
           node.classList.remove("hidden", "done");
           node.replaceChildren(
-            head(recipe.result.item),
+            head(recipe.result.item, recipe.improves !== undefined),
             ...view.missing.map(({ item, need, have }) => el("div", "lacks", icon(item, 2), el("span", "", itemName(content, item)), el("b", "", `${have}/${need}`))),
             ...(view.missing.length === 0 ? [el("p", "", view.status === "missingItems" ? "" : words[view.status])] : []),
           );

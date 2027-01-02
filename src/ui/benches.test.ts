@@ -49,6 +49,9 @@ describe("Der Weg zu einem Rezept", () => {
   it("steht in einem Wort am Schattenriss", () => {
     expect(wayOf(recipe({ learnedBy: { by: "station" }, level: 2 }))).toBe("Werkbank ausbauen");
     expect(wayOf(recipe({ learnedBy: { by: "station" }, needs: "forge" }))).toBe("Esse hinstellen");
+    // Den Nähtisch trägt man nicht herum.
+    const fixed = [{ id: "sewing-table", cost: [] }];
+    expect(wayOf(recipe({ learnedBy: { by: "station" }, needs: "sewing-table" }), fixed)).toBe("Nähtisch aufbauen");
     expect(wayOf(recipe({}))).toBe("neuer Stoff");
   });
 });

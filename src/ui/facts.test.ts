@@ -46,6 +46,12 @@ describe("Werte und Vergleich", () => {
     expect(shown("sailcloth-boots")).toEqual([["protection", "1 %"], ["stealth", "25 %"]]);
   });
 
+  it("schweigt zu Schutz, den es nicht gibt, und zeigt eine Nachkommastelle", () => {
+    expect(factsOf(content, start, "belt-lantern").rows.map(({ kind }) => kind)).toEqual(["light"]);
+    const hammer = factsOf(content, start, "salt-hammer", { upgrades: 1, isFine: true }, {});
+    expect(hammer.rows.flatMap(({ kind, difference }) => (kind === "damage" ? [difference?.text] : []))[0]).toMatch(/^▲ \d+(,\d)?$/);
+  });
+
   it("hält jeden Balken und jeden Strich im Rahmen und lässt keinen Text leer", () => {
     for (const { id } of content.items) {
       for (const { label, text, part, worn } of factsOf(content, armed, id).rows) {

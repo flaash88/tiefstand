@@ -30,6 +30,7 @@ import type {
 import { costFor } from "../core/crafting";
 import { dangerOf } from "../audio/heartbeat";
 import { visibleChoices } from "../core/dialogs";
+import { bagSize } from "../core/bag";
 import { airBonusOf } from "../core/clothes";
 import { isKnownRecipe } from "../core/spoils";
 import { stockOf } from "../core/storage";
@@ -156,8 +157,13 @@ export function miningRefusal({ content, state, world }: Pick<GameHandle, "conte
     if (focus.aimedObject || focus.targetTile) return null;
     const [x, y] = [Math.floor(lastInput.aim.x), Math.floor(lastInput.aim.y)];
     const id = world.tileAt(x, y);
-    if (id === null) return state.placed?.some((thing) => thing.kind === "storage" && thing.x === x && thing.y === y) ? "chestFull" : null;
-    if (Math.abs(x - column) > reach || y < head - reach || y > foot + reach) return "tooFar";
+    const isFar = Math.abs(x - column) > reach || y < head - reach || y > foot + reach;
+    if (id === null) {
+      const thing = placedAt(state, x, y);
+      if (thing && isFar) return "tooFar";
+      return thing?.kind === "storage" && thing.inventory.slots?.some((stack) => stack !== null) ? "chestFull" : null;
+    }
+    if (isFar) return "tooFar";
     if (isFixedLadder(content, state, x, y, id)) return "fixed";
     return stubbornness(content, id) ?? (canGive(content, id) ? "blocked" : "nothingThere");
   }
@@ -170,6 +176,9 @@ export function miningRefusal({ content, state, world }: Pick<GameHandle, "conte
   const isAtFixedLadder = [column, column + forward].some((x) => [head, foot].some((y) => isFixedLadder(content, state, x, y, world.tileAt(x, y))));
   return isAtFixedLadder ? "fixed" : "nothingThere";
 }
+
+/** Was dort hingestellt ist. Ein Werkplatz gilt auf jedem seiner Felder. */
+const placedAt = ({ placed }: GameState, x: number, y: number) => placed?.find((thing) => thing.y === y && x >= thing.x && x < thing.x + (thing.kind === "station" ? (thing.width ?? 1) : 1));
 
 /** Leitern, die schon auf der Karte stehen, bleiben. Sonst wäre mancher Ort nicht mehr zu erreichen. */
 const isFixedLadder = ({ tiles }: GameContent, { tileChanges }: GameState, x: number, y: number, id: TileId | null) =>
@@ -201,7 +210,7 @@ export const isPayable = (cost: readonly ItemStack[], player: PlayerState) => co
 /** Hat man es schon und geht es um den nächsten Schritt daran (`improves`), zählt der wie ein eigenes Rezept. */
 export function recipeView(content: GameContent, recipe: RecipeDef & { readonly improves?: object }, player: PlayerState, benches: Benches): RecipeView {
   const cost = costView(recipe.cost, player);
-  if (!recipe.improves && isSingle(content, recipe.result.item) && countOf(player.inventory, recipe.result.item) > 0) return { cost, status: "owned" };
+  if (!recipe.improves && isOwned(content, player, recipe.result.item)) return { cost, status: "owned" };
   return { cost, status: cost.some(({ need, have }) => have < need) ? "missingItems" : (benchLack(content, recipe, benches) ?? "ready") };
 }
 
@@ -223,6 +232,12 @@ export function pricedFor({ content, state, localPlayer: player }: Pick<GameHand
 
 /** Davon braucht man nur eines: Werkzeug, Waffen und Hilfsmittel. Ein zweites gleiches lehnt die Spiellogik ab. */
 export const isSingle = ({ items }: GameContent, item: ItemId) => items.some(({ id, kind }) => id === item && (kind === "tool" || kind === "weapon" || kind === "gadget" || kind === "clothing"));
+
+/** Davon hat man schon eines und braucht kein zweites. Ein Beutel liegt nicht in der Tasche, er ist sie. Gleich groß oder größer genügt. */
+export function isOwned(content: GameContent, player: PlayerState, item: ItemId): boolean {
+  const def = content.items.find(({ id }) => id === item);
+  return def?.kind === "bag" ? def.slots <= bagSize(content, player) : isSingle(content, item) && countOf(player.inventory, item) > 0;
+}
 
 export const timesCraftable = ({ cost }: RecipeDef, { inventory }: PlayerState) =>
   Math.min(...cost.map(({ item, count }) => Math.floor(countOf(inventory, item) / count)));

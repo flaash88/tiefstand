@@ -39,6 +39,7 @@ const INKS: Readonly<Record<string, number>> = { k: 0x24191a, w: 0xe2c79b, m: 0x
 const WORKPLACES: Readonly<Record<string, readonly string[]>> = {
   hand: ["............", "...kk.kk....", "..khkhhkkk..", "..khkhhkhk..", "..khkhhkhkk.", "..khhhhhhkhk", "kkkhhhhhhhhk", "khkhhhhhhhhk", "khhhhhhhhhk.", ".khhhhhhhhk.", "..kkhhhhkk..", "....kkkk...."],
   workbench: ["............", ".....kkkk...", "....kiiigk..", ".....kkmk...", "kkkkkkkkkkkk", "kwwwwwwwwwwk", "kddddddddddk", "kkkkkkkkkkkk", ".kmk....kmk.", ".kmk....kmk.", ".kdk....kdk.", ".kkk....kkk."],
+  forge: ["....kkkk....", "....kcsk....", "...kkcskk...", "..kcccccsk..", ".kccccccssk.", ".kcckkkkcsk.", ".kckryyrksk.", ".kckyYYyksk.", ".kckyYYyksk.", "kkkkkkkkkkkk", "kccsccscccsk", "kkkkkkkkkkkk"],
   kitchen: ["...e..e.....", "....e..e....", "..kkkkkkkk..", ".kkiiiiggkk.", "..kiiigggk..", "...kkkkkk...", "kkkkkkkkkkkk", "kllkllllkllk", "klck.yr.kcsk", "kcskyYykkcsk", "kcskkkkkkcsk", "kkkkkkkkkkkk"],
   "sewing-table": ["..kk........", ".kfwk...kk..", ".kfwkkkkfik.", "..kk.kfffikk", "kkkkkffffffk", "kwwwwkffffwk", "kddddkfffkdk", "kkkkkkkffkkk", ".kmk...kkmk.", ".kmk....kmk.", ".kdk....kdk.", ".kkk....kkk."],
 };

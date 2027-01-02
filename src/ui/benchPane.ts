@@ -1,4 +1,4 @@
-import { WORKBENCH, type GameHandle, type ItemId, type PlacedId, type RecipeDef, type RecipeId, type StationId } from "../contracts";
+import { WORKBENCH, type GameContent, type GameHandle, type ItemId, type PlacedId, type RecipeDef, type RecipeId, type StationId } from "../contracts";
 import { drawItem } from "../art/icons";
 import { drawStationPicture } from "../art/things/stations";
 import { isLearned } from "../core/spoils";
@@ -22,13 +22,13 @@ export const placeText = (id: string): PlaceTexts => PLACES[id] ?? { name: id };
 /** Höchstens so viel Neues zeigt der Ausbau auf einmal. */
 const MOST = 6;
 
-/** Auf welchem Weg man ein Rezept noch bekommt, in einem Wort. */
-export function wayOf({ learnedBy, level = 1, station, needs }: RecipeDef): string {
+/** Auf welchem Weg man ein Rezept noch bekommt, in einem Wort. `fixed`: Werkplätze, die man im Haus aufbaut statt sie hinzustellen. */
+export function wayOf({ learnedBy, level = 1, station, needs }: RecipeDef, fixed: GameContent["stations"] = []): string {
   const words = texts.desk.ways;
   switch (learnedBy?.by) {
     case "station": {
-      const { name } = placeText(benchFor({ station, ...(needs ? { needs } : {}) }) ?? WORKBENCH);
-      return words[level > 1 ? "upgrade" : "place"].replace("{bench}", name);
+      const bench = benchFor({ station, ...(needs ? { needs } : {}) }) ?? WORKBENCH;
+      return words[level > 1 ? "upgrade" : fixed.some(({ id }) => id === bench) ? "build" : "place"].replace("{bench}", placeText(bench).name);
     }
     case "loot":
       return words.loot;
@@ -98,7 +98,7 @@ export function createBenchPane(game: GameHandle, guide: Guide, tooltip: Tooltip
       if (fixed) return { kind: "build", cost: costView(fixed.cost, player) };
       const recipe = content.recipes.find(({ result }) => result.item === movable?.item);
       if (!recipe) return { kind: "done" };
-      return guide.unveiled().content.recipes.some((known) => known.id === recipe.id) ? { kind: "make", recipe: recipe.id } : { kind: "learn", way: wayOf(recipe) };
+      return guide.unveiled().content.recipes.some((known) => known.id === recipe.id) ? { kind: "make", recipe: recipe.id } : { kind: "learn", way: recipe.learnedBy?.by === "material" ? texts.desk.laterAbout : wayOf(recipe, content.stations) };
     }
     const near = growing(around, id);
     const now = near?.level ?? best;

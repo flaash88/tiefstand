@@ -83,7 +83,7 @@
 .cloth .stand { box-sizing: border-box; width: calc(30 * var(--u)); height: calc(58 * var(--u)); min-height: 0; margin: 0; overflow: hidden; background: none; box-shadow: none; }
 .cloth .stand.over { background: rgb(255 241 184 / 0.22); box-shadow: inset 0 0 0 var(--u) var(--strong); }
 .cloth .stand .me { --dot: var(--figure-dot); position: absolute; left: calc(50% - 40 * var(--dot)); bottom: calc(5 * var(--u)); }
-.cloth .numbers-of { display: flex; align-items: center; justify-content: space-between; gap: 4px; width: calc(70 * var(--u)); height: calc(11 * var(--u)); color: #3b2c1e; background: #b7a47c; font-size: min(12px, 4 * var(--u)); white-space: nowrap; }
+.cloth .numbers-of { box-sizing: border-box; padding-right: calc(2 * var(--u)); display: flex; align-items: center; justify-content: space-between; gap: 4px; width: calc(70 * var(--u)); height: calc(11 * var(--u)); color: #3b2c1e; background: #b7a47c; font-size: min(12px, 4 * var(--u)); white-space: nowrap; }
 .cloth .numbers-of b { margin-right: 2px; font-size: min(13px, 4.3 * var(--u)); color: var(--on-cloth); }
 .tied { display: flex; align-items: center; gap: calc(3 * var(--u)); height: calc(9 * var(--u)); }
 #ui .cell.kept { --dot: var(--p2); width: max(26px, calc(9 * var(--u))); height: calc(9 * var(--u)); min-height: 24px; background: none; box-shadow: none; }
@@ -133,6 +133,8 @@
 .crowded.raised .tag { bottom: auto; top: calc(100% + 10px); }
 .crowded.raised .tag .detail { max-height: calc(var(--vh) - var(--cloth-bottom) - var(--bottom) - 90px); }
 .crowded .slip, .raised .slip, .shifted .slip { display: none; }
+/* Im schmalen Fenster reicht der Anhänger bis zu den Knöpfen am Rand. An der Tasche steht ohnehin, was sie schließt. */
+@media (max-width: 1700px) { #ui:has(> .cloth.raised:not(.hidden)) :is(.bag-button, .chart-button, .menu-button) { visibility: hidden; } }
 /* Und der Funk spricht darunter weiter, neben dem Anhänger. */
 #ui[data-controls="keys"]:has(> .cloth.raised:not(.hidden)) .radio { top: calc(var(--cloth-bottom) + 10px); --side: max(var(--cloth-left), 296px); left: var(--side); width: min(560px, var(--cloth-left) + var(--cloth-width) - var(--side)); transform: none; }
 #ui[data-controls="keys"]:has(> .cloth.raised.crowded:not(.hidden)) .radio { --side: var(--cloth-left); width: min(560px, var(--cloth-width) - 300px); }
@@ -149,7 +151,7 @@
 .tag .act .hint { flex: none; }
 .tag .bar { background: #c9b98e; box-shadow: 0 0 0 1px #76633f; }
 .tag .bar i { background: repeating-linear-gradient(90deg, #5d4a2c 0 6px, #ecdfbd 6px 8px); }
-.tag .values { --label: 62px; --unit: 24px; font-size: 12.5px; }
+.tag .values { --label: 70px; --unit: 24px; font-size: 12.5px; }
 .tag .value { grid-template-columns: var(--label) minmax(10px, 1fr) auto minmax(var(--unit), auto); gap: 5px; }
 #ui .tag .value .up { color: #1e6a58; }
 .tag .shape { outline-color: #a58b5c; }
@@ -203,7 +205,7 @@
 .cloth-open .over-figure { z-index: 6; }
 
 /* Mit den Tasten aufgenommen: Jetzt zählt nur, wohin damit. */
-.tag .lifted > :is(.act, .way, .used-for, .found, .hardness) { display: none !important; }
+.tag .lifted > :is(.act, .way, .used-for, .found, .hardness, .next-step) { display: none !important; }
 
 /* Erst ab der dritten Truhe. Neben den anderen Knöpfen wäre kein Platz, auf der Rolle schon. */
 #ui .sheet > .near { position: absolute; right: calc(29 * var(--u)); top: calc(0.5 * var(--u)); min-height: 24px; height: 24px; margin: 0; }

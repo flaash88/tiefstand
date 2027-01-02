@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import type { ItemPlace, PlacedState, SlotStack, WorkTarget } from "../contracts";
+import type { ItemPlace, PlacedState, PlayerState, SlotStack, WorkTarget } from "../contracts";
 import { bagOf, forgeContent, FORGE, smithy } from "../core/testForge";
 import { gainsOf, factsOf } from "./facts";
-import { bestOf, commandFor, improved, itemOfWork, pieceAfter, pieceFrom, pieceUnder, pieceWords, pinnedAs, waysFor, withImprovements, type Listed } from "./improving";
+import { bestOf, commandFor, improved, isUnderWay, itemOfWork, pieceAfter, pieceFrom, pieceUnder, pieceWords, pinnedAs, waysFor, withImprovements, type Listed } from "./improving";
 import { benchesFor } from "./benches";
 import { recipeView } from "./views";
 
@@ -111,6 +111,20 @@ describe("Was man davon sieht", () => {
     expect(against).toBe("gegen vorher");
     expect(rows.find(({ kind }) => kind === "damage")?.difference?.isBetter).toBe(true);
     expect(rows.find(({ kind }) => kind === "pace")?.difference).toBeNull();
+  });
+
+  it("verspricht gut Gelungenes nur, wenn es einem immer gelingt", () => {
+    const { improves } = listedFor(yard(hook()));
+    expect([pieceAfter(improves!), pieceAfter(improves!, true)]).toEqual([{ upgrades: 1 }, { upgrades: 1, isFine: true }]);
+  });
+
+  it("merkt, dass genau das schon auf dem Amboss liegt", () => {
+    const g = yard(hook());
+    const listed = listedFor(g);
+    const command = commandFor(listed, true);
+    if (command.type !== "startWork") throw new Error("Hier wird geschmiedet.");
+    const at = (work: typeof command.work) => ({ ...g.player("a"), handiwork: { kind: "forge", work, placed: "e", phase: "working", heat: 1 } }) as unknown as PlayerState;
+    expect([isUnderWay(listed, g.player("a")), isUnderWay(listed, at(command.work)), isUnderWay(listed, at({ kind: "recipe", recipe: "fitting" }))]).toEqual([false, true, false]);
   });
 
   it("zeigt auch, was sonst kein Wert ist", () => {

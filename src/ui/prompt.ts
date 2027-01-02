@@ -8,6 +8,7 @@ import { callingRadio } from "./views";
 
 /** So weit über dem Boden des Felds beginnt der Hinweis, in Feldern: knapp über dem Kopf, damit er ihn nicht verdeckt. */
 const ABOVE = 2.15;
+const ABOVE_TALL = 2.95;
 /** Über dem Funkgerät samt Regal. */
 const ABOVE_RADIO = 2.4;
 /** So nah kommt er dem Bildrand, in CSS-Bildpunkten. */
@@ -28,6 +29,8 @@ interface Use {
   readonly other?: string | null;
   /** Die Maus zeigt darauf. Dann geht auch ein Rechtsklick. */
   readonly isAimed: boolean;
+  /** Höher als der Kopf, etwa eine ausgebaute Werkbank mit ihrer Lampe. */
+  readonly isTall?: boolean;
 }
 
 export interface Prompt {
@@ -97,7 +100,7 @@ export function createPrompt(game: GameHandle, chooseOther: () => void, locate?:
           other.setAttribute("aria-label", use.other);
         }
         node.classList.toggle("person", use.isPerson ?? false);
-        shown = put(node, use.object, ABOVE, inTheWay);
+        shown = put(node, use.object, use.isTall ? ABOVE_TALL : ABOVE, inTheWay);
       } else {
         shown = null;
         node.classList.add("hidden");

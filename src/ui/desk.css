@@ -158,7 +158,7 @@
 .value { display: grid; grid-template-columns: var(--label) minmax(20px, 1fr) auto minmax(var(--unit), auto); align-items: center; gap: 6px; min-height: 20px; }
 .value b { min-width: 22px; font-weight: 700; text-align: right; white-space: nowrap; }
 #ui .value small { font-weight: 700; text-align: right; white-space: nowrap; }
-.values { --label: 60px; --unit: 28px; font-size: 12px; }
+.values { --label: 68px; --unit: 28px; font-size: 12px; }
 /* Ohne Vergleich gehört der Platz dem Balken. */
 .values:not(:has(.part)) .value { grid-template-columns: var(--label) minmax(20px, 1fr) auto; }
 .values:not(:has(.part)) .value small { display: none; }
@@ -187,9 +187,6 @@
 .shape .picture { --dot: var(--p2); opacity: 0.8; }
 .unknown { display: flex; gap: 6px; padding: 4px 6px; }
 #ui .desk .hardness h2.part:not(:first-child) { margin-top: 8px; }
-.grade { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; }
-.grade span { display: grid; }
-.grade strong { font-size: var(--name); font-weight: 600; line-height: 1.2; }
 
 /* ---- Werkplätze ---- */
 

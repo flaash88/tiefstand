@@ -8,7 +8,7 @@ import { button, el, onRightClick, onTap, replay, setText, sizedArt as art } fro
 import { createDot } from "./dot";
 import { factsOf } from "./facts";
 import { createFavourites } from "./favourites";
-import { bestOf, commandFor, pieceAfter, pieceWords, waysFor, withImprovements, type Listed, type Step as Improving } from "./improving";
+import { bestOf, commandFor, isUnderWay, pieceAfter, pieceWords, waysFor, withImprovements, type Listed, type Step as Improving } from "./improving";
 import type { News } from "./news";
 import { NOTE_MS } from "./note";
 import type { Page, PageTools } from "./page";
@@ -68,7 +68,7 @@ export interface CraftPage extends Page {
 const pinOf = (recipe: Listed | null) => recipe?.improves?.upgrade?.id ?? recipe?.id ?? null;
 
 /** Craften auf der Holzplatte: oben die Werkplätze, links die Rezepte, in der Mitte das gewählte auf einem Zettel, rechts sein Werkplatz. */
-export function createCraftPage(game: GameHandle, { tooltip, search, hotbar, memory, guide, news, locate, isShown }: PageTools): CraftPage {
+export function createCraftPage(game: GameHandle, { tooltip, search, hotbar, memory, guide, news, locate, close, isShown }: PageTools): CraftPage {
   const { content } = game;
   const favourites = createFavourites();
   let sections: readonly ShadedSection[] = [];
@@ -155,8 +155,8 @@ export function createCraftPage(game: GameHandle, { tooltip, search, hotbar, mem
     shades.set(id, row);
     fill(row, unknown.map((recipe) => recipe.id), () =>
       unknown.map((recipe) => {
-        const shape = el("div", "shape", art(shadeOf(drawItem(itemDef(content, recipe.result.item))), "picture"), el("span", "", wayOf(recipe)));
-        shape.setAttribute("aria-label", `${texts.desk.shade}, ${wayOf(recipe)}`);
+        const shape = el("div", "shape", art(shadeOf(drawItem(itemDef(content, recipe.result.item))), "picture"), el("span", "", wayOf(recipe, content.stations)));
+        shape.setAttribute("aria-label", `${texts.desk.shade}, ${wayOf(recipe, content.stations)}`);
         return shape;
       }),
     );
@@ -214,13 +214,14 @@ export function createCraftPage(game: GameHandle, { tooltip, search, hotbar, mem
     return byHand && (isForged() || !byButton);
   };
   const craft = (recipe: Listed, times = 1, isWorked = isByHand(recipe)) => {
+    if (isWorked && isUnderWay(recipe, ownPlayer(game))) return close();
     // Auch wenn etwas fehlt: Die Spiellogik lehnt ab, und der Hinweis sagt, warum.
     for (let left = isWorked ? 1 : Math.max(1, times); left > 0; left--) game.dispatch(commandFor(recipe, isWorked));
   };
   /** Q: der andere Weg, wenn es zwei gibt. */
   const actOtherwise = () => {
     const recipe = chosen();
-    if (recipe && !other.classList.contains("hidden")) craft(recipe, times(recipe), !isByHand(recipe));
+    if (recipe && !other.classList.contains("hidden")) craft(recipe, times(recipe, !isByHand(recipe)), !isByHand(recipe));
   };
   const craftMany = (recipe: Listed) => craft(recipe, Math.min(FIVE, timesFor(recipe, crafterOf(game))));
   /** Was Knopf und Taste tun. */
@@ -321,14 +322,16 @@ export function createCraftPage(game: GameHandle, { tooltip, search, hotbar, mem
   const hint = el("p", "hint");
   const leftOver = el("div", "left-over");
   const others = el("div", "others");
-  const detail = el("div", "detail", el("div", "told", el("div", "about", portrait, el("div", "", title, words, amountLine)), facts, marks), el("div", "made-of", costs, el("div", "act", amountRow, stepRow, make, other, hint)));
+  const told = el("div", "told", el("div", "about", portrait, el("div", "", title, words, amountLine)), facts, marks);
+  const detail = el("div", "detail", told, el("div", "made-of", costs, el("div", "act", amountRow, stepRow, make, other, hint)));
   const bench = createBenchPane(game, guide, tooltip, isShown, (id) => page.reveal(id));
   const aside = el("div", "aside", bench.node, leftOver, others);
   const spots = createSpots(guide);
 
   /** Was sich für dieses Rezept gerade wählen lässt, und wie oft der Knopf craftet. */
   const possibleOf = (recipe: RecipeDef) => (viewOf(recipe, crafterOf(game)).status === "ready" ? timesFor(recipe, crafterOf(game)) : 1);
-  const times = (recipe: RecipeDef) => timesOf(amount, possibleOf(recipe));
+  /** Mit der Hand wird es immer nur eines. */
+  const times = (recipe: Listed, isWorked = isByHand(recipe)) => (isWorked ? 1 : timesOf(amount, possibleOf(recipe)));
   function choose(next: Amount): void {
     amount = next;
     describe();
@@ -337,6 +340,7 @@ export function createCraftPage(game: GameHandle, { tooltip, search, hotbar, mem
     const recipe = chosen();
     if (!recipe) return;
     if (recipe.improves?.hasOther) return takeStep(recipe.improves.step === "upgrade" ? "refine" : "upgrade");
+    if (!waysFor(content, ownPlayer(game), recipe).byButton) return;
     const all = amountsFor(possibleOf(recipe));
     choose(all[(all.indexOf(amount) + 1) % all.length] ?? "one");
   }
@@ -408,7 +412,7 @@ export function createCraftPage(game: GameHandle, { tooltip, search, hotbar, mem
     const isOwned = viewOf(recipe, crafterOf(game)).status === "owned";
     const { busy, noWay } = texts.desk.smith;
     const why = !isByHand(recipe) ? null : reason === "wrongPlace" ? noWay : reason === "notReady" && game.state.players.some((player) => player.id !== game.localPlayer && player.handiwork) ? busy : null;
-    say(isOwned ? texts.desk.oneIsEnough : lackOf(recipe) || (why ?? texts.notes[reason]));
+    say(isOwned ? texts.desk.oneIsEnough : lackOf(recipe) || (why ?? (reason === "noSpace" ? texts.pockets.noRoom : texts.notes[reason])));
   }
   function say(text: string): void {
     said = { stand: standNow(), text };
@@ -472,14 +476,17 @@ export function createCraftPage(game: GameHandle, { tooltip, search, hotbar, mem
     for (const node of [leftOver, others]) node.classList.toggle("hidden", !recipe);
     if (recipe) describeRecipe(recipe);
     trim(aside, [others, leftOver]);
+    // Wird es eng, zählen die Werte. Was es ist, zeigt das Bild.
+    trim(told, [words]);
   }
   function describeRecipe(recipe: Listed): void {
     const { item } = recipe.result;
     const { improves } = recipe;
+    const isSure = ownPlayer(game).skill?.fine.includes(item) ?? false;
     const held = improves?.piece ?? bestOf(content, game.state, ownPlayer(game), item)?.piece;
     const name = itemName(content, item);
     // Beim Verbessern steht da, wie es danach aussieht.
-    const look = improves ? pieceAfter(improves) : undefined;
+    const look = improves ? pieceAfter(improves, isSure) : undefined;
     introduce(`${recipe.id} ${worthOf(look)}`, () => itemArt(content, item, "picture", look), name, content.texts.items[item]?.description ?? "");
     const player = crafterOf(game);
     const own = ownPlayer(game);
@@ -488,8 +495,8 @@ export function createCraftPage(game: GameHandle, { tooltip, search, hotbar, mem
     const isOwned = status === "owned";
     const count = countOf(own.inventory, item);
     const { none, some, single } = texts.desk.have;
-    setText(amountLine, held && pieceWords(held) ? pieceWords(held) : count === 0 ? none : isSingle(content, item) ? single : some.replace("{count}", String(count)));
-    const values = improves ? factsOf(content, own, item, pieceAfter(improves), improves.piece) : factsOf(content, own, item);
+    setText(amountLine, held && pieceWords(held) ? pieceWords(held) : count === 0 ? (held ? texts.pockets.inChest : none) : isSingle(content, item) ? single : some.replace("{count}", String(count)));
+    const values = improves ? factsOf(content, own, item, pieceAfter(improves, isSure), improves.piece) : factsOf(content, own, item, held);
     fill(facts, values, () => factNodes(values));
 
     const many = times(recipe);
@@ -497,8 +504,9 @@ export function createCraftPage(game: GameHandle, { tooltip, search, hotbar, mem
     showCosts(cost, isOwned);
 
     const possible = possibleOf(recipe);
+    const ways = waysFor(content, own, recipe);
     const choices = amountsFor(possible);
-    amountRow.classList.toggle("hidden", choices.length === 1);
+    amountRow.classList.toggle("hidden", choices.length === 1 || !ways.byButton);
     for (const { id, node } of amounts) {
       node.classList.toggle("hidden", !choices.includes(id));
       node.setAttribute("aria-pressed", String(choices.includes(amount) ? id === amount : id === "one"));
@@ -507,21 +515,21 @@ export function createCraftPage(game: GameHandle, { tooltip, search, hotbar, mem
     detail.classList.toggle("improving", improves !== undefined);
     stepRow.classList.toggle("hidden", !improves?.hasOther);
     for (const { id, node } of stepNodes) node.setAttribute("aria-pressed", String(id === improves?.step));
-    const ways = waysFor(content, own, recipe);
     const isWorked = isByHand(recipe);
     const { smith } = texts.desk;
     const handLabel = improves ? smith[improves.step] : smith.forge;
     other.classList.toggle("hidden", isOwned || !ways.byHand || !ways.byButton);
-    setText(otherLabel, isWorked ? smith.button : smith.byHand);
-    const label = !isOwned && (isWorked || improves) ? handLabel : isOwned ? (countOf(own.inventory, item) > 0 || Object.values(own.worn ?? {}).includes(item) ? texts.bag.owned : texts.pockets.inChest) : many > 1 ? texts.desk.makeMany.replace("{count}", String(many)) : texts.bag.make;
+    const byButton = times(recipe, false);
+    setText(otherLabel, !isWorked ? smith.byHand : byButton > 1 ? smith.buttonMany.replace("{count}", String(byButton)) : smith.button);
+    const label = !isOwned && (isWorked || improves) ? handLabel : isOwned ? (countOf(own.inventory, item) > 0 || Object.values(own.worn ?? {}).includes(item) ? texts.bag.owned : texts.bag.ownedInChest) : many > 1 ? texts.desk.makeMany.replace("{count}", String(many)) : texts.bag.make;
     // Sonst merkt man erst nach dem Drücken, dass es nicht in die Tasche passt.
-    const isCramped = status === "ready" && !improves && craftProblem(content, game.state, own, recipe) === "noSpace";
+    const isCramped = status === "ready" && !improves && hasNoRoom(recipe);
     offer(label, name, status === "ready" && !isCramped, isOwned ? "" : isCramped ? texts.pockets.noRoom : lackOf(recipe) || aboutWork(recipe, isWorked && !ways.byButton));
     other.classList.toggle("ready", make.classList.contains("ready"));
     other.setAttribute("aria-disabled", make.getAttribute("aria-disabled") ?? "false");
     other.setAttribute("aria-label", `${name}: ${otherLabel.textContent}`);
 
-    const rest = status === "ready" ? cost.map(({ item: part, need, have }) => ({ part, left: have - need })) : [];
+    const rest = status === "ready" && !isCramped ? cost.map(({ item: part, need, have }) => ({ part, left: have - need })) : [];
     fill(leftOver, rest, () => (rest.length === 0 ? [] : [partTitle(texts.desk.leftOver), el("div", "line", ...rest.map(({ part, left }) => piece(drawItem(itemDef(content, part)), `${left} ${itemName(content, part)}`)))]));
     showOthers(recipe, view.cost);
 
@@ -582,11 +590,13 @@ export function createCraftPage(game: GameHandle, { tooltip, search, hotbar, mem
     return listed[stepped(middles, at, step)]?.recipe.id ?? null;
   }
 
+  /** Alles beisammen, nur passt es nicht in die Tasche. */
+  const hasNoRoom = (recipe: Listed) => !recipe.improves && craftProblem(content, game.state, ownPlayer(game), recipe) === "noSpace";
   function mark(): void {
     const player = crafterOf(game);
     const liked = favourites.all();
     for (const [id, { recipe, node, star: sign }] of rows) {
-      node.classList.toggle("ready", viewOf(asListed(recipe), player).status === "ready");
+      node.classList.toggle("ready", viewOf(asListed(recipe), player).status === "ready" && !hasNoRoom(asListed(recipe)));
       sign.classList.toggle("hidden", !liked.has(id));
     }
   }

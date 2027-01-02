@@ -161,7 +161,7 @@ export function toHold({ fighter, selectedPlaceable }: PlayerState, { hand, plac
  * `null`: Es gibt nichts anderes. Weitere Waffen und Essen nimmt nur, wer ihre Zahl drückt.
  */
 export function nextGrip({ items }: GameContent, { fighter, hotbar, inventory, selectedPlaceable }: PlayerState, direction: 1 | -1): Grip | null {
-  const isPart = (id: ItemId | null): id is ItemId => id !== null && items.some((item) => item.id === id && item.kind === "placeable") && countOf(inventory, id) > 0;
+  const isPart = (id: ItemId | null): id is ItemId => id !== null && items.some((item) => item.id === id && (item.kind === "placeable" || item.kind === "fixture")) && countOf(inventory, id) > 0;
   const grips: readonly Grip[] = [
     { hand: "tool", placeable: null },
     ...(["melee", "ranged"] as const).filter((slot) => fighter && fighter.equipment[slot] !== null).map((hand) => ({ hand, placeable: null })),

@@ -53,12 +53,14 @@ describe("Truhe in der Oberfläche", () => {
   });
 
   it("sagt, warum eine volle nicht abgebaut wird", () => {
-    const refusalFor = (counts: Record<string, number>) => {
-      const game = session({ pickaxe: 1 }, [chest(counts)]);
-      game.step({ ...IDLE_INPUT, mine: true, aim: { x: 3.5, y: 2.5 } });
+    const refusalFor = (counts: Record<string, number>, away = 0) => {
+      const game = session({ pickaxe: 1 }, [{ ...chest(counts), x: 3 + away }]);
+      game.step({ ...IDLE_INPUT, mine: true, aim: { x: 3.5 + away, y: 2.5 } });
       return miningRefusal(game, game.focusOf(game.localPlayer), ownPlayer(game));
     };
     expect(refusalFor({ chalk: 1 })).toBe("chestFull");
+    // Aus der Ferne sieht man nicht hinein, auch nicht in eine leere.
+    expect([refusalFor({ chalk: 1 }, 5), refusalFor({}, 5)]).toEqual(["tooFar", "tooFar"]);
     expect(refusalFor({})).toBeNull();
   });
 });
