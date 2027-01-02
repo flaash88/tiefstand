@@ -81,10 +81,11 @@ describe("Pegel", () => {
     const sunk = { ...session, world: session.world, state: { ...session.state, water: { surfaceY: 2, lowering, pools: [] } } };
     expect(levelView(sunk, player())).toMatchObject({ meters: 2, surface: 0.5, highestSurface: 0.25, sinking: true });
   });
-  it("zählt weiter ab dem ersten Abschnitt, auch wenn darunter Höhlen dazukommen", () => {
-    const joined = loadWorld().map;
-    expect([joined.startSurfaceY, joined.rows.length + (joined.y ?? 0) > (joined.sections?.[0]?.rows.length ?? 0)]).toEqual([11, true]);
-    expect(levelAt({ map: joined }, joined.startSurfaceY)).toBe(28);
+  it("beginnt bei 28 Metern und bleibt dabei, wenn die Karte nach unten wächst", () => {
+    const world = loadWorld();
+    const { map: joined } = world;
+    const deeper = { ...world, map: { ...joined, rows: [...joined.rows, ...joined.rows.slice(-20)] } };
+    expect([world, deeper].map((now) => levelAt(now, joined.startSurfaceY))).toEqual([28, 28]);
   });
 
   it("zeigt, wie tief die eigenen Bündel liegen, fremde nicht", () => {

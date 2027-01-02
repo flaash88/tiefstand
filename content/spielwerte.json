@@ -27,7 +27,8 @@
     "refillSeconds": 2
   },
   "water": {
-    "loweringSeconds": 20
+    "loweringSeconds": 20,
+    "zeroY": 39
   },
   "time": {
     "dayLengthSeconds": 720,

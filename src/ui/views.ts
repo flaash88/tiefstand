@@ -100,11 +100,8 @@ export interface LevelView {
   readonly clock: string;
 }
 
-/** Der Pegel zählt ab dem Grund des ersten Abschnitts. Kommt darunter neuer Grund dazu, bleibt jede Zahl, wie sie war. Ein Feld ist ein Meter. */
-export function levelAt({ map }: Pick<GameContent, "map">, surfaceY: number): number {
-  const { rows, y = 0 } = map.sections?.[0] ?? map;
-  return y + rows.length - surfaceY;
-}
+/** So viele Meter zeigt der Pegel, wenn das Wasser auf dieser Höhe steht. Der Nullpunkt steht in den Inhalten, darum ändert sich keine Zahl, wenn die Karte wächst. */
+export const levelAt = ({ map, tuning }: Pick<GameContent, "map" | "tuning">, surfaceY: number): number => (tuning.water.zeroY ?? (map.y ?? 0) + map.rows.length) - surfaceY;
 
 export function levelView({ state, content, world }: GameHandle, player: PlayerState): LevelView {
   const onStaff = (y: number) => Math.min(1, Math.max(0, y / world.height));

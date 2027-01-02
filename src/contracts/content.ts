@@ -213,6 +213,8 @@ export interface TuningFile {
   };
   readonly water: {
     readonly loweringSeconds: number;
+    /** Auf dieser Höhe steht der Pegel auf null, nach unten wachsend wie `surfaceY`. Fehlt es, zählt er ab der Unterkante der Karte. */
+    readonly zeroY?: number;
   };
   /** Fehlt es, gibt es keinen Kampf. */
   readonly combat?: CombatTuning;
