@@ -46,7 +46,7 @@ const PROPS: Readonly<Record<string, Picture>> = {
   "sounding-niche": picture(32, 34, (canvas) => paintSoundingNiche(canvas)),
 };
 /** Auf eine Plane gezeichnet und an den Fels genagelt. */
-const PLAN = picture(20, 22, paintPlan);
+const PLANS: Readonly<Record<string, Picture>> = { blueprint: picture(20, 22, paintPlan) };
 /** Reicht vom Fenster bis zum Schachbrett. */
 const BED = picture(48, 18, (canvas) => paintBed(canvas));
 const RADIO = picture(48, 32, (canvas) => paintRadio(canvas, FIELD));
@@ -57,7 +57,7 @@ export const isScenic = (object: MapObject) => object.kind === "sluice" || objec
 
 /** `null`: Dafür gibt es noch kein eigenes Bild. */
 export function drawMapObject(object: MapObject): PixelImage | null {
-  const found = object.kind === "radio" ? RADIO : object.kind === "bed" ? BED : object.kind === "blueprint" ? PLAN : object.kind === "pickup" ? PICKUPS[object.contents.item] : object.kind === "prop" ? PROPS[object.look] : undefined;
+  const found = object.kind === "radio" ? RADIO : object.kind === "bed" ? BED : object.kind === "blueprint" ? PLANS[object.look] : object.kind === "pickup" ? PICKUPS[object.contents.item] : object.kind === "prop" ? PROPS[object.look] : undefined;
   if (!found) return null;
   const { width, height, paint } = found;
   const canvas = new Canvas(width, height, 8 - width / 2, 16 - height);

@@ -127,12 +127,12 @@ function paintPickaxe(canvas: Canvas, grip: Vec2, angle: number, behind: number)
   canvas.set(eye.x, eye.y, SHAFT.light);
 }
 
-/** So weit hinter der Spitze sitzt der Beschlag, und dahinter das eigene Zeichen. */
+/** So weit hinter der Spitze sitzt der Beschlag, und am anderen Ende des Stiels das eigene Zeichen. Dort verdeckt es keine Hand und kein Schal. */
 const CRAFTED: Readonly<Record<ItemId, { readonly length: number; readonly fitting: number; readonly mark: number }>> = {
-  [BOAT_HOOK]: { length: HOOK_LENGTH, fitting: 14, mark: 20 },
-  [SALT_HAMMER]: { length: HAMMER_LENGTH, fitting: 13, mark: 18 },
-  [HARPOON]: { length: HARPOON_LENGTH, fitting: 12, mark: 25 },
-  [PICKAXE]: { length: PICKAXE_LENGTH, fitting: 7, mark: 12 },
+  [BOAT_HOOK]: { length: HOOK_LENGTH, fitting: 14, mark: 42 },
+  [SALT_HAMMER]: { length: HAMMER_LENGTH, fitting: 13, mark: 30 },
+  [HARPOON]: { length: HARPOON_LENGTH, fitting: 12, mark: 34 },
+  [PICKAXE]: { length: PICKAXE_LENGTH, fitting: 7, mark: 25 },
 };
 
 /** Ausgeblichenes Holz, oben Licht, unten Schatten. Hell genug für die Nacht, dunkler als der Rand der Figur. */
@@ -224,8 +224,8 @@ export function paintBowl(canvas: Canvas, { x, y }: Vec2, tilt: number, level: n
 }
 
 /** Was für ein Ding kein eigenes Bild in der Hand hat, hält sie so, wie es in der Tasche aussieht. Die Mitte liegt etwas vor der Hand. */
-function paintThing(canvas: Canvas, { x, y }: Vec2, item: ItemId): void {
-  const image = drawThing(item);
+function paintThing(canvas: Canvas, { x, y }: Vec2, item: ItemId, piece: PieceState | undefined): void {
+  const image = drawThing(item, piece);
   if (!image) return;
   const [left, top] = [Math.round(x) - 3, Math.round(y) - 7];
   for (let i = 0; i < image.width * image.height; i++) {
@@ -246,7 +246,7 @@ export function paintHeld(canvas: Canvas, { item, angle, behind, isFull = false,
   else if (item === BUCKET) paintBucket(canvas, grip, angle, behind, isFull);
   else if (item === OAR_BLADE) paintOar(canvas, grip, angle, behind, gleam);
   else if (item === HULL_PLATE) paintShield(canvas, grip, angle, gleam);
-  else paintThing(canvas, grip, item);
+  else paintThing(canvas, grip, item, piece);
   const crafted = CRAFTED[item];
   if (crafted && piece) {
     const end = crafted.length - behind;

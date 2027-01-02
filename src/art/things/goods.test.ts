@@ -92,6 +92,14 @@ describe("An der Figur", () => {
     }
   });
 
+  it("auch beim Ausweichen, Einstecken und Zuschlagen", () => {
+    const attack = (weapon: string) => ({ kind: "attack", weapon, heavy: false, phase: "strike", aim: "level" }) as const;
+    for (const action of [{ kind: "dodge" }, { kind: "hurt" }, ...["boat-hook", "salt-hammer", "harpoon"].map(attack)] as const) {
+      const plain = art.drawPlayer("idle", { ...look, action });
+      for (const [worn, least] of [[bag, 24], [lit, 12]] as const) art.drawPlayer("idle", { ...worn, action }).forEach((image, i) => expect(differing(image, plain[i] ?? image), `${action.kind}, Bild ${i}`).toBeGreaterThan(least));
+    }
+  });
+
   it("der Seesack ändert den Umriss, die Laterne leuchtet auch unter Wasser gleich hell", () => {
     expect(filled(first(drawFigure("idle", bag)))).toBeGreaterThan(filled(first(drawFigure("idle", look))) + 30);
     const hot = 0xfff3c8;
@@ -134,6 +142,25 @@ describe("Verbessert und gut gelungen", () => {
     }
   });
 
+  it("beides sieht man an Land in jedem Bild, auch neben zwei weiteren Ringen", () => {
+    for (const holds of CRAFTED) {
+      for (const pose of ["idle", "run", "jump", "fall"] as const) {
+        const [plain = [], better = [], fine = [], twice = [], both = []] = [undefined, { upgrades: 1 }, { isFine: true }, { upgrades: 2, isFine: true }, { upgrades: 1, isFine: true }].map((piece) => drawFigure(pose, { ...look, holds, ...(piece && { piece }) }));
+        for (const [name, [one, other]] of Object.entries({ Beschlag: [plain, better], Zeichen: [plain, fine], "zweiter Ring": [both, twice] })) {
+          one?.forEach((image, i) => expect(differing(image, other?.[i] ?? image), `${name}, ${holds}, ${pose}, Bild ${i}`).toBeGreaterThan(3));
+        }
+      }
+    }
+  });
+
+  it("einen ausgebauten Werkplatz erkennt man am Symbol und in der Hand", () => {
+    for (const id of ["workbench", "forge"]) {
+      expect(differing(drawItem(material(id)), drawItem(material(id), { upgrades: 1 })), `${id}`).toBeGreaterThan(3);
+      expect(text(first(drawFigure("run", { ...look, holds: id })))).not.toBe(text(first(drawFigure("run", { ...look, holds: id, piece: { upgrades: 1 } }))));
+    }
+    expect(() => drawItem(material("constructor"), { upgrades: 1 })).not.toThrow();
+  });
+
   it("der Umriss der Waffe bleibt, ein Stück ohne Besonderheit sieht aus wie bisher", () => {
     for (const id of CRAFTED) {
       const plain = drawItem(material(id));
@@ -164,5 +191,7 @@ describe("In der Welt", () => {
     const plan = art.drawObject({ id: "b", kind: "blueprint", look: "blueprint", x: 0, y: 0 }, "default");
     expect(spar && spar.width).toBeGreaterThan(ICON_SIZE);
     expect(plan && filled(plan)).toBeGreaterThan(150);
+    // Ein anderer Plan braucht ein eigenes Bild, sonst zeigte er das falsche Ding.
+    expect(art.drawObject({ id: "b", kind: "blueprint", look: "noch-unbekannt", x: 0, y: 0 }, "default")).toBeNull();
   });
 });
