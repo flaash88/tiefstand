@@ -1,4 +1,5 @@
 import { STEP_SECONDS, type ActorId, type GameHandle, type ItemId, type PlayerId, type PlayerState, type SpeciesBehavior, type SpeciesId, type StrandedState, type Vec2 } from "../contracts";
+import { weaponOf } from "../core/pieces";
 import type { FightSound } from "./fightSounds";
 import { materialOf, type SoundName } from "./sounds";
 import type { Placement, Sounding } from "./stage";
@@ -325,12 +326,12 @@ export function createFight(game: Game, ears: Ears): Fight {
 
   /** Was man an der Figur hört, ohne dass es ein Ereignis dafür gibt. */
   const efforts = (player: PlayerState) => {
-    const { id, fighter } = player;
+    const { id, fighter, inventory } = player;
     const action = fighter?.action;
     // Wer sich dahinterstellt, spannt nichts an: Dort sagt der Klang des Blatts, wann es hält.
     if (action?.kind === "attack" && action.phase === "windup" && !action.isReleased && !strained.has(id) && !isGuard(action.weapon)) {
-      const weapon = content.items.find((item) => item.id === action.weapon);
-      if (weapon?.kind === "weapon" && action.elapsedSeconds > weapon.light.windupSeconds + HOLDS) {
+      const weapon = weaponOf(content, inventory, action.weapon);
+      if (weapon && action.elapsedSeconds > weapon.light.windupSeconds + HOLDS) {
         strained.add(id);
         byPlayer(id, "strain", { pitch: STRAIN_PITCH[toolOf(action.weapon)] });
       }

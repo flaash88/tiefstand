@@ -529,6 +529,8 @@ Die Esse gehört schon ins trockene Riff: Dort verbessert man die ersten Waffen 
 - **Einmal gemacht, für immer gekonnt:** Ab dann steht der Knopf daneben.
 - **Abschaltbar** in den Einstellungen. Dann geht alles per Knopf und wird das normale Stück.
 - Geht mit Maus oder nur mit Tastatur, ohne schnelles Drücken. Treffer sieht, hört und spürt man.
+- **Im Craftfenster** gibt es für Verbessern und Nachbessern keine eigenen Einträge: Hat man das Ding schon, steht bei seinem Rezept der nächste Schritt mit Preis und den Werten danach. Gemeint ist immer das beste eigene Stück. Gehen beide Schritte, wechselt man mit X.
+- **In der Welt** stehen beim Schmieden nur die Tasten und nach jedem Schlag ein Wort: sitzt, zu früh, zu spät. Kein Balken, keine Zahl. Am Ende steht da, was besser wurde.
 - **Ob ein Schlag sitzt, entscheidet der Kern,** nicht die Oberfläche, sonst stimmt es zu zweit nicht. Zu zweit kann der andere zuschauen und weiterspielen, die Welt hält nicht an. Wer angegriffen wird, hört einfach auf und macht später weiter.
 - **An der Esse, genauer:** Die Figur geht von selbst an den Amboss. Der richtige Moment kommt im festen Takt, verpasst man ihn, kommt gleich ein neuer. Wird es kalt, bleiben die Schläge bis dahin. **Bezahlt wird erst beim letzten Schlag.** Wer losgeht, springt, das Stück verlegt oder getroffen wird, hört auf und hat alles noch. Truhen zählen bis zum letzten Schlag von dort, wo man angefangen hat. Ein freies Feld links der Esse genügt. Nachbessern kostet nur, wenn es gelingt. An einer Esse schmiedet immer nur einer. Solange man schmiedet, ist das Bild doppelt so nah, danach geht es zurück. Zu zweit sieht das nur der Schmied. Die Taste vom letzten Schlag tut nichts anderes, bis man sie loslässt.
 

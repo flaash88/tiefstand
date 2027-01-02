@@ -1,5 +1,6 @@
 /** Was die Anzeige über Leben, Hände und Essen wissen muss. Ohne Browser, damit es sich testen lässt. */
 import type { FighterState, FoodDef, GadgetDef, GameCommand, GameContent, GameState, Hand, ItemId, PlayerFocus, PlayerState, WeaponDef } from "../contracts";
+import { weaponOf as weaponWith } from "../core/pieces";
 import { countOf } from "./views";
 
 /** Darunter wird die Kerze klein, siehe Ereignis `healthLow`. */
@@ -99,7 +100,7 @@ export interface LeftView {
 
 export function leftView(content: GameContent, state: Pick<GameState, "projectiles">, player: PlayerState): LeftView {
   const { fighter } = player;
-  const weapon = fighter && fighter.hand !== "tool" ? weaponOf(content, fighter.equipment[fighter.hand]) : null;
+  const weapon = fighter && fighter.hand !== "tool" ? weaponWith(content, player.inventory, fighter.equipment[fighter.hand] ?? "") : null;
   if (!fighter || !weapon) return { does: "mine", item: miningTool(content, player), windup: 0, isBusy: false };
   const { action } = fighter;
   const attack = action?.kind === "attack" ? action : null;

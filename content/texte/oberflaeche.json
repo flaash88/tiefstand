@@ -234,6 +234,7 @@
       "amount": "X",
       "mark": "K",
       "bench": "U",
+      "button": "Q",
       "search": "R"
     },
     "tool": "Wirkt von selbst, solange du es hast.",
@@ -303,7 +304,21 @@
     "makeMany": "{count} craften",
     "leftOver": "Danach bleiben dir",
     "alsoFor": "{item} brauchst du auch für",
-    "oneIsEnough": "Einmal genügt."
+    "oneIsEnough": "Einmal genügt.",
+    "smith": {
+      "forge": "Schmieden",
+      "upgrade": "Verbessern",
+      "refine": "Nachbessern",
+      "button": "Per Knopf",
+      "byHand": "Selbst schmieden",
+      "steps": "Was du daran machst",
+      "first": "Das erste Mal machst du es selbst.",
+      "refineFree": "Kostet nur, wenn es gut gelingt.",
+      "fineKnown": "Gelingt dir immer gut.",
+      "busy": "Da steht schon jemand am Amboss.",
+      "noWay": "Von hier führt kein Weg zum Amboss.",
+      "pieces": { "upgraded": "Verbessert.", "fine": "Gut gelungen.", "both": "Verbessert und gut gelungen." }
+    }
   },
   "carried": {
     "title": "Tasche",
@@ -362,12 +377,15 @@
   "facts": {
     "title": "Werte",
     "against": "gegen {item}",
+    "againstNow": "gegen vorher",
+    "sooner": "{count} s früher",
     "faster": "schneller",
     "slower": "langsamer",
     "labels": {
       "damage": "Schaden", "heavyDamage": "Schwer", "pace": "Tempo", "reach": "Reichweite", "miningPower": "Härte", "airSeconds": "Luft", "heals": "Leben",
       "damageFactor": "Schaden", "boostSeconds": "Wirkt", "charges": "Güsse", "holdSeconds": "Hält", "ropeLength": "Leine", "light": "Licht",
-      "protection": "Schutz", "climbFactor": "Klettern", "swimFactor": "Schwimmen", "stealth": "Leise", "stormSightTiles": "Sicht im Sturm", "hazardAirSeconds": "Spart Luft"
+      "protection": "Schutz", "climbFactor": "Klettern", "swimFactor": "Schwimmen", "stealth": "Leise", "stormSightTiles": "Sicht im Sturm", "hazardAirSeconds": "Spart Luft",
+      "heavySoonerSeconds": "Ausholen", "shotSpeedFactor": "Flug", "miningSpeedFactor": "Abbauen"
     },
     "units": { "seconds": "{count} s", "minutes": "{count} Min.", "tile": "{count} Feld", "tiles": "{count} Felder", "percent": "{count} %" },
     "traits": {
@@ -452,11 +470,25 @@
     "hold": "Halten, bis es nachgibt.",
     "arrows": { "left": "←", "right": "→", "up": "↑", "down": "↓" }
   },
+  "smith": {
+    "look": "Schlag zu, wenn die helle Stelle unter dem Hammer liegt.",
+    "keys": { "strike": "E", "heat": "R", "stop": "Esc" },
+    "strike": "Schlagen",
+    "heat": "Zurück ins Feuer",
+    "stop": "Aufhören",
+    "results": { "good": "Sitzt.", "early": "Zu früh.", "late": "Zu spät." },
+    "fine": "Gut gelungen",
+    "plain": "Fertig",
+    "refined": "Nachgebessert",
+    "notRefined": "Diesmal nicht. Material hast du noch.",
+    "stopped": { "hurt": "Aus der Hand geschlagen. Material hast du noch.", "missingItems": "Es fehlt inzwischen etwas. Verloren ist nichts.", "noSpace": "Kein Platz mehr in der Tasche. Verloren ist nichts." }
+  },
   "learned": { "one": "Neues Rezept", "more": "Neue Rezepte" },
   "kept": {
     "title": "Die Tasche war zu voll",
     "chest": "Das steht jetzt in einer Truhe am Hafen.",
     "chests": "Das steht jetzt in Truhen am Hafen.",
+    "chestAndGround": "Das steht jetzt in einer Truhe am Hafen. Was nicht hineinging, liegt, wo du aufwachst.",
     "both": "Das steht jetzt in Truhen am Hafen. Was nicht hineinging, liegt, wo du aufwachst.",
     "ground": "Das liegt jetzt dort, wo du aufwachst.",
     "more": "und {count} weitere Dinge"
@@ -605,6 +637,7 @@
     "muted": "stumm",
     "musicSwitch": "Musik an oder aus",
     "shake": "Wackeln und Blitze",
+    "byHand": { "title": "Selbst schmieden", "off": "Alles geht per Knopf und wird das gewöhnliche Stück.", "pending": "Gilt, sobald du weiterspielst." },
     "switch": { "on": "An", "off": "Aus" },
     "controls": [
       {
@@ -647,6 +680,7 @@
           { "key": "1 bis 9", "does": "Auf die Leiste legen" },
           { "key": "Entf", "does": "Von der Leiste nehmen, vor die Füße legen" },
           { "key": "U", "does": "Werkplatz ausbauen" },
+          { "key": "Q", "does": "Per Knopf, was du schon selbst kannst" },
           { "key": "G", "does": "Stern, Liebling" },
           { "key": "H", "does": "Hälfte aufnehmen. Beim Craften: anheften" },
           { "key": "K", "does": "Fundort auf den Kompass" },
@@ -690,6 +724,14 @@
           { "key": "X", "does": "Eddas Strich" },
           { "key": "Tab", "does": "Zum nächsten Knopf" },
           { "key": "M", "does": "Schließen" }
+        ]
+      },
+      {
+        "title": "Schmieden",
+        "keys": [
+          { "key": "E, Leertaste, Mausklick", "does": "Schlagen, wenn die helle Stelle unter dem Hammer liegt" },
+          { "key": "R", "does": "Zurück ins Feuer" },
+          { "key": "Esc", "does": "Aufhören, das Material bleibt" }
         ]
       },
       {

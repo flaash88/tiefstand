@@ -5,8 +5,11 @@ const EDGE = 8;
 
 export interface Tooltip {
   readonly node: HTMLElement;
-  /** Zeigt den Hinweis, solange die Maus darüber steht oder der Knopf mit der Tastatur gewählt ist. Ohne Inhalt bleibt er weg. */
-  attach(anchor: HTMLElement, content: () => readonly HTMLElement[]): void;
+  /**
+   * Zeigt den Hinweis, solange die Maus darüber steht oder der Knopf mit der Tastatur gewählt ist. Ohne Inhalt bleibt er weg.
+   * `onlyMouse`: Wer mit der Tastatur wählt, liest dasselbe schon woanders.
+   */
+  attach(anchor: HTMLElement, content: () => readonly HTMLElement[], onlyMouse?: boolean): void;
   /** Schreibt den offenen Hinweis neu, etwa nach dem Herstellen. */
   refresh(): void;
   hide(): void;
@@ -46,7 +49,7 @@ export function createTooltip(): Tooltip {
     node,
     refresh,
     hide,
-    attach(anchor, content) {
+    attach(anchor, content, onlyMouse = false) {
       const show = () => {
         shown = { anchor, content };
         refresh();
@@ -56,7 +59,7 @@ export function createTooltip(): Tooltip {
       };
       anchor.addEventListener("pointerenter", ({ pointerType }) => pointerType === "mouse" && show());
       anchor.addEventListener("pointerleave", leave);
-      anchor.addEventListener("focus", () => anchor.matches(":focus-visible") && show());
+      anchor.addEventListener("focus", () => !onlyMouse && anchor.matches(":focus-visible") && show());
       anchor.addEventListener("blur", leave);
     },
   };

@@ -39,6 +39,9 @@ export function wayOf({ learnedBy, level = 1, station, needs }: RecipeDef): stri
   }
 }
 
+/** Kommt mehr dazu, stehen im engen Fenster nur die Bilder da, die Namen beim Überfahren. */
+const ROOM_FOR_NAMES = 3;
+
 /** Ein Kästchen je Stufe, gefüllt so weit, wie er ausgebaut ist. */
 export const pips = (level: number, most: number) => el("span", "pips", ...Array.from({ length: most }, (_, index) => el("i", index < level ? "on" : "")));
 
@@ -144,7 +147,11 @@ export function createBenchPane(game: GameHandle, guide: Guide, tooltip: Tooltip
   };
   const pieceOf = ({ item, isDark }: { readonly item: ItemId; readonly isDark: boolean }) => {
     const image = drawItem(itemDef(content, item));
-    return isDark ? el("div", "opened dark", art(shadeOf(image), "picture"), el("span", "", "?")) : el("div", "opened", art(image, "picture"), el("span", "", itemName(content, item)));
+    const name = isDark ? texts.desk.shade : itemName(content, item);
+    const entry = el("div", isDark ? "opened dark" : "opened", art(isDark ? shadeOf(image) : image, "picture"), el("span", "", isDark ? "?" : name));
+    entry.setAttribute("aria-label", name);
+    tooltip.attach(entry, () => [el("strong", "", name)]);
+    return entry;
   };
 
   function describe(): void {
@@ -167,7 +174,7 @@ export function createBenchPane(game: GameHandle, guide: Guide, tooltip: Tooltip
         : [el("figure", now === 0 ? "missing" : "", picture(id, Math.max(1, now)))],
     );
     const fresh = next.kind === "done" || next.kind === "learn" ? [] : openedBy(id, target);
-    fill(opens, [id, target, fresh], () => (fresh.length === 0 ? [] : [partTitle(words.opens), el("div", "line", ...fresh.map(pieceOf))]));
+    fill(opens, [id, target, fresh], () => (fresh.length === 0 ? [] : [partTitle(words.opens), el("div", fresh.length > ROOM_FOR_NAMES ? "line many" : "line", ...fresh.map(pieceOf))]));
     const cost = next.kind === "build" || next.kind === "upgrade" ? next.cost : [];
     fill(costs, cost.map((part) => [part, isNamed(part.item)]), () => cost.map(costRow));
     const labels = { build: words.build, upgrade: words.upgrade, make: words.make, learn: "", done: "" };

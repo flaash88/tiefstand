@@ -1,11 +1,13 @@
 /** Was ein Ding kann, in Worten und Balken, und wie es sich zu dem verhält, was man trägt. Ohne Browser, damit es sich testen lässt. */
-import type { AttackDef, GameContent, ItemId, ItemValue, ItemValueKind, PlayerState } from "../contracts";
+import type { AttackDef, GameContent, ItemId, ItemValue, ItemValueKind, PieceBonus, PieceState, PlayerState } from "../contracts";
 import texts from "../../content/texte/oberflaeche.json";
+import { bestPiece } from "../core/inventory";
+import { bonusOf } from "../core/pieces";
 import { valuesOf } from "../core/values";
 import { itemDef, itemName } from "./views";
 
 export interface Fact {
-  readonly kind: ItemValueKind;
+  readonly kind: ItemValueKind | keyof PieceBonus;
   readonly label: string;
   readonly text: string;
   /** Wie voll der Balken ist, 0 bis 1. */
@@ -85,8 +87,30 @@ export function traitsOf(content: GameContent, id: ItemId): string {
   return all.charAt(0).toUpperCase() + all.slice(1);
 }
 
-export function factsOf(content: GameContent, player: PlayerState, id: ItemId): Facts {
-  const { values, against, isWorn } = valuesOf(content, player, id);
+/** Was ein Stück mehr kann und sonst nirgends als Wert steht. */
+function extrasOf(content: GameContent, id: ItemId, piece: PieceState | undefined, before: PieceState | undefined): readonly Fact[] {
+  const now = bonusOf(content, id, piece);
+  const then = bonusOf(content, id, before);
+  return (["heavySoonerSeconds", "shotSpeedFactor", "miningSpeedFactor"] as const).flatMap((kind) => {
+    const plain = kind === "heavySoonerSeconds" ? 0 : 1;
+    const value = now?.[kind] ?? plain;
+    if (value === plain) return [];
+    const isBetter = value > (then?.[kind] ?? plain);
+    const text = kind === "heavySoonerSeconds" ? texts.facts.sooner.replace("{count}", TWO.format(value)) : `×${TWO.format(value)}`;
+    return [{ kind, label: labels[kind], text, part: Math.min(1, kind === "heavySoonerSeconds" ? value / 0.5 : value / 2), worn: null, difference: isBetter && before ? { text: "▲", isBetter } : null }];
+  });
+}
+
+/** Ohne `piece` ist es das beste Stück, das man davon hat. Mit `before` steht daneben, was sich gegenüber diesem ändert. */
+export function factsOf(content: GameContent, player: PlayerState, id: ItemId, piece?: PieceState, before?: PieceState): Facts {
+  const { values: plainValues, against, isWorn } = valuesOf(content, player, id, piece);
+  const earlier = before && new Map(valuesOf(content, player, id, before).values.map(({ kind, value }) => [kind, value]));
+  const values = earlier
+    ? plainValues.map((entry): ItemValue => {
+        const worn = earlier.get(entry.kind) ?? null;
+        return { ...entry, worn, difference: worn === null ? null : Math.round((entry.value - worn) * 100) / 100 };
+      })
+    : plainValues;
   const rows = values.map((plain): Fact => {
     const value = withBase(content, id, plain, isWorn);
     const partOf = (amount: number) => Math.min(1, Math.max(0, amount / FULL[value.kind]));
@@ -99,7 +123,9 @@ export function factsOf(content: GameContent, player: PlayerState, id: ItemId): 
       difference: differenceOf(value),
     };
   });
-  return { rows, against: against === null ? "" : texts.facts.against.replace("{item}", itemName(content, against)), traits: traitsOf(content, id) };
+  const extras = extrasOf(content, id, piece ?? bestPiece(player.inventory, id), before);
+  if (before) return { rows: [...rows, ...extras], against: texts.facts.againstNow, traits: "" };
+  return { rows: [...rows, ...extras], against: against === null ? "" : texts.facts.against.replace("{item}", itemName(content, against)), traits: traitsOf(content, id) };
 }
 
 export interface Hardness {
@@ -117,4 +143,12 @@ export function hardnessOf({ items, tiles }: GameContent, miningPower: number): 
   }
   const all = [...needs];
   return { manages: all.filter(([, power]) => power <= miningPower).map(([item]) => item), tooHard: all.filter(([, power]) => power > miningPower).map(([item]) => item) };
+}
+
+/** Was ein Stück jetzt mehr kann als vorher: „Schaden ▲ 3“, „Reichweite ▲ 1“. Es darf auch in einer Truhe liegen. */
+export function gainsOf(content: GameContent, player: PlayerState, item: string, after: PieceState, before: PieceState): readonly string[] {
+  const { rows } = factsOf(content, player, item, after, before);
+  const light = rows.find(({ kind }) => kind === "damage")?.difference?.text;
+  // Trifft beides gleich viel härter, genügt es einmal.
+  return rows.flatMap(({ kind, label, text, difference }) => (difference && !(kind === "heavyDamage" && difference.text === light) ? [`${label} ${difference.text === "▲" ? text : difference.text}`] : []));
 }

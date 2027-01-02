@@ -192,9 +192,10 @@ export interface RecipeView {
 export const costView = (cost: readonly ItemStack[], { inventory }: PlayerState): CostView[] => cost.map(({ item, count }) => ({ item, need: count, have: countOf(inventory, item) }));
 export const isPayable = (cost: readonly ItemStack[], player: PlayerState) => costView(cost, player).every(({ need, have }) => have >= need);
 
-export function recipeView(content: GameContent, recipe: RecipeDef, player: PlayerState, benches: Benches): RecipeView {
+/** Hat man es schon und geht es um den nächsten Schritt daran (`improves`), zählt der wie ein eigenes Rezept. */
+export function recipeView(content: GameContent, recipe: RecipeDef & { readonly improves?: object }, player: PlayerState, benches: Benches): RecipeView {
   const cost = costView(recipe.cost, player);
-  if (isSingle(content, recipe.result.item) && countOf(player.inventory, recipe.result.item) > 0) return { cost, status: "owned" };
+  if (!recipe.improves && isSingle(content, recipe.result.item) && countOf(player.inventory, recipe.result.item) > 0) return { cost, status: "owned" };
   return { cost, status: cost.some(({ need, have }) => have < need) ? "missingItems" : (benchLack(content, recipe, benches) ?? "ready") };
 }
 
