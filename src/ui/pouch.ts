@@ -77,6 +77,7 @@ function layOut(node: HTMLElement, columns: number, dot: number, { width, densit
   // Reicht es für den Anhänger nur auf einer Seite, rückt das Tuch zur anderen. Oben stünde es dann auf dem Pegel.
   const isShifted = beside / 2 < TAG_ROOM && beside >= TAG_ROOM + EDGE && !node.classList.contains("chest") && !node.classList.contains("raised");
   setVar(node, "--aside", isShifted ? `${-TAG_ROOM / 2}px` : "0px");
+  node.classList.toggle("shifted", isShifted);
   node.classList.toggle("crowded", beside / 2 < TAG_ROOM && !isShifted);
   // Hängt es oben, liegt der Funk darunter.
   const ui = node.closest<HTMLElement>("#ui");
