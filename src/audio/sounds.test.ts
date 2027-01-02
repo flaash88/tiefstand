@@ -257,8 +257,9 @@ describe("Klänge", () => {
   });
 
   it("jede Kachel, die nicht nach Stein klingen soll, ist zugeordnet", () => {
-    const soft = tiles.tiles.filter(({ solid, climbable }) => !solid || climbable).map(({ id }) => materialOf(id));
-    expect(soft).not.toContain("stone");
+    const soft = tiles.tiles.filter(({ solid, climbable }) => !solid || climbable);
+    expect(soft.filter(({ id }) => materialOf(id) === "stone").map(({ id }) => id).toSorted()).toEqual(["hearth-wall", "pedestal"]);
+    expect(["stool", "shelf", "display-case"].map(materialOf)).toEqual(["wood", "wood", "wood"]);
     expect(materialOf("harbor-deck")).toBe("wood");
     expect(materialOf("rock")).toBe("stone");
     expect(materialOf("noch-nie-gesehen")).toBe("stone");

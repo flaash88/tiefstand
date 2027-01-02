@@ -28,11 +28,11 @@ const withLoot: GameContent = {
 };
 
 describe("Neue Beute", () => {
-  const ids = (counts: Record<string, number>, inHarbor = true) => usesOf(withLoot, "shell-shard", carrying(counts), houseBenches(inHarbor)).map(({ recipe, status }) => [recipe.id, status]);
+  const ids = (counts: Record<string, number>, inHarbor = true) => usesOf(withLoot, "shell-shard", carrying(counts), { isHome: inHarbor, standing: new Map([["workbench", 2]]), reach: inHarbor ? [{ station: "workbench", level: 2, placed: null }] : [] }).map(({ recipe, status }) => [recipe.id, status]);
 
   it("nennt zuerst, was gleich geht, auch wenn man dafür noch ins Haus muss", () => {
     expect(ids({ "shell-shard": 1, limestone: 2 })).toEqual([["deflector-wedge", "ready"], ["jacke", "missingItems"]]);
-    expect(ids({ "shell-shard": 1, limestone: 2 }, false)[0]).toEqual(["deflector-wedge", "harborOnly"]);
+    expect(ids({ "shell-shard": 1, limestone: 2 }, false)[0]).toEqual(["deflector-wedge", "benchAway"]);
     expect(ids({ "shell-shard": 3 })).toEqual([["jacke", "ready"], ["deflector-wedge", "missingItems"]]);
   });
 
@@ -57,7 +57,7 @@ describe("Neue Beute", () => {
 describe("Preis zu zweit", () => {
   const session = createSoloSession(withLoot, { seed: 1 });
   const priceFor = (players: readonly string[], id = "ledge-clamp") => {
-    const state = { ...session.state, progress: { ...session.state.progress, crafted: [{ recipe: "ledge-clamp", players }] } };
+    const state = { ...session.state, progress: { ...session.state.progress, learned: ["ledge-clamp", "deflector-wedge"], crafted: [{ recipe: "ledge-clamp", players }] } };
     return pricedFor({ content: withLoot, state, localPlayer: start.id }).recipes.find((recipe) => recipe.id === id)?.cost.map(({ item }) => item);
   };
 
@@ -68,7 +68,7 @@ describe("Preis zu zweit", () => {
 
   it("verlangt sonst den vollen Preis", () => {
     expect(priceFor(["zweiter", start.id])).toEqual(["crab-claw", "scrap-metal", "algae-fiber"]);
-    expect(pricedFor({ content: withLoot, state: session.state, localPlayer: start.id }).recipes).toEqual(withLoot.recipes.filter(({ lesson }) => !lesson));
+    expect(pricedFor({ content: withLoot, state: session.state, localPlayer: start.id }).recipes).toEqual(withLoot.recipes.filter(({ id, lesson, learnedBy }) => !lesson && (!learnedBy || session.state.progress.learned?.includes(id))));
   });
 });
 
@@ -101,9 +101,9 @@ describe("Mit den Pfeiltasten durch die Felder", () => {
 describe("Fast beisammen", () => {
   const small = { ...content, recipes: content.recipes.filter(({ id }) => ["ladder", "boat-hook", "air-pouch"].includes(id)), stations: [] };
   it("nennt, wofür am wenigsten fehlt, zuerst", () => {
-    const near = almostReady(small, carrying({ driftwood: 2, sailcloth: 1, "scrap-metal": 1 }));
+    const near = almostReady(small, carrying({ driftwood: 2, sailcloth: 1, "metal-plate": 1 }));
     expect(near.map(({ id }) => id)).toEqual(["boat-hook", "air-pouch"]);
-    expect(near[0]).toMatchObject({ kind: "recipe", need: 4, have: 3, missing: [{ item: "scrap-metal" }] });
+    expect(near[0]).toMatchObject({ kind: "recipe", need: 4, have: 3, missing: [{ item: "metal-plate" }] });
   });
   it("schweigt zu Fertigem, zu Vorhandenem und zu dem, wofür man noch gar nichts hat", () => {
     expect(almostReady(small, carrying({ driftwood: 1 })).map(({ id }) => id)).toEqual(["boat-hook"]);

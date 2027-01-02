@@ -39,7 +39,7 @@ import { spoilsRecipes } from "../core/spoils";
 /** So viel Himmel liegt mindestens über Reihe 0. */
 export const SKY_ROWS = 30;
 /** Was zum Riff dazukommt. Jede Datei nennt mit `x` und `y` selbst, wo sie liegt. */
-const MORE_SECTIONS: readonly MapFile[] = [arena as unknown as MapFile, caves];
+const MORE_SECTIONS: readonly MapFile[] = [arena as unknown as MapFile, caves as MapFile];
 
 /** Die Inhalte mit der ganzen Welt als Karte, so wie sie gespielt werden. */
 export function loadWorld(): GameContent {
@@ -47,11 +47,11 @@ export function loadWorld(): GameContent {
   return { ...content, map: joinSections([content.map, ...MORE_SECTIONS], SKY_ROWS) };
 }
 
-/** Aus jedem Teil in `kleidung.json` werden ein Gegenstand und sein Rezept. */
+/** Aus jedem Teil in `kleidung.json` werden ein Gegenstand und sein Rezept. Man lernt es, sobald der Werkplatz dafür steht. */
 function tailor({ station, pieces }: ClothingFile): { readonly items: readonly ItemDef[]; readonly recipes: readonly RecipeDef[] } {
   return {
     items: pieces.map(({ cost: _cost, ...piece }) => ({ ...piece, kind: "clothing" })),
-    recipes: pieces.map(({ id, cost }) => ({ id, station: "harbor", needs: station, group: "clothing", cost, result: { item: id, count: 1 } })),
+    recipes: pieces.map(({ id, cost }) => ({ id, station: "harbor", needs: station, group: "clothing", learnedBy: { by: "station" }, cost, result: { item: id, count: 1 } })),
   };
 }
 

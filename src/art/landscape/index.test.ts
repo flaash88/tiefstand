@@ -2,7 +2,7 @@ import caves from "../../../content/karten/kalkhoehlen.json";
 import { joinSections } from "../../core/sections";
 import { loadWorld } from "../../engine/content";
 import { describe, expect, it, vi } from "vitest";
-import { BLOCK_TILES, TILE_SIZE, type GameState, type PixelImage, type PlayerPose, type SwimHeading, type TerrainPatch } from "../../contracts";
+import { BLOCK_TILES, TILE_SIZE, type GameState, type MapFile, type PixelImage, type PlayerPose, type SwimHeading, type TerrainPatch } from "../../contracts";
 import { allHold } from "../../core/conditions";
 import { testGame } from "../../core/testGame";
 import { createWorld } from "../../core/world";
@@ -452,7 +452,7 @@ describe("Kulissen", () => {
   });
 
   // Kulissen stehen auch in den Kalkhöhlen unter dem Riff.
-  const connected = joinSections([map, caves], 0);
+  const connected = joinSections([map, caves as MapFile], 0);
   const start = createWorld(connected, content.tiles)({ tileChanges: [], water: { surfaceY: map.startSurfaceY, lowering: null, pools: [] } });
   const isSolid = (x: number, y: number) => start.isSolid(Math.floor(x), Math.floor(y));
 

@@ -23,7 +23,10 @@ describe("Symbole", () => {
     const shapeOf = (item: ItemDef) => drawItem(item).data.filter((_, index) => index % 4 === 3).join("");
     const spare = [shapeOf({ id: "?", kind: "material" }), shapeOf({ id: "?", kind: "placeable", places: "x" })];
     // Kalk darf so aussehen, er ist das Vorbild für den Ersatz. Eckig wie die Kiste ist auch der Riffblock.
-    const without = items.filter((item) => spare.includes(shapeOf(item)) && !["limestone", "reef-block"].includes(item.id));
+    const without = items.filter((item) => spare.includes(shapeOf(item)) && !["limestone", "reef-block", "hearth-wall", "display-case"].includes(item.id));
+    // Die rechteckigen Wandmöbel haben dieselbe Außenform wie die Kiste, aber ein eigenes Motiv.
+    const box = drawItem({ id: "?", kind: "placeable", places: "x" });
+    for (const id of ["hearth-wall", "display-case"]) expect(drawItem(material(id)).data).not.toEqual(box.data);
     expect(without.map(({ id }) => id)).toEqual([]);
     expect(new Set(items.map((item) => drawItem(item).data.join())).size).toBe(items.length);
   });

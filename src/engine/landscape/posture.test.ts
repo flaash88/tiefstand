@@ -225,15 +225,13 @@ describe("Haltung am Meeresboden", () => {
       expect(leaps(names())).toEqual([]);
     });
 
-    it("hüpft kurz", () => {
-      for (let ticks = 1; ticks <= 30; ticks++) {
-        for (const pause of [0.05, 0.2, 0.7]) {
-          for (const moveX of [0, forward]) {
-            const hop: Part[] = [[ticks * STEP_SECONDS, { jump: true, moveX }], [pause, {}]];
-            const { names, shown } = swim(X, Y, [WAIT, ...hop, ...hop, ...hop, WAIT], conditions);
-            expect(tooShort(shown), `${ticks} Schritte, Pause ${pause}, seitlich ${moveX}`).toEqual([]);
-            expect(leaps(names())).toEqual([]);
-          }
+    it.each(Array.from({ length: 30 }, (_, i) => i + 1))("hüpft kurz für %i Schritte", (ticks) => {
+      for (const pause of [0.05, 0.2, 0.7]) {
+        for (const moveX of [0, forward]) {
+          const hop: Part[] = [[ticks * STEP_SECONDS, { jump: true, moveX }], [pause, {}]];
+          const { names, shown } = swim(X, Y, [WAIT, ...hop, ...hop, ...hop, WAIT], conditions);
+          expect(tooShort(shown), `${ticks} Schritte, Pause ${pause}, seitlich ${moveX}`).toEqual([]);
+          expect(leaps(names())).toEqual([]);
         }
       }
     });

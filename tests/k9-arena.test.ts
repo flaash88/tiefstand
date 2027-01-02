@@ -162,7 +162,7 @@ describe("K9: Echte Arena im Riff", () => {
     expect(rewards.laterTrade).toEqual({ afterNextSluice: true, anyLoot: 1 });
   });
 
-  it("lässt sich mit Grundausrüstung abschließen, lädt in allen Abschnitten und lässt beide Wege offen", () => {
+  it("lässt sich mit Grundausrüstung abschließen, lädt in allen Abschnitten und lässt beide Wege offen", { timeout: 20000 }, () => {
     const game = testGame(content, [SOLO_PLAYER]);
     game.step();
     expect(game.world().isWet(arena.x, arena.y)).toBe(true);

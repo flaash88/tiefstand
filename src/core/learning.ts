@@ -22,8 +22,14 @@ function open({ recipes }: GameContent, { progress }: GameState): readonly Lesso
 /** Steht der Werkplatz dafür, in der nötigen Stufe? */
 const isOpened = (content: GameContent, state: GameState, { needs = WORKBENCH, level = 1 }: RecipeDef): boolean => bestLevel(content, state, needs) >= level;
 
-/** Der Stoff, der das Rezept bringt, und das Ding selbst: Wer es schon hat, weiß auch, wie es geht. */
-const teachers = ({ recipe, way }: Lesson): readonly ItemId[] => [recipe.result.item, ...(way.by === "material" || way.by === "loot" ? [way.item] : [])];
+/**
+ * Der Stoff, der das Rezept bringt, und das Ding selbst: Wer es schon hat, weiß auch, wie es geht.
+ * Nur die Werkbank lehrt sich nicht selbst, denn die erste hat niemand gebaut.
+ */
+const teachers = (content: GameContent, { recipe: { result }, way }: Lesson): readonly ItemId[] => [
+  ...(benchOf(content, result.item)?.station === WORKBENCH ? [] : [result.item]),
+  ...(way.by === "material" || way.by === "loot" ? [way.item] : []),
+];
 
 const holdsAny = (inventory: InventoryState, items: readonly ItemId[]): boolean => items.some((item) => hasItems(inventory, { item, count: 1 }));
 
@@ -60,7 +66,7 @@ export function learnRecipes(step: Step): void {
   for (const lesson of lessons) {
     const { recipe, way } = lesson;
     const opener = way.by === "station" && isOpened(step.content, step.state, recipe) ? (builderOf(step, recipe.needs ?? WORKBENCH) ?? present[0]?.id) : undefined;
-    const player = present.find((candidate) => carries(candidate, teachers(lesson)))?.id ?? opener;
+    const player = present.find((candidate) => carries(candidate, teachers(step.content, lesson)))?.id ?? opener;
     if (player !== undefined) lessonsOf.set(player, [...(lessonsOf.get(player) ?? []), lesson]);
   }
   for (const [player, found] of lessonsOf) teach(step, player, found);
@@ -82,6 +88,6 @@ export function withKnownRecipes(content: GameContent, state: GameState): GameSt
   for (const { id, mining } of content.tiles) if (built.has(id)) for (const { item } of mining?.drops ?? []) there.add(item);
   const isHeld = (items: readonly ItemId[]) =>
     items.some((item) => there.has(item)) || players.some((player) => carries(player, items)) || placed.some((thing) => thing.kind === "storage" && holdsAny(thing.inventory, items));
-  const known = open(content, state).filter((lesson) => (lesson.way.by === "station" && isOpened(content, state, lesson.recipe)) || isHeld(teachers(lesson)));
+  const known = open(content, state).filter((lesson) => (lesson.way.by === "station" && isOpened(content, state, lesson.recipe)) || isHeld(teachers(content, lesson)));
   return known.length === 0 ? state : { ...state, progress: { ...state.progress, ...note(state, known) } };
 }

@@ -49,7 +49,8 @@ function encounter(trial: typeof kit[number], rescue: boolean, ids: readonly str
   // Ein später dazukommender Mitspieler hat die Beute dieser Begegnung noch nicht erhalten.
   if (ids.length > 1) game.patchPlayer("b", { presence: "gone" });
   game.patch({
-    placed: [{ id: "stock", kind: "storage", item: "chest", x: 3, y: 3, inventory: { counts: {} } }],
+    placed: [{ id: "stock", kind: "storage", item: "chest", x: 3, y: 3, inventory: { counts: {} } },
+      { id: "bank", kind: "station", station: "workbench", item: "workbench", level: 2, width: 2, x: 1, y: 3 }],
     ...(rescue && { water: { ...game.state().water, pools: [pool] } }),
   });
   expect(game.state().placed?.[0]).toMatchObject({ inventory: { counts: {} } });

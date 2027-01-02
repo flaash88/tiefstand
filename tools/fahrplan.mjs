@@ -86,25 +86,45 @@ const route = [
   [33, "Zweiter Gang", { Kalkspat: 2, Salz: 1, Kalk: 3, Holz: 3 }, "Mörtel", "Brett", "Brett"],
   [37, "Unterwasserbogen", { Kalkspat: 2, Bauplan: 1 }, "Beschlag", "Schaukasten"],
   [41, "Ostkrabbe", { Schere: 1, Faser: 3, Holz: 2, Blech: 2 }, "Seil", "Blechplatte", "Blechplatte", "Harpune"],
-  [45, "Rückweg über den Ostigel", { Blech: 2, Splitter: 1 }, "Beschlag", "Harpune+", "Prallkeil"],
+  [45, "Rückweg am Westigel", { Blech: 2, Splitter: 1 }, "Beschlag", "Harpune+", "Prallkeil"],
 ];
 const essentials = new Set(["Leiter", "Steg", "Spitzhacke", "Blechplatte", "Bootshaken", "Halterung", "Schleuse"]);
 const checkpoints = [10, 20, 30, 45];
 // Aufgestellte Truhe und Möbel, getragene Kleidung und Schleusenteile bleiben draußen.
-// Sonst alles mitnehmen, auch die Lufttasche. Keine Einlagerung unterstellt.
-function slots(stock) {
-  const outside = new Set(["Truhe", "Schaukasten", "Seesack", "Gürtellaterne", "Schleuse", "Halterung"]);
-  const single = new Set(["Spitzhacke", "Bootshaken", "Harpune", "Lufttasche", "Prallkeil"]);
+// Die Lufttasche muss beim Tauchen angelegt sein. Keine Einlagerung unterstellt.
+function slots(stock, limit) {
+  const outside = new Set(["Truhe", "Schaukasten", "Lufttasche", "Seesack", "Gürtellaterne", "Schleuse", "Halterung"]);
+  const single = new Set(["Spitzhacke", "Bootshaken", "Harpune", "Prallkeil"]);
   let used = 0;
   for (const [name, count] of stock) {
     if (outside.has(name)) continue;
-    const size = single.has(name.replace(/\+$/, "")) ? 1 : name === "Algensuppe" ? 10 : 20;
+    const size = single.has(name.replace(/\+$/, "")) ? 1 : name === "Algensuppe" ? 10 : limit;
     used += Math.ceil(count / size);
   }
   const capacity = stock.has("Seesack") ? 32 : 24;
   assert(used <= capacity);
-  return used + "/" + capacity;
+  return used;
 }
+// Dieselben Funde wie im Fahrplan. Beim Sammeln für eine Baustelle sind
+// Werkzeug und Bauteile vor dem Aufbruch schon bezahlt und im Gepäck.
+function outing(kit, limit) {
+  const stock = new Map(Object.entries(kit));
+  for (const [minute, , finds] of route) {
+    if (minute > 20) break;
+    for (const [item, count] of Object.entries(finds)) stock.set(item, (stock.get(item) ?? 0) + count);
+  }
+  return slots(stock, limit);
+}
+const buildingKit = {
+  Spitzhacke: 1, Bootshaken: 1, Ruderblatt: 1, Leiter: 2, Steg: 2, Geländer: 2,
+  Holzwand: 2, Kalkwand: 2, Tür: 1, Laterne: 1, Wegzeichen: 3,
+};
+for (let limit = 10; limit >= 5; limit--) {
+  report("20 Minuten sammeln, Stapel", limit, "ab leerer Tasche", outing({}, limit),
+    "mit Bauausrüstung", outing(buildingKit, limit));
+}
+assert.equal(outing(buildingKit, 5), 24);
+
 function run(short) {
   const stock = new Map(), known = new Set(), stations = new Set([bench]);
   const seen = new Set();
@@ -146,7 +166,7 @@ function run(short) {
       if (name.endsWith("+")) stock.delete(name.slice(0, -1));
       receive({ [name]: recipe?.amount ?? 1 });
     }
-    const occupied = slots(stock);
+    const occupied = slots(stock, 5) + "/" + (stock.has("Seesack") ? 32 : 24);
     if (checkpoints.includes(minute))
       report(minute, occupied, short ? "Direktweg" : place, [...stations].join(", "), [...stock].filter(([,n]) => n).map(([k,n]) => n + "×" + k).join(" "));
   }

@@ -90,7 +90,7 @@ Diese Liste sorgt dafür, dass nichts Übliches vergessen wird. Sie stammt vom 2
 - [x] Auf der Karte entsteht kein Zeichen aus Versehen (M38)
 - [x] Neues Spiel: durchgehend dunkel, bis die Eröffnung läuft (M38)
 - [ ] Schmieden von Hand, abschaltbar, ohne dass je Material verloren geht (F29, M40, M41)
-- [ ] Kalkhöhlen mit abbaubarem Fels, nass und trocken (K24, M41)
+- [x] Kalkhöhlen mit abbaubarem Fels, nass und trocken (K24, M41)
 
 ### Aus der Prüfung vom 1.1.2027
 

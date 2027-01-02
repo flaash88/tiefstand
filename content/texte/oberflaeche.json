@@ -427,7 +427,8 @@
     "noneOf": {
       "ladder": "Keine in der Tasche.", "harpoon": "Keine in der Tasche.", "algae-soup": "Keine in der Tasche.", "limestone-wall": "Keine in der Tasche.",
       "wood-wall": "Keine in der Tasche.", "door": "Keine in der Tasche.", "lantern": "Keine in der Tasche.", "chest": "Keine in der Tasche.",
-      "railing": "Keines in der Tasche.", "waymark": "Keines in der Tasche."
+      "railing": "Keines in der Tasche.", "waymark": "Keines in der Tasche.", "shelf": "Keines in der Tasche.",
+      "workbench": "Keine in der Tasche.", "forge": "Keine in der Tasche.", "hearth-wall": "Keine in der Tasche."
     },
     "how": "Rechtsklick in die Welt: hinstellen.",
     "free": { "name": "Freier Platz", "how": "Hier ist noch frei. Zieh etwas aus der Tasche herunter." },
