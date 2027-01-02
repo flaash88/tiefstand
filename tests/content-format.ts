@@ -124,7 +124,7 @@ const objects = list(tagged("kind", {
   voice: { voice: checkId }, stranded: { species: checkId }, boss: {
     boss: checkId, arena: area, floor: shape({ from: whole, to: whole }), outside: tilePosition, building: area, homeX: zeroOrMore,
   }, pickup: { contents: stack }, prop: { look: checkId, usable: bool }, bed: {}, wheel: { basin: area, seconds: positive },
-}, { id: checkId, x: whole, y: whole }, { when: conditions, entrance: tilePosition }, { pickup: { forEach: bool }, sluice: { isLast: bool }, boss: { pillars: list(zeroOrMore), basin: area, grazing: list(tilePosition, 1) } }), 1);
+}, { id: checkId, x: whole, y: whole }, { when: conditions, entrance: tilePosition }, { pickup: { forEach: bool }, sluice: { isLast: bool }, boss: { pillars: list(zeroOrMore), basin: area, grazing: list(tilePosition, 1) } }));
 
 const questTarget = tagged("to", {
   object: { object: checkId },
@@ -137,8 +137,8 @@ const zones = list(tagged("kind", {
 }, { id: checkId, x: whole, y: whole, width: count, height: count }, {}, { core: { keepsWater: bool } }));
 
 export const mapFormat = shape({
-  id: checkId, name: checkText, stage: count, startSurfaceY: whole, legend: dictionary(checkId), rows: list(row, 1), objects,
-}, { zones, x: numberIn(-Infinity, Infinity, true), y: numberIn(-Infinity, Infinity, true) });
+  id: checkId, name: checkText, stage: count, startSurfaceY: numberIn(-Infinity, Infinity, true), legend: dictionary(checkId), rows: list(row, 1), objects,
+}, { zones, workbench: tilePosition, x: numberIn(-Infinity, Infinity, true), y: numberIn(-Infinity, Infinity, true) });
 
 const attack = tagged("kind", {
   strike: { activeSeconds: positive, recoverSeconds: zeroOrMore },

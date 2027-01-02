@@ -1,3 +1,5 @@
+import caves from "../../../content/karten/kalkhoehlen.json";
+import { joinSections } from "../../core/sections";
 import { describe, expect, it } from "vitest";
 import type { MapFile } from "../../contracts";
 import { testGame } from "../../core/testGame";
@@ -34,7 +36,8 @@ it("malt gebaute Planken anders als das feste Deck, nur sie lassen sich abbauen"
 
 describe("Trockene Stilprobe", () => {
   it("zeigt Meer und Restsee so, wie die Simulation sie hinterlässt", () => {
-    const game = testGame(content);
+    // Ohne den unteren Abschnitt fehlt der Abfluss zum offenen Meer.
+    const game = testGame({ ...content, map: joinSections([map, caves], 0) });
     // Die trockene Stilprobe zeigt das Riff nach dem Leeren von Eddas Becken.
     const wheel = map.objects.find((o) => o.kind === "wheel");
     if (!wheel) throw new Error("Handrad fehlt");
