@@ -40,9 +40,10 @@ const screenOf = (node: HTMLElement) => {
 export function unroll(node: HTMLElement, columns: number, rows: number, game: GameHandle, player: PlayerState, locate?: LocateWorld): void {
   const screen = screenOf(node);
   const dot = dotFor(columns, rows, screen);
-  // Ab vier Reihen ist unter der Figur eine frei.
-  node.classList.toggle("spare", rows >= heightOf(4) && (PITCH * dot) / (screen.density * screen.zoom) >= SLIP_HEIGHT);
   layOut(node, columns, dot, screen, game, player, locate);
+  // Wo neben dem Tuch nichts hinpasst, kommt „Fast beisammen“ unter die Figur. Ab vier Reihen ist dort eine frei.
+  const isFull = ["raised", "shifted", "crowded"].some((name) => node.classList.contains(name));
+  node.classList.toggle("tucked", isFull && rows >= heightOf(4) && (PITCH * dot) / (screen.density * screen.zoom) >= SLIP_HEIGHT);
 }
 
 /** Die Holzplatte zum Craften, an derselben Stelle und im selben Raster wie die Tasche. */
