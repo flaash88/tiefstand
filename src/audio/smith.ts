@@ -103,6 +103,8 @@ export function createSmithEars(game: Pick<GameHandle, "events" | "state">, play
       const work = working.get(player);
       return work !== undefined && (work.ending === null || work.isJustDone);
     },
+    /** Vom ersten Griff bis man das fertige Stück gesehen hat. */
+    isAbsorbed: (player: PlayerId): boolean => working.has(player),
     update(): void {
       const time = now();
       // Nach dem Laden mitten in der Arbeit kommt kein `workStarted` mehr.

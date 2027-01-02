@@ -24,7 +24,7 @@ import { OPENING_RECIPES, type OpeningSound } from "./openingSounds";
 import { materialOf, type SoundName } from "./sounds";
 import { createSmithEars } from "./smith";
 import { createSpoilEars } from "./spoils";
-import { createStage, type Placement, type Sounding, type Stage } from "./stage";
+import { createStage, FARAWAY, type Placement, type Sounding, type Stage } from "./stage";
 import { listen, type Surroundings } from "./surroundings";
 import { createRandom, type Samples } from "./synth";
 import { CHANNELS, createVolumes } from "./volume";
@@ -381,13 +381,19 @@ export const mountAudio: MountAudio = (game) => {
     return { isSubmerged, isAtHarbor, isDriedUp, isDay: isDay(clock.minuteOfDay), waves, wind, enclosed, calm, dripping, since: time.since, isMourning: isMourning(game.content, game.state) };
   };
 
+  /** Ganz bei der eigenen Arbeit. Zu zweit hört es nur so, wer selbst schmiedet, wie beim nahen Bild. Sinkt das Meer, geht das vor. */
+  const isAbsorbed = () => game.state.water.lowering === null && smithing.isAbsorbed(game.localPlayer);
+
   /** Was der Ort von selbst tut, und der eigene Atem unter Wasser. */
   const murmur = (now: number, seconds: number) => {
     const own = playerOf(game.localPlayer);
     if (!own || !around) return;
     const { position } = own;
     const [harbor] = harbors;
-    for (const { sound, from, gain, pitch } of ambience.advance(seconds, spotOf(own, around))) {
+    // Möwe, Seil und Tropfen treten mit dem Meer zurück, sonst stünden sie allein da.
+    const share = isAbsorbed() ? FARAWAY : 1;
+    for (const { sound, from, gain: usual, pitch } of ambience.advance(seconds, spotOf(own, around))) {
+      const gain = usual * share;
       const aside = (random() * 2 - 1) * 9;
       if (from === "far") play(sound, { gain, pitch, side: random() * 1.6 - 0.8 });
       else if (from === "near" || !harbor) playAt(sound, { x: position.x + aside, y: position.y - 3 }, { gain, pitch });
@@ -527,6 +533,7 @@ export const mountAudio: MountAudio = (game) => {
     home.update();
     benches.update();
     smithing.update();
+    stage.concentrate(isAbsorbed());
     basins.update();
     murmur(now, Math.min(1, (now - heardAt) / 1000));
     heardAt = now;
