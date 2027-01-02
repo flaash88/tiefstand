@@ -47,11 +47,11 @@ export function loadWorld(): GameContent {
   return { ...content, map: joinSections([content.map, ...MORE_SECTIONS], SKY_ROWS) };
 }
 
-/** Aus jedem Teil in `kleidung.json` werden ein Gegenstand und sein Rezept. */
+/** Aus jedem Teil in `kleidung.json` werden ein Gegenstand und sein Rezept. Man lernt es, sobald der Werkplatz dafür steht. */
 function tailor({ station, pieces }: ClothingFile): { readonly items: readonly ItemDef[]; readonly recipes: readonly RecipeDef[] } {
   return {
     items: pieces.map(({ cost: _cost, ...piece }) => ({ ...piece, kind: "clothing" })),
-    recipes: pieces.map(({ id, cost }) => ({ id, station: "harbor", needs: station, group: "clothing", cost, result: { item: id, count: 1 } })),
+    recipes: pieces.map(({ id, cost }) => ({ id, station: "harbor", needs: station, group: "clothing", learnedBy: { by: "station" }, cost, result: { item: id, count: 1 } })),
   };
 }
 
