@@ -1,7 +1,7 @@
 import type { GameContent, GameHandle, InventoryState, ItemId, ItemPlace, PixelImage, PlayerState, SlotStack } from "../contracts";
 import type { LocateWorld } from "../contracts/modules";
 import { stepped, type Step } from "./carried";
-import { columnsFor, COLUMNS, dotFor, drawPlate, FIGURE, heightOf, plateFor, pocketAt, widthOf } from "./cloth";
+import { columnsFor, COLUMNS, dotFor, drawPlate, FIGURE, heightOf, PITCH, plateFor, pocketAt, widthOf } from "./cloth";
 import texts from "../../content/texte/oberflaeche.json";
 import { el, onRightTap, onTap, setText, setVar, sizedArt } from "./dom";
 import type { Mover } from "./mover";
@@ -22,6 +22,9 @@ const EDGE = 16;
 /** Halbe Breite der Figur mit etwas Luft, in Feldern. */
 const HALF_FIGURE = 0.45;
 
+/** So hoch muss ein Fach sein, damit unter der Figur ein Zettel mit zwei Zeilen hinpasst, in Bildpunkten der Fenster. */
+const SLIP_HEIGHT = 57;
+
 /** Setzt etwas auf das Tuch, in Rasterpunkten von seiner linken oberen Ecke. */
 export function pin(node: HTMLElement, { x, y }: { readonly x: number; readonly y: number }): void {
   setVar(node, "--x", String(x));
@@ -36,7 +39,10 @@ const screenOf = (node: HTMLElement) => {
 /** Breitet das Tuch aus: so groß, wie es geht, ohne die Figur zu verdecken. Steht sie tief im Bild, hängt es oben. */
 export function unroll(node: HTMLElement, columns: number, rows: number, game: GameHandle, player: PlayerState, locate?: LocateWorld): void {
   const screen = screenOf(node);
-  layOut(node, columns, dotFor(columns, rows, screen), screen, game, player, locate);
+  const dot = dotFor(columns, rows, screen);
+  // Ab vier Reihen ist unter der Figur eine frei.
+  node.classList.toggle("spare", rows >= heightOf(4) && (PITCH * dot) / (screen.density * screen.zoom) >= SLIP_HEIGHT);
+  layOut(node, columns, dot, screen, game, player, locate);
 }
 
 /** Die Holzplatte zum Craften, an derselben Stelle und im selben Raster wie die Tasche. */

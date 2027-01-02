@@ -132,7 +132,7 @@
 .crowded .tag .string { display: none; }
 .crowded.raised .tag { bottom: auto; top: calc(100% + 10px); }
 .crowded.raised .tag .detail { max-height: calc(var(--vh) - var(--cloth-bottom) - var(--bottom) - 90px); }
-.crowded .slip, .raised .slip, .shifted .slip { display: none; }
+.crowded .slip, .raised .slip, .shifted:not(.spare) .slip { display: none; }
 /* Und der Funk spricht darunter weiter, neben dem Anhänger. */
 #ui[data-controls="keys"]:has(> .cloth.raised:not(.hidden)) .radio { top: calc(var(--cloth-bottom) + 10px); --side: max(var(--cloth-left), 296px); left: var(--side); width: min(560px, var(--cloth-left) + var(--cloth-width) - var(--side)); transform: none; }
 #ui[data-controls="keys"]:has(> .cloth.raised.crowded:not(.hidden)) .radio { --side: var(--cloth-left); width: min(560px, var(--cloth-width) - 300px); }
@@ -165,6 +165,14 @@
 .slip .picture { --dot: var(--p2); }
 #ui .slip .use { gap: 8px; }
 .slip .pegs i { border-color: #76633f; }
+/* Links ist kein Platz mehr. Dafür ist das Tuch vier Reihen hoch und unter der Figur frei. Was genau fehlt, steht dann beim Rezept. */
+.shifted .slip { right: auto; left: calc(6 * var(--u)); bottom: calc(6 * var(--u)); width: calc(71 * var(--u)); padding: 0 calc(2 * var(--u)); background: none; box-shadow: none; }
+#ui .shifted .slip h2.part { margin: 0 0 1px; }
+#ui .shifted .slip .use { grid-template-columns: 14px minmax(0, 1fr) auto; min-height: 0; height: 20px; padding: 0; }
+.shifted .slip .use small { display: none; }
+.shifted .slip .use strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.shifted .slip .picture { --dot: 1px; }
+.shifted .slip .pegs { flex-wrap: nowrap; max-width: none; gap: 2px; }
 
 /* ---- Truhe ---- */
 
