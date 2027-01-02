@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { GameContent, ItemDef, ItemId, RecipeDef } from "../contracts";
-import { effectsOf } from "./clothes";
+import { effectsOf, lightOf } from "./clothes";
 import { fight, fightContent, stranded, testSpecies } from "./testCombat";
 import { testContent, testItems, testMap } from "./testContent";
 import { testGame } from "./testGame";
@@ -12,6 +12,8 @@ const clothing: readonly ItemDef[] = [
   { id: "trousers", kind: "clothing", slot: "legs", protectionPercent: 10, effect: { climbSpeedFactor: 1.25 } },
   { id: "boots", kind: "clothing", slot: "feet", protectionPercent: 5, effect: { hearingRangeFactor: 0.5 } },
   { id: "flippers", kind: "clothing", slot: "fins", protectionPercent: 0, effect: { swimSpeedFactor: 1.5 } },
+  { id: "belt-lamp", kind: "clothing", slot: "light", protectionPercent: 0, effect: { light: 6 } },
+  { id: "glow-cap", kind: "clothing", slot: "head", protectionPercent: 0, effect: { light: 3 } },
 ];
 const made = (item: ItemId): RecipeDef => ({ id: item, station: "anywhere", cost: [{ item: "chalk", count: 1 }], result: { item, count: 1 } });
 const recipes = ["jacket", "coat", "bottle", "tank"].map(made);
@@ -268,5 +270,26 @@ describe("Schutz und Wirkung", () => {
     const content = dressed(testContent(testMap(LAND, { x: 1, y: 1 })));
     const g = start({ cap: 1, jacket: 1 });
     expect(effectsOf(content, g.player(), false)).toMatchObject({ saltStormSightTiles: 3, jellyfishAndMorayAirSavedSeconds: 1, climbSpeedFactor: 1 });
+  });
+});
+
+describe("Licht an der Figur", () => {
+  const lightAt = (g: ReturnType<typeof start>, id = "a") => lightOf(dressed(testContent(testMap(LAND, { x: 1, y: 1 }), { items: testItems })), g.player(id));
+
+  it("leuchtet, was man angezogen hat, in der Tasche nicht", () => {
+    expect(lightAt(start({}))).toBe(0);
+    expect(lightAt(packed({ "belt-lamp": 1 }))).toBe(0);
+    expect(lightAt(start({ "belt-lamp": 1 }))).toBe(6);
+  });
+
+  it("zählt das Weiteste, wenn mehreres leuchtet, an jedem Platz", () => {
+    expect(lightAt(start({ "glow-cap": 1 }))).toBe(3);
+    expect(lightAt(start({ "glow-cap": 1, "belt-lamp": 1 }))).toBe(6);
+  });
+
+  it("gilt für jede Figur einzeln", () => {
+    const g = start({}, ["a", "b"]);
+    g.dress("b", { "belt-lamp": 1 });
+    expect([lightAt(g), lightAt(g, "b")]).toEqual([0, 6]);
   });
 });

@@ -48,6 +48,10 @@ export function outfitOf(content: GameContent, player: PlayerState, world: World
   };
 }
 
+/** So viele Felder weit leuchtet, was sie am Körper trägt, im Wasser wie an Land. Bei mehrerem zählt das Weiteste. */
+export const lightOf = (content: GameContent, player: PlayerState): number =>
+  Math.max(0, ...WORN_SLOTS.map((slot) => wornAt(content, player, slot)).map((item) => (item?.kind === "clothing" ? (item.effect.light ?? 0) : 0)));
+
 const PLAIN = { protectionPercent: 0, climbSpeedFactor: 1, swimSpeedFactor: 1, hearingRangeFactor: 1, saltStormSightTiles: 0, jellyfishAndMorayAirSavedSeconds: 0 };
 
 /** Was die Kleidung gerade bewirkt. An den Füßen zählt nur, was die Figur dort eben anhat. */
