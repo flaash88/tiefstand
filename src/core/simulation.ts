@@ -28,7 +28,7 @@ import { nearbyUsable } from "./fittings";
 import { pushedBy, rollStones } from "./lureStones";
 import { ringMementos } from "./mementos";
 import { withWorkbench } from "./harborRoom";
-import { learnRecipes, withKnownRecipes } from "./learning";
+import { createLearner, withKnownRecipes } from "./learning";
 import { handOutPieces } from "./spoils";
 import { gadgetPreview } from "./gadgets";
 import { collectGifts } from "./gifts";
@@ -84,17 +84,17 @@ function tellKept(step: Step): void {
   emit(step, "itemsKept", kept);
 }
 
-/** Was ein Befehl bringt, kann der nächste schon verbrauchen. Gelernt ist es trotzdem. */
-function obeyAndLearn(step: Step, command: PlayerCommand): void {
-  runCommand(step, command);
-  learnRecipes(step);
-}
-
 export function createSimulation(content: GameContent): Simulation {
   const { map, tiles, tuning } = content;
   const worldOf = createWorld(map, tiles);
   // Fehler in der Karte sollen beim Laden auffallen, nicht erst beim ersten Ohnmächtigen.
   spawnPoint(map);
+  const learn = createLearner();
+  /** Was ein Befehl bringt, kann der nächste schon verbrauchen. Gelernt ist es trotzdem. */
+  const obeyAndLearn = (step: Step, command: PlayerCommand): void => {
+    runCommand(step, command);
+    learn(step);
+  };
 
   return {
     worldOf,
@@ -204,7 +204,7 @@ export function createSimulation(content: GameContent): Simulation {
       advanceBosses(step);
       advanceClock(step);
       drawChart(step, before.players);
-      learnRecipes(step);
+      learn(step);
       advanceStory(step);
       return { state: { ...step.state, tick: step.state.tick + 1 }, events: step.events };
     },

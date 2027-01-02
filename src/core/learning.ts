@@ -52,7 +52,7 @@ function builderOf({ content, events }: Step, station: StationId): PlayerId | un
 }
 
 /** Was seit dem letzten Mal dazugekommen ist. */
-export function learnRecipes(step: Step): void {
+function learnRecipes(step: Step): void {
   const lessons = open(step.content, step.state);
   if (lessons.length === 0) return;
   const present = step.state.players.filter(({ presence }) => presence !== "gone");
@@ -64,6 +64,20 @@ export function learnRecipes(step: Step): void {
     if (player !== undefined) lessonsOf.set(player, [...(lessonsOf.get(player) ?? []), lesson]);
   }
   for (const [player, found] of lessonsOf) teach(step, player, found);
+}
+
+/** Alles, wovon das Lernen abhängt. */
+const causesOf = ({ progress, placed, players }: GameState): readonly unknown[] => [progress, placed, ...players.flatMap(({ inventory, bag, presence }) => [inventory, bag, presence])];
+
+/** Wie `learnRecipes`, sieht aber nur nach, wenn sich seit dem letzten Mal etwas geändert hat. Das kostet sonst jeden Schritt so viel wie alles andere. */
+export function createLearner(): (step: Step) => void {
+  let seen: readonly unknown[] = [];
+  return (step) => {
+    const causes = causesOf(step.state);
+    if (causes.length === seen.length && causes.every((cause, index) => cause === seen[index])) return;
+    learnRecipes(step);
+    seen = causesOf(step.state);
+  };
 }
 
 /** Zeichnet den Bauplan ab. */

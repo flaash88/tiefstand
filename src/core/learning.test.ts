@@ -42,6 +42,22 @@ describe("Rezepte lernen", () => {
     expect(result.events[1]?.payload).toEqual({ player: "a", recipes: ["rail"], by: "station" });
   });
 
+  it("sieht erst wieder nach, wenn sich etwas geändert hat", () => {
+    let reads = 0;
+    const base = content([recipe("rope", { by: "material", item: "chalk" })]);
+    const g = testGame({ ...base, get recipes() {
+      reads++;
+      return base.recipes;
+    } });
+    g.step();
+    const before = reads;
+    g.run(1);
+    expect(reads).toBe(before);
+    g.give("a", { chalk: 1 });
+    g.step();
+    expect(learned(g.state())).toEqual(["rope"]);
+  });
+
   it("mit einem Werkplatz, den man hinstellt oder im Haus aufbaut", () => {
     const g = testGame(content([recipe("rail", { by: "station" }, { needs: "forge", station: "harbor" }), recipe("sign", { by: "station" }, { needs: "table", station: "harbor" })]));
     g.give("a", { forge: 1 });
