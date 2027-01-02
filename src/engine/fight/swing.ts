@@ -21,6 +21,8 @@ export const TRAIL = 6;
 export interface Swing {
   /** Richtung des Stiels von der Hand aus. */
   readonly angle: number;
+  /** Nach links geschlagen: Gespiegelt bleibt oben, was am Werkzeug oben ist. */
+  readonly isLeft: boolean;
   /** So weit rückt die Figur zum Feld hin, in Bildpunkten der Welt. */
   readonly lunge: number;
   /** Nachbilder auf dem Weg hinunter, die blassesten zuerst. */
@@ -37,7 +39,7 @@ export function swingAt(age: number, toward: Vec2): Swing | null {
   const reach = (toward.x / Math.max(Math.hypot(toward.x, toward.y), 1e-6)) * LUNGE;
   const fresh = age < 0 ? 0 : Math.max(0, 1 - age / TRAIL_SECONDS);
   const trail = fresh === 0 ? [] : Array.from({ length: TRAIL }, (_, i) => ({ angle: aim - side * RAISED * (1 - i / TRAIL), alpha: 0.55 * fresh * ((i + 1) / TRAIL) }));
-  return { angle: aim - side * lift, lunge: age < 0 ? 0 : reach * (1 - pull), trail };
+  return { angle: aim - side * lift, isLeft: side < 0, lunge: age < 0 ? 0 : reach * (1 - pull), trail };
 }
 
 /** Holt sie gerade aus? Nur bei dem, was ohne Spitzhacke nicht bricht. */

@@ -35,6 +35,12 @@ describe("Zuschnitt auf das Sichtbare", () => {
     expect(cutBlock({ back: wall, front: image(["22", "2."]) }).back).not.toBe(null);
     // Bedeckt nur das eigene kleine Bild, nicht den ganzen Block.
     expect(cutBlock({ back: wall, front: image(["22", ".."]) }).back).not.toBe(null);
-    expect(cutBlock({ back: null, front: null })).toEqual({ back: null, front: null });
+    expect(cutBlock({ back: null, front: null })).toEqual({ back: null, front: null, shade: null });
+  });
+
+  it("schneidet auch das Dunkel der Höhlen zu, und wo keines ist, bleibt keines", () => {
+    const wall = image(["11", "11"]);
+    expect(cutBlock({ back: null, front: wall, shade: image(["..", ".5"]) }).shade).toMatchObject({ x: 1, y: 1, image: { width: 1, height: 1 } });
+    expect(cutBlock({ back: null, front: wall, shade: image(["..", ".."]) }).shade).toBeNull();
   });
 });

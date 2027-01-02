@@ -8,6 +8,8 @@ export const DEPTH = {
   layers: 1,
   back: 2,
   sceneryBehindTerrain: 3,
+  /** Kacheln an der Rückwand, etwa Regal und Herdwand. Werkplätze und Truhen stehen davor. */
+  backdrop: 3.999,
   objectsBehindTerrain: 4,
   /** Einzelne Kacheln. An der Wasserlinie kann ein gemalter Streifen über ihnen liegen. */
   tiles: 5,
@@ -24,6 +26,8 @@ export const DEPTH = {
   sceneryInFront: 11,
   water: 12,
   surface: 13,
+  /** Das Dunkel der Höhlen. Lampen öffnen es wie die Nacht. */
+  shade: 13.5,
   layersInFront: 14,
   /** Was Gefahr anzeigt, leuchtet: Nacht und Nebel dunkeln es nicht ab. */
   danger: 15,

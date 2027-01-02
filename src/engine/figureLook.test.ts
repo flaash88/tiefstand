@@ -108,6 +108,15 @@ describe("Bilder einer Figur", () => {
     expect(textures.size).toBe(size);
   });
 
+  it("vergessen, was nur für das vorige Ding vorgemerkt war", () => {
+    const { look, textures } = lookOf(art);
+    look.prepare([{ pose: "run", guise: { holds: "harpoon" } }]);
+    look.prepare([{ pose: "run", guise: { holds: "boat-hook" } }]);
+    for (let i = 0; i < 200; i++) look.paintNext();
+    const keys = [...textures.keys()];
+    expect([keys.some((key) => key.includes("harpoon")), keys.some((key) => key.includes("boat-hook"))]).toEqual([false, true]);
+  });
+
   describe("mit Kleidung", () => {
     const wears = { head: "sailcloth-cap", chest: "sailcloth-jacket" };
 
@@ -117,6 +126,25 @@ describe("Bilder einer Figur", () => {
       expect(new Set(guises.map((guise) => look.standing("run", guise).textureAt(0))).size).toBe(guises.length);
       expect(new Set(guises.map((guise) => look.lying("level", guise)?.textureAt(0))).size).toBe(guises.length);
       expect(new Set(guises.map((guise) => look.turning("up", guise, 0.5))).size).toBe(guises.length);
+    });
+
+    it("sind mit Laterne, Tasche und Beschlag andere, auch im Liegen", () => {
+      const { look } = lookOf(art);
+      const guises = [{}, { wears }, { wears: { ...wears, light: "belt-lantern" } }, { wears, bag: "sea-bag" }, { bag: "sea-bag" }, { bag: "sea-bag", soaked: true }];
+      expect(new Set(guises.map((guise) => look.standing("run", guise).textureAt(0))).size).toBe(guises.length);
+      expect(new Set(guises.slice(0, 5).map((guise) => look.lying("level", guise)?.textureAt(0))).size).toBe(5);
+      const pieces = [undefined, { upgrades: 1 }, { upgrades: 2 }, { isFine: true }, { upgrades: 1, isFine: true }];
+      expect(new Set(pieces.map((piece) => look.standing("run", { holds: "boat-hook", ...(piece && { piece }) }).textureAt(0))).size).toBe(pieces.length);
+    });
+
+    it("machen auch Platz, wenn nur die Tasche wechselt", () => {
+      const { look, textures } = lookOf(art);
+      const bare = textures.size;
+      look.standing("run", { bag: "sea-bag" });
+      look.keepOnly({ bag: "sea-bag" });
+      expect(textures.size).toBeGreaterThan(bare);
+      look.keepOnly({});
+      expect(textures.size).toBe(bare);
     });
 
     it("entstehen vorgemerkt auch fürs Schwimmen in jeder Lage", () => {
@@ -139,11 +167,11 @@ describe("Bilder einer Figur", () => {
       const next = { wears: { chest: "sailcloth-jacket" } };
       look.prepare([{ pose: "run", guise: next }]);
       look.paintNext();
-      look.keepOnly(next.wears);
+      look.keepOnly(next);
       expect(textures.has(old.textureAt(0))).toBe(false);
       expect(textures.size).toBe(bare + look.standing("run", next).count);
       expect(textures.has(look.standing("run", { wears, soaked: true }).textureAt(0))).toBe(true);
-      look.keepOnly(undefined);
+      look.keepOnly({});
       expect(textures.size).toBe(bare);
     });
   });

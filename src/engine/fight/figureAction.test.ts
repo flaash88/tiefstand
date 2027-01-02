@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { FighterAction, PlayerState } from "../../contracts";
 import { fight, fightContent } from "../../core/testCombat";
+import { bagOf } from "../../core/testForge";
 import { figureOf, frameOf, guiseOf, likelyGuises, ropesOf, watchHarpoon, type Facts } from "./figureAction";
 
 const content = fightContent(["....", "####"], { x: 1, y: 0 });
@@ -25,6 +26,30 @@ describe("Was die Figur gerade tut", () => {
     g.command("a", { type: "takeInHand", hand: "tool" });
     g.step();
     expect(figureOf(content, g.player("a"), calm).holds).toBeUndefined();
+  });
+
+  it("hält beim Arbeiten, was sie gewählt hat, sonst ihre Spitzhacke, und im Hieb nichts davon", () => {
+    const g = fight();
+    g.command("a", { type: "takeInHand", hand: "tool" });
+    const holding = (change: Partial<PlayerState>, facts: Partial<Facts> = {}) => figureOf(content, { ...g.player("a"), ...change }, { ...calm, ...facts });
+    const inventory = bagOf({ item: "ladder", count: 2 }, { item: "pickaxe", count: 1, piece: { upgrades: 1 } });
+    expect(holding({ inventory })).toEqual({ holds: "pickaxe", piece: { upgrades: 1 }, act: null });
+    expect(holding({ inventory, selectedPlaceable: "ladder" })).toEqual({ holds: "ladder", act: null });
+    expect(holding({ inventory, selectedPlaceable: "ladder" }, { swings: true })).toEqual({ act: null });
+    expect(holding({ inventory, pose: "swim" })).toEqual({ act: null });
+    expect(holding({ inventory: bagOf({ item: "ladder", count: 1 }) })).toEqual({ act: null });
+  });
+
+  it("zeigt den Beschlag an dem Stück, das sie führt, auch mitten im Schlag", () => {
+    const g = fight();
+    const inventory = bagOf({ item: "hook", count: 1, piece: { upgrades: 1, isFine: true } }, { item: "harpoon", count: 1 });
+    const player = { ...g.player("a"), inventory };
+    const look = (change: Partial<PlayerState>) => guiseOf(figureOf(content, { ...player, ...change }, calm), { breathless: false, backward: false, pose: "idle" });
+    expect(look({})).toEqual({ holds: "hook", piece: { upgrades: 1, isFine: true } });
+    expect(look({ fighter: { ...g.fighter(), action: attack() } })).toMatchObject({ action: { kind: "attack" }, piece: { upgrades: 1 } });
+    expect(look({ fighter: { ...g.fighter(), hand: "ranged" } })).toEqual({ holds: "harpoon" });
+    const hooks = likelyGuises(content, player).filter(({ guise }) => guise.holds === "hook");
+    expect(hooks.length > 0 && hooks.every(({ guise }) => guise.piece?.upgrades === 1)).toBe(true);
   });
 
   it("holt über die Dauer des schweren Schlags aus, der leichte bricht darin früher ab", () => {
@@ -190,11 +215,22 @@ describe("Vorher malen", () => {
     expect(likelyGuises(content, peaceful)).toEqual([]);
   });
 
+  it("malt auch vor, was sie zum Arbeiten in der Hand hat, und die Tasche am Rücken", () => {
+    const player = { ...fight().player("a"), inventory: bagOf({ item: "ladder", count: 1 }, { item: "pickaxe", count: 1 }) };
+    const thingsOf = (change: Partial<PlayerState>) => new Set(likelyGuises(content, { ...player, ...change }).map(({ guise }) => guise.holds));
+    expect(thingsOf({}).has("pickaxe")).toBe(true);
+    expect(thingsOf({ selectedPlaceable: "ladder" }).has("ladder")).toBe(true);
+    const packed = likelyGuises(content, player, { bag: "sack" });
+    expect(packed.every(({ guise }) => guise.bag === "sack")).toBe(true);
+    expect(packed.some(({ pose }) => pose === "swim")).toBe(true);
+    expect(packed.some(({ guise }) => guise.soaked)).toBe(true);
+  });
+
   it("trägt überall die Kleidung, schwimmt darin und kommt nass heraus", () => {
     const player = fight().player("a");
     const wears = { chest: "jacket" };
     const bare = likelyGuises(content, player);
-    const dressed = likelyGuises(content, player, wears);
+    const dressed = likelyGuises(content, player, { wears });
     expect(bare.some(({ guise }) => guise.wears || guise.soaked)).toBe(false);
     expect(dressed.every(({ guise }) => guise.wears === wears)).toBe(true);
     expect(new Set(dressed.filter(({ pose }) => pose === "swim").map(({ guise }) => guise.gaze)).size).toBe(9);

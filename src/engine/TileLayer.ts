@@ -1,5 +1,5 @@
 import type * as Phaser from "phaser";
-import { TILE_SIZE, TILE_VARIANTS, type GameState } from "../contracts";
+import { TILE_SIZE, TILE_VARIANTS, type GameState, type TileDef } from "../contracts";
 import type { World } from "../core/world";
 import { DEPTH } from "./depth";
 import type { Stage } from "./Stage";
@@ -34,6 +34,7 @@ export class TileLayer {
     private readonly scene: Phaser.Scene,
     private readonly stage: Stage,
     private readonly cover: Cover | null = null,
+    private readonly isBackdrop: (tile: TileDef) => boolean = () => false,
   ) {}
 
   update(area: TileArea, world: World, { water, tileChanges }: GameState): void {
@@ -55,6 +56,9 @@ export class TileLayer {
         if (tile === null || this.cover?.covers(x, y, world)) continue;
         const image = this.imageAt(world.indexOf(x, y));
         const wet = world.isInPool(x, y) || (world.isSolid(x, y) ? y >= firstWetRow : world.isWet(x, y));
+        const def = world.defAt(x, y);
+        const depth = def && this.isBackdrop(def) ? DEPTH.backdrop : DEPTH.tiles;
+        if (image.depth !== depth) image.setDepth(depth);
         image.setPosition(x * TILE_SIZE, y * TILE_SIZE).setFrame(tileFrame(tile, wet, variantAt(x, y)));
       }
     }

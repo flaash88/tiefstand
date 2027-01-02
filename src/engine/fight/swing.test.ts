@@ -34,6 +34,7 @@ describe("Hieb mit der Spitzhacke", () => {
     expect(Math.cos(angleOf(left))).toBeCloseTo(-Math.cos(angleOf(right)));
     expect(Math.sin(angleOf(left))).toBeCloseTo(Math.sin(angleOf(right)));
     expect(Math.sin(angleOf(right))).toBeLessThan(0);
+    expect([right?.isLeft, left?.isLeft]).toEqual([false, true]);
   });
 
   it("die Figur geht im ersten Bild mit, zum Feld hin, und steht am Ende wieder, wo sie war", () => {

@@ -21,14 +21,15 @@ import { DUST, GAIN, PAIN, SALT, SHELL, SLIME, STONE, WATER } from "./colors";
 import { jitterAt, paleness, SHAKE_SECONDS } from "./motion";
 import { Particles, type Burst } from "./Particles";
 import { figureOf, HURT_SECONDS, raisingBy, ropesOf, watchHarpoon, type FigureNow } from "./figureAction";
-import { drawGlow, drawPickaxe } from "./pictures";
+import { drawGlow } from "./pictures";
 import { recoilAt } from "./recoil";
 import { SpoilsLayer } from "./SpoilsLayer";
 import { StrandedLayer } from "./StrandedLayer";
+import { toolOf } from "../../core/pieces";
+import { pieceKey } from "../figureLook";
 import { liftOf, swingAt, TRAIL, type Swing } from "./swing";
 
 const GLOW = "danger-glow";
-const PICKAXE = "pickaxe-swing";
 /** Was ohne Spitzhacke hält und unter einem Hieb zerspringt. */
 const BRITTLE = "brittle-limestone";
 /** So weit vor der Figur hält die Hand die Leine, in Bildpunkten der Welt. */
@@ -56,7 +57,8 @@ interface Shown {
   /** Hier hält die Hand die Leine, in Bildpunkten der Welt. */
   grip: Vec2;
   /** Erst die Nachbilder, zuletzt die Spitzhacke selbst. */
-  readonly pickaxe: readonly Phaser.GameObjects.Image[];
+  /** Ihr Werkzeug im Schwung, zuletzt das Bild von jetzt, davor seine Nachbilder. */
+  readonly tool: readonly Phaser.GameObjects.Image[];
   /** Der letzte Hieb: wohin, und Zeit seit dem Bruch. */
   hit: { readonly at: Vec2; age: number };
   /** Fliegt gerade ihre Harpune? Und wie lange ist die letzte zurück? */
@@ -120,7 +122,6 @@ export class FightLayer {
     this.incoming = new IncomingLayer(scene, stage, session, art.incoming);
     if (!this.content.tuning.combat) return;
     addTexture(scene.textures, GLOW, drawGlow());
-    addTexture(scene.textures, PICKAXE, drawPickaxe());
     this.effects.prepare(BLOWS);
     this.listen();
   }
@@ -145,7 +146,7 @@ export class FightLayer {
   nowOf(player: PlayerState): FigureNow {
     const { hurtSeconds = 0, sinceCatch = Infinity, isHarpoonOut = false, hasCaught = false, placed = null } = this.figures.get(player.id) ?? {};
     const { state, world } = this.session;
-    return figureOf(this.content, player, { hurtSeconds, hasCaught, placed, raising: raisingBy(this.content, state, player), ropes: ropesOf(state, world, player), pushes: Boolean(this.session.focusOf(player.id).pushes), ...watchHarpoon(this.session.state, player.id, { sinceCatch, isHarpoonOut }) });
+    return figureOf(this.content, player, { hurtSeconds, hasCaught, placed, raising: raisingBy(this.content, state, player), ropes: ropesOf(state, world, player), pushes: Boolean(this.session.focusOf(player.id).pushes), swings: this.swingOf(player, player.position) !== null, ...watchHarpoon(this.session.state, player.id, { sinceCatch, isHarpoonOut }) });
   }
 
   /** Stellt alles zur Figur `sprite`, die dieses Bild an `feet` steht. */
@@ -455,8 +456,8 @@ export class FightLayer {
 
   private add(id: PlayerId): Shown {
     const line = this.stage.put(this.scene.add.rectangle(0, 0, 1, 1, 0xd8c8a0).setOrigin(0, 0.5), DEPTH.figures);
-    const pickaxe = Array.from({ length: TRAIL + 1 }, () => this.stage.put(this.scene.add.image(0, 0, PICKAXE).setOrigin(0.06, 0.5).setVisible(false), DEPTH.particles + 0.1));
-    const shown: Shown = { line, grip: { x: 0, y: 0 }, pickaxe, hit: { at: { x: 0, y: 0 }, age: Infinity }, isHarpoonOut: false, sinceCatch: Infinity, hurtSeconds: 0, hasCaught: false, placed: null, recoil: { side: 1, age: Infinity }, bounce: { side: 1, age: Infinity } };
+    const tool = Array.from({ length: TRAIL + 1 }, () => this.stage.put(this.scene.add.image(0, 0, GLOW).setVisible(false), DEPTH.particles + 0.1));
+    const shown: Shown = { line, grip: { x: 0, y: 0 }, tool, hit: { at: { x: 0, y: 0 }, age: Infinity }, isHarpoonOut: false, sinceCatch: Infinity, hurtSeconds: 0, hasCaught: false, placed: null, recoil: { side: 1, age: Infinity }, bounce: { side: 1, age: Infinity } };
     this.figures.set(id, shown);
     return shown;
   }
@@ -492,15 +493,30 @@ export class FightLayer {
     return player.fighter?.action || player.blackout ? null : swingAt(age, { x: at.x - hand.x, y: at.y - hand.y });
   }
 
-  private showSwing(player: PlayerState, { pickaxe }: Shown, sprite: Phaser.GameObjects.Image, feet: Vec2): void {
+  private showSwing(player: PlayerState, { tool }: Shown, sprite: Phaser.GameObjects.Image, feet: Vec2): void {
     const swing = this.swingOf(player, feet);
-    for (const image of pickaxe) image.setVisible(false);
-    if (!swing || !sprite.visible) return;
+    for (const image of tool) image.setVisible(false);
+    const texture = swing && sprite.visible ? this.toolTexture(player) : null;
+    if (!swing || !texture) return;
     const hand = handOf({ ...player, position: feet }, this.content);
     for (const [i, { angle, alpha }] of [...swing.trail, { angle: swing.angle, alpha: 1 }].entries()) {
       const [x, y] = [hand.x * TILE_SIZE + swing.lunge + Math.cos(angle) * GRIP, hand.y * TILE_SIZE + Math.sin(angle) * GRIP];
-      pickaxe[i]?.setVisible(true).setAlpha(alpha).setPosition(this.snap(x), this.snap(y)).setRotation(angle);
+      const image = tool[i]?.setTexture(texture);
+      // Der Griff liegt links auf halber Höhe, einen Bildpunkt vom Rand.
+      image?.setOrigin(1.5 / image.width, 0.5).setFlipY(swing.isLeft).setVisible(true).setAlpha(alpha).setPosition(this.snap(x), this.snap(y)).setRotation(angle);
     }
+  }
+
+  /** `null`: Sie hat keines, oder niemand hat es gemalt. */
+  private toolTexture({ inventory }: PlayerState): string | null {
+    const tool = toolOf(this.content, inventory);
+    if (!tool) return null;
+    const key = `swing-${tool.item}-${pieceKey(tool.piece)}`;
+    if (this.scene.textures.exists(key)) return key;
+    const image = this.art.drawTool?.(tool.item, tool.piece);
+    if (!image) return null;
+    addTexture(this.scene.textures, key, image);
+    return key;
   }
 
   private stretch(line: Phaser.GameObjects.Rectangle, from: Vec2, to: Vec2): void {
