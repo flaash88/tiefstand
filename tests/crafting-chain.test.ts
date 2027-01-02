@@ -116,7 +116,7 @@ describe.each(players)("Materialkette im Riff, $mode", ({ ids }) => {
     expect(game.player().airSeconds).toBeCloseTo(beforeMealAir + 10);
     for (const id of ids.slice(1)) {
       game.command("a", { type: "selectPlaceable", item: "chest" });
-      const chestTile = { x: Math.floor(harbor.x) + 3, y: Math.floor(harbor.y) - 1 };
+      const chestTile = { x: Math.floor(harbor.x) + 6, y: Math.floor(harbor.y) - 1 };
       game.press("a", { build: true, aim: { x: chestTile.x + 0.5, y: chestTile.y + 0.5 } });
       const storage = game.state().placed?.find(({ kind }) => kind === "storage");
       if (!storage) throw new Error("Die Truhe steht noch nicht im Hafen");
