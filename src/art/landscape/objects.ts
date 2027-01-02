@@ -3,7 +3,7 @@ import { OAR_BLADE, paintHeld } from "../combat/gear";
 import { paintBearingNeedle, paintChess, paintCloth, paintCrate, paintRadio, paintSheet } from "../stilprobe/harbor";
 import { AMBER, FOAM, GOLDFISH, INK, IRON, RUST, STRAW, WATER, WOOD } from "../stilprobe/palette";
 import { Canvas, type Color, hash, pick } from "../stilprobe/pixels";
-import { paintCampPack, paintSpareHack } from "../things/supplies";
+import { paintCampPack, paintPlan, paintSpar, paintSpareHack } from "../things/supplies";
 
 /** Linke Kante und Boden des Felds, auf dem das Objekt steht. */
 const FIELD = { x: 0, y: 16 };
@@ -25,6 +25,7 @@ const PICKUPS: Readonly<Record<string, Picture>> = {
   sailcloth: picture(20, 14, (canvas) => paintCloth(canvas, FIELD, plain)),
   "rest-place": picture(28, 14, paintCampPack),
   pickaxe: picture(34, 32, paintSpareHack),
+  calcite: picture(20, 14, paintSpar),
 };
 
 const PROPS: Readonly<Record<string, Picture>> = {
@@ -44,6 +45,8 @@ const PROPS: Readonly<Record<string, Picture>> = {
   "kitchen-stool": picture(16, 12, (canvas) => paintStool(canvas)),
   "sounding-niche": picture(32, 34, (canvas) => paintSoundingNiche(canvas)),
 };
+/** Auf eine Plane gezeichnet und an den Fels genagelt. */
+const PLAN = picture(20, 22, paintPlan);
 /** Reicht vom Fenster bis zum Schachbrett. */
 const BED = picture(48, 18, (canvas) => paintBed(canvas));
 const RADIO = picture(48, 32, (canvas) => paintRadio(canvas, FIELD));
@@ -54,7 +57,7 @@ export const isScenic = (object: MapObject) => object.kind === "sluice" || objec
 
 /** `null`: Dafür gibt es noch kein eigenes Bild. */
 export function drawMapObject(object: MapObject): PixelImage | null {
-  const found = object.kind === "radio" ? RADIO : object.kind === "bed" ? BED : object.kind === "pickup" ? PICKUPS[object.contents.item] : object.kind === "prop" ? PROPS[object.look] : undefined;
+  const found = object.kind === "radio" ? RADIO : object.kind === "bed" ? BED : object.kind === "blueprint" ? PLAN : object.kind === "pickup" ? PICKUPS[object.contents.item] : object.kind === "prop" ? PROPS[object.look] : undefined;
   if (!found) return null;
   const { width, height, paint } = found;
   const canvas = new Canvas(width, height, 8 - width / 2, 16 - height);

@@ -3,6 +3,7 @@ import { drawBundle } from "./bundle";
 import { drawEffect, drawEffectLight } from "./combat/effects";
 import { drawAction } from "./combat/fighting";
 import { drawSpoil, spoils } from "./boss/spoils";
+import { drawTool } from "./combat/gear";
 import { gadgets } from "./combat/gadgets";
 import { drawLoot } from "./combat/loot";
 import { drawProjectile } from "./combat/projectiles";
@@ -16,7 +17,7 @@ import { daylightAt } from "./landscape/daylight";
 import { drawFigure } from "./landscape/figure";
 import { drawMapObject, isScenic } from "./landscape/objects";
 import { drawStationPicture } from "./things/stations";
-import { drawPiece, drawPieceTurn, isPiece } from "./pieces";
+import { drawPiece, drawPieceTurn, isBackdrop, isPiece } from "./pieces";
 import { DAWN_SKY, DUSK_SKY, NIGHT_SEA, NIGHT_SKY, SKY, WATER, WOOD } from "./stilprobe/palette";
 import { hash, mix, noise, pick } from "./stilprobe/pixels";
 
@@ -77,6 +78,7 @@ export const art: ArtProvider = {
   gadgets,
   spoils,
   isPiece: ({ id }) => isPiece(id),
+  isBackdrop: ({ id }) => isBackdrop(id),
   drawTurn: drawPieceTurn,
   drawTile(tile, wet, variant) {
     if (tile.id === "harbor-deck") return image(TILE_SIZE, TILE_SIZE, (x, y) => shade(deckAt(x, y, variant), wet ? 0.75 : 1));
@@ -102,6 +104,7 @@ export const art: ArtProvider = {
   drawEffectLight,
   drawProjectile,
   drawLoot,
+  drawTool,
 
   drawObject(object) {
     if (isScenic(object)) return null;

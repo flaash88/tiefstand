@@ -21,7 +21,7 @@ const ROPE = 0xdccda9;
 const STEEL = { light: 0xd5e2da, middle: IRON[4] ?? 0, dark: IRON[2] ?? 0 };
 
 /** Ein Brett, Blech oder Stein: oben hell, unten dunkel, dazwischen seine Maserung. */
-function slab(canvas: Canvas, x: number, y: number, width: number, height: number, ramp: Ramp, level = 0.6, grain: "flat" | "steep" = "flat"): void {
+export function slab(canvas: Canvas, x: number, y: number, width: number, height: number, ramp: Ramp, level = 0.6, grain: "flat" | "steep" = "flat"): void {
   for (let dy = 0; dy < height; dy++) {
     for (let dx = 0; dx < width; dx++) {
       const [u, v] = grain === "flat" ? [(x + dx) / 6, (y + dy) * 1.4] : [(x + dx) * 1.4, (y + dy) / 6];

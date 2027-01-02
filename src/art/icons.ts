@@ -1,5 +1,7 @@
-import type { ItemDef, PixelImage } from "../contracts";
+import type { ItemDef, ItemId, PieceState, PixelImage, Vec2 } from "../contracts";
 import { drawPieceIcon } from "./pieces";
+import { AMBER, HOT, SPAR } from "./stilprobe/palette";
+import { GOODS } from "./things/goods";
 
 /** Kleine Bilder für die Oberfläche: Gegenstände, Tastensymbole und die runden Knöpfe. Alle aus Code, wie der Rest. */
 
@@ -67,6 +69,7 @@ const CRATE = [
 ];
 
 const ITEMS: Readonly<Record<string, readonly [readonly string[], Palette]>> = {
+  ...GOODS,
   limestone: [LUMP, STONE],
   driftwood: [
     [
@@ -687,15 +690,35 @@ export function drawGlyph(name: GlyphName): PixelImage {
   return fromRows(GLYPHS[name], SALT);
 }
 
-/** Gegenstände ohne eigenes Bild bekommen eines nach ihrer Art, in einer Farbe, die zu ihrer Kennung gehört. */
-export function drawItem(item: ItemDef): PixelImage {
-  const own = ITEMS[item.id];
-  if (own) return fromRows(...own);
-  const piece = drawPieceIcon(item.id);
-  if (piece) return piece;
-  const station = item.kind === "fixture" && item.bench ? drawStation(item.bench.station) : null;
-  if (station) return station;
-  return fromRows(item.kind === "material" ? LUMP : CRATE, tinted(item.id));
+/** Nur was ein eigenes Bild hat, sonst `null`. */
+export function drawThing(id: ItemId): PixelImage | null {
+  const own = Object.hasOwn(ITEMS, id) ? ITEMS[id] : undefined;
+  return own ? fromRows(...own) : (drawPieceIcon(id) ?? drawStation(id));
+}
+
+/** Wo am Stiel der Beschlag sitzt und wo das eigene Zeichen. Die Stiele liegen alle schräg, von links unten nach rechts oben. */
+const CRAFTED: Readonly<Record<ItemId, readonly [fitting: Vec2, mark: Vec2]>> = {
+  "boat-hook": [{ x: 4, y: 6 }, { x: 1, y: 9 }],
+  "salt-hammer": [{ x: 3, y: 7 }, { x: 1, y: 9 }],
+  harpoon: [{ x: 4, y: 4 }, { x: 1, y: 8 }],
+  pickaxe: [{ x: 5, y: 3 }, { x: 1, y: 7 }],
+};
+/** Ein Stück Blech mit Spat, darunter ein Rest Panzer. Das Zeichen sind zwei Kerben in Bernstein, wie nach dem letzten Schlag an der Esse. */
+const FITTING = { s: 0xe6f0ea, S: 0x8aa099, v: SPAR[4] ?? 0, V: SPAR[2] ?? 0, o: 0xe07450, k: 0x1b2a35 };
+
+/**
+ * Gegenstände ohne eigenes Bild bekommen eines nach ihrer Art, in einer Farbe, die zu ihrer Kennung gehört. `piece`: Verbessertes trägt
+ * einen Beschlag, gut Gelungenes das eigene Zeichen.
+ */
+export function drawItem(item: ItemDef, piece?: PieceState): PixelImage {
+  const image = drawThing(item.id) ?? (item.kind === "fixture" && item.bench ? drawStation(item.bench.station) : null) ?? fromRows(item.kind === "material" ? LUMP : CRATE, tinted(item.id));
+  const spots = CRAFTED[item.id];
+  if (!spots || !piece) return image;
+  const over = (rows: readonly string[], palette: Palette, { x: left, y: top }: Vec2) =>
+    rows.forEach((row, y) => [...row].forEach((sign, x) => palette[sign] !== undefined && put(image.data, (top + y) * ICON_SIZE + left + x, palette[sign], 255)));
+  if (piece.upgrades) over(["ks..", "svV.", "oVSk", ".okk"], FITTING, spots[0]);
+  if (piece.isFine) over([".a.", "aHa", ".a."], { a: AMBER, H: HOT }, spots[1]);
+  return image;
 }
 
 /**

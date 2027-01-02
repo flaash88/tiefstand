@@ -175,7 +175,7 @@ function drawDash(look: PlayerLook, { hip, angle, legs, ghost, scarf }: Dash, ph
   const hand = turned(9, 5);
   const carry = carried(look.holds, "run", phase);
   // Der Eimer fliegt am Bügel waagrecht nach hinten, Hammer und Ruderblatt schleifen hinterher, alles andere zeigt nach vorn.
-  if (carry) paintHeld(canvas, { ...carry.held, ...(carry.held.item === BUCKET ? { angle: 1.75 } : carry.held.item === SALT_HAMMER || carry.held.item === OAR_BLADE ? { angle: 3.3, behind: 5 } : { angle: angle * 0.35, behind: carry.held.behind + 2 }) }, hand, look.fitted);
+  if (carry) paintHeld(canvas, { ...carry.held, ...(carry.held.item === BUCKET ? { angle: 1.75 } : carry.held.item === SALT_HAMMER || carry.held.item === OAR_BLADE ? { angle: 3.3, behind: 5 } : { angle: angle * 0.35, behind: carry.held.behind + 2 }) }, hand, look);
   const arm = new Silhouette();
   arm.limb(turned(7.5, 1), turned(6, 5), 1.4, 1.2);
   arm.limb(turned(6, 5), hand, 1.2, 0.9);
