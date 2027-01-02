@@ -112,6 +112,19 @@ describe("Rezepte lernen", () => {
     expect(g.focus().nearbyObject).toBeNull();
   });
 
+  it("lernt die erste Werkbank erst von ihrem Stoff, auch wenn sie dasteht, in der Tasche liegt oder neu geladen wird", () => {
+    const used = content([recipe("workbench", { by: "material", item: "ore" })]);
+    const g = testGame(used, ["solo"]);
+    const loaded = readSave(writeSave(g.state(), ""), used);
+    expect([learned(g.state()), "state" in loaded && learned(loaded.state)]).toEqual([[], []]);
+    g.give("solo", { workbench: 1 });
+    g.step();
+    expect(learned(g.state())).toEqual([]);
+    g.give("solo", { ore: 1 });
+    g.step();
+    expect(g.heard("recipesLearned")).toEqual([{ player: "solo", recipes: ["workbench"], by: "material" }]);
+  });
+
   it("wer ein Ding schon hat, kennt auch sein Rezept", () => {
     const g = testGame(content([recipe("rail", { by: "blueprint", object: "plan", place: "cave" })], [plan]));
     g.give("a", { rail: 1 });

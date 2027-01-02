@@ -414,6 +414,7 @@ describe("Was sich beim Absenken ändert", () => {
       { item: "algae-fiber", change: "gone", tool: { item: "air-pouch", need: 2, have: 0 } },
       { item: "coral-fragment", change: "new", tool: null },
     ]);
+    expect(changes({ rope: 1 })[0]?.tool).toBeNull();
     expect(changes({ "algae-fiber": 3 })[0]?.tool?.have).toBe(3);
   });
 

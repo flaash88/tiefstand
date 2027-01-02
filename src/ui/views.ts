@@ -308,7 +308,14 @@ export function loweringChanges(game: Pick<GameHandle, "content" | "state" | "lo
   const { inventory } = ownPlayer(game);
   const toolFor = (item: ItemId): LoweringChange["tool"] => {
     for (const { result, cost } of content.recipes) {
-      const need = cost.find((part) => part.item === item)?.count;
+      // Auch das Seil der Lufttasche braucht Fasern. Bereits fertige Teile nicht doppelt zählen.
+      const need = cost.reduce((sum, part) => {
+        if (part.item === item) return sum + part.count;
+        const missing = part.count - countOf(inventory, part.item);
+        const recipe = content.recipes.find(r => r.result.item === part.item);
+        const raw = recipe?.cost.find(c => c.item === item);
+        return recipe && raw && missing > 0 ? sum + Math.ceil(missing / recipe.result.count) * raw.count : sum;
+      }, 0);
       const isTool = content.items.some(({ id, kind }) => id === result.item && kind === "tool");
       if (need && isTool && countOf(inventory, result.item) === 0) return { item: result.item, need, have: countOf(inventory, item) };
     }

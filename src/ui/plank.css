@@ -106,6 +106,7 @@
   .grows { grid-template-columns: minmax(0, 1fr); }
   .stages { justify-content: center; }
   .grows { gap: 6px; }
+  #ui .opens .many { display: flex; flex-wrap: wrap; gap: 3px 10px; }
 }
 .stages.made { animation: made 0.45s ease-out; }
 #ui .bench h2.part { margin: 0 0 4px; }
