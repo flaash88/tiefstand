@@ -1,4 +1,4 @@
-import type { ItemDef, PixelImage } from "../../contracts";
+import type { ItemDef, PieceState, PixelImage } from "../../contracts";
 import { drawSpoil } from "../boss/spoils";
 import { drawItem } from "../icons";
 import { RIM } from "../landscape/figure";
@@ -70,10 +70,10 @@ const PIECES: Readonly<Record<string, readonly [readonly string[], Readonly<Reco
 
 export const LOOT = Object.keys(PIECES);
 
-export function drawLoot(item: ItemDef): PixelImage {
-  const piece = PIECES[item.id];
-  if (!piece) return drawSpoil(item.id) ?? drawItem(item);
-  const [rows, colors] = piece;
+export function drawLoot(item: ItemDef, piece?: PieceState): PixelImage {
+  const own = PIECES[item.id];
+  if (!own) return drawSpoil(item.id) ?? drawItem(item, piece);
+  const [rows, colors] = own;
   const canvas = new Canvas((rows[0]?.length ?? 0) + 6, rows.length + 4, -3, -3);
   canvas.sprite(0, 0, rows, colors);
   canvas.outline(RIM);

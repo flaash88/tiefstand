@@ -1,5 +1,6 @@
 import type { AimDirection, FigureAction, ItemId, PixelImage, PlayerLook, PlayerPose, Vec2 } from "../../contracts";
 import { ARMED, at, drawStanding, paintScarf, RIM, scarfOf, type Stance } from "../landscape/figure";
+import { hasSeaBag, packSack, paintBeltLantern, type Sack, trimSack } from "../landscape/carry";
 import { dressArm, dressHips, dressLeg, type Limb, outfitOf, paintCap, trimChest, trimLeg } from "../landscape/clothes";
 import { Silhouette } from "../stilprobe/life";
 import { INK } from "../stilprobe/palette";
@@ -164,7 +165,9 @@ function drawDash(look: PlayerLook, { hip, angle, legs, ghost, scarf }: Dash, ph
   figure.limb(turned(8, 0), hip, 3.6, 2.9);
   dressHips(figure, hip, at(-cos, -sin), outfit);
   if (outfit.chest) figure.limb(turned(8, 0), turned(5, 0), 3.6, 3.5, outfit.chest);
-  figure.limb(turned(6.5, -3.4), turned(1, -3), 1.9, 1.7);
+  const sack: Sack | null = hasSeaBag(look) ? { neck: turned(8, -4.6), foot: turned(-0.5, -5) } : null;
+  if (sack) packSack(figure, sack, look, false);
+  else figure.limb(turned(6.5, -3.4), turned(1, -3), 1.9, 1.7);
   const head = turned(14.5, 0.3);
   figure.limb(head, head, 3.8, 3.8);
   // Zwei Schatten bleiben zurück: In diesem Augenblick trifft sie nichts.
@@ -172,10 +175,12 @@ function drawDash(look: PlayerLook, { hip, angle, legs, ghost, scarf }: Dash, ph
   figure.drawRimmed(canvas, INK, RIM);
   limbs.forEach((limb, i) => trimLeg(canvas, limb, outfit, i === 0));
   trimChest(canvas, turned(9, 1.5), turned(1, 1.5), outfit);
+  if (sack) trimSack(canvas, sack, look, false);
+  paintBeltLantern(canvas, turned(0.5, 1), look);
   const hand = turned(9, 5);
   const carry = carried(look.holds, "run", phase);
   // Der Eimer fliegt am Bügel waagrecht nach hinten, Hammer und Ruderblatt schleifen hinterher, alles andere zeigt nach vorn.
-  if (carry) paintHeld(canvas, { ...carry.held, ...(carry.held.item === BUCKET ? { angle: 1.75 } : carry.held.item === SALT_HAMMER || carry.held.item === OAR_BLADE ? { angle: 3.3, behind: 5 } : { angle: angle * 0.35, behind: carry.held.behind + 2 }) }, hand, look.fitted);
+  if (carry) paintHeld(canvas, { ...carry.held, ...(carry.held.item === BUCKET ? { angle: 1.75 } : carry.held.item === SALT_HAMMER || carry.held.item === OAR_BLADE ? { angle: 3.3, behind: 5 } : { angle: angle * 0.35, behind: carry.held.behind + 2 }) }, hand, look);
   const arm = new Silhouette();
   arm.limb(turned(7.5, 1), turned(6, 5), 1.4, 1.2);
   arm.limb(turned(6, 5), hand, 1.2, 0.9);

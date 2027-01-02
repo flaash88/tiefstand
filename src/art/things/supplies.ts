@@ -1,5 +1,5 @@
 import { SHAFT, STEEL } from "../combat/gear";
-import { INK, IRON, STRAW, WOOD } from "../stilprobe/palette";
+import { INK, IRON, SPAR, STRAW, WOOD } from "../stilprobe/palette";
 import { type Canvas, clamp, hash } from "../stilprobe/pixels";
 
 /** Was jemand für unterwegs bereitgelegt hat. Gemalt wird ins Feld: links 0, der Boden bei 16. */
@@ -59,3 +59,37 @@ export function paintSpareHack(canvas: Canvas): void {
     for (let y = 0; y < high; y++) canvas.set(x, 15 - y, y === high - 1 ? 0xd8cbb0 : 0x8d8270);
   }
 }
+
+/** Drei abgebrochene Spitzen Kalkspat, wie sie unter einer Ader liegen. */
+export const paintSpar = (canvas: Canvas) =>
+  canvas.sprite(
+    0,
+    5,
+    ["......oo........", ".....ohlo.......", ".....ohlmo..oo..", ".....ohlmo.ohlo.", ".oooo.hlmdoohlo.", "ohhlloohlmohlmo.", ".ollmmohlmohlmdo", "..omdddolmdolmdo", "..sooodolmdomdos", ".ssksskooooooksk", "kssskssskssskssk"],
+    { o: SPAR[0] ?? 0, h: SPAR[5] ?? 0, l: SPAR[4] ?? 0, m: SPAR[3] ?? 0, d: SPAR[2] ?? 0, s: 0x8d8270, k: 0xbcb096 },
+  );
+
+/** Ein Rahmen, darin eine Ader, daneben Maße. Zwei Ecken sind genagelt, die dritte rollt sich ein. */
+export const paintPlan = (canvas: Canvas) =>
+  canvas.sprite(
+    0,
+    -3,
+    [
+      ".onooooooooono..",
+      "opnpppppppppnpo.",
+      "oppiiiiiiiippqo.",
+      "oppippppppvipqo.",
+      "oppipppppvpipqo.",
+      "oppippvpvppipqo.",
+      "oppippvvpppipqo.",
+      "oppipvppvppipqo.",
+      "oppipppppppipqo.",
+      "oppiiiiiiiippqo.",
+      "opppppppppppqqo.",
+      "oprrprpppppqqo..",
+      "opppppppppqwwo..",
+      "oqqqqqqqqqwwo...",
+      ".ooooooooooo....",
+    ],
+    { o: 0x3a2a24, n: 0xd5e2da, p: 0xe9dcb8, q: 0xbfae86, w: 0x8f7f5f, i: 0x35525c, v: SPAR[3] ?? 0, r: 0xa4503c },
+  );

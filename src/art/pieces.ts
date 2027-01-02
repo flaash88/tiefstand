@@ -2,6 +2,7 @@ import { TILE_SIZE, TILE_VARIANTS, type PixelImage, type TileId } from "../contr
 import { AMBER, GLOW, HOT, INK } from "./stilprobe/palette";
 import { Canvas } from "./stilprobe/pixels";
 import { halfOf, paintDoor, swingDoor } from "./things/door";
+import { paintDisplayCase, paintHearthWall, paintPedestal, paintShelf, paintStool } from "./things/furniture";
 import { paintLantern } from "./things/lantern";
 import { paintLimestoneWall, paintRailing, paintWoodWall } from "./things/walls";
 import { paintWaymark } from "./things/waymark";
@@ -14,6 +15,11 @@ const SINGLE: Readonly<Record<TileId, Paint>> = {
   "wood-wall": paintWoodWall,
   railing: paintRailing,
   lantern: paintLantern,
+  stool: paintStool,
+  shelf: paintShelf,
+  "hearth-wall": paintHearthWall,
+  pedestal: paintPedestal,
+  "display-case": paintDisplayCase,
   "waymark-right": (canvas) => paintWaymark(canvas, "right"),
   "waymark-down": (canvas) => paintWaymark(canvas, "down"),
   "waymark-left": (canvas) => paintWaymark(canvas, "left"),
@@ -28,6 +34,10 @@ const DOORS: Readonly<Record<TileId, { readonly open: number; readonly isUpper: 
 };
 
 export const isPiece = (tile: TileId): boolean => Object.hasOwn(SINGLE, tile) || Object.hasOwn(DOORS, tile);
+
+/** Hängt an der Wand oder ist selbst eine. */
+const BACKDROPS: ReadonlySet<TileId> = new Set(["shelf", "hearth-wall", "display-case"]);
+export const isBackdrop = (tile: TileId): boolean => BACKDROPS.has(tile);
 
 /** Leuchtendes bleibt auch nass hell. */
 const SHINES: ReadonlySet<number> = new Set([GLOW, HOT, AMBER, 0xffe3a0]);

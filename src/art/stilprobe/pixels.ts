@@ -99,6 +99,17 @@ export class Canvas {
     this.pixels[index] = (Math.round(cover * 255) << 24) | mix(under & 0xffffff, color, step / cover);
   }
 
+  /** Ein Schein auf allem, was deckend gemalt ist. Zum Rand hin wird er in Stufen schwächer. */
+  tint(x: number, y: number, radius: number, color: Color, amount: number): void {
+    for (let dy = Math.ceil(y - radius); dy <= y + radius; dy++) {
+      for (let dx = Math.ceil(x - radius); dx <= x + radius; dx++) {
+        const near = 1 - Math.hypot(dx - x, dy - y) / radius;
+        const index = this.indexOf(dx, dy);
+        if (near > 0 && index >= 0 && (this.pixels[index] ?? 0) >>> 24 === 255) this.wash(dx, dy, color, near * amount, 8);
+      }
+    }
+  }
+
   /** Übernimmt alles von einer gleich großen Fläche, auch das Durchsichtige. */
   copyFrom(other: Canvas): void {
     this.pixels.set(other.pixels);

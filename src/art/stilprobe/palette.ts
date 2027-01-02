@@ -21,6 +21,8 @@ export const RUST: Ramp = [0x1c1a20, 0x33262a, 0x543430, 0x774538, 0x9a6350, 0xb
 export const CRAB: Ramp = [0x240c14, 0x5a1620, 0x941f28, 0xd23c36, 0xee6b58];
 /** Nur Herr Direktor ist so golden. */
 export const GOLDFISH: Ramp = [0x1c1a20, 0x5a2a22, 0x8a3d28, 0xb8562c, 0xe88438, 0xffc06a];
+/** Kalkspat: innen dunkles Blauviolett, an den Kanten milchig. Nie weiß, kaltes Weiß gehört der Gefahr. */
+export const SPAR: Ramp = [0x1f1f3a, 0x30326c, 0x4a50a2, 0x6f78cc, 0x9fa6e6, 0xcfd1f4];
 export const IRON: Ramp = [0x101c26, 0x1d303b, 0x344b54, 0x567072, 0x8aa099];
 
 /** Nach dem Absenken: Salz und Rost. Blaugrün bleibt nur, wo noch Wasser steht. */

@@ -1,15 +1,18 @@
-import type { ItemId, PlayerPose, Vec2 } from "../../contracts";
+import type { ItemId, PieceState, PixelImage, PlayerLook, PlayerPose, Vec2 } from "../../contracts";
 import { HULL_PLATE, OLD_CLAW, paintFittedClaw, paintShield } from "../boss/trophies";
 import { ALGAE, INK, IRON, WOOD } from "../stilprobe/palette";
-import { type Canvas, hash, mix, pick, type Ramp } from "../stilprobe/pixels";
+import { Canvas, hash, mix, pick, type Ramp } from "../stilprobe/pixels";
 import { SALT, WATER } from "./beast";
-import { BOAT_HOOK, paintBoatHook } from "./boatHook";
+import { drawThing } from "../icons";
+import { BOAT_HOOK, HOOK_LENGTH, paintBoatHook } from "./boatHook";
+import { paintCraft } from "./craft";
 
 /** Was die Figur in der Hand haben kann. Kennungen wie in content/gegenstaende.json. */
 export const SALT_HAMMER = "salt-hammer";
 export const HARPOON = "harpoon";
 export const BUCKET = "bucket";
 export const OAR_BLADE = "oar-blade";
+export const PICKAXE = "pickaxe";
 
 const at = (x: number, y: number): Vec2 => ({ x, y });
 export const SHAFT = { light: mix(WOOD[5] ?? 0, 0xfaf0d6, 0.45), dark: WOOD[3] ?? 0 };
@@ -17,6 +20,7 @@ export const STEEL = { light: 0xd5e2da, middle: IRON[4] ?? 0, dark: IRON[2] ?? 0
 
 export const HAMMER_LENGTH = 33;
 const HARPOON_LENGTH = 38;
+const PICKAXE_LENGTH = 27;
 export const OAR_LENGTH = 36;
 /** So lang ist das Blatt, der Rest ist ein abgebrochener Schaft. */
 export const OAR_BLADE_LENGTH = 21;
@@ -100,6 +104,36 @@ function paintHarpoon(canvas: Canvas, grip: Vec2, angle: number, behind: number)
   canvas.rect(Math.round(ring.x) - 1, Math.round(ring.y) - 1, 3, 3, INK);
   canvas.set(ring.x, ring.y, STEEL.light);
 }
+
+/** Ein Eisen quer über dem Stiel, beide Enden gebogen: eines spitz, eines flach. */
+function paintPickaxe(canvas: Canvas, grip: Vec2, angle: number, behind: number): void {
+  const spot = along(grip, angle);
+  const end = PICKAXE_LENGTH - behind;
+  paintShaft(canvas, spot(-behind, 0), spot(end - 1, 0), angle);
+  // Hell ist, was nach oben zeigt.
+  const up = Math.cos(angle) >= 0 ? -1 : 1;
+  for (const edge of [1, 0]) {
+    for (let across = -8; across <= 8; across += 0.25) {
+      const half = Math.max(0.5, 1.7 - Math.abs(across) * 0.14);
+      for (let far = -half; far <= half; far += 0.25) {
+        const { x, y } = spot(end - 2 - 0.06 * across * across + far, across);
+        if (edge) canvas.rect(Math.round(x) - 1, Math.round(y) - 1, 3, 3, INK);
+        else canvas.set(x, y, far > 0 || across * up > 5 ? STEEL.light : STEEL.middle);
+      }
+    }
+  }
+  const eye = spot(end - 2, 0);
+  canvas.rect(Math.round(eye.x) - 1, Math.round(eye.y) - 1, 3, 3, STEEL.dark);
+  canvas.set(eye.x, eye.y, SHAFT.light);
+}
+
+/** So weit hinter der Spitze sitzt der Beschlag, und am anderen Ende des Stiels das eigene Zeichen. Dort verdeckt es keine Hand und kein Schal. */
+const CRAFTED: Readonly<Record<ItemId, { readonly length: number; readonly fitting: number; readonly mark: number }>> = {
+  [BOAT_HOOK]: { length: HOOK_LENGTH, fitting: 14, mark: 42 },
+  [SALT_HAMMER]: { length: HAMMER_LENGTH, fitting: 13, mark: 30 },
+  [HARPOON]: { length: HARPOON_LENGTH, fitting: 12, mark: 34 },
+  [PICKAXE]: { length: PICKAXE_LENGTH, fitting: 7, mark: 25 },
+};
 
 /** Ausgeblichenes Holz, oben Licht, unten Schatten. Hell genug für die Nacht, dunkler als der Rand der Figur. */
 const PALE: Ramp = [WOOD[2] ?? 0, 0x9c7c5c, 0xc2a37c, 0xdcc39a, 0xeedcb8];
@@ -189,14 +223,43 @@ export function paintBowl(canvas: Canvas, { x, y }: Vec2, tilt: number, level: n
   }
 }
 
+/** Was für ein Ding kein eigenes Bild in der Hand hat, hält sie so, wie es in der Tasche aussieht. Die Mitte liegt etwas vor der Hand. */
+function paintThing(canvas: Canvas, { x, y }: Vec2, item: ItemId, piece: PieceState | undefined): void {
+  const image = drawThing(item, piece);
+  if (!image) return;
+  const [left, top] = [Math.round(x) - 3, Math.round(y) - 7];
+  for (let i = 0; i < image.width * image.height; i++) {
+    const [r = 0, g = 0, b = 0, a = 0] = image.data.subarray(i * 4, i * 4 + 4);
+    if (a > 0) canvas.set(left + (i % image.width), top + Math.floor(i / image.width), (r << 16) | (g << 8) | b);
+  }
+}
+
+/** Was an dem Ding in der Hand besonders ist. */
+export type Finish = Pick<PlayerLook, "fitted" | "piece">;
+
 /** `fitted`: Bossstück an der Waffe, wie in `PlayerLook`. */
-export function paintHeld(canvas: Canvas, { item, angle, behind, isFull = false, gleam }: Held, grip: Vec2, fitted?: ItemId): void {
+export function paintHeld(canvas: Canvas, { item, angle, behind, isFull = false, gleam }: Held, grip: Vec2, { fitted, piece }: Finish = {}): void {
   if (item === BOAT_HOOK) paintBoatHook(canvas, grip, angle, behind);
   else if (item === SALT_HAMMER) paintHammer(canvas, grip, angle, behind, fitted);
   else if (item === HARPOON) paintHarpoon(canvas, grip, angle, behind);
+  else if (item === PICKAXE) paintPickaxe(canvas, grip, angle, behind);
   else if (item === BUCKET) paintBucket(canvas, grip, angle, behind, isFull);
   else if (item === OAR_BLADE) paintOar(canvas, grip, angle, behind, gleam);
   else if (item === HULL_PLATE) paintShield(canvas, grip, angle, gleam);
+  else paintThing(canvas, grip, item, piece);
+  const crafted = CRAFTED[item];
+  if (crafted && piece) {
+    const end = crafted.length - behind;
+    paintCraft(canvas, along(grip, angle), { fitting: end - crafted.fitting, mark: end - crafted.mark }, piece);
+  }
+}
+
+/** Die Hacke im Schwung: Griff links auf halber Höhe, Stiel waagrecht. */
+export function drawTool(item: ItemId, piece?: PieceState): PixelImage | null {
+  if (item !== PICKAXE) return null;
+  const canvas = new Canvas(PICKAXE_LENGTH + 4, 21, 0, -10);
+  paintHeld(canvas, { item, angle: 0, behind: 0 }, at(1, 0), piece ? { piece } : {});
+  return canvas.toImage();
 }
 
 /** Ellbogen und Hand. */
@@ -234,6 +297,13 @@ const CARRY: Readonly<Record<ItemId, (pose: PlayerPose, phase: number) => Carry>
     if (pose === "fall") return { angle: -0.3, behind: 18 };
     return pose === "climb" ? { angle: -1.7, behind: 16 } : { angle: -1.5, behind: 13, arm: [at(4, 3), at(8, 3)] };
   },
+  // Geschultert wie nach einem langen Tag.
+  [PICKAXE]: (pose, phase) => {
+    if (pose === "run") return { angle: -0.5 + 0.06 * wave(phase * 2), behind: 10, arm: [at(0, 4), at(4 - Math.cos(phase * TURN), 5)] };
+    if (pose === "jump") return { angle: -0.8, behind: 10, arm: [at(3, 2), at(6, 1)] };
+    if (pose === "fall") return { angle: -0.6, behind: 10 };
+    return pose === "climb" ? { angle: -1.75, behind: 12 } : { angle: -2.72, behind: 6, arm: [at(3, 3), at(6, 2)] };
+  },
   [BUCKET]: (pose, phase) => {
     if (pose === "run") return { angle: 0.45 * Math.cos(phase * TURN), behind: 3, arm: [at(3, 2), at(6 - Math.cos(phase * TURN) * 2, 2)] };
     if (pose === "jump") return { angle: 0.5, behind: 3, arm: [at(3, 0), at(7, -1)] };
@@ -261,11 +331,19 @@ const GUARD: Readonly<Record<ItemId, (phase: number) => Carry>> = {
   [BOAT_HOOK]: (phase) => ({ angle: -0.1 + 0.05 * wave(phase * 2), behind: 24, arm: [at(2, 4), at(6 + wave(phase), 5)] }),
   [SALT_HAMMER]: (phase) => ({ angle: 0.2 + 0.05 * wave(phase * 2), behind: 6, arm: [at(3, 3.5), at(6 + wave(phase), 5)] }),
   [HARPOON]: (phase) => ({ angle: -0.06 + 0.05 * wave(phase * 2), behind: 18, arm: [at(2, 4), at(6 + wave(phase), 5)] }),
+  [PICKAXE]: (phase) => ({ angle: -0.5 + 0.05 * wave(phase * 2), behind: 10, arm: [at(3, 3.5), at(6 + wave(phase), 4)] }),
   [BUCKET]: (phase) => ({ angle: 0.4 * wave(phase), behind: 3, arm: [at(3, 2), at(7 + wave(phase), 2)] }),
   // Wer mit dem Ruderblatt zurückweicht, hält es schon halb quer.
   [OAR_BLADE]: (phase) => ({ angle: -0.95 + 0.05 * wave(phase * 2), behind: 13, arm: [at(3, 3), at(7 + wave(phase), 2)] }),
   [HULL_PLATE]: (phase) => ({ angle: 0.04 * wave(phase * 2), behind: 0, arm: [at(3, 3), at(6 + wave(phase), 2)] }),
 };
+
+/** Alles andere trägt sie vor sich her. An der Leiter braucht sie beide Hände und steckt es weg. */
+function inFront(pose: PlayerPose, phase: number, isBackward: boolean): Carry | undefined {
+  if (pose === "climb" || pose === "swim") return undefined;
+  const lift = pose === "run" ? wave(phase * 2) * 0.8 : pose === "jump" ? -2 : 0;
+  return { angle: 0, behind: 0, arm: [at(3, 3), at(isBackward ? 6 : 7, 3 + lift)] };
+}
 
 /** In der Luft bleibt der Hammer vor ihr, sonst spränge er beim Absprung auf die andere Seite. */
 const guarded = (item: ItemId, pose: PlayerPose, phase: number): Carry | undefined => {
@@ -275,8 +353,9 @@ const guarded = (item: ItemId, pose: PlayerPose, phase: number): Carry | undefin
 
 /** `null`: Sie hat nichts in der Hand, oder etwas, das noch niemand gemalt hat. */
 export function carried(item: ItemId | undefined, pose: PlayerPose, phase: number, isBackward = false): { readonly held: Held; readonly arm?: Arm } | null {
-  const carry = item === undefined ? undefined : isBackward ? guarded(item, pose, phase) : CARRY[item]?.(pose, phase);
-  if (!carry || item === undefined) return null;
+  if (item === undefined) return null;
+  const carry = CARRY[item] ? (isBackward ? guarded(item, pose, phase) : CARRY[item](pose, phase)) : drawThing(item) ? inFront(pose, phase, isBackward) : undefined;
+  if (!carry) return null;
   const { angle, behind, arm } = carry;
   return { held: { item, angle, behind, ...(pose === "climb" && { isStowed: true }) }, ...(arm && { arm }) };
 }

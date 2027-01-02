@@ -5,6 +5,7 @@ import { Silhouette } from "../stilprobe/life";
 import { HULL_PLATE } from "../boss/trophies";
 import { BUCKET, carried, type Held, paintHeld } from "../combat/gear";
 import { dressArm, dressHips, dressLeg, type Limb, outfitOf, paintCap, paintDrips, trimChest, trimLeg } from "./clothes";
+import { hasSeaBag, packSack, paintBeltLantern, type Sack, trimSack } from "./carry";
 import { headShift, paintMask } from "./gaze";
 
 /** Licht auf der Kante, damit man die Figur bei jedem Licht sieht. Links und rechts gleich, weil die Engine spiegelt. */
@@ -84,10 +85,13 @@ export function drawStanding({ bob = 0, lean = 0, legs, arms, scarf, phase, held
     // Der Eimer hängt am Tornister, alles andere steckt quer darin.
     if (held.item === BUCKET) paintHeld(canvas, { ...held, angle: 0.1, behind: 2 }, at(-9, top + 11));
     else if (held.item === HULL_PLATE) paintHeld(canvas, { ...held, angle: Math.PI }, at(-3, top + 13));
-    else paintHeld(canvas, { ...held, angle: held.isStowed ? held.angle : -1.15, behind: Math.max(held.behind, held.isStowed ? 0 : 16) }, at(-3, top + 13), look.fitted);
+    else paintHeld(canvas, { ...held, angle: held.isStowed ? held.angle : -1.15, behind: Math.max(held.behind, held.isStowed ? 0 : 16) }, at(-3, top + 13), look);
   }
   const figure = new Silhouette();
-  const outfit = outfitOf(look, rim === WET_RIM);
+  const isInWater = rim === WET_RIM;
+  const outfit = outfitOf(look, isInWater);
+  // Der Sack hängt an der Schulter und geht mit ihr mit.
+  const sack: Sack | null = hasSeaBag(look) ? { neck: at(Math.round(lean) - 6, top + 9), foot: at(Math.round(lean * 0.5) - 7, top + 16) } : null;
   const limbs = legs.map(([knee, foot]): Limb => ({ hip, knee: at(hip.x + knee.x, hip.y + knee.y), foot: at(hip.x + foot.x, hip.y + foot.y), toes: at(2.2, 0) }));
   for (const [i, limb] of limbs.entries()) {
     const { knee: k, foot: f } = limb;
@@ -101,14 +105,17 @@ export function drawStanding({ bob = 0, lean = 0, legs, arms, scarf, phase, held
     const left = -6 + Math.round(lean * (1 - i / TORSO.length));
     figure.stamp(left, top + 9 + i, [row], outfit.chest);
     // Der Tornister sitzt über der Jacke.
-    figure.stamp(left, top + 9 + i, [row.slice(0, 3)]);
+    if (!sack) figure.stamp(left, top + 9 + i, [row.slice(0, 3)]);
   }
+  if (sack) packSack(figure, sack, look, isInWater);
   figure.stamp(-3 + Math.round(lean), top + 8, ["iiiiii"]);
   figure.limb(at(-0.5, top + 14), hip, 3.4, 2.8);
   dressHips(figure, hip, at(0, 1), outfit);
   figure.drawRimmed(canvas, INK, rim);
   limbs.forEach((limb, i) => trimLeg(canvas, limb, outfit, i === 0));
   trimChest(canvas, at(Math.round(lean) + 1, top + 10), at(1, top + 17), outfit);
+  if (sack) trimSack(canvas, sack, look, isInWater);
+  paintBeltLantern(canvas, at(hip.x - 1, hip.y - 1), look);
   // Arme liegen vor dem Körper. Ohne eigene Kante gingen sie darin verloren.
   const drawArm = ([elbow, wrist]: Stance["arms"][number]) => {
     const arm = new Silhouette();
@@ -118,7 +125,7 @@ export function drawStanding({ bob = 0, lean = 0, legs, arms, scarf, phase, held
     dressArm(arm, shoulder, e, h, outfit);
     arm.drawRimmed(canvas, INK, mix(INK, rim, 0.7));
   };
-  if (held && !isStowed) paintHeld(canvas, held, at(shoulder.x + hand.x, shoulder.y + hand.y), look.fitted);
+  if (held && !isStowed) paintHeld(canvas, held, at(shoulder.x + hand.x, shoulder.y + hand.y), look);
   if (!look.breathless) arms.forEach(drawArm);
   const colors = scarfOf(look);
   const neck = at(Math.round(lean) - 3, top + 7);
@@ -287,6 +294,7 @@ export function drawSwimmer(heading: SwimHeading, look: PlayerLook): readonly Pi
   const head = turned(12.2, -0.8);
   const [skull, brow] = [at(head.x + shift.x, head.y + shift.y), turned(12.5, -0.8)];
   const outfit = outfitOf(look, true);
+  const sack: Sack | null = hasSeaBag(look) ? { neck: turned(4.5, -4.5), foot: turned(-4.5, -4.5) } : null;
   return cycle(8, (phase) => {
     const canvas = new Canvas(SWIM_SIZE, SWIM_SIZE, -SWIM_SIZE / 2, -SWIM_SIZE / 2);
     const figure = new Silhouette();
@@ -305,7 +313,8 @@ export function drawSwimmer(heading: SwimHeading, look: PlayerLook): readonly Pi
     figure.limb(turned(6, 0), turned(-5, 0.5), 3.6, 2.9);
     dressHips(figure, turned(-5, 0.5), at(-cos, -sin), outfit);
     if (outfit.chest) figure.limb(turned(6, 0), turned(1, 0.2), 3.6, 3.5, outfit.chest);
-    figure.limb(turned(4, -3.4), turned(-3, -3), 1.9, 1.7);
+    if (sack) packSack(figure, sack, look, true);
+    else figure.limb(turned(4, -3.4), turned(-3, -3), 1.9, 1.7);
     const pull = swing(phase, 0.25);
     if (!look.breathless) {
       figure.limb(turned(6, 1), turned(12, 4 + pull), 1.5, 1.1);
@@ -316,6 +325,9 @@ export function drawSwimmer(heading: SwimHeading, look: PlayerLook): readonly Pi
     figure.drawRimmed(canvas, INK, WET_RIM);
     limbs.forEach((limb, i) => trimLeg(canvas, limb, outfit, i === 1));
     trimChest(canvas, turned(7, 1.5), turned(-3, 1.5), outfit);
+    if (sack) trimSack(canvas, sack, look, true);
+    const belt = turned(-3.5, 2);
+    paintBeltLantern(canvas, at(belt.x + swing(phase, 0.4) * 0.8, belt.y), look);
 
     const colors = scarfOf(look);
     const neck = turned(8, -2.5);
