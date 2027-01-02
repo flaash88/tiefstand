@@ -213,7 +213,7 @@ class Device {
 }
 
 const SECOND = new Float32Array(48_000);
-const LOOPS: Loops = { soft: SECOND, deep: SECOND, radio: SECOND, cave: [SECOND, SECOND] };
+const LOOPS: Loops = { soft: SECOND, deep: SECOND, radio: SECOND, cave: [SECOND, SECOND], cavern: [SECOND, SECOND] };
 const TAKES = new Map<SoundName, readonly (readonly Float32Array<ArrayBuffer>[])[]>(SOUND_NAMES.map((name) => [name, partsOf(name).map(() => [SECOND])]));
 const MUSIC: RenderedMusic = { place: "title", piece: "title", channels: [new Float32Array(20 * 24_000)] };
 

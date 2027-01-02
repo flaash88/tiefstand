@@ -8,6 +8,7 @@ import { paintSewingTable } from "../things/sewingTable";
 import { basinScenery, drawBasin } from "./basin";
 import { RUNOFF } from "./draining";
 import { AFTERMATH } from "./drying";
+import { HOLLOWS } from "./hollows";
 import { LIFE } from "./life";
 import { PLACES } from "./places";
 import { BERTH, openAir, openWater, type Prop, SHORE, world } from "./props";
@@ -135,6 +136,7 @@ const PROPS: ReadonlyMap<string, Prop> = new Map<string, Prop>([
   ...jellyfish,
   ...PLACES,
   ...LIFE,
+  ...HOLLOWS,
   ...RUNOFF,
 ]);
 

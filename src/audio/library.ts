@@ -11,6 +11,9 @@ export const LOOP_RATE = 24_000;
 const LOOP_SECONDS = 7;
 const STATIC_SECONDS = 5;
 const ECHO_SECONDS = 1.3;
+/** Die Kalkhöhlen sind weiter und glatter als jede Nische im Riff. Die ersten Wände kommen später, und der Ton steht doppelt so lange. */
+const CAVERN_SECONDS = 2.7;
+const CAVERN_WALLS = [0.043, 0.079, 0.131];
 
 /** Klänge, die immer laufen, und der Hall. */
 export interface Loops {
@@ -19,6 +22,7 @@ export interface Loops {
   readonly radio: Samples;
   /** Links und rechts. */
   readonly cave: readonly [Samples, Samples];
+  readonly cavern: readonly [Samples, Samples];
 }
 
 /** Ein fertig gerechnetes Stück. Bis alles da ist, dauert es einen Moment, darum kommen sie einzeln. */
@@ -38,6 +42,7 @@ export function* renderLibrary(): Generator<Rendered> {
       deep: noiseLoop("deep", LOOP_SECONDS, LOOP_RATE, 3),
       radio: staticLoop(STATIC_SECONDS, LOOP_RATE, 5),
       cave: [caveEcho(ECHO_SECONDS, RATE, 1), caveEcho(ECHO_SECONDS, RATE, 2)],
+      cavern: [caveEcho(CAVERN_SECONDS, RATE, 6, CAVERN_WALLS), caveEcho(CAVERN_SECONDS, RATE, 7, CAVERN_WALLS)],
     },
   };
   for (let take = 0; take < TAKES; take++) {

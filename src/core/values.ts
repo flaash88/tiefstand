@@ -27,6 +27,7 @@ function numbersOf(content: GameContent, known: ItemDef, piece: PieceState | und
       return [["reach", item.use.reach]];
     case "clothing":
       return [
+        ["light", item.effect.light],
         ["protection", item.protectionPercent],
         ["climbFactor", item.effect.climbSpeedFactor],
         ["swimFactor", item.effect.swimSpeedFactor],

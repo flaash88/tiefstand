@@ -1,7 +1,7 @@
 import { TILE_SIZE, type Condition } from "../../contracts";
 import { FOAM, FOG, LIGHT, SUN, WATER } from "../stilprobe/palette";
 import { Canvas, clamp, clouds, hash, mix, noise, smooth } from "../stilprobe/pixels";
-import { COLUMNS, ground, isOpen, LOOSE, ROWS, skylight } from "./map";
+import { caves, COLUMNS, ground, isOpen, LOOSE, ROWS, skylight } from "./map";
 import { LOW_SHORE, type Prop, type Props, SHORE } from "./props";
 
 /**
@@ -57,10 +57,11 @@ export function paintDraining(id: string): Canvas {
   const band = DRAINING.find((candidate) => candidate.id === id);
   if (!band) throw new Error(`Unbekannte Ebene: ${id}`);
   const canvas = new Canvas(WIDTH, HEIGHT, 0, (band.middle - REACH) * TILE_SIZE);
-  const [sky, solid, dry] = [skylight(), ground(LOOSE), drained()];
+  const [sky, solid, dry, cave] = [skylight(), ground(LOOSE), drained(), caves()];
   const isDry = (x: number, y: number) => dry.has(Math.floor(y / TILE_SIZE) * COLUMNS + Math.floor(x / TILE_SIZE));
   canvas.each((x, y) => {
-    const share = 1 - Math.abs(y + 0.5 - band.middle * TILE_SIZE) / (REACH * TILE_SIZE);
+    // In die Kalkhöhlen fällt keine Sonne, darum glänzt und dunstet dort nichts.
+    const share = (1 - Math.abs(y + 0.5 - band.middle * TILE_SIZE) / (REACH * TILE_SIZE)) * (1 - cave(x, y));
     const rock = solid(x, y);
     if (isDry(x, y) && rock < 0.45) {
       // Dunst, durch den die Sonne schräg von links fällt.

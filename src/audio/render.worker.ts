@@ -6,7 +6,7 @@ function buffersOf(part: Rendered): Transferable[] {
   if (part.kind === "rhythm") return part.rhythm.channels.map(({ buffer }) => buffer);
   if (part.kind === "music") return part.music.channels.map(({ buffer }) => buffer);
   if (part.kind === "boss") return part.boss.channels.map(({ buffer }) => buffer);
-  return [part.loops.soft, part.loops.deep, part.loops.radio, ...part.loops.cave].map(({ buffer }) => buffer);
+  return [part.loops.soft, part.loops.deep, part.loops.radio, ...part.loops.cave, ...part.loops.cavern].map(({ buffer }) => buffer);
 }
 /** Der Startbildschirm braucht nur sein eigenes Stück, ein Boss nur seine. */
 const parts = (): Iterable<Rendered> => (self.name === "title" ? [{ kind: "music", music: renderMusic("title", "title") }] : self.name === "boss" ? renderBoss() : renderLibrary());

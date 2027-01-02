@@ -3,6 +3,7 @@ import { BASIN_SOUNDS, type BasinSound } from "./basinSounds";
 import { BENCH_SOUNDS, type BenchSound } from "./benchSounds";
 import { BLOW_SOUNDS, type BlowSound } from "./blowSounds";
 import { BOSS_SOUNDS, type BossSound } from "./bossSounds";
+import { CALCITE_SOUNDS } from "./calciteSounds";
 import { FIGHT_SOUNDS, type FightSound } from "./fightSounds";
 import { GADGET_SOUNDS, type GadgetSound } from "./gadgetSounds";
 import { HOME_SOUNDS, type HomeSound } from "./homeSounds";
@@ -16,11 +17,12 @@ import { BAG_SOUNDS, type BagSound } from "./bagSounds";
 import { render, type Samples } from "./synth";
 
 /** Wonach etwas klingt, wenn man darauf tritt oder schlägt. */
-export type Material = "stone" | "coral" | "wood" | "plant";
+export type Material = "stone" | "coral" | "wood" | "plant" | "crystal";
 
 const MATERIALS: Readonly<Record<TileId, Material>> = {
   coral: "coral",
   "dead-coral": "coral",
+  "calcite-vein": "crystal",
   algae: "plant",
   "dry-algae": "plant",
   planks: "wood",
@@ -873,6 +875,7 @@ const RECIPES: Readonly<Record<SoundName, Recipe>> = {
   ...BENCH_SOUNDS,
   ...SMITH_SOUNDS,
   ...BAG_SOUNDS,
+  ...CALCITE_SOUNDS,
 };
 
 export const SOUND_NAMES = Object.keys(RECIPES) as SoundName[];

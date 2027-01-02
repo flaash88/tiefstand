@@ -1,14 +1,29 @@
+import hollows from "../../../content/karten/kalkhoehlen.json";
 import riff from "../../../content/karten/riff.json";
-import { TILE_SIZE } from "../../contracts";
+import { TILE_SIZE, type TileId } from "../../contracts";
 import { clamp } from "../stilprobe/pixels";
+import { caveShare, VEIN } from "./cave";
 
 /** Was sich aus der Karte ablesen lässt: Alles, was vor der Welt liegt, muss wissen, wo Fels ist und wo Luft. */
 
-export const COLUMNS = riff.rows[0]?.length ?? 0;
-export const ROWS = riff.rows.length;
+const LEGEND: Readonly<Record<string, TileId>> = riff.legend;
+const LOWER: Readonly<Record<string, TileId>> = hollows.legend;
 
-const OPEN = new Set([".", "H", "a"]);
-export const isOpen = (column: number, row: number) => row < 0 || (column >= 0 && column < COLUMNS && row < ROWS && OPEN.has(riff.rows[row]?.[column] ?? ""));
+/** Das Riff und die Kalkhöhlen darunter, jeder Abschnitt dort, wo er selbst sagt. Ringsum setzt sich die unterste Reihe des Riffs fort, wie in `joinSections`. */
+const TILES: readonly (readonly (TileId | null)[])[] = Array.from({ length: Math.max(riff.rows.length, hollows.y + hollows.rows.length) }, (_, row) =>
+  Array.from(riff.rows[Math.min(row, riff.rows.length - 1)] ?? "", (above, column) => {
+    const below = hollows.rows[row - hollows.y]?.[column - hollows.x];
+    return (below === undefined ? LEGEND[above] : LOWER[below]) ?? null;
+  }),
+);
+export const COLUMNS = TILES[0]?.length ?? 0;
+export const ROWS = TILES.length;
+
+/** Was auf einem Feld der Karte steht, wie sie am Anfang ist. */
+export const tileAt = (column: number, row: number): TileId | null => TILES[row]?.[column] ?? null;
+
+const OPEN: ReadonlySet<TileId | null> = new Set([null, "ladder", "algae"]);
+export const isOpen = (column: number, row: number) => row < 0 || (column >= 0 && column < COLUMNS && row < ROWS && OPEN.has(tileAt(column, row)));
 
 /** Liest ein grobes Raster weich gemischt an jedem Bildpunkt. */
 export function sampler(values: Float32Array, columns: number, cell: number): (x: number, y: number) => number {
@@ -25,15 +40,21 @@ export function sampler(values: Float32Array, columns: number, cell: number): (x
 }
 
 export const LOOSE = 0.35;
-const DIGGABLE = new Set(["K", "C"]);
+const DIGGABLE: ReadonlySet<TileId | null> = new Set(["limestone", "coral", VEIN]);
+export const isDiggable = (column: number, row: number) => DIGGABLE.has(tileAt(column, row));
 
 /**
  * Wie fest es an einer Stelle ist, 0 bis 1. `loose`: was abbaubarer Boden zählt. Dieses Bild ändert sich nicht, wenn man
  * abbaut, darum darf Farbe dort nur schwach liegen, sonst bleibt sie als Umriss in der Luft stehen.
  */
 export function ground(loose = 1): (x: number, y: number) => number {
-  const firmness = (column: number, row: number) => (isOpen(column, row) ? 0 : DIGGABLE.has(riff.rows[row]?.[column] ?? "") ? loose : 1);
+  const firmness = (column: number, row: number) => (isOpen(column, row) ? 0 : isDiggable(column, row) ? loose : 1);
   return sampler(Float32Array.from({ length: COLUMNS * ROWS }, (_, i) => firmness(i % COLUMNS, Math.floor(i / COLUMNS))), COLUMNS, TILE_SIZE);
+}
+
+/** Wie sehr eine Stelle zu den Kalkhöhlen gehört, 0 bis 1. */
+export function caves(): (x: number, y: number) => number {
+  return sampler(Float32Array.from({ length: COLUMNS * ROWS }, (_, i) => caveShare(tileAt, i % COLUMNS, Math.floor(i / COLUMNS))), COLUMNS, TILE_SIZE);
 }
 
 /** Wie viel Himmel ein Feld abbekommt, 0 bis 1. Fällt in Höhlen und in den Fels hinein ab. */

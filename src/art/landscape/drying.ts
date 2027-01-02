@@ -1,10 +1,9 @@
-import riff from "../../../content/karten/riff.json";
 import { TILE_SIZE, type Condition } from "../../contracts";
 import { FOAM, WATER } from "../stilprobe/palette";
 import { type Canvas, clamp, hash, mix, noise, pick, type Ramp } from "../stilprobe/pixels";
 import { drained } from "./draining";
 import { type Edge, mapEdges } from "./edges";
-import { COLUMNS } from "./map";
+import { COLUMNS, isDiggable, tileAt } from "./map";
 import { LOW_SHORE, type Prop, type Props, SHORE } from "./props";
 
 /**
@@ -47,7 +46,7 @@ const SHORES: readonly Shore[] = [...DRY].flatMap((at): Shore[] => {
   const [column, row] = [at % COLUMNS, Math.floor(at / COLUMNS)];
   if (row < SHORE / TILE_SIZE + 1 || row > LOW_SHORE / TILE_SIZE - 2) return [];
   return (["top", "bottom", "left", "right"] as const)
-    .filter((side) => riff.rows[row + INWARD[side][1]]?.[column + INWARD[side][0]] === "#")
+    .filter((side) => tileAt(column + INWARD[side][0], row + INWARD[side][1]) === "rock")
     .map((side) => ({ column, row, side }));
 });
 
@@ -173,7 +172,7 @@ function puddleAt(floor: Floor, x: number): { readonly middle: number; readonly 
 
 /** Steckt hier oder dicht daneben etwas, das man abbauen kann? Die Grenzen im Fels fransen aus. */
 const isLooseAt = (x: number, y: number) =>
-  [[0, 0], [-7, 0], [7, 0], [0, -7], [0, 7]].some(([dx = 0, dy = 0]) => "KC".includes(riff.rows[Math.floor((y + dy) / TILE_SIZE)]?.[Math.floor((x + dx) / TILE_SIZE)] ?? "#"));
+  [[0, 0], [-7, 0], [7, 0], [0, -7], [0, 7]].some(([dx = 0, dy = 0]) => isDiggable(Math.floor((x + dx) / TILE_SIZE), Math.floor((y + dy) / TILE_SIZE)));
 
 /** Nass bis in die Fugen: Der Fels ist dunkler. */
 function paintSkin(canvas: Canvas, piece: Piece): void {
