@@ -3,6 +3,7 @@ import { Silhouette } from "../stilprobe/life";
 import { INK } from "../stilprobe/palette";
 import { Canvas, mix, smooth } from "../stilprobe/pixels";
 import { dressArm, dressHips, dressLeg, type Limb, outfitOf, paintCap, trimChest, trimLeg } from "./clothes";
+import { hasSeaBag, packSack, paintBeltLantern, type Sack, trimSack } from "./carry";
 import { headShift, paintMask } from "./gaze";
 import { paintScarf, RIM, scarfOf, SWIM_SIZE, TILT, WET_RIM } from "./figure";
 
@@ -106,7 +107,9 @@ function turnAt(heading: SwimHeading, look: PlayerLook, t: number) {
   figure.limb(part(LYING.chest, STANDING.chest), part(LYING.waist, STANDING.waist), 3.6, 2.9);
   dressHips(figure, hip, turned([-1, 0]), outfit);
   if (outfit.chest) figure.limb(part(LYING.chest, STANDING.chest), turned([1, 0]), 3.6, 3.5, outfit.chest);
-  figure.limb(part(LYING.pack[0], STANDING.pack[0]), part(LYING.pack[1], STANDING.pack[1]), 1.9, 1.7);
+  const sack: Sack | null = hasSeaBag(look) ? { neck: part([4.5, -4.5], [3.5, -5.5]), foot: part([-4.5, -4.5], [-4, -6]) } : null;
+  if (sack) packSack(figure, sack, look, true);
+  else figure.limb(part(LYING.pack[0], STANDING.pack[0]), part(LYING.pack[1], STANDING.pack[1]), 1.9, 1.7);
   const straight = part(LYING.head, STANDING.head);
   const shift = headShift(look.gaze, turned([1, 0]), turned([0, -1]));
   const head = { x: straight.x + shift.x, y: straight.y + shift.y };
@@ -114,6 +117,8 @@ function turnAt(heading: SwimHeading, look: PlayerLook, t: number) {
   figure.drawRimmed(canvas, INK, rim);
   limbs.forEach((limb, i) => trimLeg(canvas, limb, outfit, i === 0));
   trimChest(canvas, part([7, 1.5], [3.5, 1.5]), part([-3, 1.5], [-2, 1.5]), outfit);
+  if (sack) trimSack(canvas, sack, look, true);
+  paintBeltLantern(canvas, part([-3.5, 2], [-4, 0.5]), look);
 
   /** `sweep`: So weit holt die Hand unterwegs nach vorn aus, wie bei einem Schwimmzug. */
   const paintArm = (from: Posture["arm"], to: Posture["arm"], sweep: number) => {

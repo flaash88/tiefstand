@@ -3,6 +3,7 @@ import type { BossDef } from "./boss";
 import type { AttackAction, ProjectileKind, SpeciesDef } from "./combat";
 import type { ItemDef, MapObject, TileDef } from "./content";
 import type { ForgeTuning, HandiworkState } from "./crafting";
+import type { PieceState } from "./inventory";
 import type { LandscapeArt } from "./landscape";
 import type { PlayerPose } from "./player";
 import type { ItemId, StationId, TileId, Vec2 } from "./world";
@@ -38,10 +39,14 @@ export interface PlayerLook {
   readonly backward?: boolean;
   /** Wohin der Kopf beim Schwimmen schaut, liegend und aufrecht. Fehlt es: geradeaus. Mit Boden unter den Füßen dreht sich die ganze Figur, auch unter Wasser. */
   readonly gaze?: SwimGaze;
-  /** Waffe in der Hand. Fehlt sie, hält die Figur keine. */
+  /** Waffe, Spitzhacke oder was sie sonst gerade gewählt hat. Fehlt es, hat die Figur nichts in der Hand. Kleines und Möbel hält sie vor sich. */
   readonly holds?: ItemId;
   /** Bossstück, das an der Waffe in der Hand sitzt und ihr etwas Neues gibt. Was nicht an sie passt, sieht man nicht. */
   readonly fitted?: ItemId;
+  /** Was mit dem Ding in der Hand geschehen ist, siehe `PieceState`. Am Beschlag sieht man das Verbesserte, am eigenen Zeichen das gut Gelungene. */
+  readonly piece?: PieceState;
+  /** Die Tasche auf dem Rücken, wie `PlayerState.bag`. Fehlt sie oder hat sie kein Bild, trägt die Figur ihren kleinen Tornister. */
+  readonly bag?: ItemId;
   /** Kleidung, je Platz ein Teil. Was fehlt oder noch kein Bild hat, sieht man nicht. */
   readonly wears?: WornClothes;
   /** Die Kleidung ist noch nass, weil die Figur gerade aus dem Wasser kommt: Der Stoff ist dunkel und tropft. Beim Schwimmen ist er es immer. */
@@ -50,8 +55,8 @@ export interface PlayerLook {
   readonly action?: FigureAction;
 }
 
-/** `null`: Der Platz ist leer. */
-export type WornClothes = Readonly<Partial<Record<"head" | "chest" | "legs" | "feet", ItemId | null>>>;
+/** `null`: Der Platz ist leer. `light` hängt am Gürtel. */
+export type WornClothes = Readonly<Partial<Record<"head" | "chest" | "legs" | "feet" | "light", ItemId | null>>>;
 
 /** Richtung im Bild, also bevor die Engine spiegelt: `front` ist rechts, `back` links, egal wohin der Körper schwimmt. */
 export type SwimGaze = "front" | "front-up" | "up" | "back-up" | "back" | "back-down" | "down" | "front-down";
@@ -342,6 +347,8 @@ export interface ArtProvider {
    * Engine setzt das Bild davor. Fehlt es, gehört jede Kachel zum Gelände.
    */
   isPiece?(tile: TileDef): boolean;
+  /** Hängt oder steht diese Kachel an der Rückwand, etwa die Herdwand oder ein Regal? Dann gehört sie auch hinter alles, was aufgestellt ist. Sonst verdeckt sie Esse und Truhe. */
+  isBackdrop?(tile: TileDef): boolean;
   /**
    * Bilder, während aus der Kachel `from` die Kachel `to` wird, etwa eine Tür, die aufschwingt. Sie laufen einmal ab, je Bild 0,05 s,
    * und stehen mittig auf der Unterkante des Felds aus `tileTurned`. Solange sie laufen, ersetzen sie dort die Kacheln, so hoch wie
@@ -364,7 +371,9 @@ export interface ArtProvider {
    * Ein Stück Beute, das aus einem Tier springt, am Boden liegt und zur Figur fliegt. Liegt mittig auf der Unterkante. Fehlt es, nimmt
    * die Engine das Bild aus der Tasche.
    */
-  drawLoot?(item: ItemDef): PixelImage;
+  drawLoot?(item: ItemDef, piece?: PieceState): PixelImage;
+  /** Werkzeug im Schwung: Der Griff liegt links auf halber Höhe, einen Bildpunkt vom Rand, der Stiel waagrecht. So lang wie in der Hand der Figur. `null`: kein Bild. */
+  drawTool?(item: ItemId, piece?: PieceState): PixelImage | null;
   /** Fliegt nach rechts, die Engine dreht es in die Flugrichtung. Die Leine zeichnet sie selbst. */
   drawProjectile?(kind: ProjectileKind): PixelImage;
   /**

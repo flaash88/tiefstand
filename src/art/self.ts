@@ -1,11 +1,12 @@
-import type { ItemId, PixelImage, PlayerLook, Vec2 } from "../contracts";
-import { BUCKET, HARPOON, type Held, OAR_BLADE, paintHeld, SALT_HAMMER } from "./combat/gear";
+import type { ItemId, PieceState, PixelImage, PlayerLook, Vec2 } from "../contracts";
+import { BUCKET, type Finish, HARPOON, type Held, OAR_BLADE, paintHeld, PICKAXE, SALT_HAMMER } from "./combat/gear";
 import { HULL_PLATE } from "./boss/trophies";
 import { BOAT_HOOK } from "./combat/boatHook";
 import { RIM, scarfOf } from "./landscape/figure";
+import { type Cloth, clothOf, hasBeltLantern, hasSeaBag } from "./landscape/carry";
 import { type Garment, outfitOf, paintDrips, shaded } from "./landscape/clothes";
 import { type Fabric, Silhouette } from "./stilprobe/life";
-import { INK, IRON, WOOD } from "./stilprobe/palette";
+import { AMBER, GLOW, HOT, INK, IRON, WOOD } from "./stilprobe/palette";
 import { Canvas, mix } from "./stilprobe/pixels";
 
 /**
@@ -21,6 +22,8 @@ export interface Worn {
   readonly belt?: ItemId | null;
   /** Mit der Lufttasche trägt sie einen Beutel an der Hüfte, und ein Schlauch führt zur Maske. */
   readonly pouch?: boolean;
+  /** Was an Waffen und Werkzeug schon gemacht ist. Steht das Ding nicht darin, zählt für die Hand `PlayerLook.piece`. */
+  readonly pieces?: Readonly<Record<ItemId, PieceState | undefined>>;
 }
 
 /** Größe des Bilds. Die Füße stehen mittig auf der Unterkante. */
@@ -56,10 +59,10 @@ function doubled({ width, height, data }: PixelImage, onto: Canvas, left: number
 }
 
 /** Ein Ding aus der Welt, so groß wie die Figur hier. `grip`: Hier hält es die Hand. */
-function paintLarge(canvas: Canvas, held: Held, grip: Vec2, fitted?: ItemId): void {
+function paintLarge(canvas: Canvas, held: Held, grip: Vec2, finish: Finish = {}): void {
   const reach = 50;
   const small = new Canvas(2 * reach, 2 * reach, -reach, -reach);
-  paintHeld(small, held, at(0, 0), fitted);
+  paintHeld(small, held, at(0, 0), finish);
   doubled(small.toImage(), canvas, Math.round(grip.x) - 2 * reach, Math.round(grip.y) - 2 * reach);
 }
 
@@ -114,6 +117,7 @@ const HOLDS: Readonly<Record<ItemId, { readonly angle: number; readonly behind: 
   [HARPOON]: { angle: UP, behind: 15, x: 16 },
   [OAR_BLADE]: { angle: UP, behind: 14, x: 20 },
   [SALT_HAMMER]: { angle: DOWN, behind: 18, x: 19 },
+  [PICKAXE]: { angle: DOWN, behind: 12, x: 18 },
   [BUCKET]: { angle: 0.05, behind: 3, x: 16 },
   [HULL_PLATE]: { angle: 0, behind: 0, x: 11 },
 };
@@ -176,6 +180,34 @@ function paintLargeCap(canvas: Canvas, { light, main, dark, trim }: Garment, top
   canvas.sprite(3, top + 3, ["rrrrrrrrrr..", "llmmmmmmmmrr", ".bbddddddddr", "....bbbbbb.."], colors);
 }
 
+/** Der Seesack: oben zugezurrt, darunter prall, mit einer Naht und einem Flicken aus altem Leder. */
+function paintLargeSack(canvas: Canvas, cloth: Cloth, top: number): void {
+  const { light, main, dark, rope } = cloth;
+  part(canvas, 0.8, (shape) => {
+    shape.limb(at(-11, top + 13), at(-11.5, top + 17), 3.4, 2.2, cloth);
+    shape.limb(at(-12.5, top + 23), at(-13.5, top + 36), 5.6, 8, cloth);
+  });
+  for (const [x, y, length] of [[-15, 20, 8], [-11, 21, 5], [-17, 25, 7]] as const) canvas.line(x, top + y, x - 1, top + y + length, dark);
+  canvas.line(-14, top + 22, -16, top + 30, light);
+  // Die Schnur ist zweimal herumgelegt, das Ende baumelt.
+  canvas.sprite(-15, top + 17, ["rrrrrrr", "dmdmdmd", "rrrrrrr"], { r: rope, d: dark, m: main });
+  canvas.line(-15, top + 19, -18, top + 26, rope);
+  canvas.set(-18, top + 27, dark);
+  for (let x = -20; x <= -7; x += 2) canvas.set(x, top + 32, rope);
+  canvas.sprite(-18, top + 35, ["tdtdt", "dLLLd", "tLLLt", "dLLLd", "tdtdt"], { t: rope, d: LEATHER.dark, L: LEATHER.main });
+}
+
+/** Die Laterne an ihrer Schlaufe. Ihr Schein liegt warm auf dem Bein. */
+function paintLargeLantern(canvas: Canvas, { x, y }: Vec2): void {
+  canvas.tint(x + 0.5, y + 9, 11, GLOW, 0.5);
+  canvas.sprite(
+    x - 4,
+    y - 2,
+    ["..kLLLLk..", "..kLSSLk..", "..kLLLLk..", "...kkkk...", "..kmmddk..", ".kmmmdddk.", ".kkkkkkkk.", ".kgGGGGgk.", ".kGHHHHGk.", ".kGHHHHGk.", ".kgGHHGgk.", ".kkkkkkkk.", ".kmmmdddk.", "..kkkkkk.."],
+    { k: INK, L: LEATHER.main, S: STEEL.light, m: 0xc49a6c, d: 0x8d6a4c, g: AMBER, G: GLOW, H: HOT },
+  );
+}
+
 /** Der Schal, zwei Enden aus gewebtem Stoff. Er gehört zu dem Wenigen, das leuchtet. */
 function paintScarfTail(canvas: Canvas, look: PlayerLook, neck: Vec2, reach: Vec2, width: number, phase: number, isBehind: boolean): void {
   const { light, main, dark } = scarfOf(look);
@@ -196,7 +228,7 @@ function paintScarfTail(canvas: Canvas, look: PlayerLook, neck: Vec2, reach: Vec
   }
 }
 
-function paintSelf(look: PlayerLook, { hand, back = [], belt, pouch = false }: Worn, phase: number): PixelImage {
+function paintSelf(look: PlayerLook, { hand, back = [], belt, pouch = false, pieces = {} }: Worn, phase: number): PixelImage {
   const { width, height } = SELF_SIZE;
   const canvas = new Canvas(width, height, -width / 2, -height);
   // Ein Atemzug hebt nur Brust und Kopf. Hände und Dinge gehen mit, die Füße stehen.
@@ -206,9 +238,13 @@ function paintSelf(look: PlayerLook, { hand, back = [], belt, pouch = false }: W
   const { head: cap, chest: jacket, legs: trousers, feet: boots } = outfitOf(look);
   const [farJacket, farTrousers, farBoots]: readonly (Garment | undefined)[] = [shaded(jacket), shaded(trousers), shaded(boots)];
 
+  const finishOf = (item: ItemId): Finish => {
+    const piece = pieces[item] ?? (item === hand ? look.piece : undefined);
+    return { ...(look.fitted && { fitted: look.fitted }), ...(piece && { piece }) };
+  };
   back.slice(0, STOWED.length).forEach((item, i) => {
     const way = STOWED[i];
-    if (way) paintLarge(canvas, { item, angle: item === HULL_PLATE ? Math.PI : way.angle, behind: way.behind }, at(item === SALT_HAMMER && look.fitted ? 0 : -3, top + 30), look.fitted);
+    if (way) paintLarge(canvas, { item, angle: item === HULL_PLATE ? Math.PI : way.angle, behind: way.behind }, at(item === SALT_HAMMER && look.fitted ? 0 : -3, top + 30), finishOf(item));
   });
   paintScarfTail(canvas, look, at(-7, top + 17), at(-13, 27), 5, phase * 2 + 0.35, true);
 
@@ -232,10 +268,13 @@ function paintSelf(look: PlayerLook, { hand, back = [], belt, pouch = false }: W
   }, SUIT.main);
   if (farBoots) paintBoot(canvas, farBoots, -6, false);
 
-  // Der Tornister hinter der Schulter.
-  part(canvas, 0.55, (shape) => {
-    shape.limb(at(-9, top + 22), at(-9, top + 31), 4.4, 4);
-  }, LEATHER.dark);
+  // Hinter der Schulter der Tornister oder der große Sack.
+  if (hasSeaBag(look)) paintLargeSack(canvas, clothOf(look, false), top);
+  else {
+    part(canvas, 0.55, (shape) => {
+      shape.limb(at(-9, top + 22), at(-9, top + 31), 4.4, 4);
+    }, LEATHER.dark);
+  }
 
   // Das vordere Bein mit Stiefel und Knieschutz.
   part(canvas, 1, (shape) => {
@@ -288,6 +327,8 @@ function paintSelf(look: PlayerLook, { hand, back = [], belt, pouch = false }: W
     canvas.sprite(-14, hip.y - 1, ["...kkk...", "..kssk...", ".kmmmmdk.", "kmwlmmmdk", full, full, "kmmmmmddk", ".kmmdddk.", "..kkkkk.."], { k: 0x12262f, s: LEATHER.light, d: 0x3f7f8c, m: 0x62aab5, l: 0xb7e3e6, w: 0xf3ffff });
   }
 
+  if (hasBeltLantern(look)) paintLargeLantern(canvas, at(-4, hip.y + 1));
+
   // Kopf: Haube, Riemen der Brille, die Brille selbst.
   part(canvas, 1, (shape) => shape.stamp(-8, top + 1, HEAD));
   canvas.rect(-7, top + 6, 11, 2, SUIT.light);
@@ -311,7 +352,7 @@ function paintSelf(look: PlayerLook, { hand, back = [], belt, pouch = false }: W
   const hold = hand ? HOLDS[hand] : undefined;
   const wrist = hold ? at(hold.x, shoulder.y + 8) : at(8, shoulder.y + 17);
   const elbow = hold ? at(hold.x / 2 + 2, shoulder.y + 9) : at(8.5, shoulder.y + 9);
-  if (hand && hold) paintLarge(canvas, { item: hand, angle: hold.angle, behind: hold.behind }, wrist, look.fitted);
+  if (hand && hold) paintLarge(canvas, { item: hand, angle: hold.angle, behind: hold.behind }, wrist, finishOf(hand));
   part(canvas, 0.85, (shape) => {
     shape.limb(at(6, shoulder.y + 1), elbow, 3.2 + wide(jacket), 2.7 + wide(jacket), jacket);
     shape.limb(elbow, wrist, 2.6 + wide(jacket), 2.1 + wide(jacket), jacket);
