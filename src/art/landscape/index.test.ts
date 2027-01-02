@@ -260,7 +260,7 @@ describe("Tag und Nacht", () => {
 
   it("Lampen und Quallen halten die Nacht offen", () => {
     const night = landscape.drawLayer("night");
-    const [rock, room, lamp, jelly] = [alphaIn(night, 20 * TILE_SIZE, 36 * TILE_SIZE), alphaIn(night, 55.5 * TILE_SIZE, 7 * TILE_SIZE), alphaIn(night, 49 * TILE_SIZE, 5.8 * TILE_SIZE), alphaIn(night, 51.6 * TILE_SIZE, 21.2 * TILE_SIZE)];
+    const [rock, room, lamp, jelly] = [alphaIn(night, 85 * TILE_SIZE, 30 * TILE_SIZE), alphaIn(night, 55.5 * TILE_SIZE, 7 * TILE_SIZE), alphaIn(night, 49 * TILE_SIZE, 5.8 * TILE_SIZE), alphaIn(night, 51.6 * TILE_SIZE, 21.2 * TILE_SIZE)];
     expect(rock).toBeGreaterThan(130);
     for (const light of [room, lamp, jelly]) expect(light).toBeLessThan(rock * 0.7);
   });
@@ -451,19 +451,21 @@ describe("Kulissen", () => {
     for (const i of changed) expect(Math.abs((left + (i % before.width)) / TILE_SIZE - LEVER_COLUMN - 0.5)).toBeLessThan(1.1);
   });
 
-  const start = createWorld(map, content.tiles)({ tileChanges: [], water: { surfaceY: map.startSurfaceY, lowering: null, pools: [] } });
+  // Kulissen stehen auch in den Kalkhöhlen unter dem Riff.
+  const connected = joinSections([map, caves as MapFile], 0);
+  const start = createWorld(connected, content.tiles)({ tileChanges: [], water: { surfaceY: map.startSurfaceY, lowering: null, pools: [] } });
   const isSolid = (x: number, y: number) => start.isSolid(Math.floor(x), Math.floor(y));
 
   it("Tang, Krebse, Blasen und Pfützen stehen auf festem Boden", () => {
-    const standing = landscape.scenery(map).filter(({ id }) => /^(tang|krebs|blasen|tropfen|pfuetze)-/.test(id));
+    const standing = landscape.scenery(map).filter(({ id }) => /^(olm$|(tang|krebs|blasen|tropfen|pfuetze|federn)-)/.test(id));
     expect(standing.length).toBeGreaterThan(15);
     expect(standing.filter(({ x, y }) => !isSolid(x, y) || isSolid(x, y - 1)).map(({ id }) => id)).toEqual([]);
   });
 
   it("steht nichts auf Boden und hängt nichts an Decken, die man abbauen kann", () => {
-    const isRock = (x: number, y: number) => map.rows[Math.floor(y)]?.[Math.floor(x)] === "#";
+    const isRock = (x: number, y: number) => ["rock", "cave-stone"].includes(start.tileAt(Math.floor(x), Math.floor(y)) ?? "");
     // In der Ostgrotte gibt es keinen anderen Boden. Blasen und Tropfen fallen dort über einem Loch kaum auf.
-    const things = landscape.scenery(map).filter(({ id }) => /^(tang|krebs|blasen|tropfen|pfuetze|faeden)-/.test(id) && !id.endsWith("-grotte"));
+    const things = landscape.scenery(map).filter(({ id }) => /^(olm$|(tang|krebs|blasen|tropfen|pfuetze|faeden|federn)-)/.test(id) && !id.endsWith("-grotte"));
     const loose = things.filter(({ id, x, y }) => {
       const height = (landscape.drawScenery(id)[0]?.height ?? 0) / TILE_SIZE;
       return !(id.startsWith("faeden") ? isRock(x, y - height + 0.1) : isRock(x, y));
@@ -473,14 +475,14 @@ describe("Kulissen", () => {
   });
 
   it("Fische und Blasen hängen nie über dem sinkenden Meer", () => {
-    const wetOnly = landscape.scenery(map).filter(({ id, only }) => /^(schwarm|blasen)-/.test(id) && only === "wet");
+    const wetOnly = landscape.scenery(map).filter(({ id, only }) => /^(schwarm|blasen|garnelen)-/.test(id) && only === "wet");
     expect(wetOnly.length).toBeGreaterThan(3);
     for (const { when } of wetOnly) expect(when).toEqual([{ is: "not", condition: { is: "sluiceOpened", sluice: "riffschleuse" } }]);
   });
 
-  it("jeder Fischschwarm schwimmt im Wasser, solange das Meer hoch steht", () => {
-    const shoals = landscape.scenery(map).filter(({ id }) => id.startsWith("schwarm-"));
-    expect(shoals.length).toBeGreaterThan(3);
+  it("Fische, Garnelen, Federn und der Olm sind im Wasser, solange das Meer hoch steht", () => {
+    const shoals = landscape.scenery(map).filter(({ id }) => /^(olm$|(schwarm|garnelen|federn)-)/.test(id));
+    expect(shoals.length).toBeGreaterThan(12);
     const stranded = shoals.filter(({ id, x, y }) => {
       const [image] = landscape.drawScenery(id);
       if (!image) return true;
@@ -497,6 +499,16 @@ describe("Kulissen", () => {
     expect(stranded.map(({ id }) => id)).toEqual([]);
   });
 
+  it("was im unteren Bogen wohnt, hat auch nach dem Absenken noch Wasser über sich", () => {
+    const dry = createWorld(connected, content.tiles)({ tileChanges: [], water: { surfaceY: 31, lowering: null, pools: [] } });
+    const low = landscape.scenery(map).filter(({ y, only }) => y > map.rows.length && only !== "dry");
+    expect(low.length).toBeGreaterThan(8);
+    for (const { id, x, y } of low) {
+      expect(dry.isWet(Math.floor(x), Math.floor(y - 0.5)), `${id} steht im Trockenen`).toBe(true);
+      expect(y - (landscape.drawScenery(id)[0]?.height ?? 0) / TILE_SIZE, `${id} ragt heraus`).toBeGreaterThan(31);
+    }
+  });
+
   it("die Möwen am Schott warten, bis es unter ihren Füßen trocken ist", () => {
     const worldAt = (surfaceY: number) => createWorld(map, content.tiles)({ tileChanges: [], water: { surfaceY, lowering: null, pools: [] } });
     const pair = landscape.scenery(map).filter(({ id }) => id.startsWith("moewe-schott"));
@@ -509,13 +521,11 @@ describe("Kulissen", () => {
   });
 
   it.each([["nass", map.startSurfaceY], ["trocken", 31]] as const)("wohin man auch kommt, mindestens drei Dinge bewegen sich von selbst, %s", (_, surfaceY) => {
-    // An der Unterkante zählt der Boden im nächsten Abschnitt. Im Schacht ist dort Wasser.
-    const connected = joinSections([map, caves as MapFile], 0);
     const worldThen = createWorld(connected, content.tiles)({ tileChanges: [], water: { surfaceY, lowering: null, pools: [] } });
     const moving = landscape.scenery(map).filter((def) => (def.framesPerSecond || def.sway) && isSceneryShown(def, surfaceY, worldThen));
     const lonely: string[] = [];
-    for (let y = 2; y < map.rows.length; y++) {
-      for (let x = 0; x < (map.rows[0]?.length ?? 0); x++) {
+    for (let y = 2; y < connected.rows.length; y++) {
+      for (let x = 0; x < (connected.rows[0]?.length ?? 0); x++) {
         if (worldThen.isSolid(x, y) || !worldThen.isSolid(x, y + 1)) continue;
         // Halbes Bild am Laptop, in Feldern: 1366 × 768 bei dreifacher Vergrößerung.
         const seen = moving.filter((def) => Math.abs(def.x - x) < 14 && Math.abs(def.y - y) < 8);

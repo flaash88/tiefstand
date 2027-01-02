@@ -74,6 +74,18 @@ describe("Klänge", () => {
     expect(short.filter((name) => partsOf(name).length !== 3)).toEqual([]);
   });
 
+  it("Kalkspat klingt gläsern: höher als Fels, und er singt länger nach", () => {
+    expect(materialOf("calcite-vein")).toBe("crystal");
+    expect(materialOf("cave-stone")).toBe("stone");
+    for (const act of ["hit", "break"] as const) {
+      const [spar, stone, coral] = (["crystal", "stone", "coral"] as const).map((material) => whole(`${act}-${material}`)) as [Samples, Samples, Samples];
+      expect(share(spar, 1600), `${act}-crystal`).toBeGreaterThan(share(stone, 1600) * 1.15);
+      expect(share(spar, 400), `${act}-crystal`).toBeLessThan(share(stone, 400) * 0.85);
+      const ringing = (samples: Samples) => energy(samples.subarray(Math.round(0.1 * RATE))) / energy(samples);
+      expect(ringing(spar), `${act}-crystal`).toBeGreaterThan(Math.max(ringing(stone), ringing(coral)) * 1.25);
+    }
+  });
+
   describe("Kampf", () => {
     const loudness = (name: SoundName) => Math.sqrt(energy(whole(name)));
     /** Was zugleich klingt, addiert sich nach Leistung. */
@@ -216,7 +228,7 @@ describe("Klänge", () => {
       const peak = peakOf(samples);
       return samples.findIndex((value) => Math.abs(value) > peak * 0.5) / RATE;
     };
-    for (const material of ["stone", "coral", "wood", "plant"] as const) {
+    for (const material of ["stone", "coral", "wood", "plant", "crystal"] as const) {
       const [step, hit] = [`step-${material}`, `hit-${material}`] as const;
       const loudness = (name: SoundName) => Math.sqrt(energy(whole(name))) * levelOf(name);
       expect(loudness(step)).toBeLessThan(loudness(hit) * 0.71);
@@ -226,7 +238,7 @@ describe("Klänge", () => {
   });
 
   it("ein brechendes Feld ist lauter als ein Schlag, ein Schlag lauter als ein Schritt", () => {
-    for (const material of ["stone", "coral", "wood", "plant"] as const) {
+    for (const material of ["stone", "coral", "wood", "plant", "crystal"] as const) {
       expect(levelOf(`break-${material}`)).toBeGreaterThan(levelOf(`hit-${material}`));
       expect(levelOf(`hit-${material}`)).toBeGreaterThan(levelOf(`step-${material}`));
     }

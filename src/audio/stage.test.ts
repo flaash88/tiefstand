@@ -7,9 +7,9 @@ import type { Surroundings } from "./surroundings";
 import { Device } from "./testDevice";
 
 const SAMPLES = new Float32Array(480);
-const LOOPS: Loops = { soft: SAMPLES, deep: SAMPLES, radio: SAMPLES, cave: [SAMPLES, SAMPLES] };
+const LOOPS: Loops = { soft: SAMPLES, deep: SAMPLES, radio: SAMPLES, cave: [SAMPLES, SAMPLES], cavern: [SAMPLES, SAMPLES] };
 const TAKES = new Map<SoundName, readonly (readonly Float32Array<ArrayBuffer>[])[]>(SOUND_NAMES.map((name) => [name, partsOf(name).map(() => [SAMPLES, SAMPLES])]));
-const HARBOR: Surroundings = { isSubmerged: false, waves: 0.8, wavesSide: 0, wind: 0.5, enclosed: 0 };
+const HARBOR: Surroundings = { isSubmerged: false, waves: 0.8, wavesSide: 0, wind: 0.5, enclosed: 0, cavern: 0 };
 const STILL = mixAt({ share: null, since: Infinity });
 
 function setUp(takes = TAKES) {
@@ -59,6 +59,25 @@ describe("Bühne", () => {
     expect(noise()).toBeCloseTo(sea, 5);
     stage.surround(HARBOR, mixAt({ share: null, since: 5 }));
     expect(noise()).toBeLessThan(atWork / 2);
+  });
+
+  it("in den Kalkhöhlen hallt es, unter Wasser leiser, draußen gar nicht", () => {
+    const { device, stage, play } = setUp();
+    const echo = (around: Partial<Surroundings>) => {
+      stage.surround({ ...HARBOR, ...around }, STILL);
+      const [hit] = play("hit-crystal", { delay: 0 });
+      if (!hit) throw new Error("Es fehlt ein Klang.");
+      // Der direkte Weg ist einer, jeder weitere geht durch einen Hall.
+      const loud = device.paths(hit).reduce((sum, gain) => sum + gain, 0) - device.loudness(hit);
+      device.currentTime += 5;
+      return loud;
+    };
+    const [outside, niche, cavern, under] = [echo({}), echo({ enclosed: 1 }), echo({ enclosed: 1, cavern: 1 }), echo({ isSubmerged: true, cavern: 1 })];
+    expect(outside).toBe(0);
+    expect(niche).toBeGreaterThan(0);
+    expect(cavern).toBeGreaterThan(niche);
+    expect(under).toBeGreaterThan(0);
+    expect(under).toBeLessThan(cavern * 0.7);
   });
 
   it("geht die Luft aus, macht alles andere Platz, am meisten die Umgebung", () => {

@@ -1,4 +1,4 @@
-import type { Vec2, WorldView } from "../contracts";
+import type { TileId, Vec2, WorldView } from "../contracts";
 
 /** Was man an einer Stelle von der Welt hört. Alles von 0 bis 1, außer der Seite. */
 export interface Surroundings {
@@ -10,6 +10,8 @@ export interface Surroundings {
   readonly wind: number;
   /** Fels ringsum: Schritte hallen, es tropft. */
   readonly enclosed: number;
+  /** Die Kalkhöhlen ringsum: groß und glatt, dort steht jeder Ton lange. Auch unter Wasser. */
+  readonly cavern: number;
 }
 
 /** So weit hört man die Wellen, in Feldern. */
@@ -19,6 +21,13 @@ const EAR_Y = 13;
 const HALF_AS_LOUD = 4;
 /** Summe aller Wellen, wenn man mitten im offenen Meer den Kopf herausstreckt. */
 const OPEN_SEA = 8;
+const CAVERN: ReadonlySet<TileId> = new Set(["cave-stone", "calcite-vein"]);
+/** So weit weg darf die nächste Wand sein, in Feldern. */
+const WALL_REACH = 12;
+const AROUND = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]] as const;
+/** In den Gängen sind zwei, drei Seiten offen. So viele Wände genügen. */
+const WALLS = 4;
+
 /** In diese Richtungen muss der Himmel frei sein, damit einen der Wind erreicht. Schritte in x je Feld nach oben. */
 const SKYWARD = [-1, -0.5, 0, 0.5, 1];
 /** Liegt der Meeresspiegel so weit unter einem, bläst es am stärksten. */
@@ -35,6 +44,17 @@ function seesSky(world: WorldView, { x, y }: Vec2, slope: number): boolean {
     if (world.isSolid(column, row)) return false;
   }
   return true;
+}
+
+function cavernAt(world: WorldView, column: number, row: number): number {
+  const walls = AROUND.filter(([dx, dy]) => {
+    for (let step = 1; step <= WALL_REACH; step++) {
+      const [x, y] = [column + dx * step, row + dy * step];
+      if (world.isSolid(x, y)) return CAVERN.has(world.tileAt(x, y) ?? "");
+    }
+    return false;
+  });
+  return Math.min(1, walls.length / WALLS);
 }
 
 export function listen(world: WorldView, ear: Vec2, surfaceY: number): Surroundings {
@@ -62,5 +82,6 @@ export function listen(world: WorldView, ear: Vec2, surfaceY: number): Surroundi
     wavesSide: sum === 0 ? 0 : Math.max(-0.7, Math.min(0.7, (side / sum) * 1.6)),
     wind: isSubmerged ? 0 : Math.max(DRAUGHT, open * (CALM_WIND + (1 - CALM_WIND) * height)),
     enclosed: isSubmerged ? 0 : 1 - open,
+    cavern: cavernAt(world, column, row) * (1 - open),
   };
 }

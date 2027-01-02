@@ -250,10 +250,10 @@ export function staticLoop(seconds: number, rate: number, seed: number): Samples
 }
 
 /** Nachhall einer Höhle für den Faltungshall: Rauschen, das verklingt und dabei dumpfer wird. */
-export function caveEcho(seconds: number, rate: number, seed: number): Samples {
+export function caveEcho(seconds: number, rate: number, seed: number, walls: readonly number[] = [0.019, 0.034, 0.061]): Samples {
   return render(seconds, rate, seed, (track) => {
     track.hiss({ from: 2400, to: 500, decay: seconds, gain: 1, sharpness: 0.5 });
     // Die ersten Wände, einzeln zu hören.
-    for (const at of [0.019, 0.034, 0.061]) track.hiss({ at, from: 1500, decay: 0.02, gain: 1.6 });
+    for (const at of walls) track.hiss({ at, from: 1500, decay: 0.02, gain: 1.6 });
   });
 }
