@@ -16,7 +16,7 @@ const playersAt = (position: { readonly x: number; readonly y: number }) => sess
 
 const HARBOR = { x: 56, y: 8 };
 const NOON = 12 * 60;
-const outside: Surroundings = { isSubmerged: false, waves: 0.5, wavesSide: 0, wind: 0.2, enclosed: 0 };
+const outside: Surroundings = { isSubmerged: false, waves: 0.5, wavesSide: 0, wind: 0.2, enclosed: 0, cavern: 0 };
 const still: LoweringTime = { share: null, since: Infinity };
 
 /** Ein Spiel, das stillsteht, und eine Bühne, die nur mitschreibt. */

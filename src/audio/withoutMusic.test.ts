@@ -59,7 +59,7 @@ function library(): { readonly parts: readonly Rendered[]; readonly names: Reado
     ...LAYERS.flatMap((layer) => PHRASES.map((phrase): Rendered => ({ kind: "rhythm", rhythm: { layer, phrase, channels: [track("music", 4)] } }))),
     ...PLACES.flatMap((place) => PIECE_NAMES.map((piece): Rendered => ({ kind: "music", music: { place, piece, channels: [track("music", 8)] } }))),
     ...SETS.flatMap((set) => BOSS_PHRASES[set].map((_, phrase): Rendered => ({ kind: "boss", boss: { set, phrase, channels: [track("music", BOSS_PHRASE_SECONDS)] } }))),
-    { kind: "loops", loops: { soft: new Float32Array(8), deep: new Float32Array(8), radio: loop(), cave: [loop(), loop()] } },
+    { kind: "loops", loops: { soft: new Float32Array(8), deep: new Float32Array(8), radio: loop(), cave: [loop(), loop()], cavern: [loop(), loop()] } },
   ];
   return { parts, names };
 }

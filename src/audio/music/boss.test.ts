@@ -152,7 +152,7 @@ describe("Die Musik des Bosses", () => {
 });
 
 describe("Der Boss und die übrige Musik", () => {
-  const outside: Surroundings = { isSubmerged: false, waves: 0.5, wavesSide: 0, wind: 0.2, enclosed: 0 };
+  const outside: Surroundings = { isSubmerged: false, waves: 0.5, wavesSide: 0, wind: 0.2, enclosed: 0, cavern: 0 };
   const content = bossContent(0);
   const session = createSoloSession(content, { seed: 1 });
   const me = session.localPlayer;

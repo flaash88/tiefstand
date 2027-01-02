@@ -122,7 +122,7 @@ const crab = ({ x, y }: Spot, seconds: number, reach = 1.1): Prop => {
 };
 
 /** Aus einer Ritze im Boden perlt Luft. */
-const vent = ({ x, y }: Spot, height: number, only: "wet" | "always" = "wet"): Prop => {
+export const vent = ({ x, y }: Spot, height: number, only: "wet" | "always" = "wet"): Prop => {
   const [cx, floor] = [Math.round(x * TILE_SIZE), y * TILE_SIZE];
   return {
     def: { place: "behindFigures", framesPerSecond: 9, ...(only === "wet" && untilOpened) },
@@ -242,7 +242,7 @@ const pennant = ({ x, y }: Spot): Prop => {
 };
 
 /** Von der Decke löst sich ein Tropfen und fällt in eine Pfütze. `y` ist der Boden. */
-const drip = ({ x, y }: Spot, drop: number): Prop => {
+export const drip = ({ x, y }: Spot, drop: number): Prop => {
   const [cx, floor] = [Math.round(x * TILE_SIZE), y * TILE_SIZE];
   return {
     def: { place: "behindFigures", only: "dry", framesPerSecond: 10 },

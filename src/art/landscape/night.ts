@@ -6,7 +6,7 @@ import { AMBER, DAWN, DUSK, FOAM, FOG, GLOW, HOT, LIGHT, MOON, MOONLIGHT, NIGHT_
 import { Canvas, clamp, clouds, hash, mix, noise, pick, smooth } from "../stilprobe/pixels";
 import { glintAt } from "../stilprobe/terrain";
 import { mapEdges } from "./edges";
-import { COLUMNS, ground, isOpen, LOOSE, ROWS, sampler, skylight } from "./map";
+import { caves, COLUMNS, ground, isOpen, LOOSE, ROWS, sampler, skylight } from "./map";
 import { LOW_SHORE, SHORE, world } from "./props";
 
 const WIDTH = COLUMNS * TILE_SIZE;
@@ -44,7 +44,7 @@ const LAMPS: readonly Lamp[] = [
  */
 export function paintNight(): Canvas {
   const canvas = new Canvas(WIDTH, ROWS * TILE_SIZE);
-  const [sky, solid] = [skylight(), ground()];
+  const [sky, solid, cave] = [skylight(), ground(), caves()];
   canvas.each((x, y) => {
     const open = sky(x, y);
     // Fels wird am dunkelsten, dann sieht man, was Wand ist und was Raum. Im Freien liegt nur ein Hauch: Himmel und Meer sind
@@ -62,11 +62,13 @@ export function paintNight(): Canvas {
     const inRoom = isInRoom(x, y);
     if (inRoom) dark = Math.min(dark, 0.05);
     dark *= 1 - 0.75 * doorLight(x, y);
+    // Die Kalkhöhlen sind schon am Tag dunkel. Nacht wird es nur dort, wo auch Tag hinkommt.
+    dark *= 1 - cave(x, y) * (1 - 0.5 * smooth(0.05, 0.6, open));
     // Unter Wasser ist sie dunkler als blau. Gemischt wird vor der Figur, also zählt jeder Schimmer, der hier nicht liegt.
     canvas.wash(x, y, mix(0x081a34, 0x040d1a, smooth(SHORE - 8, SHORE + 24, y) * (1 - 0.6 * rock)), dark, 24);
     canvas.wash(x, y, tint, (inRoom ? 0.06 : warmth * (tint === JELLY ? 0.2 : 0.3)) + doorLight(x, y) * 0.16, 24);
   });
-  paintMoonEdges(canvas, sky);
+  paintMoonEdges(canvas, sky, cave);
   canvas.sprite(SIGNAL.x - 1, SIGNAL.y - 1, [".aa.", "ahha", "ahha", ".aa."], { a: AMBER, h: HOT });
   return canvas;
 }
@@ -75,9 +77,10 @@ export function paintNight(): Canvas {
  * Licht auf den Kanten: der Mond auf allem, was unter freiem Himmel liegt, ein Rest davon auch in Höhlen, damit man überall
  * sieht, worauf man steht. Neben einer Lampe nimmt die Kante deren Farbe an.
  */
-function paintMoonEdges(canvas: Canvas, sky: (x: number, y: number) => number): void {
+function paintMoonEdges(canvas: Canvas, sky: (x: number, y: number) => number, cave: (x: number, y: number) => number): void {
   for (const { x, y, side, isLoose, brink } of mapEdges()) {
-    if (side === "bottom") continue;
+    // Auch kein Mond kommt in die Kalkhöhlen. Ihre Kanten zeichnet der Fels selbst.
+    if (side === "bottom" || cave(x, y) > 0.5) continue;
     const open = smooth(0.3, 0.9, side === "top" ? sky(x, y - 6) : sky(x + (side === "left" ? -10 : 10), y));
     let [near, light] = [0, MOONLIGHT];
     for (const { x: lx, y: ly, radius, color, power } of LAMPS) {
@@ -135,12 +138,13 @@ export const JELLY_TOP = 19 * TILE_SIZE;
 
 /** Sterne im Wasser, dicht unter der Oberfläche. Nur in offenem Wasser, sonst funkelte der Fels. */
 function stars(canvas: Canvas, shore: number): void {
+  const cave = caves();
   for (let i = 0; i < 460; i++) {
     const x = Math.floor(hash(i, shore, 801) * WIDTH);
     const down = Math.floor(hash(i, shore, 802) ** 2 * 62) + 3;
     const y = shore + down;
     const isFree = [-1, 0, 1].every((step) => isOpen(Math.floor(x / TILE_SIZE) + step, Math.floor(y / TILE_SIZE)));
-    if (!isFree) continue;
+    if (!isFree || cave(x, y) > 0.5) continue;
     const strength = 1 - down / 90;
     // Wellen ziehen jeden Stern in die Breite.
     const reach = down < 14 ? 2 + (i % 3) : i % 5 === 0 ? 1 : 0;
@@ -278,10 +282,10 @@ function eveningSun(): (x: number, y: number) => number {
  */
 export function paintDusk(part: "high" | "deep"): Canvas {
   const canvas = new Canvas(WIDTH, ROWS * TILE_SIZE);
-  const [sky, sun, solid] = [skylight(), eveningSun(), ground(LOOSE)];
+  const [sky, sun, solid, cave] = [skylight(), eveningSun(), ground(LOOSE), caves()];
   canvas.each((x, y) => {
     const depth = smooth(SHORE + 10, SHORE + 100, y);
-    const open = smooth(0.45, 1, sky(x, y)) * (part === "deep" ? depth : 1 - depth);
+    const open = smooth(0.45, 1, sky(x, y)) * (1 - cave(x, y)) * (part === "deep" ? depth : 1 - depth);
     // Im Haus brennt die Lampe, dort wird kein Abend.
     if (open <= 0 || isInRoom(x, y, 5)) return;
     const [light, rock] = [sun(x, y), smooth(0.1, 0.7, solid(x, y))];
@@ -296,9 +300,9 @@ export function paintDusk(part: "high" | "deep"): Canvas {
 /** Morgen: rosa Licht auf allem, was offen liegt, noch ohne Schatten. */
 export function paintDawn(): Canvas {
   const canvas = new Canvas(WIDTH, ROWS * TILE_SIZE);
-  const [sky, solid] = [skylight(), ground(LOOSE)];
+  const [sky, solid, cave] = [skylight(), ground(LOOSE), caves()];
   canvas.each((x, y) => {
-    const open = smooth(0.45, 1, sky(x, y));
+    const open = smooth(0.45, 1, sky(x, y)) * (1 - cave(x, y));
     if (open <= 0 || isInRoom(x, y, 5)) return;
     const rock = smooth(0.1, 0.7, solid(x, y));
     canvas.wash(x, y, mix(DAWN[2] ?? 0, 0xe79aa4, rock), open * (0.03 + 0.19 * rock + 0.05 * smooth(-60, SHORE, y)), 24);
@@ -323,12 +327,12 @@ function seaAir(shore: number): ReadonlySet<number> {
 /** Nebel über dem Wasser. Er liegt zwischen den Felsen, nie davor, darum kommt er aus der Karte. */
 export function paintMist(shore: number): Canvas {
   const canvas = new Canvas(WIDTH, 84, 0, shore - 84);
-  const [solid, sea] = [ground(), seaAir(shore)];
+  const [solid, sea, cave] = [ground(), seaAir(shore), caves()];
   canvas.each((x, y) => {
     const up = shore - y;
     const banks = smooth(0.4, 0.74, clouds(x / 120, y / 10, 831));
     const dense = smooth(0, 5, up) * (1 - smooth(18, 84, up)) * (0.1 + 0.32 * banks);
-    canvas.wash(x, y, mix(DAWN[3] ?? 0, FOG, 0.35), dense * (1 - smooth(0.05, 0.6, solid(x, y))) * (sea.has(Math.floor(y / TILE_SIZE) * COLUMNS + Math.floor(x / TILE_SIZE)) ? 1 : 0));
+    canvas.wash(x, y, mix(DAWN[3] ?? 0, FOG, 0.35), dense * (1 - cave(x, y)) * (1 - smooth(0.05, 0.6, solid(x, y))) * (sea.has(Math.floor(y / TILE_SIZE) * COLUMNS + Math.floor(x / TILE_SIZE)) ? 1 : 0));
   });
   return canvas;
 }
