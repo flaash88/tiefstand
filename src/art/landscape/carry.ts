@@ -4,8 +4,8 @@ import { AMBER, GLOW, HOT, INK } from "../stilprobe/palette";
 import { type Canvas, mix } from "../stilprobe/pixels";
 
 /** Was die Figur außer Kleidung und Waffe bei sich trägt: den Seesack auf dem Rücken und die Laterne am Gürtel. */
-export const SEA_BAG: ItemId = "sea-bag";
-export const BELT_LANTERN: ItemId = "belt-lantern";
+const SEA_BAG: ItemId = "sea-bag";
+const BELT_LANTERN: ItemId = "belt-lantern";
 
 export interface Cloth extends Fabric {
   readonly rope: number;

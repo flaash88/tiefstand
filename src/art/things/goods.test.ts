@@ -6,6 +6,7 @@ import { drawItem, drawThing, ICON_SIZE } from "../icons";
 import { drawFigure, drawSwimmer } from "../landscape/figure";
 import { drawPiece, isPiece } from "../pieces";
 import { drawSelf } from "../self";
+import { SPAR } from "../stilprobe/palette";
 import { GOODS } from "./goods";
 
 const NEW = ["board", "metal-plate", "rope", "calcite", "fitting", "mortar", "sea-bag", "belt-lantern", "stool", "shelf", "hearth-wall", "pedestal", "display-case"];
@@ -17,7 +18,14 @@ const material = (id: string): ItemDef => ({ id, kind: "material" });
 const text = ({ data }: PixelImage) => data.join();
 const filled = ({ data }: PixelImage) => data.filter((value, i) => i % 4 === 3 && value === 255).length;
 const colorsOf = ({ data }: PixelImage) => new Set(Array.from({ length: data.length / 4 }, (_, i) => i * 4).filter((i) => data[i + 3] === 255).map((i) => ((data[i] ?? 0) << 16) | ((data[i + 1] ?? 0) << 8) | (data[i + 2] ?? 0)));
-const differing = (a: PixelImage, b: PixelImage) => Array.from({ length: a.data.length / 4 }, (_, i) => i).filter((i) => [0, 1, 2, 3].some((channel) => a.data[i * 4 + channel] !== b.data[i * 4 + channel])).length;
+/** Wo sich zwei Bilder unterscheiden. Mit etwas in der Hand ist die Leinwand größer, darum liegen sie unten in der Mitte aufeinander. */
+const changedAt = (a: PixelImage, b: PixelImage) => {
+  const [left, top] = [(a.width - b.width) / 2, a.height - b.height];
+  const inB = (x: number, y: number, channel: number) => (x >= left && y >= top && x < left + b.width ? b.data[((y - top) * b.width + x - left) * 4 + channel] : 0);
+  return Array.from({ length: a.data.length / 4 }, (_, i) => ({ x: i % a.width, y: Math.floor(i / a.width) })).filter(({ x, y }) => [0, 1, 2, 3].some((channel) => a.data[(y * a.width + x) * 4 + channel] !== inB(x, y, channel)));
+};
+const differing = (a: PixelImage, b: PixelImage) => changedAt(a, b).length;
+const middle = (values: readonly number[]) => values.toSorted((a, b) => a - b)[values.length >> 1] ?? 0;
 const first = (images: readonly PixelImage[]): PixelImage => images[0] ?? { width: 0, height: 0, data: new Uint8ClampedArray() };
 
 describe("Symbole der neuen Dinge", () => {
@@ -107,6 +115,14 @@ describe("An der Figur", () => {
     expect(colorsOf(first(drawSwimmer("level", look))).has(hot)).toBe(false);
   });
 
+  it("der Seesack sitzt auf dem Rücken und wird nass dunkler", () => {
+    const [plain, dry, wet] = [look, bag, { ...bag, soaked: true }].map((each) => first(drawFigure("idle", each)));
+    const added = plain && dry ? changedAt(dry, plain) : [];
+    expect(middle(added.map(({ x }) => x))).toBeLessThan((plain?.width ?? 0) / 2 - 3);
+    const bright = (image: PixelImage | undefined) => added.reduce((sum, { x, y }) => sum + (image?.data[(y * image.width + x) * 4 + 1] ?? 0), 0);
+    expect(bright(wet)).toBeLessThan(bright(dry) * 0.9);
+  });
+
   it("was es nicht gibt, sieht man nicht", () => {
     expect(text(first(drawFigure("idle", { ...look, bag: "satchel", wears: { light: "glowstone" } })))).toBe(text(first(drawFigure("idle", look))));
   });
@@ -120,6 +136,18 @@ describe("An der Figur", () => {
     for (const pose of ["idle", "run", "jump", "fall"] as const) {
       const all = [...NEW, "workbench", "forge"].map((holds) => text(first(drawFigure(pose, { ...look, holds }))));
       expect(new Set(all).size, `${pose}`).toBe(NEW.length + 2);
+      // Vorwärts wie rückwärts vor dem Körper und auf Höhe der Hände, nicht über dem Kopf oder am Boden.
+      for (const backward of [false, true]) {
+        const plain = first(drawFigure(pose, { ...look, backward }));
+        for (const holds of NEW) {
+          const image = first(drawFigure(pose, { ...look, backward, holds }));
+          const added = changedAt(image, plain);
+          expect(added.length, `${holds}, ${pose}`).toBeGreaterThan(30);
+          const [x, y] = [middle(added.map((spot) => spot.x)) - image.width / 2, image.height - middle(added.map((spot) => spot.y))];
+          expect(x, `${holds}, ${pose}`).toBeGreaterThan(3);
+          expect(y > 8 && y < 24, `${holds}, ${pose}: ${y} über dem Boden`).toBe(true);
+        }
+      }
     }
     const climbing = (holds?: string) => colorsOf(first(drawFigure("climb", { ...look, ...(holds && { holds }) })));
     expect(climbing("rope")).toEqual(climbing());
@@ -182,6 +210,11 @@ describe("Verbessert und gut gelungen", () => {
     expect(plain).not.toBeNull();
     expect(plain && fine && differing(plain, fine)).toBeGreaterThan(3);
     expect(art.drawTool!("rope")).toBeNull();
+    // Die Engine dreht das Bild um den Griff: links auf halber Höhe, ein Bildpunkt vom Rand. Darüber und darunter ist dort nichts.
+    const column = Array.from({ length: plain?.height ?? 0 }, (_, y) => plain?.data[(y * (plain?.width ?? 0) + 1) * 4 + 3] ?? 0);
+    const grip = column.flatMap((alpha, y) => (alpha > 0 ? [y] : []));
+    expect(Math.abs(middle(grip) - (column.length - 1) / 2)).toBeLessThanOrEqual(1);
+    expect(grip.length).toBeLessThan(6);
   });
 });
 
@@ -190,6 +223,8 @@ describe("In der Welt", () => {
     const spar = art.drawObject({ id: "a", kind: "pickup", x: 0, y: 0, contents: { item: "calcite", count: 1 } }, "default");
     const plan = art.drawObject({ id: "b", kind: "blueprint", look: "blueprint", x: 0, y: 0 }, "default");
     expect(spar && spar.width).toBeGreaterThan(ICON_SIZE);
+    // Blauviolett wie die Ader, aus der er kommt.
+    expect(spar && [...colorsOf(spar)].filter((color) => SPAR.includes(color)).length).toBeGreaterThan(2);
     expect(plan && filled(plan)).toBeGreaterThan(150);
     // Ein anderer Plan braucht ein eigenes Bild, sonst zeigte er das falsche Ding.
     expect(art.drawObject({ id: "b", kind: "blueprint", look: "noch-unbekannt", x: 0, y: 0 }, "default")).toBeNull();
