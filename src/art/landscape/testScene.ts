@@ -1,4 +1,4 @@
-import { BLOCK_TILES, TILE_SIZE, type GameState, type MapObject, type PixelImage } from "../../contracts";
+import { BLOCK_TILES, TILE_SIZE, type GameState, type MapObject, type PixelImage, type TerrainBlock } from "../../contracts";
 import { allHold } from "../../core/conditions";
 import { testGame } from "../../core/testGame";
 import { createWorld } from "../../core/world";
@@ -32,7 +32,7 @@ const read = (() => {
   const { after } = createPhases(content, worldOf)(g.state());
   if (!after) throw new Error("Das Absenken hat nicht begonnen");
   const dry: GameState = { ...g.state(), water: after.water, tileChanges: after.tileChanges };
-  const of = (state: GameState) => ({ state, world: worldOf(state), terrain: readTerrain(worldOf(state), state.water, map.startSurfaceY) });
+  const of = (state: GameState) => ({ state, world: worldOf(state), terrain: readTerrain(worldOf(state), state.water, map.startSurfaceY, undefined, art.isPiece) });
   return { nass: of(wet), trocken: of(dry) };
 })();
 
@@ -48,7 +48,7 @@ const layerImage = remember((id) => landscape.drawLayer(id));
 const sceneryImage = remember((id) => landscape.drawScenery(id)[0]);
 const blockAt = remember((key) => {
   const [tide = "nass", column = "0", row = "0"] = key.split(" ");
-  return landscape.drawBlock(patchAt(read[tide as Tide].terrain, Number(column), Number(row)));
+  return landscape.drawBlock({ ...patchAt(read[tide as Tide].terrain, Number(column), Number(row)), takesShade: true });
 });
 
 type Rgb = readonly [number, number, number];
@@ -119,11 +119,11 @@ export class Scene {
     };
     layers(false, (x, y, color, alpha) => this.put(x, y, color, alpha));
 
-    const blocks = (side: "back" | "front") => {
+    const blocks = (side: keyof TerrainBlock, put: (image: PixelImage, left: number, top: number) => void = (image, left, top) => this.stamp(image, left, top)) => {
       for (let row = Math.floor(view.y / SIZE); row * SIZE < view.y + height; row++) {
         for (let column = Math.floor(view.x / SIZE); column * SIZE < view.x + width; column++) {
           const image = blockAt(`${tide} ${column} ${row}`)?.[side];
-          if (image) this.stamp(image, column * SIZE, row * SIZE);
+          if (image) put(image, column * SIZE, row * SIZE);
         }
       }
     };
@@ -154,6 +154,12 @@ export class Scene {
       const [column, row] = [Math.floor(x / TILE_SIZE), Math.floor(y / TILE_SIZE)];
       const isWet = world.isSolid(column, row) ? y >= seaY : sea[world.indexOf(column, row)] === 1 || world.isInPool(column, row);
       if (isWet && y >= Math.min(seaY, row * TILE_SIZE)) cover(x, y, rgb(water), waterAlpha);
+    });
+    blocks("shade", ({ width: columns, data }, left, top) => {
+      for (let i = 0; i < data.length / 4; i++) {
+        const [x, y, alpha] = [left + (i % columns), top + Math.floor(i / columns), data[i * 4 + 3] ?? 0];
+        if (alpha > 0 && this.isInside(x, y)) cover(x, y, [data[i * 4] ?? 0, data[i * 4 + 1] ?? 0, data[i * 4 + 2] ?? 0], alpha / 255);
+      }
     });
     layers(true, cover);
     this.each((x, y) => this.set(x, y, this.veiled(x, y, this.colorAt(x, y))));

@@ -74,6 +74,18 @@ describe("Klänge", () => {
     expect(short.filter((name) => partsOf(name).length !== 3)).toEqual([]);
   });
 
+  it("Kalkspat klingt gläsern: höher als Fels, und er singt länger nach", () => {
+    expect(materialOf("calcite-vein")).toBe("crystal");
+    expect(materialOf("cave-stone")).toBe("stone");
+    for (const act of ["hit", "break"] as const) {
+      const [spar, stone, coral] = (["crystal", "stone", "coral"] as const).map((material) => whole(`${act}-${material}`)) as [Samples, Samples, Samples];
+      expect(share(spar, 1600), `${act}-crystal`).toBeGreaterThan(share(stone, 1600) * 1.15);
+      expect(share(spar, 400), `${act}-crystal`).toBeLessThan(share(stone, 400) * 0.85);
+      const ringing = (samples: Samples) => energy(samples.subarray(Math.round(0.1 * RATE))) / energy(samples);
+      expect(ringing(spar), `${act}-crystal`).toBeGreaterThan(Math.max(ringing(stone), ringing(coral)) * 1.25);
+    }
+  });
+
   describe("Kampf", () => {
     const loudness = (name: SoundName) => Math.sqrt(energy(whole(name)));
     /** Was zugleich klingt, addiert sich nach Leistung. */

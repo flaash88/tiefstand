@@ -2,6 +2,7 @@ import { BLOCK_BORDER, BLOCK_TILES, TILE_SIZE, type TerrainPatch, type Vec2 } fr
 import { clamp, noise } from "../stilprobe/pixels";
 import type { Frame, Ground, PlacedTile } from "../stilprobe/relief";
 import { isPlank, isWood } from "../stilprobe/terrain";
+import { Cave, CAVE_STONE, isCaveStone, VEIN } from "./cave";
 
 const SPAN = BLOCK_TILES + 2 * BLOCK_BORDER;
 export const BLOCK_SIZE = BLOCK_TILES * TILE_SIZE;
@@ -13,7 +14,7 @@ export const DEEPEST = 32;
 const MARGIN = 56;
 const STRIDE = BLOCK_SIZE + 2 * MARGIN;
 
-const STONE: ReadonlySet<string | null> = new Set(["rock", "limestone"]);
+const STONE: ReadonlySet<string | null> = new Set(["rock", "limestone", CAVE_STONE, VEIN]);
 const PASSABLE: ReadonlySet<string | null> = new Set([null, "ladder", "algae", "dry-algae"]);
 
 /** Gewachsenes Gelände für einen Block. Alles hängt nur an der näheren Umgebung, darum passen Nachbarblöcke zusammen. */
@@ -28,6 +29,8 @@ export class PatchGround implements Ground {
   private readonly isSunk: boolean;
   /** Gibt es im oder am Block Wasser, das vom Meer abgeschnitten ist? */
   readonly hasPool: boolean;
+  /** `null`: Hier sind keine Kalkhöhlen in der Nähe. */
+  readonly cave: Cave | null;
 
   constructor(private readonly patch: TerrainPatch) {
     this.frame = { width: BLOCK_SIZE, height: BLOCK_SIZE, left: patch.column * TILE_SIZE, top: patch.row * TILE_SIZE };
@@ -40,6 +43,7 @@ export class PatchGround implements Ground {
     this.solid = this.shape();
     if (patch.tiles.some(isWood)) this.trimAtWood();
     this.depths = this.measureDepth();
+    this.cave = patch.tiles.some(isCaveStone) ? new Cave(this) : null;
   }
 
   private indexOf(column: number, row: number): number {

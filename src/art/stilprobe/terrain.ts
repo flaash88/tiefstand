@@ -116,18 +116,22 @@ export function glintAt(wx: number, wy: number, { tone, seam } = brokenAt(wx, wy
   return smooth(1, 4.5, seam) * smooth(0.14, 0.62, 0.5 + tone * 0.62 + (noise(wx / 19, wy / 40, 85) - 0.5) * 0.8 + (noise(wx / 3, wy / 5, 88) - 0.5) * 0.3);
 }
 
+/** Die Kachel an einem Bildpunkt, mit ausgefransten Grenzen: Man ahnt die Felder, sieht sie aber nicht. */
+export function frayedTileAt(relief: Ground, x: number, y: number): string | null {
+  const id = relief.tileAt(x, y);
+  if (isAmongEqual(relief, x, y, id)) return id;
+  const [wx, wy] = [x + relief.frame.left, y + relief.frame.top];
+  const fray = (seed: number) => (noise(wx / 10, wy / 10, seed) - 0.5) * 18 + (noise(wx / 4, wy / 4, seed + 20) - 0.5) * 6;
+  return relief.tileAt(x + fray(71), y + fray(72)) ?? relief.tileAt(x, y + 3);
+}
+
 /** Gewachsener Fels an einem Bildpunkt, ohne Wasser und Salz. null, wo keiner ist. */
 export function stoneSurface(relief: Ground, x: number, y: number, stones: Stones): Surface | null {
   if (!relief.isSolid(x, y) || (relief.tileAt(x, y) === null && isPlank(relief, x, y))) return null;
   const { frame } = relief;
   const wx = x + frame.left;
   const wy = y + frame.top;
-  // Ausgefranste Grenzen, damit man die Felder ahnt, aber nicht sieht.
-  let id = relief.tileAt(x, y);
-  if (!isAmongEqual(relief, x, y, id)) {
-    const fray = (seed: number) => (noise(wx / 10, wy / 10, seed) - 0.5) * 18 + (noise(wx / 4, wy / 4, seed + 20) - 0.5) * 6;
-    id = relief.tileAt(x + fray(71), y + fray(72)) ?? relief.tileAt(x, y + 3);
-  }
+  let id = frayedTileAt(relief, x, y);
   id ??= "rock";
   if (isCoral(id) && relief.depth(x, y) > 8 + noise(wx / 5, wy / 5, 70) * 8) id = "limestone";
   const kind = isCoral(id) ? "coral" : id === "limestone" || id === BRITTLE ? "limestone" : "rock";

@@ -1,6 +1,7 @@
 import riff from "../../../content/karten/riff.json";
 import { BLOCK_BORDER, BLOCK_TILES, TILE_SIZE, type TerrainPatch } from "../../contracts";
 import { brinkAt, isWood } from "../stilprobe/terrain";
+import { CAVE_STONE } from "./cave";
 import { COLUMNS, isOpen, ROWS } from "./map";
 import { BLOCK_SIZE, PatchGround } from "./patchGround";
 
@@ -53,7 +54,7 @@ function* readEdges(): Generator<Edge> {
           if (!ground.isSolid(x, y) || isWood(ground.tileAt(x, y))) continue;
           const side = !ground.isSolid(x, y - 1) ? "top" : !ground.isSolid(x - 1, y) ? "left" : !ground.isSolid(x + 1, y) ? "right" : !ground.isSolid(x, y + 1) ? "bottom" : null;
           if (!side) continue;
-          const isKept = [-5, 0, 5].every((dx) => ["rock", null, "ladder"].includes(ground.tileAt(x + dx, y + (side === "bottom" ? -5 : 5))));
+          const isKept = [-5, 0, 5].every((dx) => ["rock", CAVE_STONE, null, "ladder"].includes(ground.tileAt(x + dx, y + (side === "bottom" ? -5 : 5))));
           yield { x: x + column * TILE_SIZE, y: y + row * TILE_SIZE, side, isLoose: !isKept, brink: side === "top" ? brinkAt(ground, x, y) : 0 };
         }
       }

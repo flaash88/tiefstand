@@ -1,6 +1,7 @@
 import riff from "../../../content/karten/riff.json";
 import { TILE_SIZE } from "../../contracts";
 import { clamp } from "../stilprobe/pixels";
+import { caveShare, VEIN } from "./cave";
 
 /** Was sich aus der Karte ablesen lässt: Alles, was vor der Welt liegt, muss wissen, wo Fels ist und wo Luft. */
 
@@ -25,7 +26,8 @@ export function sampler(values: Float32Array, columns: number, cell: number): (x
 }
 
 export const LOOSE = 0.35;
-const DIGGABLE = new Set(["K", "C"]);
+const LEGEND: Readonly<Record<string, string>> = riff.legend;
+const DIGGABLE = new Set(Object.keys(LEGEND).filter((sign) => ["limestone", "coral", VEIN].includes(LEGEND[sign] ?? "")));
 
 /**
  * Wie fest es an einer Stelle ist, 0 bis 1. `loose`: was abbaubarer Boden zählt. Dieses Bild ändert sich nicht, wenn man
@@ -34,6 +36,13 @@ const DIGGABLE = new Set(["K", "C"]);
 export function ground(loose = 1): (x: number, y: number) => number {
   const firmness = (column: number, row: number) => (isOpen(column, row) ? 0 : DIGGABLE.has(riff.rows[row]?.[column] ?? "") ? loose : 1);
   return sampler(Float32Array.from({ length: COLUMNS * ROWS }, (_, i) => firmness(i % COLUMNS, Math.floor(i / COLUMNS))), COLUMNS, TILE_SIZE);
+}
+
+const tileAt = (column: number, row: number) => LEGEND[riff.rows[row]?.[column] ?? "."] ?? null;
+
+/** Wie sehr eine Stelle zu den Kalkhöhlen gehört, 0 bis 1. */
+export function caves(): (x: number, y: number) => number {
+  return sampler(Float32Array.from({ length: COLUMNS * ROWS }, (_, i) => caveShare(tileAt, i % COLUMNS, Math.floor(i / COLUMNS))), COLUMNS, TILE_SIZE);
 }
 
 /** Wie viel Himmel ein Feld abbekommt, 0 bis 1. Fällt in Höhlen und in den Fels hinein ab. */

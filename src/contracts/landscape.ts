@@ -30,6 +30,8 @@ export interface TerrainPatch {
   readonly sun: Float32Array;
   /** Helligkeit ringsum, 0 bis 1. Fällt in Höhlen und in den Fels hinein ab. Auch hier ist das Wasser nicht eingerechnet. */
   readonly ambient: Float32Array;
+  /** Legt die Engine `TerrainBlock.shade` in den Schleier? Fehlt es, malt die Grafik das Dunkel fest in `back` und `front`. */
+  readonly takesShade?: boolean;
 }
 
 /** Beide Bilder messen BLOCK_TILES * TILE_SIZE Pixel im Quadrat. `null`: Da ist nichts zu sehen. */
@@ -38,6 +40,11 @@ export interface TerrainBlock {
   readonly back: PixelImage | null;
   /** Fels, Bretter, Leitern und Bewuchs. */
   readonly front: PixelImage | null;
+  /**
+   * Das Dunkel der Kalkhöhlen, halb durchsichtig, auch am hellen Tag. Liegt im Schleier vor Figuren und Objekten wie die Nacht, und jede
+   * Lampe öffnet es. Was dahinter ist, ist dann hell gemalt. Kommt nur mit `takesShade`. Fehlt es, ist hier nichts dunkel.
+   */
+  readonly shade?: PixelImage;
 }
 
 /**

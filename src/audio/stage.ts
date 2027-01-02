@@ -78,7 +78,7 @@ const RETURNS = 1.3;
 const CUT = 0.03;
 
 /** Verstärkung der Dauerklänge bei voller Stärke. Leise genug, dass Schritte und Schläge darüber stehen. */
-const LEVELS = { waves: 0.42, surf: 0.5, wind: 0.6, whistle: 0.12, deep: 0.32, flow: 0.62, rumble: 0.7, radio: 0.3, echo: 0.55 };
+const LEVELS = { waves: 0.42, surf: 0.5, wind: 0.6, whistle: 0.12, deep: 0.32, flow: 0.62, rumble: 0.7, radio: 0.3, echo: 0.55, cavern: 0.6, cavernUnder: 0.3 };
 /** Tonhöhe, ab der über und unter Wasser alles verschluckt wird, in Hertz. */
 const CLEAR = 18_000;
 const MUFFLED = 620;
@@ -157,11 +157,16 @@ export function createStage(context: BaseAudioContext, loops: Loops, takes: Read
   const musicAir = filter("lowpass", CLEAR, 0.4, score);
   const musicSet = filter("highpass", 420, 0.6, filter("lowpass", 2600, 0.6, musicAir));
 
-  const echoSend = gain(0);
-  const cave = context.createConvolver();
-  cave.buffer = bufferOf(loops.cave);
-  echoSend.connect(cave);
-  cave.connect(air);
+  const echoOf = (samples: Loops["cave"]) => {
+    const send = gain(0);
+    const room = context.createConvolver();
+    room.buffer = bufferOf(samples);
+    send.connect(room);
+    room.connect(air);
+    return send;
+  };
+  const echoSend = echoOf(loops.cave);
+  const cavernSend = echoOf(loops.cavern);
 
   /** Dieselbe Schleife, rechts um die Hälfte versetzt: klingt so weit wie zwei und kostet nur eine. */
   const wide = (samples: Samples) => {
@@ -259,6 +264,7 @@ export function createStage(context: BaseAudioContext, loops: Loops, takes: Read
       else {
         level.connect(busOf[rankOf(name)]);
         level.connect(echoSend);
+        level.connect(cavernSend);
       }
       let sounding = plans.length;
       const sources = plans.flatMap((plan) => {
@@ -305,7 +311,7 @@ export function createStage(context: BaseAudioContext, loops: Loops, takes: Read
         },
       };
     },
-    surround({ isSubmerged, waves: near, wavesSide: side, wind: strength, enclosed }, { flow, rumble, calm }) {
+    surround({ isSubmerged, waves: near, wavesSide: side, wind: strength, enclosed, cavern }, { flow, rumble, calm }) {
       const pace = isSubmerged === wasSubmerged ? DRIFT : DIVE;
       if (isSubmerged !== wasSubmerged) for (const { frequency } of [air, musicAir]) glide(frequency, isSubmerged ? MUFFLED : CLEAR, DIVE);
       wasSubmerged = isSubmerged;
@@ -314,7 +320,9 @@ export function createStage(context: BaseAudioContext, loops: Loops, takes: Read
       glide(wind.gain, strength * calm, pace);
       glide(whistle.gain, LEVELS.whistle * calm * strength ** 3, DRIFT);
       glide(depths.gain, isSubmerged ? LEVELS.deep * calm : 0, pace);
-      glide(echoSend.gain, enclosed * LEVELS.echo, DRIFT);
+      glide(echoSend.gain, enclosed * (1 - cavern) * LEVELS.echo, DRIFT);
+      // Unter Wasser trägt der Fels den Ton weiter, leise und dumpf, denn auch der Hall geht durch `air`.
+      glide(cavernSend.gain, cavern * (isSubmerged ? LEVELS.cavernUnder : LEVELS.cavern), DRIFT);
       glide(flowing.gain, flow * LEVELS.flow, DRIFT);
       glide(rumbling.gain, rumble * LEVELS.rumble, DRIFT);
     },
