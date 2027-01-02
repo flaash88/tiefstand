@@ -1,8 +1,9 @@
-import { STEP_SECONDS, type AimDirection, type FigureAction, type GameContent, type GameState, type ItemId, type PlayerId, type PlayerPose, type PlayerState, type Vec2, type WeaponDef, type WornClothes, type WorldView } from "../../contracts";
-import { weaponInHand } from "../../core/fighter";
-import { weaponOf } from "../../core/pieces";
+import { STEP_SECONDS, type AimDirection, type FigureAction, type GameContent, type GameState, type ItemId, type PlayerId, type PlayerPose, type PlayerState, type Vec2, type WeaponDef, type WorldView } from "../../contracts";
+import { weaponInHand, worksWithTool } from "../../core/fighter";
+import { bestPiece, countOf } from "../../core/inventory";
+import { toolOf, weaponOf } from "../../core/pieces";
 import { fittingOf, harpoonOf } from "../../core/striking";
-import { GAZES, type Guise } from "../figureLook";
+import { GAZES, pieceKey, type Guise } from "../figureLook";
 
 /** So lange sieht sie nach einem Treffer getroffen aus. */
 export const HURT_SECONDS = 0.18;
@@ -40,12 +41,17 @@ export interface Facts {
   readonly ropes?: { readonly moving: boolean; readonly wall: boolean; readonly share: number } | null;
   /** Sie schiebt gerade einen Stein vor sich her. */
   readonly pushes?: boolean;
+  /** Gerade saust ihr Werkzeug herab. */
+  readonly swings?: boolean;
 }
 
 export interface FigureNow {
+  /** Ihre Waffe, sonst, womit sie gerade arbeitet. */
   readonly holds?: ItemId;
   /** Bossstück an der Waffe in der Hand. */
   readonly fitted?: ItemId;
+  /** Beschlag und Zeichen an dem Stück in der Hand. */
+  readonly piece?: Guise["piece"];
   /** Geht der Haltung vor. `share`: So viel davon ist vorbei, 0 bis 1. */
   readonly act: { readonly look: FigureAction; readonly share: number } | null;
 }
@@ -75,18 +81,29 @@ export function ropesOf({ tick }: Pick<GameState, "tick">, world: Pick<WorldView
   return { moving, wall: world.isSolid(column, Math.floor(position.y - 0.5)), share: turns - Math.floor(turns) };
 }
 
-/** Was hat die Figur in der Hand, und was tut sie damit? */
-export function figureOf(content: GameContent, player: PlayerState, facts: Facts): FigureNow {
-  const weapon = !player.blackout && player.pose !== "swim" ? weaponInHand(content, player) : null;
-  const fitting = weapon && fittingOf(content, player, weapon.id);
-  return { ...doingOf(content, player, weapon, facts), ...(fitting && { fitted: fitting.id }) };
+/** Womit sie ohne Waffe arbeitet: was sie zum Hinstellen gewählt hat, sonst ihr Werkzeug. */
+function thingOf(content: GameContent, { inventory, selectedPlaceable: chosen }: PlayerState): ItemId | undefined {
+  return chosen !== null && countOf(inventory, chosen) > 0 ? chosen : toolOf(content, inventory)?.item;
 }
 
-function doingOf(content: GameContent, player: PlayerState, weapon: WeaponDef | null, { hurtSeconds, sinceCatch, isHarpoonOut, hasCaught = false, placed, raising, ropes, pushes = false }: Facts): FigureNow {
+/** Was hat die Figur in der Hand, und was tut sie damit? */
+export function figureOf(content: GameContent, player: PlayerState, facts: Facts): FigureNow {
+  const isFree = !player.blackout && player.pose !== "swim";
+  const weapon = isFree ? weaponInHand(content, player) : null;
+  // Im Hieb ist das Werkzeug schon zu sehen, es fliegt als eigenes Bild.
+  const thing = isFree && worksWithTool(player) && !facts.swings ? thingOf(content, player) : undefined;
+  const inHand = weapon?.id ?? thing;
+  const fitting = weapon && fittingOf(content, player, weapon.id);
+  const piece = inHand === undefined ? undefined : bestPiece(player.inventory, inHand);
+  return { ...doingOf(content, player, weapon, thing, facts), ...(fitting && { fitted: fitting.id }), ...(piece && { piece }) };
+}
+
+function doingOf(content: GameContent, player: PlayerState, weapon: WeaponDef | null, thing: ItemId | undefined, { hurtSeconds, sinceCatch, isHarpoonOut, hasCaught = false, placed, raising, ropes, pushes = false }: Facts): FigureNow {
   const { fighter, pose, blackout } = player;
   const isFree = !blackout && pose !== "swim";
   const isShooter = weapon?.light.kind === "shot";
-  const holds = weapon && !(isShooter && isHarpoonOut) ? { holds: weapon.id } : {};
+  const inHand = weapon && !(isShooter && isHarpoonOut) ? weapon.id : thing;
+  const holds = inHand === undefined ? {} : { holds: inHand };
   const action = fighter?.action ?? null;
 
   // Der Wurf dauert im Zustand, bis die Harpune zurück ist. Zu sehen ist er nur am Anfang.
@@ -162,7 +179,7 @@ const KEEPS: ReadonlySet<FigureAction["kind"]> = new Set<FigureAction["kind"]>([
 export function guiseOf(now: FigureNow, situation: { readonly breathless: boolean; readonly backward: boolean; readonly pose: PlayerPose }): Guise {
   const guise = plainGuiseOf(now, situation);
   const isShown = guise.holds !== undefined || guise.action?.kind === "attack";
-  return now.fitted !== undefined && isShown ? { ...guise, fitted: now.fitted } : guise;
+  return isShown ? { ...guise, ...(now.fitted !== undefined && { fitted: now.fitted }), ...(now.piece && { piece: now.piece }) } : guise;
 }
 
 function plainGuiseOf({ holds, act }: FigureNow, { breathless, backward, pose }: { readonly breathless: boolean; readonly backward: boolean; readonly pose: PlayerPose }): Guise {
@@ -173,8 +190,16 @@ function plainGuiseOf({ holds, act }: FigureNow, { breathless, backward, pose }:
   return { action, ...(KEEPS.has(action.kind) && holds !== undefined && { holds }) };
 }
 
+/** Ändert sich, sobald `likelyGuises` bei gleicher Kleidung und Tasche etwas anderes liefert. */
+export function gearKey(content: GameContent, player: PlayerState): string {
+  const { melee, ranged, gadget } = player.fighter?.equipment ?? { melee: null, ranged: null, gadget: null };
+  const thing = thingOf(content, player);
+  const pieces = [melee, ranged, thing].map((id) => id && pieceKey(bestPiece(player.inventory, id)));
+  return [melee, melee && fittingOf(content, player, melee)?.id, ranged, gadget, thing, ...pieces].join();
+}
+
 /** Alles, was mit dieser Ausrüstung und Kleidung gleich vorkommen kann, das Wichtigste zuerst. So ist es gemalt, bevor es jemand braucht. */
-export function likelyGuises(content: GameContent, player: PlayerState, wears?: WornClothes): readonly { readonly pose: PlayerPose; readonly guise: Guise }[] {
+export function likelyGuises(content: GameContent, player: PlayerState, clothes: Pick<Guise, "wears" | "bag"> = {}): readonly { readonly pose: PlayerPose; readonly guise: Guise }[] {
   const { items } = content;
   const { fighter } = player;
   if (!fighter) return [];
@@ -184,7 +209,8 @@ export function likelyGuises(content: GameContent, player: PlayerState, wears?: 
   const now = (pose: PlayerPose, act: FigureAction | null, holds?: ItemId, backward = false) => {
     const weapon = act?.kind === "attack" ? act.weapon : holds;
     const fitted = weapon === undefined ? undefined : fittingOf(content, player, weapon)?.id;
-    return { pose, guise: guiseOf({ ...(holds !== undefined && { holds }), ...(fitted !== undefined && { fitted }), act: act && { look: act, share: 0 } }, { ...calm, backward, pose }) };
+    const piece = weapon === undefined ? undefined : bestPiece(player.inventory, weapon);
+    return { pose, guise: guiseOf({ ...(holds !== undefined && { holds }), ...(fitted !== undefined && { fitted }), ...(piece && { piece }), act: act && { look: act, share: 0 } }, { ...calm, backward, pose }) };
   };
   const attacks = (aim: AimDirection) =>
     defs.flatMap(({ id: weapon, light, heavy: strong }) =>
@@ -202,7 +228,8 @@ export function likelyGuises(content: GameContent, player: PlayerState, wears?: 
   const use = items.flatMap((item) => (item.id === gadget && item.kind === "gadget" ? [item.use.kind] : []))[0];
   const pours = (aim: AimDirection) =>
     gadget === null || use !== "pour" ? [] : (["windup", "recover"] as const).flatMap((phase) => (["idle", "run"] as const).map((pose) => now(pose, { kind: "pour", gadget, phase, aim })));
-  const hands = [undefined, ...defs.map(({ id }) => id)];
+  const thing = thingOf(content, player);
+  const hands = [undefined, ...(thing === undefined ? [] : [thing]), ...defs.map(({ id }) => id)];
   const onLand = [
     ...hands.flatMap((holds) => [
       ...(["idle", "run", "jump", "fall"] as const).map((pose) => now(pose, null, holds)),
@@ -217,11 +244,11 @@ export function likelyGuises(content: GameContent, player: PlayerState, wears?: 
     ...(use === "clamp" ? hands.flatMap((holds) => [true, false].flatMap((moving) => [true, false].map((wall) => now("climb", { kind: "rope", moving, wall }, holds)))) : []),
     ...(["up", "down"] as const).flatMap((aim) => [...attacks(aim), ...pours(aim)]),
   ];
-  if (!wears) return onLand;
-  // Ohne Kleidung ist Schwimmen schon gemalt, und nass sähe gleich aus.
+  if (!clothes.wears && !clothes.bag) return onLand;
+  // Ohne beides ist Schwimmen schon gemalt, und nass sähe gleich aus.
   return [
-    ...onLand.map(({ pose, guise }) => ({ pose, guise: { ...guise, wears } })),
-    ...hands.flatMap((holds) => (["idle", "run", "jump", "fall", "climb"] as const).map((pose) => ({ pose, guise: { ...now(pose, null, holds).guise, wears, soaked: true } }))),
-    ...[undefined, ...GAZES].map((gaze) => ({ pose: "swim" as const, guise: { ...(gaze && { gaze }), wears } })),
+    ...onLand.map(({ pose, guise }) => ({ pose, guise: { ...guise, ...clothes } })),
+    ...hands.flatMap((holds) => (["idle", "run", "jump", "fall", "climb"] as const).map((pose) => ({ pose, guise: { ...now(pose, null, holds).guise, ...clothes, soaked: true } }))),
+    ...[undefined, ...GAZES].map((gaze) => ({ pose: "swim" as const, guise: { ...(gaze && { gaze }), ...clothes } })),
   ];
 }

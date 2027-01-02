@@ -37,7 +37,8 @@ const AHEAD = 1;
 const KEPT = 6;
 /** Weiter weg als alles, was im Bild sein kann, in Feldern. */
 const OUT_OF_VIEW = 1000;
-const SIDES = ["back", "front"] as const;
+const SIDES = ["back", "front", "shade"] as const;
+const DEPTH_OF = { back: DEPTH.back, front: DEPTH.terrain, shade: DEPTH.shade } as const satisfies Record<Side, number>;
 type Side = (typeof SIDES)[number];
 /** Texturen eines Blocks und wo darin sie beginnen. */
 type Picture = Readonly<Record<Side, { readonly key: string; readonly x: number; readonly y: number; readonly height: number } | null>>;
@@ -127,7 +128,7 @@ export class Landscape {
           addTexture(scene.textures, key, cut.image);
           return { key, x: cut.x, y: cut.y, height: cut.image.height };
         };
-        return { back: add("back"), front: add("front") };
+        return { back: add("back"), front: add("front"), shade: add("shade") };
       },
       drop: (picture) => {
         for (const side of SIDES) if (picture[side]) scene.textures.remove(picture[side].key);
@@ -198,7 +199,7 @@ export class Landscape {
       for (const phase of ["now", "after"] as const) {
         const terrain = this.terrains[phase]?.terrain;
         if (!terrain) this.blocks.forget(phase);
-        else for (const { index, column, row } of near) this.blocks.want(index, phase, patchAt(terrain, column, row));
+        else for (const { index, column, row } of near) this.blocks.want(index, phase, { ...patchAt(terrain, column, row), takesShade: this.stage.hasVeil });
       }
       const kept = new Set(Array.from(blocksIn(area, world, KEPT), ({ index }) => index));
       this.blocks.keep((index) => kept.has(index));
@@ -244,7 +245,7 @@ export class Landscape {
           visible.add(name);
           let image = this.blockImages.get(name);
           if (!image) {
-            image = this.stage.put(this.scene.add.image(0, 0, key).setOrigin(0, 0), side === "back" ? DEPTH.back : DEPTH.terrain);
+            image = this.stage.put(this.scene.add.image(0, 0, key).setOrigin(0, 0), DEPTH_OF[side]);
             this.blockImages.set(name, image);
           }
           if (image.texture.key !== key) image.setTexture(key);

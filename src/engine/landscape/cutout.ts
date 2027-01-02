@@ -12,6 +12,8 @@ export interface Cutout {
 export interface CutBlock {
   readonly back: Cutout | null;
   readonly front: Cutout | null;
+  /** `null`: Hier ist nichts dunkel. */
+  readonly shade: Cutout | null;
 }
 
 /** `null`, wenn gar nichts zu sehen ist. */
@@ -46,10 +48,10 @@ export function cutRows(image: PixelImage): Cutout | null {
   return { image: crop(image, 0, cut.y, image.width, cut.image.height), x: 0, y: cut.y, isOpaque: false };
 }
 
-export function cutBlock({ back, front }: TerrainBlock): CutBlock {
+export function cutBlock({ back, front, shade }: TerrainBlock): CutBlock {
   const cut = front && cutOut(front);
   const hidesAll = cut?.isOpaque && cut.image.width === front?.width && cut.image.height === front.height;
-  return { back: back && !hidesAll ? cutOut(back) : null, front: cut };
+  return { back: back && !hidesAll ? cutOut(back) : null, front: cut, shade: shade ? cutOut(shade) : null };
 }
 
 function crop({ width, data }: PixelImage, left: number, top: number, cutWidth: number, cutHeight: number): PixelImage {

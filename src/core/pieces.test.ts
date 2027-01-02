@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { PieceState } from "../contracts";
 import { weaponInHand } from "./fighter";
-import { bonusOf } from "./pieces";
+import { bonusOf, toolOf } from "./pieces";
 import { fight, stranded } from "./testCombat";
 import { bagOf, forgeContent, smithy } from "./testForge";
 import { valuesOf } from "./values";
@@ -26,6 +26,14 @@ describe("Was ein Stück mehr kann", () => {
     expect(bonusOf(content, "hook", undefined)).toBeNull();
     expect(bonusOf(content, "hook", { upgrades: 1 })).toMatchObject({ damageFactor: 1.25, reach: 1 });
     expect(bonusOf(content, "hook", { upgrades: 2, isFine: true })?.damageFactor).toBeCloseTo(1.25 * 1.2 * 1.1);
+  });
+
+  it("arbeitet mit dem härtesten Werkzeug und davon mit dem besten Stück", () => {
+    const content = forgeContent();
+    const steel = { ...content, items: [...content.items, { id: "steel-pickaxe", kind: "tool", miningPower: 9 } as const] };
+    expect(toolOf(content, bagOf({ item: "bucket", count: 1 }))).toBeNull();
+    expect(toolOf(content, bagOf({ item: "pickaxe", count: 1 }, { item: "pickaxe", count: 1, piece: { upgrades: 1 } }))).toEqual({ item: "pickaxe", piece: { upgrades: 1 } });
+    expect(toolOf(steel, bagOf({ item: "pickaxe", count: 1, piece: { upgrades: 1 } }, { item: "steel-pickaxe", count: 1 }))).toEqual({ item: "steel-pickaxe" });
   });
 
   it("trifft mit dem verbesserten Haken fester und ein Feld weiter", () => {

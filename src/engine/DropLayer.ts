@@ -1,8 +1,9 @@
 import * as Phaser from "phaser";
-import { TILE_SIZE, type ArtProvider, type DropId, type DropState, type ItemId, type PlayerId } from "../contracts";
+import { TILE_SIZE, type ArtProvider, type DropId, type DropState, type PlayerId, type SlotStack } from "../contracts";
 import type { GameSession } from "../core/soloSession";
 import { drawGlow } from "./bundlePicture";
 import { DEPTH } from "./depth";
+import { pieceKey } from "./figureLook";
 import type { Stage } from "./Stage";
 import { addTexture } from "./textures";
 
@@ -46,11 +47,10 @@ export class DropLayer {
     private readonly art: Pick<ArtProvider, "drawLoot">,
     private readonly snap: (value: number) => number,
   ) {
-    const stop = session.events.on("dropCollected", ({ drop, item, player }) => {
+    const stop = session.events.on("dropCollected", ({ drop, player }) => {
       const [front] = this.shown.get(drop)?.images ?? [];
-      const texture = front && this.textureOf(item);
-      if (!front || !texture) return;
-      const image = this.stage.put(scene.add.image(front.x, front.y, texture).setOrigin(0.5, 1), DEPTH.particles);
+      if (!front) return;
+      const image = this.stage.put(scene.add.image(front.x, front.y, front.texture.key).setOrigin(0.5, 1), DEPTH.particles);
       this.flights.push({ image, to: player, from: { x: front.x, y: front.y }, seconds: 0 });
     });
     scene.events.once(Phaser.Scenes.Events.SHUTDOWN, stop);
@@ -101,7 +101,7 @@ export class DropLayer {
     const before = this.shown.get(id);
     const size = pileSize(stack.count);
     if (before?.images.length === size) return before;
-    const texture = this.textureOf(stack.item);
+    const texture = this.textureOf(stack);
     if (!texture) return null;
     this.remove(id);
     const { add } = this.scene;
@@ -121,12 +121,12 @@ export class DropLayer {
     this.shown.delete(id);
   }
 
-  private textureOf(id: ItemId): string | null {
+  private textureOf({ item: id, piece }: SlotStack): string | null {
     const { textures } = this.scene;
-    const key = `drop-${id}`;
+    const key = `drop-${id}-${pieceKey(piece)}`;
     if (textures.exists(key)) return key;
     const item = this.session.content.items.find((candidate) => candidate.id === id);
-    const picture = item && this.art.drawLoot?.(item);
+    const picture = item && this.art.drawLoot?.(item, piece);
     if (!picture) return null;
     addTexture(textures, key, picture);
     if (!textures.exists(GLOW)) addTexture(textures, GLOW, drawGlow());

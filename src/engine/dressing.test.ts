@@ -7,7 +7,15 @@ const JACKET: Outfit = { ...NOTHING, chest: "jacket" };
 
 describe("Kleidung im Bild", () => {
   it("kommt vom Kern, Platz für Platz", () => {
-    expect(createDressing().of("a", { ...NOTHING, head: "cap", feet: "boots", air: "pouch" }, "dry", 0)).toEqual({ wears: { head: "cap", chest: null, legs: null, feet: "boots" } });
+    expect(createDressing().of("a", { ...NOTHING, head: "cap", feet: "boots", air: "pouch" }, "dry", 0)).toEqual({ wears: { head: "cap", chest: null, legs: null, feet: "boots", light: null } });
+  });
+
+  it("zeigt auch die Laterne am Gürtel und die Tasche am Rücken, und beides wird nass", () => {
+    const dressing = createDressing();
+    expect(dressing.of("a", { ...NOTHING, light: "lamp" }, "dry", 0).wears).toMatchObject({ light: "lamp" });
+    expect(dressing.of("a", NOTHING, "dry", 1, "sack")).toEqual({ bag: "sack" });
+    expect(dressing.of("a", NOTHING, "swims", 2, "sack")).toEqual({ bag: "sack" });
+    expect(dressing.of("a", NOTHING, "dry", 3, "sack")).toEqual({ bag: "sack", soaked: true });
   });
 
   it("ändert ohne Kleidung nichts am Bild, auch nass nicht", () => {
@@ -50,7 +58,7 @@ describe("Kleidung im Bild", () => {
     const dressing = createDressing();
     dressing.of("a", JACKET, "swims", 0);
     expect(dressing.of("b", JACKET, "dry", 1).soaked).toBeUndefined();
-    expect(dressing.of("a", { ...JACKET, head: "cap" }, "dry", 1)).toEqual({ wears: { head: "cap", chest: "jacket", legs: null, feet: null }, soaked: true });
+    expect(dressing.of("a", { ...JACKET, head: "cap" }, "dry", 1)).toEqual({ wears: { head: "cap", chest: "jacket", legs: null, feet: null, light: null }, soaked: true });
   });
 
   it("meldet nur dann etwas Neues, wenn sich etwas ändert", () => {
@@ -58,5 +66,6 @@ describe("Kleidung im Bild", () => {
     const first = dressing.of("a", JACKET, "dry", 0).wears;
     expect(dressing.of("a", { ...JACKET }, "dry", 1).wears).toBe(first);
     expect(dressing.of("a", { ...JACKET, legs: "trousers" }, "dry", 2).wears).not.toBe(first);
+    expect(dressing.of("a", { ...JACKET, light: "lamp" }, "dry", 3).wears).toMatchObject({ light: "lamp" });
   });
 });

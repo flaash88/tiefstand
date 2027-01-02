@@ -15,35 +15,3 @@ export function drawGlow(): PixelImage {
   }
   return { width: size, height: size, data };
 }
-
-/** Griff links, Kopf rechts. `h`: Holz, `m`: Metall, `l`: Licht darauf, `o`: Umriss. */
-const PICKAXE = [
-  "..........oo.....",
-  ".........ollo....",
-  "..........ollo...",
-  "...........omlo..",
-  "............omlo.",
-  ".oooooooooooomlo.",
-  "ohhhhhhhhhhhhmmmo",
-  "ohhhhhhhhhhhhmmmo",
-  ".oooooooooooomlo.",
-  "............omlo.",
-  "...........omlo..",
-  "..........ollo...",
-  ".........ollo....",
-  "..........oo.....",
-];
-const COLORS: Readonly<Record<string, readonly [number, number, number]>> = { o: [0x1d, 0x1a, 0x22], h: [0xa8, 0x74, 0x42], m: [0x9a, 0xa6, 0xac], l: [0xe2, 0xe8, 0xe6] };
-
-/** Die Spitzhacke im Schwung, der Stiel waagrecht. */
-export function drawPickaxe(): PixelImage {
-  const width = PICKAXE[0]?.length ?? 0;
-  const data = new Uint8ClampedArray(width * PICKAXE.length * 4);
-  for (const [y, row] of PICKAXE.entries()) {
-    for (const [x, key] of [...row].entries()) {
-      const color = COLORS[key];
-      if (color) data.set([...color, 255], (y * width + x) * 4);
-    }
-  }
-  return { width, height: PICKAXE.length, data };
-}
