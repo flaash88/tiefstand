@@ -1,4 +1,5 @@
 import { TILE_SIZE, type MapFile, type Vec2 } from "../../contracts";
+import { clearOfFlotsam } from "../things/flotsam";
 import { clamp, noise } from "./pixels";
 
 /** Ausschnitt der Karte, wie ihn das Spiel zeigen würde. */
@@ -102,7 +103,7 @@ export class Relief implements Ground, Site {
   tile(column: number, row: number): string | null {
     if (row < 0) return null;
     const sign = this.map.rows[row]?.[column];
-    return sign === undefined ? "rock" : (this.map.legend[sign] ?? null);
+    return sign === undefined ? "rock" : clearOfFlotsam(this.map.legend[sign] ?? null);
   }
 
   /** Alle Felder im Bild, dazu ein Rand, aus dem Pflanzen hereinragen dürfen. */

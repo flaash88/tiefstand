@@ -2,6 +2,7 @@ import hollows from "../../../content/karten/kalkhoehlen.json";
 import riff from "../../../content/karten/riff.json";
 import { TILE_SIZE, type TileId } from "../../contracts";
 import { clamp } from "../stilprobe/pixels";
+import { clearOfFlotsam } from "../things/flotsam";
 import { caveShare, VEIN } from "./cave";
 
 /** Was sich aus der Karte ablesen lässt: Alles, was vor der Welt liegt, muss wissen, wo Fels ist und wo Luft. */
@@ -13,13 +14,13 @@ const LOWER: Readonly<Record<string, TileId>> = hollows.legend;
 const TILES: readonly (readonly (TileId | null)[])[] = Array.from({ length: Math.max(riff.rows.length, hollows.y + hollows.rows.length) }, (_, row) =>
   Array.from(riff.rows[Math.min(row, riff.rows.length - 1)] ?? "", (above, column) => {
     const below = hollows.rows[row - hollows.y]?.[column - hollows.x];
-    return (below === undefined ? LEGEND[above] : LOWER[below]) ?? null;
+    return clearOfFlotsam((below === undefined ? LEGEND[above] : LOWER[below]) ?? null);
   }),
 );
 export const COLUMNS = TILES[0]?.length ?? 0;
 export const ROWS = TILES.length;
 
-/** Was auf einem Feld der Karte steht, wie sie am Anfang ist. */
+/** Was auf einem Feld der Karte steht, wie sie am Anfang ist. Treibgut zählt nicht, es ist kein Gelände. */
 export const tileAt = (column: number, row: number): TileId | null => TILES[row]?.[column] ?? null;
 
 const OPEN: ReadonlySet<TileId | null> = new Set([null, "ladder", "algae"]);

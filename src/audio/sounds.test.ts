@@ -86,6 +86,16 @@ describe("Klänge", () => {
     }
   });
 
+  it("Blech scheppert: heller als Holz, aber kürzer als Kalkspat", () => {
+    expect(["wood", "metal", "cloth"].map((what) => materialOf(`flotsam-${what}`))).toEqual(["wood", "metal", "plant"]);
+    for (const act of ["hit", "break"] as const) {
+      const [tin, wood, spar] = (["metal", "wood", "crystal"] as const).map((material) => whole(`${act}-${material}`)) as [Samples, Samples, Samples];
+      expect(share(tin, 400), `${act}-metal`).toBeLessThan(share(wood, 400) * 0.85);
+      const ringing = (samples: Samples) => energy(samples.subarray(Math.round(0.1 * RATE))) / energy(samples);
+      expect(ringing(tin), `${act}-metal`).toBeLessThan(ringing(spar));
+    }
+  });
+
   describe("Kampf", () => {
     const loudness = (name: SoundName) => Math.sqrt(energy(whole(name)));
     /** Was zugleich klingt, addiert sich nach Leistung. */
@@ -228,7 +238,7 @@ describe("Klänge", () => {
       const peak = peakOf(samples);
       return samples.findIndex((value) => Math.abs(value) > peak * 0.5) / RATE;
     };
-    for (const material of ["stone", "coral", "wood", "plant", "crystal"] as const) {
+    for (const material of ["stone", "coral", "wood", "plant", "crystal", "metal"] as const) {
       const [step, hit] = [`step-${material}`, `hit-${material}`] as const;
       const loudness = (name: SoundName) => Math.sqrt(energy(whole(name))) * levelOf(name);
       expect(loudness(step)).toBeLessThan(loudness(hit) * 0.71);
@@ -238,7 +248,7 @@ describe("Klänge", () => {
   });
 
   it("ein brechendes Feld ist lauter als ein Schlag, ein Schlag lauter als ein Schritt", () => {
-    for (const material of ["stone", "coral", "wood", "plant", "crystal"] as const) {
+    for (const material of ["stone", "coral", "wood", "plant", "crystal", "metal"] as const) {
       expect(levelOf(`break-${material}`)).toBeGreaterThan(levelOf(`hit-${material}`));
       expect(levelOf(`hit-${material}`)).toBeGreaterThan(levelOf(`step-${material}`));
     }
