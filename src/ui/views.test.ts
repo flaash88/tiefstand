@@ -2,10 +2,10 @@ import { describe, expect, it } from "vitest";
 import { houseBenches } from "./testBenches";
 import { IDLE_INPUT, type GameContent, type GameState, type InputFrame, type PlayerFocus, type PlayerState, type ProgressState, type RecipeDef, type SluiceObject, type Vec2 } from "../contracts";
 import { createSoloSession } from "../core/soloSession";
-import { loadContent } from "../engine/content";
+import { loadContent, loadWorld } from "../engine/content";
 import { testContent, testMap, testTuning } from "../core/testContent";
 import texts from "../../content/texte/oberflaeche.json";
-import { airView, callingRadio, clockText, dialogView, isBeside, levelView, loweringChanges, miningRefusal, miningView, ownPlayer, questViews, radioLog, recipeView, sluiceView, timesCraftable } from "./views";
+import { airView, callingRadio, clockText, dialogView, isBeside, levelAt, levelView, loweringChanges, miningRefusal, miningView, ownPlayer, questViews, radioLog, recipeView, sluiceView, timesCraftable } from "./views";
 
 /** Oben Erz, für das es Werkzeug braucht, darunter Fels. */
 const map = testMap(["....", "....", "oooo", "####"], { x: 1, y: 1 }, 1);
@@ -80,6 +80,11 @@ describe("Pegel", () => {
     const lowering = { sluice: "s", fromY: 1, toY: 3, elapsedSeconds: 1, durationSeconds: 2 };
     const sunk = { ...session, world: session.world, state: { ...session.state, water: { surfaceY: 2, lowering, pools: [] } } };
     expect(levelView(sunk, player())).toMatchObject({ meters: 2, surface: 0.5, highestSurface: 0.25, sinking: true });
+  });
+  it("zählt weiter ab dem ersten Abschnitt, auch wenn darunter Höhlen dazukommen", () => {
+    const joined = loadWorld().map;
+    expect([joined.startSurfaceY, joined.rows.length + (joined.y ?? 0) > (joined.sections?.[0]?.rows.length ?? 0)]).toEqual([11, true]);
+    expect(levelAt({ map: joined }, joined.startSurfaceY)).toBe(28);
   });
 
   it("zeigt, wie tief die eigenen Bündel liegen, fremde nicht", () => {

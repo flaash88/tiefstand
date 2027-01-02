@@ -42,6 +42,11 @@ const MOVES: Readonly<Record<string, Move>> = {
 
 const isUnder = ({ node }: { readonly node: HTMLElement }) => node.matches(":hover");
 const isAtPlace = (id: SectionId): id is AtPlace => id.startsWith("at:");
+/** Wo man ein Zwischenteil selbst macht. */
+const madeText = (recipe: RecipeDef) => {
+  const place = benchFor(recipe);
+  return place === null ? texts.where.madeByHand : texts.where.made.replace("{place}", placeText(place).name);
+};
 const sectionName = (id: SectionId) => (isAtPlace(id) ? placeText(id.slice(3)).name : texts.desk.sections[id]);
 const sectionSign = (id: SectionId, color: typeof DULL | typeof IVORY, className = "sign") => (isAtPlace(id) ? art(drawWorkplace(id.slice(3)), `${className} place`) : art(drawSign(id, color), className));
 
@@ -364,10 +369,6 @@ export function createCraftPage(game: GameHandle, { tooltip, search, hotbar, mem
 
   /** Was man schon hat und nur einmal braucht: nur noch, woraus es ist. */
   const madeOf = (item: ItemId, need: number) => el("li", "", icon(item), el("div", "", el("strong", "", itemName(content, item))), el("b", "", String(need)));
-  const madeText = (recipe: RecipeDef) => {
-    const bench = benchFor(recipe);
-    return bench === null ? texts.where.madeByHand : texts.where.made.replace("{place}", placeText(bench).name);
-  };
   /** Fehlt etwas, steht darunter, wo es zuletzt lag, oder ein Klick führt zu seinem Rezept. Liegt genug da, woher es kommt. */
   const costOf = ({ item, need, have }: CostView, way: ItemId | null) => {
     const own = ownPlayer(game);

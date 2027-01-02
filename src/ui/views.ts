@@ -86,7 +86,7 @@ export const clockText = (minuteOfDay: number) => {
 };
 
 export interface LevelView {
-  /** Wasserstand über dem tiefsten Punkt der Karte, in Metern. Ein Feld ist ein Meter. */
+  /** Wasserstand, siehe `levelAt`. */
   readonly meters: number;
   /** Lage auf der Messlatte: 0 ist oben, 1 unten. */
   readonly surface: number;
@@ -99,10 +99,16 @@ export interface LevelView {
   readonly clock: string;
 }
 
+/** Der Pegel zählt ab dem Grund des ersten Abschnitts. Kommt darunter neuer Grund dazu, bleibt jede Zahl, wie sie war. Ein Feld ist ein Meter. */
+export function levelAt({ map }: Pick<GameContent, "map">, surfaceY: number): number {
+  const { rows, y = 0 } = map.sections?.[0] ?? map;
+  return y + rows.length - surfaceY;
+}
+
 export function levelView({ state, content, world }: GameHandle, player: PlayerState): LevelView {
   const onStaff = (y: number) => Math.min(1, Math.max(0, y / world.height));
   return {
-    meters: world.height - state.water.surfaceY,
+    meters: levelAt(content, state.water.surfaceY),
     surface: onStaff(state.water.surfaceY),
     highestSurface: onStaff(content.map.startSurfaceY),
     player: onStaff(player.position.y),
@@ -239,7 +245,7 @@ export interface SluiceView {
 }
 
 export function sluiceView(game: Pick<GameHandle, "content" | "state" | "world" | "localPlayer">, sluice: SluiceObject): SluiceView {
-  const { content, state, world, localPlayer } = game;
+  const { content, state, localPlayer } = game;
   const { openedSluices, repairedSluices, sluiceConsents } = state.progress;
   const { inventory } = ownPlayer(game);
   const cost = sluice.repairCost.map(({ item, count }) => ({
@@ -257,7 +263,7 @@ export function sluiceView(game: Pick<GameHandle, "content" | "state" | "world" 
     status,
     cost,
     canRepair: cost.every(({ need, have }) => have >= need),
-    meters: { from: world.height - state.water.surfaceY, to: world.height - sluice.lowersToY },
+    meters: { from: levelAt(content, state.water.surfaceY), to: levelAt(content, sluice.lowersToY) },
     agreed: agreed.length,
     needed: state.players.filter(({ presence }) => presence !== "gone").length,
   };

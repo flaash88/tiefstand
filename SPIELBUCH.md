@@ -207,6 +207,7 @@ Wetter kündigt sich an: Möwen fliegen tiefer, Rosa holt die Wäsche herein, da
 - **Eddas Kreidestrich:** Wer eine Schleuse zum ersten Mal berührt hat, sieht am Fels einen feinen Strich, wo das Wasser danach steht. Auch auf der Karte lässt er sich einblenden, neben den früheren Wasserständen.
 - **Nur, wo man schon war.** Unentdecktes und Geheimes verrät der Strich nie. Bei der letzten Schleuse gibt es keinen.
 - **Man sieht den Strich, nicht die Folgen.** Was dort strandet oder verloren geht, sagt er nicht.
+- **Der Pegel zählt Meter über dem Grund des Riffs.** Was später darunter dazukommt, ändert keine Zahl. Sinkt das Meer tiefer, steht ein Minus davor.
 - **Am Fels ist die Kreide dicht, über offenem Wasser nur gestrichelt.** Auf der Karte ist hell schraffiert, was danach trocken liegt. Links am Pegel steht eine zweite Marke für das Meer, denn in Mulden bleibt das Wasser höher stehen.
 - **Abschaltbar.** Wer sich überraschen lassen will, wischt ihn weg: mit X an der Schleuse oder auf der Karte. Ein Schalter gilt für beides.
 

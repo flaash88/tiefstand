@@ -43,7 +43,7 @@ export function factNodes({ rows, against, traits }: Facts): readonly HTMLElemen
   ];
 }
 
-export const itemArt = (content: GameContent, id: ItemId, className = "picture", piece?: PieceState) => sizedArt(drawItem(itemDef(content, id), piece), className);
+export const itemArt = (content: GameContent, id: ItemId, className = "picture", made?: PieceState) => sizedArt(drawItem(itemDef(content, id), made), className);
 
 /** Klein, mit Bild und einem Wort. Mit `open` ein Knopf. */
 export function piece(image: PixelImage, text: string, open?: () => void): HTMLElement {
