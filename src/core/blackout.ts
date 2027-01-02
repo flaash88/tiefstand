@@ -5,6 +5,7 @@ import { lossesOf, rested } from "./fighter";
 import { EPSILON } from "./geometry";
 import { wakingPlace } from "./resting";
 import { emit, findPlayer, updatePlayer, type Step } from "./step";
+import { endWork } from "./workEnd";
 
 /** So lange wird das Bild dunkel, siehe SPIELBUCH.md, Abschnitt 4. */
 const BLACKOUT_SECONDS = 1;
@@ -19,6 +20,7 @@ export function blackOut(step: Step, id: PlayerId, cause: Blackout["cause"]): vo
     ...(player.fighter && { fighter: { ...player.fighter, action: null, queued: null, shove: null } }),
   });
   breakOffDialog(step, id);
+  endWork(step, id, "hurt");
   emit(step, "playerBlackedOut", { player: id, cause });
 }
 

@@ -453,6 +453,14 @@
     "arrows": { "left": "←", "right": "→", "up": "↑", "down": "↓" }
   },
   "learned": { "one": "Neues Rezept", "more": "Neue Rezepte" },
+  "kept": {
+    "title": "Die Tasche war zu voll",
+    "chest": "Das steht jetzt in einer Truhe am Hafen.",
+    "chests": "Das steht jetzt in Truhen am Hafen.",
+    "both": "Das steht jetzt in Truhen am Hafen. Was nicht hineinging, liegt, wo du aufwachst.",
+    "ground": "Das liegt jetzt dort, wo du aufwachst.",
+    "more": "und {count} weitere Dinge"
+  },
   "prompt": {
     "key": "E"
   },

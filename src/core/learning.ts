@@ -70,13 +70,13 @@ export function learnRecipes(step: Step): void {
 export const copyBlueprint = (step: Step, player: PlayerId, object: ObjectId): void =>
   teach(step, player, open(step.content, step.state).filter(({ way }) => way.by === "blueprint" && way.object === object));
 
-/** Trägt still nach, was man nach dem heutigen Stand schon kann: am Anfang einer Welt und beim Laden. Da zählt auch, was in Truhen liegt, dasteht oder verbaut ist. */
+/** Trägt still nach, was man nach dem heutigen Stand schon kann: am Anfang einer Welt und beim Laden. Da zählt auch, was in Truhen oder am Boden liegt, dasteht oder verbaut ist. */
 export function withKnownRecipes(content: GameContent, state: GameState): GameState {
-  const { players, placed = [], tileChanges } = state;
+  const { players, placed = [], drops = [], tileChanges } = state;
   // Was das sinkende Meer vertrocknen lässt, steht auch unter den Änderungen, aber ohne Tag. Gebaut hat es niemand.
   const dried = new Set(content.tiles.map(({ whenDry }) => whenDry));
   const built = new Set(tileChanges.flatMap(({ tile, day }) => (tile === null || (day === undefined && dried.has(tile)) ? [] : [tile])));
-  const there = new Set<ItemId>(placed.map(({ item }) => item));
+  const there = new Set<ItemId>([...placed.map(({ item }) => item), ...drops.map(({ stack }) => stack.item)]);
   for (const item of content.items) if (item.kind === "placeable" && [item.places, item.mirrored].some((tile) => tile !== undefined && built.has(tile))) there.add(item.id);
   // Eine offene Tür ist eine andere Kachel. Abgebaut gibt sie dasselbe.
   for (const { id, mining } of content.tiles) if (built.has(id)) for (const { item } of mining?.drops ?? []) there.add(item);

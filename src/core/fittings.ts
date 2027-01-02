@@ -10,6 +10,7 @@ import { canReachTo } from "./sight";
 import { emit, findPlayer, type Step } from "./step";
 import { nearbyStorage, type NearbyStorage } from "./storage";
 import { holdsStranded } from "./stranded";
+import { isStepAimed } from "./tiltSteps";
 import { changeTiles } from "./water";
 import type { World } from "./world";
 
@@ -85,6 +86,11 @@ export function nearbyUsable(content: GameContent, state: GameState, world: Worl
   if (storage?.isAimed) return { ...none, storage };
   if (bench?.isAimed) return { ...none, bench };
   if (fitting?.isAimed) return { ...none, fitting };
+  // Rastplatz und gekippter Steg kommen dran, wenn sonst nichts zu benutzen ist.
+  const place = nearbyRestPlace(content, state, world, player);
+  const aim = player.control.lastInput.aim ?? null;
+  if (aim && place && Math.floor(aim.x) === place.x && Math.floor(aim.y) === place.y) return none;
+  if (isStepAimed(content, state, player)) return none;
   const far = Infinity;
   const [toObject, toFitting, toStorage, toBench] = [object ? middleDistance(player, object, content.tuning.player) : far, fitting?.distance ?? far, storage?.distance ?? far, bench?.distance ?? far];
   const nearest = Math.min(toObject, toFitting, toStorage, toBench);
@@ -96,7 +102,6 @@ export function nearbyUsable(content: GameContent, state: GameState, world: Worl
   const pickup = isObject ? nearestObject(content, state, world, player, "pickup") : null;
   if (pickup) return { ...none, object: pickup };
   // Ein Rastplatz gleich neben der Truhe oder etwas zum Ansehen soll erreichbar bleiben, auch ohne Maus.
-  const place = nearbyRestPlace(content, state, world, player);
   if (place && middleDistance(player, place, content.tuning.player) < nearest) return none;
   if (isObject) return { ...none, object };
   return toStorage === nearest ? { ...none, storage } : { ...none, bench };

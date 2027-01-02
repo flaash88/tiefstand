@@ -1,6 +1,6 @@
 import type { ItemStack, ItemPlace } from "./inventory";
 import type { PlacedId } from "./placed";
-import type { ItemId, ObjectId, RecipeId, StationId } from "./world";
+import type { ItemId, ObjectId, RecipeId, StationId, Vec2 } from "./world";
 
 /** Werkplätze, gelernte Rezepte, Handwerk und Aufwerten nach SPIELBUCH.md, Abschnitt 9 und 11. */
 
@@ -30,6 +30,8 @@ export interface BenchDef {
   readonly width: number;
   /** Ausbau am selben Platz: zuerst der Preis für Stufe 2, dann der für Stufe 3. Leer: Es bleibt bei einer Stufe. */
   readonly upgrades: readonly { readonly cost: readonly ItemStack[] }[];
+  /** Steht er im Hafen, gilt er nicht am ausgebauten Rastplatz mit, etwa die Esse. */
+  readonly needsFire?: boolean;
 }
 
 /** Ein Werkplatz, an dem die Figur gerade craften kann. Stehen zwei gleiche in der Nähe, zählt der mit der höheren Stufe. */
@@ -39,6 +41,8 @@ export interface StationInReach {
   readonly level: number;
   /** `null`: Er steht fest im Haus oder zählt über einen ausgebauten Rastplatz mit. */
   readonly placed: PlacedId | null;
+  /** Nur bei `placed: null`: der nächste dieser Art, der in Reichweite steht, aber nicht so weit ausgebaut ist. Ihn kann man hier ausbauen. */
+  readonly standing?: { readonly placed: PlacedId; readonly level: number };
 }
 
 // ---- Rezepte lernen: Teil von content/rezepte.json ----
@@ -115,7 +119,7 @@ export interface ForgeTuning {
   readonly heatSeconds: number;
   /** So lange hält die Glut von ganz heiß bis kalt. */
   readonly coolSeconds: number;
-  /** Von einem richtigen Moment bis zum nächsten. */
+  /** Von einem richtigen Moment bis zum nächsten: So lange wandert die helle Stelle. Wer einen verpasst, wartet etwas länger auf den nächsten. */
   readonly beatSeconds: number;
   /** So weit davor und danach sitzt ein Schlag noch. */
   readonly windowSeconds: number;
@@ -142,6 +146,10 @@ export interface HandiworkState {
   readonly kind: HandiworkKind;
   readonly work: WorkTarget;
   readonly placed: PlacedId;
+  /** Hier steht die Figur dabei, auf dieser Höhe der Welt von links. Sie geht von selbst hin, erst dann wird das Eisen heiß. */
+  readonly standX?: number;
+  /** Hier stand sie, als sie anfing. Von dort zählen die Truhen bis zum letzten Schlag, sonst fehlte am Amboss, was eben noch da war. */
+  readonly from?: Vec2;
   /**
    * `heating`: liegt im Feuer, bis es ganz heiß ist, Schläge gehen nicht. `working`: liegt auf dem Amboss und kühlt ab. Bei 0 kommt es von selbst
    * zurück ins Feuer, die Schläge bis dahin bleiben.

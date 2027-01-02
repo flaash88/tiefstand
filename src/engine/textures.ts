@@ -18,6 +18,23 @@ export function addTexture(textures: Phaser.Textures.TextureManager, key: string
   textures.addCanvas(key, canvas);
 }
 
+/** Ein Bild, das sich laufend ändert. Alle sind so groß wie das erste. */
+export class LiveTexture {
+  private readonly context: CanvasRenderingContext2D;
+  private readonly texture: Phaser.Textures.CanvasTexture | null;
+
+  constructor(textures: Phaser.Textures.TextureManager, readonly key: string, { width, height }: PixelImage) {
+    const [canvas, context] = createCanvas(width, height);
+    this.context = context;
+    this.texture = textures.addCanvas(key, canvas);
+  }
+
+  paint(image: PixelImage): void {
+    this.context.putImageData(toImageData(image), 0, 0);
+    this.texture?.refresh();
+  }
+}
+
 /** Gleich große Bilder nebeneinander in einer Textur. Das erste ist Bild 0. */
 export function addSheet(textures: Phaser.Textures.TextureManager, key: string, images: readonly PixelImage[]): void {
   const [width, height] = [images[0]?.width ?? 1, images[0]?.height ?? 1];

@@ -6,7 +6,7 @@ import type { CommandFailure, GameCommand } from "./game";
 import type { DropId, ItemPlace, ItemStack, ItemTarget } from "./inventory";
 import type { Blackout, PlayerPresence } from "./player";
 import type { PlacedId } from "./placed";
-import type { BundleId } from "./save";
+import type { BundleId, KeptItems } from "./save";
 import type { QuestStatus } from "./story";
 import type { ClockState } from "./time";
 import type { BasinLevel } from "./water";
@@ -172,6 +172,8 @@ export interface GameEventMap {
   storageOpened: ByPlayer & { storage: PlacedId };
   itemsStored: ByPlayer & { storage: PlacedId; items: readonly ItemStack[] };
   itemsTaken: ByPlayer & { storage: PlacedId; items: readonly ItemStack[] };
+  /** Gleich nach dem Laden, wenn nicht mehr alles in die Tasche passte. Kommt je Stand nur einmal. */
+  itemsKept: KeptItems;
   /** Die Figur ruht sich aus und wacht künftig hier auf. */
   restPlaceUsed: ByPlayer & { restPlace: PlacedId };
   stationBuilt: ByPlayer & { station: StationId };

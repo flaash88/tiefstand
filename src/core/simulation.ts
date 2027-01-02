@@ -34,7 +34,7 @@ import { gadgetPreview } from "./gadgets";
 import { collectGifts } from "./gifts";
 import { aimedObject, isInHarbor, spawnPoint } from "./objects";
 import { createPlayer, stepPlayer } from "./players";
-import { findPlayer, type Step } from "./step";
+import { emit, findPlayer, type Step } from "./step";
 import { advanceStory } from "./story";
 import { isThreatened } from "./stranded";
 import { nearbyRestPlace } from "./resting";
@@ -43,7 +43,7 @@ import { strand } from "./strandings";
 import { moveIn } from "./reunion";
 import { advanceProjectiles } from "./projectiles";
 import { advanceWater } from "./water";
-import { nearbyStep, tipSteps } from "./tiltSteps";
+import { isStepAimed, nearbyStep, tipSteps } from "./tiltSteps";
 import { raiseWedges } from "./wedge";
 import { advanceWheels, fillNewBasins } from "./wheels";
 import { createWorld, type World } from "./world";
@@ -75,6 +75,14 @@ export interface Simulation {
 }
 
 const NO_FOCUS: PlayerFocus = { targetTile: null, miningProgress: 0, nearbyObject: null, aimedObject: null, inHarbor: false };
+
+/** Nach dem Laden steht vielleicht etwas am Hafen, das vorher in der Tasche war. */
+function tellKept(step: Step): void {
+  const { kept, ...state } = step.state;
+  if (!kept) return;
+  step.state = state;
+  emit(step, "itemsKept", kept);
+}
 
 /** Was ein Befehl bringt, kann der nächste schon verbrauchen. Gelernt ist es trotzdem. */
 function obeyAndLearn(step: Step, command: PlayerCommand): void {
@@ -115,7 +123,8 @@ export function createSimulation(content: GameContent): Simulation {
         stations: stationsInReach(content, state, player),
         nearbyStep: nearby || fitting || storage || bench ? null : (nearbyStep(content, state, player)?.id ?? null),
         pushes: pushedBy(content, state, world, player)?.id ?? null,
-        nearbyRestPlace: nearbyRestPlace(content, state, world, player)?.id ?? null,
+        // Zeigt man auf den Steg, nimmt E den. Dann soll auch dort stehen, was geschieht.
+        nearbyRestPlace: isStepAimed(content, state, player) ? null : (nearbyRestPlace(content, state, world, player)?.id ?? null),
         sleepsUntil: nearby && nearby.kind !== "bed" ? null : sleepsUntil(content, state, player, nearby !== null),
         isThreatened: isThreatened(state, id),
         boss: bossFocus({ content, worldOf, events: [] }, state, player),
@@ -169,6 +178,7 @@ export function createSimulation(content: GameContent): Simulation {
 
     step(before, { inputs, commands }) {
       const step: Step = { content, worldOf, events: [], state: unpack(content, before) };
+      tellKept(step);
       for (const command of commands) obeyAndLearn(step, command);
 
       const inputOf = new Map(inputs.map(({ player, input }) => [player, input]));
