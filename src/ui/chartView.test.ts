@@ -96,7 +96,7 @@ describe("Was auf der Karte steht", () => {
 
   it("zeigt den heutigen Wasserstand zuerst und dann die früheren mit ihrem Tag", () => {
     const water = { ...session.state.water, surfaceY: 31, former: [{ surfaceY: 11, day: 1 }, { surfaceY: 20, day: 3 }] };
-    expect(levelLines({ state: { ...session.state, water }, world: session.world }).map(({ name, level }) => [name, level])).toEqual([["Heute", "8,0 m"], ["Tag 3", "19,0 m"], ["Tag 1", "28,0 m"]]);
+    expect(levelLines({ state: { ...session.state, water }, content }).map(({ name, level }) => [name, level])).toEqual([["Heute", "8,0 m"], ["Tag 3", "19,0 m"], ["Tag 1", "28,0 m"]]);
   });
 
   it("trifft das nähere von zwei Zeichen und daneben keines", () => {

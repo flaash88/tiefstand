@@ -3,7 +3,7 @@ import type { ChartState, GameHandle, MapSign, MapSignKind, QuestId, TilePos, Ve
 import texts from "../../content/texte/oberflaeche.json";
 import { INK_BLOCK } from "./chartInk";
 import { overlaps, type Box } from "./place";
-import { metersText } from "./views";
+import { levelAt, metersText } from "./views";
 
 /** Bildpunkte je Feld, von weit weg bis ganz nah. Immer ganze, sonst wird die Tinte unruhig. */
 export const ZOOMS = [3, 4, 6, 8, 12] as const;
@@ -163,8 +163,8 @@ export interface LevelLine {
 }
 
 /** Der heutige Wasserstand zuerst, dann die früheren, der jüngste davon oben. */
-export function levelLines({ state: { water }, world }: Pick<GameHandle, "state" | "world">): readonly LevelLine[] {
-  const level = (surfaceY: number) => metersText(world.height - surfaceY);
+export function levelLines({ state: { water }, content }: Pick<GameHandle, "state" | "content">): readonly LevelLine[] {
+  const level = (surfaceY: number) => metersText(levelAt(content, surfaceY));
   return [
     { surfaceY: water.surfaceY, name: texts.chart.today, level: level(water.surfaceY), isNow: true },
     ...(water.former ?? []).toReversed().map(({ surfaceY, day }) => ({ surfaceY, name: texts.chart.day.replace("{day}", String(day)), level: level(surfaceY), isNow: false })),
