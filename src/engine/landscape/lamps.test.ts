@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { testContent, testMap } from "../../core/testContent";
 import { testGame } from "../../core/testGame";
-import { drawLampLight, lampsIn, shareOf, spreadLamp } from "./lamps";
+import { brightnessAt, carriedShare, drawLampLight, lampsIn, shareOf, spreadLamp } from "./lamps";
 
 const worldOf = (rows: readonly string[]) => testGame(testContent({ ...testMap(rows, { x: 0, y: 0 }, 100), legend: { "#": "rock", L: "lamp", D: "door", T: "door-top", O: "door-open", P: "door-open-top" } })).world();
 const whole = { left: 0, top: 0, right: 20, bottom: 10 };
@@ -75,5 +75,22 @@ describe("Licht einer Laterne", () => {
     const world = worldOf(["....#....", "..L.#.L..", "....#...."]);
     const lights = lampsIn(world, whole).map((lamp) => spreadLamp(world, lamp));
     expect(lights.map((light) => shareOf(light, lights))).toEqual([1, 1]);
+  });
+});
+
+describe("Licht an der Figur neben anderem Licht", () => {
+  it("nimmt sich neben einer Laterne zurück, damit es nicht greller wird", () => {
+    const world = worldOf(["..L................."]);
+    const lights = lampsIn(world, whole).map((lamp) => spreadLamp(world, lamp));
+    const at = (x: number) => carriedShare(lights.reduce((sum, light) => sum + brightnessAt(light, x, 0.5), 0), 0);
+    expect(at(2.5)).toBe(0);
+    expect(at(4.5)).toBeGreaterThan(0);
+    expect(at(4.5)).toBeLessThan(at(5.5));
+    expect(at(15.5)).toBe(1);
+  });
+
+  it("teilen sich zwei Figuren, die beisammenstehen", () => {
+    expect(carriedShare(0, 1)).toBe(0.5);
+    expect(carriedShare(0, 0)).toBe(1);
   });
 });

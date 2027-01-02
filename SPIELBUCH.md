@@ -623,6 +623,7 @@ Jedes gibt es je Figur einmal, es geht nie verloren und verbraucht sich nicht. *
 - **Tür:** zwei Felder hoch, steht auf festem Boden. E oder Rechtsklick öffnet und schließt sie. Zu hält sie Gegner, Wasser und Licht auf, offen nur das Wasser. Solange jemand darin steht, geht sie nicht zu.
 - **Geländer** braucht festen Boden, man geht davor vorbei. Wer den Boden unter Tür oder Geländer abbaut, bekommt beides mit zurück.
 - **Laterne:** leuchtet 8 Felder weit, um Ecken weniger, durch Wände nicht. Nachts und in Höhlen zählt sie am meisten. Stehen mehrere beisammen, wird es weiter hell, aber nicht greller.
+- **Licht am Körper** geht mit der Figur mit, im Wasser wie an Land, und hält ebenso an Wänden. Es kommt von dem, was man angezogen hat, in der Tasche leuchtet nichts. Zählt mehreres, gilt das Weiteste. Neben einer Laterne nimmt es sich zurück. Im Koop leuchtet jede Figur für alle.
 - **Wegzeichen** zeigt beim Setzen dorthin, wohin die Figur schaut. E dreht es um ein Viertel. Mit der Maus muss man darauf zeigen, sonst böte jedes am Weg seine Taste an.
 - **Werkplätze** stellt man auf wie eine Truhe: im Trockenen, auf festem Boden, mit Vorschau.
 
