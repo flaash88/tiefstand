@@ -104,6 +104,55 @@ describe("Ein Stand aus der Zeit vor den Fächern", () => {
   });
 });
 
+describe("Was beim Laden in den Hafen kam", () => {
+  const counts = { chalk: 23, pickaxe: 1 };
+  /** Lässt den geladenen Stand weiterlaufen und hört zu. */
+  const play = (content: GameContent, state: GameState) => {
+    const g = testGame(content, ["solo"]);
+    g.patch(state);
+    g.step();
+    g.step();
+    return g;
+  };
+
+  it("meldet der erste Schritt danach, genau einmal", () => {
+    const content = withBag(3);
+    const state = reload(content, { inventory: { counts } });
+    const [chest] = chests(state);
+    const g = play(content, state);
+    expect(chests(state)).toHaveLength(1);
+    expect(g.heard("itemsKept")).toEqual([{ storages: [chest?.id], drops: [], items: [{ item: "chalk", count: 13 }] }]);
+    expect(g.state().kept).toBeUndefined();
+  });
+
+  it("geht auch nicht verloren, wenn der Stand vorher noch einmal gespeichert und geladen wird", () => {
+    const content = withBag(3);
+    const state = reload(content, { inventory: { counts } });
+    const again = readSave(writeSave(state, ""), content);
+    expect(again).toMatchObject({ state: { kept: state.kept } });
+    expect(state.kept?.items).toEqual([{ item: "chalk", count: 13 }]);
+  });
+
+  it("nennt auch, was in eine alte Truhe kam oder am Boden liegt", () => {
+    const shelf: StorageState = { id: "t", kind: "storage", item: "chest", x: 0, y: 2, inventory: { counts: {}, slots: [null, null, null] } };
+    const state = reload(withBag(1, 3, [{ ...harbor, width: 1 }]), { inventory: { counts } }, { placed: [shelf] });
+    expect(state.kept).toEqual({ storages: ["t"], drops: state.drops?.map(({ id }) => id), items: [{ item: "chalk", count: 23 }] });
+    expect(state.drops).toHaveLength(1);
+  });
+
+  it("sagt nichts, wenn alles in die Tasche passt", () => {
+    const content = withBag(9);
+    const state = reload(content, { inventory: { counts } });
+    expect(state.kept).toBeUndefined();
+    expect(play(content, state).heard("itemsKept")).toEqual([]);
+  });
+
+  it("vergisst dabei Dinge, die es nicht mehr gibt", () => {
+    const state = reload(withBag(9), {}, { kept: { storages: ["t"], drops: [], items: [s("gone", 2)] } });
+    expect(state.kept).toBeUndefined();
+  });
+});
+
 describe("Wenn sich die Inhalte ändern", () => {
   const slots = [s("chalk", 5, { isStarred: true }), null, s("ladder", 5), s("jacket", 1, { piece: { isFine: true } }), s("ore", 2)];
   const inventory = { counts: { chalk: 5, ladder: 5, jacket: 1, ore: 2 }, slots, aside: [] };

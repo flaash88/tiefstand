@@ -1,5 +1,5 @@
 /** Passt Taschen, Truhen und Getragenes eines geladenen Stands an die heutigen Inhalte an. Was nicht mehr hineinpasst, steht am Hafen. */
-import type { FixtureDef, GameContent, GameState, InventoryState, ItemId, PlayerState, SlotStack, StorageState, WornSlot, WornState } from "../contracts";
+import type { FixtureDef, GameContent, GameState, InventoryState, ItemId, ItemStack, KeptItems, PlayerState, SlotStack, StorageState, WornSlot, WornState } from "../contracts";
 import { bagSize, emptyStorage, heaps, isImportant, onto, putIn, shelved, stackLimit, storageSize } from "./bag";
 import { withBag } from "./carrying";
 import { formerlyWorn, slotOf } from "./clothes";
@@ -25,7 +25,23 @@ export function fitBags(content: GameContent, state: GameState, world: World, lo
   });
   const fitted = state.players.map((player, index) => fitPlayer(content, player, index === 0 ? [...loose, ...important].filter(isKnown) : [], isKnown));
   const next = { ...state, ...(placed && { placed }), players: fitted.map(({ player }) => player) };
-  return keepAtHarbor(content, next, world, fitted.flatMap(({ left }) => left));
+  const left = fitted.flatMap(({ left: over }) => over);
+  return withNote(next, keepAtHarbor(content, next, world, left), left, isKnown);
+}
+
+const withIds = (known: readonly string[] = [], more: readonly { readonly id: string }[]): readonly string[] => [...new Set([...known, ...more.map(({ id }) => id)])];
+
+/** Merkt sich, was wohin kam, bis es jemand erfährt. Davor kann der Stand noch einmal gespeichert und geladen werden. */
+function withNote(before: GameState, after: GameState, left: readonly SlotStack[], isKnown: (stack: ItemStack) => boolean): GameState {
+  const { kept: known, ...state } = after;
+  const counts = new Map<ItemId, number>();
+  for (const { item, count } of [...(known?.items ?? []).filter(isKnown), ...left]) counts.set(item, (counts.get(item) ?? 0) + count);
+  if (counts.size === 0) return state;
+  const shelves = new Map((before.placed ?? []).map((thing) => [thing.id, thing.kind === "storage" ? thing.inventory : null]));
+  const filled = (state.placed ?? []).filter((thing) => thing.kind === "storage" && thing.inventory !== shelves.get(thing.id));
+  const lying = (state.drops ?? []).slice(before.drops?.length ?? 0);
+  const kept: KeptItems = { storages: withIds(known?.storages, filled), drops: withIds(known?.drops, lying), items: [...counts].map(([item, count]) => ({ item, count })) };
+  return { ...state, kept };
 }
 
 /** Eine Truhe behält alles, auch wenn es mehr Fächer braucht als heute erlaubt. Nur Wichtiges kommt heraus, das gehört zur Figur. */
