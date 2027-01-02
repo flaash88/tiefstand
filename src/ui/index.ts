@@ -524,7 +524,7 @@ export const mountUi: MountUi = (root, game, saves, display, sound, locate, worl
     const isUnder = player.maxAirSeconds - player.airSeconds > UNDER_SECONDS;
     const inTheWay = [isUnder ? breath.box() : null, ...hints.boxes()];
     rest = restView(game, player, focus);
-    if (isSideOpen() || player.handiwork || dialogView(game) || performance.now() - wokeAt < WAKING_MS) prompt.update(null);
+    if (isSideOpen() || player.handiwork || smithing.isAdmiring(player) || dialogView(game) || performance.now() - wokeAt < WAKING_MS) prompt.update(null);
     else if (rest) prompt.update({ object: rest.at, label: rest.label, other: rest.other?.label ?? null, isAimed }, inTheWay);
     else prompt.update(nearby && label !== null ? { object: nearby, isPerson: objects.get(nearby.id)?.kind === "voice", label, isAimed } : null, inTheWay);
   };

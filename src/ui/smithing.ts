@@ -36,6 +36,8 @@ export interface Smithing {
   strike(): void;
   /** Esc hört auf, R legt es noch einmal ins Feuer. Liefert, ob die Taste vergeben ist. */
   handleKey(event: Pick<KeyboardEvent, "code" | "repeat">): boolean;
+  /** Gerade gehört der Blick dem fertigen Stück. Geht man weg, ist das vorbei. */
+  isAdmiring(player: PlayerState): boolean;
   update(player: PlayerState, isBusy: boolean): void;
   destroy(): void;
 }
@@ -88,6 +90,7 @@ export function createSmithing(game: GameHandle, say: (text: string) => void, lo
     events.on("workStopped", ({ player, reason }) => player === localPlayer && reason !== "left" && say(words.stopped[reason])),
   ];
 
+  const isGone = (player: PlayerState, { from }: Done) => Math.abs(player.position.x - from) > LEFT;
   const place = (target: HTMLElement, player: PlayerState) => {
     const { height } = content.tuning.player;
     const { x, y, tile } = figureOnScreen(locate, player, height);
@@ -108,6 +111,7 @@ export function createSmithing(game: GameHandle, say: (text: string) => void, lo
       if (!repeat && code === "KeyR" && handiwork.phase === "working") game.dispatch({ type: "heatWork" });
       return true;
     },
+    isAdmiring: (player) => done !== null && !isGone(player, done),
     update(player, isBusy) {
       const { handiwork } = player;
       if (handiwork) before = pieceUnder(content, game.state, player, handiwork.work);
@@ -125,7 +129,7 @@ export function createSmithing(game: GameHandle, say: (text: string) => void, lo
       // Erst taucht es ins Wasser, dann hebt sie es hoch. Wer vorher weggeht, sieht es gleich.
       const since = done ? now() - done.since : 0;
       if (done && since > SHOWN_AFTER + ADMIRED) done = null;
-      const isShown = done !== null && !isBusy && !handiwork && (since >= SHOWN_AFTER || Math.abs(player.position.x - done.from) > LEFT);
+      const isShown = done !== null && !isBusy && !handiwork && (since >= SHOWN_AFTER || isGone(player, done));
       const wasShown = !result.classList.contains("hidden");
       result.classList.toggle("hidden", !isShown);
       if (!done || !isShown) return;
