@@ -20,8 +20,11 @@ export interface Size {
   readonly height: number;
 }
 
-/** `screen`: Größe des großen Bilds. `corner`: Ecke des Ausschnitts in Bildpunkten der Welt, auf Bildpunkte des großen Bilds gerundet. */
-export function smallPictureOf(screen: Size, corner: { readonly x: number; readonly y: number }, zoom: number): SmallPicture {
+/**
+ * `screen`: Größe des großen Bilds. `corner`: Ecke des Ausschnitts in Bildpunkten der Welt, auf Bildpunkte des großen Bilds gerundet.
+ * `usualZoom`: die kleinste Vergrößerung. Danach richtet sich die Größe, damit es beim Heranrücken nicht in jedem Bild neu entsteht.
+ */
+export function smallPictureOf(screen: Size, corner: { readonly x: number; readonly y: number }, zoom: number, usualZoom = zoom): SmallPicture {
   const along = (start: number) => {
     const shown = Math.round(start * zoom);
     const first = Math.floor(shown / zoom);
@@ -33,8 +36,8 @@ export function smallPictureOf(screen: Size, corner: { readonly x: number; reado
     x: x.first,
     y: y.first,
     // Am Rand schaut meist noch ein angeschnittener Bildpunkt herein.
-    width: Math.ceil(screen.width / zoom) + 1,
-    height: Math.ceil(screen.height / zoom) + 1,
+    width: Math.ceil(screen.width / usualZoom) + 1,
+    height: Math.ceil(screen.height / usualZoom) + 1,
     shift: { x: x.shift, y: y.shift },
   };
 }
