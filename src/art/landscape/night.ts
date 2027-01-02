@@ -138,12 +138,13 @@ export const JELLY_TOP = 19 * TILE_SIZE;
 
 /** Sterne im Wasser, dicht unter der Oberfläche. Nur in offenem Wasser, sonst funkelte der Fels. */
 function stars(canvas: Canvas, shore: number): void {
+  const cave = caves();
   for (let i = 0; i < 460; i++) {
     const x = Math.floor(hash(i, shore, 801) * WIDTH);
     const down = Math.floor(hash(i, shore, 802) ** 2 * 62) + 3;
     const y = shore + down;
     const isFree = [-1, 0, 1].every((step) => isOpen(Math.floor(x / TILE_SIZE) + step, Math.floor(y / TILE_SIZE)));
-    if (!isFree) continue;
+    if (!isFree || cave(x, y) > 0.5) continue;
     const strength = 1 - down / 90;
     // Wellen ziehen jeden Stern in die Breite.
     const reach = down < 14 ? 2 + (i % 3) : i % 5 === 0 ? 1 : 0;

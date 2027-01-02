@@ -4,13 +4,14 @@ import { createWorld } from "../../core/world";
 import { loadContent } from "../../engine/content";
 import { patchAt, readTerrain } from "../../engine/landscape/terrain";
 import { art } from "../index";
-import { CAVE_STONE, VEIN } from "./cave";
+import { CAVE_STONE, caveShare, VEIN } from "./cave";
 import { landscape } from "./index";
+import { caves, isOpen } from "./map";
 import { luminance, Scene, share, type Tide } from "./testScene";
 
 vi.setConfig({ testTimeout: 60_000 });
 
-/** Eine Probehöhle unter dem Riff: ein Schacht, ein Gang, der nach dem Absenken trocken liegt, und darunter einer, der nass bleibt. */
+/** Eine Probehöhle unter dem Riff: ein Schacht, ein Gang, der nach dem Absenken trocken liegt, und darunter einer, der nass bleibt und ins Meer führt. */
 const { VEINS } = vi.hoisted(() => ({ VEINS: [[45, 31], [52, 25], [60, 31], [48, 38]] as const }));
 vi.mock("../../../content/kacheln.json", async (original) => {
   const { default: file } = await original<{ readonly default: { readonly tiles: readonly object[] } }>();
@@ -19,9 +20,9 @@ vi.mock("../../../content/kacheln.json", async (original) => {
 });
 vi.mock("../../../content/karten/riff.json", async (original) => {
   const { default: file } = await original<{ readonly default: { readonly legend: object; readonly rows: readonly string[] } }>();
-  const isHollow = (x: number, y: number) => (y >= 23 && y <= 30 && x >= 40 && x <= 42) || (y >= 26 && y <= 30 && x >= 40 && x <= 62) || (y >= 31 && y <= 37 && x >= 54 && x <= 56) || (y >= 34 && y <= 37 && x >= 44 && x <= 56);
+  const isHollow = (x: number, y: number) => (y >= 23 && y <= 30 && x >= 40 && x <= 42) || (y >= 26 && y <= 30 && x >= 40 && x <= 62) || (y >= 31 && y <= 37 && x >= 54 && x <= 56) || (y >= 34 && y <= 37 && x >= 44 && x <= 56) || (y === 34 && x >= 7 && x <= 44);
   const isNear = (x: number, y: number) => [-3, -2, -1, 0, 1, 2, 3].some((dy) => [-3, -2, -1, 0, 1, 2, 3].some((dx) => isHollow(x + dx, y + dy)));
-  const rows = file.rows.map((row, y) => [...row].map((sign, x) => (y < 23 ? sign : isHollow(x, y) ? "." : VEINS.some(([vx, vy]) => vx === x && vy === y) ? "V" : y > 23 && isNear(x, y) ? "S" : x > 30 && x < 72 && y > 23 ? "#" : sign)).join(""));
+  const rows = file.rows.map((row, y) => [...row].map((sign, x) => (y < 23 || (x < 30 && sign === ".") ? sign : isHollow(x, y) ? "." : VEINS.some(([vx, vy]) => vx === x && vy === y) ? "V" : y > 23 && isNear(x, y) ? "S" : x > 30 && x < 72 && y > 23 ? "#" : sign)).join(""));
   return { default: { ...file, legend: { ...file.legend, S: "cave-stone", V: "calcite-vein" }, rows } };
 });
 
@@ -115,6 +116,20 @@ describe.each(TIDES)("Kalkhöhlen, %s", (tide) => {
     }
   });
 
+  it("Absprungkanten sind hell, und auf flachem Boden fehlt die Kante nirgends lange", () => {
+    for (const minute of [720, 1380]) {
+      const treads = new Scene(tide, minute, { x: 40 * 16, y: 28 * 16, width: 23 * 16, height: 64 }).treads().filter(({ row }) => row === 31);
+      expect(treads.length).toBeGreaterThan(200);
+      expect(middle(treads.filter(({ brink }) => brink === 1).map(({ contrast }) => contrast)), `um ${minute / 60} Uhr`).toBeGreaterThan(3);
+      let [longest, run, last] = [0, 0, -2];
+      for (const { x, contrast } of treads) {
+        run = contrast >= 2 ? 0 : x === last + 1 ? run + 1 : 1;
+        [longest, last] = [Math.max(longest, run), x];
+      }
+      expect(longest, `um ${minute / 60} Uhr`).toBeLessThanOrEqual(64);
+    }
+  });
+
   it("nachts wird es drinnen nicht dunkler als mittags", () => {
     const view = { x: 46 * 16, y: 27 * 16, width: 160, height: 60 };
     const [noon, night] = [720, 1380].map((minute) => {
@@ -125,7 +140,89 @@ describe.each(TIDES)("Kalkhöhlen, %s", (tide) => {
   });
 });
 
+/** Derselbe Block mit anderen Feldern, in Karten-Koordinaten. */
+function withTiles(patch: TerrainPatch, tileAt: (column: number, row: number, tile: string | null) => string | null): TerrainPatch {
+  const span = Math.sqrt(patch.tiles.length);
+  const border = (span - BLOCK_TILES) / 2;
+  return { ...patch, tiles: patch.tiles.map((tile, i) => tileAt(patch.column - border + (i % span), patch.row - border + Math.floor(i / span), tile)) };
+}
+/** Eine Halle, ringsum nur Höhlenfels, sechs Felder hoch. */
+const hall = (columns: number, rows: number) => columns >= 40 && columns < 56 && rows >= 25 && rows < 31;
+
 describe("Kalkhöhlen", () => {
+  it("die Probehöhle liegt nach dem Absenken wirklich trocken", () => {
+    const scene = new Scene("trocken", 720, { x: 640, y: 400, width: 16, height: 16 });
+    for (let column = 40; column <= 62; column++) for (let row = 26; row <= 30; row++) expect(scene.isWet(column, row), `${column},${row}`).toBe(false);
+  });
+
+  it("Himmel, Nebel, Sterne und Dunst bleiben draußen", () => {
+    const inCave = caves();
+    for (const { id, offsetY } of landscape.layers.filter(({ inFront }) => inFront)) {
+      const { data, width, height } = landscape.drawLayer(id);
+      const top = (id === "glints-dry" || id === "mist-dry" ? 31 : map.startSurfaceY) * TILE_SIZE + offsetY;
+      let most = 0;
+      for (let y = Math.max(0, 24 * TILE_SIZE - top); y < height; y++) {
+        for (let x = 40 * TILE_SIZE; x < Math.min(width, 63 * TILE_SIZE); x++) {
+          const [column, row] = [Math.floor(x / TILE_SIZE), Math.floor((y + top) / TILE_SIZE)];
+          if (isOpen(column, row) && inCave(x, y + top) > 0.9) most = Math.max(most, data[(y * width + x) * 4 + 3] ?? 0);
+        }
+      }
+      expect(most, `Ebene ${id}`).toBeLessThan(24);
+    }
+  });
+
+  it("am Rand franst kein Rifffels hinein, auch nicht an einer Leiter", () => {
+    const patch = withTiles(patchAt(TERRAIN.trocken, 5, 3), (x, y) => (x === 44 && y < 31 ? "ladder" : hall(x, y) ? null : CAVE_STONE));
+    const { front } = paint(patch);
+    if (!front) throw new Error("Es fehlt der Fels");
+    // Der äußerste Bildpunkt unter der Decke ist im Höhlenfels immer hell. Rifffels ist dort fast schwarz.
+    const edge: number[] = [];
+    for (let x = 0; x < SIZE; x++) {
+      if (x >= 4 * TILE_SIZE - 8 && x < 5 * TILE_SIZE + 8) continue;
+      for (let y = 2 * TILE_SIZE; y > 0; y--) {
+        const at = (y * SIZE + x) * 4;
+        if (front.data[at + 3] !== 255) continue;
+        edge.push(luminance([front.data[at] ?? 0, front.data[at + 1] ?? 0, front.data[at + 2] ?? 0]));
+        break;
+      }
+    }
+    expect(edge.length).toBeGreaterThan(80);
+    expect(Math.min(...edge)).toBeGreaterThan(0.05);
+  });
+
+  it("ein Stück gewöhnlicher Kalk in der Halle ändert an Wand und Dunkel fast nichts", () => {
+    const tileAt = (x: number, y: number) => (x === 48 && y === 28 ? "limestone" : x > 45 && x < 49 && y === 31 ? "limestone" : hall(x, y) ? null : CAVE_STONE);
+    for (let x = 40; x < 56; x++) for (let y = 25; y < 31; y++) expect(caveShare(tileAt, x, y), `${x},${y}`).toBeGreaterThan(0.7);
+    // Ein Gang darüber bleibt, wie er ist, im Fels wie im Kalk.
+    for (const stone of ["rock", "limestone"]) expect(caveShare((x, y) => (y >= 18 && y < 21 ? null : y < 24 ? stone : tileAt(x, y)), 48, 19), `Gang in ${stone}`).toBe(0);
+  });
+
+  it("unter Brettern und Riffblöcken hängen keine Tropfsteine, unter dünnem Fels hängen sie ganz", () => {
+    const patch = patchAt(TERRAIN.trocken, 5, 3);
+    const backOf = (ledge: (row: number) => string | null) => {
+      const { back } = paint(withTiles(patch, (x, y) => (x >= 42 && x < 47 ? ledge(y) : null) ?? (hall(x, y) ? null : CAVE_STONE)));
+      if (!back) throw new Error("Es fehlt die Rückwand");
+      return area(back, 2 * TILE_SIZE + 8, 4 * TILE_SIZE + 8, 4 * TILE_SIZE, 2 * TILE_SIZE).flatMap((line) => [...line]);
+    };
+    const differing = (one: readonly number[], other: readonly number[]) => one.filter((value, i) => Math.abs(value - (other[i] ?? 0)) > 24).length;
+    const thick = backOf((row) => (row >= 25 && row <= 27 ? CAVE_STONE : null));
+    const thin = backOf((row) => (row === 27 ? CAVE_STONE : null));
+    const [blocks, planks] = ["dead-coral", "planks"].map((id) => backOf((row) => (row === 27 ? id : null)));
+    if (!blocks || !planks) throw new Error("Es fehlt ein Bild");
+    expect(differing(thick, thin)).toBeLessThan(40);
+    expect(differing(thick, blocks)).toBeGreaterThan(300);
+    expect(differing(planks, blocks)).toBeLessThan(40);
+  });
+
+  it("ein Steg bleibt ohne Lampe zu erkennen", () => {
+    const patch = withTiles(patchAt(TERRAIN.trocken, 5, 3), (x, y) => (y === 28 && x >= 41 && x < 47 ? "planks" : hall(x, y) ? null : CAVE_STONE));
+    const { front, back } = paint({ ...patch, ambient: patch.ambient.map(() => 0) }, false);
+    if (!front || !back) throw new Error("Es fehlt ein Bild");
+    const lumaAt = ({ data }: PixelImage, x: number, y: number) => luminance([data[(y * SIZE + x) * 4] ?? 0, data[(y * SIZE + x) * 4 + 1] ?? 0, data[(y * SIZE + x) * 4 + 2] ?? 0]);
+    const edge = Array.from({ length: 5 * TILE_SIZE }, (_, i) => (lumaAt(front, 24 + i, 4 * TILE_SIZE) + 0.05) / (lumaAt(back, 24 + i, 4 * TILE_SIZE - 4) + 0.05));
+    expect(middle(edge)).toBeGreaterThan(3);
+  });
+
   it("fern der Höhle gibt es kein Dunkel", () => {
     expect(paint(patchAt(TERRAIN.trocken, 10, 2)).shade).toBeUndefined();
   });

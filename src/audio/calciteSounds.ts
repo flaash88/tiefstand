@@ -28,6 +28,8 @@ export const CALCITE_SOUNDS: Readonly<Record<`${"step" | "hit" | "break"}-crysta
   // Der Pickel trifft Fels, der Kristall darin antwortet.
   "hit-crystal": {
     level: 0.5,
+    // Mit jedem Schlag wird es höher. Das hört man nur, wenn der Ton sonst kaum streut.
+    tuned: true,
     parts: [
       {
         seconds: 0.09,
@@ -42,7 +44,7 @@ export const CALCITE_SOUNDS: Readonly<Record<`${"step" | "hit" | "break"}-crysta
         seconds: 1.15,
         level: 0.8,
         paint: (track) => {
-          const hertz = track.vary(1390, 0.07);
+          const hertz = track.vary(1390, 0.015);
           splinter(track, hertz, 0.95);
           splinter(track, hertz * track.vary(1.19, 0.03), 0.6, 0.012, 0.6);
         },

@@ -5,7 +5,6 @@ import { paintLadders, paintPlanks } from "../stilprobe/harbor";
 import { CORAL, DEAD_CORAL, DRY_LIME, DRY_ROCK, LIME, ROCK, WATER } from "../stilprobe/palette";
 import { Canvas, type Color, mix, noise, pick, type Ramp, smooth } from "../stilprobe/pixels";
 import { caveWallAt, frayedTileAt, saltAbove, type Stones, stoneSurface, underWater, WET_STONES } from "../stilprobe/terrain";
-import { isCaveStone } from "./cave";
 import { BLOCK_SIZE, PatchGround } from "./patchGround";
 import { Slope } from "./slope";
 
@@ -24,11 +23,12 @@ export function paintBlock(patch: TerrainPatch): TerrainBlock {
   const shade = new Canvas(BLOCK_SIZE, BLOCK_SIZE);
   paintBehind(back, shade, ground);
   paintStone(front, shade, ground);
-  paintPlanks(front, ground);
-  paintLadders(front, ground);
+  const { cave } = ground;
+  paintPlanks(front, ground, cave ? (x, y) => cave.woodLightAt(x, y, 0.5) : undefined);
+  paintLadders(front, ground, cave ? (x, y) => cave.woodLightAt(x, y, 0.8) : undefined);
   paintGrowth(front, ground);
   const images = { back: back.toImage(), front: front.toImage() };
-  if (!ground.cave) return images;
+  if (!cave) return images;
   const dark = shade.toImage();
   if (patch.takesShade) return { ...images, shade: dark };
   for (const image of Object.values(images)) cover(image, dark);
@@ -83,7 +83,7 @@ function paintStone(canvas: Canvas, shade: Canvas, ground: PatchGround): void {
   canvas.each((x, y) => {
     if (!ground.isSolid(x, y)) return;
     const [wx, wy] = [x + frame.left, y + frame.top];
-    const isInCave = cave !== null && isCaveStone(frayedTileAt(ground, x, y));
+    const isInCave = cave !== null && cave.isOwnStone(x, y, frayedTileAt(ground, x, y));
     const color = isInCave ? null : stoneAt(ground, x, y, wx, wy, y < shoreLine);
     if (isInCave || (cave && color !== null)) cave.paintStone(canvas, shade, x, y, color, soakAt(ground, x, y, wx, wy) >= 0);
     else if (color !== null) canvas.set(x, y, color);

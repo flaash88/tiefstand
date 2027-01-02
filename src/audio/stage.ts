@@ -242,6 +242,8 @@ export function createStage(context: BaseAudioContext, loops: Loops, takes: Read
   let urgent: Urgent | null = null;
   let wasBusy = false;
   let wasSubmerged = false;
+  /** Nur dann rechnet der lange Hall mit. Ohne Zufluss schläft er von selbst ein. */
+  let isInCavern = false;
 
   return {
     play(name, { gain: share = 1, pitch = 1, side = 0, delay = 0, direct, onAir: isOnAir = false } = {}) {
@@ -264,7 +266,7 @@ export function createStage(context: BaseAudioContext, loops: Loops, takes: Read
       else {
         level.connect(busOf[rankOf(name)]);
         level.connect(echoSend);
-        level.connect(cavernSend);
+        if (isInCavern) level.connect(cavernSend);
       }
       let sounding = plans.length;
       const sources = plans.flatMap((plan) => {
@@ -315,6 +317,7 @@ export function createStage(context: BaseAudioContext, loops: Loops, takes: Read
       const pace = isSubmerged === wasSubmerged ? DRIFT : DIVE;
       if (isSubmerged !== wasSubmerged) for (const { frequency } of [air, musicAir]) glide(frequency, isSubmerged ? MUFFLED : CLEAR, DIVE);
       wasSubmerged = isSubmerged;
+      isInCavern = cavern > 0;
       glide(waves.gain, near * calm, DRIFT);
       glide(wavesSide.pan, side, DRIFT);
       glide(wind.gain, strength * calm, pace);

@@ -23,11 +23,12 @@ function strutAt(dx: number, dy: number): number {
   return across >= 0 && across < 2.4 ? 0.58 : 0.06;
 }
 
-export function paintPlanks(canvas: Canvas, relief: Ground): void {
+/** `lightAt`: falls Holz anders beleuchtet ist als der Fels ringsum. */
+export function paintPlanks(canvas: Canvas, relief: Ground, lightAt = (x: number, y: number) => relief.lightAt(x, y)): void {
   for (const { id, x, y, column } of relief.tiles()) {
     if (!isWood(id)) continue;
     // In der Höhle ist auch Holz dunkel.
-    const shade = 0.45 + 0.55 * smooth(0, 0.5, relief.lightAt(x + 8, y - 4));
+    const shade = 0.45 + 0.55 * smooth(0, 0.5, lightAt(x + 8, y - 4));
     for (let dy = 0; dy < TILE_SIZE; dy++) {
       for (let dx = 0; dx < TILE_SIZE; dx++) {
         const [px, py] = [x + dx, y + dy];
@@ -59,14 +60,14 @@ function stainPost(canvas: Canvas, relief: Ground, x: number, width: number, y: 
   }
 }
 
-export function paintLadders(canvas: Canvas, relief: Ground): void {
+export function paintLadders(canvas: Canvas, relief: Ground, lightAt = (x: number, y: number) => relief.lightAt(x, y)): void {
   for (const { id, x, y, column, row } of relief.tiles()) {
     if (id !== "ladder") continue;
     // Ragt eine Leiter über den Boden hinaus, zu dem sie führt, sind dort nur Holme zum Festhalten.
     const isHandle = y < relief.shoreLine && relief.tile(column, row - 1) === null && relief.tile(column + 1, row + 1) === null;
     for (let dy = 0; dy < TILE_SIZE; dy++) {
       const py = y + dy;
-      const light = 0.35 + 0.55 * relief.lightAt(x + 8, py);
+      const light = 0.35 + 0.55 * lightAt(x + 8, py);
       const extra = relief.submerged(x + 8, py) > 40 ? 0.16 : 0;
       for (const [dx, tone] of [[3, 0.1], [4, -0.1], [11, 0.1], [12, -0.12]] as const) {
         canvas.set(x + dx, py, sink(pick(WOOD, light + tone, x + dx, py), x + dx, py, relief, extra));

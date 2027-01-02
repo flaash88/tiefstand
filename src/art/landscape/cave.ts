@@ -1,7 +1,7 @@
 import { TILE_SIZE, type TileId, type Vec2 } from "../../contracts";
 import { FOAM, WATER } from "../stilprobe/palette";
 import { type Canvas, clamp, type Color, hash, mix, noise, pick, type Ramp, smooth } from "../stilprobe/pixels";
-import { brinkAt, glintAt } from "../stilprobe/terrain";
+import { brinkAt, glintAt, isCoral, isWood } from "../stilprobe/terrain";
 import type { PatchGround } from "./patchGround";
 
 /**
@@ -34,28 +34,41 @@ const DRIPSTONES = [
   { way: 1, width: 17, longest: 11, chance: 0.36, tip: 2.6 },
 ] as const;
 
+const STONES: ReadonlySet<TileId | null> = new Set([CAVE_STONE, VEIN, "rock", "limestone"]);
+
 type TileAt = (column: number, row: number) => TileId | null;
 
-/** Abstand eines Felds zum nächsten Höhlenfels und zum nächsten gewöhnlichen, in Feldern. Weiter als fünf zählt nicht. */
-function distances(tileAt: TileAt, column: number, row: number): { readonly own: number; readonly other: number } {
-  let [own, other] = [Infinity, Infinity];
-  for (let dy = -5; dy <= 5; dy++) {
-    for (let dx = -5; dx <= 5; dx++) {
-      const id = tileAt(column + dx, row + dy);
-      if (isCaveStone(id)) own = Math.min(own, Math.hypot(dx, dy));
-      else if (id === "rock" || id === "limestone") other = Math.min(other, Math.hypot(dx, dy));
-    }
+/** Felder ringsum, je weiter weg, desto weniger zählen sie. Mit ihren Nachbarn reichen sie fünf Felder weit, mehr kennt ein Block nicht sicher. */
+const AROUND = Array.from({ length: 81 }, (_, i) => {
+  const [dx, dy] = [(i % 9) - 4, Math.floor(i / 9) - 4];
+  const away = Math.hypot(dx, dy);
+  return { dx, dy, away, weight: Math.exp(-away / 1.5) };
+});
+/** So viel zählt Fels, den man nicht sieht, weil er nirgends an Luft grenzt. */
+const HIDDEN = 0.06;
+/** Gewöhnlicher Kalk liegt auch in Höhlen herum, darum zählt er weniger als der Fels des Riffs. */
+const LOOSE_LIME = 0.2;
+/** `share`: wie sehr ein Feld zur Höhle gehört, 0 bis 1. `away`: Felder bis zum nächsten Höhlenfels. */
+function surveyAt(tileAt: TileAt, column: number, row: number): { readonly share: number; readonly away: number } {
+  let [own, other, nearest] = [0, 0, Infinity];
+  const isStone = (x: number, y: number) => STONES.has(tileAt(x, y));
+  for (const { dx, dy, away, weight } of AROUND) {
+    const [x, y] = [column + dx, row + dy];
+    const id = tileAt(x, y);
+    if (!STONES.has(id)) continue;
+    const seen = isStone(x, y - 1) && isStone(x, y + 1) && isStone(x - 1, y) && isStone(x + 1, y) ? weight * HIDDEN : weight;
+    if (isCaveStone(id)) {
+      own += seen;
+      nearest = Math.min(nearest, away);
+    } else other += id === "limestone" ? seen * LOOSE_LIME : seen;
   }
-  return { own, other };
+  // Es zählt, welcher Fels überwiegt. So endet das Dunkel an der eigenen Wand und reicht nicht in den Gang darüber, und ein
+  // einzelnes Stück Kalk darin ändert nichts.
+  return { share: own > 0 ? clamp((own / (own + other) - 0.3) / 0.35) : 0, away: nearest };
 }
-/** Es zählt, welcher Fels näher ist. So endet das Dunkel an der eigenen Wand und reicht nicht in den Gang darüber. */
-const shareOf = (own: number, other: number) => (own === Infinity ? 0 : clamp((other - own + 1) / 3));
 
 /** Wie sehr ein Feld zur Höhle gehört, 0 bis 1. Auch die Nacht fragt danach: Wo nie Licht hinkommt, wird es abends nicht dunkler. */
-export function caveShare(tileAt: TileAt, column: number, row: number): number {
-  const { own, other } = distances(tileAt, column, row);
-  return shareOf(own, other);
-}
+export const caveShare = (tileAt: TileAt, column: number, row: number): number => surveyAt(tileAt, column, row).share;
 
 interface SparCell {
   /** `crystal`: ein Kristall. `socket`: der dunkle Rand, in dem er steckt. `crack`: ein feiner Riss, der zum nächsten führt. */
@@ -104,10 +117,18 @@ export class Cave {
     const key = row * 4096 + column;
     const known = this.shares.get(key);
     if (known) return known;
-    const { own, other } = distances((x, y) => this.ground.tile(x, y), column, row);
-    const shares = [shareOf(own, other), 1 - clamp((own - 2) / 3)] as const;
+    const { share, away } = surveyAt((x, y) => this.ground.tile(x, y), column, row);
+    const shares = [share, 1 - clamp((away - 2) / 3)] as const;
     this.shares.set(key, shares);
     return shares;
+  }
+
+  /** Gehört der Fels an dieser Stelle zur Höhle? Franst er in die Luft oder in eine Leiter aus, zählt das Feld, an dem er hängt. */
+  isOwnStone(x: number, y: number, frayed: TileId | null): boolean {
+    if (STONES.has(frayed)) return isCaveStone(frayed);
+    const { ground } = this;
+    const id = [[0, 0], [0, 6], [0, -6], [6, 0], [-6, 0], [6, 6], [-6, 6], [6, -6], [-6, -6]].map(([dx = 0, dy = 0]) => ground.tileAt(x + dx, y + dy)).find((tile) => STONES.has(tile));
+    return isCaveStone(id ?? null);
   }
 
   /** Abstand zur nächsten Ader, 0 mitten in ihr, rund 0,7 am Rand ihres Felds. */
@@ -163,7 +184,8 @@ export class Cave {
     const { ground } = this;
     const { left, top } = ground.frame;
     const [wx, wy] = [x + left, y + top];
-    const far = this.veins.length > 0 ? this.veinAt(x, y) : Infinity;
+    // Auf einem Riffblock, den jemand danebensetzt, wächst kein Spat.
+    const far = this.veins.length > 0 && !isCoral(ground.tileAt(x, y)) ? this.veinAt(x, y) : Infinity;
     const spar = this.sparAt(x, y, far);
     const depth = ground.depth(x, y);
     const normal = ground.normal(x, y);
@@ -183,7 +205,7 @@ export class Cave {
     canvas.set(x, y, color);
     const isShining = spar?.part === "crystal" || spar?.part === "crack";
     // Kanten bleiben zu erkennen, Adern schimmern, tief im Stein ist nichts zu sehen.
-    const shown = isShining ? 0.46 : isTread ? 0.5 + 0.22 * tread : isTop && depth < 1.7 ? 0.5 : 0.08 + 0.26 * Math.exp(-depth / 3);
+    const shown = isShining ? 0.46 : isTread ? (isWet ? 0.62 : 0.5) + 0.22 * tread : isTop && depth < 1.7 ? 0.5 : 0.08 + 0.26 * Math.exp(-depth / 3);
     this.darken(shade, x, y, shown, isShining ? 0x14162c : isWet ? 0x06222e : 0x0f141e, smooth(5, 14, depth) * this.nearAt(x, y));
   }
 
@@ -199,7 +221,8 @@ export class Cave {
     else if (depth < 1.6) level = 0.66 - clamp(normal.y) * 0.1;
     const stone = pick(STONE, level, wx, wy, 0.22);
     // Tief drinnen ist auch nasser Fels nur dunkel.
-    if (isWet) return mix(stone, mix(WATER[2] ?? 0, WATER[6] ?? 0, surface), 0.42);
+    // Die Trittkante fängt unter Wasser mehr Licht als der Fels darunter.
+    if (isWet) return mix(stone, mix(WATER[2] ?? 0, WATER[6] ?? 0, surface), tread > 0.12 && depth < 1.7 ? 0.24 : 0.42);
     // Nasser Stein glänzt noch, lange nachdem das Wasser weg ist.
     return depth < 5 && facing > 0.25 && noise(wx / 3, wy / 8, 2032) > 0.74 ? mix(stone, FOAM, 0.3) : stone;
   }
@@ -235,16 +258,38 @@ export class Cave {
       const side = (wx - bend - (cell + 0.4 + 0.2 * own(2043)) * width) / (half * bulge);
       if (Math.abs(side) >= 1) continue;
       const length = longest * (0.16 + 0.84 * own(2044) ** 1.5) * (1 - Math.abs(side) ** tip);
-      if (!this.ground.isSolid(x, y + way * length)) continue;
+      if (!this.hangsAt(x, y, way, length)) continue;
       const level = 0.49 - side * 0.17 + (Math.abs(side + 0.45) < 0.3 ? 0.12 : 0) + (bulge - 1) * 0.5;
       return mix(pick(STONE, level, x + left, wy, 0.2), 0x2f4a62, 0.24);
     }
     return null;
   }
 
+  /** Liegt auf dieser Strecke Fels? Was jemand gebaut hat, trägt keine Tropfsteine. */
+  private hangsAt(x: number, y: number, way: number, length: number): boolean {
+    const { ground } = this;
+    // Ein Feld ist 16 Bildpunkte dick, darum genügt jeder achte.
+    for (let step = Math.min(8, length); ; step = Math.min(step + 8, length)) {
+      const at = y + way * step;
+      if (ground.isSolid(x, at) && STONES.has(ground.tileAt(x, at) ?? ground.tileAt(x, at + way * 6))) return true;
+      if (step >= length) return false;
+    }
+  }
+
+  /** So hell ist Holz in der Höhle mindestens gemalt. Das Dunkel liegt schon darüber, zweimal wäre zu viel. */
+  woodLightAt(x: number, y: number, least: number): number {
+    return Math.max(this.ground.lightAt(x, y), least * this.shareAt(x, y));
+  }
+
   /** `shown`: So viel bleibt ohne jedes Licht zu sehen. */
   private darken(shade: Canvas, x: number, y: number, shown: number, dark: Color, near = 0): void {
-    const light = smooth(0.04, 0.55, this.ground.lightAt(x, y));
+    const { ground } = this;
+    if (isWood(ground.tileAt(x, y))) {
+      // Ein Steg ist nicht tief im Fels. Die Kante, auf der man steht, bleibt ganz frei.
+      if (!isWood(ground.tileAt(x, y - 1))) return;
+      [shown, near] = [0.68, 0];
+    }
+    const light = smooth(0.04, 0.55, ground.lightAt(x, y));
     shade.wash(x, y, dark, (1 - shown) * (1 - light) * Math.max(near, this.shareAt(x, y)), 24);
   }
 }

@@ -284,6 +284,12 @@ export class Scene {
     return found;
   }
 
+  /** Steht in diesem offenen Feld Wasser? */
+  isWet(column: number, row: number): boolean {
+    const { world } = read[this.tide];
+    return world.sea()[world.indexOf(column, row)] === 1 || world.isInPool(column, row);
+  }
+
   /** Kann man auf diesem Feld stehen, und ist darüber Platz? */
   isFloor(column: number, row: number): boolean {
     const { world } = read[this.tide];

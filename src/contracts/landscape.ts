@@ -30,11 +30,11 @@ export interface TerrainPatch {
   readonly sun: Float32Array;
   /** Helligkeit ringsum, 0 bis 1. Fällt in Höhlen und in den Fels hinein ab. Auch hier ist das Wasser nicht eingerechnet. */
   readonly ambient: Float32Array;
-  /** Legt die Engine `TerrainBlock.shade` in den Schleier? Fehlt es, malt die Grafik das Dunkel fest in `back` und `front`. */
+  /** Legt die Engine `TerrainBlock.shade` in den Schleier? Nur setzen, wo es auch gezeichnet wird. Fehlt es, malt die Grafik das Dunkel fest in `back` und `front`. */
   readonly takesShade?: boolean;
 }
 
-/** Beide Bilder messen BLOCK_TILES * TILE_SIZE Pixel im Quadrat. `null`: Da ist nichts zu sehen. */
+/** Alle Bilder messen BLOCK_TILES * TILE_SIZE Pixel im Quadrat. `null`: Da ist nichts zu sehen. */
 export interface TerrainBlock {
   /** Hinter Kulissen, Objekten und Figuren: Rückwände von Höhlen. Wo sie durchsichtig ist, sieht man die Hintergrundebenen. */
   readonly back: PixelImage | null;
@@ -42,7 +42,9 @@ export interface TerrainBlock {
   readonly front: PixelImage | null;
   /**
    * Das Dunkel der Kalkhöhlen, halb durchsichtig, auch am hellen Tag. Liegt im Schleier vor Figuren und Objekten wie die Nacht, und jede
-   * Lampe öffnet es. Was dahinter ist, ist dann hell gemalt. Kommt nur mit `takesShade`. Fehlt es, ist hier nichts dunkel.
+   * Lampe öffnet es. Was dahinter ist, ist dann hell gemalt. Um gesetzte Laternen ist es schon heller, sie stecken in `ambient`.
+   * Beim Absenken wird es wie `back` und `front` an der Wasserlinie zwischen beiden Fassungen geschnitten. Kommt nur mit `takesShade`.
+   * Fehlt es, ist hier nichts dunkel.
    */
   readonly shade?: PixelImage;
 }
@@ -124,7 +126,8 @@ export type SwimHeading = "level" | "up" | "down";
 
 /**
  * Die Welt im Stil der Probe aus PR #19. Von hinten nach vorn: Himmel, hintere Ebenen, `back`, Kulissen und Objekte hinter
- * dem Gelände, `front`, Kulissen und Objekte, Figuren, Teilchen, Kulissen davor, eine dünne Schicht Wasser, vordere Ebenen.
+ * dem Gelände, `front`, Kulissen und Objekte, Figuren, Teilchen, Kulissen davor, eine dünne Schicht Wasser, `shade`, vordere
+ * Ebenen.
  *
  * Alle `draw…` sind reine Berechnungen aus reinen Daten: gleiche Eingabe, gleiche Pixel, kein `document`, nichts gemerkt.
  * So kann die Engine nebenher malen, ohne dass das Spiel ruckelt.
