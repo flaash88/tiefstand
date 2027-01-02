@@ -446,7 +446,7 @@ Was hier steht, geht vor, falls eine Regel weiter unten noch von der unbegrenzte
 - **Die Tasche zeigt, wer du bist:** deine Figur mit allem, was sie trägt, drei Plätze links und drei rechts.
 - **Zu jedem Ding stehen Werte, die man vergleichen kann:** Schaden, Tempo, Reichweite, Luft oder was es sonst tut, dazu der Unterschied zu dem, was man gerade trägt, als Pfeil und Zahl. Beim Tempo steht ein Wort, „schneller“ oder „langsamer“. Verglichen wird mit dem, was am selben Platz steckt, bei Werkzeug mit dem besten, das man hat. Bei Waffen und Werkzeug sieht man auch die Stufen der Verbesserung und was die nächste bringt.
 - **„Gebraucht für“** nennt die Rezepte, in denen ein Ding steckt. Ein Klick führt dorthin.
-- **Fast beisammen:** Ist links neben dem Tuch noch Platz, hängt dort ein Zettel mit bis zu zwei Rezepten oder Werkplätzen, für die am wenigsten fehlt. Rückt ein breites Tuch zur Seite, stehen sie kürzer unter der Figur.
+- **Fast beisammen:** Ist links neben dem Tuch noch Platz, hängt dort ein Zettel mit bis zu zwei Rezepten oder Werkplätzen, für die am wenigsten fehlt. Ist dort keiner, stehen sie ab vier Reihen kürzer unter der Figur.
 - **Am Anhänger steht immer etwas, das beim Entscheiden hilft,** auch nur mit Tastatur. Wird es eng, fällt zuerst weg, was nur nett ist, bevor man rollen muss.
 - **Gewicht und Haltbarkeit gibt es nicht.** Suchen und Gruppen färben nur ein, was passt, sie verschieben nichts.
 - **Neues Rezept, neues Ding:** trägt einen kleinen Punkt, bis man es angesehen hat. Ein Ding ist neu, wenn es zum ersten Mal in der Tasche liegt. Ein Rezept ist neu, sobald man es lernt (Abschnitt 9, „Wie man Rezepte bekommt“). Der Punkt steht auch am Reiter und an der Tasche oben rechts, solange dort etwas wartet.
