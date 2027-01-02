@@ -42,7 +42,8 @@ describe("Inhaltsverweise", () => {
   const itemIds = ids(content.items, "Gegenstände");
   const speciesById = new Map((content.species ?? []).map((entry) => [entry.id, entry]));
   const recipeIds = ids(content.recipes, "Rezepte");
-  const stationIds = ids(content.stations ?? [], "Werkplätze");
+  const benches = content.items.flatMap(item => item.kind === "fixture" && item.bench ? [item.bench] : []);
+  const stationIds = ids([...(content.stations ?? []), ...benches.map(b => ({ id: b.station }))], "Werkplätze");
   const questIds = ids(content.quests, "Quests");
   const decisionIds = ids(content.decisions, "Entscheidungen");
   const voiceIds = ids(content.texts.voices, "Stimmen");
@@ -98,6 +99,26 @@ describe("Inhaltsverweise", () => {
     }
     for (const item of content.items) {
       if (item.kind === "placeable") for (const tile of [item.places, item.mirrored ?? item.places]) ref(tileIds, tile, item.id);
+    }
+    for (const bench of benches) {
+      for (const { cost } of bench.upgrades) for (const { item } of cost) ref(itemIds, item, bench.station);
+    }
+    ids([...content.recipes, ...(content.upgrades ?? [])], "Rezepte und Verbesserungen");
+    for (const upgrade of content.upgrades ?? []) {
+      ref(itemIds, upgrade.item, upgrade.id);
+      ref(stationIds, upgrade.needs, upgrade.id);
+      for (const { item } of upgrade.cost) ref(itemIds, item, upgrade.id);
+    }
+    const lessons = new Map<string, number>();
+    for (const { id, learnedBy: way, needs, level } of content.recipes) {
+      if (!way) continue;
+      if ("item" in way) ref(itemIds, way.item, id);
+      if (way.by === "blueprint") requireContent(allObjects.some(o => o.kind === "blueprint" && o.id === way.object), id);
+      const key = way.by === "station" ? (needs ?? "workbench") + "/" + (level ?? 1)
+        : way.by === "blueprint" ? way.object : way.item;
+      const total = (lessons.get(key) ?? 0) + 1;
+      requireContent(total <= (way.by === "material" ? 3 : 6), key + ": zu viele neue Rezepte");
+      lessons.set(key, total);
     }
     for (const recipe of content.recipes) {
       for (const { item } of [...recipe.cost, recipe.result]) ref(itemIds, item, recipe.id);

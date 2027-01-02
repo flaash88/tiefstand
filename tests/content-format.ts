@@ -120,7 +120,7 @@ const choices = list(shape({ id: checkId, text: checkText }, { when: conditions,
 const nodes = list(shape({ id: checkId, speaker, lines }, { next: checkId, choices, needsAll: bool, mood: oneOf("laughing", "silent") }), 1);
 const area = shape({ x: whole, y: whole, width: count, height: count });
 const objects = list(tagged("kind", {
-  spawn: {}, radio: {}, harbor: { width: count, height: count }, sluice: { repairCost: list(stack), lowersToY: whole },
+  blueprint: { look: checkId }, spawn: {}, radio: {}, harbor: { width: count, height: count }, sluice: { repairCost: list(stack), lowersToY: whole },
   voice: { voice: checkId }, stranded: { species: checkId }, boss: {
     boss: checkId, arena: area, floor: shape({ from: whole, to: whole }), outside: tilePosition, building: area, homeX: zeroOrMore,
   }, pickup: { contents: stack }, prop: { look: checkId, usable: bool }, bed: {}, wheel: { basin: area, seconds: positive },
@@ -206,24 +206,42 @@ function uiText(value: unknown, path: string): void {
   }
 }
 
+const bonus = shape({}, {
+  damageFactor: positive, reach: count, heavySoonerSeconds: positive, shotSpeedFactor: positive, miningSpeedFactor: positive,
+});
+const learnedBy = tagged("by", {
+  station: {}, material: { item: checkId }, loot: { item: checkId }, blueprint: { object: checkId, place: checkId },
+});
+const bench = shape({
+  station: checkId, width: count, upgrades: list(shape({ cost: list(stack, 1) })),
+}, { needsFire: bool });
+const forge = shape({
+  heatSeconds: positive, coolSeconds: positive, beatSeconds: positive, windowSeconds: positive, blows: count, fineBlows: count,
+});
+const upgrade = shape({
+  id: checkId, item: checkId, step: numberIn(1, 2, true), needs: checkId, cost: list(stack, 1), gives: bonus,
+}, { level: count, handiwork: oneOf("forge") });
+
 export const formats: Readonly<Record<string, Check>> = {
   "kacheln.json": shape({ tiles: list(shape({ id: checkId, solid: bool, climbable: bool }, {
     mining: shape({ seconds: positive, power: zeroOrMore, drops: list(stack) }), whenDry: checkId, growth: bool, regrowDays: count, holdsWater: bool, oneWay: bool,
     stands: bool, carries: checkId, turnsTo: checkId, light: positive,
   }), 1) }),
   "gegenstaende.json": shape({ items: list(tagged("kind", {
-    material: {}, tool: {}, placeable: { places: checkId },
-    fixture: { sets: oneOf("restPlace", "pump", "storage", "tiltStep", "lureStone", "memento") },
+    material: {}, tool: {}, bag: { slots: count },
+    clothing: { slot: oneOf("light"), protectionPercent: numberIn(0, 0), effect: shape({ light: positive }) },
+    placeable: { places: checkId },
+    fixture: { sets: oneOf("restPlace", "pump", "storage", "tiltStep", "lureStone", "memento", "station") },
     weapon: { slot: oneOf("melee", "ranged"), light: attack, heavy: attack },
     gadget: { use: gadgetUse }, food: { heals: positive, eatSeconds: positive },
-  }, { id: checkId }, { stack: count, isImportant: bool }, { tool: { miningPower: zeroOrMore, airBonusSeconds: zeroOrMore, fits: shape({ weapon: checkId, throwFactor: positive }) }, placeable: { mirrored: checkId }, fixture: {
-    takeSeconds: positive, tilt: shape({ fields: numberIn(1, 3, true), steepness: ratio }), lure: shape({ pushSpeed: positive, hearing: positive, seconds: positive }),
+  }, { id: checkId }, { stack: count, isImportant: bool, fine: shape({ gives: bonus, refineCost: list(stack, 1) }) }, { tool: { miningPower: zeroOrMore, airBonusSeconds: zeroOrMore, fits: shape({ weapon: checkId, throwFactor: positive }) }, placeable: { mirrored: checkId }, fixture: {
+    bench, takeSeconds: positive, tilt: shape({ fields: numberIn(1, 3, true), steepness: ratio }), lure: shape({ pushSpeed: positive, hearing: positive, seconds: positive }),
   }, food: { boost: foodBoost } }), 1) }),
   "rezepte.json": shape({
     recipes: list(shape({ id: checkId, station: oneOf("anywhere", "harbor"), cost: list(stack), result: stack }, {
-      needs: checkId, group: oneOf("tool", "diving", "weapon", "building", "furniture", "food", "clothing"),
+      needs: checkId, level: count, learnedBy, handiwork: oneOf("forge"), group: oneOf("tool", "diving", "weapon", "building", "furniture", "food", "clothing"),
     })),
-  }, { stations: list(shape({ id: checkId, cost: list(stack, 1) })) }),
+  }, { upgrades: list(upgrade), stations: list(shape({ id: checkId, cost: list(stack, 1) })) }),
   "gegner.json": shape({ species: list(species) }),
   "kleidung.json": shape({
     station: oneOf("sewing-table"),
@@ -272,6 +290,7 @@ export const formats: Readonly<Record<string, Check>> = {
       sleep: shape({ morning: positive, evening: positive, dutyEnds: positive, fallAsleepSeconds: positive }),
     }),
   }, {
+    stationReach: positive, handiwork: shape({ forge }),
     combat, bag: shape({ slots: count, storageSlots: count, stacks: shape({}, { material: count, placeable: count, fixture: count, food: count }) }),
   }),
   "quests.json": shape({ quests: list(shape({
