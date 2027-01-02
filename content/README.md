@@ -99,6 +99,12 @@ und `quests.json` hält den Ablauf zusammen.
 
 ## Das Riff
 
+### Kalkhöhlen (K24)
+
+Die Leiter bei x 61 und der Zugang bei x 40 führen zum oberen Quergang. Sein Boden liegt bei y 31. Die Schächte bei x 44 und 61 gehen durch die Abschnittsgrenze. In `kalkhoehlen.json` ist (0, 0) das Weltfeld (8, 39), der Startpegel also 11 − 39 = −28. Der Abfluss läuft unter dem Boot auf y 41–42 nach Westen und steigt bei x 12 zum offenen Meer auf. Ohne ihn bleibt nach dem Absenken ein Restsee im Quergang.
+
+### Wege und Funde
+
 - Im Pegelhaus lassen sich die Kartenobjekte `pegelhaus-hebel` und `peilnadel` ansehen.
 - Zur Schleuse führen der äußere Riffhang westlich vom Hafen und ein tieferer Gang. Der Gang beginnt
   am Leiterschacht im Hafendeck und mündet von Osten an der Schleuse. Im Gang versperrt eine Kalkrippe
