@@ -187,10 +187,11 @@ export function createMover(game: GameHandle, hotbar: Hotbar, isWorld: (target: 
       cancel();
       const load = loadOf(place, isHalf);
       if (!load) return;
+      const piece = stackAt(place)?.piece;
       const origin = entryAt(place, load.item)?.node ?? null;
       origin?.classList.add(isHalf && load.count > 1 ? "halved" : "away");
       carried = { ...load, origin };
-      ghost.replaceChildren(pixelArt(drawItem(itemDef(content, load.item)), 3), ...(load.count > 1 ? [el("b", "", String(load.count))] : []));
+      ghost.replaceChildren(pixelArt(drawItem(itemDef(content, load.item), piece), 3), ...(load.count > 1 ? [el("b", "", String(load.count))] : []));
     },
     put(place) {
       if (!carried) return false;

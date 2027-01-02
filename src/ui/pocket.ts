@@ -1,6 +1,7 @@
 import type { GameContent, SlotStack } from "../contracts";
 import { drawItem } from "../art/icons";
 import { stackLimit } from "../core/bag";
+import { worthOf } from "../core/inventory";
 import texts from "../../content/texte/oberflaeche.json";
 import { button, el, setText, sizedArt } from "./dom";
 import { createDot } from "./dot";
@@ -32,7 +33,7 @@ export function createPocket(content: GameContent, id: string): Pocket {
   const key = el("kbd", "hidden");
   const star = sizedArt(drawSign("favourites", STAR), "star-of hidden");
   const dot = createDot();
-  /** Ein Strich je Verbesserung, ein Zeichen für „gut gelungen“. */
+  /** Ab der zweiten Verbesserung ein Strich für jede. Die erste und das gut Gelungene sieht man am Bild. */
   const better = el("span", "better");
   const picture = el("span", "holds");
   const node = button("cell pocket", texts.pockets.empty, picture, count, better, key, star, dot.node);
@@ -44,16 +45,17 @@ export function createPocket(content: GameContent, id: string): Pocket {
     node,
     show(stack, { number = null, isNew = false, isHeld = false, isFound = null, isSame = false } = {}) {
       const item = stack?.item ?? null;
-      if (item !== drawn) {
-        drawn = item;
-        picture.replaceChildren(...(item === null ? [] : [sizedArt(drawItem(itemDef(content, item)), "picture")]));
+      // Den Beschlag und das eigene Zeichen trägt das Bild selbst.
+      const look = item === null ? null : `${item} ${worthOf(stack?.piece)}`;
+      if (look !== drawn) {
+        drawn = look;
+        picture.replaceChildren(...(item === null ? [] : [sizedArt(drawItem(itemDef(content, item), stack?.piece), "picture")]));
       }
       const isOne = item === null || isSingle(content, item);
       // Eine kleine 1 sagt nichts, was das Bild nicht schon sagt.
       setText(count, stack && !isOne && stack.count > 1 ? String(stack.count) : "");
       count.classList.toggle("full", stack !== null && !isOne && stack.count >= stackLimit(content, stack.item));
       better.dataset.upgrades = String(stack?.piece?.upgrades ?? 0);
-      better.classList.toggle("fine", stack?.piece?.isFine === true);
       setText(key, number === null ? "" : String(number));
       key.classList.toggle("hidden", number === null);
       star.classList.toggle("hidden", stack?.isStarred !== true);

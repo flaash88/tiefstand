@@ -16,6 +16,7 @@ import { amountsFor, filtersOf, FIVE, moved, sectionsOf, timesOf, withShades, ty
 import { layPlate } from "./pouch";
 import { createSpots, factNodes, fill, itemArt, markButton, partTitle, piece, trim } from "./sheet";
 import { drawItem } from "../art/icons";
+import { worthOf } from "../core/inventory";
 import { timesFitting } from "./stowing";
 import { drawSign, drawWorkplace, shadeOf } from "./signs";
 import { countOf, crafterOf, isSingle, itemDef, itemName, ownPlayer, pricedFor, recipeView, timesCraftable, type CostView } from "./views";
@@ -363,15 +364,24 @@ export function createCraftPage(game: GameHandle, { tooltip, search, hotbar, mem
 
   /** Was man schon hat und nur einmal braucht: nur noch, woraus es ist. */
   const madeOf = (item: ItemId, need: number) => el("li", "", icon(item), el("div", "", el("strong", "", itemName(content, item))), el("b", "", String(need)));
-  /** Fehlt etwas, steht darunter, wo es zuletzt lag. Liegt genug da, woher es kommt. */
+  const madeText = (recipe: RecipeDef) => {
+    const bench = benchFor(recipe);
+    return bench === null ? texts.where.madeByHand : texts.where.made.replace("{place}", placeText(bench).name);
+  };
+  /** Fehlt etwas, steht darunter, wo es zuletzt lag, oder ein Klick führt zu seinem Rezept. Liegt genug da, woher es kommt. */
   const costOf = ({ item, need, have }: CostView, way: ItemId | null) => {
     const own = ownPlayer(game);
     const isShort = have < need;
     const line = el("small");
     const toSpot = isShort && way === item ? markButton(content, guide, item) : null;
-    if (isShort) spots.add(item, line, toSpot);
+    const made = isShort ? guide.recipeOf(item) : null;
+    if (made) setText(line, madeText(made));
+    else if (isShort) spots.add(item, line, toSpot);
     else setText(line, have > countOf(own.inventory, item) ? storedText(game, own, item) : "");
-    return el("li", isShort ? "short" : "", icon(item), el("div", "", el("strong", "", itemName(content, item)), line), ...(toSpot ? [toSpot] : []), el("b", "", `${have}/${need}`));
+    const name = el("strong", "", itemName(content, item));
+    const about = made ? button("leads", itemName(content, item), name, line) : el("div", "", name, line);
+    if (made) onTap(about, () => page.reveal(made.id));
+    return el("li", isShort ? "short" : "", icon(item), about, ...(toSpot ? [toSpot] : []), el("b", "", `${have}/${need}`));
   };
 
   /** Was dieses Rezept einen selbst kostet, siehe `pricedFor`. */
@@ -467,7 +477,9 @@ export function createCraftPage(game: GameHandle, { tooltip, search, hotbar, mem
     const { improves } = recipe;
     const held = improves?.piece ?? bestOf(content, game.state, ownPlayer(game), item)?.piece;
     const name = itemName(content, item);
-    introduce(recipe.id, () => icon(item), name, content.texts.items[item]?.description ?? "");
+    // Beim Verbessern steht da, wie es danach aussieht.
+    const look = improves ? pieceAfter(improves) : undefined;
+    introduce(`${recipe.id} ${worthOf(look)}`, () => itemArt(content, item, "picture", look), name, content.texts.items[item]?.description ?? "");
     const player = crafterOf(game);
     const own = ownPlayer(game);
     const view = viewOf(recipe, player);

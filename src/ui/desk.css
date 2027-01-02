@@ -125,6 +125,8 @@
 .costs li > :last-child { grid-column: 4; }
 .costs strong, .costs b { font-size: var(--name); font-weight: 600; line-height: 1.15; overflow-wrap: anywhere; hyphens: auto; }
 .costs small:empty { display: none; }
+#ui .costs .leads { display: grid; justify-items: start; min-height: 0; padding: 0; color: inherit; text-align: left; }
+#ui .costs .leads:hover strong { text-decoration: underline; }
 .short .picture { opacity: 0.55; }
 .short b { color: var(--salt-dim); }
 .spent li { opacity: 0.55; }

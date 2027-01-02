@@ -401,6 +401,8 @@
     "left": "links",
     "right": "rechts",
     "unknown": "Unbekannt.",
+    "made": "Craftest du selbst: {place}",
+    "madeByHand": "Craftest du von Hand.",
     "stage": "Im Gebiet von Schleuse {stage}",
     "wet": "unter Wasser",
     "dry": "an Land",

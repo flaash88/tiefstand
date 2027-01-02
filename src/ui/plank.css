@@ -140,9 +140,7 @@
 /* Am Fach: ein Strich je Verbesserung, ein Viereck mit Lücke für „gut gelungen“. */
 .pocket .better { position: absolute; left: calc(1.6 * var(--u)); bottom: calc(1.6 * var(--u)); display: flex; align-items: flex-end; gap: 2px; pointer-events: none; }
 .pocket .better::before { width: 8px; height: 3px; background: #ffce70; box-shadow: 0 0 0 1px #17100b; }
-.pocket .better[data-upgrades="1"]::before { content: ""; }
 .pocket .better[data-upgrades="2"]::before { content: ""; height: 2px; box-shadow: 0 0 0 1px #17100b, 0 -4px 0 #ffce70, 0 -4px 0 1px #17100b; }
-.pocket .better.fine::after { content: ""; width: 6px; height: 6px; background: #ffce70; box-shadow: 0 0 0 1px #17100b, inset 0 0 0 2px #ffce70, inset 0 0 0 4px #17100b; }
 
 /* In der Welt steht nur das Nötigste, und nie auf dem Eisen. */
 .smithing > div { position: absolute; left: 0; top: 0; z-index: 4; pointer-events: none; }

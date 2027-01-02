@@ -1,5 +1,6 @@
 import type { EquipmentSlot, GameCommand, GameHandle, ItemId, PixelImage, PlayerState } from "../contracts";
 import { drawGlyph, drawItem } from "../art/icons";
+import { bestPiece, worthOf } from "../core/inventory";
 import texts from "../../content/texte/oberflaeche.json";
 import { button, el, onTap, pixelArt, replay, setText, setVar } from "./dom";
 import { createDrags, type Cargo, type DropZone } from "./drag";
@@ -117,7 +118,11 @@ export function createHotbar(game: GameHandle, tooltip: Tooltip, hands: Hands, n
     return { node, count, picture, level };
   };
   const about = (item: ItemId, how: string) => [el("strong", "", itemName(content, item)), el("p", "", content.texts.items[item]?.description ?? ""), el("small", "", how)];
-  const showItem = (picture: HTMLElement, item: ItemId, scale?: number) => show(picture, item, () => drawItem(itemDef(content, item)), scale);
+  /** Verbessertes sieht auch hier so aus. */
+  const showItem = (picture: HTMLElement, item: ItemId, scale?: number) => {
+    const piece = bestPiece(ownPlayer(game).inventory, item);
+    show(picture, `${item} ${worthOf(piece)}`, () => drawItem(itemDef(content, item), piece), scale);
+  };
 
   const tool = createSlot(words.tool.name, "1", () => pick(0), () => {
     const item = itemAt(content, ownPlayer(game), 0);
@@ -180,7 +185,7 @@ export function createHotbar(game: GameHandle, tooltip: Tooltip, hands: Hands, n
     return commands.length > 0;
   };
   const putCommands = (item: ItemId, place: number, load: Load | null) => (load ? toBar(content, ownPlayer(game), load, place) : put(content, ownPlayer(game), item, place));
-  const drags = createDrags((item) => drawItem(itemDef(content, item)));
+  const drags = createDrags((item) => drawItem(itemDef(content, item), bestPiece(ownPlayer(game).inventory, item)));
   drags.addZone({
     over(cargo, target) {
       tooltip.hide();

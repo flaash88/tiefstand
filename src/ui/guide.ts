@@ -1,4 +1,4 @@
-import type { GameHandle, ItemId } from "../contracts";
+import type { GameHandle, ItemId, RecipeDef } from "../contracts";
 import { isKnownRecipe, isLearned } from "../core/spoils";
 import type { Compass } from "./compass";
 import type { Memory } from "./memory";
@@ -11,6 +11,8 @@ export interface Guide {
   unveiled(): Unveiled;
   /** Wo man etwas zuletzt gefunden hat, sonst das Gebiet. */
   where(item: ItemId): string;
+  /** Das Rezept, aus dem es entsteht, wenn man es schon kennt und es nirgends herumliegt. */
+  recipeOf(item: ItemId): RecipeDef | null;
   /** Dasselbe ohne „Zuletzt“ davor, für eine Zeile mit eigener Überschrift. */
   way(item: ItemId): string;
   /** Weiß man noch, wo man es zuletzt gefunden hat? */
@@ -43,6 +45,7 @@ export function createGuide(game: GameHandle, memory: Memory, compass: () => Com
       on = now;
       return latest;
     },
+    recipeOf: (item) => (stageText(game, item) !== null ? null : (guide.unveiled().content.recipes.find(({ result }) => result.item === item) ?? null)),
     where: (item) => whereText(game, memory.now(), guide.unveiled().isKnown(item), item, ownPlayer(game)),
     way: (item) => spotText(game, memory.now(), item, ownPlayer(game)) ?? stageText(game, item) ?? "",
     hasSpot: (item) => memory.now().found[item] !== undefined,
