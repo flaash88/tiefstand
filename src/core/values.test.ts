@@ -9,6 +9,7 @@ const extra: readonly ItemDef[] = [
   { id: "drill", kind: "tool", miningPower: 2 },
   { id: "lamp", kind: "placeable", places: "lamp" },
   { id: "clamp", kind: "gadget", use: { kind: "clamp", holdSeconds: 4, ropeLength: 9, descendSpeed: 3 } },
+  { id: "belt-lamp", kind: "clothing", slot: "light", protectionPercent: 0, effect: { light: 5 } },
 ];
 const content = testContent(testMap(["....", "####"], { x: 1, y: 0 }), {
   items: [...testItems, ...fightingItems, ...extra],
@@ -92,6 +93,7 @@ describe("Werte der Dinge", () => {
   it("kennt Essen und Licht, bei Material bleibt es leer", () => {
     expect(short(valued("soup"))).toEqual([["heals", 30, null], ["airSeconds", 10, null], ["damageFactor", 2, null], ["boostSeconds", 300, null]]);
     expect(short(valued("lamp"))).toEqual([["light", 6, null]]);
+    expect(short(valued("belt-lamp"))).toContainEqual(["light", 5, null]);
     for (const item of ["ore", "block", "gibt es nicht"]) expect(valued(item)).toEqual({ values: [], against: null, isWorn: false });
   });
 });

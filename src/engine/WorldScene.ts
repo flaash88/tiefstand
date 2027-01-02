@@ -20,13 +20,14 @@ import type { IsSoaked, LocateWorld, ScreenRect } from "../contracts/modules";
 import { isHeadUnderWater } from "../core/movement";
 import type { GameSession } from "../core/soloSession";
 import { placedAt } from "../core/placed";
-import { outfitOf } from "../core/clothes";
+import { lightOf, outfitOf } from "../core/clothes";
 import { fittingOf } from "../core/striking";
 import { drynessOf } from "../core/water";
 import { createWorld } from "../core/world";
 import { BundleLayer } from "./BundleLayer";
 import { DropLayer } from "./DropLayer";
 import { createAhead } from "./ahead";
+import { type Bearer, CarriedLampLayer } from "./CarriedLampLayer";
 import { LampLayer } from "./LampLayer";
 import { PlacedLayer } from "./PlacedLayer";
 import { createCaveCamera } from "./caveCamera";
@@ -107,6 +108,7 @@ export class WorldScene extends Phaser.Scene {
   private stations!: StationLayer;
   private smiths!: SmithLayer;
   private lamps!: LampLayer;
+  private carriedLamps!: CarriedLampLayer;
   private water!: WaterLayer;
   private target!: TargetMarker;
   private fight!: FightLayer;
@@ -165,6 +167,7 @@ export class WorldScene extends Phaser.Scene {
     this.tiles = new TileLayer(this, this.stage, this.turns);
     this.objects = new ObjectLayer(this, this.stage, this.art, content.map.objects, (object) => this.landscape?.depthOf(object) ?? DEPTH.objects);
     this.lamps = new LampLayer(this, this.stage, this.isCalm);
+    this.carriedLamps = new CarriedLampLayer(this, this.stage, this.lamps, this.isCalm);
     this.placed = new PlacedLayer(this, this.stage, this.session);
     this.stations = new StationLayer(this, this.stage, this.session, this.art);
     this.smiths = new SmithLayer(this, this.stage, this.session, this.art, (value) => this.snap(value));
@@ -202,7 +205,9 @@ export class WorldScene extends Phaser.Scene {
     this.turns.update();
     this.tiles.update(area, world, state);
     this.objects.update(area, state, state.players.find(({ id }) => id === this.session.localPlayer));
-    this.lamps.update(area, world, state, seconds, this.art.landscape?.layerAlpha("night", moment) ?? 0, this.stations.update(seconds));
+    const night = this.art.landscape?.layerAlpha("night", moment) ?? 0;
+    this.lamps.update(area, world, state, seconds, night, this.stations.update(seconds));
+    this.carriedLamps.update(area, world, state, seconds, night, this.bearers());
     this.placed.update(seconds);
     this.bundles.update(seconds, deltaMs / 1000);
     this.drops.update(seconds, deltaMs / 1000);
@@ -448,6 +453,16 @@ export class WorldScene extends Phaser.Scene {
     const before = this.previousPlayers.find((player) => player.id === id)?.position ?? to;
     const from = Math.hypot(to.x - before.x, to.y - before.y) > TELEPORT_DISTANCE ? to : before;
     return { x: Phaser.Math.Linear(from.x, to.x, blend), y: Phaser.Math.Linear(from.y, to.y, blend) };
+  }
+
+  /** Wer Licht am Körper trägt. */
+  private bearers(): readonly Bearer[] {
+    const { state, content } = this.session;
+    return state.players.flatMap((player) => {
+      const at = this.figures.get(player.id)?.middle;
+      const reach = player.presence === "gone" ? 0 : lightOf(content, player);
+      return at && reach > 0 ? [{ id: player.id, at, reach }] : [];
+    });
   }
 
   /** Wer den Kopf unter Wasser hat, macht Blasen. */
